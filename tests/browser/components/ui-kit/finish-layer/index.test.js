@@ -1,7 +1,6 @@
 import { describe, test, expect, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import '@/styles/main.css'
-import UiFinishLayer from '@/components/ui-kit/finish-layer/index.vue'
+import { FinishLayerIndex } from '@tests/support/components/ui-kit/finish-layer/finish-layer'
 import { browserHost, finishEnginePlugin } from '@/components/ui-kit/finish-layer'
 
 const engine = finishEnginePlugin({
@@ -28,7 +27,7 @@ const TOKENS = [
 const wrappers = []
 
 function mountLayer(finish) {
-  const wrapper = mount(UiFinishLayer, {
+  const wrapper = FinishLayerIndex.mount({
     props: { finish },
     attrs: { style: `width:120px;height:160px;display:block;${TOKENS}` },
     slots: { default: '<p>face</p>' },
@@ -41,8 +40,8 @@ function mountLayer(finish) {
 }
 
 function canvasesOf(wrapper) {
-  const base = wrapper.get('[data-testid="ui-finish-layer__base"]').element
-  const lights = wrapper.findAll('[data-testid="ui-finish-layer__light"]')
+  const base = wrapper.base.element
+  const lights = wrapper.lights
 
   return [base, ...lights.map((light) => light.element)]
 }
@@ -65,7 +64,7 @@ describe('UiFinishLayer in a real WebGL context', () => {
       await nextFrame()
       await nextFrame()
 
-      expect(wrapper.get('[data-testid="ui-finish-layer"]').attributes('data-render')).toBe('webgl')
+      expect(wrapper.attr('data-render')).toBe('webgl')
       canvasesOf(wrapper).forEach((canvas) => expect(canvas.width).toBe(Math.round(120 * dpr)))
     }
   )

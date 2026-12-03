@@ -1,10 +1,10 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 
-import CardGridDeleteButton from '@/views/deck/card-grid/delete-button.vue'
-import UiButton from '@/components/ui-kit/button/index.vue'
 import { cardEditorKey } from '@/views/deck/composables'
+import { CardGridDeleteButton } from '@tests/support/views/deck/sections/card-grid/delete-button/delete-button'
+import { Tooltip } from '@tests/support/components/ui-kit/tooltip/tooltip'
 
 function makeEditor({ onDeleteCardImmediate = vi.fn() } = {}) {
   return { actions: { onDeleteCardImmediate } }
@@ -13,7 +13,7 @@ function makeEditor({ onDeleteCardImmediate = vi.fn() } = {}) {
 function mountDeleteButton({ props = {}, editor } = {}) {
   const ed = editor ?? makeEditor()
   return {
-    wrapper: mount(CardGridDeleteButton, {
+    wrapper: CardGridDeleteButton.mount({
       props: { card_id: 1, ...props },
       global: { provide: { [cardEditorKey]: ed } }
     }),
@@ -30,17 +30,17 @@ describe('card-grid/delete-button', () => {
 
   test('renders the delete button', () => {
     const { wrapper } = mountDeleteButton()
-    expect(wrapper.find('[data-testid="card-grid-item__delete-button"]').exists()).toBe(true)
+    expect(wrapper.button.exists()).toBe(true)
   })
 
   test('the icon-only tooltip carries the reused item-options delete label', async () => {
     const { wrapper } = mountDeleteButton()
-    const button = wrapper.find('[data-testid="card-grid-item__delete-button"]')
+    const button = wrapper.button
 
     await button.trigger('pointerenter', { pointerType: 'mouse' })
     await flushPromises()
 
-    expect(document.querySelector('[data-testid="ui-tooltip"]')?.textContent).toBe('Delete')
+    expect(Tooltip.shown().root.element?.textContent).toBe('Delete')
   })
 
   test('clicking calls onDeleteCardImmediate with the card id and its positioned grid cell', async () => {
@@ -49,13 +49,13 @@ describe('card-grid/delete-button', () => {
     grid_item_el.setAttribute('data-testid', 'card-grid__item')
     document.body.appendChild(grid_item_el)
 
-    const wrapper = mount(CardGridDeleteButton, {
+    const wrapper = CardGridDeleteButton.mount({
       props: { card_id: 42 },
       attachTo: grid_item_el,
       global: { provide: { [cardEditorKey]: editor } }
     })
 
-    await wrapper.find('[data-testid="card-grid-item__delete-button"]').trigger('click')
+    await wrapper.button.trigger('click')
     await flushPromises()
 
     expect(editor.actions.onDeleteCardImmediate).toHaveBeenCalledWith(42, grid_item_el)
@@ -73,14 +73,14 @@ describe('card-grid/delete-button', () => {
         })
     )
     const { wrapper } = mountDeleteButton({ editor: makeEditor({ onDeleteCardImmediate }) })
-    const button = wrapper.find('[data-testid="card-grid-item__delete-button"]')
+    const button = wrapper.button
 
     button.trigger('click')
     await flushPromises()
-    expect(wrapper.findComponent(UiButton).props('loading')).toBe(true)
+    expect(wrapper.ui_button.props('loading')).toBe(true)
 
     resolveDelete()
     await flushPromises()
-    expect(wrapper.findComponent(UiButton).props('loading')).toBe(false)
+    expect(wrapper.ui_button.props('loading')).toBe(false)
   })
 })

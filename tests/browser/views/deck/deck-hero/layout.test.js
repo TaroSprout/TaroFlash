@@ -1,6 +1,5 @@
 import '@/styles/main.css'
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
 
 const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { ref: null } }))
@@ -39,9 +38,8 @@ const ActionsStub = defineComponent({
   setup: () => slotStub('actions-stub')
 })
 
-import DeckHero from '@/views/deck/deck-hero/index.vue'
-import { computedStyleOf } from '@tests/helpers/computed-style'
-import { testidEl } from '@tests/helpers/testid-el'
+import { DeckHero } from '@tests/support/views/deck/sections/deck-hero/deck-hero'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { COLUMN_TOKENS } from '@/utils/width-lines'
 import { slotStub } from '@tests/helpers/slot-stub'
 
@@ -63,7 +61,7 @@ function mountHero(layout_mode, content_width = 600, column_width) {
   const column = document.createElement('div')
   column.style.width = sidebar.ref.value ? (column_width ?? 'var(--card-w-md)') : '100%'
   host.appendChild(column)
-  wrapper = mount(DeckHero, {
+  wrapper = DeckHero.mount({
     props: { deck: { id: 1, title: 'd', description: 'a description', card_count: 10 } },
     attachTo: column,
     global: {
@@ -89,7 +87,7 @@ afterEach(unmountHero)
 describe('deck-hero layout', () => {
   test.each(STACKED_MODES)('%s stacks the hero as a centred column', (mode) => {
     mountHero(mode)
-    const style = computedStyleOf(wrapper, 'deck-hero')
+    const style = getComputedStyle(wrapper.root.element)
     expect(style.flexDirection).toBe('column')
     expect(style.alignItems).toBe('center')
     const unit = parseFloat(style.getPropertyValue('--spacing'))
@@ -98,22 +96,25 @@ describe('deck-hero layout', () => {
 
   test.each(STACKED_MODES)('%s renders the cover at card-w-md width', (mode) => {
     mountHero(mode)
-    expect(computedStyleOf(wrapper, 'deck-thumbnail-stub').width).toBe('260px')
+    expect(getComputedStyle(SlotProbe.in(wrapper, 'deck-thumbnail-stub').root.element).width).toBe(
+      '260px'
+    )
   })
 
   test.each(STACKED_MODES)('%s centres the details and description', (mode) => {
     mountHero(mode)
-    expect(computedStyleOf(wrapper, 'deck-hero__details').alignItems).toBe('center')
-    expect(computedStyleOf(wrapper, 'overview-panel__description').textAlign).toBe('center')
+    expect(getComputedStyle(wrapper.details.element).alignItems).toBe('center')
+    expect(getComputedStyle(wrapper.description.element).textAlign).toBe('center')
   })
 
   test.each(STACKED_MODES)('%s makes the action row wider than the cover', (mode) => {
     mountHero(mode, SIDEBAR_WIDTH - 1)
-    const unit = parseFloat(computedStyleOf(wrapper, 'deck-hero').getPropertyValue('--spacing'))
-    const row_width = testidEl(wrapper, 'deck-hero__details-wrap').element.getBoundingClientRect()
-      .width
-    const cover_width = testidEl(wrapper, 'deck-thumbnail-stub').element.getBoundingClientRect()
-      .width
+    const unit = parseFloat(getComputedStyle(wrapper.root.element).getPropertyValue('--spacing'))
+    const row_width = wrapper.details_wrap.element.getBoundingClientRect().width
+    const cover_width = SlotProbe.in(
+      wrapper,
+      'deck-thumbnail-stub'
+    ).root.element.getBoundingClientRect().width
 
     expect(row_width).toBeCloseTo(unit * 95, 0)
     expect(row_width).toBeGreaterThan(cover_width)
@@ -121,26 +122,25 @@ describe('deck-hero layout', () => {
 
   test.each(STACKED_MODES)('%s caps the action row at the available width', (mode) => {
     mountHero(mode)
-    const unit = parseFloat(computedStyleOf(wrapper, 'deck-hero').getPropertyValue('--spacing'))
+    const unit = parseFloat(getComputedStyle(wrapper.root.element).getPropertyValue('--spacing'))
     const narrow = unit * 95 - 40
     host.style.width = `${narrow}px`
-    const row_width = testidEl(wrapper, 'deck-hero__details-wrap').element.getBoundingClientRect()
-      .width
+    const row_width = wrapper.details_wrap.element.getBoundingClientRect().width
 
     expect(row_width).toBeCloseTo(narrow, 0)
   })
 
   test('side-dock renders every hero section the same as bottom-dock', () => {
-    const ids = [
-      'deck-hero',
-      'deck-hero__details-wrap',
-      'deck-thumbnail-stub',
-      'deck-hero__details'
+    const nodes = [
+      () => wrapper.root,
+      () => wrapper.details_wrap,
+      () => SlotProbe.in(wrapper, 'deck-thumbnail-stub').root,
+      () => wrapper.details
     ]
     const read = (mode) => {
       mountHero(mode)
-      const result = ids.map((id) => {
-        const s = computedStyleOf(wrapper, id)
+      const result = nodes.map((node) => {
+        const s = getComputedStyle(node().element)
         return [s.flexDirection, s.alignItems, s.width, s.maxWidth, s.minWidth, s.rowGap, s.flex]
       })
       unmountHero()
@@ -153,16 +153,16 @@ describe('deck-hero layout', () => {
     '%s at content-msm keeps the left-aligned column',
     (mode) => {
       mountHero(mode, SIDEBAR_WIDTH)
-      const style = computedStyleOf(wrapper, 'deck-hero')
+      const style = getComputedStyle(wrapper.root.element)
       const unit = parseFloat(style.getPropertyValue('--spacing'))
       expect(style.flexDirection).toBe('column')
       expect(style.alignItems).toBe('flex-start')
       expect(parseFloat(style.rowGap)).toBe(unit * 6)
-      expect(computedStyleOf(wrapper, 'deck-hero__details').alignItems).toBe('flex-start')
-      expect(computedStyleOf(wrapper, 'overview-panel__description').textAlign).toBe('left')
-      expect(computedStyleOf(wrapper, 'deck-thumbnail-stub').width).toBe(
-        getComputedStyle(host.firstElementChild).width
-      )
+      expect(getComputedStyle(wrapper.details.element).alignItems).toBe('flex-start')
+      expect(getComputedStyle(wrapper.description.element).textAlign).toBe('left')
+      expect(
+        getComputedStyle(SlotProbe.in(wrapper, 'deck-thumbnail-stub').root.element).width
+      ).toBe(getComputedStyle(host.firstElementChild).width)
     }
   )
 
@@ -170,10 +170,11 @@ describe('deck-hero layout', () => {
     '%s at content-msm keeps the action row as wide as the cover',
     (mode) => {
       mountHero(mode, SIDEBAR_WIDTH)
-      const row_width = testidEl(wrapper, 'deck-hero__details-wrap').element.getBoundingClientRect()
-        .width
-      const cover_width = testidEl(wrapper, 'deck-thumbnail-stub').element.getBoundingClientRect()
-        .width
+      const row_width = wrapper.details_wrap.element.getBoundingClientRect().width
+      const cover_width = SlotProbe.in(
+        wrapper,
+        'deck-thumbnail-stub'
+      ).root.element.getBoundingClientRect().width
 
       expect(row_width).toBeCloseTo(cover_width, 0)
     }
@@ -183,13 +184,9 @@ describe('deck-hero layout', () => {
     '%s at content-msm fills a column wider than the cover',
     (mode) => {
       mountHero(mode, SIDEBAR_WIDTH, '320px')
-      const column_width = testidEl(
-        wrapper,
-        'deck-hero'
-      ).element.parentElement.getBoundingClientRect().width
-      const hero_width = testidEl(wrapper, 'deck-hero').element.getBoundingClientRect().width
-      const row_width = testidEl(wrapper, 'deck-hero__details-wrap').element.getBoundingClientRect()
-        .width
+      const column_width = wrapper.root.element.parentElement.getBoundingClientRect().width
+      const hero_width = wrapper.root.element.getBoundingClientRect().width
+      const row_width = wrapper.details_wrap.element.getBoundingClientRect().width
 
       expect(column_width).toBe(320)
       expect(hero_width).toBeCloseTo(column_width, 0)

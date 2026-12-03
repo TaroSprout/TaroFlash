@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mountWithPinia } from '@tests/helpers/mount-with-pinia'
+import { createTestingPinia } from '@pinia/testing'
 import { defineComponent, h } from 'vue'
-import FeedbackSubmitDialog from '@/components/feedback/feedback-submit-dialog.vue'
+import { FeedbackSubmitDialog } from '@tests/support/components/feedback/feedback-submit-dialog/feedback-submit-dialog.js'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 import { useNoticeStore } from '@/stores/notice-store'
@@ -102,11 +102,13 @@ const UiButtonStub = defineComponent({
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mountDialog(close = vi.fn()) {
-  const wrapper = mountWithPinia(FeedbackSubmitDialog, {
-    full: true,
-    provide: {
-      [dialogCardViewportKey]: { value: 'desktop' },
-      [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ close })
+  const wrapper = FeedbackSubmitDialog.mount({
+    global: {
+      plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
+      provide: {
+        [dialogCardViewportKey]: { value: 'desktop' },
+        [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ close })
+      }
     },
     stubs: {
       DialogCard: DialogCardStub,
@@ -121,11 +123,11 @@ function mountDialog(close = vi.fn()) {
 }
 
 async function fillTitle(wrapper, value) {
-  await wrapper.find('[data-testid="feedback-submit-dialog__title"]').setValue(value)
+  await wrapper.title.setValue(value)
 }
 
 async function fillBody(wrapper, value) {
-  await wrapper.find('[data-testid="feedback-submit-dialog__body-input"]').setValue(value)
+  await wrapper.body_input.setValue(value)
 }
 
 beforeEach(() => {
@@ -138,25 +140,19 @@ beforeEach(() => {
 describe('FeedbackSubmitDialog — submit button state', () => {
   test('is disabled when title is empty', () => {
     const { wrapper } = mountDialog()
-    expect(
-      wrapper.find('[data-testid="feedback-submit-dialog__submit"]').attributes('disabled')
-    ).toBeDefined()
+    expect(wrapper.submit.attributes('disabled')).toBeDefined()
   })
 
   test('is disabled when title is whitespace-only', async () => {
     const { wrapper } = mountDialog()
     await fillTitle(wrapper, '   ')
-    expect(
-      wrapper.find('[data-testid="feedback-submit-dialog__submit"]').attributes('disabled')
-    ).toBeDefined()
+    expect(wrapper.submit.attributes('disabled')).toBeDefined()
   })
 
   test('is enabled when title is non-empty', async () => {
     const { wrapper } = mountDialog()
     await fillTitle(wrapper, 'Add dark mode')
-    expect(
-      wrapper.find('[data-testid="feedback-submit-dialog__submit"]').attributes('disabled')
-    ).toBeUndefined()
+    expect(wrapper.submit.attributes('disabled')).toBeUndefined()
   })
 })
 
@@ -166,14 +162,14 @@ describe('FeedbackSubmitDialog — submit payload', () => {
   test('always submits type: "other", regardless of input, since users do not categorize their own feedback', async () => {
     const { wrapper } = mountDialog()
     await fillTitle(wrapper, 'Add dark mode')
-    await wrapper.find('[data-testid="feedback-submit-dialog__submit"]').trigger('click')
+    await wrapper.submit.trigger('click')
     expect(mutateAsyncMock).toHaveBeenCalledWith(expect.objectContaining({ type: 'other' }))
   })
 
   test('submits body: undefined when body is empty', async () => {
     const { wrapper } = mountDialog()
     await fillTitle(wrapper, 'Add dark mode')
-    await wrapper.find('[data-testid="feedback-submit-dialog__submit"]').trigger('click')
+    await wrapper.submit.trigger('click')
     expect(mutateAsyncMock).toHaveBeenCalledWith(expect.objectContaining({ body: undefined }))
   })
 
@@ -181,7 +177,7 @@ describe('FeedbackSubmitDialog — submit payload', () => {
     const { wrapper } = mountDialog()
     await fillTitle(wrapper, 'Add dark mode')
     await fillBody(wrapper, '   ')
-    await wrapper.find('[data-testid="feedback-submit-dialog__submit"]').trigger('click')
+    await wrapper.submit.trigger('click')
     expect(mutateAsyncMock).toHaveBeenCalledWith(expect.objectContaining({ body: undefined }))
   })
 
@@ -189,7 +185,7 @@ describe('FeedbackSubmitDialog — submit payload', () => {
     const { wrapper } = mountDialog()
     await fillTitle(wrapper, '  Add dark mode  ')
     await fillBody(wrapper, '  Would love this  ')
-    await wrapper.find('[data-testid="feedback-submit-dialog__submit"]').trigger('click')
+    await wrapper.submit.trigger('click')
     expect(mutateAsyncMock).toHaveBeenCalledWith({
       title: 'Add dark mode',
       body: 'Would love this',
@@ -204,14 +200,14 @@ describe('FeedbackSubmitDialog — success wiring', () => {
   test('calls close(true) after a successful submit', async () => {
     const { wrapper, close } = mountDialog()
     await fillTitle(wrapper, 'Add dark mode')
-    await wrapper.find('[data-testid="feedback-submit-dialog__submit"]').trigger('click')
+    await wrapper.submit.trigger('click')
     expect(close).toHaveBeenCalledWith(true)
   })
 
   test('shows the feedback-submitted success toast', async () => {
     const { wrapper } = mountDialog()
     await fillTitle(wrapper, 'Add dark mode')
-    await wrapper.find('[data-testid="feedback-submit-dialog__submit"]').trigger('click')
+    await wrapper.submit.trigger('click')
 
     const notice = useNoticeStore()
     expect(notice.notices).toHaveLength(1)
@@ -224,7 +220,7 @@ describe('FeedbackSubmitDialog — failure wiring', () => {
     mutateAsyncMock.mockRejectedValue(new Error('network down'))
     const { wrapper } = mountDialog()
     await fillTitle(wrapper, 'Add dark mode')
-    await wrapper.find('[data-testid="feedback-submit-dialog__submit"]').trigger('click')
+    await wrapper.submit.trigger('click')
 
     const notice = useNoticeStore()
     expect(notice.notices).toHaveLength(1)
@@ -235,7 +231,7 @@ describe('FeedbackSubmitDialog — failure wiring', () => {
     mutateAsyncMock.mockRejectedValue(new Error('network down'))
     const { wrapper, close } = mountDialog()
     await fillTitle(wrapper, 'Add dark mode')
-    await wrapper.find('[data-testid="feedback-submit-dialog__submit"]').trigger('click')
+    await wrapper.submit.trigger('click')
 
     expect(close).not.toHaveBeenCalled()
   })

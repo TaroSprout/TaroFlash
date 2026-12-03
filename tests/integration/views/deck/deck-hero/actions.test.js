@@ -1,5 +1,4 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { defineComponent, h, nextTick, ref } from 'vue'
 
@@ -28,11 +27,11 @@ const StudyButtonStub = defineComponent({
     })
 })
 
-import UiButton from '@/components/ui-kit/button/index.vue'
-import Actions from '@/views/deck/deck-hero/actions.vue'
 import { cardEditorKey } from '@/views/deck/composables/list-controller'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { mobileCardEditorKey } from '@/views/deck/mobile-editor/use-mobile-card-editor'
+import { DeckHeroActions } from '@tests/support/views/deck/sections/deck-hero/actions/actions'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 function makeShell({ mode = 'view', is_rearranging = false } = {}) {
   return {
@@ -54,7 +53,8 @@ function mount({
   layoutAnswer.value = no_layout ? null : { layout_mode }
   const provide = { [cardEditorKey]: { newCard: vi.fn(), actions: {} }, [deckViewShellKey]: shell }
   if (mobile_editor !== undefined) provide[mobileCardEditorKey] = mobile_editor
-  return shallowMount(Actions, {
+  return DeckHeroActions.mount({
+    shallow: true,
     props: { deck: { id: 1, title: 'd', card_count: 10, due_count: 3, ...deck }, isSelecting },
     global: {
       stubs: { UiButton: false, UiTooltip: false, StudyButton: StudyButtonStub },
@@ -64,8 +64,8 @@ function mount({
   })
 }
 
-const studyBtn = (w) => w.find('[data-testid="study-button-stub"]')
-const editKey = (w) => w.find('[data-testid="deck-hero__edit-key"]')
+const studyBtn = (w) => SlotProbe.in(w, 'study-button-stub')
+const editKey = (w) => w.edit_key
 
 describe('deck-hero/actions', () => {
   beforeEach(() => {
@@ -74,33 +74,33 @@ describe('deck-hero/actions', () => {
 
   test('passes the deck prop through to study-button', () => {
     const wrapper = mount({ deck: { id: 42 } })
-    expect(studyBtn(wrapper).attributes('data-deck-id')).toBe('42')
+    expect(studyBtn(wrapper).attr('data-deck-id')).toBe('42')
   })
 
   test.each(['side-dock', 'bottom-dock'])(
     'renders the study button in the %s layout',
     (layout_mode) => {
       const wrapper = mount({ layout_mode })
-      expect(studyBtn(wrapper).exists()).toBe(true)
+      expect(studyBtn(wrapper).exists).toBe(true)
     }
   )
 
   test('renders the study button before the layout answer exists', () => {
     const wrapper = mount({ no_layout: true })
-    expect(studyBtn(wrapper).exists()).toBe(true)
+    expect(studyBtn(wrapper).exists).toBe(true)
   })
 
   test.each(['side-dock', 'bottom-dock'])(
     'disables the study button in %s while isSelecting',
     (layout_mode) => {
       const wrapper = mount({ layout_mode, isSelecting: true })
-      expect(studyBtn(wrapper).attributes('data-disabled')).toBe('true')
+      expect(studyBtn(wrapper).attr('data-disabled')).toBe('true')
     }
   )
 
   test('does not disable the study button when not isSelecting', () => {
     const wrapper = mount()
-    expect(studyBtn(wrapper).attributes('data-disabled')).toBe('false')
+    expect(studyBtn(wrapper).attr('data-disabled')).toBe('false')
   })
 
   describe('Edit Cards key', () => {
@@ -147,19 +147,19 @@ describe('deck-hero/actions', () => {
       const mobile_editor = { open_at: vi.fn() }
       const wrapper = mount({ layout_mode: 'bottom-dock', mobile_editor })
 
-      await wrapper.get('[data-testid="deck-hero__edit-button"]').trigger('click')
+      await wrapper.edit_button.trigger('click')
 
       expect(mobile_editor.open_at).toHaveBeenCalledOnce()
     })
 
     test('is disabled while selecting', () => {
       const wrapper = mount({ layout_mode: 'bottom-dock', isSelecting: true })
-      expect(editKey(wrapper).findComponent(UiButton).props('disabled')).toBe(true)
+      expect(wrapper.edit_key_button.props('disabled')).toBe(true)
     })
 
     test('is enabled when not selecting', () => {
       const wrapper = mount({ layout_mode: 'bottom-dock' })
-      expect(editKey(wrapper).findComponent(UiButton).props('disabled')).toBe(false)
+      expect(wrapper.edit_key_button.props('disabled')).toBe(false)
     })
   })
 })

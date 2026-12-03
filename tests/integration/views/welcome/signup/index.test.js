@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -116,24 +116,22 @@ const SignupFormStub = defineComponent({
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
-import SignupDialog from '@/views/welcome/signup/index.vue'
+import { SignupDialog } from '@tests/support/views/welcome/sections/signup/signup'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
-// ── Mount helper ───────────────────────────────────────────────────────────────
-
-function mountSignupDialog({ dismiss = vi.fn() } = {}) {
-  return shallowMount(SignupDialog, {
-    global: {
-      stubs: {
-        AppWindow: AppWindowStub,
-        UiButton: UiButtonStub,
-        SignupForm: SignupFormStub
-      },
-      provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ dismiss }) }
-    }
-  })
-}
+const options = ({ dismiss = vi.fn() } = {}) => ({
+  shallow: true,
+  global: {
+    stubs: {
+      AppWindow: AppWindowStub,
+      UiButton: UiButtonStub,
+      SignupForm: SignupFormStub
+    },
+    provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ dismiss }) }
+  }
+})
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
@@ -150,23 +148,23 @@ describe('SignupDialog (signup/index.vue)', () => {
   // ── Structure ──────────────────────────────────────────────────────────────
 
   test('renders the signup container', () => {
-    const wrapper = mountSignupDialog()
-    expect(wrapper.find('[data-testid="signup-container"]').exists()).toBe(true)
+    const signup = SignupDialog.mount(options())
+    expect(signup.container.exists).toBe(true)
   })
 
   test('renders the signup body', () => {
-    const wrapper = mountSignupDialog()
-    expect(wrapper.find('[data-testid="signup__body"]').exists()).toBe(true)
+    const signup = SignupDialog.mount(options())
+    expect(signup.body.exists()).toBe(true)
   })
 
   test('renders the signup form', () => {
-    const wrapper = mountSignupDialog()
-    expect(wrapper.find('[data-testid="signup-form-stub"]').exists()).toBe(true)
+    const signup = SignupDialog.mount(options())
+    expect(SlotProbe.in(signup, 'signup-form-stub').root.exists()).toBe(true)
   })
 
   test('renders the actions section', () => {
-    const wrapper = mountSignupDialog()
-    expect(wrapper.find('[data-testid="signup__actions"]').exists()).toBe(true)
+    const signup = SignupDialog.mount(options())
+    expect(signup.actions.exists()).toBe(true)
   })
 
   // ── onSubmit: success path ─────────────────────────────────────────────────
@@ -176,10 +174,10 @@ describe('SignupDialog (signup/index.vue)', () => {
   test('on success: calls session.onAuthenticated()', async () => {
     mocks.authSubmit.mockResolvedValueOnce('success')
     const close = vi.fn()
-    const wrapper = mountSignupDialog({ close })
+    const signup = SignupDialog.mount(options({ close }))
 
     // Trigger submit via the submit button press event
-    const buttons = wrapper.findAllComponents({ name: 'UiButton' })
+    const buttons = signup.buttons
     const submitBtn = buttons[buttons.length - 1]
     await submitBtn.trigger('click')
     await flushPromises()
@@ -190,9 +188,9 @@ describe('SignupDialog (signup/index.vue)', () => {
   test('on success: does not call close() itself — onAuthenticated owns teardown', async () => {
     mocks.authSubmit.mockResolvedValueOnce('success')
     const close = vi.fn()
-    const wrapper = mountSignupDialog({ close })
+    const signup = SignupDialog.mount(options({ close }))
 
-    const buttons = wrapper.findAllComponents({ name: 'UiButton' })
+    const buttons = signup.buttons
     const submitBtn = buttons[buttons.length - 1]
     await submitBtn.trigger('click')
     await flushPromises()
@@ -205,9 +203,9 @@ describe('SignupDialog (signup/index.vue)', () => {
   test('on error: shows alert.warn', async () => {
     mocks.authSubmit.mockResolvedValueOnce('error')
     const close = vi.fn()
-    const wrapper = mountSignupDialog({ close })
+    const signup = SignupDialog.mount(options({ close }))
 
-    const buttons = wrapper.findAllComponents({ name: 'UiButton' })
+    const buttons = signup.buttons
     const submitBtn = buttons[buttons.length - 1]
     await submitBtn.trigger('click')
     await flushPromises()
@@ -218,9 +216,9 @@ describe('SignupDialog (signup/index.vue)', () => {
   test('on error: modal stays open (close NOT called)', async () => {
     mocks.authSubmit.mockResolvedValueOnce('error')
     const close = vi.fn()
-    const wrapper = mountSignupDialog({ close })
+    const signup = SignupDialog.mount(options({ close }))
 
-    const buttons = wrapper.findAllComponents({ name: 'UiButton' })
+    const buttons = signup.buttons
     const submitBtn = buttons[buttons.length - 1]
     await submitBtn.trigger('click')
     await flushPromises()
@@ -233,9 +231,9 @@ describe('SignupDialog (signup/index.vue)', () => {
   test('on invalid: modal stays open, no alert', async () => {
     mocks.authSubmit.mockResolvedValueOnce('invalid')
     const close = vi.fn()
-    const wrapper = mountSignupDialog({ close })
+    const signup = SignupDialog.mount(options({ close }))
 
-    const buttons = wrapper.findAllComponents({ name: 'UiButton' })
+    const buttons = signup.buttons
     const submitBtn = buttons[buttons.length - 1]
     await submitBtn.trigger('click')
     await flushPromises()
@@ -248,9 +246,9 @@ describe('SignupDialog (signup/index.vue)', () => {
 
   test('form submit event triggers onSubmit (calls auth.submit)', async () => {
     mocks.authSubmit.mockResolvedValueOnce('invalid')
-    const wrapper = mountSignupDialog()
+    const signup = SignupDialog.mount(options())
 
-    await wrapper.find('[data-testid="signup-form-stub__submit"]').trigger('click')
+    await SlotProbe.in(signup, 'signup-form-stub__submit').root.trigger('click')
     await flushPromises()
 
     expect(mocks.authSubmit).toHaveBeenCalled()
@@ -259,30 +257,30 @@ describe('SignupDialog (signup/index.vue)', () => {
   // ── v-model wiring ─────────────────────────────────────────────────────────
 
   test('forwards "update:username" from the form to auth.username', async () => {
-    const wrapper = mountSignupDialog()
+    const signup = SignupDialog.mount(options())
     await expect(
-      wrapper.find('[data-testid="signup-form-stub__update-username"]').trigger('click')
+      SlotProbe.in(signup, 'signup-form-stub__update-username').root.trigger('click')
     ).resolves.not.toThrow()
   })
 
   test('forwards "update:email" from the form to auth.email', async () => {
-    const wrapper = mountSignupDialog()
+    const signup = SignupDialog.mount(options())
     await expect(
-      wrapper.find('[data-testid="signup-form-stub__update-email"]').trigger('click')
+      SlotProbe.in(signup, 'signup-form-stub__update-email').root.trigger('click')
     ).resolves.not.toThrow()
   })
 
   test('forwards "update:password" from the form to auth.password', async () => {
-    const wrapper = mountSignupDialog()
+    const signup = SignupDialog.mount(options())
     await expect(
-      wrapper.find('[data-testid="signup-form-stub__update-password"]').trigger('click')
+      SlotProbe.in(signup, 'signup-form-stub__update-password').root.trigger('click')
     ).resolves.not.toThrow()
   })
 
   test('forwards "update:confirm-password" from the form to auth.confirm_password', async () => {
-    const wrapper = mountSignupDialog()
+    const signup = SignupDialog.mount(options())
     await expect(
-      wrapper.find('[data-testid="signup-form-stub__update-confirm-password"]').trigger('click')
+      SlotProbe.in(signup, 'signup-form-stub__update-confirm-password').root.trigger('click')
     ).resolves.not.toThrow()
   })
 
@@ -290,9 +288,9 @@ describe('SignupDialog (signup/index.vue)', () => {
 
   test('cancel button calls dismiss', async () => {
     const dismiss = vi.fn()
-    const wrapper = mountSignupDialog({ dismiss })
+    const signup = SignupDialog.mount(options({ dismiss }))
 
-    const buttons = wrapper.findAllComponents({ name: 'UiButton' })
+    const buttons = signup.buttons
     const cancelBtn = buttons[0]
     await cancelBtn.trigger('click')
 
@@ -301,9 +299,9 @@ describe('SignupDialog (signup/index.vue)', () => {
 
   test('app-window close event calls dismiss', async () => {
     const dismiss = vi.fn()
-    const wrapper = mountSignupDialog({ dismiss })
+    const signup = SignupDialog.mount(options({ dismiss }))
 
-    await wrapper.find('[data-testid="app-window__close"]').trigger('click')
+    await SlotProbe.in(signup, 'app-window__close').root.trigger('click')
 
     expect(dismiss).toHaveBeenCalled()
   })

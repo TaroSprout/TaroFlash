@@ -1,9 +1,8 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
-import DirectoryPage from '@/components/layout-kit/paged-window/directory-page.vue'
 import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
+import { DirectoryPage } from '@tests/support/components/layout-kit/paged-window/directory-page/directory-page'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 vi.mock('@/platform/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
@@ -28,7 +27,7 @@ const groups = [
 ]
 
 function mountPage(props = {}, options = {}) {
-  return mount(DirectoryPage, {
+  return DirectoryPage.mount({
     props: { groups, ...props },
     ...options
   })
@@ -38,27 +37,25 @@ describe('DirectoryPage', () => {
   // ── Structure ──────────────────────────────────────────────────────────────
 
   test('renders the directory-page root', () => {
-    const wrapper = mountPage()
-    expect(wrapper.find('[data-testid="directory-page"]').exists()).toBe(true)
+    const page = mountPage()
+    expect(page.root.exists()).toBe(true)
   })
 
   test('renders one nav-group section per group, keyed by group.key', () => {
-    const wrapper = mountPage()
-    expect(wrapper.find('[data-testid="directory-page__nav-group--appearance"]').exists()).toBe(
-      true
-    )
-    expect(wrapper.find('[data-testid="directory-page__nav-group--review"]').exists()).toBe(true)
+    const page = mountPage()
+    expect(page.nav_group('appearance').exists()).toBe(true)
+    expect(page.nav_group('review').exists()).toBe(true)
   })
 
   test('renders each group heading', () => {
-    const wrapper = mountPage()
-    expect(wrapper.text()).toContain('Appearance')
-    expect(wrapper.text()).toContain('Review')
+    const page = mountPage()
+    expect(page.text()).toContain('Appearance')
+    expect(page.text()).toContain('Review')
   })
 
   test('renders every entry across all groups as an options-panel card', () => {
-    const wrapper = mountPage()
-    const cards = wrapper.findAll('[data-testid="options-panel__card"]')
+    const page = mountPage()
+    const cards = page.cards
     expect(cards).toHaveLength(3)
     expect(cards.map((c) => c.attributes('data-value'))).toEqual([
       'design',
@@ -70,23 +67,21 @@ describe('DirectoryPage', () => {
   // ── navigate emit ──────────────────────────────────────────────────────────
 
   test('clicking an entry emits navigate with its value', async () => {
-    const wrapper = mountPage()
-    await wrapper.find('[data-testid="options-panel__card"][data-value="design"]').trigger('click')
-    expect(wrapper.emitted('navigate')).toEqual([['design']])
+    const page = mountPage()
+    await page.card('design').trigger('click')
+    expect(page.emitted('navigate')).toEqual([['design']])
   })
 
   test('clicking a danger entry still emits navigate like any other entry', async () => {
-    const wrapper = mountPage()
-    await wrapper
-      .find('[data-testid="options-panel__card"][data-value="danger-zone"]')
-      .trigger('click')
-    expect(wrapper.emitted('navigate')).toEqual([['danger-zone']])
+    const page = mountPage()
+    await page.card('danger-zone').trigger('click')
+    expect(page.emitted('navigate')).toEqual([['danger-zone']])
   })
 
   // ── entry fallback ────────────────────────────────────────────
 
   test('an entry value with no matching page in the registry renders its raw value as label', () => {
-    const wrapper = mountPage({
+    const page = mountPage({
       groups: [
         {
           key: 'orphan',
@@ -95,53 +90,45 @@ describe('DirectoryPage', () => {
         }
       ]
     })
-    const card = wrapper.find('[data-testid="options-panel__card"][data-value="ghost-page"]')
+    const card = page.card('ghost-page')
     expect(card.text()).toContain('ghost-page')
   })
 
   // ── footer slot ────────────────────────────────────────────────────────────
 
   test('renders footer slot content when provided', () => {
-    const wrapper = mountPage(
+    const page = mountPage(
       {},
       {
         slots: { footer: '<div data-testid="footer-content">Save</div>' }
       }
     )
-    expect(wrapper.find('[data-testid="footer-content"]').exists()).toBe(true)
+    expect(SlotProbe.in(page, 'footer-content').root.exists()).toBe(true)
   })
 
   test('omits footer slot content when not provided', () => {
-    const wrapper = mountPage()
-    expect(wrapper.find('[data-testid="footer-content"]').exists()).toBe(false)
+    const page = mountPage()
+    expect(SlotProbe.in(page, 'footer-content').root.exists()).toBe(false)
   })
 
   // ── padding class keyed off injected layout_mode ──────────────────────────
 
   test('applies the phone padding class when injected layout_mode is "phone"', () => {
-    const Host = defineComponent({
-      setup() {
-        return () => h(DirectoryPage, { groups })
-      }
-    })
-    const wrapper = mount(Host, {
+    const page = DirectoryPage.mount({
+      props: { groups },
       global: { provide: { [windowLayoutKey]: { value: 'phone' } } }
     })
-    const classes = wrapper.find('[data-testid="directory-page"]').classes()
+    const classes = page.root.classes()
     expect(classes).toContain('px-(--window-px)')
     expect(classes).toContain('pb-(--window-px)')
   })
 
   test('omits the phone padding class when injected layout_mode is not "phone"', () => {
-    const Host = defineComponent({
-      setup() {
-        return () => h(DirectoryPage, { groups })
-      }
-    })
-    const wrapper = mount(Host, {
+    const page = DirectoryPage.mount({
+      props: { groups },
       global: { provide: { [windowLayoutKey]: { value: 'desktop' } } }
     })
-    const classes = wrapper.find('[data-testid="directory-page"]').classes()
+    const classes = page.root.classes()
     expect(classes).not.toContain('px-(--window-px)')
   })
 

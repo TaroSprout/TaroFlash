@@ -1,6 +1,5 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { effectScope, shallowRef } from 'vue'
-import { shallowMount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
@@ -17,22 +16,24 @@ vi.mock('@/composables/ui/keyboard', async () => {
   return m.keyboardOpenMockModule
 })
 
-import DockChip from '@/components/taro-phone/dock-chip.vue'
-import TaroPhoneSm from '@/components/taro-phone/taro-phone-sm.vue'
+import { DockChip } from '@tests/support/components/taro-phone/dock-chip/dock-chip.js'
 import { isDockPopoverNamed, useDockPopover } from '@/composables/dock/popovers'
 import { useTaroPhoneStore } from '@/stores/taro-phone'
 
 const i18n = createI18n({ locale: 'en-us', legacy: false, messages })
 
-let wrapper
+let chip
 let scope
 
 function mountChip() {
   const pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
-  const options = { global: { plugins: [i18n, pinia] }, attachTo: document.body }
-  wrapper = shallowMount(DockChip, options)
+  chip = DockChip.mount({
+    shallow: true,
+    global: { plugins: [i18n, pinia] },
+    attachTo: document.body
+  })
 
-  return wrapper
+  return chip
 }
 
 function mountPopover() {
@@ -41,12 +42,9 @@ function mountPopover() {
   return scope.run(() => useDockPopover('taro-phone', shallowRef(null)))
 }
 
-const CHIP = '[data-testid="taro-phone-dock-chip"]'
-const chip = () => wrapper.get(CHIP)
-
 afterEach(() => {
-  wrapper?.unmount()
-  wrapper = undefined
+  chip?.unmount()
+  chip = undefined
   scope?.stop()
   scope = undefined
 })
@@ -55,13 +53,13 @@ describe('TaroPhoneDockChip', () => {
   test('is a button labelled with the launcher title', () => {
     mountChip()
 
-    expect(chip().attributes('aria-label')).toBe(i18n.global.t('phone.launcher.title'))
+    expect(chip.attr('aria-label')).toBe(i18n.global.t('phone.launcher.title'))
   })
 
   test('wraps the small phone', () => {
     mountChip()
 
-    expect(wrapper.findComponent(TaroPhoneSm).exists()).toBe(true)
+    expect(chip.phone.exists()).toBe(true)
   })
 
   test('names the taro-phone popover while mounted and stops once unmounted', () => {
@@ -70,8 +68,8 @@ describe('TaroPhoneDockChip', () => {
     mountChip()
     expect(isDockPopoverNamed('taro-phone')).toBe(true)
 
-    wrapper.unmount()
-    wrapper = undefined
+    chip.unmount()
+    chip = undefined
     expect(isDockPopoverNamed('taro-phone')).toBe(false)
   })
 
@@ -79,10 +77,10 @@ describe('TaroPhoneDockChip', () => {
     mountChip()
     const popover = mountPopover()
 
-    await chip().trigger('click')
+    await chip.trigger('click')
     expect(popover.is_open.value).toBe(true)
 
-    await chip().trigger('click')
+    await chip.trigger('click')
     expect(popover.is_open.value).toBe(false)
   })
 
@@ -90,18 +88,18 @@ describe('TaroPhoneDockChip', () => {
     mountChip()
     const popover = mountPopover()
     useTaroPhoneStore().bind({ popover })
-    const phone = () => wrapper.findComponent(TaroPhoneSm)
+    const phone = () => chip.phone
 
     expect(phone().isVisible()).toBe(true)
 
-    await chip().trigger('click')
+    await chip.trigger('click')
     expect(popover.is_open.value).toBe(true)
     expect(phone().isVisible()).toBe(false)
-    expect(wrapper.find(CHIP).exists()).toBe(true)
+    expect(chip.exists).toBe(true)
 
-    await chip().trigger('click')
+    await chip.trigger('click')
     expect(popover.is_open.value).toBe(false)
     expect(phone().isVisible()).toBe(true)
-    expect(wrapper.find(CHIP).exists()).toBe(true)
+    expect(chip.exists).toBe(true)
   })
 })

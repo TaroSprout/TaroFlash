@@ -1,8 +1,8 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { Rating } from 'ts-fsrs'
-import AdvancedRatingButtons from '@/views/study-session/session-studying/rating-buttons/advanced.vue'
+import AdvancedRatingButtonsComponent from '@/views/study-session/session-studying/rating-buttons/advanced.vue'
+import { AdvancedRatingButtons } from '@tests/support/views/study-session/sections/rating-buttons/rating-buttons.js'
 import { provideColumn } from '@/layout-context'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
@@ -38,14 +38,17 @@ function mountAdvanced({ primed_grade = null, roomy = false } = {}) {
       const el = ref(null)
       provideColumn(el, 'dialog')
       return () =>
-        h('div', { ref: el, style: { width: roomy ? '700px' : '300px' } }, h(AdvancedRatingButtons))
+        h(
+          'div',
+          { ref: el, style: { width: roomy ? '700px' : '300px' } },
+          h(AdvancedRatingButtonsComponent)
+        )
     }
   })
   const host = document.createElement('div')
   document.body.appendChild(host)
   hosts.push(host)
-  const wrapper = mount(Host, { attachTo: host })
-  return wrapper.findComponent(AdvancedRatingButtons)
+  return AdvancedRatingButtons.mount_within(Host, { attachTo: host })
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -74,7 +77,7 @@ describe('AdvancedRatingButtons', () => {
       }
       const wrapper = mountAdvanced()
 
-      expect(wrapper.find('[data-testid="rating-buttons__again"]').text()).toBe('1d')
+      expect(wrapper.again.text()).toBe('1d')
     })
 
     test('falls back to icon-word copy when preview is on but the frozen times are not ready', () => {
@@ -82,8 +85,8 @@ describe('AdvancedRatingButtons', () => {
       rating_times.value = { bare: {}, label: {} }
       const wrapper = mountAdvanced()
 
-      expect(wrapper.find('[data-testid="rating-buttons__again"]').text()).not.toBe('')
-      expect(wrapper.find('[data-testid="rating-buttons__again"]').text()).toContain('Nope!')
+      expect(wrapper.again.text()).not.toBe('')
+      expect(wrapper.again.text()).toContain('Nope!')
     })
 
     test('shows the icon-word copy when preview is off, even with ready times', () => {
@@ -99,7 +102,7 @@ describe('AdvancedRatingButtons', () => {
       }
       const wrapper = mountAdvanced()
 
-      expect(wrapper.find('[data-testid="rating-buttons__again"]').text()).toContain('Nope!')
+      expect(wrapper.again.text()).toContain('Nope!')
     })
   })
 
@@ -108,42 +111,36 @@ describe('AdvancedRatingButtons', () => {
 
   test('renders the success button group unconditionally', () => {
     const wrapper = mountAdvanced()
-    expect(wrapper.find('[data-testid="rating-buttons__success-group"]').exists()).toBe(true)
+    expect(wrapper.success_group.exists()).toBe(true)
   })
 
   test('renders the again button unconditionally', () => {
     const wrapper = mountAdvanced()
-    expect(wrapper.find('[data-testid="rating-buttons__again"]').exists()).toBe(true)
+    expect(wrapper.again.exists()).toBe(true)
   })
 
   test('again button and success group are siblings in the advanced container', () => {
     const wrapper = mountAdvanced()
-    const container = wrapper.find('[data-testid="rating-buttons__advanced"]')
-    expect(container.find('[data-testid="rating-buttons__again"]').exists()).toBe(true)
-    expect(container.find('[data-testid="rating-buttons__success-group"]').exists()).toBe(true)
+    const container = wrapper.advanced_container
+    expect(container.again.exists()).toBe(true)
+    expect(container.success_group.exists()).toBe(true)
   })
 
   // ── primed_grade → again button active ───────────────────────
 
   test('primed_grade=Rating.Again marks again button as active', () => {
     const wrapper = mountAdvanced({ primed_grade: Rating.Again })
-    expect(wrapper.find('[data-testid="rating-buttons__again"]').attributes('data-active')).toBe(
-      'true'
-    )
+    expect(wrapper.again.attributes('data-active')).toBe('true')
   })
 
   test('primed_grade !== Rating.Again leaves again button inactive', () => {
     const wrapper = mountAdvanced({ primed_grade: Rating.Good })
-    expect(
-      wrapper.find('[data-testid="rating-buttons__again"]').attributes('data-active')
-    ).toBeUndefined()
+    expect(wrapper.again.attributes('data-active')).toBeUndefined()
   })
 
   test('primed_grade=null leaves again button inactive', () => {
     const wrapper = mountAdvanced({ primed_grade: null })
-    expect(
-      wrapper.find('[data-testid="rating-buttons__again"]').attributes('data-active')
-    ).toBeUndefined()
+    expect(wrapper.again.attributes('data-active')).toBeUndefined()
   })
 
   // ── primed_grade → button group active_value ─────────────────
@@ -153,7 +150,7 @@ describe('AdvancedRatingButtons', () => {
 
   test('primed_grade=Rating.Good activates the Good button in the success group', () => {
     const wrapper = mountAdvanced({ primed_grade: Rating.Good })
-    const buttons = wrapper.findAll('[data-testid="ui-button-group__button"]')
+    const buttons = wrapper.success_buttons
     // Good is the middle button (index 1 in [Hard, Good, Easy])
     const good_btn = buttons.find((b) => b.attributes('data-active') === 'true')
     expect(good_btn).toBeTruthy()
@@ -161,7 +158,7 @@ describe('AdvancedRatingButtons', () => {
 
   test('primed_grade=null activates no button in the success group', () => {
     const wrapper = mountAdvanced({ primed_grade: null })
-    const buttons = wrapper.findAll('[data-testid="ui-button-group__button"]')
+    const buttons = wrapper.success_buttons
     for (const btn of buttons) {
       expect(btn.attributes('data-active')).toBeUndefined()
     }
@@ -171,7 +168,7 @@ describe('AdvancedRatingButtons', () => {
 
   test('pressing the again button emits rated with Rating.Again', async () => {
     const wrapper = mountAdvanced()
-    await wrapper.find('[data-testid="rating-buttons__again"]').trigger('click')
+    await wrapper.again.trigger('click')
     expect(wrapper.emitted('rated')?.[0]).toEqual([Rating.Again])
   })
 
@@ -180,7 +177,7 @@ describe('AdvancedRatingButtons', () => {
   test('renders Tough/Good/Easy on the success-group buttons when preview is off', async () => {
     const wrapper = mountAdvanced({ roomy: true })
     await nextTick()
-    const buttons = wrapper.findAll('[data-testid="ui-button-group__button"]')
+    const buttons = wrapper.success_buttons
     expect(buttons[0].text()).toContain('Tough')
     expect(buttons[1].text()).toContain('Good')
     expect(buttons[2].text()).toContain('Easy')
@@ -189,7 +186,7 @@ describe('AdvancedRatingButtons', () => {
   test('pressing a button in the success group emits rated with that grade', async () => {
     const wrapper = mountAdvanced()
     // The button group has Hard/Good/Easy buttons ordered [Hard, Good, Easy].
-    const group_buttons = wrapper.findAll('[data-testid="ui-button-group__button"]')
+    const group_buttons = wrapper.success_buttons
     expect(group_buttons.length).toBe(3)
     // Click Hard (index 0)
     await group_buttons[0].trigger('click')

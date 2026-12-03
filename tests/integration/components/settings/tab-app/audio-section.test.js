@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { memberEditorKey } from '@/composables/member/editor'
 
@@ -17,8 +16,7 @@ vi.mock('@/sfx/volume-seam', () => ({
   discardVolumePreview: mockDiscardVolumePreview
 }))
 
-import AudioSection from '@/views/settings/tab-app/audio-section.vue'
-import UiSlider from '@/components/ui-kit/slider.vue'
+import { AudioSection } from '@tests/support/views/settings/sections/tab-app/audio-section/audio-section'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -38,7 +36,7 @@ function makeEditor(overrides = {}) {
 }
 
 function mountSection(editor = makeEditor()) {
-  const wrapper = mount(AudioSection, {
+  const wrapper = AudioSection.mount({
     attachTo: document.body,
     global: {
       provide: { [memberEditorKey]: editor }
@@ -56,21 +54,21 @@ beforeEach(() => {
 describe('AudioSection', () => {
   test('renders the mute-all toggle and both sliders', () => {
     const { wrapper } = mountSection()
-    expect(wrapper.find('[data-testid="tab-app__mute-all"]').exists()).toBe(true)
-    expect(wrapper.findAllComponents(UiSlider)).toHaveLength(2)
+    expect(wrapper.mute_all.exists()).toBe(true)
+    expect(wrapper.sliders).toHaveLength(2)
   })
 
   // ── preview_bus routes the drag to the bus the slider itself sets ──
 
   test('the interface-sounds slider passes preview_bus="interface"', () => {
     const { wrapper } = mountSection()
-    const sliders = wrapper.findAllComponents(UiSlider)
+    const sliders = wrapper.sliders
     expect(sliders[0].props('preview_bus')).toBe('interface')
   })
 
   test('the hover-sounds slider passes preview_bus="hover"', () => {
     const { wrapper } = mountSection()
-    const sliders = wrapper.findAllComponents(UiSlider)
+    const sliders = wrapper.sliders
     expect(sliders[1].props('preview_bus')).toBe('hover')
   })
 

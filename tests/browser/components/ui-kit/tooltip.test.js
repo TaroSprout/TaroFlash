@@ -1,8 +1,10 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { userEvent } from 'vite-plus/test/browser'
-import UiTooltip from '@/components/ui-kit/tooltip.vue'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
+import { Tooltip } from '@tests/support/components/ui-kit/tooltip/tooltip'
+import { OverlayLayer } from '@tests/support/overlay/layer/overlay-layer'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 vi.mock('@floating-ui/vue', () => ({
   useFloating: vi.fn(() => ({
@@ -20,7 +22,7 @@ vi.mock('@/platform/media-query', () => ({
 }))
 
 function mountTooltip(props = {}, slots = {}, attrs = {}) {
-  return mount(UiTooltip, {
+  return Tooltip.mount({
     props: { text: 'hello', ...props },
     attrs,
     slots: { default: '<span data-testid="trigger-label">trigger</span>', ...slots },
@@ -29,14 +31,14 @@ function mountTooltip(props = {}, slots = {}, attrs = {}) {
 }
 
 async function dispatchPointer(wrapper, type, pointerType) {
-  wrapper.element.dispatchEvent(
+  wrapper.trigger.element.dispatchEvent(
     new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType })
   )
   await flushPromises()
 }
 
 function tooltipExists() {
-  return document.body.querySelector('[data-testid="ui-tooltip"]') !== null
+  return Tooltip.shown().exists
 }
 
 describe('UiTooltip', () => {
@@ -50,8 +52,8 @@ describe('UiTooltip', () => {
 
     await dispatchPointer(wrapper, 'pointerenter', 'mouse')
 
-    const layer = document.body.querySelector('[data-testid="overlay-layer-toasts"]')
-    expect(layer.querySelector('[data-testid="ui-tooltip"]')).not.toBeNull()
+    const layer = OverlayLayer.named('toasts')
+    expect(Tooltip.in_layer(layer).exists).toBe(true)
     wrapper.unmount()
   })
 
@@ -116,7 +118,7 @@ describe('UiTooltip', () => {
       await flushPromises()
 
       expect(document.activeElement).toBe(
-        document.body.querySelector('[data-testid="trigger-button"]')
+        SlotProbe.in(null, 'trigger-button', { from_body: true }).root.element
       )
       expect(tooltipExists()).toBe(true)
       wrapper.unmount()
@@ -127,7 +129,7 @@ describe('UiTooltip', () => {
       outside.dataset.testid = 'outside-button'
       document.body.appendChild(outside)
       const wrapper = mountTooltip({}, BUTTON_SLOT)
-      const button = document.body.querySelector('[data-testid="trigger-button"]')
+      const button = SlotProbe.in(null, 'trigger-button', { from_body: true }).root.element
 
       await userEvent.click(outside)
       button.focus()
@@ -155,7 +157,7 @@ describe('UiTooltip', () => {
       const wrapper = mountTooltip({}, {}, { 'data-palette': 'danger' })
       await dispatchPointer(wrapper, 'pointerenter', 'mouse')
 
-      const popover = document.body.querySelector('[data-testid="ui-tooltip"]')
+      const popover = Tooltip.shown().root.element
       expect(popover.getAttribute('data-station')).toBe('float')
       expect(popover.getAttribute('data-palette')).toBeNull()
       wrapper.unmount()
@@ -167,7 +169,7 @@ describe('UiTooltip', () => {
       const wrapper = mountTooltip({ text: 'short' })
       await dispatchPointer(wrapper, 'pointerenter', 'mouse')
 
-      const popover = document.body.querySelector('[data-testid="ui-tooltip"]')
+      const popover = Tooltip.shown().root.element
       expect(popover.style.maxWidth).toBe('32ch')
       wrapper.unmount()
     })
@@ -176,7 +178,7 @@ describe('UiTooltip', () => {
       const wrapper = mountTooltip({ text: 'short text' })
       await dispatchPointer(wrapper, 'pointerenter', 'mouse')
 
-      const popover = document.body.querySelector('[data-testid="ui-tooltip"]')
+      const popover = Tooltip.shown().root.element
       expect(popover.getAttribute('data-multiline')).toBe('false')
       wrapper.unmount()
     })
@@ -186,7 +188,7 @@ describe('UiTooltip', () => {
       const wrapper = mountTooltip({ text: long_text })
       await dispatchPointer(wrapper, 'pointerenter', 'mouse')
 
-      const popover = document.body.querySelector('[data-testid="ui-tooltip"]')
+      const popover = Tooltip.shown().root.element
       expect(popover.getAttribute('data-multiline')).toBe('true')
       wrapper.unmount()
     })
@@ -196,7 +198,7 @@ describe('UiTooltip', () => {
       const wrapper = mountTooltip({ text, max_chars: 8 })
       await dispatchPointer(wrapper, 'pointerenter', 'mouse')
 
-      const popover = document.body.querySelector('[data-testid="ui-tooltip"]')
+      const popover = Tooltip.shown().root.element
       expect(popover.style.maxWidth).toBe('8ch')
       // text.length (10) > max_chars (8) → multiline
       expect(popover.getAttribute('data-multiline')).toBe('true')
@@ -208,7 +210,7 @@ describe('UiTooltip', () => {
       const wrapper = mountTooltip({ text, max_chars: 20 })
       await dispatchPointer(wrapper, 'pointerenter', 'mouse')
 
-      const popover = document.body.querySelector('[data-testid="ui-tooltip"]')
+      const popover = Tooltip.shown().root.element
       expect(popover.getAttribute('data-multiline')).toBe('false')
       wrapper.unmount()
     })

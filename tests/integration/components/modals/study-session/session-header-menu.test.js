@@ -1,7 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import SessionHeaderMenu from '@/views/study-session/session-header-menu.vue'
+import { SessionHeaderMenu } from '@tests/support/views/study-session/sections/session-header-menu/session-header-menu.js'
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
 
@@ -37,7 +36,7 @@ const DropdownButtonStub = defineComponent({
 
 function mountMenu(props = {}) {
   capturedOptions = []
-  return mount(SessionHeaderMenu, {
+  return SessionHeaderMenu.mount({
     props,
     global: { stubs: { UiDropdownButton: DropdownButtonStub } }
   })
@@ -48,7 +47,7 @@ function mountMenu(props = {}) {
 describe('SessionHeaderMenu', () => {
   test('renders the gear-trigger dropdown menu', () => {
     const wrapper = mountMenu()
-    expect(wrapper.find('[data-testid="session-header__menu"]').exists()).toBe(true)
+    expect(wrapper.menu.exists()).toBe(true)
   })
 
   // ── options: edit, move, delete, settings — no toggle-ratings ─
@@ -85,25 +84,25 @@ describe('SessionHeaderMenu', () => {
 
   test('selecting edit emits "edit"', async () => {
     const wrapper = mountMenu({ can_edit: true })
-    await wrapper.find('[data-testid="dropdown-select-edit"]').trigger('click')
+    await wrapper.option('edit').trigger('click')
     expect(wrapper.emitted('edit')).toHaveLength(1)
   })
 
   test('selecting move emits "move"', async () => {
     const wrapper = mountMenu({ can_edit: true })
-    await wrapper.find('[data-testid="dropdown-select-move"]').trigger('click')
+    await wrapper.option('move').trigger('click')
     expect(wrapper.emitted('move')).toHaveLength(1)
   })
 
   test('selecting delete emits "delete"', async () => {
     const wrapper = mountMenu({ can_edit: true })
-    await wrapper.find('[data-testid="dropdown-select-delete"]').trigger('click')
+    await wrapper.option('delete').trigger('click')
     expect(wrapper.emitted('delete')).toHaveLength(1)
   })
 
   test('selecting settings emits "settings"', async () => {
     const wrapper = mountMenu()
-    await wrapper.find('[data-testid="dropdown-select-settings"]').trigger('click')
+    await wrapper.option('settings').trigger('click')
     expect(wrapper.emitted('settings')).toHaveLength(1)
   })
 })

@@ -1,7 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent } from 'vue'
-import SessionStudying from '@/views/study-session/session-studying/index.vue'
+import { SessionStudying } from '@tests/support/views/study-session/sections/session-studying/session-studying.js'
 import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -13,7 +12,7 @@ const CardStageStub = defineComponent({
 })
 
 function mountSessionStudying(stubs = { CardStage: CardStageStub }) {
-  return mount(SessionStudying, {
+  return SessionStudying.mount({
     global: { stubs }
   })
 }
@@ -25,15 +24,15 @@ describe('SessionStudying (index.vue)', () => {
 
   test('renders the session-flashcard root and card-stage', () => {
     const wrapper = mountSessionStudying()
-    expect(wrapper.find('[data-testid="session-flashcard"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="study-session__main"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="card-stage-stub"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
+    expect(wrapper.main.exists()).toBe(true)
+    expect(wrapper.card_stage.exists()).toBe(true)
   })
 
   // ── clears the floating progress bar ──────────────────────────
 
   test('carries pt-9 so its content clears the floating header progress bar', () => {
     const wrapper = mountSessionStudying()
-    expect(wrapper.find('[data-testid="session-flashcard"]').classes()).toContain('pt-9')
+    expect(wrapper.root.classes()).toContain('pt-9')
   })
 })

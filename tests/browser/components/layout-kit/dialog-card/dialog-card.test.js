@@ -1,7 +1,6 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -36,13 +35,15 @@ const UiButtonStub = defineComponent({
   }
 })
 
-import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
+import DialogCardComponent from '@/components/layout-kit/dialog-card/index.vue'
 import DialogCardHeader from '@/components/layout-kit/dialog-card/dialog-card-header.vue'
 import DialogCardToolbar from '@/components/layout-kit/dialog-card/dialog-card-toolbar.vue'
 import { useDialogCardViewport } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 import { useThemeStatusBarText } from '@/composables/ui/theme-status-bar-text'
 import { dialogCardPlacement } from '@/overlay/placement/dialog-card'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
+import { DialogCard } from '@tests/support/components/layout-kit/dialog-card/dialog-card'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 const placement = ref('center')
 
@@ -56,7 +57,7 @@ const ViewportProbe = defineComponent({
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mountCard(props = {}, slots = {}, { dismiss, attach = false, size } = {}) {
-  return mount(DialogCard, {
+  return DialogCard.mount({
     props,
     slots,
     ...(attach ? { attachTo: document.body } : {}),
@@ -79,13 +80,13 @@ function mountCard(props = {}, slots = {}, { dismiss, attach = false, size } = {
 function mountCardInsideStation(ambient_station, props = {}) {
   const Parent = defineComponent({
     setup() {
-      return () => h('div', { 'data-station': ambient_station }, h(DialogCard, props))
+      return () => h('div', { 'data-station': ambient_station }, h(DialogCardComponent, props))
     }
   })
   // `mount`, not `shallowMount` — DialogCard is Parent's direct child, and
   // shallowMount auto-stubs direct children, which would stub out the very
   // component under test.
-  return mount(Parent, {
+  return DialogCard.mount_within(Parent, {
     global: {
       stubs: { UiButton: UiButtonStub },
       provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() }
@@ -105,23 +106,23 @@ describe('DialogCard', () => {
     test('descendants read "mobile" when the layer resolved to a sheet', () => {
       placement.value = 'sheet'
       const wrapper = mountCard({}, { default: () => h(ViewportProbe) })
-      expect(wrapper.find('[data-testid="viewport-probe"]').text()).toBe('mobile')
+      expect(SlotProbe.in(wrapper, 'viewport-probe').root.text()).toBe('mobile')
     })
 
     test.each(['center', 'anchored'])('descendants read "desktop" for a %s placement', (value) => {
       placement.value = value
       const wrapper = mountCard({}, { default: () => h(ViewportProbe) })
-      expect(wrapper.find('[data-testid="viewport-probe"]').text()).toBe('desktop')
+      expect(SlotProbe.in(wrapper, 'viewport-probe').root.text()).toBe('desktop')
     })
 
     test('the viewport follows the placement when the layer flips at the sheet point', async () => {
       const wrapper = mountCard({}, { default: () => h(ViewportProbe) })
-      expect(wrapper.find('[data-testid="viewport-probe"]').text()).toBe('desktop')
+      expect(SlotProbe.in(wrapper, 'viewport-probe').root.text()).toBe('desktop')
 
       placement.value = 'sheet'
       await nextTick()
 
-      expect(wrapper.find('[data-testid="viewport-probe"]').text()).toBe('mobile')
+      expect(SlotProbe.in(wrapper, 'viewport-probe').root.text()).toBe('mobile')
     })
   })
 
@@ -133,9 +134,9 @@ describe('DialogCard', () => {
         { attach: true }
       )
 
-      expect(
-        getComputedStyle(wrapper.find('[data-testid="plain-child"]').element).gridRowStart
-      ).toBe('2')
+      expect(getComputedStyle(SlotProbe.in(wrapper, 'plain-child').root.element).gridRowStart).toBe(
+        '2'
+      )
       wrapper.unmount()
     })
 
@@ -151,12 +152,11 @@ describe('DialogCard', () => {
         },
         { attach: true }
       )
-      const row = (testid) =>
-        getComputedStyle(wrapper.find(`[data-testid="${testid}"]`).element).gridRowStart
+      const row = (el) => getComputedStyle(el.element).gridRowStart
 
-      expect(row('dialog-card-header')).toBe('1')
-      expect(row('plain-child')).toBe('2')
-      expect(row('dialog-card__toolbar')).toBe('3')
+      expect(row(wrapper.header.root)).toBe('1')
+      expect(row(SlotProbe.in(wrapper, 'plain-child').root)).toBe('2')
+      expect(row(wrapper.toolbar)).toBe('3')
       wrapper.unmount()
     })
 
@@ -167,7 +167,7 @@ describe('DialogCard', () => {
         { attach: true }
       )
 
-      expect(getComputedStyle(wrapper.find('[data-testid="floating-child"]').element).zIndex).toBe(
+      expect(getComputedStyle(SlotProbe.in(wrapper, 'floating-child').root.element).zIndex).toBe(
         '10'
       )
       wrapper.unmount()
@@ -176,22 +176,18 @@ describe('DialogCard', () => {
     test('the body keeps its bottom padding when there is no toolbar', () => {
       const wrapper = mountCard({}, {}, { attach: true })
 
-      expect(
-        getComputedStyle(
-          wrapper.find('[data-testid="dialog-card__content"]').element
-        ).getPropertyValue('--dialog-body-pb')
-      ).toBe('')
+      expect(getComputedStyle(wrapper.content.element).getPropertyValue('--dialog-body-pb')).toBe(
+        ''
+      )
       wrapper.unmount()
     })
 
     test('a toolbar drops the body bottom padding', () => {
       const wrapper = mountCard({}, { default: () => h(DialogCardToolbar) }, { attach: true })
 
-      expect(
-        getComputedStyle(
-          wrapper.find('[data-testid="dialog-card__content"]').element
-        ).getPropertyValue('--dialog-body-pb')
-      ).toBe('0px')
+      expect(getComputedStyle(wrapper.content.element).getPropertyValue('--dialog-body-pb')).toBe(
+        '0px'
+      )
       wrapper.unmount()
     })
 
@@ -202,7 +198,7 @@ describe('DialogCard', () => {
         { default: () => (show_toolbar.value ? h(DialogCardToolbar) : null) },
         { attach: true }
       )
-      const content = wrapper.find('[data-testid="dialog-card__content"]').element
+      const content = wrapper.content.element
       expect(getComputedStyle(content).getPropertyValue('--dialog-body-pb')).toBe('0px')
 
       show_toolbar.value = false
@@ -217,7 +213,7 @@ describe('DialogCard', () => {
     test('a click on the card itself does not dismiss it', async () => {
       const dismiss = vi.fn()
       const wrapper = mountCard({}, {}, { dismiss })
-      await wrapper.find('[data-testid="dialog-card"]').trigger('click')
+      await wrapper.root.trigger('click')
       expect(dismiss).not.toHaveBeenCalled()
     })
   })
@@ -229,25 +225,23 @@ describe('DialogCard', () => {
   describe('station', () => {
     test('stamps the constant data-station="window" with no ambient surface', () => {
       const wrapper = mountCard()
-      expect(wrapper.find('[data-testid="dialog-card"]').attributes('data-station')).toBe('window')
+      expect(wrapper.root.attributes('data-station')).toBe('window')
     })
 
     test('data-station="window" does not vary with a surrounding station', () => {
       const wrapper = mountCardInsideStation('panel')
-      expect(wrapper.find('[data-testid="dialog-card"]').attributes('data-station')).toBe('window')
+      expect(wrapper.root.attributes('data-station')).toBe('window')
     })
   })
 
   describe('size', () => {
     test('no dialog-card size on the layer → md: applies w-150 h-160 and a 32.5rem content max width', () => {
       const wrapper = mountCard()
-      const classes = wrapper.find('[data-testid="dialog-card"]').classes()
+      const classes = wrapper.root.classes()
 
       expect(classes).toContain('w-150')
       expect(classes).toContain('h-160')
-      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
-        '--content-grid-max-width: 32.5rem'
-      )
+      expect(wrapper.content.attributes('style')).toContain('--content-grid-max-width: 32.5rem')
     })
 
     test.each([
@@ -259,11 +253,11 @@ describe('DialogCard', () => {
       'an %s dialog-card placement applies %s %s and a %s content max width',
       (size, width_class, height_class, max_width) => {
         const wrapper = mountCard({}, {}, { size })
-        const classes = wrapper.find('[data-testid="dialog-card"]').classes()
+        const classes = wrapper.root.classes()
 
         expect(classes).toContain(width_class)
         expect(classes).toContain(height_class)
-        expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
+        expect(wrapper.content.attributes('style')).toContain(
           `--content-grid-max-width: ${max_width}`
         )
       }
@@ -273,7 +267,7 @@ describe('DialogCard', () => {
   describe('palette', () => {
     test('without a palette the card stays on the neutral surface', () => {
       const wrapper = mountCard()
-      const card = wrapper.find('[data-testid="dialog-card"]')
+      const card = wrapper.root
 
       expect(card.attributes('data-palette')).toBeUndefined()
       expect(card.classes()).toContain('bg-surface')
@@ -281,7 +275,7 @@ describe('DialogCard', () => {
 
     test('a caller data-palette paints the accent surface', () => {
       const wrapper = mountCard({ 'data-palette': 'green' }, {}, { attach: true })
-      const card = wrapper.find('[data-testid="dialog-card"]')
+      const card = wrapper.root
       const probe = document.createElement('div')
       probe.className = 'bg-(--color-accent)'
       card.element.appendChild(probe)
@@ -296,7 +290,7 @@ describe('DialogCard', () => {
     test('a palette keeps the card on the window station', () => {
       const wrapper = mountCard({ 'data-palette': 'green' })
 
-      expect(wrapper.find('[data-testid="dialog-card"]').attributes('data-station')).toBe('window')
+      expect(wrapper.root.attributes('data-station')).toBe('window')
     })
 
     test('a palette sets the header title on the on-accent ink', () => {
@@ -305,14 +299,14 @@ describe('DialogCard', () => {
         { default: () => h(DialogCardHeader, { title: 'x' }) },
         { attach: true }
       )
-      const card = wrapper.find('[data-testid="dialog-card"]').element
+      const card = wrapper.root.element
       const probe = document.createElement('div')
       probe.className = 'text-(--color-on-accent)'
       card.appendChild(probe)
 
-      expect(
-        getComputedStyle(wrapper.find('[data-testid="dialog-card-header__title"]').element).color
-      ).toBe(getComputedStyle(probe).color)
+      expect(getComputedStyle(wrapper.header.title.element).color).toBe(
+        getComputedStyle(probe).color
+      )
       wrapper.unmount()
     })
 
@@ -322,14 +316,14 @@ describe('DialogCard', () => {
         { default: () => h(DialogCardHeader, { title: 'x' }) },
         { attach: true }
       )
-      const card = wrapper.find('[data-testid="dialog-card"]').element
+      const card = wrapper.root.element
       const probe = document.createElement('div')
       probe.className = 'text-ink'
       card.appendChild(probe)
 
-      expect(
-        getComputedStyle(wrapper.find('[data-testid="dialog-card-header__title"]').element).color
-      ).toBe(getComputedStyle(probe).color)
+      expect(getComputedStyle(wrapper.header.title.element).color).toBe(
+        getComputedStyle(probe).color
+      )
       wrapper.unmount()
     })
 
@@ -339,7 +333,7 @@ describe('DialogCard', () => {
         {},
         { attach: true }
       )
-      const card = wrapper.find('[data-testid="dialog-card"]').element
+      const card = wrapper.root.element
       const probe = document.createElement('div')
       probe.className = 'bg-(--color-accent-pattern)'
       card.appendChild(probe)
@@ -356,7 +350,7 @@ describe('DialogCard', () => {
   describe('content_breakout_max_width', () => {
     test('no dialog-card size on the layer → md: sets --content-grid-breakout-max-width to 37.5rem', () => {
       const wrapper = mountCard()
-      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
+      expect(wrapper.content.attributes('style')).toContain(
         '--content-grid-breakout-max-width: 37.5rem'
       )
     })
@@ -370,7 +364,7 @@ describe('DialogCard', () => {
       'an %s dialog-card placement sets --content-grid-breakout-max-width to %s',
       (size, width) => {
         const wrapper = mountCard({}, {}, { size })
-        expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
+        expect(wrapper.content.attributes('style')).toContain(
           `--content-grid-breakout-max-width: ${width}`
         )
       }
@@ -383,7 +377,7 @@ describe('DialogCard', () => {
     test('applies h-full! w-full! rounded-none! on mobile even with a caller class also present', () => {
       placement.value = 'sheet'
       const wrapper = mountCard({ class: 'w-150 h-160' })
-      const classes = wrapper.find('[data-testid="dialog-card"]').classes()
+      const classes = wrapper.root.classes()
 
       expect(classes).toContain('h-full!')
       expect(classes).toContain('w-full!')
@@ -395,7 +389,7 @@ describe('DialogCard', () => {
     test('applies rounded-8 (not the mobile classes) on desktop', () => {
       placement.value = 'center'
       const wrapper = mountCard({ class: 'w-150 h-160' })
-      const classes = wrapper.find('[data-testid="dialog-card"]').classes()
+      const classes = wrapper.root.classes()
 
       expect(classes).toContain('rounded-8')
       expect(classes).not.toContain('h-full!')
@@ -430,7 +424,7 @@ describe('DialogCard', () => {
       placement.value = 'sheet'
       const wrapper = mountCard()
 
-      expect(wrapper.find('[data-testid="dialog-card__content"]').classes()).toContain(
+      expect(wrapper.content.classes()).toContain(
         'pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--keyboard-height,0px)))]'
       )
     })
@@ -438,7 +432,7 @@ describe('DialogCard', () => {
     test('the content grid pads nothing extra on desktop', () => {
       const wrapper = mountCard()
 
-      expect(wrapper.find('[data-testid="dialog-card__content"]').classes()).not.toContain(
+      expect(wrapper.content.classes()).not.toContain(
         'pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--keyboard-height,0px)))]'
       )
     })
@@ -448,7 +442,7 @@ describe('DialogCard', () => {
     test('a caller class styles the dialog-card element', () => {
       const wrapper = mountCard({ class: 'bgx-dot-grid bgx-size-15' }, {}, { attach: true })
 
-      const card_style = getComputedStyle(wrapper.find('[data-testid="dialog-card"]').element)
+      const card_style = getComputedStyle(wrapper.root.element)
       expect(card_style.getPropertyValue('--bgx-image')).not.toBe('')
       expect(card_style.getPropertyValue('--bgx-size')).not.toBe('')
 
@@ -458,8 +452,8 @@ describe('DialogCard', () => {
     test('a caller data-testid replaces the card testid on the root', () => {
       const wrapper = mountCard({ 'data-testid': 'checkout' })
 
-      expect(wrapper.find('[data-testid="checkout"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="dialog-card"]').exists()).toBe(false)
+      expect(wrapper.reblocked('checkout').root.exists()).toBe(true)
+      expect(wrapper.root.exists()).toBe(false)
     })
   })
 
@@ -468,16 +462,14 @@ describe('DialogCard', () => {
       placement.value = 'sheet'
       const mobile = mountCard()
 
-      expect(mobile.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
-        '--content-grid-padding: 0px'
-      )
+      expect(mobile.content.attributes('style')).toContain('--content-grid-padding: 0px')
     })
 
     test('content grid padding is the dialog padding on desktop', () => {
       placement.value = 'center'
       const desktop = mountCard()
 
-      expect(desktop.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
+      expect(desktop.content.attributes('style')).toContain(
         '--content-grid-padding: var(--dialog-px)'
       )
     })
@@ -491,7 +483,7 @@ describe('DialogCard', () => {
   describe('--content-grid-padding', () => {
     test('sets --content-grid-padding to var(--dialog-px) via inline style', () => {
       const wrapper = mountCard()
-      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
+      expect(wrapper.content.attributes('style')).toContain(
         '--content-grid-padding: var(--dialog-px)'
       )
     })
@@ -508,7 +500,7 @@ describe('DialogCard', () => {
     test('resolves to the size default on mobile, not 100%', () => {
       placement.value = 'sheet'
       const wrapper = mountCard({}, {}, { size: 'lg' })
-      const style = wrapper.find('[data-testid="dialog-card__content"]').attributes('style')
+      const style = wrapper.content.attributes('style')
 
       expect(style).toContain('--content-grid-max-width: 37rem')
       expect(style).not.toContain('--content-grid-max-width: 100%')
@@ -517,9 +509,7 @@ describe('DialogCard', () => {
     test('resolves to the same size default on desktop as on mobile', () => {
       placement.value = 'center'
       const wrapper = mountCard({}, {}, { size: 'lg' })
-      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
-        '--content-grid-max-width: 37rem'
-      )
+      expect(wrapper.content.attributes('style')).toContain('--content-grid-max-width: 37rem')
     })
 
     test.each([
@@ -531,7 +521,7 @@ describe('DialogCard', () => {
       (size, expected_width) => {
         placement.value = 'sheet'
         const wrapper = mountCard({}, {}, { size })
-        const style = wrapper.find('[data-testid="dialog-card__content"]').attributes('style')
+        const style = wrapper.content.attributes('style')
 
         expect(style).toContain(`--content-grid-max-width: ${expected_width}`)
         expect(style).not.toMatch(/--content-grid-max-width:\s*\d+%/)
@@ -545,11 +535,11 @@ describe('DialogCard', () => {
     test('resolves to the same value on mobile and desktop for a given size', () => {
       placement.value = 'sheet'
       const mobile = mountCard({}, {}, { size: 'lg' })
-      const mobile_style = mobile.find('[data-testid="dialog-card__content"]').attributes('style')
+      const mobile_style = mobile.content.attributes('style')
 
       placement.value = 'center'
       const desktop = mountCard({}, {}, { size: 'lg' })
-      const desktop_style = desktop.find('[data-testid="dialog-card__content"]').attributes('style')
+      const desktop_style = desktop.content.attributes('style')
 
       expect(mobile_style).toContain('--content-grid-breakout-max-width: 40rem')
       expect(desktop_style).toContain('--content-grid-breakout-max-width: 40rem')
@@ -565,7 +555,7 @@ describe('DialogCard', () => {
     test('mobile sizing classes (h-full!/w-full!/rounded-none!) still key off the same viewport', () => {
       placement.value = 'sheet'
       const wrapper = mountCard()
-      const classes = wrapper.find('[data-testid="dialog-card"]').classes()
+      const classes = wrapper.root.classes()
 
       expect(classes).toContain('h-full!')
       expect(classes).toContain('w-full!')

@@ -51,7 +51,6 @@ vi.mock('@/utils/animations/popover', async () => {
   }
 })
 
-import OverlayLayer from '@/overlay/layer.vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import { useLayerFocus } from '@/overlay/behaviors/focus'
 import { useOverlayStore } from '@/overlay/stack'
@@ -60,6 +59,9 @@ import { playEnter, playLeave } from '@/utils/animations/overlay'
 import { dockSlideIn, dockSlideOut } from '@/utils/animations/dock-slide'
 import { popoverFade, popoverPopIn, popoverPopOut } from '@/utils/animations/popover'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
+import { OverlayLayer } from '@tests/support/overlay/layer/overlay-layer'
+import { MountableOverlayLayer } from '@tests/support/overlay/layer/mountable-overlay-layer'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 let wrappers = []
 let captured
@@ -75,7 +77,7 @@ const Inner = defineComponent({
 })
 
 function mountLayer(props = {}, slot = () => h(Inner)) {
-  const wrapper = mount(OverlayLayer, {
+  const wrapper = MountableOverlayLayer.mount({
     attachTo: document.body,
     props: { open: false, weight: 'modal', ...props },
     slots: { default: slot },
@@ -86,7 +88,15 @@ function mountLayer(props = {}, slot = () => h(Inner)) {
 }
 
 function surfaces() {
-  return [...document.querySelectorAll('[data-testid="overlay-layer"]')]
+  return OverlayLayer.every().map((layer) => layer.root.element)
+}
+
+function nodeOf(section) {
+  return section.exists ? section.root.element : null
+}
+
+function inBody(testid) {
+  return SlotProbe.in(null, testid, { from_body: true })
 }
 
 function surface() {
@@ -122,9 +132,7 @@ describe('OverlayLayer open toggle', () => {
     await flushPromises()
 
     expect(useOverlayStore().layers).toHaveLength(1)
-    expect(
-      document.querySelector('[data-testid="overlay-layer-stack"] [data-testid="layer-inner"]')
-    ).not.toBeNull()
+    expect(nodeOf(SlotProbe.in(OverlayLayer.named('stack'), 'layer-inner'))).not.toBeNull()
   })
 
   test('mounting already open registers the layer straight away', async () => {
@@ -341,8 +349,8 @@ describe('OverlayLayer stacking', () => {
     const [first_surface, second_surface] = surfaces()
     const z = (el) => Number(getComputedStyle(el).zIndex)
 
-    expect(first.exists()).toBe(true)
-    expect(second.exists()).toBe(true)
+    expect(first.mounted().exists()).toBe(true)
+    expect(second.mounted().exists()).toBe(true)
     expect(z(second_surface)).toBeGreaterThan(z(first_surface))
     expect(z(first_surface)).toBe(useOverlayStore().layers[0].seq * 2)
   })
@@ -386,12 +394,8 @@ describe('OverlayLayer weight', () => {
     await flushPromises()
 
     expect(useOverlayStore().layers).toHaveLength(0)
-    expect(
-      document.querySelector('[data-testid="overlay-layer-toasts"] [data-testid="overlay-layer"]')
-    ).not.toBeNull()
-    expect(
-      document.querySelector('[data-testid="overlay-layer-stack"] [data-testid="overlay-layer"]')
-    ).toBeNull()
+    expect(nodeOf(OverlayLayer.in_slot(OverlayLayer.named('toasts')))).not.toBeNull()
+    expect(nodeOf(OverlayLayer.in_slot(OverlayLayer.named('stack')))).toBeNull()
   })
 
   test('a passive layer goes away when open turns false', async () => {
@@ -408,8 +412,8 @@ describe('OverlayLayer weight', () => {
     mountLayer({ open: true, weight: 'modal' })
     await flushPromises()
 
-    const stack = document.querySelector('[data-testid="overlay-layer-stack"]')
-    const toasts = document.querySelector('[data-testid="overlay-layer-toasts"]')
+    const stack = OverlayLayer.named('stack').root.element
+    const toasts = OverlayLayer.named('toasts').root.element
 
     expect(stack.contains(surface())).toBe(true)
     expect(stack.compareDocumentPosition(toasts) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
@@ -434,7 +438,7 @@ describe('OverlayLayer placement', () => {
     )
     await flushPromises()
 
-    expect(document.querySelector('[data-testid="slot-placement"]').textContent).toBe('center')
+    expect(inBody('slot-placement').root.element.textContent).toBe('center')
   })
 
   test('crossing the sheet point switches the placement in place, without a close or reopen', async () => {
@@ -452,7 +456,7 @@ describe('OverlayLayer placement', () => {
 
     expect(surface()).toBe(before)
     expect(before.dataset.placement).toBe('sheet')
-    expect(document.querySelector('[data-testid="slot-placement"]').textContent).toBe('sheet')
+    expect(inBody('slot-placement').root.element.textContent).toBe('sheet')
     expect(useOverlayStore().layers.map((layer) => layer.id)).toEqual([id])
     expect(playEnter).not.toHaveBeenCalled()
     expect(playLeave).not.toHaveBeenCalled()
@@ -661,7 +665,7 @@ describe('OverlayLayer outside click on a centred surface', () => {
     const wrapper = mountLayer({ open: true })
     await flushPromises()
 
-    document.querySelector('[data-testid="layer-inner__button"]').click()
+    inBody('layer-inner__button').root.element.click()
     await flushPromises()
 
     expect(wrapper.emitted('close')).toBeUndefined()
@@ -896,7 +900,7 @@ describe('OverlayLayer keepMounted', () => {
     await flushPromises()
 
     expect(surface()).not.toBeNull()
-    expect(document.querySelector('[data-testid="layer-inner"]')).not.toBeNull()
+    expect(nodeOf(inBody('layer-inner'))).not.toBeNull()
     expect(surface().style.display).toBe('none')
   })
 
@@ -913,13 +917,13 @@ describe('OverlayLayer keepMounted', () => {
   test('closing hides the surface without unmounting the slot content', async () => {
     const wrapper = mountLayer({ keepMounted: true, open: true })
     await flushPromises()
-    const before = document.querySelector('[data-testid="layer-inner"]')
+    const before = nodeOf(inBody('layer-inner'))
 
     await wrapper.setProps({ open: false })
     await flushPromises()
 
     expect(surface().style.display).toBe('none')
-    expect(document.querySelector('[data-testid="layer-inner"]')).toBe(before)
+    expect(nodeOf(inBody('layer-inner'))).toBe(before)
     expect(useOverlayStore().layers).toHaveLength(0)
   })
 

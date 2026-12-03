@@ -1,11 +1,12 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import UiWobbleBox from '@/components/ui-kit/wobble-box.vue'
 import { slotStub } from '@tests/helpers/slot-stub'
+import { WobbleBox } from '@tests/support/components/ui-kit/wobble-box/wobble-box'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 function mountWobbleBox(props = {}, slotContent) {
-  return mount(UiWobbleBox, {
+  return WobbleBox.mount({
     props,
     slots: slotContent ? { default: slotContent } : {}
   })
@@ -16,29 +17,29 @@ describe('UiWobbleBox', () => {
 
   test('renders the root element with the default data-testid', () => {
     const wrapper = mountWobbleBox()
-    expect(wrapper.find('[data-testid="ui-kit-wobble-box"]').exists()).toBe(true)
+    expect(wrapper.box.exists()).toBe(true)
   })
 
   // ── Slot ────────────────────────────────────────────────────────────────────
 
   test('renders default slot content', () => {
-    const wrapper = mount(UiWobbleBox, {
+    const wrapper = WobbleBox.mount({
       slots: { default: slotStub('slot-child', 'hello', 'span') }
     })
-    expect(wrapper.find('[data-testid="slot-child"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="slot-child"]').text()).toBe('hello')
+    expect(SlotProbe.in(wrapper, 'slot-child').exists).toBe(true)
+    expect(SlotProbe.in(wrapper, 'slot-child').text()).toBe('hello')
   })
 
   // ── Seed prop ───────────────────────────────────────────────────────────────
 
   test('seed defaults to 7 on feTurbulence', () => {
     const wrapper = mountWobbleBox()
-    expect(wrapper.find('feTurbulence').attributes('seed')).toBe('7')
+    expect(wrapper.turbulence.attributes('seed')).toBe('7')
   })
 
   test('custom seed is forwarded to feTurbulence', () => {
     const wrapper = mountWobbleBox({ seed: 42 })
-    expect(wrapper.find('feTurbulence').attributes('seed')).toBe('42')
+    expect(wrapper.turbulence.attributes('seed')).toBe('42')
   })
 
   // ── Unique filter id per instance ───────────────────────────────────────────
@@ -59,13 +60,13 @@ describe('UiWobbleBox', () => {
       }
     })
 
-    const wrapper = mount(Host)
+    const wrapper = WobbleBox.mount_within(Host)
 
-    const boxes = wrapper.findAllComponents(UiWobbleBox)
+    const boxes = wrapper.instances
     expect(boxes).toHaveLength(2)
 
-    const filterId1 = boxes[0].find('filter').attributes('id')
-    const filterId2 = boxes[1].find('filter').attributes('id')
+    const filterId1 = boxes[0].filter.attributes('id')
+    const filterId2 = boxes[1].filter.attributes('id')
 
     expect(filterId1).toBeTruthy()
     expect(filterId2).toBeTruthy()
@@ -79,14 +80,14 @@ describe('UiWobbleBox', () => {
       }
     })
 
-    const wrapper = mount(Host)
+    const wrapper = WobbleBox.mount_within(Host)
 
-    const boxes = wrapper.findAllComponents(UiWobbleBox)
-    const filterId1 = boxes[0].find('filter').attributes('id')
-    const filterId2 = boxes[1].find('filter').attributes('id')
+    const boxes = wrapper.instances
+    const filterId1 = boxes[0].filter.attributes('id')
+    const filterId2 = boxes[1].filter.attributes('id')
 
-    const style1 = boxes[0].find('[data-testid="ui-kit-wobble-box"]').attributes('style')
-    const style2 = boxes[1].find('[data-testid="ui-kit-wobble-box"]').attributes('style')
+    const style1 = boxes[0].box.attributes('style')
+    const style2 = boxes[1].box.attributes('style')
 
     // Each instance's CSS var must point to its own filter id
     expect(style1).toContain(`url('#${filterId1}')`)
@@ -101,15 +102,15 @@ describe('UiWobbleBox', () => {
 
   test('renders an SVG with aria-hidden for the filter definition', () => {
     const wrapper = mountWobbleBox()
-    const svg = wrapper.find('svg')
+    const svg = wrapper.svg
     expect(svg.exists()).toBe(true)
     expect(svg.attributes('aria-hidden')).toBe('true')
   })
 
   test('filter id on the <filter> element matches the id used in --wobble-filter', () => {
     const wrapper = mountWobbleBox()
-    const filterId = wrapper.find('filter').attributes('id')
-    const style = wrapper.find('[data-testid="ui-kit-wobble-box"]').attributes('style')
+    const filterId = wrapper.filter.attributes('id')
+    const style = wrapper.box.attributes('style')
     expect(style).toContain(`url('#${filterId}')`)
   })
 })

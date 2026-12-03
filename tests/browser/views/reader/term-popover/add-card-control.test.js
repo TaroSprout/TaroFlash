@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -83,7 +82,8 @@ const UiDropdownButtonStub = defineComponent({
 
 // ── Component import (must come after mocks) ──────────────────────────────────
 
-import AddCardControl from '@/views/reader/term-popover/add-card-control.vue'
+import { AddCardControl } from '@tests/support/views/reader/sections/add-card-control/add-card-control'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -93,7 +93,8 @@ const TEST_DECKS = [
 ]
 
 function mountControl(props = {}) {
-  return shallowMount(AddCardControl, {
+  return AddCardControl.mount({
+    shallow: true,
     props,
     global: {
       stubs: { UiDropdownButton: UiDropdownButtonStub },
@@ -103,7 +104,7 @@ function mountControl(props = {}) {
 }
 
 function optionButtons(wrapper) {
-  return wrapper.findAll('[data-testid="add-card-control__deck-option"]')
+  return SlotProbe.every(wrapper, { block: 'add-card-control__deck-option' })
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -118,25 +119,19 @@ describe('AddCardControl', () => {
     test('labels the primary button with the remembered last deck', () => {
       lastDeckState.id = 2
       const wrapper = mountControl()
-      expect(wrapper.find('[data-testid="add-card-control__primary"]').text()).toContain(
-        'Deck Beta'
-      )
+      expect(SlotProbe.in(wrapper, 'add-card-control__primary').text()).toContain('Deck Beta')
     })
 
     test('falls back to the first deck when nothing is remembered', () => {
       const wrapper = mountControl()
-      expect(wrapper.find('[data-testid="add-card-control__primary"]').text()).toContain(
-        'Deck Alpha'
-      )
+      expect(SlotProbe.in(wrapper, 'add-card-control__primary').text()).toContain('Deck Alpha')
     })
 
     test('falls back to the generic label when there are no decks', () => {
       decksDataRef.value = []
       const wrapper = mountControl()
       // In browser mode i18n is real — the fallback key resolves to 'Add flashcard'
-      expect(wrapper.find('[data-testid="add-card-control__primary"]').text()).toContain(
-        'Add flashcard'
-      )
+      expect(SlotProbe.in(wrapper, 'add-card-control__primary').text()).toContain('Add flashcard')
     })
 
     test('a deck with no title falls back to the add-card label', () => {
@@ -144,9 +139,7 @@ describe('AddCardControl', () => {
       lastDeckState.id = 1
       const wrapper = mountControl()
       // No title → primary_label computed falls back to t('audio-reader.popover.add-card-button')
-      expect(wrapper.find('[data-testid="add-card-control__primary"]').text()).toContain(
-        'Add flashcard'
-      )
+      expect(SlotProbe.in(wrapper, 'add-card-control__primary').text()).toContain('Add flashcard')
     })
   })
 
@@ -154,14 +147,14 @@ describe('AddCardControl', () => {
     test('primary click emits add with the default (last-used) deck id', async () => {
       lastDeckState.id = 2
       const wrapper = mountControl()
-      await wrapper.find('[data-testid="add-card-control__primary"]').trigger('click')
+      await SlotProbe.in(wrapper, 'add-card-control__primary').trigger('click')
 
       expect(wrapper.emitted('add')).toEqual([[2]])
     })
 
     test('primary click emits add with the first deck when no last deck', async () => {
       const wrapper = mountControl()
-      await wrapper.find('[data-testid="add-card-control__primary"]').trigger('click')
+      await SlotProbe.in(wrapper, 'add-card-control__primary').trigger('click')
 
       expect(wrapper.emitted('add')).toEqual([[1]])
     })
@@ -169,7 +162,7 @@ describe('AddCardControl', () => {
     test('primary click emits add with null when there are no decks', async () => {
       decksDataRef.value = []
       const wrapper = mountControl()
-      await wrapper.find('[data-testid="add-card-control__primary"]').trigger('click')
+      await SlotProbe.in(wrapper, 'add-card-control__primary').trigger('click')
 
       expect(wrapper.emitted('add')).toEqual([[null]])
     })
@@ -202,15 +195,13 @@ describe('AddCardControl', () => {
     test('forwards disabled as aria-disabled to the root button', () => {
       const wrapper = mountControl({ disabled: true })
       // The component passes :aria-disabled="disabled || undefined"
-      expect(
-        wrapper.find('[data-testid="add-card-control__primary"]').attributes('aria-disabled')
-      ).toBeDefined()
+      expect(SlotProbe.in(wrapper, 'add-card-control__primary').attr('aria-disabled')).toBeDefined()
     })
 
     test('no aria-disabled when disabled=false', () => {
       const wrapper = mountControl({ disabled: false })
       expect(
-        wrapper.find('[data-testid="add-card-control__primary"]').attributes('aria-disabled')
+        SlotProbe.in(wrapper, 'add-card-control__primary').attr('aria-disabled')
       ).toBeUndefined()
     })
   })
@@ -220,13 +211,13 @@ describe('AddCardControl', () => {
   describe('existing_decks — already-a-card state', () => {
     test('when existing_decks is non-empty, clicking primary does NOT emit add', async () => {
       const wrapper = mountControl({ existing_decks: [1] })
-      await wrapper.find('[data-testid="add-card-control__primary"]').trigger('click')
+      await SlotProbe.in(wrapper, 'add-card-control__primary').trigger('click')
       expect(wrapper.emitted('add')).toBeFalsy()
     })
 
     test('when existing_decks is empty, primary click emits add', async () => {
       const wrapper = mountControl({ existing_decks: [] })
-      await wrapper.find('[data-testid="add-card-control__primary"]').trigger('click')
+      await SlotProbe.in(wrapper, 'add-card-control__primary').trigger('click')
       expect(wrapper.emitted('add')).toBeTruthy()
     })
 
@@ -252,7 +243,7 @@ describe('AddCardControl', () => {
       const wrapper = mountControl({ existing_decks: [1] })
       // The UiDropdownButton stub receives options with icon: 'check' for deck 1
       // We verify the options prop passed to the stub
-      const stub = wrapper.findComponent(UiDropdownButtonStub)
+      const stub = wrapper.dropdown
       const opts = stub.props('options')
       const existing_opt = opts.find((o) => o.value === 1)
       expect(existing_opt?.icon).toBe('check')
@@ -260,7 +251,7 @@ describe('AddCardControl', () => {
 
     test('deck options for non-existing decks show the card-deck icon', () => {
       const wrapper = mountControl({ existing_decks: [1] })
-      const stub = wrapper.findComponent(UiDropdownButtonStub)
+      const stub = wrapper.dropdown
       const opts = stub.props('options')
       const new_opt = opts.find((o) => o.value === 2)
       expect(new_opt?.icon).toBe('card-deck')
@@ -273,26 +264,20 @@ describe('AddCardControl', () => {
     test('when in exactly one deck, primary label is THAT deck title', () => {
       const wrapper = mountControl({ existing_decks: [2] })
       // primary_deck should be Deck Beta (id=2)
-      expect(wrapper.find('[data-testid="add-card-control__primary"]').text()).toContain(
-        'Deck Beta'
-      )
+      expect(SlotProbe.in(wrapper, 'add-card-control__primary').text()).toContain('Deck Beta')
     })
 
     test('when in multiple decks, primary label falls back to the default (last-used) deck', () => {
       lastDeckState.id = 1
       const wrapper = mountControl({ existing_decks: [1, 2] })
       // Multiple decks → falls back to last-used (Deck Alpha, id=1)
-      expect(wrapper.find('[data-testid="add-card-control__primary"]').text()).toContain(
-        'Deck Alpha'
-      )
+      expect(SlotProbe.in(wrapper, 'add-card-control__primary').text()).toContain('Deck Alpha')
     })
 
     test('when in multiple decks and no last deck, falls back to first deck', () => {
       lastDeckState.id = null
       const wrapper = mountControl({ existing_decks: [1, 2] })
-      expect(wrapper.find('[data-testid="add-card-control__primary"]').text()).toContain(
-        'Deck Alpha'
-      )
+      expect(SlotProbe.in(wrapper, 'add-card-control__primary').text()).toContain('Deck Alpha')
     })
   })
 })

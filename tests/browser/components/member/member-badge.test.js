@@ -1,6 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount, mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
@@ -36,8 +35,7 @@ vi.mock('gsap', () => ({
   }
 }))
 
-import MemberBadge from '@/components/member/member-badge.vue'
-import AvatarImageReal from '@/components/member/avatar-image.vue'
+import { MemberBadge } from '@tests/support/components/member/member-badge/member-badge.js'
 import { MEMBER_CARD_COVER_DEFAULTS } from '@/utils/member/defaults'
 
 // AvatarImage stub
@@ -70,8 +68,9 @@ const UiTappableStub = defineComponent({
 })
 
 function mountBadge(props = {}) {
-  return shallowMount(MemberBadge, {
+  return MemberBadge.mount({
     props,
+    shallow: true,
     global: {
       stubs: { AvatarImage: AvatarImageStub, UiTappable: UiTappableStub, UiButton: UiButtonStub }
     }
@@ -89,27 +88,27 @@ describe('MemberBadge', () => {
   describe('data-testid attributes', () => {
     test('renders member-badge root element', () => {
       const wrapper = mountBadge()
-      expect(wrapper.find('[data-testid="member-badge"]').exists()).toBe(true)
+      expect(wrapper.root.exists()).toBe(true)
     })
 
     test('renders member-badge__avatar element', () => {
       const wrapper = mountBadge()
-      expect(wrapper.find('[data-testid="member-badge__avatar"]').exists()).toBe(true)
+      expect(wrapper.avatar_slot.exists()).toBe(true)
     })
 
     test('renders member-badge__info element', () => {
       const wrapper = mountBadge()
-      expect(wrapper.find('[data-testid="member-badge__info"]').exists()).toBe(true)
+      expect(wrapper.info.exists()).toBe(true)
     })
 
     test('renders member-badge__name element', () => {
       const wrapper = mountBadge()
-      expect(wrapper.find('[data-testid="member-badge__name"]').exists()).toBe(true)
+      expect(wrapper.name.exists()).toBe(true)
     })
 
     test('renders member-badge__description element', () => {
       const wrapper = mountBadge()
-      expect(wrapper.find('[data-testid="member-badge__description"]').exists()).toBe(true)
+      expect(wrapper.description.exists()).toBe(true)
     })
   })
 
@@ -118,14 +117,12 @@ describe('MemberBadge', () => {
   describe('i18n fallbacks when props are absent', () => {
     test('shows name-placeholder when displayName is absent', () => {
       const wrapper = mountBadge()
-      expect(wrapper.find('[data-testid="member-badge__name"]').text()).toBe('Member Name')
+      expect(wrapper.name.text()).toBe('Member Name')
     })
 
     test('shows description-fallback when description is absent', () => {
       const wrapper = mountBadge()
-      expect(wrapper.find('[data-testid="member-badge__description"]').text()).toBe(
-        'No description yet'
-      )
+      expect(wrapper.description.text()).toBe('No description yet')
     })
   })
 
@@ -134,14 +131,12 @@ describe('MemberBadge', () => {
   describe('prop rendering', () => {
     test('renders displayName when provided', () => {
       const wrapper = mountBadge({ displayName: 'Nina' })
-      expect(wrapper.find('[data-testid="member-badge__name"]').text()).toBe('Nina')
+      expect(wrapper.name.text()).toBe('Nina')
     })
 
     test('renders description when provided', () => {
       const wrapper = mountBadge({ description: 'Card collector' })
-      expect(wrapper.find('[data-testid="member-badge__description"]').text()).toBe(
-        'Card collector'
-      )
+      expect(wrapper.description.text()).toBe('Card collector')
     })
   })
 
@@ -150,14 +145,12 @@ describe('MemberBadge', () => {
   describe('name truncation title', () => {
     test('exposes the full displayName via the title attribute', () => {
       const wrapper = mountBadge({ displayName: 'An Extremely Long Member Display Name' })
-      expect(wrapper.find('[data-testid="member-badge__name"]').attributes('title')).toBe(
-        'An Extremely Long Member Display Name'
-      )
+      expect(wrapper.name.attributes('title')).toBe('An Extremely Long Member Display Name')
     })
 
     test('omits the title attribute when displayName is absent', () => {
       const wrapper = mountBadge()
-      expect(wrapper.find('[data-testid="member-badge__name"]').attributes('title')).toBeUndefined()
+      expect(wrapper.name.attributes('title')).toBeUndefined()
     })
   })
 
@@ -166,24 +159,22 @@ describe('MemberBadge', () => {
   describe('cover bindings via memberCoverBindings', () => {
     test('applies data-palette from cover config', () => {
       const wrapper = mountBadge({ cover: { palette: 'blue', pattern: 'wave' } })
-      expect(wrapper.find('[data-testid="member-badge"]').attributes('data-palette')).toBe('blue')
+      expect(wrapper.root.attributes('data-palette')).toBe('blue')
     })
 
     test('applies pattern class from cover config', () => {
       const wrapper = mountBadge({ cover: { palette: 'blue', pattern: 'wave' } })
-      expect(wrapper.find('[data-testid="member-badge"]').classes()).toContain('pattern-mask')
+      expect(wrapper.root.classes()).toContain('pattern-mask')
     })
 
     test('falls back to MEMBER_CARD_COVER_DEFAULTS palette when cover is omitted', () => {
       const wrapper = mountBadge()
-      expect(wrapper.find('[data-testid="member-badge"]').attributes('data-palette')).toBe(
-        MEMBER_CARD_COVER_DEFAULTS.palette
-      )
+      expect(wrapper.root.attributes('data-palette')).toBe(MEMBER_CARD_COVER_DEFAULTS.palette)
     })
 
     test('never has a border style (border: false enforced)', () => {
       const wrapper = mountBadge({ cover: { palette: 'red', pattern: 'saw' } })
-      const style = wrapper.find('[data-testid="member-badge"]').attributes('style') ?? ''
+      const style = wrapper.root.attributes('style') ?? ''
       expect(style).not.toContain('border:')
     })
   })
@@ -193,7 +184,7 @@ describe('MemberBadge', () => {
   describe('click event', () => {
     test('emits click when the tappable fires tap', async () => {
       const wrapper = mountBadge()
-      await wrapper.findComponent({ name: 'UiTappable' }).vm.$emit('tap', new MouseEvent('click'))
+      await wrapper.tappable.vm.$emit('tap', new MouseEvent('click'))
       expect(wrapper.emitted('click')).toHaveLength(1)
     })
   })
@@ -203,27 +194,26 @@ describe('MemberBadge', () => {
   describe('avatar image', () => {
     test('forwards cover.avatar to avatar-image', () => {
       const wrapper = mountBadge({ cover: { palette: 'blue', pattern: 'wave', avatar: 'panda' } })
-      expect(wrapper.find('[data-testid="avatar-image-stub"]').attributes('data-avatar')).toBe(
-        'panda'
-      )
+      expect(wrapper.avatar_image_stub.attributes('data-avatar')).toBe('panda')
     })
 
     // Mounts the real avatar-image so the placeholder/frog split lands through
     // this surface, not just the component's own tests.
     test('shows the shimmer placeholder rather than the frog while the cover avatar is unresolved', async () => {
       mockLoadAvatarUrl.mockReturnValue(new Promise(() => {}))
-      const wrapper = shallowMount(MemberBadge, {
+      const wrapper = MemberBadge.mount({
+        shallow: true,
         props: { cover: { palette: 'blue', pattern: 'wave', avatar: 'panda' } },
         global: {
           stubs: { UiTappable: UiTappableStub, UiButton: UiButtonStub, AvatarImage: false },
           directives: { sfx: {} }
         }
       })
-      await wrapper.vm.$nextTick()
+      await nextTick()
 
-      expect(wrapper.findComponent(AvatarImageReal).exists()).toBe(true)
-      expect(wrapper.find('[data-testid="avatar-image__placeholder"]').exists()).toBe(true)
-      expect(wrapper.find('img').exists()).toBe(false)
+      expect(wrapper.avatar_image.exists()).toBe(true)
+      expect(wrapper.avatar.placeholder.exists()).toBe(true)
+      expect(wrapper.avatar.img.exists()).toBe(false)
     })
   })
 
@@ -232,22 +222,22 @@ describe('MemberBadge', () => {
   describe('editable', () => {
     test('the edit-avatar button is absent when editable is unset', () => {
       const wrapper = mountBadge()
-      expect(wrapper.find('[data-testid="member-badge__avatar-edit"]').exists()).toBe(false)
+      expect(wrapper.avatar_edit.exists()).toBe(false)
     })
 
     test('the edit-avatar button is absent when editable is explicitly false', () => {
       const wrapper = mountBadge({ editable: false })
-      expect(wrapper.find('[data-testid="member-badge__avatar-edit"]').exists()).toBe(false)
+      expect(wrapper.avatar_edit.exists()).toBe(false)
     })
 
     test('the edit-avatar button renders when editable is true', () => {
       const wrapper = mountBadge({ editable: true })
-      expect(wrapper.find('[data-testid="member-badge__avatar-edit"]').exists()).toBe(true)
+      expect(wrapper.avatar_edit.exists()).toBe(true)
     })
 
     test('clicking the edit-avatar button emits edit-avatar but not click', async () => {
       const wrapper = mountBadge({ editable: true })
-      await wrapper.find('[data-testid="member-badge__avatar-edit"]').trigger('click')
+      await wrapper.avatar_edit.trigger('click')
 
       expect(wrapper.emitted('edit-avatar')).toHaveLength(1)
       expect(wrapper.emitted('click')).toBeUndefined()
@@ -257,12 +247,12 @@ describe('MemberBadge', () => {
     // the DOM — this is the only way to catch a regression in the
     // e.stopPropagation() guard onEditAvatar relies on.
     test('the click does not bubble to the badge tappable in a real DOM tree', async () => {
-      const wrapper = mount(MemberBadge, {
+      const wrapper = MemberBadge.mount({
         props: { editable: true },
         global: { stubs: { AvatarImage: AvatarImageStub } }
       })
 
-      await wrapper.find('[data-testid="member-badge__avatar-edit"]').trigger('click')
+      await wrapper.avatar_edit.trigger('click')
 
       expect(wrapper.emitted('edit-avatar')).toHaveLength(1)
       expect(wrapper.emitted('click')).toBeUndefined()

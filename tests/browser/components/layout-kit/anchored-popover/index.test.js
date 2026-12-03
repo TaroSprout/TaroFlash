@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, effectScope, h, shallowRef } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import '@/styles/main.css'
@@ -46,7 +46,9 @@ vi.mock('@/utils/animations/popover', async (importOriginal) => {
   }
 })
 
-import AnchoredPopover from '@/components/layout-kit/anchored-popover/index.vue'
+import { AnchoredPopover } from '@tests/support/components/layout-kit/anchored-popover/anchored-popover'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
+import { OverlayLayer } from '@tests/support/overlay/layer/overlay-layer'
 import { popoverPopIn, popoverPopOut } from '@/utils/animations/popover'
 import { openDockPopover, useDockKeyNames, useDockPopover } from '@/composables/dock/popovers'
 import { useOverlayStore } from '@/overlay/stack'
@@ -69,9 +71,10 @@ const Content = defineComponent({
     })
 })
 
-const box = () => document.querySelector('[data-testid="anchored-popover"]')
-const content = () => document.querySelector('[data-testid="popover-content"]')
-const surface = () => document.querySelector('[data-testid="overlay-layer"]')
+const elementOf = (section) => (section.exists ? section.root.element : null)
+const box = () => elementOf(new AnchoredPopover(null))
+const content = () => elementOf(SlotProbe.in(null, 'popover-content', { from_body: true }))
+const surface = () => elementOf(new OverlayLayer(null))
 
 function placeKey({ left, top, width = 40, height = 40 }) {
   Object.assign(key.style, {
@@ -85,7 +88,7 @@ function placeKey({ left, top, width = 40, height = 40 }) {
 
 async function mountPopover(mode = 'bottom-dock', props = {}) {
   answer.value = mode === null ? null : { layout_mode: mode }
-  wrapper = mount(AnchoredPopover, {
+  wrapper = AnchoredPopover.mount({
     props: { name: NAME, ...props },
     slots: { default: () => h(Content) },
     global: { plugins: [pinia], stubs: { transition: false } },
@@ -135,8 +138,9 @@ describe('AnchoredPopover — visibility', () => {
 
     await openPopover()
 
-    const scroller = document.querySelector('[data-testid="anchored-popover__scroller"]')
-    const body = document.querySelector('[data-testid="anchored-popover__content"]')
+    const popover = new AnchoredPopover(null)
+    const scroller = popover.scroller.element
+    const body = popover.content.element
     expect(scroller.contains(body)).toBe(true)
     expect(body.contains(content())).toBe(true)
   })
@@ -146,7 +150,7 @@ describe('AnchoredPopover — visibility', () => {
 
     await openPopover()
 
-    const stack = document.querySelector('[data-testid="overlay-layer-stack"]')
+    const stack = OverlayLayer.named('stack').root.element
     expect(stack.contains(surface())).toBe(true)
     expect(surface().contains(box())).toBe(true)
   })

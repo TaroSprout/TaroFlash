@@ -18,6 +18,7 @@ vi.mock('@capacitor/filesystem', () => ({
 }))
 
 let loads = 0
+let anchors = []
 
 async function loadShare(native) {
   runtime.native = native
@@ -38,6 +39,7 @@ function makeAnchor() {
     border: '0'
   })
   document.body.appendChild(el)
+  anchors.push(el)
   return el
 }
 
@@ -49,7 +51,8 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks()
   runtime.native = false
-  document.querySelectorAll('[data-testid="share-anchor"]').forEach((el) => el.remove())
+  anchors.forEach((el) => el.remove())
+  anchors = []
 })
 
 describe('shareFile on the web', () => {

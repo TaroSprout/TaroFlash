@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { page } from 'vite-plus/test/browser/context'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
@@ -16,7 +15,7 @@ vi.mock('@/platform/media-query', () => ({
   useMatchMedia: vi.fn(() => ({ value: false }))
 }))
 
-import DropdownMenu from '@/components/ui-kit/dropdown-button/menu.vue'
+import { DropdownMenu } from '@tests/support/components/ui-kit/dropdown-button/menu/menu'
 
 let wrapper
 
@@ -26,9 +25,9 @@ const MANY_OPTIONS = Array.from({ length: 60 }, (_, index) => ({
 }))
 
 function mountMenu(options) {
-  wrapper = mount(DropdownMenu, { props: { options, size: 'md' }, attachTo: document.body })
+  wrapper = DropdownMenu.mount({ props: { options, size: 'md' }, attachTo: document.body })
 
-  return wrapper.get('[data-testid="dropdown-button__menu"]').element
+  return wrapper.menu.element
 }
 
 afterEach(async () => {
@@ -49,13 +48,12 @@ describe('DropdownMenu — height cap', () => {
   test('keeps every row at its full height and scrolls the overflow', async () => {
     await page.viewport(600, 500)
     const menu = mountMenu(MANY_OPTIONS)
-    const rows = Array.from(menu.querySelectorAll('[data-testid="dropdown-button__option"]'))
+    const rows = wrapper.options.map((row) => row.element)
     const overflows = menu.scrollHeight > menu.clientHeight
     const row_heights = rows.map((row) => row.getBoundingClientRect().height)
     wrapper.unmount()
-    const natural_row = mountMenu(MANY_OPTIONS.slice(0, 2)).querySelector(
-      '[data-testid="dropdown-button__option"]'
-    )
+    mountMenu(MANY_OPTIONS.slice(0, 2))
+    const natural_row = wrapper.option.element
     const natural_height = natural_row.getBoundingClientRect().height
 
     expect(overflows).toBe(true)

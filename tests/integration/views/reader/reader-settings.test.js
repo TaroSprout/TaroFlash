@@ -1,5 +1,4 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 
 // Real refs, reset in beforeEach, so the composable state is isolated per test.
@@ -88,7 +87,8 @@ const UiSelectMenuStub = defineComponent({
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
-import ReaderSettings from '@/views/reader/reader-settings.vue'
+import { ReaderSettings } from '@tests/support/views/reader/sections/reader-settings/reader-settings'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 function makePlayer(overrides = {}) {
   return {
@@ -99,7 +99,8 @@ function makePlayer(overrides = {}) {
 }
 
 function mountSettings(props = {}) {
-  return shallowMount(ReaderSettings, {
+  return ReaderSettings.mount({
+    shallow: true,
     props: { player: makePlayer(), ...props },
     global: {
       stubs: {
@@ -121,28 +122,24 @@ describe('ReaderSettings', () => {
 
   describe('text-size option group', () => {
     test('renders the three size options', () => {
-      const group = mountSettings().find('[data-testid="reader-settings__text-size"]')
+      const group = mountSettings().text_size
 
-      expect(group.find('[data-testid="option-small"]').exists()).toBe(true)
-      expect(group.find('[data-testid="option-medium"]').exists()).toBe(true)
-      expect(group.find('[data-testid="option-large"]').exists()).toBe(true)
+      expect(SlotProbe.in(group, 'option-small').exists).toBe(true)
+      expect(SlotProbe.in(group, 'option-medium').exists).toBe(true)
+      expect(SlotProbe.in(group, 'option-large').exists).toBe(true)
     })
 
     test('reflects the current text_size preference', () => {
       text_size.ref.value = 'large'
       const wrapper = mountSettings()
 
-      expect(
-        wrapper
-          .find('[data-testid="reader-settings__text-size"] [data-testid="ui-option-group-value"]')
-          .text()
-      ).toBe('large')
+      expect(SlotProbe.in(wrapper.text_size, 'ui-option-group-value').text()).toBe('large')
     })
 
     test('picking a size option writes text_size', async () => {
       const wrapper = mountSettings()
 
-      await wrapper.find('[data-testid="option-small"]').trigger('click')
+      await SlotProbe.in(wrapper, 'option-small').trigger('click')
 
       expect(text_size.ref.value).toBe('small')
     })
@@ -152,29 +149,23 @@ describe('ReaderSettings', () => {
     test('renders the three density options', () => {
       const wrapper = mountSettings()
 
-      const group = wrapper.find('[data-testid="reader-settings__paragraph-density"]')
-      expect(group.find('[data-testid="option-long"]').exists()).toBe(true)
-      expect(group.find('[data-testid="option-medium"]').exists()).toBe(true)
-      expect(group.find('[data-testid="option-short"]').exists()).toBe(true)
+      const group = wrapper.paragraph_density
+      expect(SlotProbe.in(group, 'option-long').exists).toBe(true)
+      expect(SlotProbe.in(group, 'option-medium').exists).toBe(true)
+      expect(SlotProbe.in(group, 'option-short').exists).toBe(true)
     })
 
     test('reflects the current paragraph_density preference', () => {
       paragraph_density.ref.value = 'short'
       const wrapper = mountSettings()
 
-      expect(
-        wrapper
-          .find(
-            '[data-testid="reader-settings__paragraph-density"] [data-testid="ui-option-group-value"]'
-          )
-          .text()
-      ).toBe('short')
+      expect(SlotProbe.in(wrapper.paragraph_density, 'ui-option-group-value').text()).toBe('short')
     })
 
     test('picking a density option writes paragraph_density', async () => {
       const wrapper = mountSettings()
 
-      await wrapper.find('[data-testid="option-short"]').trigger('click')
+      await SlotProbe.in(wrapper, 'option-short').trigger('click')
 
       expect(paragraph_density.ref.value).toBe('short')
     })
@@ -185,16 +176,14 @@ describe('ReaderSettings', () => {
       const player = makePlayer({ playback_rate: ref(1.5) })
       const wrapper = mountSettings({ player })
 
-      expect(
-        wrapper.find('[data-testid="reader-settings__speed"] [data-value]').attributes('data-value')
-      ).toBe('1.5')
+      expect(SlotProbe.in(wrapper.speed, 'ui-select-menu-stub').attr('data-value')).toBe('1.5')
     })
 
     test('picking a speed option calls player.setPlaybackRate with a number', async () => {
       const player = makePlayer()
       const wrapper = mountSettings({ player })
 
-      await wrapper.find('[data-testid="speed-2"]').trigger('click')
+      await SlotProbe.in(wrapper, 'speed-2').trigger('click')
 
       expect(player.setPlaybackRate).toHaveBeenCalledWith(2)
       expect(typeof player.setPlaybackRate.mock.calls[0][0]).toBe('number')
@@ -205,7 +194,7 @@ describe('ReaderSettings', () => {
     test('clicking the close button emits close', async () => {
       const wrapper = mountSettings()
 
-      await wrapper.find('[data-testid="reader-settings__close"]').trigger('click')
+      await wrapper.close.trigger('click')
 
       expect(wrapper.emitted('close')).toHaveLength(1)
     })

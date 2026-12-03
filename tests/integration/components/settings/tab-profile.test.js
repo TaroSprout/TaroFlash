@@ -1,6 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import { computed, defineComponent, h, reactive, ref, useAttrs } from 'vue'
+import { computed, defineComponent, h, nextTick, reactive, ref, useAttrs } from 'vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
@@ -16,7 +15,7 @@ vi.mock('@/stores/notice-store', () => ({
 
 import { setActivePinia, createPinia } from 'pinia'
 import { resetResponsive } from '../../../helpers/responsive-mock'
-import TabProfile from '@/views/settings/tab-profile/index.vue'
+import { TabProfile } from '@tests/support/views/settings/sections/tab-profile/tab-profile'
 import { memberEditorKey } from '@/composables/member/editor'
 import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
 import { useOverlayStore } from '@/overlay/stack'
@@ -113,7 +112,7 @@ function makeEditor() {
 }
 
 function makeTab(editor = makeEditor(), layout = 'tablet', member_badge_stub = MemberBadgeStub) {
-  const wrapper = mount(TabProfile, {
+  const wrapper = TabProfile.mount({
     global: {
       provide: {
         [memberEditorKey]: editor,
@@ -139,28 +138,28 @@ describe('TabProfile', () => {
 
   test('renders the profile container with theme + pattern design section', () => {
     const { wrapper } = makeTab()
-    expect(wrapper.find('[data-testid="tab-profile"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="tab-profile__design"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="theme-picker-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="pattern-picker-stub"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
+    expect(wrapper.design.exists()).toBe(true)
+    expect(wrapper.theme_picker.exists()).toBe(true)
+    expect(wrapper.pattern_picker.exists()).toBe(true)
   })
 
   test('design wrapper carries data-palette from cover', () => {
     const { wrapper } = makeTab()
-    const design = wrapper.find('[data-testid="tab-profile__design"]')
+    const design = wrapper.design
     expect(design.attributes('data-palette')).toBe('green')
   })
 
   test('typing into the name input updates editor.draft.display_name', async () => {
     const { wrapper, editor } = makeTab()
-    const input = wrapper.findAll('input')[0]
+    const input = wrapper.name_field
     await input.setValue('Nina')
     expect(editor.draft.display_name).toBe('Nina')
   })
 
   test('name input carries MEMBER_DISPLAY_NAME_MAX_LENGTH as maxlength', () => {
     const { wrapper } = makeTab()
-    const input = wrapper.findAll('input')[0]
+    const input = wrapper.name_field
     expect(input.attributes('maxlength')).toBe('12')
   })
 
@@ -168,45 +167,45 @@ describe('TabProfile', () => {
     const editor = makeEditor()
     editor.name_error.value = 'Give this member a name'
     const { wrapper } = makeTab(editor)
-    const input = wrapper.findAll('input')[0]
+    const input = wrapper.name_field
     expect(input.attributes('error')).toBe('Give this member a name')
   })
 
   test('typing into the bio textarea updates editor.draft.description', async () => {
     const { wrapper, editor } = makeTab()
-    const textarea = wrapper.find('textarea')
+    const textarea = wrapper.bio_field
     await textarea.setValue('New bio')
     expect(editor.draft.description).toBe('New bio')
   })
 
   test('theme-picker update:palette event mutates editor.draft.cover_config.palette', async () => {
     const { wrapper, editor } = makeTab()
-    const themePicker = wrapper.findComponent(ThemePickerStub)
+    const themePicker = wrapper.theme_picker
     themePicker.vm.$emit('update:palette', 'red')
-    await wrapper.vm.$nextTick()
+    await nextTick()
     expect(editor.draft.cover_config.palette).toBe('red')
   })
 
   test('pattern-picker update event mutates editor.draft.cover_config.pattern', async () => {
     const { wrapper, editor } = makeTab()
-    wrapper.findComponent(PatternPickerStub).vm.$emit('update:pattern', 'wave')
-    await wrapper.vm.$nextTick()
+    wrapper.pattern_picker.vm.$emit('update:pattern', 'wave')
+    await nextTick()
     expect(editor.draft.cover_config.pattern).toBe('wave')
   })
 
   test('hides the inline member-badge preview on desktop', () => {
     const { wrapper } = makeTab(makeEditor(), 'desktop')
-    expect(wrapper.find('[data-testid="tab-profile__preview"]').exists()).toBe(false)
+    expect(wrapper.preview.exists()).toBe(false)
   })
 
   test('hides the inline member-badge preview on tablet', () => {
     const { wrapper } = makeTab(makeEditor(), 'tablet')
-    expect(wrapper.find('[data-testid="tab-profile__preview"]').exists()).toBe(false)
+    expect(wrapper.preview.exists()).toBe(false)
   })
 
   test('shows member-badge (not member-card) preview on sheet layout', () => {
     const { wrapper } = makeTab(makeEditor(), 'phone')
-    const preview = wrapper.find('[data-testid="tab-profile__preview"]')
+    const preview = wrapper.preview
     expect(preview.exists()).toBe(true)
     expect(preview.attributes('data-stub')).toBe('member-badge')
   })
@@ -214,15 +213,13 @@ describe('TabProfile', () => {
   describe('member-badge avatar edit wiring', () => {
     test('passes editable to member-badge', () => {
       const { wrapper } = makeTab(makeEditor(), 'phone', EditableMemberBadgeStub)
-      expect(wrapper.find('[data-testid="member-badge-stub"]').attributes('data-editable')).toBe(
-        'true'
-      )
+      expect(wrapper.member_badge.attributes('data-editable')).toBe('true')
     })
 
     test('emitting edit-avatar opens the avatar picker overlay', async () => {
       const { wrapper } = makeTab(makeEditor(), 'phone', EditableMemberBadgeStub)
 
-      await wrapper.find('[data-testid="member-badge-stub"]').trigger('click')
+      await wrapper.member_badge.trigger('click')
 
       const store = useOverlayStore()
       expect(store.layers).toHaveLength(1)

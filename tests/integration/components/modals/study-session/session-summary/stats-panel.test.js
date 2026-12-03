@@ -1,7 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
-import { componentProp } from '@tests/helpers/component-prop'
-import StatsPanel from '@/views/study-session/session-summary/stats-panel.vue'
+import { StatsPanel } from '@tests/support/views/study-session/sections/session-summary/stats-panel/stats-panel.js'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -15,11 +13,11 @@ function makeSummary(overrides = {}) {
 }
 
 function mountPanel(summary) {
-  return shallowMount(StatsPanel, { props: { summary } })
+  return StatsPanel.mount({ props: { summary }, shallow: true })
 }
 
 function entries(wrapper) {
-  return componentProp(wrapper, 'UiOptionsPanel', 'entries')
+  return wrapper.options_panel.props('entries')
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -79,7 +77,7 @@ describe('StatsPanel', () => {
 
   test('emits select with the pressed category when the panel emits select', () => {
     const wrapper = mountPanel(makeSummary())
-    wrapper.findComponent({ name: 'UiOptionsPanel' }).vm.$emit('select', 'correct')
+    wrapper.options_panel.vm.$emit('select', 'correct')
 
     expect(wrapper.emitted('select')).toEqual([['correct']])
   })

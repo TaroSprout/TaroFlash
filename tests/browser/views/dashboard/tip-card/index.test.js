@@ -1,6 +1,5 @@
 import '@/styles/main.css'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 
 vi.mock('gsap', () => ({
   gsap: {
@@ -9,19 +8,19 @@ vi.mock('gsap', () => ({
   }
 }))
 
-import DashboardTipCard from '@/views/dashboard/tip-card/index.vue'
+import { DashboardTipCard } from '@tests/support/views/dashboard/sections/tip-card/tip-card.js'
 import { TIPS } from '@/utils/tips/catalog'
-import { mountInHost } from '@tests/helpers/mount-in-host'
-import { computedStyleOf } from '@tests/helpers/computed-style'
+import { attachHost } from '@tests/helpers/mount-in-host'
 
 let wrapper
 let host
 
 function mountInContent(content_width) {
-  ;({ wrapper, host } = mountInHost(DashboardTipCard, {
+  host = attachHost({
     host_style: `width: ${content_width}px`,
     host_data: { layoutMode: 'side-dock', column: 'content' }
-  }))
+  })
+  wrapper = DashboardTipCard.mount({ attachTo: host })
 }
 
 beforeEach(() => {
@@ -39,12 +38,12 @@ afterEach(() => {
 describe('DashboardTipCard', () => {
   test('is hidden one pixel below content-msm', () => {
     mountInContent(719)
-    expect(computedStyleOf(wrapper, 'dashboard-tip-card').display).toBe('none')
+    expect(getComputedStyle(wrapper.root.element).display).toBe('none')
   })
 
   test('is shown as a flex column at content-msm', () => {
     mountInContent(720)
-    const style = computedStyleOf(wrapper, 'dashboard-tip-card')
+    const style = getComputedStyle(wrapper.root.element)
     expect(style.display).toBe('flex')
     expect(style.flexDirection).toBe('column')
   })
@@ -56,14 +55,10 @@ describe('DashboardTipCard', () => {
     const expected_index = Math.floor(0.9 * TIPS.length)
     const expected_tip = TIPS[expected_index]
 
-    const wrapper = shallowMount(DashboardTipCard)
+    const wrapper = DashboardTipCard.mount({ shallow: true })
 
-    expect(wrapper.find('[data-testid="dashboard-tip-card__title"]').text()).toBe(
-      wrapper.vm.$t(expected_tip.title_key)
-    )
-    expect(wrapper.find('[data-testid="dashboard-tip-card__body"]').text()).toBe(
-      wrapper.vm.$t(expected_tip.body_key)
-    )
+    expect(wrapper.title.text()).toBe(wrapper.mounted().vm.$t(expected_tip.title_key))
+    expect(wrapper.body.text()).toBe(wrapper.mounted().vm.$t(expected_tip.body_key))
     expect(expected_index).not.toBe(0)
   })
 
@@ -71,28 +66,22 @@ describe('DashboardTipCard', () => {
     Math.random.mockReturnValue(0)
     const expected_tip = TIPS[0]
 
-    const wrapper = shallowMount(DashboardTipCard)
+    const wrapper = DashboardTipCard.mount({ shallow: true })
 
-    expect(wrapper.find('[data-testid="dashboard-tip-card__title"]').text()).toBe(
-      wrapper.vm.$t(expected_tip.title_key)
-    )
-    expect(wrapper.find('[data-testid="dashboard-tip-card__body"]').text()).toBe(
-      wrapper.vm.$t(expected_tip.body_key)
-    )
+    expect(wrapper.title.text()).toBe(wrapper.mounted().vm.$t(expected_tip.title_key))
+    expect(wrapper.body.text()).toBe(wrapper.mounted().vm.$t(expected_tip.body_key))
   })
 
   test('passes the translated tape-label to the tape component', () => {
     Math.random.mockReturnValue(0)
-    const wrapper = shallowMount(DashboardTipCard)
-    const tape = wrapper.findComponent({ name: 'UiTape' })
-    expect(tape.props('label')).toBe(wrapper.vm.$t('dashboard.tip-card.tape-label'))
+    const wrapper = DashboardTipCard.mount({ shallow: true })
+    const tape = wrapper.tape
+    expect(tape.props('label')).toBe(wrapper.mounted().vm.$t('dashboard.tip-card.tape-label'))
   })
 
   test('stamps the constant data-station="float"', () => {
     Math.random.mockReturnValue(0)
-    const wrapper = shallowMount(DashboardTipCard)
-    expect(wrapper.find('[data-testid="dashboard-tip-card"]').attributes('data-station')).toBe(
-      'float'
-    )
+    const wrapper = DashboardTipCard.mount({ shallow: true })
+    expect(wrapper.root.attributes('data-station')).toBe('float')
   })
 })

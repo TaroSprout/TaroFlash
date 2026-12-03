@@ -1,5 +1,4 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
 
 const { mockOpenSettings } = vi.hoisted(() => ({
@@ -36,10 +35,12 @@ const UiButtonStub = defineComponent({
   }
 })
 
-import Thumbnail from '@/views/deck/deck-hero/thumbnail.vue'
+import { DeckHeroThumbnail } from '@tests/support/views/deck/sections/deck-hero/thumbnail/thumbnail'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 function mount(deck = {}) {
-  return shallowMount(Thumbnail, {
+  return DeckHeroThumbnail.mount({
+    shallow: true,
     props: { deck: { id: 42, title: 'd', card_count: 0, ...deck } },
     global: { stubs: { DeckThumbnail: DeckThumbnailStub, UiButton: UiButtonStub } }
   })
@@ -52,19 +53,17 @@ describe('deck-hero/thumbnail', () => {
 
   test('renders the settings button in the thumbnail actions slot', () => {
     const wrapper = mount()
-    expect(wrapper.find('[data-testid="deck-hero__settings-button"]').exists()).toBe(true)
+    expect(wrapper.settings_button.exists()).toBe(true)
   })
 
   test('keeps the card count always visible on the thumbnail', () => {
     const wrapper = mount()
-    expect(
-      wrapper.findComponent({ name: 'DeckThumbnail' }).props('card_count_always_visible')
-    ).toBe(true)
+    expect(wrapper.deck_thumbnail.props('card_count_always_visible')).toBe(true)
   })
 
   test('clicking the thumbnail opens the settings modal with the deck', async () => {
     const wrapper = mount({ id: 7 })
-    await wrapper.find('[data-testid="deck-thumbnail-stub"]').trigger('click')
+    await SlotProbe.in(wrapper, 'deck-thumbnail-stub').trigger('click')
     expect(mockOpenSettings).toHaveBeenCalledOnce()
     expect(mockOpenSettings).toHaveBeenCalledWith('deck-settings', {
       deck: expect.objectContaining({ id: 7 })

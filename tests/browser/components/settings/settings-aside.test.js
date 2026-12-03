@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { userEvent } from 'vite-plus/test/browser'
 import { ref } from 'vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
@@ -29,7 +29,8 @@ vi.mock('@/stores/notice-store', () => ({
   useNoticeStore: () => ({ error: vi.fn(), success: vi.fn(), warn: vi.fn() })
 }))
 
-import SettingsAside from '@/views/settings/settings-aside.vue'
+import { SettingsAside } from '@tests/support/views/settings/sections/settings-aside/settings-aside'
+import { Tooltip } from '@tests/support/components/ui-kit/tooltip/tooltip'
 import { memberEditorKey } from '@/composables/member/editor'
 import { settingsCloseKey } from '@/views/settings/layout'
 
@@ -45,7 +46,7 @@ function makeEditor() {
 
 function makeWrapper(editor = makeEditor()) {
   const close = vi.fn()
-  const wrapper = mount(SettingsAside, {
+  const wrapper = SettingsAside.mount({
     global: {
       provide: {
         [memberEditorKey]: editor,
@@ -63,35 +64,33 @@ beforeEach(mountOverlayLayers)
 describe('SettingsAside', () => {
   test('renders the aside root', () => {
     const { wrapper } = makeWrapper()
-    expect(wrapper.find('[data-testid="settings-aside"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   test('renders the save button', () => {
     const { wrapper } = makeWrapper()
-    expect(wrapper.find('[data-testid="settings__save-button"]').exists()).toBe(true)
+    expect(wrapper.save_button.exists()).toBe(true)
   })
 
   test('renders the member store email in the account-info row', () => {
     const { wrapper } = makeWrapper()
-    expect(
-      wrapper.find('[data-testid="options-panel__card"][data-value="email"]').text()
-    ).toContain(memberState.email)
+    expect(wrapper.account_info.card('email').text()).toContain(memberState.email)
   })
 
   test('pressing the edit-account button invokes onAccountAccessClick', async () => {
     mockOnAccountAccessClick.mockClear()
     const { wrapper } = makeWrapper()
-    await wrapper.find('[data-testid="settings-aside__edit-account-button"]').trigger('click')
+    await wrapper.edit_account_button.trigger('click')
     expect(mockOnAccountAccessClick).toHaveBeenCalledOnce()
   })
 
   test('the edit-account button surfaces its label as a tooltip on focus', async () => {
     const { wrapper } = makeWrapper()
-    const button = wrapper.find('[data-testid="settings-aside__edit-account-button"]')
+    const button = wrapper.edit_account_button
     await userEvent.keyboard('{Tab}')
     button.element.focus()
     await flushPromises()
-    const tooltip = document.body.querySelector('[data-testid="ui-tooltip"]')
+    const tooltip = Tooltip.shown().root.element
     expect(tooltip?.textContent).toBe('Edit')
   })
 })

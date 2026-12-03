@@ -1,9 +1,8 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { defineComponent, h } from 'vue'
 import { flushPromises } from '@vue/test-utils'
-import { mountFactory } from '@tests/helpers/mount'
-import { testidEl } from '@tests/helpers/testid-el'
 import PayoutAwardStack from '@/components/rewards/session-payout/payout-award-stack.vue'
+import { PayoutAwardStack as PayoutAwardStackSection } from '@tests/support/components/rewards/session-payout/payout-award-stack/payout-award-stack.js'
 
 const { motions, by_kind, motion_store, builders } = vi.hoisted(() => {
   const motions = []
@@ -128,18 +127,20 @@ function stack() {
   return exposed
 }
 
-const mountStack = mountFactory(Host, {
+const STACK_PROPS = {
   awards: [PASS_CLIP, CLOSE_CALL],
   is_dealt: false
-})
+}
+
+function mountStack(props = {}) {
+  return PayoutAwardStackSection.mount_within(Host, { props: { ...STACK_PROPS, ...props } })
+}
 
 const THREE = [PASS_CLIP, CLOSE_CALL, { key: 'test.third', amount: 3 }]
 const KEYS = ['test.first', 'test.second', 'test.third']
 
-const AWARD_TESTID = Object.fromEntries(KEYS.map((key) => [key, `session-payout__award-${key}`]))
-
 function card(wrapper, key) {
-  return testidEl(wrapper, AWARD_TESTID[key])
+  return wrapper.award(key)
 }
 
 function zIndex(wrapper, key) {
@@ -147,7 +148,7 @@ function zIndex(wrapper, key) {
 }
 
 function frontOf(wrapper, key) {
-  return testidEl(card(wrapper, key), 'session-payout__award-card').attributes('data-front')
+  return wrapper.award_card_of(key).attributes('data-front')
 }
 
 function frontKey(wrapper) {
@@ -202,21 +203,15 @@ describe('payout-award-stack', () => {
     test('renders nothing when there are no awards', () => {
       const wrapper = mountStack({ awards: [] })
 
-      expect(wrapper.find('[data-testid="session-payout__awards"]').exists()).toBe(false)
+      expect(wrapper.awards.exists()).toBe(false)
     })
 
     test('renders one card per award with its count', () => {
       const wrapper = mountStack({ awards: THREE })
 
-      expect(testidEl(card(wrapper, 'test.first'), 'payout-card-paperclips__amount').text()).toBe(
-        '3'
-      )
-      expect(testidEl(card(wrapper, 'test.second'), 'payout-card-paperclips__amount').text()).toBe(
-        '2'
-      )
-      expect(testidEl(card(wrapper, 'test.third'), 'payout-card-paperclips__amount').text()).toBe(
-        '3'
-      )
+      expect(wrapper.award_amount_of('test.first').text()).toBe('3')
+      expect(wrapper.award_amount_of('test.second').text()).toBe('2')
+      expect(wrapper.award_amount_of('test.third').text()).toBe('3')
     })
 
     test.each([
@@ -226,17 +221,12 @@ describe('payout-award-stack', () => {
     ])('the %s card shows its own name', (key, label) => {
       const wrapper = mountStack({ awards: THREE })
 
-      expect(
-        testidEl(card(wrapper, key), 'session-payout__award-card').attributes('aria-label')
-      ).toBe(label)
+      expect(wrapper.award_card_of(key).attributes('aria-label')).toBe(label)
     })
 
     test('the session score card shows the paid-out label in the plain teal look', () => {
       const wrapper = mountStack({ awards: [{ key: 'study.session_score', amount: 2 }] })
-      const reward = testidEl(
-        testidEl(wrapper, 'session-payout__award-study.session_score'),
-        'session-payout__award-card'
-      )
+      const reward = wrapper.award_card_of('study.session_score')
 
       expect(reward.attributes('aria-label')).toBe('Paperclips Paid Out')
       expect(reward.attributes('data-palette')).toBe('teal')
@@ -249,7 +239,7 @@ describe('payout-award-stack', () => {
       ['test.third', 'pink', 'foil']
     ])('the %s card wears the %s palette in a %s finish', (key, palette, finish) => {
       const wrapper = mountStack({ awards: THREE })
-      const reward = testidEl(card(wrapper, key), 'session-payout__award-card')
+      const reward = wrapper.award_card_of(key)
 
       expect(reward.attributes('data-palette')).toBe(palette)
       expect(reward.attributes('data-finish')).toBe(finish)
@@ -257,9 +247,7 @@ describe('payout-award-stack', () => {
 
     test('the stack gives each card its own tilt and the same reveal delay', () => {
       const wrapper = mountStack({ awards: THREE })
-      const styles = THREE.map(
-        (award) => testidEl(card(wrapper, award.key), 'session-payout__award-card').element.style
-      )
+      const styles = THREE.map((award) => wrapper.award_card_of(award.key).element.style)
 
       expect(styles.map((style) => style.getPropertyValue('--card-tilt'))).toEqual([
         '-1.5deg',
@@ -272,10 +260,7 @@ describe('payout-award-stack', () => {
     test('only the front card of a dealt stack casts a shadow', () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
       const shadows = THREE.map((award) =>
-        testidEl(
-          card(wrapper, award.key),
-          'session-payout__award-card'
-        ).element.style.getPropertyValue('--card-shadow-depth')
+        wrapper.award_card_of(award.key).element.style.getPropertyValue('--card-shadow-depth')
       )
 
       expect(shadows.filter((shadow) => shadow === 'var(--bevel-xs)')).toHaveLength(1)
@@ -285,7 +270,7 @@ describe('payout-award-stack', () => {
     test('renders only the awards it is given', () => {
       const wrapper = mountStack({ awards: [CLOSE_CALL] })
 
-      expect(wrapper.findAll('[data-testid^="session-payout__award-test."]')).toHaveLength(1)
+      expect(wrapper.awards_keyed('test.')).toHaveLength(1)
       expect(card(wrapper, 'test.first').exists()).toBe(false)
       expect(card(wrapper, 'test.second').exists()).toBe(true)
     })
@@ -315,7 +300,7 @@ describe('payout-award-stack', () => {
     test('lowers the stack on mount while not dealt', () => {
       const wrapper = mountStack({ is_dealt: false })
 
-      expect(lowerStack).toHaveBeenCalledWith(testidEl(wrapper, 'session-payout__awards').element)
+      expect(lowerStack).toHaveBeenCalledWith(wrapper.awards.element)
     })
 
     test('does not lower the stack when it mounts already dealt', () => {
@@ -455,12 +440,8 @@ describe('payout-award-stack', () => {
     test('the card inside keeps its name-only label', () => {
       const wrapper = mountStack({ is_dealt: true })
 
-      expect(card(wrapper, 'test.first').find('[role="img"]').attributes('aria-label')).toBe(
-        'Tough'
-      )
-      expect(card(wrapper, 'test.second').find('[role="img"]').attributes('aria-label')).toBe(
-        'Good'
-      )
+      expect(wrapper.award_image_of('test.first').attributes('aria-label')).toBe('Tough')
+      expect(wrapper.award_image_of('test.second').attributes('aria-label')).toBe('Good')
     })
   })
 
@@ -595,7 +576,7 @@ describe('payout-award-stack', () => {
 
   describe('tilting the front card', () => {
     function tiltOf(wrapper, key) {
-      return testidEl(card(wrapper, key), 'session-payout__award-tilt').element
+      return wrapper.award_tilt_of(key).element
     }
 
     function placeCard(wrapper, key) {

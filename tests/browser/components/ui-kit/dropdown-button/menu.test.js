@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { h } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -37,7 +36,8 @@ vi.mock('gsap', () => {
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
 import { createGsapTimelineMock, motionStoreStub } from '@tests/fixtures/motion'
-import DropdownMenu from '@/components/ui-kit/dropdown-button/menu.vue'
+import { DropdownMenu } from '@tests/support/components/ui-kit/dropdown-button/menu/menu'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 const SAMPLE_OPTIONS = [
   { value: 'copy', label: 'Copy' },
@@ -45,7 +45,7 @@ const SAMPLE_OPTIONS = [
 ]
 
 function mountMenu(props = {}) {
-  return mount(DropdownMenu, {
+  return DropdownMenu.mount({
     props: {
       options: SAMPLE_OPTIONS,
       size: 'md',
@@ -64,9 +64,7 @@ describe('DropdownMenu', () => {
   describe('station', () => {
     test('always stamps data-station="float", unconditionally', () => {
       const wrapper = mountMenu()
-      expect(wrapper.find('[data-testid="dropdown-button__menu"]').attributes('data-station')).toBe(
-        'float'
-      )
+      expect(wrapper.menu.attributes('data-station')).toBe('float')
     })
   })
 
@@ -75,12 +73,12 @@ describe('DropdownMenu', () => {
   describe('option rendering', () => {
     test('renders one option button per option', () => {
       const wrapper = mountMenu()
-      expect(wrapper.findAll('[data-testid="dropdown-button__option"]')).toHaveLength(2)
+      expect(wrapper.options).toHaveLength(2)
     })
 
     test('renders option labels as text', () => {
       const wrapper = mountMenu()
-      const options = wrapper.findAll('[data-testid="dropdown-button__option"]')
+      const options = wrapper.options
       expect(options[0].text()).toContain('Copy')
       expect(options[1].text()).toContain('Delete')
     })
@@ -89,11 +87,9 @@ describe('DropdownMenu', () => {
       const wrapper = mountMenu()
       // Second option has icon:'delete'; first has none. UiIcon renders with a
       // data-testid of its own — assert presence rather than querying by class.
-      const withIcon = wrapper.findAll('[data-testid="dropdown-button__option"]')[1]
-      const withoutIcon = wrapper.findAll('[data-testid="dropdown-button__option"]')[0]
-      expect(withIcon.find('svg, img, [data-testid]').exists()).toBe(true)
+      expect(wrapper.option_icon(1).exists()).toBe(true)
       // First option should have no icon child element beyond the label span
-      expect(withoutIcon.findAll('span')).toHaveLength(1)
+      expect(wrapper.option_spans(0)).toHaveLength(1)
     })
   })
 
@@ -105,14 +101,14 @@ describe('DropdownMenu', () => {
   describe('select (fine pointer)', () => {
     test('clicking an option emits select with the option object', async () => {
       const wrapper = mountMenu()
-      await wrapper.findAll('[data-testid="dropdown-button__option"]')[0].trigger('click')
+      await wrapper.options[0].trigger('click')
       expect(wrapper.emitted('select')).toHaveLength(1)
       expect(wrapper.emitted('select')[0][0]).toEqual(SAMPLE_OPTIONS[0])
     })
 
     test('fine-pointer click does NOT call emitSfx at all', async () => {
       const wrapper = mountMenu()
-      await wrapper.findAll('[data-testid="dropdown-button__option"]')[0].trigger('click')
+      await wrapper.options[0].trigger('click')
       // menu.vue removed the hard-coded emitSfx('snappy_button_5') call — option-select
       // sounds now come from the callsite. Assert no sfx is played by the menu itself.
       expect(mockEmitSfx).not.toHaveBeenCalled()
@@ -120,7 +116,7 @@ describe('DropdownMenu', () => {
 
     test('clicking the second option emits select with the correct option', async () => {
       const wrapper = mountMenu()
-      await wrapper.findAll('[data-testid="dropdown-button__option"]')[1].trigger('click')
+      await wrapper.options[1].trigger('click')
       expect(wrapper.emitted('select')[0][0]).toEqual(SAMPLE_OPTIONS[1])
     })
 
@@ -139,7 +135,7 @@ describe('DropdownMenu', () => {
           { value: 'delete', label: 'Delete' }
         ]
       })
-      await wrapper.findAll('[data-testid="dropdown-button__option"]')[0].trigger('click')
+      await wrapper.options[0].trigger('click')
       expect(wrapper.emitted('select')).toBeFalsy()
     })
 
@@ -148,7 +144,7 @@ describe('DropdownMenu', () => {
       const wrapper = mountMenu({
         options: [{ value: 'copy', label: 'Copy', disabled: true }, enabled_option]
       })
-      await wrapper.findAll('[data-testid="dropdown-button__option"]')[1].trigger('click')
+      await wrapper.options[1].trigger('click')
       expect(wrapper.emitted('select')).toHaveLength(1)
       expect(wrapper.emitted('select')[0][0]).toEqual(enabled_option)
     })
@@ -157,7 +153,7 @@ describe('DropdownMenu', () => {
       const wrapper = mountMenu({
         options: [{ value: 'copy', label: 'Copy', disabled: true }]
       })
-      const btn = wrapper.find('[data-testid="dropdown-button__option"]')
+      const btn = wrapper.option
       expect(btn.attributes('disabled')).toBeDefined()
     })
   })
@@ -175,7 +171,7 @@ describe('DropdownMenu', () => {
           { value: 'delete', label: 'Delete' }
         ]
       })
-      const options = wrapper.findAll('[data-testid="dropdown-button__option"]')
+      const options = wrapper.options
       expect(options[0].attributes('data-active')).toBe('true')
       expect(options[1].attributes('data-active')).toBeUndefined()
     })
@@ -187,19 +183,19 @@ describe('DropdownMenu', () => {
           { value: 'delete', label: 'Delete' }
         ]
       })
-      const options = wrapper.findAll('[data-testid="dropdown-button__option"]')
+      const options = wrapper.options
       expect(options[0].classes()).toContain('data-[active=true]:bg-raised-tint')
     })
 
     test('data-tapping is unset before any tap', () => {
       const wrapper = mountMenu()
-      const option = wrapper.find('[data-testid="dropdown-button__option"]')
+      const option = wrapper.option
       expect(option.attributes('data-tapping')).toBeUndefined()
     })
 
     test('clicking an unselected option does not set data-active', async () => {
       const wrapper = mountMenu()
-      const option = wrapper.findAll('[data-testid="dropdown-button__option"]')[0]
+      const option = wrapper.options[0]
       await option.trigger('click')
       expect(option.attributes('data-active')).toBeUndefined()
     })
@@ -215,12 +211,12 @@ describe('DropdownMenu', () => {
           { value: 'delete', label: 'Delete', separator: true }
         ]
       })
-      expect(wrapper.findAll('[data-testid="dropdown-button__separator"]')).toHaveLength(1)
+      expect(wrapper.separators).toHaveLength(1)
     })
 
     test('renders no separator divider when no option is flagged separator', () => {
       const wrapper = mountMenu()
-      expect(wrapper.findAll('[data-testid="dropdown-button__separator"]')).toHaveLength(0)
+      expect(wrapper.separators).toHaveLength(0)
     })
   })
 
@@ -230,7 +226,7 @@ describe('DropdownMenu', () => {
 
   describe('default slot override', () => {
     function mountMenuWithSlot(slotContent) {
-      return mount(DropdownMenu, {
+      return DropdownMenu.mount({
         props: { options: SAMPLE_OPTIONS, size: 'md' },
         slots: { default: slotContent }
       })
@@ -240,22 +236,20 @@ describe('DropdownMenu', () => {
       const wrapper = mountMenuWithSlot(() =>
         h('div', { 'data-testid': 'custom-panel-content' }, 'Custom')
       )
-      expect(wrapper.find('[data-testid="dropdown-button__menu"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="custom-panel-content"]').exists()).toBe(true)
+      expect(wrapper.menu.exists()).toBe(true)
+      expect(SlotProbe.in(wrapper, 'custom-panel-content').exists).toBe(true)
     })
 
     test('custom default slot: NO option rows are rendered', () => {
       const wrapper = mountMenuWithSlot(() =>
         h('div', { 'data-testid': 'custom-panel-content' }, 'Custom')
       )
-      expect(wrapper.findAll('[data-testid="dropdown-button__option"]')).toHaveLength(0)
+      expect(wrapper.options).toHaveLength(0)
     })
 
     test('without a default slot, options prop renders option rows (fallback preserved)', () => {
       const wrapper = mountMenu()
-      expect(wrapper.findAll('[data-testid="dropdown-button__option"]')).toHaveLength(
-        SAMPLE_OPTIONS.length
-      )
+      expect(wrapper.options).toHaveLength(SAMPLE_OPTIONS.length)
     })
   })
 })

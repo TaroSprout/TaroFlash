@@ -1,6 +1,5 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import { defineComponent, h, reactive, ref, computed, useAttrs } from 'vue'
+import { defineComponent, h, nextTick, reactive, ref, computed, useAttrs } from 'vue'
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
 vi.mock('@/platform/media-query', () => ({
@@ -8,12 +7,13 @@ vi.mock('@/platform/media-query', () => ({
   useMatchMedia: () => ({ value: false })
 }))
 
-import TabDetails from '@/views/deck-settings/tab-details/index.vue'
+import { TabDetails } from '@tests/support/views/deck-settings/sections/tab-details/tab-details'
 import DeckSaveButton from '@/views/deck-settings/deck-save-button.vue'
 import { deckEditorKey } from '@/composables/deck/editor'
 import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
 import { deckSettingsCloseKey } from '@/views/deck-settings/layout'
 import { slotStub } from '@tests/helpers/slot-stub'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 vi.mock('@/stores/notice-store', () => ({
   useNoticeStore: () => ({ error: vi.fn(), success: vi.fn(), warn: vi.fn() })
@@ -111,7 +111,7 @@ function makeEditor(overrides = {}) {
 
 function makeTab(layout = 'phone', editor = makeEditor()) {
   const close = vi.fn()
-  const wrapper = mount(TabDetails, {
+  const wrapper = TabDetails.mount({
     global: {
       provide: {
         [deckEditorKey]: editor,
@@ -134,57 +134,57 @@ function makeTab(layout = 'phone', editor = makeEditor()) {
 describe('TabDetails', () => {
   test('renders the details container', () => {
     const { wrapper } = makeTab()
-    expect(wrapper.find('[data-testid="tab-details"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   test('renders title input and description textarea', () => {
     const { wrapper } = makeTab()
-    expect(wrapper.find('[data-testid="tab-details__inputs"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="ui-input"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="ui-textarea"]').exists()).toBe(true)
+    expect(wrapper.inputs.exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'ui-input').root.exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'ui-textarea').root.exists()).toBe(true)
   })
 
   test('title input bound to editor.draft.title', async () => {
     const editor = makeEditor({ title: 'Old Title' })
     const { wrapper } = makeTab('phone', editor)
-    await wrapper.find('[data-testid="ui-input"]').setValue('New Title')
+    await SlotProbe.in(wrapper, 'ui-input').root.setValue('New Title')
     expect(editor.draft.title).toBe('New Title')
   })
 
   test('description textarea bound to editor.draft.description', async () => {
     const editor = makeEditor({ description: 'Old desc' })
     const { wrapper } = makeTab('phone', editor)
-    await wrapper.find('[data-testid="ui-textarea"]').setValue('New desc')
+    await SlotProbe.in(wrapper, 'ui-textarea').root.setValue('New desc')
     expect(editor.draft.description).toBe('New desc')
   })
 
   test('title input carries DECK_TITLE_MAX_LENGTH as maxlength', () => {
     const { wrapper } = makeTab()
-    expect(wrapper.find('[data-testid="ui-input"]').attributes('maxlength')).toBe('15')
+    expect(SlotProbe.in(wrapper, 'ui-input').root.attributes('maxlength')).toBe('15')
   })
 
   test('does not render a back button (chrome-driven back replaced the inline button)', () => {
     const { wrapper } = makeTab('phone')
-    expect(wrapper.find('[data-testid="deck-back-button-stub"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'deck-back-button-stub').root.exists()).toBe(false)
     expect(wrapper.emitted('back')).toBeUndefined()
   })
 
   test('save button rendered in phone mode', () => {
     const { wrapper } = makeTab('phone')
-    expect(wrapper.find('[data-testid="deck-save-button-stub"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'deck-save-button-stub').root.exists()).toBe(true)
   })
 
   test('save button not rendered in tablet mode', () => {
     const { wrapper } = makeTab('tablet')
-    expect(wrapper.find('[data-testid="deck-save-button-stub"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'deck-save-button-stub').root.exists()).toBe(false)
   })
 
   test('title input carries the error set on the shared editor instance', () => {
     const editor = makeEditor({ title: '' })
     const { wrapper } = makeTab('phone', editor)
     editor.title_error.value = 'Give this deck a title'
-    return wrapper.vm.$nextTick().then(() => {
-      expect(wrapper.find('[data-testid="ui-input"]').attributes('error')).toBe(
+    return nextTick().then(() => {
+      expect(SlotProbe.in(wrapper, 'ui-input').root.attributes('error')).toBe(
         'Give this deck a title'
       )
     })
@@ -195,7 +195,7 @@ describe('TabDetails + DeckSaveButton — shared editor instance', () => {
   test('title_error set by deck-save-button onSave is visible in tab-details rendered error', async () => {
     const editor = makeEditor({ title: '' })
     const close = vi.fn()
-    const wrapper = mount(TabDetails, {
+    const wrapper = TabDetails.mount({
       global: {
         provide: {
           [deckEditorKey]: editor,
@@ -213,11 +213,9 @@ describe('TabDetails + DeckSaveButton — shared editor instance', () => {
       }
     })
 
-    await wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
 
-    expect(wrapper.find('[data-testid="ui-input"]').attributes('error')).toBe(
-      'Give your deck a name'
-    )
+    expect(SlotProbe.in(wrapper, 'ui-input').root.attributes('error')).toBe('Give your deck a name')
     expect(close).not.toHaveBeenCalled()
   })
 })

@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { mountWithPinia } from '@tests/helpers/mount-with-pinia'
+import { createTestingPinia } from '@pinia/testing'
 import { flushPromises } from '@vue/test-utils'
 import { slotOfKind } from '@tests/helpers/dock-slots'
 
@@ -170,7 +170,8 @@ const DashboardTipCardStub = defineComponent({
 
 // ── Component import (after mocks) ────────────────────────────────────────────
 
-import DashboardIndex from '@/views/dashboard/index.vue'
+import { DashboardView } from '@tests/support/views/dashboard/dashboard-view.js'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -182,7 +183,9 @@ function makeDeck(id, { due_count = 0, rank = id, created_at, updated_at, pendin
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mountDashboard() {
-  return mountWithPinia(DashboardIndex, {
+  return DashboardView.mount({
+    shallow: true,
+    global: { plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })] },
     stubs: {
       DashboardSkeleton: DashboardSkeletonStub,
       DashboardShell: DashboardShellStub,
@@ -215,12 +218,7 @@ describe('DashboardIndex — deck ordering', () => {
       makeDeck(2, { rank: 20 })
     ]
     const wrapper = mountDashboard()
-    expect(
-      wrapper
-        .findComponent(DeckGridStub)
-        .props('decks')
-        .map((d) => d.id)
-    ).toEqual([1, 2, 3])
+    expect(wrapper.deck_grid.props('decks').map((d) => d.id)).toEqual([1, 2, 3])
   })
 
   test('sorts decks by created_at descending when sort-options emits date-created', async () => {
@@ -230,15 +228,10 @@ describe('DashboardIndex — deck ordering', () => {
       makeDeck(3, { created_at: '2026-02-01' })
     ]
     const wrapper = mountDashboard()
-    wrapper.findComponent(DeckGridSortOptionsStub).vm.$emit('select', 'date-created')
-    await wrapper.vm.$nextTick()
+    wrapper.sort_options.vm.$emit('select', 'date-created')
+    await nextTick()
 
-    expect(
-      wrapper
-        .findComponent(DeckGridStub)
-        .props('decks')
-        .map((d) => d.id)
-    ).toEqual([2, 3, 1])
+    expect(wrapper.deck_grid.props('decks').map((d) => d.id)).toEqual([2, 3, 1])
   })
 
   test('sorts decks by updated_at descending when sort-options emits last-updated', async () => {
@@ -248,15 +241,10 @@ describe('DashboardIndex — deck ordering', () => {
       makeDeck(3, { updated_at: '2026-02-01' })
     ]
     const wrapper = mountDashboard()
-    wrapper.findComponent(DeckGridSortOptionsStub).vm.$emit('select', 'last-updated')
-    await wrapper.vm.$nextTick()
+    wrapper.sort_options.vm.$emit('select', 'last-updated')
+    await nextTick()
 
-    expect(
-      wrapper
-        .findComponent(DeckGridStub)
-        .props('decks')
-        .map((d) => d.id)
-    ).toEqual([2, 3, 1])
+    expect(wrapper.deck_grid.props('decks').map((d) => d.id)).toEqual([2, 3, 1])
   })
 })
 
@@ -268,12 +256,7 @@ describe('DashboardIndex — pending decks always sort last', () => {
       makeDeck(3, { rank: 30 })
     ]
     const wrapper = mountDashboard()
-    expect(
-      wrapper
-        .findComponent(DeckGridStub)
-        .props('decks')
-        .map((d) => d.id)
-    ).toEqual([1, 3, 2])
+    expect(wrapper.deck_grid.props('decks').map((d) => d.id)).toEqual([1, 3, 2])
   })
 
   test('a pending deck sits last under date-created sort too, regardless of its own created_at', async () => {
@@ -283,28 +266,18 @@ describe('DashboardIndex — pending decks always sort last', () => {
       makeDeck(3, { created_at: '2026-02-01' })
     ]
     const wrapper = mountDashboard()
-    wrapper.findComponent(DeckGridSortOptionsStub).vm.$emit('select', 'date-created')
-    await wrapper.vm.$nextTick()
+    wrapper.sort_options.vm.$emit('select', 'date-created')
+    await nextTick()
 
-    expect(
-      wrapper
-        .findComponent(DeckGridStub)
-        .props('decks')
-        .map((d) => d.id)
-    ).toEqual([3, 1, 2])
+    expect(wrapper.deck_grid.props('decks').map((d) => d.id)).toEqual([3, 1, 2])
   })
 
   test('a pending deck still sits last while in edit mode (custom/rank sort)', async () => {
     decksDataRef.value = [makeDeck(1, { rank: 10, pending: true }), makeDeck(2, { rank: 20 })]
     const wrapper = mountDashboard()
-    await wrapper.find('[data-testid="deck-grid"]').trigger('contextmenu')
+    await wrapper.deck_grid.trigger('contextmenu')
 
-    expect(
-      wrapper
-        .findComponent(DeckGridStub)
-        .props('decks')
-        .map((d) => d.id)
-    ).toEqual([2, 1])
+    expect(wrapper.deck_grid.props('decks').map((d) => d.id)).toEqual([2, 1])
   })
 
   test('multiple pending decks all land after the settled ones', () => {
@@ -314,10 +287,7 @@ describe('DashboardIndex — pending decks always sort last', () => {
       makeDeck(3, { rank: 5, pending: true })
     ]
     const wrapper = mountDashboard()
-    const ids = wrapper
-      .findComponent(DeckGridStub)
-      .props('decks')
-      .map((d) => d.id)
+    const ids = wrapper.deck_grid.props('decks').map((d) => d.id)
     expect(ids.at(-1)).not.toBe(2)
     expect(ids.indexOf(2)).toBe(0)
   })
@@ -332,30 +302,15 @@ describe('DashboardIndex — edit mode forces rank order', () => {
     ]
     const wrapper = mountDashboard()
 
-    wrapper.findComponent(DeckGridSortOptionsStub).vm.$emit('select', 'date-created')
-    await wrapper.vm.$nextTick()
-    expect(
-      wrapper
-        .findComponent(DeckGridStub)
-        .props('decks')
-        .map((d) => d.id)
-    ).toEqual([3, 2, 1])
+    wrapper.sort_options.vm.$emit('select', 'date-created')
+    await nextTick()
+    expect(wrapper.deck_grid.props('decks').map((d) => d.id)).toEqual([3, 2, 1])
 
-    await wrapper.find('[data-testid="deck-grid"]').trigger('contextmenu')
-    expect(
-      wrapper
-        .findComponent(DeckGridStub)
-        .props('decks')
-        .map((d) => d.id)
-    ).toEqual([1, 2, 3])
+    await wrapper.deck_grid.trigger('contextmenu')
+    expect(wrapper.deck_grid.props('decks').map((d) => d.id)).toEqual([1, 2, 3])
 
     await pressEsc()
-    expect(
-      wrapper
-        .findComponent(DeckGridStub)
-        .props('decks')
-        .map((d) => d.id)
-    ).toEqual([3, 2, 1])
+    expect(wrapper.deck_grid.props('decks').map((d) => d.id)).toEqual([3, 2, 1])
   })
 })
 
@@ -367,12 +322,12 @@ function pressEsc() {
 describe('DashboardIndex — edit-decks toggle', () => {
   test('editing_decks starts false and is forwarded to deck-grid as editing', () => {
     const wrapper = mountDashboard()
-    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(false)
+    expect(wrapper.deck_grid.props('editing')).toBe(false)
   })
 
   test('emits dialog.open sfx when edit mode is entered', async () => {
     const wrapper = mountDashboard()
-    await wrapper.find('[data-testid="deck-grid"]').trigger('contextmenu')
+    await wrapper.deck_grid.trigger('contextmenu')
     expect(mockEmitSfx).toHaveBeenCalledWith('dialog.open')
     wrapper.unmount()
   })
@@ -381,13 +336,13 @@ describe('DashboardIndex — edit-decks toggle', () => {
 describe('DashboardIndex — edit-decks dock mode', () => {
   test('Esc leaves edit mode and plays dialog.close', async () => {
     const wrapper = mountDashboard()
-    await wrapper.find('[data-testid="deck-grid"]').trigger('contextmenu')
-    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(true)
+    await wrapper.deck_grid.trigger('contextmenu')
+    expect(wrapper.deck_grid.props('editing')).toBe(true)
     mockEmitSfx.mockClear()
 
     await pressEsc()
 
-    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(false)
+    expect(wrapper.deck_grid.props('editing')).toBe(false)
     expect(mockEmitSfx).toHaveBeenCalledWith('dialog.close')
     wrapper.unmount()
   })
@@ -397,14 +352,14 @@ describe('DashboardIndex — edit-decks dock mode', () => {
 
     await pressEsc()
 
-    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(false)
+    expect(wrapper.deck_grid.props('editing')).toBe(false)
     expect(mockEmitSfx).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 
   test('unmounting while editing is silent', async () => {
     const wrapper = mountDashboard()
-    await wrapper.find('[data-testid="deck-grid"]').trigger('contextmenu')
+    await wrapper.deck_grid.trigger('contextmenu')
     mockEmitSfx.mockClear()
 
     wrapper.unmount()
@@ -416,21 +371,21 @@ describe('DashboardIndex — edit-decks dock mode', () => {
 describe('DashboardIndex — rearrange wiring', () => {
   test('selecting Rearrange while not editing enters edit mode', async () => {
     const wrapper = mountDashboard()
-    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(false)
+    expect(wrapper.deck_grid.props('editing')).toBe(false)
 
-    await wrapper.find('[data-testid="deck-grid"]').trigger('contextmenu')
+    await wrapper.deck_grid.trigger('contextmenu')
 
-    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(true)
+    expect(wrapper.deck_grid.props('editing')).toBe(true)
   })
 
   test('selecting Rearrange while ALREADY editing does not toggle editing off', async () => {
     const wrapper = mountDashboard()
-    await wrapper.find('[data-testid="deck-grid"]').trigger('contextmenu')
-    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(true)
+    await wrapper.deck_grid.trigger('contextmenu')
+    expect(wrapper.deck_grid.props('editing')).toBe(true)
 
-    await wrapper.find('[data-testid="deck-grid"]').trigger('contextmenu')
+    await wrapper.deck_grid.trigger('contextmenu')
 
-    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(true)
+    expect(wrapper.deck_grid.props('editing')).toBe(true)
   })
 })
 
@@ -442,8 +397,8 @@ describe('DashboardIndex — due decks derivation', () => {
       makeDeck(3, { due_count: 1 })
     ]
     const wrapper = mountDashboard()
-    expect(wrapper.findComponent(DashboardActionsPanelStub).props('due_decks')).toHaveLength(2)
-    expect(wrapper.findComponent(ReviewInboxStub).props('due_decks')).toHaveLength(2)
+    expect(wrapper.actions_panel.props('due_decks')).toHaveLength(2)
+    expect(wrapper.review_inbox.props('due_decks')).toHaveLength(2)
   })
 
   test('sorts due decks by due_count descending', () => {
@@ -453,10 +408,7 @@ describe('DashboardIndex — due decks derivation', () => {
       makeDeck(3, { due_count: 5 })
     ]
     const wrapper = mountDashboard()
-    const ids = wrapper
-      .findComponent(ReviewInboxStub)
-      .props('due_decks')
-      .map((d) => d.id)
+    const ids = wrapper.review_inbox.props('due_decks').map((d) => d.id)
     expect(ids).toEqual([2, 3, 1])
   })
 })
@@ -466,7 +418,7 @@ describe('DashboardIndex — actions panel stats', () => {
     decksDataRef.value = [makeDeck(1), makeDeck(2, { due_count: 4 }), makeDeck(3)]
     const wrapper = mountDashboard()
 
-    expect(wrapper.findComponent(DashboardActionsPanelStub).props('deck_count')).toBe(3)
+    expect(wrapper.actions_panel.props('deck_count')).toBe(3)
   })
 })
 
@@ -474,22 +426,22 @@ describe('DashboardIndex — review-inbox visibility', () => {
   test('review-inbox section is rendered when there are due decks', () => {
     decksDataRef.value = [makeDeck(1, { due_count: 3 })]
     const wrapper = mountDashboard()
-    expect(wrapper.find('[data-testid="review-inbox"]').exists()).toBe(true)
+    expect(wrapper.review_inbox.exists()).toBe(true)
   })
 
   test('review-inbox section is not rendered when there are no due decks', () => {
     decksDataRef.value = [makeDeck(1, { due_count: 0 })]
     const wrapper = mountDashboard()
-    expect(wrapper.find('[data-testid="review-inbox"]').exists()).toBe(false)
+    expect(wrapper.review_inbox.exists()).toBe(false)
   })
 })
 
 describe('DashboardIndex — deck-grid sort options in the all-decks subheader', () => {
   test('renders the sort-options component inside the all-decks dashboard-section subheader', () => {
     const wrapper = mountDashboard()
-    const sections = wrapper.findAllComponents(DashboardSectionStub)
+    const sections = wrapper.sections
     const allSection = sections.find((s) => s.props('label') === 'All Decks')
-    expect(allSection.find('[data-testid="deck-grid-sort-options"]').exists()).toBe(true)
+    expect(SlotProbe.in(allSection, 'deck-grid-sort-options').exists).toBe(true)
   })
 })
 
@@ -497,13 +449,13 @@ describe('DashboardIndex — audio-reader-section gated on useAudioReader', () =
   test('renders audio-reader-section when useAudioReader is true', () => {
     useAudioReaderRef.value = true
     const wrapper = mountDashboard()
-    expect(wrapper.find('[data-testid="audio-reader-section"]').exists()).toBe(true)
+    expect(wrapper.audio_reader_section.exists()).toBe(true)
   })
 
   test('does not render audio-reader-section when useAudioReader is false', () => {
     useAudioReaderRef.value = false
     const wrapper = mountDashboard()
-    expect(wrapper.find('[data-testid="audio-reader-section"]').exists()).toBe(false)
+    expect(wrapper.audio_reader_section.exists()).toBe(false)
   })
 })
 
@@ -520,20 +472,20 @@ describe('DashboardIndex — skeleton gating', () => {
   test('renders dashboard-skeleton while useMemberDecksQuery data is undefined', () => {
     decksDataRef.value = undefined
     const wrapper = mountDashboard()
-    expect(wrapper.find('[data-testid="dashboard-skeleton-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="dashboard"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'dashboard-skeleton-stub').exists).toBe(true)
+    expect(wrapper.content.exists).toBe(false)
   })
 
   test('switches to real content once data resolves', async () => {
     decksDataRef.value = undefined
     const wrapper = mountDashboard()
-    expect(wrapper.find('[data-testid="dashboard-skeleton-stub"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'dashboard-skeleton-stub').exists).toBe(true)
 
     decksDataRef.value = [makeDeck(1)]
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
-    expect(wrapper.find('[data-testid="dashboard-skeleton-stub"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="dashboard"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'dashboard-skeleton-stub').exists).toBe(false)
+    expect(wrapper.content.exists).toBe(true)
   })
 
   test('stays on dashboard-skeleton when the decks query errors before ever resolving data', async () => {
@@ -544,17 +496,17 @@ describe('DashboardIndex — skeleton gating', () => {
     await Promise.resolve()
 
     expect(noticeErrorMock).toHaveBeenCalledWith('dashboard.decks-load-error')
-    expect(wrapper.find('[data-testid="dashboard-skeleton-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="dashboard"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'dashboard-skeleton-stub').exists).toBe(true)
+    expect(wrapper.content.exists).toBe(false)
   })
 })
 
 describe('DashboardIndex — left column layout', () => {
   test('renders dashboard-tip-card below dashboard-actions-panel in the left slot', () => {
     const wrapper = mountDashboard()
-    const left = wrapper.find('[data-testid="dashboard-shell"]')
-    expect(left.find('[data-testid="dashboard-actions-panel"]').exists()).toBe(true)
-    expect(left.find('[data-testid="dashboard-tip-card-stub"]').exists()).toBe(true)
+    const left = SlotProbe.in(wrapper, 'dashboard-shell')
+    expect(SlotProbe.in(left, 'dashboard-actions-panel').exists).toBe(true)
+    expect(SlotProbe.in(left, 'dashboard-tip-card-stub').exists).toBe(true)
   })
 })
 
@@ -607,11 +559,11 @@ describe('DashboardIndex — dock declaration', () => {
     decksDataRef.value = [makeDeck(1)]
     const wrapper = mountDashboard()
     const more = slotOfKind(dashboardDeclaration().bottom_dock, 'more')
-    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(false)
+    expect(wrapper.deck_grid.props('editing')).toBe(false)
 
     more.items[1].onPick()
     await nextTick()
 
-    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(true)
+    expect(wrapper.deck_grid.props('editing')).toBe(true)
   })
 })

@@ -1,6 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
-import CategorySection from '@/views/study-session/session-summary/category-page/category-section.vue'
+import { CategorySection } from '@tests/support/views/study-session/sections/session-summary/category-page/category-section/category-section.js'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -9,7 +8,7 @@ function makeCard(overrides = {}) {
 }
 
 function mountSection(props = {}) {
-  return shallowMount(CategorySection, { props: { name: 'correct', cards: [], ...props } })
+  return CategorySection.mount({ props: { name: 'correct', cards: [], ...props }, shallow: true })
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -17,22 +16,18 @@ function mountSection(props = {}) {
 describe('CategorySection', () => {
   test('renders the section keyed by name', () => {
     const wrapper = mountSection({ name: 'stuck' })
-    expect(wrapper.find('[data-testid="session-summary__section-stuck"]').exists()).toBe(true)
+    expect(wrapper.section('stuck').exists()).toBe(true)
   })
 
   describe('heading', () => {
     test('renders a divider with the heading when provided', () => {
       const wrapper = mountSection({ name: 'correct', heading: 'Correct' })
-      expect(
-        wrapper.find('[data-testid="session-summary__section-heading-correct"]').exists()
-      ).toBe(true)
+      expect(wrapper.heading('correct').exists()).toBe(true)
     })
 
     test('omits the divider when no heading is provided', () => {
       const wrapper = mountSection({ name: 'new' })
-      expect(wrapper.find('[data-testid="session-summary__section-heading-new"]').exists()).toBe(
-        false
-      )
+      expect(wrapper.heading('new').exists()).toBe(false)
     })
   })
 
@@ -40,11 +35,11 @@ describe('CategorySection', () => {
     const cards = [makeCard({ id: 1 }), makeCard({ id: 2 }), makeCard({ id: 3 })]
     const wrapper = mountSection({ name: 'new', cards })
 
-    expect(wrapper.findAllComponents({ name: 'SummaryCard' })).toHaveLength(3)
+    expect(wrapper.summary_cards).toHaveLength(3)
   })
 
   test('renders no summary-cards when cards is empty', () => {
     const wrapper = mountSection({ name: 'new', cards: [] })
-    expect(wrapper.findAllComponents({ name: 'SummaryCard' })).toHaveLength(0)
+    expect(wrapper.summary_cards).toHaveLength(0)
   })
 })

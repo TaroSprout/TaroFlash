@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
-import { mount } from '@vue/test-utils'
-import UiPrompt from '@/components/ui-kit/prompt.vue'
+import { Prompt } from '@tests/support/components/ui-kit/prompt/prompt'
+import { Tooltip } from '@tests/support/components/ui-kit/tooltip/tooltip'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -31,7 +31,7 @@ vi.mock('@/platform/media-query', () => ({
 function makeWrapper(props = {}, overrides = {}) {
   const close = vi.fn()
   const dismiss = vi.fn()
-  const wrapper = mount(UiPrompt, {
+  const wrapper = Prompt.mount({
     props: {
       title: 'Name it',
       confirmLabel: 'Create',
@@ -45,22 +45,11 @@ function makeWrapper(props = {}, overrides = {}) {
   return { wrapper, close, dismiss }
 }
 
-function input(wrapper) {
-  return wrapper.find('[data-testid="ui-kit-prompt__input"] input')
-}
-
-function confirmButton(wrapper) {
-  return wrapper.find('[data-testid="ui-kit-prompt__confirm"]')
-}
-
-function cancelButton(wrapper) {
-  return wrapper.find('[data-testid="ui-kit-prompt__cancel"]')
-}
-
 // The error message renders via UiTooltip, which teleports its content to
 // <body> rather than into the component's own subtree.
 function errorTooltipText() {
-  return document.body.querySelector('[data-testid="ui-tooltip"]')?.textContent ?? ''
+  const tooltip = Tooltip.shown()
+  return tooltip.exists ? tooltip.root.element.textContent : ''
 }
 
 beforeEach(() => {
@@ -74,18 +63,18 @@ beforeEach(() => {
 describe('UiPrompt — confirm', () => {
   test('confirm resolves the trimmed string, not the raw input value', async () => {
     const { wrapper, close } = makeWrapper()
-    await input(wrapper).setValue('  My Preset  ')
+    await wrapper.input.setValue('  My Preset  ')
 
-    await confirmButton(wrapper).trigger('click')
+    await wrapper.confirm.trigger('click')
 
     expect(close).toHaveBeenCalledWith('My Preset')
   })
 
   test('a whitespace-only value blocks confirm — close is never called', async () => {
     const { wrapper, close } = makeWrapper()
-    await input(wrapper).setValue('   ')
+    await wrapper.input.setValue('   ')
 
-    await confirmButton(wrapper).trigger('click')
+    await wrapper.confirm.trigger('click')
 
     expect(close).not.toHaveBeenCalled()
   })
@@ -93,7 +82,7 @@ describe('UiPrompt — confirm', () => {
   test('an empty value blocks confirm — close is never called', async () => {
     const { wrapper, close } = makeWrapper()
 
-    await confirmButton(wrapper).trigger('click')
+    await wrapper.confirm.trigger('click')
 
     expect(close).not.toHaveBeenCalled()
   })
@@ -106,7 +95,7 @@ describe('UiPrompt — confirm', () => {
   test('the required error surfaces only after a blocked confirm makes the field dirty', async () => {
     const { wrapper } = makeWrapper()
 
-    await confirmButton(wrapper).trigger('click')
+    await wrapper.confirm.trigger('click')
 
     expect(errorTooltipText()).toContain('Enter a name')
   })
@@ -114,8 +103,8 @@ describe('UiPrompt — confirm', () => {
   test('typing then clearing the field also surfaces the required error (dirty via @input)', async () => {
     const { wrapper } = makeWrapper()
 
-    await input(wrapper).setValue('a')
-    await input(wrapper).setValue('')
+    await wrapper.input.setValue('a')
+    await wrapper.input.setValue('')
 
     expect(errorTooltipText()).toContain('Enter a name')
   })
@@ -126,19 +115,19 @@ describe('UiPrompt — confirm', () => {
 describe('UiPrompt — sound effects', () => {
   test('confirm plays confirmAudio when provided', async () => {
     const { wrapper } = makeWrapper({ confirmAudio: 'card.delete' })
-    await input(wrapper).setValue('My Preset')
+    await wrapper.input.setValue('My Preset')
 
-    await confirmButton(wrapper).trigger('click')
+    await wrapper.confirm.trigger('click')
 
     expect(mockEmitSfx).toHaveBeenCalledWith('card.delete')
   })
 
   test('confirm stays silent when confirmAudio is omitted', async () => {
     const { wrapper } = makeWrapper()
-    await input(wrapper).setValue('My Preset')
+    await wrapper.input.setValue('My Preset')
     mockEmitSfx.mockClear()
 
-    await confirmButton(wrapper).trigger('click')
+    await wrapper.confirm.trigger('click')
 
     // UiButton names no press role of its own, and prompt.vue adds nothing on
     // top, so an omitted confirmAudio means the click is silent.
@@ -148,7 +137,7 @@ describe('UiPrompt — sound effects', () => {
   test('cancel plays cancelAudio when provided', async () => {
     const { wrapper } = makeWrapper({ cancelAudio: 'ui.deselect' })
 
-    await cancelButton(wrapper).trigger('click')
+    await wrapper.cancel.trigger('click')
 
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.deselect')
   })
@@ -157,7 +146,7 @@ describe('UiPrompt — sound effects', () => {
     const { wrapper } = makeWrapper()
     mockEmitSfx.mockClear()
 
-    await cancelButton(wrapper).trigger('click')
+    await wrapper.cancel.trigger('click')
 
     expect(mockEmitSfx).not.toHaveBeenCalled()
   })
@@ -168,14 +157,12 @@ describe('UiPrompt — sound effects', () => {
 describe('UiPrompt — message', () => {
   test('renders the message paragraph when provided', () => {
     const { wrapper } = makeWrapper({ message: 'This forks the deck onto a new preset.' })
-    expect(wrapper.find('[data-testid="ui-kit-prompt__body"] p').text()).toBe(
-      'This forks the deck onto a new preset.'
-    )
+    expect(wrapper.message.text()).toBe('This forks the deck onto a new preset.')
   })
 
   test('renders no message paragraph when omitted', () => {
     const { wrapper } = makeWrapper()
-    expect(wrapper.find('[data-testid="ui-kit-prompt__body"] p').exists()).toBe(false)
+    expect(wrapper.message.exists()).toBe(false)
   })
 })
 
@@ -184,7 +171,7 @@ describe('UiPrompt — message', () => {
 describe('UiPrompt — station', () => {
   test('stamps the constant data-station="window"', () => {
     const { wrapper } = makeWrapper()
-    expect(wrapper.find('[data-testid="ui-kit-prompt"]').attributes('data-station')).toBe('window')
+    expect(wrapper.attr('data-station')).toBe('window')
   })
 })
 
@@ -194,7 +181,7 @@ describe('UiPrompt — cancel', () => {
   test('cancel resolves undefined', async () => {
     const { wrapper, close } = makeWrapper()
 
-    await cancelButton(wrapper).trigger('click')
+    await wrapper.cancel.trigger('click')
 
     expect(close).toHaveBeenCalledWith(undefined)
   })
@@ -202,7 +189,7 @@ describe('UiPrompt — cancel', () => {
   test('cancel does not require a non-empty value', async () => {
     const { wrapper, close } = makeWrapper()
 
-    await cancelButton(wrapper).trigger('click')
+    await wrapper.cancel.trigger('click')
 
     expect(close).toHaveBeenCalledTimes(1)
   })
@@ -212,7 +199,7 @@ describe('UiPrompt — box click', () => {
   test('clicking inside the prompt box does not dismiss or close it', async () => {
     const { wrapper, close, dismiss } = makeWrapper()
 
-    await wrapper.find('[data-testid="ui-kit-prompt"]').trigger('click')
+    await wrapper.trigger('click')
 
     expect(dismiss).not.toHaveBeenCalled()
     expect(close).not.toHaveBeenCalled()
@@ -224,13 +211,13 @@ describe('UiPrompt — box click', () => {
 describe('UiPrompt — initialValue', () => {
   test('seeds the input with initialValue', () => {
     const { wrapper } = makeWrapper({ initialValue: 'Aggressive' })
-    expect(input(wrapper).element.value).toBe('Aggressive')
+    expect(wrapper.input.element.value).toBe('Aggressive')
   })
 
   test('confirming an untouched initialValue resolves it trimmed', async () => {
     const { wrapper, close } = makeWrapper({ initialValue: '  Aggressive  ' })
 
-    await confirmButton(wrapper).trigger('click')
+    await wrapper.confirm.trigger('click')
 
     expect(close).toHaveBeenCalledWith('Aggressive')
   })

@@ -1,8 +1,9 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h, useAttrs } from 'vue'
+import { flushPromises } from '@vue/test-utils'
+import { defineComponent, h, nextTick, useAttrs } from 'vue'
 import { Rating } from 'ts-fsrs'
-import StudyCard from '@/views/study-session/session-studying/card/study-card.vue'
+import StudyCardComponent from '@/views/study-session/session-studying/card/study-card.vue'
+import { StudyCard } from '@tests/support/views/study-session/sections/study-card/study-card.js'
 import { buildDeckResolution } from '@/views/study-session/deck-resolution'
 import { provideStudySessionContext } from '@/views/study-session/composables/study-session-context'
 
@@ -56,7 +57,6 @@ vi.mock('@/sfx/bus', () => ({
 const CardStub = defineComponent({
   name: 'Card',
   inheritAttrs: false,
-  // Declare Card's relevant props so findComponent().props('cover_config') resolves.
   props: {
     cover_config: { default: undefined },
     card_attributes: { default: undefined },
@@ -83,16 +83,6 @@ function landedGrades() {
   })
 }
 
-/**
- * StudyCard unconditionally injects a DeckResolution (throws without one), so
- * every mount goes through a parent that provides one. `decks` defaults to an
- * empty list — appearanceFor(undefined-or-unknown deck_id) resolves to `{}`,
- * matching the "no matching deck" fallback exercised by most of this file's
- * tests. Returns `.findComponent(StudyCard)` — a VueWrapper scoped to the
- * StudyCard instance itself — so every existing `wrapper.emitted(...)` call
- * site below keeps working unchanged against the actual StudyCard instance,
- * not the wrapping host component.
- */
 function mountStudyCardWithDeckContext(decks, card_data, extra_props = {}) {
   const Wrapper = defineComponent({
     setup() {
@@ -106,14 +96,13 @@ function mountStudyCardWithDeckContext(decks, card_data, extra_props = {}) {
       })
     },
     render() {
-      return h(StudyCard, { card: card_data, side: 'front', ...extra_props })
+      return h(StudyCardComponent, { card: card_data, side: 'front', ...extra_props })
     }
   })
-  const root = mount(Wrapper, {
+  return StudyCard.mount_within(Wrapper, {
     attachTo: document.body,
     global: { stubs: { Card: CardStub } }
   })
-  return root.findComponent(StudyCard)
 }
 
 function mountStudyCard(props = {}) {
@@ -214,7 +203,7 @@ describe('StudyCard', () => {
     rate(Rating.Hard)
     await flushPromises()
 
-    const cardEl = wrapper.find('[data-testid="study-card"]').element
+    const cardEl = wrapper.card.element
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
@@ -229,7 +218,7 @@ describe('StudyCard', () => {
     rate(Rating.Easy)
     await flushPromises()
 
-    const cardEl = wrapper.find('[data-testid="study-card"]').element
+    const cardEl = wrapper.card.element
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
@@ -246,7 +235,7 @@ describe('StudyCard', () => {
 
     expect(mockDispatch).not.toHaveBeenCalled()
 
-    wrapper.find('[data-testid="study-card"]').element.dispatchEvent(new Event('transitionend'))
+    wrapper.card.element.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
     expect(mockDispatch.mock.calls).toEqual([[{ type: 'fling-landed' }]])
@@ -259,7 +248,7 @@ describe('StudyCard', () => {
     rate(Rating.Good)
     await flushPromises()
 
-    const label = wrapper.find('[data-testid="review-label--pass"]').element
+    const label = wrapper.pass_label.element
     label.dispatchEvent(new Event('transitionend', { bubbles: true }))
     await flushPromises()
 
@@ -273,7 +262,7 @@ describe('StudyCard', () => {
     rate(Rating.Good)
     await flushPromises()
 
-    const cardEl = wrapper.find('[data-testid="study-card"]').element
+    const cardEl = wrapper.card.element
     cardEl.dispatchEvent(new Event('transitioncancel'))
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
@@ -302,7 +291,7 @@ describe('StudyCard', () => {
     callbacks.onEnd({ dx: 80, dy: 0 })
     await flushPromises()
 
-    const cardEl = wrapper.find('[data-testid="study-card"]').element
+    const cardEl = wrapper.card.element
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
@@ -318,7 +307,7 @@ describe('StudyCard', () => {
     callbacks.onEnd({ dx: -80, dy: 0 })
     await flushPromises()
 
-    const cardEl = wrapper.find('[data-testid="study-card"]').element
+    const cardEl = wrapper.card.element
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
@@ -336,7 +325,7 @@ describe('StudyCard', () => {
     callbacks.onMove({ dx: 60, dy: 0 })
     await flushPromises()
 
-    const passLabel = wrapper.find('[data-testid="review-label--pass"]')
+    const passLabel = wrapper.pass_label
     expect(passLabel.classes()).toContain('review-label--visible')
   })
 
@@ -348,7 +337,7 @@ describe('StudyCard', () => {
     callbacks.onMove({ dx: -60, dy: 0 })
     await flushPromises()
 
-    const failLabel = wrapper.find('[data-testid="review-label--fail"]')
+    const failLabel = wrapper.fail_label
     expect(failLabel.classes()).toContain('review-label--visible')
   })
 
@@ -356,7 +345,7 @@ describe('StudyCard', () => {
     const wrapper = mountStudyCard()
     await flushPromises()
 
-    const failLabel = wrapper.find('[data-testid="review-label--fail"]')
+    const failLabel = wrapper.fail_label
     expect(failLabel.attributes('data-palette')).toBe('danger')
   })
 
@@ -368,7 +357,7 @@ describe('StudyCard', () => {
     callbacks.onMove({ dx: 30, dy: 0 })
     await flushPromises()
 
-    const passLabel = wrapper.find('[data-testid="review-label--pass"]')
+    const passLabel = wrapper.pass_label
     expect(passLabel.classes()).not.toContain('review-label--visible')
   })
 
@@ -380,7 +369,7 @@ describe('StudyCard', () => {
     callbacks.onMove({ dx: -30, dy: 0 })
     await flushPromises()
 
-    const failLabel = wrapper.find('[data-testid="review-label--fail"]')
+    const failLabel = wrapper.fail_label
     expect(failLabel.classes()).not.toContain('review-label--visible')
   })
 
@@ -519,7 +508,7 @@ describe('StudyCard', () => {
     callbacks.onEnd({ dx: 80, dy: 0 })
     await flushPromises()
 
-    const cardEl = wrapper.find('[data-testid="study-card"]').element
+    const cardEl = wrapper.card.element
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
@@ -608,7 +597,7 @@ describe('StudyCard', () => {
     rate(Rating.Good)
     await flushPromises()
 
-    const cardEl = wrapper.find('[data-testid="study-card"]').element
+    const cardEl = wrapper.card.element
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
@@ -623,7 +612,7 @@ describe('StudyCard', () => {
     rate(Rating.Again)
     await flushPromises()
 
-    const cardEl = wrapper.find('[data-testid="study-card"]').element
+    const cardEl = wrapper.card.element
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
@@ -638,7 +627,7 @@ describe('StudyCard', () => {
     rate(Rating.Good)
     await flushPromises()
 
-    const cardEl = wrapper.find('[data-testid="study-card"]').element
+    const cardEl = wrapper.card.element
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
@@ -696,14 +685,14 @@ describe('StudyCard', () => {
     const wrapper = mountStudyCardWithDeckContext([deck], card_data)
     await flushPromises()
 
-    expect(wrapper.findComponent({ name: 'Card' }).props('cover_config')).toEqual(cover_config)
+    expect(wrapper.card_component.props('cover_config')).toEqual(cover_config)
   })
 
   test('cover_config is undefined when no deck context is provided', async () => {
     const wrapper = mountStudyCard({ side: 'front' })
     await flushPromises()
 
-    expect(wrapper.findComponent({ name: 'Card' }).props('cover_config')).toBeUndefined()
+    expect(wrapper.card_component.props('cover_config')).toBeUndefined()
   })
 
   test('cover_override prop takes precedence over deck context cover_config', async () => {
@@ -717,7 +706,7 @@ describe('StudyCard', () => {
     })
     await flushPromises()
 
-    expect(wrapper.findComponent({ name: 'Card' }).props('cover_config')).toEqual(override_cover)
+    expect(wrapper.card_component.props('cover_config')).toEqual(override_cover)
   })
 
   test('drag does not move card when side is cover', async () => {
@@ -902,8 +891,8 @@ describe('StudyCard', () => {
     expect(wrapper.emitted('side-changed')).toHaveLength(1)
 
     // Simulate the card emitting flip-out-complete (the outgoing face rotated out)
-    wrapper.findComponent({ name: 'Card' }).vm.$emit('flip-out-complete')
-    await wrapper.vm.$nextTick()
+    wrapper.card_component.vm.$emit('flip-out-complete')
+    await nextTick()
 
     // is_animating should be false now — next tap should go through
     callbacks.onEnd({ dx: 0, dy: 0 })
@@ -923,7 +912,7 @@ describe('StudyCard', () => {
 
     // Invoke space shortcut handler while animating — must be a no-op
     capturedShortcuts['space']?.()
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
     expect(wrapper.emitted('side-changed')).toHaveLength(1)
   })
@@ -1208,7 +1197,7 @@ describe('StudyCard', () => {
     callbacks.onEnd({ dx: 100, dy: 51 })
     await flushPromises()
 
-    const cardEl = wrapper.find('[data-testid="study-card"]').element
+    const cardEl = wrapper.card.element
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
@@ -1232,17 +1221,15 @@ describe('StudyCard', () => {
     const wrapper = mountStudyCard({ side: 'back', rating_labels })
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="review-label--fail"] p').text()).toBe(
-      'Study again in 1 hour'
-    )
+    expect(wrapper.fail_projected_review.text()).toBe('Study again in 1 hour')
   })
 
   test('does not render the rating-label paragraph when rating_labels is undefined', async () => {
     const wrapper = mountStudyCard({ side: 'back' })
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="review-label--fail"] p').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="review-label--pass"] p').exists()).toBe(false)
+    expect(wrapper.fail_projected_review.exists()).toBe(false)
+    expect(wrapper.pass_projected_review.exists()).toBe(false)
   })
 
   test('endDrag always uses Rating.Good for right flings when show_all_ratings=false', async () => {
@@ -1257,7 +1244,7 @@ describe('StudyCard', () => {
     callbacks.onEnd({ dx: 100, dy: 51 })
     await flushPromises()
 
-    const cardEl = wrapper.find('[data-testid="study-card"]').element
+    const cardEl = wrapper.card.element
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
@@ -1282,7 +1269,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const handle = mockRegisterActiveCard.mock.calls[0][0]
-    scoped.vm.$.appContext.app.unmount()
+    scoped.unmount()
 
     expect(mockUnregisterActiveCard).toHaveBeenCalledWith(handle)
   })

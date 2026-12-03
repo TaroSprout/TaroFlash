@@ -1,7 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import SessionProgress from '@/views/study-session/session-studying/session-progress.vue'
+import { SessionProgress } from '@tests/support/views/study-session/sections/session-progress/session-progress.js'
 import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -47,7 +46,7 @@ function mountProgress({ reviewed = 0, total = 50, ...overrides } = {}) {
     }
   })
 
-  return mount(SessionProgress, {
+  return SessionProgress.mount({
     global: {
       stubs: {
         UiProgressBar: ProgressBarStub,
@@ -65,12 +64,12 @@ describe('SessionProgress', () => {
   describe('editing=false: progress bar shown', () => {
     test('renders the progress bar when editing is false', () => {
       const wrapper = mountProgress({ editing: false, reviewed: 0, total: 50 })
-      expect(wrapper.find('[data-testid="progress-bar-stub"]').exists()).toBe(true)
+      expect(wrapper.progress_bar.exists()).toBe(true)
     })
 
     test('does not render save-status when editing is false', () => {
       const wrapper = mountProgress({ editing: false })
-      expect(wrapper.find('[data-testid="study-session__save-status"]').exists()).toBe(false)
+      expect(wrapper.save_status.exists()).toBe(false)
     })
 
     test('bar label is "current_index/total" — "0/50" when current_index=0', () => {
@@ -99,32 +98,32 @@ describe('SessionProgress', () => {
   describe('editing=true: save-status shown', () => {
     test('renders save-status region when editing is true', () => {
       const wrapper = mountProgress({ editing: true, saving: false })
-      expect(wrapper.find('[data-testid="study-session__save-status"]').exists()).toBe(true)
+      expect(wrapper.save_status.exists()).toBe(true)
     })
 
     test('does not render progress bar when editing is true', () => {
       const wrapper = mountProgress({ editing: true })
-      expect(wrapper.find('[data-testid="progress-bar-stub"]').exists()).toBe(false)
+      expect(wrapper.progress_bar.exists()).toBe(false)
     })
 
     test('shows loading-dots icon when saving is true', () => {
       const wrapper = mountProgress({ editing: true, saving: true })
-      expect(wrapper.find('[data-testid="ui-icon"]').attributes('data-src')).toBe('loading-dots')
+      expect(wrapper.icon.attributes('data-src')).toBe('loading-dots')
     })
 
     test('shows check icon when saving is false', () => {
       const wrapper = mountProgress({ editing: true, saving: false })
-      expect(wrapper.find('[data-testid="ui-icon"]').attributes('data-src')).toBe('check')
+      expect(wrapper.icon.attributes('data-src')).toBe('check')
     })
 
     test('save-status contains saving text when saving', () => {
       const wrapper = mountProgress({ editing: true, saving: true })
-      expect(wrapper.find('[data-testid="study-session__save-status"]').text()).toContain('Saving')
+      expect(wrapper.save_status.text()).toContain('Saving')
     })
 
     test('save-status contains saved text when not saving', () => {
       const wrapper = mountProgress({ editing: true, saving: false })
-      expect(wrapper.find('[data-testid="study-session__save-status"]').text()).toContain('Saved')
+      expect(wrapper.save_status.text()).toContain('Saved')
     })
   })
 
@@ -133,50 +132,44 @@ describe('SessionProgress', () => {
   describe('editing=false: is_cover crossfade between studying-count and progress bar', () => {
     test('is_cover=true shows the studying-count label as opaque', () => {
       const wrapper = mountProgress({ editing: false, is_cover: true })
-      const label = wrapper.find('[data-testid="study-session__studying-count"]')
+      const label = wrapper.studying_count
       expect(label.classes()).toContain('opacity-100')
     })
 
     test('is_cover=true shows the pluralized studying-count for the total', () => {
       const wrapper = mountProgress({ editing: false, is_cover: true, total: 1 })
-      expect(wrapper.find('[data-testid="study-session__studying-count"]').text()).toBe(
-        'Studying 1 Card'
-      )
+      expect(wrapper.studying_count.text()).toBe('Studying 1 Card')
     })
 
     test('is_cover=true shows the pluralized studying-count for multiple cards', () => {
       const wrapper = mountProgress({ editing: false, is_cover: true, total: 50 })
-      expect(wrapper.find('[data-testid="study-session__studying-count"]').text()).toBe(
-        'Studying 50 Cards'
-      )
+      expect(wrapper.studying_count.text()).toBe('Studying 50 Cards')
     })
 
     test('is_cover=true fades out the progress bar but keeps it mounted in the DOM', () => {
       const wrapper = mountProgress({ editing: false, is_cover: true })
-      const bar = wrapper.find('[data-testid="progress-bar-stub"]')
+      const bar = wrapper.progress_bar
       expect(bar.exists()).toBe(true)
       expect(bar.classes()).toContain('opacity-0')
     })
 
     test('is_cover=false shows the progress bar as opaque', () => {
       const wrapper = mountProgress({ editing: false, is_cover: false, reviewed: 10, total: 50 })
-      const bar = wrapper.find('[data-testid="progress-bar-stub"]')
+      const bar = wrapper.progress_bar
       expect(bar.exists()).toBe(true)
       expect(bar.classes()).toContain('opacity-100')
     })
 
     test('is_cover=false fades out the studying-count label but keeps it mounted in the DOM', () => {
       const wrapper = mountProgress({ editing: false, is_cover: false })
-      const label = wrapper.find('[data-testid="study-session__studying-count"]')
+      const label = wrapper.studying_count
       expect(label.exists()).toBe(true)
       expect(label.classes()).toContain('opacity-0')
     })
 
     test('the progress bar carries the blue palette', () => {
       const wrapper = mountProgress({ editing: false, is_cover: false })
-      expect(wrapper.find('[data-testid="progress-bar-stub"]').attributes('data-palette')).toBe(
-        'blue'
-      )
+      expect(wrapper.progress_bar.attributes('data-palette')).toBe('blue')
     })
   })
 
@@ -185,12 +178,12 @@ describe('SessionProgress', () => {
   describe('root height stays fixed at h-9 across sub-states', () => {
     test('h-9 while showing the progress bar (editing=false)', () => {
       const wrapper = mountProgress({ editing: false })
-      expect(wrapper.find('[data-testid="study-session__progress"]').classes()).toContain('h-9')
+      expect(wrapper.progress.classes()).toContain('h-9')
     })
 
     test('h-9 while showing the save-status row (editing=true)', () => {
       const wrapper = mountProgress({ editing: true })
-      expect(wrapper.find('[data-testid="study-session__progress"]').classes()).toContain('h-9')
+      expect(wrapper.progress.classes()).toContain('h-9')
     })
   })
 })

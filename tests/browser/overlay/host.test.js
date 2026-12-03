@@ -1,7 +1,7 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, markRaw, ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 import { PHONE, resetViewport, setViewport } from '@tests/helpers/viewport'
@@ -34,13 +34,15 @@ vi.mock('@/stores/shortcuts', () => ({
   useShortcuts: () => ({ register: vi.fn(), clearScope: vi.fn(), dispose: vi.fn() })
 }))
 
-import OverlayHost from '@/overlay/host.vue'
 import { useOverlayStore } from '@/overlay/stack'
 import { useLayerContext } from '@/overlay/context'
 import { playEnter, playLeave } from '@/utils/animations/overlay'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { makeLayerInit } from '@tests/fixtures/overlay'
+import { OverlayHost } from '@tests/support/overlay/host/overlay-host'
+import { OverlayLayer } from '@tests/support/overlay/layer/overlay-layer'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 const EntryComponent = defineComponent({
   name: 'EntryComponent',
@@ -90,16 +92,20 @@ function openModal(store, id = 'e1', overrides = {}) {
   return result
 }
 
+function nodeOf(section) {
+  return section?.exists ? section.root.element : null
+}
+
 function surfaceFor(id) {
-  return document.querySelector(`[data-testid="overlay-layer"][data-overlay-id="${id}"]`)
+  return nodeOf(OverlayLayer.with_id(id))
 }
 
 function backdrop() {
-  return document.querySelector('[data-testid="overlay-backdrop"]')
+  return nodeOf(wrapper.backdrop)
 }
 
 async function mountHost() {
-  wrapper = mount(OverlayHost, {
+  wrapper = OverlayHost.mount({
     attachTo: document.body,
     global: { stubs: { transition: false, 'transition-group': false } }
   })
@@ -129,8 +135,8 @@ describe('OverlayHost rendering', () => {
 
     await mountHost()
 
-    const stack = document.querySelector('[data-testid="overlay-layer-stack"]')
-    expect(stack.querySelector('[data-testid="entry-content"]')).not.toBeNull()
+    const stack = OverlayLayer.named('stack')
+    expect(nodeOf(SlotProbe.in(stack, 'entry-content'))).not.toBeNull()
   })
 
   test('a layer opened after the host mounted renders too', async () => {
@@ -149,7 +155,7 @@ describe('OverlayHost rendering', () => {
     store.add(makeLayerInit('pop'))
     await flushPromises()
 
-    expect(document.querySelectorAll('[data-testid="overlay-layer"]')).toHaveLength(0)
+    expect(OverlayLayer.every()).toHaveLength(0)
   })
 
   test('the surface records its resolved placement and weight', async () => {
@@ -311,7 +317,7 @@ describe('OverlayHost close pipeline', () => {
     openModal(store)
     await mountHost()
 
-    surfaceFor('e1').querySelector('[data-testid="entry-dismiss"]').click()
+    SlotProbe.in(OverlayLayer.with_id('e1'), 'entry-dismiss').root.element.click()
     await flushPromises()
 
     expect(store.layers).toHaveLength(0)
@@ -323,7 +329,7 @@ describe('OverlayHost close pipeline', () => {
     openModal(store, 'e1', { veto })
     await mountHost()
 
-    surfaceFor('e1').querySelector('[data-testid="entry-dismiss"]').click()
+    SlotProbe.in(OverlayLayer.with_id('e1'), 'entry-dismiss').root.element.click()
     await flushPromises()
 
     expect(veto).toHaveBeenCalledWith('close')
@@ -335,7 +341,7 @@ describe('OverlayHost close pipeline', () => {
     openModal(store, 'e1', { veto: vi.fn().mockResolvedValue(true) })
     await mountHost()
 
-    surfaceFor('e1').querySelector('[data-testid="entry-dismiss"]').click()
+    SlotProbe.in(OverlayLayer.with_id('e1'), 'entry-dismiss').root.element.click()
     await flushPromises()
 
     expect(store.layers).toHaveLength(0)
@@ -347,7 +353,7 @@ describe('OverlayHost close pipeline', () => {
     const result = openModal(store, 'e1', { veto })
     await mountHost()
 
-    surfaceFor('e1').querySelector('[data-testid="entry-close"]').click()
+    SlotProbe.in(OverlayLayer.with_id('e1'), 'entry-close').root.element.click()
     await flushPromises()
 
     expect(veto).not.toHaveBeenCalled()
@@ -377,17 +383,17 @@ describe('OverlayHost motion', () => {
     })
     await flushPromises()
 
-    expect(surfaceFor('e1').querySelector('[data-testid="entry-content"]').dataset.entered).toBe(
-      'false'
-    )
+    expect(
+      SlotProbe.in(OverlayLayer.with_id('e1'), 'entry-content').root.element.dataset.entered
+    ).toBe('false')
 
     resolveDone()
     await flushPromises()
     await flushPromises()
 
-    expect(surfaceFor('e1').querySelector('[data-testid="entry-content"]').dataset.entered).toBe(
-      'true'
-    )
+    expect(
+      SlotProbe.in(OverlayLayer.with_id('e1'), 'entry-content').root.element.dataset.entered
+    ).toBe('true')
   })
 
   test('a closing layer stays rendered until its leave motion ends', async () => {
@@ -569,6 +575,6 @@ describe('OverlayHost recede wiring', () => {
     await flushPromises()
 
     expect(surfaceFor('modal').dataset.receded).toBe('false')
-    expect(document.querySelectorAll('[data-testid="entry-content"]')).toHaveLength(1)
+    expect(SlotProbe.every(null, { block: 'entry-content', from_body: true })).toHaveLength(1)
   })
 })

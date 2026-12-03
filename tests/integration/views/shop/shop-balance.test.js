@@ -1,8 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { config, enableAutoUnmount, mount } from '@vue/test-utils'
+import { config, enableAutoUnmount } from '@vue/test-utils'
 import { nextTick } from 'vue'
-import { testidEl } from '@tests/helpers/testid-el'
-import ShopBalance from '@/views/shop/shop-balance.vue'
+import { ShopBalance } from '@tests/support/views/shop/sections/shop-balance/shop-balance'
 import { SHOP_CATALOG } from '@/views/shop/catalog'
 import { countDown, dipPill, driftFloater } from '@/utils/animations/balance-spend'
 
@@ -70,32 +69,32 @@ describe('ShopBalance', () => {
   test('shows the loaded balance on a pill', () => {
     paperclipStore.balance = 50
 
-    const pill = testidEl(mount(ShopBalance), 'shop-balance__pill')
+    const pill = ShopBalance.mount().pill
 
-    expect(pill.attributes('data-pill')).toBe('true')
-    expect(testidEl(pill, 'ui-kit-paperclips__amount').text()).toBe('50')
+    expect(pill.attr('data-pill')).toBe('true')
+    expect(pill.amount.text()).toBe('50')
   })
 
   test('shows a skeleton until the balance loads', () => {
-    const wrapper = mount(ShopBalance)
+    const balance = ShopBalance.mount()
 
-    expect(testidEl(wrapper, 'ui-kit-paperclips__skeleton').exists()).toBe(true)
-    expect(testidEl(wrapper, 'ui-kit-paperclips__amount').exists()).toBe(false)
+    expect(balance.pill.skeleton.exists()).toBe(true)
+    expect(balance.pill.amount.exists()).toBe(false)
   })
 
   test('swaps the skeleton for the amount once the balance arrives, without a countdown', async () => {
-    const wrapper = mount(ShopBalance)
+    const balance = ShopBalance.mount()
 
     paperclipStore.balance = 12
     await nextTick()
 
-    expect(testidEl(wrapper, 'ui-kit-paperclips__amount').text()).toBe('12')
+    expect(balance.pill.amount.text()).toBe('12')
     expect(countDown).not.toHaveBeenCalled()
   })
 
   test('a purchase counts the pill down, dips it and floats the spend beneath it', async () => {
     paperclipStore.balance = 50
-    const wrapper = mount(ShopBalance)
+    const balance = ShopBalance.mount()
 
     paperclipStore.balance = 50 - REPRIEVE.cost
     await shopEvents.purchased.emit({
@@ -105,33 +104,33 @@ describe('ShopBalance', () => {
     })
     await nextTick()
 
-    const pill = testidEl(wrapper, 'shop-balance__pill')
-    const floater = testidEl(wrapper, 'shop-balance__floater')
+    const pill = balance.pill
+    const floater = balance.floater
 
     expect(countDown).toHaveBeenCalledExactlyOnceWith(50, 50 - REPRIEVE.cost, expect.any(Function))
-    expect(dipPill).toHaveBeenCalledExactlyOnceWith(pill.element)
+    expect(dipPill).toHaveBeenCalledExactlyOnceWith(pill.root.element)
     expect(driftFloater).toHaveBeenCalledExactlyOnceWith(floater.element)
-    expect(testidEl(pill, 'ui-kit-paperclips__amount').text()).toBe(String(50 - REPRIEVE.cost))
+    expect(pill.amount.text()).toBe(String(50 - REPRIEVE.cost))
     expect(floater.text()).toBe(translate('shop.balance.spent-label', { amount: REPRIEVE.cost }))
   })
 
   test('hides the floater from assistive tech', () => {
     paperclipStore.balance = 50
 
-    const floater = testidEl(mount(ShopBalance), 'shop-balance__floater')
+    const floater = ShopBalance.mount().floater
 
     expect(floater.attributes('aria-hidden')).toBe('true')
   })
 
   test('a balance change no purchase caused shows without a countdown', async () => {
     paperclipStore.balance = 50
-    const wrapper = mount(ShopBalance)
+    const balance = ShopBalance.mount()
 
     paperclipStore.balance = 40
     await nextTick()
 
     expect(countDown).not.toHaveBeenCalled()
     expect(driftFloater).not.toHaveBeenCalled()
-    expect(testidEl(wrapper, 'ui-kit-paperclips__amount').text()).toBe('40')
+    expect(balance.pill.amount.text()).toBe('40')
   })
 })

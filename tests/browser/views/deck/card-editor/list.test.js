@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { ref, computed, shallowRef, nextTick } from 'vue'
 
 const { useWindowVirtualizerMock, useReorderDragMock, startMock } = vi.hoisted(() => {
@@ -45,7 +44,7 @@ vi.mock('@/composables/ui/pin-scroll-while-typing', () => ({
   usePinScrollWhileTyping: vi.fn()
 }))
 
-import List from '@/views/deck/card-editor/list.vue'
+import { CardList } from '@tests/support/views/deck/sections/card-editor/list/list'
 import { cardEditorKey } from '@/views/deck/composables/list-controller'
 
 const ROW_PITCH = 407
@@ -95,7 +94,8 @@ function setupVirtualizer({ items, totalSize }) {
 
 function mount(options = {}) {
   const editor = options.editor ?? makeEditor(options)
-  return shallowMount(List, {
+  return CardList.mount({
+    shallow: true,
     global: {
       provide: {
         [cardEditorKey]: editor
@@ -187,7 +187,7 @@ describe('CardList (list.vue)', () => {
 
     const wrapper = mount({ editor: makeEditor({ cards }) })
 
-    expect(wrapper.findAll('[data-testid="card-list__row"]')).toHaveLength(3)
+    expect(wrapper.rows).toHaveLength(3)
   })
 
   test('renders only virtual items returned by the virtualizer (windowed)', () => {
@@ -196,7 +196,7 @@ describe('CardList (list.vue)', () => {
 
     const wrapper = mount({ editor: makeEditor({ cards }) })
 
-    const rows = wrapper.findAll('[data-testid="card-list__row"]')
+    const rows = wrapper.rows
     expect(rows).toHaveLength(5)
   })
 
@@ -210,7 +210,7 @@ describe('CardList (list.vue)', () => {
 
     const wrapper = mount({ editor: makeEditor({ cards }) })
 
-    const items = wrapper.findAllComponents({ name: 'ListItem' })
+    const items = wrapper.list_items
     expect(items).toHaveLength(2)
     expect(items[0].props('index')).toBe(1)
     expect(items[0].props('card').front_text).toBe('b')
@@ -224,7 +224,7 @@ describe('CardList (list.vue)', () => {
 
     const wrapper = mount({ editor: makeEditor({ cards }) })
 
-    const viewport = wrapper.find('[data-testid="card-list__viewport"]')
+    const viewport = wrapper.viewport
     expect(viewport.attributes('style')).toContain(`height: ${5 * ROW_PITCH}px`)
   })
 
@@ -234,7 +234,7 @@ describe('CardList (list.vue)', () => {
 
     const wrapper = mount({ editor: makeEditor({ cards }) })
 
-    const rows = wrapper.findAll('[data-testid="card-list__row"]')
+    const rows = wrapper.rows
     expect(rows[0].attributes('style')).toContain('translateY(0px)')
     expect(rows[1].attributes('style')).toContain(`translateY(${ROW_PITCH}px)`)
   })
@@ -245,7 +245,7 @@ describe('CardList (list.vue)', () => {
 
     const wrapper = mount({ editor: makeEditor({ cards, isLoading: ref(true) }) })
 
-    expect(wrapper.find('[data-testid="card-list__loading"]').exists()).toBe(true)
+    expect(wrapper.loading.exists()).toBe(true)
   })
 
   test('hides the loading indicator when not fetching', () => {
@@ -254,7 +254,7 @@ describe('CardList (list.vue)', () => {
 
     const wrapper = mount({ editor: makeEditor({ cards, isLoading: ref(false) }) })
 
-    expect(wrapper.find('[data-testid="card-list__loading"]').exists()).toBe(false)
+    expect(wrapper.loading.exists()).toBe(false)
   })
 
   // ── Pagination via virtualizer range ──────────────────────────────────────
@@ -322,7 +322,7 @@ describe('CardList (list.vue)', () => {
     })
 
     const wrapper = mount({ editor: makeEditor({ cards }) })
-    const items = wrapper.findAllComponents({ name: 'ListItem' })
+    const items = wrapper.list_items
     expect(items[0].props('dragging')).toBe(true)
     expect(items[1].props('dragging')).toBe(false)
   })
@@ -332,7 +332,7 @@ describe('CardList (list.vue)', () => {
     setupVirtualizer({ items: makeVirtualItems([0, 1]), totalSize: 2 * ROW_PITCH })
 
     const wrapper = mount({ editor: makeEditor({ cards }) })
-    const items = wrapper.findAllComponents({ name: 'ListItem' })
+    const items = wrapper.list_items
     items.forEach((item) => expect(item.props('dragging')).toBe(false))
   })
 
@@ -343,10 +343,10 @@ describe('CardList (list.vue)', () => {
     setupVirtualizer({ items: makeVirtualItems([0, 1]), totalSize: 2 * ROW_PITCH })
 
     const wrapper = mount({ editor: makeEditor({ cards }) })
-    const item = wrapper.findAllComponents({ name: 'ListItem' })[1]
+    const item = wrapper.list_items[1]
     const event = new Event('reorder-pointerdown')
     item.vm.$emit('reorderPointerdown', event)
-    await wrapper.vm.$nextTick()
+    await wrapper.wrapper.vm.$nextTick()
 
     expect(startMock).toHaveBeenCalledWith(1, event)
   })
@@ -401,9 +401,9 @@ describe('CardList (list.vue)', () => {
     document.body.appendChild(rowEl)
 
     const fakeEvent = { target: rowEl, button: 0, preventDefault: vi.fn() }
-    const item = wrapper.findAllComponents({ name: 'ListItem' })[1]
+    const item = wrapper.list_items[1]
     item.vm.$emit('reorderPointerdown', fakeEvent)
-    await wrapper.vm.$nextTick()
+    await wrapper.wrapper.vm.$nextTick()
 
     expect(liftMock).toHaveBeenCalledWith(rowEl)
     document.body.removeChild(rowEl)
@@ -441,7 +441,7 @@ describe('CardList (list.vue)', () => {
       })
 
       const wrapper = mount({ editor: makeEditor({ cards }) })
-      wrapper.vm.scrollToCard('cid-3')
+      wrapper.wrapper.vm.scrollToCard('cid-3')
 
       expect(virtualizer.value.scrollToIndex).toHaveBeenCalledWith(2, { align: 'center' })
     })
@@ -451,7 +451,7 @@ describe('CardList (list.vue)', () => {
       const virtualizer = setupVirtualizer({ items: makeVirtualItems([0]), totalSize: ROW_PITCH })
 
       const wrapper = mount({ editor: makeEditor({ cards }) })
-      wrapper.vm.scrollToCard('missing')
+      wrapper.wrapper.vm.scrollToCard('missing')
 
       expect(virtualizer.value.scrollToIndex).not.toHaveBeenCalled()
     })
@@ -506,7 +506,7 @@ describe('CardList (list.vue)', () => {
       await nextTick()
       virtualizer.value.measure.mockClear()
 
-      const container_el = wrapper.element.parentElement
+      const container_el = wrapper.root.element.parentElement
       const rect_spy = vi.spyOn(container_el, 'getBoundingClientRect')
 
       captured_ro_callback([])
@@ -528,7 +528,7 @@ describe('CardList (list.vue)', () => {
       await nextTick()
       virtualizer.value.measure.mockClear()
 
-      const container_el = wrapper.element.parentElement
+      const container_el = wrapper.root.element.parentElement
       const rect_spy = vi.spyOn(container_el, 'getBoundingClientRect')
 
       captured_ro_callback([])

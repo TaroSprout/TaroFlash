@@ -1,7 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
-import UiIcon from '@/components/ui-kit/icon.vue'
-import FieldRow from '@/components/layout-kit/field-row.vue'
-import { mountWith } from '@tests/helpers/mount'
+import { FieldRow } from '@tests/support/components/layout-kit/field-row/field-row'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 const options = {
   shallow: true,
@@ -10,29 +9,29 @@ const options = {
 
 describe('FieldRow — icon', () => {
   test('renders no icon when the prop is absent', () => {
-    const wrapper = mountWith(FieldRow, { ...options, props: { label: 'Daily limit' } })
+    const row = FieldRow.mount({ ...options, props: { label: 'Daily limit' } })
 
-    expect(wrapper.find('[data-testid="field-row__icon"]').exists()).toBe(false)
+    expect(row.icon.exists()).toBe(false)
   })
 
   test('renders the icon inside the label, passing its source through', () => {
-    const wrapper = mountWith(FieldRow, {
+    const row = FieldRow.mount({
       ...options,
       props: { label: 'Daily limit', icon: 'card-deck' }
     })
-    const icon = wrapper.find('[data-testid="field-row__label"] [data-testid="field-row__icon"]')
+    const icon = row.label_icon
 
     expect(icon.exists()).toBe(true)
-    expect(wrapper.findComponent(UiIcon).props('src')).toBe('card-deck')
+    expect(row.icon_component.props('src')).toBe('card-deck')
   })
 
   test('still renders the label text and control with an icon', () => {
-    const wrapper = mountWith(FieldRow, {
+    const row = FieldRow.mount({
       ...options,
       props: { label: 'Daily limit', icon: 'card-deck' }
     })
 
-    expect(wrapper.find('[data-testid="field-row__label"]').text()).toContain('Daily limit')
-    expect(wrapper.find('[data-testid="control"]').exists()).toBe(true)
+    expect(row.label.text()).toContain('Daily limit')
+    expect(SlotProbe.in(row, 'control').root.exists()).toBe(true)
   })
 })

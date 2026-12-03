@@ -1,7 +1,6 @@
 import { describe, test, expect, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import '@/styles/main.css'
-import UiFinishLayer from '@/components/ui-kit/finish-layer/index.vue'
+import { FinishLayerIndex } from '@tests/support/components/ui-kit/finish-layer/finish-layer'
 import { finishEnginePlugin } from '@/components/ui-kit/finish-layer'
 
 const engine = finishEnginePlugin({ live: 0, resident: 0 })
@@ -9,7 +8,7 @@ const engine = finishEnginePlugin({ live: 0, resident: 0 })
 const wrappers = []
 
 function mountLayer(props) {
-  const wrapper = mount(UiFinishLayer, {
+  const wrapper = FinishLayerIndex.mount({
     props,
     attrs: { style: 'width:120px;height:160px;display:block' },
     global: { plugins: [engine] },
@@ -21,7 +20,7 @@ function mountLayer(props) {
 }
 
 function layerStyle(wrapper, name) {
-  return getComputedStyle(wrapper.get(`[data-testid="ui-finish-layer__${name}"]`).element)
+  return getComputedStyle(wrapper.fallback_layer(name).element)
 }
 
 afterEach(() => {
@@ -46,7 +45,7 @@ describe('UiFinishLayer css fallback', () => {
 
   test('runs exactly one sweep animation per face', () => {
     const wrapper = mountLayer({ finish: 'holo', sweep: true })
-    const root = wrapper.get('[data-testid="ui-finish-layer"]').element
+    const root = wrapper.root.element
     const animations = root.getAnimations({ subtree: true })
 
     expect(

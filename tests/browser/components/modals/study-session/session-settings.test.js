@@ -1,10 +1,10 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { userEvent } from 'vite-plus/test/browser'
-import { findByTestid } from '@tests/helpers/testid-el'
 import { motionStoreStub } from '@tests/fixtures/motion'
-import SessionSettings from '@/views/study-session/session-settings/index.vue'
+import { SessionSettings } from '@tests/support/views/study-session/sections/session-settings/session-settings.js'
+import { Tooltip } from '@tests/support/components/ui-kit/tooltip/tooltip.js'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -53,7 +53,7 @@ vi.mock('@/platform/media-query', () => ({
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mountSettings() {
-  return mount(SessionSettings, { attachTo: document.body })
+  return SessionSettings.mount({ attachTo: document.body })
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -73,20 +73,20 @@ describe('SessionSettings', () => {
 
   test('renders the root and its three sections', () => {
     const wrapper = mountSettings()
-    expect(wrapper.find('[data-testid="session-settings"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="session-settings__rating"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="session-settings__preview"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="session-settings__order"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
+    expect(wrapper.rating.exists()).toBe(true)
+    expect(wrapper.preview.exists()).toBe(true)
+    expect(wrapper.order.exists()).toBe(true)
   })
 
   // ── Scrolls through scroll-region, not a native overflow-y-auto root ─
 
   test('the root scrolls through scroll-region rather than a bare overflow-y-auto', () => {
     const wrapper = mountSettings()
-    const root = wrapper.find('[data-testid="session-settings"]')
+    const root = wrapper.root
     expect(root.attributes('data-scroll')).toBe('self')
     expect(root.classes()).not.toContain('overflow-y-auto')
-    expect(root.find('[data-testid="scroll-region__scroller"]').exists()).toBe(true)
+    expect(wrapper.scroller.exists()).toBe(true)
   })
 
   // ── ratings_mode: writable computed over show_all_ratings ────
@@ -95,43 +95,25 @@ describe('SessionSettings', () => {
     test('reflects "Simple" as the active option when show_all_ratings is false', () => {
       mockShowAllRatings.value = false
       const wrapper = mountSettings()
-      expect(
-        findByTestid(wrapper, 'ui-option-group__option', (el) => el.text() === 'Simple').attributes(
-          'data-active'
-        )
-      ).toBe('true')
+      expect(wrapper.option('Simple').attributes('data-active')).toBe('true')
     })
 
     test('reflects "Advanced" as the active option when show_all_ratings is true', () => {
       mockShowAllRatings.value = true
       const wrapper = mountSettings()
-      expect(
-        findByTestid(
-          wrapper,
-          'ui-option-group__option',
-          (el) => el.text() === 'Advanced'
-        ).attributes('data-active')
-      ).toBe('true')
+      expect(wrapper.option('Advanced').attributes('data-active')).toBe('true')
     })
 
     test('tapping "Advanced" sets show_all_ratings to true', async () => {
       const wrapper = mountSettings()
-      await findByTestid(
-        wrapper,
-        'ui-option-group__option',
-        (el) => el.text() === 'Advanced'
-      ).trigger('click')
+      await wrapper.option('Advanced').trigger('click')
       expect(mockShowAllRatings.value).toBe(true)
     })
 
     test('tapping "Simple" sets show_all_ratings to false', async () => {
       mockShowAllRatings.value = true
       const wrapper = mountSettings()
-      await findByTestid(
-        wrapper,
-        'ui-option-group__option',
-        (el) => el.text() === 'Simple'
-      ).trigger('click')
+      await wrapper.option('Simple').trigger('click')
       expect(mockShowAllRatings.value).toBe(false)
     })
   })
@@ -140,13 +122,11 @@ describe('SessionSettings', () => {
 
   test('the ratings-mode tooltip renders the rewritten description', async () => {
     const wrapper = mountSettings()
-    const trigger = wrapper
-      .find('[data-testid="session-settings__rating"] [data-testid="field-row__label"]')
-      .find('.ui-tooltip-trigger')
+    const trigger = wrapper.rating_field_row.tooltip_trigger
     await userEvent.hover(trigger.element)
     await flushPromises()
 
-    const tooltip = document.body.querySelector('[data-testid="ui-tooltip"]')
+    const tooltip = new Tooltip(null).root.element
     expect(tooltip).not.toBeNull()
     expect(tooltip.textContent).toBe(
       'Pick how finely you grade a card — a quick pass/fail, or a four-point scale.'
@@ -158,16 +138,14 @@ describe('SessionSettings', () => {
   test('the rating-buttons toggle reflects show_rating_buttons', () => {
     mockShowRatingButtons.value = false
     const wrapper = mountSettings()
-    const toggle = wrapper.find(
-      '[data-testid="session-settings__rating"] [data-testid="ui-kit-toggle"]'
-    )
+    const toggle = wrapper.rating_toggle
     expect(toggle.attributes('data-active')).toBe('false')
   })
 
   test('toggling the rating-buttons switch writes show_rating_buttons', async () => {
     mockShowRatingButtons.value = false
     const wrapper = mountSettings()
-    const input = wrapper.find('[data-testid="session-settings__rating"] input[type="checkbox"]')
+    const input = wrapper.rating_checkbox
     await input.setValue(true)
     expect(mockShowRatingButtons.value).toBe(true)
   })
@@ -178,27 +156,21 @@ describe('SessionSettings', () => {
     test('is enabled (not data-disabled) when show_rating_buttons is true', () => {
       mockShowRatingButtons.value = true
       const wrapper = mountSettings()
-      const toggle = wrapper.find(
-        '[data-testid="session-settings__preview"] [data-testid="ui-kit-toggle"]'
-      )
+      const toggle = wrapper.preview_toggle
       expect(toggle.attributes('data-disabled')).toBe('false')
     })
 
     test('is disabled when show_rating_buttons is false', () => {
       mockShowRatingButtons.value = false
       const wrapper = mountSettings()
-      const toggle = wrapper.find(
-        '[data-testid="session-settings__preview"] [data-testid="ui-kit-toggle"]'
-      )
+      const toggle = wrapper.preview_toggle
       expect(toggle.attributes('data-disabled')).toBe('true')
     })
 
     test('reflects show_button_preview', () => {
       mockShowButtonPreview.value = true
       const wrapper = mountSettings()
-      const toggle = wrapper.find(
-        '[data-testid="session-settings__preview"] [data-testid="ui-kit-toggle"]'
-      )
+      const toggle = wrapper.preview_toggle
       expect(toggle.attributes('data-active')).toBe('true')
     })
   })
@@ -208,9 +180,7 @@ describe('SessionSettings', () => {
   test('toggling the card-preview switch writes show_card_preview', async () => {
     mockShowCardPreview.value = true
     const wrapper = mountSettings()
-    const toggles = wrapper.findAll(
-      '[data-testid="session-settings__preview"] input[type="checkbox"]'
-    )
+    const toggles = wrapper.preview_checkboxes
     // second toggle in the preview section is card-preview
     await toggles[1].setValue(false)
     expect(mockShowCardPreview.value).toBe(false)
@@ -222,34 +192,26 @@ describe('SessionSettings', () => {
     test('renders exactly one order-control on desktop (actions slot)', () => {
       mediaState.is_mobile.value = false
       const wrapper = mountSettings()
-      expect(wrapper.findAll('[data-testid="session-settings__order-control"]')).toHaveLength(1)
+      expect(wrapper.order_controls).toHaveLength(1)
     })
 
     test('renders exactly one order-control on mobile (below the label)', () => {
       mediaState.is_mobile.value = true
       const wrapper = mountSettings()
-      expect(wrapper.findAll('[data-testid="session-settings__order-control"]')).toHaveLength(1)
+      expect(wrapper.order_controls).toHaveLength(1)
     })
 
     test('tapping "Shuffled" sets multi_deck_ordering to "random"', async () => {
       mockMultiDeckOrdering.value = 'sequential'
       const wrapper = mountSettings()
-      await findByTestid(
-        wrapper,
-        'ui-option-group__option',
-        (el) => el.text() === 'Shuffled'
-      ).trigger('click')
+      await wrapper.option('Shuffled').trigger('click')
       expect(mockMultiDeckOrdering.value).toBe('random')
     })
 
     test('tapping "Sequential" sets multi_deck_ordering to "sequential"', async () => {
       mockMultiDeckOrdering.value = 'random'
       const wrapper = mountSettings()
-      await findByTestid(
-        wrapper,
-        'ui-option-group__option',
-        (el) => el.text() === 'Sequential'
-      ).trigger('click')
+      await wrapper.option('Sequential').trigger('click')
       expect(mockMultiDeckOrdering.value).toBe('sequential')
     })
   })

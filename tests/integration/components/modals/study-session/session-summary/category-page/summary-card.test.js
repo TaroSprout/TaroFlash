@@ -1,7 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h, ref, useAttrs } from 'vue'
-import SummaryCard from '@/views/study-session/session-summary/category-page/summary-card.vue'
+import { SummaryCard } from '@tests/support/views/study-session/sections/session-summary/category-page/summary-card/summary-card.js'
 import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -151,7 +150,7 @@ function mount_({ props = {}, contexts } = {}) {
     dispatch: navigator.dispatch
   })
 
-  const wrapper = mount(SummaryCard, {
+  const wrapper = SummaryCard.mount({
     props: { card: makeCard(), ...props },
     attachTo: document.body,
     global: {
@@ -176,31 +175,31 @@ describe('SummaryCard', () => {
 
   test('renders the card content', () => {
     const { wrapper } = mount_()
-    expect(wrapper.find('[data-testid="session-summary__card"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="card-stub"]').exists()).toBe(true)
+    expect(wrapper.card.exists()).toBe(true)
+    expect(wrapper.card_stub.exists()).toBe(true)
   })
 
   test('starts showing the front side', () => {
     const { wrapper } = mount_()
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('front')
+    expect(wrapper.card_stub.attributes('data-side')).toBe('front')
   })
 
   test('clicking the card flips to the back side and plays a transition sfx', async () => {
     const { wrapper } = mount_()
-    await wrapper.find('[data-testid="card-stub"]').trigger('click')
+    await wrapper.card_stub.trigger('click')
 
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('back')
+    expect(wrapper.card_stub.attributes('data-side')).toBe('back')
     expect(mockEmitSfx).toHaveBeenCalledWith('card.flip-away')
   })
 
   test('clicking twice flips back to the front and plays the opposite sfx', async () => {
     const { wrapper } = mount_()
-    const card = wrapper.find('[data-testid="card-stub"]')
+    const card = wrapper.card_stub
 
     await card.trigger('click')
     await card.trigger('click')
 
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('front')
+    expect(wrapper.card_stub.attributes('data-side')).toBe('front')
     expect(mockEmitSfx).toHaveBeenLastCalledWith('card.flip-back')
   })
 
@@ -208,7 +207,7 @@ describe('SummaryCard', () => {
     const { wrapper } = mount_({ props: { card: makeCard({ deck_id: 42 }) } })
 
     expect(mockAppearanceFor).toHaveBeenCalledWith(42)
-    expect(wrapper.find('[data-testid="card-stub"]').exists()).toBe(true)
+    expect(wrapper.card_stub.exists()).toBe(true)
   })
 
   test('forwards front/back text and image paths to the card', () => {
@@ -219,7 +218,7 @@ describe('SummaryCard', () => {
       back_image_path: 'back.png'
     })
     const { wrapper } = mount_({ props: { card } })
-    const rendered = wrapper.find('[data-testid="card-stub"]')
+    const rendered = wrapper.card_stub
 
     expect(rendered.attributes('data-front-text')).toBe('Q text')
     expect(rendered.attributes('data-back-text')).toBe('A text')
@@ -234,10 +233,10 @@ describe('SummaryCard', () => {
       const contexts = makeContexts({ is_selecting: true })
       const { wrapper } = mount_({ contexts })
 
-      await wrapper.find('[data-testid="card-stub"]').trigger('click')
+      await wrapper.card_stub.trigger('click')
 
       expect(contexts.navigator.dispatch).toHaveBeenCalledWith(SELECT_CARD_1)
-      expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('front')
+      expect(wrapper.card_stub.attributes('data-side')).toBe('front')
       expect(mockEmitSfx).not.toHaveBeenCalled()
     })
 
@@ -245,48 +244,40 @@ describe('SummaryCard', () => {
       const contexts = makeContexts({ is_selecting: true, selected: true })
       const { wrapper } = mount_({ contexts })
 
-      const radio = wrapper.find('[data-testid="session-summary__card-checkbox"]')
+      const radio = wrapper.checkbox
       expect(radio.exists()).toBe(true)
       expect(radio.attributes('data-checked')).toBe('true')
     })
 
     test('omits the checkbox when not selecting', () => {
       const { wrapper } = mount_()
-      expect(wrapper.find('[data-testid="session-summary__card-checkbox"]').exists()).toBe(false)
+      expect(wrapper.checkbox.exists()).toBe(false)
     })
 
     test('mirrors hover onto the checkbox active prop', async () => {
       const contexts = makeContexts({ is_selecting: true })
       const { wrapper } = mount_({ contexts })
-      const root = wrapper.find('[data-testid="session-summary__card"]')
+      const root = wrapper.card
 
-      expect(
-        wrapper.find('[data-testid="session-summary__card-checkbox"]').attributes('data-active')
-      ).toBe('false')
+      expect(wrapper.checkbox.attributes('data-active')).toBe('false')
 
       await root.trigger('mouseenter')
-      expect(
-        wrapper.find('[data-testid="session-summary__card-checkbox"]').attributes('data-active')
-      ).toBe('true')
+      expect(wrapper.checkbox.attributes('data-active')).toBe('true')
 
       await root.trigger('mouseleave')
-      expect(
-        wrapper.find('[data-testid="session-summary__card-checkbox"]').attributes('data-active')
-      ).toBe('false')
+      expect(wrapper.checkbox.attributes('data-active')).toBe('false')
     })
 
     test('hides the ⋯ menu while selecting', () => {
       const contexts = makeContexts({ is_selecting: true })
       const { wrapper } = mount_({ contexts })
-      expect(wrapper.find('[data-testid="session-summary__card-menu"]').exists()).toBe(false)
+      expect(wrapper.menu.exists()).toBe(false)
     })
 
     test('a touch pointerdown does NOT arm the long-press hold while selecting', async () => {
       const contexts = makeContexts({ is_selecting: true })
       const { wrapper } = mount_({ contexts })
-      await wrapper
-        .find('[data-testid="session-summary__card"]')
-        .trigger('pointerdown', { pointerType: 'touch' })
+      await wrapper.card.trigger('pointerdown', { pointerType: 'touch' })
 
       expect(pressHoldArmMock).not.toHaveBeenCalled()
     })
@@ -297,19 +288,19 @@ describe('SummaryCard', () => {
   describe('⋯ options menu', () => {
     test('renders the menu when not selecting', () => {
       const { wrapper } = mount_()
-      expect(wrapper.find('[data-testid="session-summary__card-menu"]').exists()).toBe(true)
+      expect(wrapper.menu.exists()).toBe(true)
     })
 
     test('select option enters selection and selects this card', async () => {
       const { wrapper, contexts } = mount_()
-      await wrapper.find('[data-testid="summary-card-menu-stub__select"]').trigger('click')
+      await wrapper.menu_stub_option('select').trigger('click')
 
       expect(contexts.navigator.dispatch).toHaveBeenCalledWith(SELECT_CARD_1)
     })
 
     test('move option dispatches a move of the card', async () => {
       const { wrapper, contexts } = mount_()
-      await wrapper.find('[data-testid="summary-card-menu-stub__move"]').trigger('click')
+      await wrapper.menu_stub_option('move').trigger('click')
 
       expect(contexts.navigator.dispatch).toHaveBeenCalledWith({
         type: 'intent',
@@ -319,7 +310,7 @@ describe('SummaryCard', () => {
 
     test('edit option dispatches a summary-edit intent for the card', async () => {
       const { wrapper, contexts } = mount_()
-      await wrapper.find('[data-testid="summary-card-menu-stub__edit"]').trigger('click')
+      await wrapper.menu_stub_option('edit').trigger('click')
 
       expect(contexts.navigator.dispatch).toHaveBeenCalledWith({
         type: 'intent',
@@ -329,7 +320,7 @@ describe('SummaryCard', () => {
 
     test('delete option dispatches a delete of the card', async () => {
       const { wrapper, contexts } = mount_()
-      await wrapper.find('[data-testid="summary-card-menu-stub__delete"]').trigger('click')
+      await wrapper.menu_stub_option('delete').trigger('click')
 
       expect(contexts.navigator.dispatch).toHaveBeenCalledWith({
         type: 'intent',
@@ -339,18 +330,14 @@ describe('SummaryCard', () => {
 
     test('a touch pointerdown when not selecting arms a hold that opens the menu', async () => {
       const { wrapper } = mount_()
-      await wrapper
-        .find('[data-testid="session-summary__card"]')
-        .trigger('pointerdown', { pointerType: 'touch' })
+      await wrapper.card.trigger('pointerdown', { pointerType: 'touch' })
 
       expect(pressHoldArmMock).toHaveBeenCalledTimes(1)
     })
 
     test('a mouse pointerdown does NOT arm the hold — desktop hovers the menu', async () => {
       const { wrapper } = mount_()
-      await wrapper
-        .find('[data-testid="session-summary__card"]')
-        .trigger('pointerdown', { pointerType: 'mouse' })
+      await wrapper.card.trigger('pointerdown', { pointerType: 'mouse' })
 
       expect(pressHoldArmMock).not.toHaveBeenCalled()
     })

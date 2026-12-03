@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount, DOMWrapper, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { createGsapTimelineMock, motionStoreStub } from '@tests/fixtures/motion'
@@ -97,7 +97,8 @@ const DEFAULT_OPTIONS = [
 // ── Mount helper ──────────────────────────────────────────────────────────────
 
 import UiDropdownButton from '@/components/ui-kit/dropdown-button/index.vue'
-import UiPopover from '@/components/ui-kit/popover.vue'
+import { DropdownButton } from '@tests/support/components/ui-kit/dropdown-button/dropdown-button'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { useOverlayStore } from '@/overlay/stack'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { slotStub } from '@tests/helpers/slot-stub'
@@ -111,7 +112,7 @@ const GLOBAL_STUBS = {
 }
 
 function mountDropdown(props = {}, { attrs = {}, slots = {} } = {}) {
-  const wrapper = mount(UiDropdownButton, {
+  const wrapper = DropdownButton.mount({
     props: { options: DEFAULT_OPTIONS, ...props },
     attrs,
     slots: { default: () => 'Edit Cards', ...slots },
@@ -124,12 +125,12 @@ function mountDropdown(props = {}, { attrs = {}, slots = {} } = {}) {
 
 // ── Shorthand element finders ─────────────────────────────────────────────────
 
-const popoverRoot = (w) => w.find('[data-testid="dropdown-button"]')
-const mainButton = (w) => w.find('[data-testid="dropdown-button__button"]')
-const trigger = (w) => w.find('[data-testid="dropdown-button__trigger"]')
-const inDocument = () => new DOMWrapper(document.body)
-const options = () => inDocument().findAll('[data-testid="dropdown-button__option"]')
-const menu = () => inDocument().find('[data-testid="dropdown-button__menu"]')
+const popoverRoot = (w) => w.container
+const mainButton = (w) => w.button
+const trigger = (w) => w.trigger
+const popup = new DropdownButton(null, { from_body: true })
+const options = () => popup.options
+const menu = () => popup.menu
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
@@ -445,12 +446,12 @@ describe('UiDropdownButton', () => {
 
   test('hideTrigger+openOnTrigger: caret is NOT rendered', () => {
     const wrapper = mountDropdown({ hideTrigger: true, openOnTrigger: true })
-    expect(wrapper.find('[data-testid="dropdown-button__trigger-wrap"]').exists()).toBe(false)
+    expect(wrapper.trigger_wrap.exists()).toBe(false)
   })
 
   test('hideTrigger alone (no openOnTrigger): caret IS still rendered', () => {
     const wrapper = mountDropdown({ hideTrigger: true, openOnTrigger: false })
-    expect(wrapper.find('[data-testid="dropdown-button__trigger-wrap"]').exists()).toBe(true)
+    expect(wrapper.trigger_wrap.exists()).toBe(true)
   })
 
   // ── trigger_style: open fill for transparent variants ─────────
@@ -528,7 +529,7 @@ describe('UiDropdownButton', () => {
     // `mount`, not `shallowMount` — UiDropdownButton is Parent's direct
     // child, and shallowMount auto-stubs direct children, which would stub
     // out the component under test.
-    const wrapper = mount(Parent, {
+    const wrapper = DropdownButton.mount_within(Parent, {
       attachTo: document.body,
       global: { plugins: [pinia], stubs: GLOBAL_STUBS }
     })
@@ -547,7 +548,7 @@ describe('UiDropdownButton', () => {
     await trigger(wrapper).trigger('click')
     await flushPromises()
 
-    expect(wrapper.findComponent(UiPopover).props('shadow')).toBe(true)
+    expect(wrapper.popover.props('shadow')).toBe(true)
   })
 
   test('shadow=false (default) forwards false to the popover', async () => {
@@ -555,7 +556,7 @@ describe('UiDropdownButton', () => {
     await trigger(wrapper).trigger('click')
     await flushPromises()
 
-    expect(wrapper.findComponent(UiPopover).props('shadow')).toBe(false)
+    expect(wrapper.popover.props('shadow')).toBe(false)
   })
 
   test('the menu popover draws no arrow', async () => {
@@ -563,14 +564,14 @@ describe('UiDropdownButton', () => {
     await trigger(wrapper).trigger('click')
     await flushPromises()
 
-    expect(wrapper.findComponent(UiPopover).props('use_arrow')).toBe(false)
+    expect(wrapper.popover.props('use_arrow')).toBe(false)
   })
 
   // ── iconRight forwarding ─────────────────────────────────────
 
   test('iconRight prop forwards to the inner UiButton', () => {
     const wrapper = mountDropdown({ iconRight: 'carat-down' })
-    expect(wrapper.findComponent(UiButtonStub).props('iconRight')).toBe('carat-down')
+    expect(wrapper.button_component.props('iconRight')).toBe('carat-down')
   })
 
   // ── sfx emissions ────────────────────────────────────────────
@@ -612,7 +613,7 @@ describe('UiDropdownButton', () => {
       // UiButtonStub receives the disabled prop forwarded from UiButton's
       // :disabled="primaryDisabled" binding.
       const wrapper = mountDropdown({ primaryDisabled: true })
-      const btn = wrapper.findComponent(UiButtonStub)
+      const btn = wrapper.button_component
       // The stub doesn't declare disabled in props, but it's forwarded as an attr
       const hasDisabled =
         btn.attributes('disabled') !== undefined ||
@@ -696,12 +697,12 @@ describe('UiDropdownButton', () => {
       // Backward-compatible: defaults to "solid" when variant is not passed.
       const wrapper = mountDropdown({ triggerOnly: true, variant: 'ghost' })
       // UiButtonStub declares variant as a prop — findComponent gives us the prop value.
-      expect(wrapper.findComponent({ name: 'UiButton' }).props('variant')).toBe('ghost')
+      expect(wrapper.button_component.props('variant')).toBe('ghost')
     })
 
     test('triggerOnly=true defaults to variant="solid" when variant is not passed', () => {
       const wrapper = mountDropdown({ triggerOnly: true })
-      expect(wrapper.findComponent({ name: 'UiButton' }).props('variant')).toBe('solid')
+      expect(wrapper.button_component.props('variant')).toBe('solid')
     })
   })
 
@@ -718,7 +719,7 @@ describe('UiDropdownButton', () => {
       await trigger(wrapper).trigger('click')
       await flushPromises()
 
-      const separators = menu().findAll('[data-testid="dropdown-button__separator"]')
+      const separators = popup.separators
       expect(separators).toHaveLength(1)
     })
 
@@ -727,7 +728,7 @@ describe('UiDropdownButton', () => {
       await trigger(wrapper).trigger('click')
       await flushPromises()
 
-      expect(menu().findAll('[data-testid="dropdown-button__separator"]')).toHaveLength(0)
+      expect(popup.separators).toHaveLength(0)
     })
 
     test('the divider sits immediately above its option in DOM order', async () => {
@@ -741,9 +742,7 @@ describe('UiDropdownButton', () => {
       await flushPromises()
 
       const children = [...menu().element.children]
-      const separator_index = children.findIndex(
-        (el) => el.getAttribute('data-testid') === 'dropdown-button__separator'
-      )
+      const separator_index = children.indexOf(popup.separators[0].element)
       const delete_option_index = options()[1].element ? children.indexOf(options()[1].element) : -1
 
       expect(separator_index).toBeGreaterThanOrEqual(0)
@@ -773,7 +772,7 @@ describe('UiDropdownButton', () => {
       await trigger(wrapper).trigger('click')
       await flushPromises()
       expect(menu().exists()).toBe(true)
-      expect(menu().find('[data-testid="custom-panel"]').exists()).toBe(true)
+      expect(SlotProbe.in(menu(), 'custom-panel').exists).toBe(true)
     })
 
     test('with #panel slot: NO option rows are rendered', async () => {
@@ -824,36 +823,36 @@ describe('UiDropdownButton', () => {
   describe('defineExpose { open, show }', () => {
     test('show() opens the menu', async () => {
       const wrapper = mountDropdown()
-      wrapper.vm.show()
+      wrapper.mounted().vm.show()
       await flushPromises()
       expect(menu().exists()).toBe(true)
     })
 
     test('show() is a no-op when disabled — the same gate as a press', async () => {
       const wrapper = mountDropdown({ disabled: true })
-      wrapper.vm.show()
+      wrapper.mounted().vm.show()
       await flushPromises()
       expect(menu().exists()).toBe(false)
     })
 
     test('show() is a no-op when the menu is already open (does not toggle it closed)', async () => {
       const wrapper = mountDropdown()
-      wrapper.vm.show()
+      wrapper.mounted().vm.show()
       await flushPromises()
       expect(menu().exists()).toBe(true)
 
-      wrapper.vm.show()
+      wrapper.mounted().vm.show()
       await flushPromises()
       expect(menu().exists()).toBe(true)
     })
 
     test('exposed open reflects the popover state', async () => {
       const wrapper = mountDropdown()
-      expect(wrapper.vm.open).toBe(false)
+      expect(wrapper.mounted().vm.open).toBe(false)
 
-      wrapper.vm.show()
+      wrapper.mounted().vm.show()
       await flushPromises()
-      expect(wrapper.vm.open).toBe(true)
+      expect(wrapper.mounted().vm.open).toBe(true)
     })
   })
 })

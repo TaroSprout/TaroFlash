@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount, flushPromises, DOMWrapper } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 
@@ -86,7 +86,8 @@ const UiButtonStub = defineComponent({
 })
 
 import { gsap } from 'gsap'
-import NoticePanel from '@/components/ui-kit/notice/panel.vue'
+import { NoticePanel } from '@tests/support/components/ui-kit/notice/panel/notice-panel'
+import { OverlayLayer } from '@tests/support/overlay/layer/overlay-layer'
 import { useOverlayStore } from '@/overlay/stack'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { slotStub } from '@tests/helpers/slot-stub'
@@ -107,12 +108,12 @@ let pinia
 let mounted = []
 
 function inStack() {
-  return new DOMWrapper(document.querySelector('[data-testid="overlay-layer-stack"]'))
+  return NoticePanel.in_layer(OverlayLayer.named('stack'))
 }
 
 async function mountPanel(notice) {
   pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
-  const wrapper = mount(NoticePanel, {
+  const wrapper = NoticePanel.mount({
     props: { notice },
     attachTo: document.body,
     global: {
@@ -152,7 +153,7 @@ describe('NoticePanel', () => {
 
   test('close button is present when notice.closable is true', async () => {
     await mountPanel(makeNotice({ closable: true }))
-    expect(inStack().find('[data-testid="ui-kit-notice-panel__close"]').exists()).toBe(true)
+    expect(inStack().close.exists()).toBe(true)
   })
 
   test('registers as a modal layer that closes on no reason', async () => {
@@ -172,14 +173,14 @@ describe('NoticePanel', () => {
     await flushPromises()
 
     expect(store.layers).toHaveLength(1)
-    expect(inStack().find('[data-testid="ui-kit-notice-panel"]').exists()).toBe(true)
+    expect(inStack().exists).toBe(true)
   })
 
   test('closing the panel leaves the stack', async () => {
     await mountPanel(makeNotice())
     const store = useOverlayStore(pinia)
 
-    await inStack().find('[data-testid="ui-kit-notice-panel__close"]').trigger('click')
+    await inStack().close.trigger('click')
     await flushPromises()
 
     expect(store.layers).toHaveLength(0)
@@ -187,27 +188,25 @@ describe('NoticePanel', () => {
 
   test('stamps the constant data-station="float"', async () => {
     await mountPanel(makeNotice({}))
-    expect(inStack().find('[data-testid="ui-kit-notice-panel"]').attributes('data-station')).toBe(
-      'float'
-    )
+    expect(inStack().attr('data-station')).toBe('float')
   })
 
   test('close button still renders on a coarse pointer (regression guard)', async () => {
     coarseRef.value = true
     await mountPanel(makeNotice({ closable: true }))
-    expect(inStack().find('[data-testid="ui-kit-notice-panel__close"]').exists()).toBe(true)
+    expect(inStack().close.exists()).toBe(true)
   })
 
   test('close button is entirely omitted when notice.closable is false', async () => {
     await mountPanel(makeNotice({ closable: false }))
-    expect(inStack().find('[data-testid="ui-kit-notice-panel__close"]').exists()).toBe(false)
+    expect(inStack().close.exists()).toBe(false)
   })
 
   test('clicking close calls onDismiss', async () => {
     const onDismiss = vi.fn()
     await mountPanel(makeNotice({ onDismiss }))
 
-    await inStack().find('[data-testid="ui-kit-notice-panel__close"]').trigger('click')
+    await inStack().close.trigger('click')
 
     expect(onDismiss).toHaveBeenCalledOnce()
   })
@@ -216,7 +215,7 @@ describe('NoticePanel', () => {
     const notice = makeNotice()
     const wrapper = await mountPanel(notice)
 
-    await inStack().find('[data-testid="ui-kit-notice-panel__close"]').trigger('click')
+    await inStack().close.trigger('click')
     await flushPromises()
     await flushPromises()
 
@@ -261,14 +260,12 @@ describe('NoticePanel', () => {
     })
     await mountPanel(notice)
 
-    const action_button = inStack().findAll(
-      '[data-testid="ui-kit-notice-panel__actions"] button'
-    )[0]
+    const action_button = inStack().action_buttons[0]
     await action_button.trigger('click')
 
     expect(onClick).toHaveBeenCalledOnce()
     expect(onDismiss).not.toHaveBeenCalled()
-    expect(inStack().find('[data-testid="ui-kit-notice-panel"]').exists()).toBe(true)
+    expect(inStack().exists).toBe(true)
   })
 
   test('an action with closesOnClick runs onClick then closes through the same path as the close button', async () => {
@@ -280,9 +277,7 @@ describe('NoticePanel', () => {
     })
     await mountPanel(notice)
 
-    const action_button = inStack().findAll(
-      '[data-testid="ui-kit-notice-panel__actions"] button'
-    )[0]
+    const action_button = inStack().action_buttons[0]
     await action_button.trigger('click')
     await flushPromises()
 
@@ -341,7 +336,7 @@ describe('NoticePanel', () => {
       const onDismiss = vi.fn()
       await mountPanel(makeNotice({ onDismiss, delay: 1000, persist: false }))
 
-      await inStack().find('[data-testid="ui-kit-notice-panel"]').trigger('pointerenter')
+      await inStack().trigger('pointerenter')
       vi.advanceTimersByTime(1000)
 
       expect(onDismiss).not.toHaveBeenCalled()
@@ -351,7 +346,7 @@ describe('NoticePanel', () => {
       vi.useFakeTimers()
       const onDismiss = vi.fn()
       await mountPanel(makeNotice({ onDismiss, delay: 1000, persist: false }))
-      const panel = inStack().find('[data-testid="ui-kit-notice-panel"]')
+      const panel = inStack()
 
       await panel.trigger('pointerenter')
       vi.advanceTimersByTime(1000)

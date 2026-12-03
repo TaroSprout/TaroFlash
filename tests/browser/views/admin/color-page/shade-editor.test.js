@@ -1,8 +1,8 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
-import ShadeEditor from '@/views/admin/color-page/shade-editor.vue'
+import ShadeEditorComponent from '@/views/admin/color-page/shade-editor.vue'
+import { ShadeEditor } from '@tests/support/views/admin/sections/color-page/shade-editor/shade-editor.js'
 import { colorTunerKey, useColorTuner } from '@/views/admin/color-page/use-color-tuner'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
@@ -12,11 +12,11 @@ const wrappers = []
 function mountEditor(shade) {
   const Host = defineComponent({
     setup() {
-      return () => h(ShadeEditor, { shade })
+      return () => h(ShadeEditorComponent, { shade })
     }
   })
 
-  const wrapper = mount(Host, {
+  const wrapper = ShadeEditor.mount_within(Host, {
     global: { provide: { [colorTunerKey]: useColorTuner() } },
     attachTo: document.body
   })
@@ -48,23 +48,23 @@ describe('ShadeEditor', () => {
 
     const Host = defineComponent({
       setup() {
-        return () => h(ShadeEditor, { shade })
+        return () => h(ShadeEditorComponent, { shade })
       }
     })
-    const wrapper = mount(Host, {
+    const wrapper = ShadeEditor.mount_within(Host, {
       global: { provide: { [colorTunerKey]: tuner } },
       attachTo: document.body
     })
     wrappers.push(wrapper)
 
-    const bindings_root = wrapper.find('[data-testid="shade-editor__bindings"]')
+    const bindings_root = wrapper.bindings
     expect(bindings_root.exists()).toBe(true)
     expect(bindings_root.element.tagName).not.toBe('UL')
 
     // The rows sit one level deeper, inside a <ul> nested in the scroll-region root.
-    const list = bindings_root.find('ul')
+    const list = wrapper.bindings_list
     expect(list.exists()).toBe(true)
-    expect(list.findAll('li').length).toBeGreaterThan(0)
+    expect(wrapper.binding_rows.length).toBeGreaterThan(0)
   })
 
   test('an unused shade shows the unused label instead of the bindings region', () => {
@@ -75,7 +75,7 @@ describe('ShadeEditor', () => {
       hsl: { h: 0, s: 0, l: 50 }
     })
 
-    expect(wrapper.find('[data-testid="shade-editor__bindings"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="shade-editor__unused"]').exists()).toBe(true)
+    expect(wrapper.bindings.exists()).toBe(false)
+    expect(wrapper.unused.exists()).toBe(true)
   })
 })

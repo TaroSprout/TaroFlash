@@ -2,14 +2,13 @@ import '@/styles/main.css'
 
 import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
 import { page } from 'vite-plus/test/browser/context'
-import { mount } from '@vue/test-utils'
 import { h, nextTick } from 'vue'
 import { createLayoutContext } from '@/layout-context/context'
-import AppFrame from '@/layout-context/app-frame.vue'
 import { focusContentArea } from '@/layout-context/content-focus'
 import { measurementOf } from '@tests/helpers/layout-measurement'
-import { testidEl } from '@tests/helpers/testid-el'
 import { slotStub } from '@tests/helpers/slot-stub'
+import { AppFrame } from '@tests/support/layout-context/app-frame/app-frame'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 let wrapper
 let report
@@ -21,7 +20,7 @@ async function mountFrame(width, insets, extra_slots = {}) {
     },
     stop: () => {}
   })
-  wrapper = mount(AppFrame, {
+  wrapper = AppFrame.mount({
     attachTo: document.body,
     slots: {
       header: slotStub('header-content', undefined, 'span'),
@@ -36,7 +35,7 @@ async function mountFrame(width, insets, extra_slots = {}) {
 }
 
 function zOf(region) {
-  return Number(getComputedStyle(testidEl(wrapper, `app-frame__${region}`).element).zIndex)
+  return Number(getComputedStyle(wrapper[region].element).zIndex)
 }
 
 afterEach(async () => {
@@ -49,30 +48,30 @@ describe('AppFrame', () => {
   test('renders the header slot inside the header region', async () => {
     await mountFrame(800)
 
-    const header = wrapper.find('[data-testid="app-frame__header"]')
+    const header = wrapper.header
 
-    expect(header.find('[data-testid="header-content"]').exists()).toBe(true)
+    expect(SlotProbe.in(header, 'header-content').root.exists()).toBe(true)
   })
 
   test('renders the default slot inside the content region', async () => {
     await mountFrame(800)
 
-    const content = wrapper.find('[data-testid="app-frame__content"]')
+    const content = wrapper.content
 
-    expect(content.find('[data-testid="main-content"]').exists()).toBe(true)
+    expect(SlotProbe.in(content, 'main-content').root.exists()).toBe(true)
   })
 
   test('renders the dock slot inside the dock region', async () => {
     await mountFrame(800)
 
-    const dock = wrapper.find('[data-testid="app-frame__dock"]')
+    const dock = wrapper.dock
 
-    expect(dock.find('[data-testid="dock-content"]').exists()).toBe(true)
+    expect(SlotProbe.in(dock, 'dock-content').root.exists()).toBe(true)
   })
 
   test('the dock region is a fixed full-viewport layer that lets pointer events through', async () => {
     await mountFrame(800, { right: 84 })
-    const dock = wrapper.find('[data-testid="app-frame__dock"]').element
+    const dock = wrapper.dock.element
     const rect = dock.getBoundingClientRect()
     const style = getComputedStyle(dock)
 
@@ -84,7 +83,7 @@ describe('AppFrame', () => {
 
   test('the dock region keeps the same full-viewport box on a bottom dock', async () => {
     await mountFrame(300)
-    const rect = wrapper.find('[data-testid="app-frame__dock"]').element.getBoundingClientRect()
+    const rect = wrapper.dock.element.getBoundingClientRect()
 
     expect(rect.width).toBe(window.innerWidth)
     expect(rect.height).toBe(window.innerHeight)
@@ -95,32 +94,32 @@ describe('AppFrame', () => {
       'page-scroll': slotStub('page-scroll-content', undefined, 'span')
     })
 
-    const region = wrapper.find('[data-testid="app-frame__page-scroll"]')
+    const region = wrapper.page_scroll
 
-    expect(region.find('[data-testid="page-scroll-content"]').exists()).toBe(true)
+    expect(SlotProbe.in(region, 'page-scroll-content').root.exists()).toBe(true)
   })
 
   test('the page scroll wrapper is its own layer outside the header region', async () => {
     await mountFrame(800)
 
-    const header = wrapper.find('[data-testid="app-frame__header"]')
+    const header = wrapper.header
 
-    expect(header.find('[data-testid="app-frame__page-scroll"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="app-frame__page-scroll"]').exists()).toBe(true)
+    expect(new AppFrame(header, { rootless: true }).page_scroll.exists()).toBe(false)
+    expect(wrapper.page_scroll.exists()).toBe(true)
   })
 
   test('renders no scroll region when the page-scroll slot is empty', async () => {
     await mountFrame(800)
 
-    expect(wrapper.find('[data-testid="page-scroll-region"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="app-frame__page-scroll"]').element.children).toHaveLength(0)
+    expect(wrapper.page_scroll_region.exists()).toBe(false)
+    expect(wrapper.page_scroll.element.children).toHaveLength(0)
   })
 
   test.each([300, 800, 1400])(
     'the page scroll wrapper sits 10px from the viewport edge at width %i',
     async (width) => {
       await mountFrame(width)
-      const region = wrapper.find('[data-testid="app-frame__page-scroll"]').element
+      const region = wrapper.page_scroll.element
 
       expect(getComputedStyle(region).right).toBe('10px')
     }
@@ -129,7 +128,7 @@ describe('AppFrame', () => {
   test('the page scroll wrapper adds the frame gutter to its edge offset on a wide side dock', async () => {
     await page.viewport(1800, 900)
     await mountFrame(1800)
-    const region = wrapper.find('[data-testid="app-frame__page-scroll"]').element
+    const region = wrapper.page_scroll.element
 
     expect(getComputedStyle(region).right).toBe('125px')
   })
@@ -137,7 +136,7 @@ describe('AppFrame', () => {
   test('the content region is a main element with tabindex -1', async () => {
     await mountFrame(800)
 
-    const content = wrapper.find('[data-testid="app-frame__content"]').element
+    const content = wrapper.content.element
 
     expect(content.tagName).toBe('MAIN')
     expect(content.getAttribute('tabindex')).toBe('-1')
@@ -146,10 +145,8 @@ describe('AppFrame', () => {
   test('the dock region stacks above the header region on a bottom dock', async () => {
     await mountFrame(300)
 
-    const header_z = getComputedStyle(
-      wrapper.find('[data-testid="app-frame__header"]').element
-    ).zIndex
-    const dock_z = getComputedStyle(wrapper.find('[data-testid="app-frame__dock"]').element).zIndex
+    const header_z = getComputedStyle(wrapper.header.element).zIndex
+    const dock_z = getComputedStyle(wrapper.dock.element).zIndex
 
     expect(Number(dock_z)).toBeGreaterThan(Number(header_z))
   })
@@ -160,21 +157,21 @@ describe('AppFrame', () => {
       await mountFrame(width)
 
       expect(zOf('header')).toBeLessThan(zOf('dock'))
-      expect(zOf('dock')).toBeLessThan(zOf('page-scroll'))
+      expect(zOf('dock')).toBeLessThan(zOf('page_scroll'))
     }
   )
 
   test('on a bottom dock the page scroll stacks under the dock', async () => {
     await mountFrame(300)
 
-    expect(zOf('page-scroll')).toBeLessThan(zOf('dock'))
+    expect(zOf('page_scroll')).toBeLessThan(zOf('dock'))
   })
 
   test('the content region spans the full width and its column pads its sides by the content edges', async () => {
     await mountFrame(800)
-    const main = wrapper.find('[data-testid="app-frame__content"]').element
-    const content = wrapper.find('[data-testid="app-frame__column"]').element
-    const frame = wrapper.find('[data-testid="app-frame"]').element
+    const main = wrapper.content.element
+    const content = wrapper.column.element
+    const frame = wrapper.root.element
 
     expect(main.getBoundingClientRect().width).toBe(frame.getBoundingClientRect().width)
     expect(getComputedStyle(content).paddingLeft).toBe('28px')
@@ -183,7 +180,7 @@ describe('AppFrame', () => {
 
   test('the content column pads its sides by the content padding on a bottom dock', async () => {
     await mountFrame(300)
-    const content = wrapper.find('[data-testid="app-frame__column"]').element
+    const content = wrapper.column.element
 
     expect(getComputedStyle(content).paddingLeft).toBe('14px')
     expect(getComputedStyle(content).paddingRight).toBe('14px')
@@ -192,7 +189,7 @@ describe('AppFrame', () => {
   test('the content column adds the frame gutter to both sides on a wide side dock', async () => {
     await page.viewport(1800, 900)
     await mountFrame(1800)
-    const content = wrapper.find('[data-testid="app-frame__column"]').element
+    const content = wrapper.column.element
 
     expect(getComputedStyle(content).paddingLeft).toBe('143px')
     expect(getComputedStyle(content).paddingRight).toBe('250px')
@@ -206,24 +203,24 @@ describe('AppFrame', () => {
 
   test('the content column reserves the dock clearance as bottom padding on a bottom dock', async () => {
     await mountFrame(300)
-    const content = wrapper.find('[data-testid="app-frame__column"]').element
+    const content = wrapper.column.element
 
     expect(parseFloat(getComputedStyle(content).paddingBottom)).toBe(69)
   })
 
   test('the content column reserves no bottom padding without a bottom dock', async () => {
     await mountFrame(800)
-    const content = wrapper.find('[data-testid="app-frame__column"]').element
+    const content = wrapper.column.element
 
     expect(getComputedStyle(content).paddingBottom).toBe('0px')
   })
 
   test('the content column sits inside the clipping main, which carries no padding', async () => {
     await mountFrame(800)
-    const main = wrapper.find('[data-testid="app-frame__content"]').element
-    const column = main.querySelector('[data-column="content"]')
+    const main = wrapper.content.element
+    const column = wrapper.content_column.element
 
-    expect(column).toBe(wrapper.find('[data-testid="app-frame__column"]').element)
+    expect(column).toBe(wrapper.column.element)
     expect(getComputedStyle(main).overflow).toBe('clip')
     expect(getComputedStyle(main).paddingLeft).toBe('0px')
     expect(getComputedStyle(main).paddingRight).toBe('0px')
@@ -239,7 +236,7 @@ describe('AppFrame', () => {
         },
         stop: () => {}
       })
-      wrapper = mount(AppFrame, {
+      wrapper = AppFrame.mount({
         attachTo: document.body,
         slots: {
           default: () =>
@@ -252,9 +249,9 @@ describe('AppFrame', () => {
       report(measurementOf(width))
       await nextTick()
       return {
-        content: getComputedStyle(wrapper.find('[data-testid="app-frame__column"]').element),
-        row: getComputedStyle(wrapper.find('[data-testid="bleed-row"]').element),
-        plain: getComputedStyle(wrapper.find('[data-testid="plain-row"]').element)
+        content: getComputedStyle(wrapper.column.element),
+        row: getComputedStyle(SlotProbe.in(wrapper, 'bleed-row').root.element),
+        plain: getComputedStyle(SlotProbe.in(wrapper, 'plain-row').root.element)
       }
     }
 
@@ -424,6 +421,6 @@ describe('AppFrame', () => {
 
     focusContentArea()
 
-    expect(document.activeElement).toBe(wrapper.find('[data-testid="app-frame__content"]').element)
+    expect(document.activeElement).toBe(wrapper.content.element)
   })
 })

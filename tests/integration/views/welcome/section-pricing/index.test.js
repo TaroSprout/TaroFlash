@@ -1,5 +1,4 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 
 // ── Stubs ──────────────────────────────────────────────────────────────────────
@@ -19,41 +18,38 @@ const PlanGridStub = defineComponent({
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
-import SectionPricing from '@/views/welcome/section-pricing/index.vue'
+import { SectionPricing } from '@tests/support/views/welcome/sections/section-pricing/section-pricing'
 import { slotStub } from '@tests/helpers/slot-stub'
 
-// ── Mount helper ───────────────────────────────────────────────────────────────
-
-function mountPricing() {
-  return shallowMount(SectionPricing, {
-    global: { stubs: { SectionHeader: SectionHeaderStub, PlanGrid: PlanGridStub } }
-  })
+const options = {
+  shallow: true,
+  global: { stubs: { SectionHeader: SectionHeaderStub, PlanGrid: PlanGridStub } }
 }
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
 describe('SectionPricing', () => {
   test('renders the pricing section container', () => {
-    const wrapper = mountPricing()
-    expect(wrapper.find('[data-testid="welcome-pricing"]').exists()).toBe(true)
+    const pricing = SectionPricing.mount(options)
+    expect(pricing.exists).toBe(true)
   })
 
   test('renders the section header with the pricing heading/subtitle', () => {
-    const wrapper = mountPricing()
-    expect(wrapper.findComponent({ name: 'SectionHeader' }).props()).toMatchObject({
+    const pricing = SectionPricing.mount(options)
+    expect(pricing.header.props()).toMatchObject({
       heading: "Pay if you can. Play for free if you can't.",
       subtitle: 'The free plan is genuinely usable. Paid plans help keep the project going.'
     })
   })
 
   test('renders the plan grid', () => {
-    const wrapper = mountPricing()
-    expect(wrapper.find('[data-testid="plan-grid"]').exists()).toBe(true)
+    const pricing = SectionPricing.mount(options)
+    expect(pricing.plan_grid.exists).toBe(true)
   })
 
   test('renders the footnote', () => {
-    const wrapper = mountPricing()
-    const footnote = wrapper.find('[data-testid="welcome-pricing__footnote"]')
+    const pricing = SectionPricing.mount(options)
+    const footnote = pricing.footnote
     expect(footnote.exists()).toBe(true)
     expect(footnote.text()).toContain('one person!')
   })

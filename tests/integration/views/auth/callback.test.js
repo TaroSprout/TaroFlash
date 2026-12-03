@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 
 const mocks = vi.hoisted(() => ({
@@ -32,15 +32,12 @@ vi.mock('@/composables/tracking', () => ({
   useTracking: () => ({ trackSignupCompleted: mocks.trackSignupCompleted })
 }))
 
-import Callback from '@/views/auth/callback.vue'
+import { CallbackView } from '@tests/support/views/auth/callback-view'
 import { useSessionStore } from '@/stores/session'
 
-function mountCallback() {
-  const wrapper = mount(Callback, {
-    global: { plugins: [createTestingPinia({ createSpy: vi.fn })] }
-  })
-  return { wrapper, session: useSessionStore() }
-}
+const options = () => ({
+  global: { plugins: [createTestingPinia({ createSpy: vi.fn })] }
+})
 
 describe('auth/callback', () => {
   let closeSpy
@@ -60,21 +57,22 @@ describe('auth/callback', () => {
 
   test('awaits getSession on mount', async () => {
     mocks.consumeOAuthPopupFlag.mockReturnValue(false)
-    mountCallback()
+    CallbackView.mount(options())
     await flushPromises()
     expect(mocks.getSession).toHaveBeenCalledTimes(1)
   })
 
   test('closes the window when consumeOAuthPopupFlag returns true', async () => {
     mocks.consumeOAuthPopupFlag.mockReturnValue(true)
-    mountCallback()
+    CallbackView.mount(options())
     await flushPromises()
     expect(closeSpy).toHaveBeenCalledTimes(1)
   })
 
   test('hands off to onAuthenticated once on the redirect leg', async () => {
     mocks.consumeOAuthPopupFlag.mockReturnValue(false)
-    const { session } = mountCallback()
+    CallbackView.mount(options())
+    const session = useSessionStore()
     await flushPromises()
     expect(session.onAuthenticated).toHaveBeenCalledOnce()
     expect(closeSpy).not.toHaveBeenCalled()
@@ -82,7 +80,8 @@ describe('auth/callback', () => {
 
   test('does not call onAuthenticated when the popup flow closes the window', async () => {
     mocks.consumeOAuthPopupFlag.mockReturnValue(true)
-    const { session } = mountCallback()
+    CallbackView.mount(options())
+    const session = useSessionStore()
     await flushPromises()
     expect(session.onAuthenticated).not.toHaveBeenCalled()
   })
@@ -90,7 +89,7 @@ describe('auth/callback', () => {
   test('popup leg never checks isNewAccountSession or fires Signup Completed — the opener owns that', async () => {
     mocks.consumeOAuthPopupFlag.mockReturnValue(true)
     mocks.isNewAccountSession.mockResolvedValue(true)
-    mountCallback()
+    CallbackView.mount(options())
     await flushPromises()
     expect(mocks.isNewAccountSession).not.toHaveBeenCalled()
     expect(mocks.trackSignupCompleted).not.toHaveBeenCalled()
@@ -99,7 +98,7 @@ describe('auth/callback', () => {
   test('redirect leg fires Signup Completed when isNewAccountSession() resolves true', async () => {
     mocks.consumeOAuthPopupFlag.mockReturnValue(false)
     mocks.isNewAccountSession.mockResolvedValue(true)
-    mountCallback()
+    CallbackView.mount(options())
     await flushPromises()
     expect(mocks.trackSignupCompleted).toHaveBeenCalledOnce()
   })
@@ -107,7 +106,7 @@ describe('auth/callback', () => {
   test('redirect leg does NOT fire Signup Completed when isNewAccountSession() resolves false — a returning account', async () => {
     mocks.consumeOAuthPopupFlag.mockReturnValue(false)
     mocks.isNewAccountSession.mockResolvedValue(false)
-    mountCallback()
+    CallbackView.mount(options())
     await flushPromises()
     expect(mocks.trackSignupCompleted).not.toHaveBeenCalled()
   })

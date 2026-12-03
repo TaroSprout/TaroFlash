@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { flushPromises, shallowMount } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref, useAttrs } from 'vue'
 
 // Wait for Vue Transition JS hooks — they use 2x rAF even with :css="false"
@@ -37,7 +37,7 @@ vi.mock('@/components/layout-kit/stage/use-stage-driver', () => ({
 
 // ── Imports ───────────────────────────────────────────────────────────────────
 
-import SearchBar from '@/views/deck/search-bar.vue'
+import { SearchBar } from '@tests/support/views/deck/sections/search-bar/search-bar'
 import { cardSearchKey } from '@/views/deck/composables/card-search'
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
@@ -87,7 +87,8 @@ function makeSearch({ is_searching = false, query_value = '', is_loading = false
 }
 
 function mountSearchBar(search = makeSearch(), props = {}) {
-  return shallowMount(SearchBar, {
+  return SearchBar.mount({
+    shallow: true,
     props,
     global: {
       provide: { [cardSearchKey]: search },
@@ -108,9 +109,9 @@ describe('search-bar', () => {
     const wrapper = mountSearchBar(makeSearch({ is_searching: true, query_value: 'Card 5' }))
     await flushTransition()
 
-    expect(wrapper.find('[data-testid="deck-search-bar"]').attributes('data-expanded')).toBe('true')
-    expect(wrapper.find('[data-testid="deck-search-bar__field"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="deck-search-bar__input"]').element.value).toBe('Card 5')
+    expect(wrapper.attr('data-expanded')).toBe('true')
+    expect(wrapper.field.exists()).toBe(true)
+    expect(wrapper.input.element.value).toBe('Card 5')
     expect(mockExpandSearchInput).toHaveBeenCalledOnce()
   })
 
@@ -118,33 +119,31 @@ describe('search-bar', () => {
 
   test('data-expanded is false when not searching', () => {
     const wrapper = mountSearchBar(makeSearch({ is_searching: false }))
-    expect(wrapper.find('[data-testid="deck-search-bar"]').attributes('data-expanded')).toBe(
-      'false'
-    )
+    expect(wrapper.attr('data-expanded')).toBe('false')
   })
 
   test('data-expanded is true when is_searching is true', () => {
     const wrapper = mountSearchBar(makeSearch({ is_searching: true }))
-    expect(wrapper.find('[data-testid="deck-search-bar"]').attributes('data-expanded')).toBe('true')
+    expect(wrapper.attr('data-expanded')).toBe('true')
   })
 
   // ── input field visibility ─────────────────────────────────────────────────
 
   test('input field is hidden when is_searching is false', () => {
     const wrapper = mountSearchBar(makeSearch({ is_searching: false }))
-    expect(wrapper.find('[data-testid="deck-search-bar__field"]').exists()).toBe(false)
+    expect(wrapper.field.exists()).toBe(false)
   })
 
   test('input field is visible when is_searching is true', () => {
     const wrapper = mountSearchBar(makeSearch({ is_searching: true }))
-    expect(wrapper.find('[data-testid="deck-search-bar__field"]').exists()).toBe(true)
+    expect(wrapper.field.exists()).toBe(true)
   })
 
   // ── button icon tri-state ──────────────────────────────────────────────────
 
   test('button icon is "search" when not searching', () => {
     const wrapper = mountSearchBar(makeSearch({ is_searching: false }))
-    const btn = wrapper.find('[data-testid="deck-search-bar__button"]')
+    const btn = wrapper.button
     expect(btn.attributes('data-icon-left')).toBe('search')
   })
 
@@ -152,14 +151,14 @@ describe('search-bar', () => {
     // Regression: an empty-but-open field used to keep showing "search" and did
     // nothing useful on click. It must show "close" as soon as is_searching is true.
     const wrapper = mountSearchBar(makeSearch({ is_searching: true, query_value: '' }))
-    const btn = wrapper.find('[data-testid="deck-search-bar__button"]')
+    const btn = wrapper.button
     expect(btn.attributes('data-icon-left')).toBe('close')
   })
 
   test('button icon is "close" when field has text', async () => {
     const wrapper = mountSearchBar(makeSearch({ is_searching: true }))
-    await wrapper.find('[data-testid="deck-search-bar__input"]').setValue('hello')
-    const btn = wrapper.find('[data-testid="deck-search-bar__button"]')
+    await wrapper.input.setValue('hello')
+    const btn = wrapper.button
     expect(btn.attributes('data-icon-left')).toBe('close')
   })
 
@@ -167,16 +166,12 @@ describe('search-bar', () => {
 
   test('button uses the variant prop when not expanded', () => {
     const wrapper = mountSearchBar(makeSearch({ is_searching: false }), { variant: 'outline' })
-    expect(wrapper.find('[data-testid="deck-search-bar__button"]').attributes('data-variant')).toBe(
-      'outline'
-    )
+    expect(wrapper.button.attributes('data-variant')).toBe('outline')
   })
 
   test('button variant is forced to "ghost" when expanded', () => {
     const wrapper = mountSearchBar(makeSearch({ is_searching: true }), { variant: 'solid' })
-    expect(wrapper.find('[data-testid="deck-search-bar__button"]').attributes('data-variant')).toBe(
-      'ghost'
-    )
+    expect(wrapper.button.attributes('data-variant')).toBe('ghost')
   })
 
   // ── button click tri-state ─────────────────────────────────────────────────
@@ -184,7 +179,7 @@ describe('search-bar', () => {
   test('pressing button when closed calls open()', async () => {
     const search = makeSearch({ is_searching: false })
     const wrapper = mountSearchBar(search)
-    await wrapper.find('[data-testid="deck-search-bar__button"]').trigger('click')
+    await wrapper.button.trigger('click')
     expect(search.open).toHaveBeenCalledOnce()
   })
 
@@ -193,7 +188,7 @@ describe('search-bar', () => {
     // no-op submit(); it must call close() via onClose so the bar collapses.
     const search = makeSearch({ is_searching: true, query_value: '' })
     const wrapper = mountSearchBar(search)
-    await wrapper.find('[data-testid="deck-search-bar__button"]').trigger('click')
+    await wrapper.button.trigger('click')
     expect(search.close).toHaveBeenCalledOnce()
     expect(search.open).not.toHaveBeenCalled()
   })
@@ -201,10 +196,10 @@ describe('search-bar', () => {
   test('pressing button when open with text calls clear()', async () => {
     const search = makeSearch({ is_searching: true })
     const wrapper = mountSearchBar(search)
-    await wrapper.find('[data-testid="deck-search-bar__input"]').setValue('some text')
-    await wrapper.find('[data-testid="deck-search-bar__button"]').trigger('click')
+    await wrapper.input.setValue('some text')
+    await wrapper.button.trigger('click')
     // clear() empties the draft and query, and emits snappy_button_5
-    expect(wrapper.find('[data-testid="deck-search-bar__input"]').element.value).toBe('')
+    expect(wrapper.input.element.value).toBe('')
     expect(search.query.value).toBe('')
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.press')
   })
@@ -214,7 +209,7 @@ describe('search-bar', () => {
   test('Esc key closes the bar', async () => {
     const search = makeSearch({ is_searching: true })
     const wrapper = mountSearchBar(search)
-    await wrapper.find('[data-testid="deck-search-bar__input"]').trigger('keydown.esc')
+    await wrapper.input.trigger('keydown.esc')
     expect(search.close).toHaveBeenCalledOnce()
   })
 
@@ -224,7 +219,7 @@ describe('search-bar', () => {
     vi.useFakeTimers()
     const search = makeSearch({ is_searching: true })
     const wrapper = mountSearchBar(search)
-    const input = wrapper.find('[data-testid="deck-search-bar__input"]')
+    const input = wrapper.input
     // Type into the input — this triggers oninput which calls debounce(submit, ...)
     await input.setValue('dog')
     await input.trigger('input')
@@ -237,7 +232,7 @@ describe('search-bar', () => {
     vi.useFakeTimers()
     const search = makeSearch({ is_searching: true })
     const wrapper = mountSearchBar(search)
-    const input = wrapper.find('[data-testid="deck-search-bar__input"]')
+    const input = wrapper.input
     await input.setValue('cat')
     // Enter fires submit directly, not through debounce
     await input.trigger('keydown.enter')
@@ -250,35 +245,35 @@ describe('search-bar', () => {
   test('focusout closes the bar when field is empty and focus left the container', async () => {
     const search = makeSearch({ is_searching: true, query_value: '' })
     const wrapper = mountSearchBar(search)
-    const container = wrapper.find('[data-testid="deck-search-bar"]')
+    const container = wrapper.root
     // relatedTarget is null (focus left the container entirely)
     const focusout = new FocusEvent('focusout', { bubbles: true, relatedTarget: null })
     container.element.dispatchEvent(focusout)
-    await wrapper.vm.$nextTick()
+    await wrapper.wrapper.vm.$nextTick()
     expect(search.close).toHaveBeenCalledOnce()
   })
 
   test('focusout does NOT close when field has text (filtered results persist)', async () => {
     const search = makeSearch({ is_searching: true })
     const wrapper = mountSearchBar(search)
-    const input = wrapper.find('[data-testid="deck-search-bar__input"]')
+    const input = wrapper.input
     await input.setValue('existing query')
-    const container = wrapper.find('[data-testid="deck-search-bar"]')
+    const container = wrapper.root
     const focusout = new FocusEvent('focusout', { bubbles: true, relatedTarget: null })
     container.element.dispatchEvent(focusout)
-    await wrapper.vm.$nextTick()
+    await wrapper.wrapper.vm.$nextTick()
     expect(search.close).not.toHaveBeenCalled()
   })
 
   test('focusout does NOT close when focus stayed within the container', async () => {
     const search = makeSearch({ is_searching: true })
     const wrapper = mountSearchBar(search)
-    const container = wrapper.find('[data-testid="deck-search-bar"]')
+    const container = wrapper.root
     // relatedTarget is the button inside the container
-    const btn = wrapper.find('[data-testid="deck-search-bar__button"]').element
+    const btn = wrapper.button.element
     const focusout = new FocusEvent('focusout', { bubbles: true, relatedTarget: btn })
     container.element.dispatchEvent(focusout)
-    await wrapper.vm.$nextTick()
+    await wrapper.wrapper.vm.$nextTick()
     expect(search.close).not.toHaveBeenCalled()
   })
 
@@ -288,7 +283,7 @@ describe('search-bar', () => {
     // Regression: the tap animation deferred onButton()/open() via a macrotask,
     // breaking iOS's requirement that .focus() run synchronously in the gesture.
     const wrapper = mountSearchBar(makeSearch({ is_searching: false }))
-    const btn = wrapper.find('[data-testid="deck-search-bar__button"]')
+    const btn = wrapper.button
     expect(btn.attributes('data-play-on-tap')).toBe('false')
   })
 
@@ -297,9 +292,7 @@ describe('search-bar', () => {
   test('button loading prop reflects is_loading from injected search', () => {
     const search = makeSearch({ is_loading: true })
     const wrapper = mountSearchBar(search)
-    expect(wrapper.find('[data-testid="deck-search-bar__button"]').attributes('data-loading')).toBe(
-      'true'
-    )
+    expect(wrapper.button.attributes('data-loading')).toBe('true')
   })
 
   // ── Transition JS hooks (onEnter / onLeave / fillTarget) ──────────────────

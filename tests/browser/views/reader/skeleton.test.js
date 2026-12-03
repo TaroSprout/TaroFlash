@@ -1,6 +1,5 @@
 import '@/styles/main.css'
 import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { settleFrames } from '@tests/helpers/settle'
 import { page } from 'vite-plus/test/browser/context'
 import { computed, defineComponent, h, ref, useTemplateRef } from 'vue'
@@ -15,7 +14,8 @@ vi.mock('@/layout-context', async (importOriginal) => ({
 }))
 
 import { provideColumn } from '@/layout-context'
-import ReaderSkeleton from '@/views/reader/skeleton.vue'
+import ReaderSkeletonComponent from '@/views/reader/skeleton.vue'
+import { ReaderSkeleton } from '@tests/support/views/reader/sections/reader-skeleton/reader-skeleton'
 import { readerLayoutKey } from '@/views/reader/composables/reader-layout'
 import { readerLayout } from '@/utils/reader/layout'
 
@@ -38,7 +38,7 @@ async function mountIn(width, gutter = 0) {
   host.style.cssText = `width: ${width}px; --header-height: 0px; --content-padding: ${gutter}px`
   document.body.appendChild(host)
   hosts.push(host)
-  wrapper = mount(ReaderSkeleton, { attachTo: host })
+  wrapper = ReaderSkeleton.mount({ attachTo: host })
   await settleFrames()
   return wrapper
 }
@@ -49,34 +49,34 @@ describe('ReaderSkeleton', () => {
     host.style.setProperty('--header-height', '80px')
     document.body.appendChild(host)
     hosts.push(host)
-    wrapper = mount(ReaderSkeleton, { attachTo: host })
+    wrapper = ReaderSkeleton.mount({ attachTo: host })
 
-    const frame = wrapper.find('[data-testid="reader-skeleton"]').element
+    const frame = wrapper.root.element
 
     expect(frame.getBoundingClientRect().height).toBe(window.innerHeight - 80)
   })
 
   test('draws nothing inside until its viewport is measured', () => {
-    wrapper = mount(ReaderSkeleton)
+    wrapper = ReaderSkeleton.mount()
 
-    expect(wrapper.find('[data-testid="reader-skeleton__spread"]').exists()).toBe(false)
+    expect(wrapper.spread.exists()).toBe(false)
   })
 
   test('once measured, lays out a page with its band and the controls', async () => {
     await mountIn(400)
 
-    const primary = wrapper.find('[data-testid="reader-skeleton__primary"]')
+    const primary = wrapper.primary
     expect(primary.element.style.width).toBe('400px')
-    expect(primary.find('[data-testid="page-skeleton"]').exists()).toBe(true)
-    expect(primary.find('[data-testid="band-skeleton"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="controls-skeleton"]').exists()).toBe(true)
+    expect(wrapper.primary_page.exists).toBe(true)
+    expect(wrapper.primary_band.exists).toBe(true)
+    expect(wrapper.controls.exists).toBe(true)
   })
 
   test('holds the dock the page gap above the frame bottom, and the stacked times inside the dock', async () => {
     await mountIn(400)
 
-    const dock = wrapper.find('[data-testid="controls-skeleton"]').element.parentElement
-    const frame = wrapper.find('[data-testid="reader-skeleton"]').element
+    const dock = wrapper.controls.root.element.parentElement
+    const frame = wrapper.root.element
     const row = getComputedStyle(dock)
     expect(row.height).toBe(getComputedStyle(frame).getPropertyValue('--reader-controls-h'))
     expect(row.marginBottom).toBe(
@@ -90,11 +90,11 @@ describe('ReaderSkeleton', () => {
     layoutContext.answer.value = { layout_mode: 'side-dock' }
     await mountIn(400)
 
-    const controls = wrapper.find('[data-testid="controls-skeleton"]').element
+    const controls = wrapper.controls.root.element
     expect(controls.children).toHaveLength(1)
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
     expect(getComputedStyle(controls.parentElement).height).toBe(`${rem}px`)
-    expect(wrapper.find('[data-testid="controls-skeleton__labels"]').exists()).toBe(true)
+    expect(wrapper.controls.labels.exists()).toBe(true)
   })
 
   describe('on a phone on its side', () => {
@@ -105,44 +105,40 @@ describe('ReaderSkeleton', () => {
       await page.viewport(783, 626)
       await mountIn(783, 56)
 
-      const frame = wrapper.find('[data-testid="reader-skeleton"]').element
+      const frame = wrapper.root.element
       expect(getComputedStyle(frame).paddingLeft).toBe('0px')
-      expect(wrapper.find('[data-testid="reader-skeleton__secondary"]').exists()).toBe(true)
+      expect(wrapper.secondary.exists()).toBe(true)
     })
 
     test('adds no side padding of its own on a window tall enough not to be compact', async () => {
       await page.viewport(783, 900)
       await mountIn(783, 56)
 
-      const frame = wrapper.find('[data-testid="reader-skeleton"]').element
+      const frame = wrapper.root.element
       expect(getComputedStyle(frame).paddingLeft).toBe('0px')
     })
   })
 
   describe('column ownership', () => {
     test('without a reader it is its own reader column', () => {
-      wrapper = mount(ReaderSkeleton)
+      wrapper = ReaderSkeleton.mount()
 
-      expect(wrapper.find('[data-testid="reader-skeleton"]').attributes('data-column')).toBe(
-        'reader'
-      )
+      expect(wrapper.attr('data-column')).toBe('reader')
     })
 
     test('inside a reader it leaves the column to the reader', () => {
       const layout = computed(() =>
         readerLayout({ width: 1000, height: 800, screen: 'lg', text_size: 'medium' })
       )
-      wrapper = mount(ReaderSkeleton, { global: { provide: { [readerLayoutKey]: layout } } })
+      wrapper = ReaderSkeleton.mount({ global: { provide: { [readerLayoutKey]: layout } } })
 
-      expect(wrapper.find('[data-testid="reader-skeleton"]').attributes('data-column')).toBe(
-        undefined
-      )
+      expect(wrapper.attr('data-column')).toBe(undefined)
     })
 
     test('without a reader it measures itself as the reader column and lays out a spread', async () => {
       await mountIn(1000)
 
-      expect(wrapper.find('[data-testid="reader-skeleton__spread"]').exists()).toBe(true)
+      expect(wrapper.spread.exists()).toBe(true)
     })
 
     test('inside a reader it lays its pages out from the reader layout and the reader column', async () => {
@@ -157,22 +153,22 @@ describe('ReaderSkeleton', () => {
             h(
               'div',
               { ref: 'reader-column', style: 'width: 1000px; --header-height: 0px' },
-              h(ReaderSkeleton)
+              h(ReaderSkeletonComponent)
             )
         }
       })
       const host = document.createElement('div')
       document.body.appendChild(host)
       hosts.push(host)
-      wrapper = mount(ReaderHost, {
+      wrapper = ReaderSkeleton.mount_within(ReaderHost, {
         attachTo: host,
         global: { provide: { [readerLayoutKey]: layout } }
       })
       await settleFrames()
 
-      const primary = wrapper.find('[data-testid="reader-skeleton__primary"]')
+      const primary = wrapper.primary
       expect(primary.element.style.width).toBe(`${layout.value.page_width}px`)
-      expect(wrapper.find('[data-testid="reader-skeleton__secondary"]').exists()).toBe(true)
+      expect(wrapper.secondary.exists()).toBe(true)
     })
 
     test('inside a reader with no reader column provided, it draws no spread', async () => {
@@ -183,13 +179,13 @@ describe('ReaderSkeleton', () => {
       host.style.cssText = 'width: 1000px; --header-height: 0px'
       document.body.appendChild(host)
       hosts.push(host)
-      wrapper = mount(ReaderSkeleton, {
+      wrapper = ReaderSkeleton.mount({
         attachTo: host,
         global: { provide: { [readerLayoutKey]: layout } }
       })
       await settleFrames()
 
-      expect(wrapper.find('[data-testid="reader-skeleton__spread"]').exists()).toBe(false)
+      expect(wrapper.spread.exists()).toBe(false)
     })
   })
 })

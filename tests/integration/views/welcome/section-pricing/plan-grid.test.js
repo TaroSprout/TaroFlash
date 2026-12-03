@@ -1,5 +1,4 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
 import { PLANS } from '@/config/plans'
 
@@ -29,46 +28,44 @@ const PlanOptionStub = defineComponent({
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
-import PlanGrid from '@/views/welcome/section-pricing/plan-grid.vue'
+import { PlanGrid } from '@tests/support/views/welcome/sections/section-pricing/plan-grid/plan-grid'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
-// ── Mount helper ───────────────────────────────────────────────────────────────
-
-function mountGrid() {
-  return shallowMount(PlanGrid, {
-    global: { stubs: { PlanOption: PlanOptionStub } }
-  })
+const options = {
+  shallow: true,
+  global: { stubs: { PlanOption: PlanOptionStub } }
 }
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
 describe('PlanGrid', () => {
   test('renders the plan-grid root element', () => {
-    const wrapper = mountGrid()
-    expect(wrapper.find('[data-testid="plan-grid"]').exists()).toBe(true)
+    const grid = PlanGrid.mount(options)
+    expect(grid.exists).toBe(true)
   })
 
   test('renders exactly two plan options', () => {
-    const wrapper = mountGrid()
-    expect(wrapper.findAllComponents({ name: 'PlanOption' })).toHaveLength(2)
+    const grid = PlanGrid.mount(options)
+    expect(grid.plan_options).toHaveLength(2)
   })
 
   test('free plan option uses PLANS.free.displayName and features', () => {
-    const wrapper = mountGrid()
-    const free = wrapper.find('[data-testid="plan-option-free"]')
+    const grid = PlanGrid.mount(options)
+    const free = SlotProbe.in(grid, 'plan-option-free').root
     expect(free.attributes('data-name')).toBe(PLANS.free.displayName)
     expect(Number(free.attributes('data-feature-count'))).toBe(PLANS.free.features.length)
   })
 
   test('paid plan option uses PLANS.paid.displayName and features', () => {
-    const wrapper = mountGrid()
-    const paid = wrapper.find('[data-testid="plan-option-paid"]')
+    const grid = PlanGrid.mount(options)
+    const paid = SlotProbe.in(grid, 'plan-option-paid').root
     expect(paid.attributes('data-name')).toBe(PLANS.paid.displayName)
     expect(Number(paid.attributes('data-feature-count'))).toBe(PLANS.paid.features.length)
   })
 
   test('paid plan price includes PLANS.paid.monthlyPriceUsd', () => {
-    const wrapper = mountGrid()
-    const paid = wrapper.find('[data-testid="plan-option-paid"]')
+    const grid = PlanGrid.mount(options)
+    const paid = SlotProbe.in(grid, 'plan-option-paid').root
     expect(paid.attributes('data-price')).toContain(String(PLANS.paid.monthlyPriceUsd))
   })
 })

@@ -1,6 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mountFactory } from '@tests/helpers/mount'
-import PayoutFooter from '@/components/rewards/session-payout/payout-footer.vue'
+import { PayoutFooter } from '@tests/support/components/rewards/session-payout/payout-footer/payout-footer.js'
 import { hideFooter } from '@/utils/animations/payout-awards'
 
 vi.mock('@/utils/animations/payout-awards', () => ({
@@ -12,100 +11,100 @@ vi.mock('vue-i18n', async (importOriginal) => {
   return { ...(await importOriginal()), useI18n: () => ({ t: echoT }) }
 })
 
-const mountFooter = mountFactory(PayoutFooter, {
+const FOOTER_PROPS = {
   has_awards: true,
   is_dealt: true,
   total_earned: 5,
   balance_before: 45,
   balance_after: 50,
   balance_settled: true
-})
+}
+
+function mountFooter(props = {}) {
+  return PayoutFooter.mount({ props: { ...FOOTER_PROPS, ...props } })
+}
 
 describe('payout-footer with awards', () => {
   test('shows the cash-out button and no close button', () => {
-    const wrapper = mountFooter()
+    const footer = mountFooter()
 
-    expect(wrapper.find('[data-testid="session-payout__cash-out"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="session-payout__close"]').exists()).toBe(false)
+    expect(footer.cash_out.exists()).toBe(true)
+    expect(footer.close.exists()).toBe(false)
   })
 
   test('the cash-out button shows the total earned', () => {
-    const wrapper = mountFooter({ total_earned: 7 })
+    const footer = mountFooter({ total_earned: 7 })
 
-    const amount = wrapper
-      .find('[data-testid="session-payout__cash-out"]')
-      .find('[data-testid="ui-kit-paperclips__amount"]')
+    const amount = footer.cash_out_amount
     expect(amount.text()).toBe('7')
   })
 
   test('pressing cash out emits cash-out and not close', async () => {
-    const wrapper = mountFooter()
+    const footer = mountFooter()
 
-    await wrapper.find('[data-testid="session-payout__cash-out"]').trigger('click')
+    await footer.cash_out.trigger('click')
 
-    expect(wrapper.emitted('cash-out')).toHaveLength(1)
-    expect(wrapper.emitted('close')).toBeUndefined()
+    expect(footer.emitted('cash-out')).toHaveLength(1)
+    expect(footer.emitted('close')).toBeUndefined()
   })
 
   test('the balance line shows the before balance with the icon, and the after balance without one', () => {
-    const wrapper = mountFooter({ balance_before: 45, balance_after: 50 })
+    const footer = mountFooter({ balance_before: 45, balance_after: 50 })
 
-    const balance = wrapper.find('[data-testid="session-payout__balance"]')
-    expect(balance.findAll('[data-testid="ui-kit-paperclips__icon"]')).toHaveLength(1)
-    expect(balance.find('[data-testid="ui-kit-paperclips__amount"]').text()).toBe('45')
+    const balance = footer.balance_paperclips
+    expect(balance.icons).toHaveLength(1)
+    expect(balance.amount.text()).toBe('45')
 
-    const after = wrapper.find('[data-testid="session-payout__balance-after"]')
+    const after = footer.balance_after
     expect(after.text()).toBe('50')
-    expect(after.find('[data-testid="ui-kit-paperclips__icon"]').exists()).toBe(false)
+    expect(footer.balance_after_paperclips.icon.exists()).toBe(false)
   })
 
   test('the after balance groups thousands like the before balance', () => {
-    const wrapper = mountFooter({ balance_before: 97723, balance_after: 97727 })
+    const footer = mountFooter({ balance_before: 97723, balance_after: 97727 })
 
-    const after = wrapper.find('[data-testid="session-payout__balance-after"]')
+    const after = footer.balance_after
     expect(after.text()).toBe('97,727')
   })
 })
 
 describe('payout-footer balance settling', () => {
   test('hides the balance line while the balance is unsettled', () => {
-    const wrapper = mountFooter({ balance_settled: false })
+    const footer = mountFooter({ balance_settled: false })
 
-    expect(wrapper.find('[data-testid="session-payout__balance"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="session-payout__cash-out"]').exists()).toBe(true)
+    expect(footer.balance.exists()).toBe(false)
+    expect(footer.cash_out.exists()).toBe(true)
   })
 
   test('shows the balance line once the balance is settled', () => {
-    const wrapper = mountFooter({ balance_settled: true })
+    const footer = mountFooter({ balance_settled: true })
 
-    expect(wrapper.find('[data-testid="session-payout__balance"]').exists()).toBe(true)
+    expect(footer.balance.exists()).toBe(true)
   })
 
   test('the close button uses the payout close key', () => {
-    const wrapper = mountFooter({ has_awards: false })
+    const footer = mountFooter({ has_awards: false })
 
-    expect(wrapper.find('[data-testid="session-payout__close"]').text()).toBe(
-      'session-payout.close-button'
-    )
+    expect(footer.close.text()).toBe('session-payout.close-button')
   })
 })
 
 describe('payout-footer without awards', () => {
   test('shows the close button and neither the cash-out button nor the balance line', () => {
-    const wrapper = mountFooter({ has_awards: false, total_earned: 0 })
+    const footer = mountFooter({ has_awards: false, total_earned: 0 })
 
-    expect(wrapper.find('[data-testid="session-payout__close"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="session-payout__cash-out"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="session-payout__balance"]').exists()).toBe(false)
+    expect(footer.close.exists()).toBe(true)
+    expect(footer.cash_out.exists()).toBe(false)
+    expect(footer.balance.exists()).toBe(false)
   })
 
   test('pressing close emits close and not cash-out', async () => {
-    const wrapper = mountFooter({ has_awards: false })
+    const footer = mountFooter({ has_awards: false })
 
-    await wrapper.find('[data-testid="session-payout__close"]').trigger('click')
+    await footer.close.trigger('click')
 
-    expect(wrapper.emitted('close')).toHaveLength(1)
-    expect(wrapper.emitted('cash-out')).toBeUndefined()
+    expect(footer.emitted('close')).toHaveLength(1)
+    expect(footer.emitted('cash-out')).toBeUndefined()
   })
 })
 
@@ -115,11 +114,9 @@ describe('payout-footer hide', () => {
   })
 
   test('hides the footer on mount while the stack is not dealt', () => {
-    const wrapper = mountFooter({ is_dealt: false })
+    const footer = mountFooter({ is_dealt: false })
 
-    expect(hideFooter).toHaveBeenCalledWith(
-      wrapper.find('[data-testid="session-payout__footer"]').element
-    )
+    expect(hideFooter).toHaveBeenCalledWith(footer.footer.element)
   })
 
   test('leaves the footer alone on mount when already dealt', () => {
@@ -131,9 +128,9 @@ describe('payout-footer hide', () => {
 
 describe('payout-footer cash-out chip', () => {
   test('wraps the total earned in the chip', () => {
-    const wrapper = mountFooter({ total_earned: 7 })
+    const footer = mountFooter({ total_earned: 7 })
 
-    const chip = wrapper.find('[data-testid="session-payout__cash-out-chip"]')
-    expect(chip.find('[data-testid="ui-kit-paperclips__amount"]').text()).toBe('7')
+    const chip = footer.cash_out_chip_amount
+    expect(chip.text()).toBe('7')
   })
 })

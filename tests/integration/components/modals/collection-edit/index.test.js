@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -106,7 +106,7 @@ const LessonCardStub = defineComponent({
 
 // ── Component import (after mocks) ────────────────────────────────────────────
 
-import CollectionEditModal from '@/views/audio-reader/collection-edit-modal.vue'
+import { CollectionEditModal } from '@tests/support/views/audio-reader/sections/collection-edit-modal/collection-edit-modal.js'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
@@ -119,7 +119,8 @@ const LESSONS = [
 
 function mountModal(props = {}) {
   const closeMock = vi.fn()
-  const wrapper = shallowMount(CollectionEditModal, {
+  const wrapper = CollectionEditModal.mount({
+    shallow: true,
     props: { collection_id: 1, ...props },
     global: {
       stubs: { UiButton: UiButtonStub, AppWindow: AppWindowStub, LessonCard: LessonCardStub },
@@ -153,13 +154,13 @@ describe('CollectionEditModal', () => {
     test('shows collection-edit__empty when there are no lessons', () => {
       lessonsDataRef.value = []
       const { wrapper } = mountModal()
-      expect(wrapper.find('[data-testid="collection-edit__empty"]').exists()).toBe(true)
+      expect(wrapper.empty.exists()).toBe(true)
     })
 
     test('does not render collection-edit__list when empty', () => {
       lessonsDataRef.value = []
       const { wrapper } = mountModal()
-      expect(wrapper.find('[data-testid="collection-edit__list"]').exists()).toBe(false)
+      expect(wrapper.list.exists()).toBe(false)
     })
   })
 
@@ -167,20 +168,20 @@ describe('CollectionEditModal', () => {
     test('renders one lesson-card per lesson', () => {
       lessonsDataRef.value = LESSONS
       const { wrapper } = mountModal()
-      expect(wrapper.findAll('[data-testid="lesson-card"]')).toHaveLength(2)
+      expect(wrapper.lesson_cards).toHaveLength(2)
     })
 
     test('does not show collection-edit__empty when lessons are present', () => {
       lessonsDataRef.value = LESSONS
       const { wrapper } = mountModal()
-      expect(wrapper.find('[data-testid="collection-edit__empty"]').exists()).toBe(false)
+      expect(wrapper.empty.exists()).toBe(false)
     })
   })
 
   describe('upload button', () => {
     test('collection-edit__upload opens the upload modal with the collection id', async () => {
       const { wrapper } = mountModal({ collection_id: 3 })
-      await wrapper.find('[data-testid="collection-edit__upload"]').trigger('click')
+      await wrapper.upload.trigger('click')
       expect(uploadModalOpenMock).toHaveBeenCalledWith('upload-lesson', { collection_id: 3 })
     })
   })
@@ -190,7 +191,7 @@ describe('CollectionEditModal', () => {
       lessonsDataRef.value = LESSONS
       const { wrapper, closeMock } = mountModal({ collection_id: 1 })
 
-      await wrapper.find('[data-testid="lesson-card__open"]').trigger('click')
+      await wrapper.lesson_card.open.trigger('click')
 
       expect(routerPushMock).toHaveBeenCalledWith({
         name: 'lesson',
@@ -205,7 +206,7 @@ describe('CollectionEditModal', () => {
       ]
       const { wrapper, closeMock } = mountModal({ collection_id: 1 })
 
-      await wrapper.find('[data-testid="lesson-card__open"]').trigger('click')
+      await wrapper.lesson_card.open.trigger('click')
 
       expect(routerPushMock).toHaveBeenCalledWith({
         name: 'lesson',
@@ -220,7 +221,7 @@ describe('CollectionEditModal', () => {
       ]
       const { wrapper, closeMock } = mountModal()
 
-      await wrapper.find('[data-testid="lesson-card__open"]').trigger('click')
+      await wrapper.lesson_card.open.trigger('click')
 
       expect(routerPushMock).not.toHaveBeenCalled()
       expect(closeMock).not.toHaveBeenCalled()
@@ -233,7 +234,7 @@ describe('CollectionEditModal', () => {
       alertWarnMock.mockReturnValue({ response: Promise.resolve(true) })
       const { wrapper } = mountModal({ collection_id: 1 })
 
-      await wrapper.find('[data-testid="lesson-card__delete"]').trigger('click')
+      await wrapper.lesson_card.delete.trigger('click')
       await flushPromises()
 
       expect(deleteLessonMutateAsync).toHaveBeenCalledWith({
@@ -247,7 +248,7 @@ describe('CollectionEditModal', () => {
       alertWarnMock.mockReturnValue({ response: Promise.resolve(false) })
       const { wrapper } = mountModal({ collection_id: 1 })
 
-      await wrapper.find('[data-testid="lesson-card__delete"]').trigger('click')
+      await wrapper.lesson_card.delete.trigger('click')
       await flushPromises()
 
       expect(deleteLessonMutateAsync).not.toHaveBeenCalled()
@@ -258,7 +259,7 @@ describe('CollectionEditModal', () => {
       deleteLessonMutateAsync.mockRejectedValueOnce(new Error('boom'))
       const { wrapper } = mountModal({ collection_id: 1 })
 
-      await wrapper.find('[data-testid="lesson-card__delete"]').trigger('click')
+      await wrapper.lesson_card.delete.trigger('click')
       await flushPromises()
 
       expect(noticeErrorMock).toHaveBeenCalledWith(
@@ -273,7 +274,7 @@ describe('CollectionEditModal', () => {
       lessonsDataRef.value = LESSONS
       const { wrapper } = mountModal({ collection_id: 1 })
 
-      await wrapper.find('[data-testid="lesson-card__retry"]').trigger('click')
+      await wrapper.lesson_card.retry.trigger('click')
       await flushPromises()
 
       expect(retryLessonMutateAsync).toHaveBeenCalledWith({
@@ -287,7 +288,7 @@ describe('CollectionEditModal', () => {
       retryLessonMutateAsync.mockRejectedValueOnce(new Error('boom'))
       const { wrapper } = mountModal({ collection_id: 1 })
 
-      await wrapper.find('[data-testid="lesson-card__retry"]').trigger('click')
+      await wrapper.lesson_card.retry.trigger('click')
       await flushPromises()
 
       expect(noticeErrorMock).toHaveBeenCalledWith(
@@ -302,7 +303,7 @@ describe('CollectionEditModal', () => {
       alertWarnMock.mockReturnValue({ response: Promise.resolve(true) })
       const { wrapper, closeMock } = mountModal({ collection_id: 1 })
 
-      await wrapper.find('[data-testid="collection-edit__delete"]').trigger('click')
+      await wrapper.delete.trigger('click')
       await flushPromises()
 
       expect(deleteCollectionMutateAsync).toHaveBeenCalledWith(1)
@@ -314,7 +315,7 @@ describe('CollectionEditModal', () => {
       alertWarnMock.mockReturnValue({ response: Promise.resolve(false) })
       const { wrapper, closeMock } = mountModal({ collection_id: 1 })
 
-      await wrapper.find('[data-testid="collection-edit__delete"]').trigger('click')
+      await wrapper.delete.trigger('click')
       await flushPromises()
 
       expect(deleteCollectionMutateAsync).not.toHaveBeenCalled()
@@ -325,7 +326,7 @@ describe('CollectionEditModal', () => {
       deleteCollectionMutateAsync.mockRejectedValueOnce(new Error('boom'))
       const { wrapper, closeMock } = mountModal({ collection_id: 1 })
 
-      await wrapper.find('[data-testid="collection-edit__delete"]').trigger('click')
+      await wrapper.delete.trigger('click')
       await flushPromises()
 
       expect(noticeErrorMock).toHaveBeenCalledWith(
@@ -340,9 +341,7 @@ describe('CollectionEditModal', () => {
   describe('danger zone', () => {
     test('the danger-zone section carries data-palette="danger"', () => {
       const { wrapper } = mountModal()
-      expect(
-        wrapper.find('[data-testid="collection-edit__danger-zone"]').attributes('data-palette')
-      ).toBe('danger')
+      expect(wrapper.danger_zone.attributes('data-palette')).toBe('danger')
     })
   })
 

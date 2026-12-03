@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import ReviewInboxSkeleton from '@/views/dashboard/review-inbox/skeleton.vue'
+import { ReviewInboxSkeleton } from '@tests/support/views/dashboard/sections/review-inbox/skeleton/skeleton.js'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 
 const CardStub = defineComponent({
   name: 'Card',
@@ -23,7 +23,8 @@ const CardStub = defineComponent({
 })
 
 function mountSkeleton(props = {}) {
-  return shallowMount(ReviewInboxSkeleton, {
+  return ReviewInboxSkeleton.mount({
+    shallow: true,
     props,
     global: { stubs: { Card: CardStub } }
   })
@@ -32,31 +33,31 @@ function mountSkeleton(props = {}) {
 describe('ReviewInboxSkeleton (views/dashboard/review-inbox/skeleton.vue)', () => {
   test('renders the root with data-testid="review-inbox-skeleton"', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.find('[data-testid="review-inbox-skeleton"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   test('renders 6 item pairs by default (count=6)', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.findAll('[data-testid="review-inbox-skeleton__item"]')).toHaveLength(6)
-    expect(wrapper.findAll('[data-testid="card-stub"]')).toHaveLength(6)
-    expect(wrapper.findAll('[data-testid="review-inbox-skeleton__label"]')).toHaveLength(6)
+    expect(wrapper.items).toHaveLength(6)
+    expect(SlotProbe.every(wrapper, { block: 'card-stub' })).toHaveLength(6)
+    expect(wrapper.labels).toHaveLength(6)
   })
 
   test('renders exactly count item pairs when count prop is provided', () => {
     const wrapper = mountSkeleton({ count: 3 })
-    expect(wrapper.findAll('[data-testid="review-inbox-skeleton__item"]')).toHaveLength(3)
-    expect(wrapper.findAll('[data-testid="card-stub"]')).toHaveLength(3)
-    expect(wrapper.findAll('[data-testid="review-inbox-skeleton__label"]')).toHaveLength(3)
+    expect(wrapper.items).toHaveLength(3)
+    expect(SlotProbe.every(wrapper, { block: 'card-stub' })).toHaveLength(3)
+    expect(wrapper.labels).toHaveLength(3)
   })
 
   test('renders 1 item pair when count=1', () => {
     const wrapper = mountSkeleton({ count: 1 })
-    expect(wrapper.findAll('[data-testid="review-inbox-skeleton__item"]')).toHaveLength(1)
+    expect(wrapper.items).toHaveLength(1)
   })
 
   test('all cards use side="cover" and shimmer=true', () => {
     const wrapper = mountSkeleton()
-    for (const card of wrapper.findAllComponents(CardStub)) {
+    for (const card of wrapper.cards) {
       expect(card.props('side')).toBe('cover')
       expect(card.props('shimmer')).toBe(true)
     }
@@ -64,7 +65,7 @@ describe('ReviewInboxSkeleton (views/dashboard/review-inbox/skeleton.vue)', () =
 
   test('every label no longer carries animate-pulse', () => {
     const wrapper = mountSkeleton()
-    for (const label of wrapper.findAll('[data-testid="review-inbox-skeleton__label"]')) {
+    for (const label of wrapper.labels) {
       expect(label.classes()).not.toContain('animate-pulse')
     }
   })

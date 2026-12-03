@@ -1,5 +1,4 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 
 const { emitSfxMock } = vi.hoisted(() => ({ emitSfxMock: vi.fn() }))
@@ -80,7 +79,8 @@ const UiSelectMenuStub = defineComponent({
   }
 })
 
-import PageSettingsPanel from '@/views/deck/page-settings-panel.vue'
+import { PageSettingsPanel } from '@tests/support/views/deck/sections/page-settings-panel/page-settings-panel'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { portaledPanelKey } from '@/composables/dock/portaled-panel-key'
 
@@ -99,7 +99,8 @@ function mountPanel(shell = makeShell(), { panel = null } = {}) {
   const provide = { [deckViewShellKey]: shell }
   if (panel) provide[portaledPanelKey] = panel
   return {
-    wrapper: shallowMount(PageSettingsPanel, {
+    wrapper: PageSettingsPanel.mount({
+      shallow: true,
       global: {
         provide,
         stubs: {
@@ -123,7 +124,7 @@ describe('PageSettingsPanel', () => {
   test('close button closes the wrapping popover with a press sound', async () => {
     const panel = { close: vi.fn() }
     const { wrapper } = mountPanel(makeShell(), { panel })
-    await wrapper.find('[data-testid="page-settings-panel__close"]').trigger('click')
+    await wrapper.close.trigger('click')
     expect(panel.close).toHaveBeenCalledOnce()
     expect(emitSfxMock).toHaveBeenCalledWith('ui.press')
   })
@@ -132,34 +133,34 @@ describe('PageSettingsPanel', () => {
 
   test('renders the front/back face option group with the current grid_face', () => {
     const { wrapper } = mountPanel(makeShell({ grid_face_val: 'back' }))
-    const group = wrapper.find('[data-testid="page-settings-panel__face"]')
-    expect(group.find('[data-testid="option-back"]').attributes('data-active')).toBe('true')
-    expect(group.find('[data-testid="option-front"]').attributes('data-active')).toBe('false')
+    expect(SlotProbe.in(wrapper.face, 'option-back').attr('data-active')).toBe('true')
+    expect(SlotProbe.in(wrapper.face, 'option-front').attr('data-active')).toBe('false')
   })
 
   test('selecting a face option calls setGridFace with that value', async () => {
     const { wrapper, shell } = mountPanel(makeShell({ grid_face_val: 'front' }))
-    await wrapper.find('[data-testid="option-back"]').trigger('click')
+    await SlotProbe.in(wrapper, 'option-back').trigger('click')
     expect(shell.setGridFace).toHaveBeenCalledWith('back')
   })
 
   test('renders no card size option group', () => {
     const { wrapper } = mountPanel()
-    expect(wrapper.find('[data-testid="page-settings-panel__card-size"]').exists()).toBe(false)
+    expect(wrapper.setting_groups.map((group) => group.element)).toEqual([
+      wrapper.face.element,
+      wrapper.sort.element
+    ])
   })
 
   // ── Sort select field ──────────────────────────────────────────────────────
 
   test('renders the sort select field with current sort_by value', () => {
     const { wrapper } = mountPanel(makeShell({ sort_by_val: 'default' }))
-    expect(wrapper.find('[data-testid="ui-select-menu-stub"]').attributes('data-value')).toBe(
-      'default'
-    )
+    expect(SlotProbe.in(wrapper, 'ui-select-menu-stub').attr('data-value')).toBe('default')
   })
 
   test('selecting a sort option calls setSortBy with the new key', async () => {
     const { wrapper, shell } = mountPanel()
-    await wrapper.find('[data-testid="ui-select-menu-stub__select-difficulty"]').trigger('click')
+    await SlotProbe.in(wrapper, 'ui-select-menu-stub__select-difficulty').trigger('click')
     expect(shell.setSortBy).toHaveBeenCalledWith('difficulty')
   })
 })

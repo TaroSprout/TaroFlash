@@ -1,7 +1,7 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { shallowMount, mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import Card from '@/components/card/index.vue'
+import { Card } from '@tests/support/components/card/card'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // Stub GSAP so transition hooks don't error in browser mode
 vi.mock('gsap', () => ({
@@ -39,13 +39,11 @@ const CardFaceStub = defineComponent({
   }
 })
 
-function mountCard(props = {}, slots = {}, extraOpts = {}) {
-  return shallowMount(Card, {
-    props: { side: 'front', ...props },
-    slots,
-    global: { stubs: { CardFace: CardFaceStub } },
-    ...extraOpts
-  })
+const defaults = { side: 'front' }
+
+const options = {
+  shallow: true,
+  stubs: { CardFace: CardFaceStub }
 }
 
 // FaceImageLayer stub — mirrors the real component's defineExpose surface so
@@ -93,93 +91,90 @@ function makeRegionDropzoneStub() {
   })
 }
 
-function mountEditableCard(props = {}, slots = {}) {
-  return shallowMount(Card, {
-    props: { side: 'front', mode: 'edit', image_editing: true, ...props },
-    slots,
-    global: {
-      stubs: { CardFace: CardFaceStub, FaceImageLayer: FaceImageLayerStub }
-    }
-  })
+const editable = { side: 'front', mode: 'edit', image_editing: true }
+
+const editable_options = {
+  shallow: true,
+  stubs: { CardFace: CardFaceStub, FaceImageLayer: FaceImageLayerStub }
 }
 
 describe('Card (cover side)', () => {
   // ── Cover rendering ──────────────────────────────��────────────────────────────
 
   test('renders card-cover-stub when side is cover', () => {
-    const wrapper = mountCard({ side: 'cover' })
-    expect(wrapper.findComponent({ name: 'CardCover' }).exists()).toBe(true)
+    const card = Card.mount({ ...options, props: { ...defaults, side: 'cover' } })
+    expect(card.cover.exists()).toBe(true)
   })
 
   test('does not render card-cover-stub when side is front', () => {
-    const wrapper = mountCard({ side: 'front' })
-    expect(wrapper.findComponent({ name: 'CardCover' }).exists()).toBe(false)
+    const card = Card.mount({ ...options, props: { ...defaults, side: 'front' } })
+    expect(card.cover.exists()).toBe(false)
   })
 
   test('does not render card-cover-stub when side is back', () => {
-    const wrapper = mountCard({ side: 'back' })
-    expect(wrapper.findComponent({ name: 'CardCover' }).exists()).toBe(false)
+    const card = Card.mount({ ...options, props: { ...defaults, side: 'back' } })
+    expect(card.cover.exists()).toBe(false)
   })
 
   // ── cover_config forwarding ──────────────────────────────��────────────────────
 
   test('passes cover_config to card-cover', () => {
     const cover_config = { bg_color: 'blue-500', pattern: 'stars' }
-    const wrapper = mountCard({ side: 'cover', cover_config })
-    const coverStub = wrapper.findComponent({ name: 'CardCover' })
+    const card = Card.mount({ ...options, props: { ...defaults, side: 'cover', cover_config } })
+    const coverStub = card.cover
     expect(coverStub.props('cover')).toEqual(cover_config)
   })
 
   test('passes undefined cover_config when not provided', () => {
-    const wrapper = mountCard({ side: 'cover' })
-    const coverStub = wrapper.findComponent({ name: 'CardCover' })
+    const card = Card.mount({ ...options, props: { ...defaults, side: 'cover' } })
+    const coverStub = card.cover
     expect(coverStub.props('cover')).toBeUndefined()
   })
 
   // ── error prop → data-error attribute (drives red outline in CSS) ────────────
 
   test('does not set data-error on the root when error is false', () => {
-    const wrapper = mountCard({ error: false })
-    expect(wrapper.find('[data-testid="card"]').attributes('data-error')).toBeUndefined()
+    const card = Card.mount({ ...options, props: { ...defaults, error: false } })
+    expect(card.root.attributes('data-error')).toBeUndefined()
   })
 
   test('does not set data-error on the root when error is omitted (defaults to false)', () => {
-    const wrapper = mountCard()
-    expect(wrapper.find('[data-testid="card"]').attributes('data-error')).toBeUndefined()
+    const card = Card.mount({ ...options, props: defaults })
+    expect(card.root.attributes('data-error')).toBeUndefined()
   })
 
   test('sets data-error on the root when error is true', () => {
-    const wrapper = mountCard({ error: true })
+    const card = Card.mount({ ...options, props: { ...defaults, error: true } })
     // Binding uses `error || undefined` so the attribute is absent when false
     // and present when true; we don't assert a specific value string.
-    expect(wrapper.find('[data-testid="card"]').attributes('data-error')).toBeDefined()
+    expect(card.root.attributes('data-error')).toBeDefined()
   })
 
   test('does not set data-palette on the root when error is false', () => {
-    const wrapper = mountCard({ error: false })
-    expect(wrapper.find('[data-testid="card"]').attributes('data-palette')).toBeUndefined()
+    const card = Card.mount({ ...options, props: { ...defaults, error: false } })
+    expect(card.root.attributes('data-palette')).toBeUndefined()
   })
 
   test('sets data-palette="danger" on the root when error is true', () => {
-    const wrapper = mountCard({ error: true })
-    expect(wrapper.find('[data-testid="card"]').attributes('data-palette')).toBe('danger')
+    const card = Card.mount({ ...options, props: { ...defaults, error: true } })
+    expect(card.root.attributes('data-palette')).toBe('danger')
   })
 
   // ── shimmer prop ─────────────────────────────────────────────
 
   test('renders .card-shimmer overlay when shimmer=true', () => {
-    const wrapper = mountCard({ shimmer: true })
-    expect(wrapper.find('.card-shimmer').exists()).toBe(true)
+    const card = Card.mount({ ...options, props: { ...defaults, shimmer: true } })
+    expect(card.shimmer.exists()).toBe(true)
   })
 
   test('does not render .card-shimmer overlay when shimmer=false', () => {
-    const wrapper = mountCard({ shimmer: false })
-    expect(wrapper.find('.card-shimmer').exists()).toBe(false)
+    const card = Card.mount({ ...options, props: { ...defaults, shimmer: false } })
+    expect(card.shimmer.exists()).toBe(false)
   })
 
   test('does not render .card-shimmer when shimmer is omitted (defaults to false)', () => {
-    const wrapper = mountCard()
-    expect(wrapper.find('.card-shimmer').exists()).toBe(false)
+    const card = Card.mount({ ...options, props: defaults })
+    expect(card.shimmer.exists()).toBe(false)
   })
 })
 
@@ -191,46 +186,54 @@ describe('Card slot-forwarding', () => {
   // not blank out images in study/grid views.
 
   test('forwards the #image slot to the front face', () => {
-    const wrapper = mountCard(
-      { side: 'front' },
-      { image: '<div data-testid="slot-content">x</div>' }
-    )
-    expect(wrapper.find('[data-testid="slot-content"]').exists()).toBe(true)
+    const card = Card.mount({
+      ...options,
+      props: { ...defaults, side: 'front' },
+      slots: { image: '<div data-testid="slot-content">x</div>' }
+    })
+    expect(SlotProbe.in(card, 'slot-content').exists).toBe(true)
   })
 
   test('forwards the #image slot to the back face', () => {
-    const wrapper = mountCard(
-      { side: 'back' },
-      { image: '<div data-testid="slot-content">x</div>' }
-    )
-    expect(wrapper.find('[data-testid="slot-content"]').exists()).toBe(true)
+    const card = Card.mount({
+      ...options,
+      props: { ...defaults, side: 'back' },
+      slots: { image: '<div data-testid="slot-content">x</div>' }
+    })
+    expect(SlotProbe.in(card, 'slot-content').exists).toBe(true)
   })
 
   test('renders default <img> from front_image_path when no #image slot is provided', () => {
-    const wrapper = mountCard({ side: 'front', front_image_path: 'cards/front.jpg' })
+    const card = Card.mount({
+      ...options,
+      props: { ...defaults, side: 'front', front_image_path: 'cards/front.jpg' }
+    })
     // The default slot in card-face renders an <img> — card-face-stub exposes
     // via findComponent since shallowMount stubs the inner CardFace.
-    const face = wrapper.findComponent({ name: 'CardFace' })
+    const face = card.face
     expect(face.props('image')).toContain('cards/front.jpg')
   })
 
   test('renders default <img> from back_image_path when no #image slot is provided', () => {
-    const wrapper = mountCard({ side: 'back', back_image_path: 'cards/back.jpg' })
-    const face = wrapper.findComponent({ name: 'CardFace' })
+    const card = Card.mount({
+      ...options,
+      props: { ...defaults, side: 'back', back_image_path: 'cards/back.jpg' }
+    })
+    const face = card.face
     expect(face.props('image')).toContain('cards/back.jpg')
   })
 
   test('passes card_attributes.front to the front face', () => {
     const card_attributes = { front: { image_layout: 'behind' }, back: {} }
-    const wrapper = mountCard({ side: 'front', card_attributes })
-    const face = wrapper.findComponent({ name: 'CardFace' })
+    const card = Card.mount({ ...options, props: { ...defaults, side: 'front', card_attributes } })
+    const face = card.face
     expect(face.props('attributes')).toEqual({ image_layout: 'behind' })
   })
 
   test('passes card_attributes.back to the back face', () => {
     const card_attributes = { front: {}, back: { image_layout: 'below' } }
-    const wrapper = mountCard({ side: 'back', card_attributes })
-    const face = wrapper.findComponent({ name: 'CardFace' })
+    const card = Card.mount({ ...options, props: { ...defaults, side: 'back', card_attributes } })
+    const face = card.face
     expect(face.props('attributes')).toEqual({ image_layout: 'below' })
   })
 })
@@ -242,29 +245,23 @@ describe('Card — flip delegates to flipEnter/flipLeave', () => {
   // flipEnter/flipLeave call onComplete asynchronously, like the real GSAP
   // animation would — calling it synchronously races Vue's own transition
   // book-keeping and throws.
-  function mountRealTransition(props = {}) {
-    return mount(Card, {
-      props: { side: 'cover', ...props },
-      global: { stubs: { transition: false } }
-    })
-  }
 
   test('emits flip-complete once flipEnter completes', async () => {
-    const wrapper = mountRealTransition()
-    await wrapper.setProps({ side: 'front' })
+    const card = Card.mount({ props: { side: 'cover' }, stubs: { transition: false } })
+    await card.setProps({ side: 'front' })
     await new Promise((resolve) => setTimeout(resolve, 50))
 
     expect(flipEnterMock).toHaveBeenCalledWith(expect.anything(), 'y', expect.any(Function))
-    expect(wrapper.emitted('flip-complete')).toBeTruthy()
+    expect(card.emitted('flip-complete')).toBeTruthy()
   })
 
   test('emits flip-out-complete once flipLeave completes', async () => {
-    const wrapper = mountRealTransition()
-    await wrapper.setProps({ side: 'front' })
+    const card = Card.mount({ props: { side: 'cover' }, stubs: { transition: false } })
+    await card.setProps({ side: 'front' })
     await new Promise((resolve) => setTimeout(resolve, 50))
 
     expect(flipLeaveMock).toHaveBeenCalledWith(expect.anything(), 'y', expect.any(Function))
-    expect(wrapper.emitted('flip-out-complete')).toBeTruthy()
+    expect(card.emitted('flip-out-complete')).toBeTruthy()
   })
 })
 
@@ -274,33 +271,37 @@ describe('Card — edit-state attrs owned by the card root', () => {
   // FaceImageLayer's exposed state.
 
   test('sets data-active/data-dragging/data-loading from the image layer', async () => {
-    const wrapper = mountEditableCard()
-    await wrapper.vm.$nextTick()
-    const root = wrapper.find('[data-testid="card"]')
+    const card = Card.mount({ ...editable_options, props: editable })
+    await card.wrapper.vm.$nextTick()
+    const root = card.root
     expect(root.attributes('data-active')).toBe('true')
     expect(root.attributes('data-dragging')).toBe('true')
     expect(root.attributes('data-loading')).toBe('true')
   })
 
   test('omits the edit-state attrs when the image layer is not mounted (view mode)', () => {
-    const wrapper = mountCard({ side: 'front', mode: 'view' })
-    const root = wrapper.find('[data-testid="card"]')
+    const card = Card.mount({ ...options, props: { ...defaults, side: 'front', mode: 'view' } })
+    const root = card.root
     expect(root.attributes('data-active')).toBeUndefined()
     expect(root.attributes('data-dragging')).toBeUndefined()
     expect(root.attributes('data-loading')).toBeUndefined()
   })
 
   test('mounts the image layer only in edit mode with image_editing on a front/back side', () => {
-    const not_editing = mountCard({ side: 'front', mode: 'edit', image_editing: false })
-    expect(not_editing.find('[data-testid="face-image-layer-stub"]').exists()).toBe(false)
+    const not_editing = Card.mount({
+      ...options,
+      props: { ...defaults, side: 'front', mode: 'edit', image_editing: false }
+    })
+    expect(SlotProbe.in(not_editing, 'face-image-layer-stub').exists).toBe(false)
 
-    const cover_side = shallowMount(Card, {
+    const cover_side = Card.mount({
+      shallow: true,
       props: { side: 'cover', mode: 'edit', image_editing: true },
       global: {
         stubs: { CardFace: CardFaceStub, FaceImageLayer: FaceImageLayerStub }
       }
     })
-    expect(cover_side.find('[data-testid="face-image-layer-stub"]').exists()).toBe(false)
+    expect(SlotProbe.in(cover_side, 'face-image-layer-stub').exists).toBe(false)
   })
 })
 
@@ -328,97 +329,110 @@ describe('Card — cover-image edit layer', () => {
 
   test('passes cover_image to card-cover', () => {
     const cover_image = makeCoverImage()
-    const wrapper = mountCard({ side: 'cover', cover_image })
-    const coverStub = wrapper.findComponent({ name: 'CardCover' })
+    const card = Card.mount({ ...options, props: { ...defaults, side: 'cover', cover_image } })
+    const coverStub = card.cover
     expect(coverStub.props('cover_image')).toEqual(cover_image)
   })
 
   test('mounts cover-image-layer when cover_editing + cover_image are set on the cover side', () => {
-    const wrapper = mountCard({ side: 'cover', cover_editing: true, cover_image: makeCoverImage() })
-    expect(wrapper.findComponent({ name: 'CoverImageLayer' }).exists()).toBe(true)
+    const card = Card.mount({
+      ...options,
+      props: { ...defaults, side: 'cover', cover_editing: true, cover_image: makeCoverImage() }
+    })
+    expect(card.cover_image_layer.exists()).toBe(true)
   })
 
   test('does not mount cover-image-layer when cover_editing is false', () => {
-    const wrapper = mountCard({
-      side: 'cover',
-      cover_editing: false,
-      cover_image: makeCoverImage()
+    const card = Card.mount({
+      ...options,
+      props: { ...defaults, side: 'cover', cover_editing: false, cover_image: makeCoverImage() }
     })
-    expect(wrapper.findComponent({ name: 'CoverImageLayer' }).exists()).toBe(false)
+    expect(card.cover_image_layer.exists()).toBe(false)
   })
 
   test('does not mount cover-image-layer when cover_image is not provided', () => {
-    const wrapper = mountCard({ side: 'cover', cover_editing: true })
-    expect(wrapper.findComponent({ name: 'CoverImageLayer' }).exists()).toBe(false)
+    const card = Card.mount({
+      ...options,
+      props: { ...defaults, side: 'cover', cover_editing: true }
+    })
+    expect(card.cover_image_layer.exists()).toBe(false)
   })
 
   test('does not mount cover-image-layer on the front/back side, even with cover_editing on', () => {
-    const wrapper = mountCard({
-      side: 'front',
-      cover_editing: true,
-      cover_image: makeCoverImage()
+    const card = Card.mount({
+      ...options,
+      props: { ...defaults, side: 'front', cover_editing: true, cover_image: makeCoverImage() }
     })
-    expect(wrapper.findComponent({ name: 'CoverImageLayer' }).exists()).toBe(false)
+    expect(card.cover_image_layer.exists()).toBe(false)
   })
 
   test('sets data-dragging on the root from cover_image.dragging', () => {
-    const wrapper = mountCard({
-      side: 'cover',
-      cover_editing: true,
-      cover_image: makeCoverImage({ dragging: { value: true } })
+    const card = Card.mount({
+      ...options,
+      props: {
+        ...defaults,
+        side: 'cover',
+        cover_editing: true,
+        cover_image: makeCoverImage({ dragging: { value: true } })
+      }
     })
-    expect(wrapper.find('[data-testid="card"]').attributes('data-dragging')).toBe('true')
+    expect(card.root.attributes('data-dragging')).toBe('true')
   })
 
   test('omits data-dragging when cover_image.dragging is false and no image layer is mounted', () => {
-    const wrapper = mountCard({
-      side: 'cover',
-      cover_editing: true,
-      cover_image: makeCoverImage({ dragging: { value: false } })
+    const card = Card.mount({
+      ...options,
+      props: {
+        ...defaults,
+        side: 'cover',
+        cover_editing: true,
+        cover_image: makeCoverImage({ dragging: { value: false } })
+      }
     })
-    expect(wrapper.find('[data-testid="card"]').attributes('data-dragging')).toBeUndefined()
+    expect(card.root.attributes('data-dragging')).toBeUndefined()
   })
 })
 
 describe('Card — disabled prop', () => {
   test('adds pointer-events-none to the root when disabled', () => {
-    const wrapper = mountCard({ disabled: true })
-    expect(wrapper.find('[data-testid="card"]').classes()).toContain('pointer-events-none')
+    const card = Card.mount({ ...options, props: { ...defaults, disabled: true } })
+    expect(card.root.classes()).toContain('pointer-events-none')
   })
 
   test('omits pointer-events-none when not disabled', () => {
-    const wrapper = mountCard({ disabled: false })
-    expect(wrapper.find('[data-testid="card"]').classes()).not.toContain('pointer-events-none')
+    const card = Card.mount({ ...options, props: { ...defaults, disabled: false } })
+    expect(card.root.classes()).not.toContain('pointer-events-none')
   })
 })
 
 describe('Card — defineExpose image_controls', () => {
   test('exposes openPicker/onRemove from the mounted image layer', () => {
-    const wrapper = mountEditableCard()
-    expect(wrapper.vm.image_controls).not.toBeNull()
-    expect(typeof wrapper.vm.image_controls.openPicker).toBe('function')
-    expect(typeof wrapper.vm.image_controls.onRemove).toBe('function')
+    const card = Card.mount({ ...editable_options, props: editable })
+    expect(card.wrapper.vm.image_controls).not.toBeNull()
+    expect(typeof card.wrapper.vm.image_controls.openPicker).toBe('function')
+    expect(typeof card.wrapper.vm.image_controls.onRemove).toBe('function')
   })
 
   test('image_controls is null when no image layer is mounted', () => {
-    const wrapper = mountCard({ side: 'front', mode: 'view' })
-    expect(wrapper.vm.image_controls).toBeNull()
+    const card = Card.mount({ ...options, props: { ...defaults, side: 'front', mode: 'view' } })
+    expect(card.wrapper.vm.image_controls).toBeNull()
   })
 })
 
 describe('Card — #editor slot wrapper', () => {
   test('renders the card__editor wrapper when an #editor slot is provided', () => {
-    const wrapper = mountCard(
-      { side: 'front' },
-      { editor: '<div data-testid="editor-content">edit</div>' }
-    )
-    expect(wrapper.find('[data-testid="card__editor"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="editor-content"]').exists()).toBe(true)
+    const card = Card.mount({
+      ...options,
+      props: { ...defaults, side: 'front' },
+      slots: { editor: '<div data-testid="editor-content">edit</div>' }
+    })
+    expect(card.editor.exists()).toBe(true)
+    expect(SlotProbe.in(card, 'editor-content').exists).toBe(true)
   })
 
   test('does not render the card__editor wrapper when no #editor slot is provided', () => {
-    const wrapper = mountCard({ side: 'front' })
-    expect(wrapper.find('[data-testid="card__editor"]').exists()).toBe(false)
+    const card = Card.mount({ ...options, props: { ...defaults, side: 'front' } })
+    expect(card.editor.exists()).toBe(false)
   })
 })
 
@@ -428,27 +442,29 @@ describe('Card — region-dropzone image slot substitution', () => {
   // slot / the face's default <img> — on both the front and back faces.
 
   test('renders image-dropzone in the front face #image slot, passing the card remove_label', async () => {
-    const wrapper = shallowMount(Card, {
+    const card = Card.mount({
+      shallow: true,
       props: { side: 'front', mode: 'edit', image_editing: true },
       global: {
         stubs: { CardFace: CardFaceStub, FaceImageLayer: makeRegionDropzoneStub() }
       }
     })
-    await wrapper.vm.$nextTick()
-    const dropzone = wrapper.findComponent({ name: 'ImageDropzone' })
+    await card.wrapper.vm.$nextTick()
+    const dropzone = card.image_dropzone
     expect(dropzone.exists()).toBe(true)
     expect(dropzone.props('remove_label')).toBe('Remove image')
   })
 
   test('renders image-dropzone in the back face #image slot, passing the card remove_label', async () => {
-    const wrapper = shallowMount(Card, {
+    const card = Card.mount({
+      shallow: true,
       props: { side: 'back', mode: 'edit', image_editing: true },
       global: {
         stubs: { CardFace: CardFaceStub, FaceImageLayer: makeRegionDropzoneStub() }
       }
     })
-    await wrapper.vm.$nextTick()
-    const dropzone = wrapper.findComponent({ name: 'ImageDropzone' })
+    await card.wrapper.vm.$nextTick()
+    const dropzone = card.image_dropzone
     expect(dropzone.exists()).toBe(true)
     expect(dropzone.props('remove_label')).toBe('Remove image')
   })

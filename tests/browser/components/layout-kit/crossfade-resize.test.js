@@ -1,8 +1,9 @@
 import { describe, test, expect, vi, afterEach, beforeEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { h, nextTick, ref } from 'vue'
-import CrossfadeResize from '@/components/layout-kit/crossfade-resize.vue'
+import { CrossfadeResize } from '@tests/support/components/layout-kit/crossfade-resize/crossfade-resize'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // ── GSAP mock ─────────────────────────────────────────────────────────────────
 // onComplete must fire — <Transition :css="false"> threads `done` through it for
@@ -56,12 +57,10 @@ const PANE_HEIGHT = { a: 40, b: 80, c: 120 }
 // change — triggering before-leave / after-enter hooks. Each pane gets a
 // distinct inline height so the wrapper's offsetHeight actually differs across
 // a swap — otherwise `driveHeight`'s `from === target` shortcut never engages.
-const mounted_wrappers = []
-
-function makeCrossfadeWrapper(props = {}) {
+function crossfadeOptions(props = {}) {
   const slot_key = ref('a')
 
-  const cr = mount(CrossfadeResize, {
+  const options = {
     props,
     slots: {
       default: () =>
@@ -80,16 +79,12 @@ function makeCrossfadeWrapper(props = {}) {
       plugins: [createTestingPinia({ createSpy: vi.fn })],
       stubs: { Transition: false, transition: false }
     }
-  })
+  }
 
-  mounted_wrappers.push(cr)
-  return { cr, slot_key }
+  return { options, slot_key }
 }
 
-afterEach(() => {
-  mounted_wrappers.forEach((w) => w.unmount())
-  mounted_wrappers.length = 0
-})
+enableAutoUnmount(afterEach)
 
 beforeEach(() => {
   tweens.length = 0
@@ -102,17 +97,20 @@ beforeEach(() => {
 
 describe('CrossfadeResize', () => {
   test('renders root element with data-testid="crossfade-resize"', () => {
-    const { cr } = makeCrossfadeWrapper()
-    expect(cr.find('[data-testid="crossfade-resize"]').exists()).toBe(true)
+    const { options } = crossfadeOptions()
+    const cr = CrossfadeResize.mount(options)
+    expect(cr.root.exists()).toBe(true)
   })
 
   test('renders slotted content', () => {
-    const { cr } = makeCrossfadeWrapper()
-    expect(cr.find('[data-testid="pane-a"]').exists()).toBe(true)
+    const { options } = crossfadeOptions()
+    const cr = CrossfadeResize.mount(options)
+    expect(SlotProbe.in(cr, 'pane-a').root.exists()).toBe(true)
   })
 
   test('emits swap-start when the slot content changes (before-leave)', async () => {
-    const { cr, slot_key } = makeCrossfadeWrapper()
+    const { options, slot_key } = crossfadeOptions()
+    const cr = CrossfadeResize.mount(options)
 
     slot_key.value = 'b'
     await nextTick()
@@ -122,7 +120,8 @@ describe('CrossfadeResize', () => {
   })
 
   test('emits swap-end once the height drive settles (after-enter)', async () => {
-    const { cr, slot_key } = makeCrossfadeWrapper()
+    const { options, slot_key } = crossfadeOptions()
+    const cr = CrossfadeResize.mount(options)
 
     slot_key.value = 'b'
     await nextTick()
@@ -140,7 +139,8 @@ describe('CrossfadeResize', () => {
   // ── animateHeight prop ────────────────────────────────────────
 
   test('animateHeight defaults to true — drives the height via driveHeight (motion + reserveHeightTween), never a raw gsap.set snap', async () => {
-    const { slot_key } = makeCrossfadeWrapper()
+    const { options, slot_key } = crossfadeOptions()
+    CrossfadeResize.mount(options)
 
     slot_key.value = 'b'
     await nextTick()
@@ -155,7 +155,8 @@ describe('CrossfadeResize', () => {
   })
 
   test('animateHeight=false snaps height via gsap.set instead of driving it', async () => {
-    const { slot_key } = makeCrossfadeWrapper({ animateHeight: false })
+    const { options, slot_key } = crossfadeOptions({ animateHeight: false })
+    CrossfadeResize.mount(options)
 
     slot_key.value = 'b'
     await nextTick()
@@ -169,7 +170,8 @@ describe('CrossfadeResize', () => {
   // ── Cancellation ───────────────────────────────────────────────
 
   test('@enter-cancelled invokes the cancel returned from the height drive', async () => {
-    const { slot_key } = makeCrossfadeWrapper()
+    const { options, slot_key } = crossfadeOptions()
+    CrossfadeResize.mount(options)
 
     slot_key.value = 'b'
     await nextTick()
@@ -186,8 +188,9 @@ describe('CrossfadeResize', () => {
   })
 
   test('an interrupted swap leaves no residual inline height/overflow on the wrapper', async () => {
-    const { cr, slot_key } = makeCrossfadeWrapper()
-    const wrapper_el = cr.find('[data-testid="crossfade-resize"]').element
+    const { options, slot_key } = crossfadeOptions()
+    const cr = CrossfadeResize.mount(options)
+    const wrapper_el = cr.root.element
 
     slot_key.value = 'b'
     await nextTick()

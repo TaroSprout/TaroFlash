@@ -1,7 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { nextTick, ref } from 'vue'
-import Scrubber from '@/views/reader/scrubber.vue'
+import { Scrubber } from '@tests/support/views/reader/sections/scrubber/scrubber'
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -15,7 +14,7 @@ function makePlayer(overrides = {}) {
 }
 
 function stubTrackRect(wrapper, { left = 0, width = 200 } = {}) {
-  const track = wrapper.find('[data-testid="scrubber__track"]')
+  const track = wrapper.track
   track.element.getBoundingClientRect = () => ({
     left,
     width,
@@ -37,35 +36,35 @@ describe('Scrubber', () => {
 
   test('layout="inline" renders scrubber__current and scrubber__duration spans', () => {
     const player = makePlayer({ current_time: ref(30), duration: ref(120) })
-    const wrapper = shallowMount(Scrubber, { props: { player, layout: 'inline' } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player, layout: 'inline' } })
 
-    expect(wrapper.find('[data-testid="scrubber__current"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="scrubber__duration"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="scrubber__labels"]').exists()).toBe(false)
+    expect(wrapper.current.exists()).toBe(true)
+    expect(wrapper.duration.exists()).toBe(true)
+    expect(wrapper.labels.exists()).toBe(false)
   })
 
   test('layout="stacked" renders the scrubber__labels row', () => {
     const player = makePlayer()
-    const wrapper = shallowMount(Scrubber, { props: { player, layout: 'stacked' } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player, layout: 'stacked' } })
 
-    expect(wrapper.find('[data-testid="scrubber__labels"]').exists()).toBe(true)
+    expect(wrapper.labels.exists()).toBe(true)
   })
 
   test('data-layout attribute reflects the layout prop', () => {
     const player = makePlayer()
-    const inline = shallowMount(Scrubber, { props: { player, layout: 'inline' } })
-    const stacked = shallowMount(Scrubber, { props: { player, layout: 'stacked' } })
+    const inline = Scrubber.mount({ shallow: true, props: { player, layout: 'inline' } })
+    const stacked = Scrubber.mount({ shallow: true, props: { player, layout: 'stacked' } })
 
-    expect(inline.find('[data-testid="scrubber"]').attributes('data-layout')).toBe('inline')
-    expect(stacked.find('[data-testid="scrubber"]').attributes('data-layout')).toBe('stacked')
+    expect(inline.attr('data-layout')).toBe('inline')
+    expect(stacked.attr('data-layout')).toBe('stacked')
   })
 
   test('defaults to layout="inline" when prop is omitted', () => {
     const player = makePlayer()
-    const wrapper = shallowMount(Scrubber, { props: { player } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player } })
 
-    expect(wrapper.find('[data-testid="scrubber"]').attributes('data-layout')).toBe('inline')
-    expect(wrapper.find('[data-testid="scrubber__labels"]').exists()).toBe(false)
+    expect(wrapper.attr('data-layout')).toBe('inline')
+    expect(wrapper.labels.exists()).toBe(false)
   })
 
   // ── Fill width tracks progress ──────────────────────────────────────────────
@@ -78,45 +77,45 @@ describe('Scrubber', () => {
 
   test('fill width reflects current_time / duration as a percentage', () => {
     const player = makePlayer({ current_time: ref(30), duration: ref(120) })
-    const wrapper = shallowMount(Scrubber, { props: { player } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player } })
 
     // At 25% progress: center_offset = 8 - 0.25*16 = 4px → calc(25% + 4px)
-    expect(wrapper.find('[data-testid="scrubber__fill"]').attributes('style')).toContain('25%')
+    expect(wrapper.fill.attributes('style')).toContain('25%')
   })
 
   test('fill width stays at 0% when duration is 0', () => {
     const player = makePlayer({ current_time: ref(10), duration: ref(0) })
-    const wrapper = shallowMount(Scrubber, { props: { player } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player } })
 
     // progress=0 → calc(0% + 8px)
-    expect(wrapper.find('[data-testid="scrubber__fill"]').attributes('style')).toContain('0%')
+    expect(wrapper.fill.attributes('style')).toContain('0%')
   })
 
   test('fill width reacts to current_time changes', async () => {
     const player = makePlayer({ current_time: ref(30), duration: ref(120) })
-    const wrapper = shallowMount(Scrubber, { props: { player } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player } })
 
     player.current_time.value = 60
     await nextTick()
 
     // At 50% progress: center_offset = 8 - 0.5*16 = 0px → calc(50% + 0px)
-    expect(wrapper.find('[data-testid="scrubber__fill"]').attributes('style')).toContain('50%')
+    expect(wrapper.fill.attributes('style')).toContain('50%')
   })
 
   // ── aria-valuenow ──────────────────────────────────────────────────────────
 
   test('track aria-valuenow is the rounded progress percentage', () => {
     const player = makePlayer({ current_time: ref(40), duration: ref(120) })
-    const wrapper = shallowMount(Scrubber, { props: { player } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player } })
 
-    expect(wrapper.find('[data-testid="scrubber__track"]').attributes('aria-valuenow')).toBe('33')
+    expect(wrapper.track.attributes('aria-valuenow')).toBe('33')
   })
 
   // ── Seek on scrub ──────────────────────────────────────────────────────────
 
   test('pointerdown seeks to the fraction of duration under the pointer', () => {
     const player = makePlayer({ duration: ref(120) })
-    const wrapper = shallowMount(Scrubber, { props: { player } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player } })
     const track = stubTrackRect(wrapper, { left: 0, width: 200 })
 
     scrub(track, 100)
@@ -126,7 +125,7 @@ describe('Scrubber', () => {
 
   test('pointerdown clamps past the right edge to duration', () => {
     const player = makePlayer({ duration: ref(120) })
-    const wrapper = shallowMount(Scrubber, { props: { player } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player } })
     const track = stubTrackRect(wrapper, { left: 0, width: 200 })
 
     scrub(track, 300)
@@ -136,7 +135,7 @@ describe('Scrubber', () => {
 
   test('pointerdown clamps before the left edge to 0', () => {
     const player = makePlayer({ duration: ref(120) })
-    const wrapper = shallowMount(Scrubber, { props: { player } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player } })
     const track = stubTrackRect(wrapper, { left: 0, width: 200 })
 
     scrub(track, -50)
@@ -146,7 +145,7 @@ describe('Scrubber', () => {
 
   test('pointerdown is a no-op when duration is 0', () => {
     const player = makePlayer({ duration: ref(0) })
-    const wrapper = shallowMount(Scrubber, { props: { player } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player } })
     const track = stubTrackRect(wrapper, { left: 0, width: 200 })
 
     scrub(track, 100)
@@ -158,19 +157,17 @@ describe('Scrubber', () => {
 
   test('formats current time and duration as m:ss in inline layout', () => {
     const player = makePlayer({ current_time: ref(72), duration: ref(5) })
-    const wrapper = shallowMount(Scrubber, { props: { player, layout: 'inline' } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player, layout: 'inline' } })
 
-    expect(wrapper.find('[data-testid="scrubber__current"]').text()).toBe('1:12')
-    expect(wrapper.find('[data-testid="scrubber__duration"]').text()).toBe('0:05')
+    expect(wrapper.current.text()).toBe('1:12')
+    expect(wrapper.duration.text()).toBe('0:05')
   })
 
   test('falls back to 0:00 for a non-finite duration in stacked layout', () => {
     const player = makePlayer({ duration: ref(Number.NaN) })
-    const wrapper = shallowMount(Scrubber, { props: { player, layout: 'stacked' } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player, layout: 'stacked' } })
 
-    const duration = wrapper.find(
-      '[data-testid="scrubber__labels"] [data-testid="scrubber__duration"]'
-    )
+    const duration = wrapper.stacked.duration
     expect(duration.text()).toBe('0:00')
   })
 
@@ -181,28 +178,28 @@ describe('Scrubber', () => {
 
   test('thumb left style is set to the progress percentage', () => {
     const player = makePlayer({ current_time: ref(30), duration: ref(120) })
-    const wrapper = shallowMount(Scrubber, { props: { player } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player } })
 
     // 30/120 = 25%
-    const style = wrapper.find('[data-testid="scrubber__thumb"]').attributes('style') ?? ''
+    const style = wrapper.thumb.attributes('style') ?? ''
     expect(style).toContain('left: 25%')
   })
 
   test('thumb translate style is -progress% -50%', () => {
     const player = makePlayer({ current_time: ref(30), duration: ref(120) })
-    const wrapper = shallowMount(Scrubber, { props: { player } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player } })
 
     // translate: -25% -50%
-    const style = wrapper.find('[data-testid="scrubber__thumb"]').attributes('style') ?? ''
+    const style = wrapper.thumb.attributes('style') ?? ''
     expect(style).toContain('translate: -25% -50%')
   })
 
   test('thumb is at left:0% at the start (progress=0)', () => {
     const player = makePlayer({ current_time: ref(0), duration: ref(120) })
-    const wrapper = shallowMount(Scrubber, { props: { player } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player } })
 
     // At progress=0, left is 0% and translate collapses to 0% -50%
-    const style = wrapper.find('[data-testid="scrubber__thumb"]').attributes('style') ?? ''
+    const style = wrapper.thumb.attributes('style') ?? ''
     expect(style).toContain('left: 0%')
     // translate: -0% renders as 0% in browsers / jsdom
     expect(style).toContain('-50%')
@@ -210,9 +207,9 @@ describe('Scrubber', () => {
 
   test('thumb is at left:100% with translate:-100% -50% at the end (progress=100%)', () => {
     const player = makePlayer({ current_time: ref(120), duration: ref(120) })
-    const wrapper = shallowMount(Scrubber, { props: { player } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player } })
 
-    const style = wrapper.find('[data-testid="scrubber__thumb"]').attributes('style') ?? ''
+    const style = wrapper.thumb.attributes('style') ?? ''
     expect(style).toContain('left: 100%')
     expect(style).toContain('translate: -100% -50%')
   })
@@ -221,18 +218,16 @@ describe('Scrubber', () => {
 
   test('track carries data-layout="stacked" in stacked mode', () => {
     const player = makePlayer()
-    const wrapper = shallowMount(Scrubber, { props: { player, layout: 'stacked' } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player, layout: 'stacked' } })
 
-    expect(wrapper.find('[data-testid="scrubber__track"]').attributes('data-layout')).toBe(
-      'stacked'
-    )
+    expect(wrapper.track.attributes('data-layout')).toBe('stacked')
   })
 
   test('track carries data-layout="inline" in inline mode', () => {
     const player = makePlayer()
-    const wrapper = shallowMount(Scrubber, { props: { player, layout: 'inline' } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player, layout: 'inline' } })
 
-    expect(wrapper.find('[data-testid="scrubber__track"]').attributes('data-layout')).toBe('inline')
+    expect(wrapper.track.attributes('data-layout')).toBe('inline')
   })
 
   // ── Stacked layout: labels are out-of-flow (absolute) ─────────
@@ -240,17 +235,17 @@ describe('Scrubber', () => {
 
   test('stacked layout labels container has data-testid="scrubber__labels"', () => {
     const player = makePlayer()
-    const wrapper = shallowMount(Scrubber, { props: { player, layout: 'stacked' } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player, layout: 'stacked' } })
 
-    expect(wrapper.find('[data-testid="scrubber__labels"]').exists()).toBe(true)
+    expect(wrapper.labels.exists()).toBe(true)
   })
 
   test('stacked layout labels render current and duration inside the labels container', () => {
     const player = makePlayer({ current_time: ref(30), duration: ref(120) })
-    const wrapper = shallowMount(Scrubber, { props: { player, layout: 'stacked' } })
+    const wrapper = Scrubber.mount({ shallow: true, props: { player, layout: 'stacked' } })
 
-    const labels = wrapper.find('[data-testid="scrubber__labels"]')
-    expect(labels.find('[data-testid="scrubber__current"]').text()).toBe('0:30')
-    expect(labels.find('[data-testid="scrubber__duration"]').text()).toBe('2:00')
+    const labels = wrapper.stacked
+    expect(labels.current.text()).toBe('0:30')
+    expect(labels.duration.text()).toBe('2:00')
   })
 })

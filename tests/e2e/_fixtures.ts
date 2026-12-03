@@ -73,12 +73,4 @@ export const test = base.extend<{ user: SeededUser }>({
   }
 })
 
-export async function seedDeck(user: SeededUser, title: string) {
-  // BEFORE INSERT trigger `set_member_id` overrides member_id with auth.uid(),
-  // so seeding must happen through the user's signed-in client.
-  const { data, error } = await user.client.from('decks').insert({ title }).select().single()
-  if (error) throw error
-  return data
-}
-
 export { expect } from '@playwright/test'

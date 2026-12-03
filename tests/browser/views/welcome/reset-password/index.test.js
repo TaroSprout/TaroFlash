@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { nextTick, ref } from 'vue'
 import { createGsapTimelineMock, motionStoreStub } from '@tests/fixtures/motion'
 
@@ -62,19 +62,15 @@ vi.mock('@/composables/auth/use-reset-password-actions', () => ({
   useResetPasswordActions: () => mockResetPasswordRefs
 }))
 
-import ResetPasswordModal from '@/views/welcome/reset-password/index.vue'
+import { ResetPasswordModal } from '@tests/support/views/welcome/sections/reset-password/reset-password'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
-// ── Mount helper ─────────────────────────────────────────────────────────────
-
-function makeWrapper(close = vi.fn()) {
-  return mount(ResetPasswordModal, {
-    global: {
-      provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ close }) }
-    }
-  })
-}
+const options = (close = vi.fn()) => ({
+  global: {
+    provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ close }) }
+  }
+})
 
 beforeEach(() => {
   // Only fake setTimeout/clearTimeout — the success-page transition relies on
@@ -99,23 +95,19 @@ describe('ResetPasswordModal (reset-password/index.vue)', () => {
   // ── structure ─────────────────────────────────────────────────────────────
 
   test('renders the dialog card', () => {
-    const wrapper = makeWrapper()
-    expect(wrapper.find('[data-testid="reset-password-modal-card"]').exists()).toBe(true)
+    const modal = ResetPasswordModal.mount(options())
+    expect(modal.exists).toBe(true)
   })
 
   test('renders the form when not yet successful', () => {
-    const wrapper = makeWrapper()
-    expect(wrapper.find('[data-testid="reset-password-modal"]').exists()).toBe(true)
+    const modal = ResetPasswordModal.mount(options())
+    expect(modal.form.exists).toBe(true)
   })
 
   test('typing into the password/confirm-password fields advances the composable refs', async () => {
-    const wrapper = makeWrapper()
-    await wrapper
-      .find('[data-testid="reset-password-modal__password-input"] input')
-      .setValue('hunter2222')
-    await wrapper
-      .find('[data-testid="reset-password-modal__confirm-password-input"] input')
-      .setValue('hunter2222')
+    const modal = ResetPasswordModal.mount(options())
+    await modal.form.password_field.setValue('hunter2222')
+    await modal.form.confirm_password_field.setValue('hunter2222')
 
     expect(mockResetPasswordRefs.password.value).toBe('hunter2222')
     expect(mockResetPasswordRefs.confirm_password.value).toBe('hunter2222')
@@ -124,14 +116,14 @@ describe('ResetPasswordModal (reset-password/index.vue)', () => {
   // ── sfx lifecycle ─────────────────────────────────────────────────────────
 
   test('plays dialog.open-chime (wooden_chime_ring) on mount', () => {
-    makeWrapper()
+    ResetPasswordModal.mount(options())
     expect(mockEmitSfx).toHaveBeenCalledWith('dialog.open-chime')
   })
 
   test('plays pop_up_close on unmount', () => {
-    const wrapper = makeWrapper()
+    const modal = ResetPasswordModal.mount(options())
     mockEmitSfx.mockClear()
-    wrapper.unmount()
+    modal.unmount()
     expect(mockEmitSfx).toHaveBeenCalledWith('dialog.close')
   })
 
@@ -139,9 +131,9 @@ describe('ResetPasswordModal (reset-password/index.vue)', () => {
 
   test('does not emit success sfx or navigate when submit does not resolve "success"', async () => {
     mockResetPasswordRefs.submit.mockResolvedValueOnce('invalid')
-    const wrapper = makeWrapper()
+    const modal = ResetPasswordModal.mount(options())
 
-    await wrapper.find('[data-testid="reset-password-modal__submit"]').trigger('click')
+    await modal.form.submit.trigger('click')
     await flushPromises()
 
     expect(mockEmitSfx).not.toHaveBeenCalledWith('notice.success')
@@ -153,9 +145,9 @@ describe('ResetPasswordModal (reset-password/index.vue)', () => {
   describe('onSubmit — success ordering', () => {
     test('emits the success sfx immediately on a successful submit', async () => {
       mockResetPasswordRefs.submit.mockResolvedValueOnce('success')
-      const wrapper = makeWrapper()
+      const modal = ResetPasswordModal.mount(options())
 
-      await wrapper.find('[data-testid="reset-password-modal__submit"]').trigger('click')
+      await modal.form.submit.trigger('click')
       await flushPromises()
 
       expect(mockEmitSfx).toHaveBeenCalledWith('notice.success')
@@ -164,9 +156,9 @@ describe('ResetPasswordModal (reset-password/index.vue)', () => {
     test('does NOT call close or route before the ~1400ms wait elapses', async () => {
       mockResetPasswordRefs.submit.mockResolvedValueOnce('success')
       const close = vi.fn()
-      const wrapper = makeWrapper(close)
+      const modal = ResetPasswordModal.mount(options(close))
 
-      await wrapper.find('[data-testid="reset-password-modal__submit"]').trigger('click')
+      await modal.form.submit.trigger('click')
       await flushPromises()
       await vi.advanceTimersByTimeAsync(1399)
 
@@ -177,9 +169,9 @@ describe('ResetPasswordModal (reset-password/index.vue)', () => {
     test('calls close and routes to authenticated only after the ~1400ms wait elapses', async () => {
       mockResetPasswordRefs.submit.mockResolvedValueOnce('success')
       const close = vi.fn()
-      const wrapper = makeWrapper(close)
+      const modal = ResetPasswordModal.mount(options(close))
 
-      await wrapper.find('[data-testid="reset-password-modal__submit"]').trigger('click')
+      await modal.form.submit.trigger('click')
       await flushPromises()
       await vi.advanceTimersByTimeAsync(1400)
 
@@ -192,9 +184,9 @@ describe('ResetPasswordModal (reset-password/index.vue)', () => {
       const calls = []
       const close = vi.fn(() => calls.push('close'))
       mockPush.mockImplementation(() => calls.push('push'))
-      const wrapper = makeWrapper(close)
+      const modal = ResetPasswordModal.mount(options(close))
 
-      await wrapper.find('[data-testid="reset-password-modal__submit"]').trigger('click')
+      await modal.form.submit.trigger('click')
       await flushPromises()
       await vi.advanceTimersByTimeAsync(1400)
 
@@ -206,14 +198,14 @@ describe('ResetPasswordModal (reset-password/index.vue)', () => {
         mockResetPasswordRefs.success.value = true
         return 'success'
       })
-      const wrapper = makeWrapper()
+      const modal = ResetPasswordModal.mount(options())
 
-      await wrapper.find('[data-testid="reset-password-modal__submit"]').trigger('click')
+      await modal.form.submit.trigger('click')
       await flushPromises()
       await flushTransition()
 
-      expect(wrapper.find('[data-testid="reset-password-modal__success"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="reset-password-modal"]').exists()).toBe(false)
+      expect(modal.success.success.exists()).toBe(true)
+      expect(modal.form.exists).toBe(false)
 
       await vi.advanceTimersByTimeAsync(1400)
     })
@@ -224,39 +216,33 @@ describe('ResetPasswordModal (reset-password/index.vue)', () => {
   describe('success view shape', () => {
     test('hides the dialog-card header (show_header=false) once success is true', async () => {
       mockResetPasswordRefs.success.value = true
-      const wrapper = makeWrapper()
+      const modal = ResetPasswordModal.mount(options())
       await flushTransition()
 
-      expect(wrapper.find('header[data-testid="dialog-card-header"]').exists()).toBe(false)
+      expect(modal.header.exists).toBe(false)
     })
 
     test('shows the dialog-card header while not yet successful', () => {
-      const wrapper = makeWrapper()
-      expect(wrapper.find('header[data-testid="dialog-card-header"]').exists()).toBe(true)
+      const modal = ResetPasswordModal.mount(options())
+      expect(modal.header.exists).toBe(true)
     })
 
     test('renders the party-popper icon on the success page', async () => {
       mockResetPasswordRefs.success.value = true
-      const wrapper = makeWrapper()
+      const modal = ResetPasswordModal.mount(options())
       await flushTransition()
 
-      const icon = wrapper.find(
-        '[data-testid="reset-password-modal__success"] [data-testid="ui-kit-icon"]'
-      )
+      const icon = modal.success.icon.root
       expect(icon.attributes('alt')).toBe('party-popper')
     })
 
     test('renders the success heading and message', async () => {
       mockResetPasswordRefs.success.value = true
-      const wrapper = makeWrapper()
+      const modal = ResetPasswordModal.mount(options())
       await flushTransition()
 
-      expect(wrapper.find('[data-testid="reset-password-modal__success-heading"]').exists()).toBe(
-        true
-      )
-      expect(wrapper.find('[data-testid="reset-password-modal__success-message"]').exists()).toBe(
-        true
-      )
+      expect(modal.success.heading.exists()).toBe(true)
+      expect(modal.success.message.exists()).toBe(true)
     })
   })
 })

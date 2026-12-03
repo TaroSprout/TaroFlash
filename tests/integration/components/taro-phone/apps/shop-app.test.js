@@ -1,6 +1,5 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import ShopApp from '@/components/taro-phone/apps/shop-app.vue'
+import { ShopApp } from '@tests/support/components/taro-phone/apps/shop-app/shop-app.js'
 
 vi.mock('@/platform/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
@@ -23,8 +22,8 @@ vi.mock('@/overlay/modals', async (importOriginal) => ({
 
 describe('ShopApp — openApp wiring', () => {
   test('pressing the app launches the shop modal through phone.openApp', async () => {
-    const wrapper = mount(ShopApp)
-    await wrapper.find('[data-testid="phone-app"]').trigger('click')
+    const app = ShopApp.mount()
+    await app.button.trigger('click')
 
     expect(mockShopModalOpen).toHaveBeenCalledExactlyOnceWith('shop')
     expect(mockOpenApp).toHaveBeenCalledExactlyOnceWith()

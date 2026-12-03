@@ -1,5 +1,4 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
 
@@ -29,7 +28,7 @@ const FaceEditorStub = defineComponent({
 
 // ── Imports ───────────────────────────────────────────────────────────────────
 
-import StudyCardEdit from '@/views/study-session/session-studying/card/study-card-edit.vue'
+import { StudyCardEdit } from '@tests/support/views/study-session/sections/study-card-edit/study-card-edit.js'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -40,7 +39,8 @@ function makeCard(overrides = {}) {
 function mountStudyCardEdit({ props = {}, card_attributes } = {}) {
   mockAppearanceFor.mockReturnValue(card_attributes ? { card_attributes } : {})
   mockSessionContext({ decks: { appearanceFor: mockAppearanceFor, covers: { value: [] } } })
-  return shallowMount(StudyCardEdit, {
+  return StudyCardEdit.mount({
+    shallow: true,
     props: { side: 'front', ...props },
     global: {
       stubs: { FaceEditor: FaceEditorStub }
@@ -55,12 +55,12 @@ describe('StudyCardEdit', () => {
 
   test('root element carries data-testid="study-card-edit"', () => {
     const wrapper = mountStudyCardEdit()
-    expect(wrapper.find('[data-testid="study-card-edit"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   test('input element carries data-testid="study-card-edit__input"', () => {
     const wrapper = mountStudyCardEdit()
-    expect(wrapper.find('[data-testid="study-card-edit__input"]').exists()).toBe(true)
+    expect(wrapper.input.exists()).toBe(true)
   })
 
   // ── Card and side forwarding ──────────────────────────────────────────────
@@ -68,13 +68,13 @@ describe('StudyCardEdit', () => {
   test('forwards the card prop to face-editor', () => {
     const card = makeCard({ id: 7 })
     const wrapper = mountStudyCardEdit({ props: { card } })
-    const stub = wrapper.findComponent(FaceEditorStub)
+    const stub = wrapper.face_editor
     expect(stub.props('card')).toEqual(card)
   })
 
   test('forwards the side prop to face-editor', () => {
     const wrapper = mountStudyCardEdit({ props: { side: 'back' } })
-    const stub = wrapper.findComponent(FaceEditorStub)
+    const stub = wrapper.face_editor
     expect(stub.props('side')).toBe('back')
   })
 
@@ -82,19 +82,17 @@ describe('StudyCardEdit', () => {
 
   test('shows front placeholder when side is front', () => {
     const wrapper = mountStudyCardEdit({ props: { side: 'front' } })
-    const stub = wrapper.findComponent(FaceEditorStub)
+    const stub = wrapper.face_editor
     expect(stub.props('placeholder')).toBeTruthy()
     expect(stub.props('placeholder')).not.toBe('')
   })
 
   test('shows back placeholder when side is back', () => {
     const wrapper = mountStudyCardEdit({ props: { side: 'back' } })
-    const stub = wrapper.findComponent(FaceEditorStub)
+    const stub = wrapper.face_editor
     // Different placeholder for back vs front
     const front_wrapper = mountStudyCardEdit({ props: { side: 'front' } })
-    expect(stub.props('placeholder')).not.toBe(
-      front_wrapper.findComponent(FaceEditorStub).props('placeholder')
-    )
+    expect(stub.props('placeholder')).not.toBe(front_wrapper.face_editor.props('placeholder'))
   })
 
   // ── Deck context forwarding ───────────────────────────────────────────────
@@ -102,13 +100,13 @@ describe('StudyCardEdit', () => {
   test('passes card_attributes from deck context to face-editor', () => {
     const card_attributes = { front: { horizontal_alignment: 'left' }, back: {} }
     const wrapper = mountStudyCardEdit({ card_attributes })
-    const stub = wrapper.findComponent(FaceEditorStub)
+    const stub = wrapper.face_editor
     expect(stub.props('card_attributes')).toEqual(card_attributes)
   })
 
   test('falls back to empty front/back attributes when deck context has none', () => {
     const wrapper = mountStudyCardEdit({})
-    const stub = wrapper.findComponent(FaceEditorStub)
+    const stub = wrapper.face_editor
     expect(stub.props('card_attributes')).toEqual({ front: {}, back: {} })
   })
 
@@ -116,7 +114,7 @@ describe('StudyCardEdit', () => {
 
   test('re-emits update event from face-editor with side and text', async () => {
     const wrapper = mountStudyCardEdit({ props: { side: 'front' } })
-    wrapper.findComponent(FaceEditorStub).vm.$emit('update', 'front', 'new text')
+    wrapper.face_editor.vm.$emit('update', 'front', 'new text')
     expect(wrapper.emitted('update')).toEqual([['front', 'new text']])
   })
 })

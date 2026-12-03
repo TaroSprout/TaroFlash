@@ -1,10 +1,10 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, ref } from 'vue'
 import { pacingFieldsKey } from '@/views/deck-settings/tab-review-pacing/use-pacing-fields'
 import { motionStoreStub } from '@tests/fixtures/motion'
-import PresetHeader from '@/views/deck-settings/tab-review-pacing/preset-header.vue'
+import { PresetHeader } from '@tests/support/views/deck-settings/sections/tab-review-pacing/preset-header/preset-header'
 import { slotStub } from '@tests/helpers/slot-stub'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -33,7 +33,7 @@ function makeWrapper({ override_count = 0 } = {}) {
     override_count: ref(override_count),
     resetAllOverrides
   }
-  const wrapper = mount(PresetHeader, {
+  const wrapper = PresetHeader.mount({
     global: {
       provide: { [pacingFieldsKey]: pacing_fields },
       stubs: { PresetChip: PresetChipStub }
@@ -53,12 +53,12 @@ afterEach(() => {
 describe('PresetHeader — reset button visibility', () => {
   test('hides the reset button when override_count is 0', () => {
     const { wrapper } = makeWrapper({ override_count: 0 })
-    expect(wrapper.find('[data-testid="preset-header__reset-all"]').exists()).toBe(false)
+    expect(wrapper.reset_all.exists()).toBe(false)
   })
 
   test('shows the reset button when override_count > 0', () => {
     const { wrapper } = makeWrapper({ override_count: 1 })
-    expect(wrapper.find('[data-testid="preset-header__reset-all"]').exists()).toBe(true)
+    expect(wrapper.reset_all.exists()).toBe(true)
   })
 })
 
@@ -67,16 +67,12 @@ describe('PresetHeader — reset button visibility', () => {
 describe('PresetHeader — reset button label', () => {
   test('renders "Reset (N)" with the current override_count, no singular/plural split', () => {
     const { wrapper } = makeWrapper({ override_count: 1 })
-    expect(wrapper.find('[data-testid="preset-header__reset-all"] .btn-label').text()).toBe(
-      'Reset (1)'
-    )
+    expect(wrapper.reset_all_label.text()).toBe('Reset (1)')
   })
 
   test('renders the same "Reset (N)" shape for a count greater than one', () => {
     const { wrapper } = makeWrapper({ override_count: 3 })
-    expect(wrapper.find('[data-testid="preset-header__reset-all"] .btn-label').text()).toBe(
-      'Reset (3)'
-    )
+    expect(wrapper.reset_all_label.text()).toBe('Reset (3)')
   })
 })
 
@@ -86,7 +82,7 @@ describe('PresetHeader — preset-header__reset-all', () => {
   test('pressing reset-all calls resetAllOverrides', async () => {
     const { wrapper, resetAllOverrides } = makeWrapper({ override_count: 2 })
 
-    await wrapper.find('[data-testid="preset-header__reset-all"]').trigger('click')
+    await wrapper.reset_all.trigger('click')
 
     expect(resetAllOverrides).toHaveBeenCalledOnce()
   })
@@ -95,10 +91,9 @@ describe('PresetHeader — preset-header__reset-all', () => {
 // ── removed markup ──────────────────────────────────────────────
 
 describe('PresetHeader — removed divergence markup', () => {
-  test('never renders a preset-header__divergence or preset-header__count element', () => {
+  test('shows the change count only in the reset button label, never as separate text', () => {
     const { wrapper } = makeWrapper({ override_count: 2 })
-    expect(wrapper.find('[data-testid="preset-header__divergence"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="preset-header__count"]').exists()).toBe(false)
+    expect(wrapper.controls.text()).toBe(wrapper.reset_all.text())
   })
 })
 
@@ -107,6 +102,6 @@ describe('PresetHeader — removed divergence markup', () => {
 describe('PresetHeader — structure', () => {
   test('renders the preset-chip inside its controls', () => {
     const { wrapper } = makeWrapper()
-    expect(wrapper.find('[data-testid="preset-chip-stub"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'preset-chip-stub').root.exists()).toBe(true)
   })
 })

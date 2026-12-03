@@ -1,5 +1,4 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
@@ -10,7 +9,7 @@ vi.mock('@/sfx/bus', () => ({
   emitStudySfx: vi.fn()
 }))
 
-import UiButtonGroup from '@/components/ui-kit/button-group.vue'
+import { ButtonGroup } from '@tests/support/components/ui-kit/button-group/button-group'
 
 // ── UiButton stub ─────────────────────────────────────────────────────────────
 // Forwards attrs (including :style) and emits press on click so we can verify
@@ -57,14 +56,11 @@ const TRIPLE = [
 ]
 
 function mountGroup(props = {}) {
-  return shallowMount(UiButtonGroup, {
+  return ButtonGroup.mount({
+    shallow: true,
     props: { options: DOUBLE, size: 'xl', ...props },
     global: { stubs: { UiButton: UiButtonStub } }
   })
-}
-
-function getButtons(wrapper) {
-  return wrapper.findAll('[data-testid="ui-button-group__button"]')
 }
 
 function styleOf(btn) {
@@ -78,14 +74,14 @@ describe('UiButtonGroup', () => {
 
   test('renders one button per option', () => {
     const wrapper = mountGroup({ options: TRIPLE })
-    expect(getButtons(wrapper)).toHaveLength(3)
+    expect(wrapper.buttons).toHaveLength(3)
   })
 
   // ── Border-radius per position ────────────────────────────────
 
   test('single item gets full-radius on all corners', () => {
     const wrapper = mountGroup({ options: SINGLE, size: 'xl' })
-    const style = styleOf(getButtons(wrapper)[0])
+    const style = styleOf(wrapper.buttons[0])
     // Single item: borderRadius = r (22.5px for xl)
     expect(style).toContain('22.5px')
     // All four corners are the same value so no inner radius
@@ -94,7 +90,7 @@ describe('UiButtonGroup', () => {
 
   test('first button: outer-left corners = size radius, inner-right = 4px', () => {
     const wrapper = mountGroup({ options: DOUBLE, size: 'xl' })
-    const [first] = getButtons(wrapper)
+    const [first] = wrapper.buttons
     const style = styleOf(first)
     // First: `${r} ${inner} ${inner} ${r}` = "22.5px 4px 4px 22.5px"
     expect(style).toContain('22.5px 4px 4px 22.5px')
@@ -102,7 +98,7 @@ describe('UiButtonGroup', () => {
 
   test('last button: outer-right corners = size radius, inner-left = 4px', () => {
     const wrapper = mountGroup({ options: DOUBLE, size: 'xl' })
-    const buttons = getButtons(wrapper)
+    const buttons = wrapper.buttons
     const last = buttons[buttons.length - 1]
     const style = styleOf(last)
     // Last: `${inner} ${r} ${r} ${inner}` = "4px 22.5px 22.5px 4px"
@@ -111,7 +107,7 @@ describe('UiButtonGroup', () => {
 
   test('middle buttons get all 4px corners', () => {
     const wrapper = mountGroup({ options: TRIPLE, size: 'xl' })
-    const middle = getButtons(wrapper)[1]
+    const middle = wrapper.buttons[1]
     const style = styleOf(middle)
     // Middle: inner = '4px' on all four corners
     expect(style).toContain('4px')
@@ -120,19 +116,19 @@ describe('UiButtonGroup', () => {
 
   test('size=lg uses 19px outer radius', () => {
     const wrapper = mountGroup({ options: DOUBLE, size: 'lg' })
-    const [first] = getButtons(wrapper)
+    const [first] = wrapper.buttons
     expect(styleOf(first)).toContain('19px')
   })
 
   test('size=base uses 18px outer radius', () => {
     const wrapper = mountGroup({ options: DOUBLE, size: 'base' })
-    const [first] = getButtons(wrapper)
+    const [first] = wrapper.buttons
     expect(styleOf(first)).toContain('18px')
   })
 
   test('size=sm uses 13px outer radius', () => {
     const wrapper = mountGroup({ options: DOUBLE, size: 'sm' })
-    const [first] = getButtons(wrapper)
+    const [first] = wrapper.buttons
     expect(styleOf(first)).toContain('13px')
   })
 
@@ -140,28 +136,28 @@ describe('UiButtonGroup', () => {
 
   test('xl size sets --btn-padding-x to 18px on every button', () => {
     const wrapper = mountGroup({ options: TRIPLE, size: 'xl' })
-    for (const btn of getButtons(wrapper)) {
+    for (const btn of wrapper.buttons) {
       expect(styleOf(btn)).toContain('--btn-padding-x: 18px')
     }
   })
 
   test('lg size sets --btn-padding-x to 16px', () => {
     const wrapper = mountGroup({ options: DOUBLE, size: 'lg' })
-    for (const btn of getButtons(wrapper)) {
+    for (const btn of wrapper.buttons) {
       expect(styleOf(btn)).toContain('--btn-padding-x: 16px')
     }
   })
 
   test('base size sets --btn-padding-x to 10px', () => {
     const wrapper = mountGroup({ options: DOUBLE, size: 'base' })
-    for (const btn of getButtons(wrapper)) {
+    for (const btn of wrapper.buttons) {
       expect(styleOf(btn)).toContain('--btn-padding-x: 10px')
     }
   })
 
   test('sm size sets --btn-padding-x to 8px', () => {
     const wrapper = mountGroup({ options: DOUBLE, size: 'sm' })
-    for (const btn of getButtons(wrapper)) {
+    for (const btn of wrapper.buttons) {
       expect(styleOf(btn)).toContain('--btn-padding-x: 8px')
     }
   })
@@ -170,28 +166,28 @@ describe('UiButtonGroup', () => {
 
   test('button matching active_value has data-active="true"', () => {
     const wrapper = mountGroup({ options: DOUBLE, active_value: 'a' })
-    const buttons = getButtons(wrapper)
+    const buttons = wrapper.buttons
     expect(buttons[0].attributes('data-active')).toBe('true')
     expect(buttons[1].attributes('data-active')).toBeUndefined()
   })
 
   test('no active_value — no button has data-active', () => {
     const wrapper = mountGroup({ options: DOUBLE })
-    for (const btn of getButtons(wrapper)) {
+    for (const btn of wrapper.buttons) {
       expect(btn.attributes('data-active')).toBeUndefined()
     }
   })
 
   test('active_value matching second option marks second button active', () => {
     const wrapper = mountGroup({ options: DOUBLE, active_value: 'b' })
-    const buttons = getButtons(wrapper)
+    const buttons = wrapper.buttons
     expect(buttons[0].attributes('data-active')).toBeUndefined()
     expect(buttons[1].attributes('data-active')).toBe('true')
   })
 
   test('active_value with no match leaves all buttons inactive', () => {
     const wrapper = mountGroup({ options: DOUBLE, active_value: 'z' })
-    for (const btn of getButtons(wrapper)) {
+    for (const btn of wrapper.buttons) {
       expect(btn.attributes('data-active')).toBeUndefined()
     }
   })
@@ -200,14 +196,14 @@ describe('UiButtonGroup', () => {
 
   test('clicking a button emits "press" with the option value', async () => {
     const wrapper = mountGroup({ options: DOUBLE })
-    await getButtons(wrapper)[0].trigger('click')
+    await wrapper.buttons[0].trigger('click')
     expect(wrapper.emitted('press')).toHaveLength(1)
     expect(wrapper.emitted('press')[0][0]).toBe('a')
   })
 
   test('clicking the second button emits "press" with the second option value', async () => {
     const wrapper = mountGroup({ options: DOUBLE })
-    await getButtons(wrapper)[1].trigger('click')
+    await wrapper.buttons[1].trigger('click')
     expect(wrapper.emitted('press')[0][0]).toBe('b')
   })
 
@@ -215,21 +211,21 @@ describe('UiButtonGroup', () => {
 
   test('icon_only=true passes icon-only to every button', () => {
     const wrapper = mountGroup({ options: TRIPLE, icon_only: true })
-    for (const btn of getButtons(wrapper)) {
+    for (const btn of wrapper.buttons) {
       expect(btn.attributes('data-icon-only')).toBe('true')
     }
   })
 
   test('icon_only=false (default) does not set icon-only on buttons', () => {
     const wrapper = mountGroup({ options: TRIPLE, icon_only: false })
-    for (const btn of getButtons(wrapper)) {
+    for (const btn of wrapper.buttons) {
       expect(btn.attributes('data-icon-only')).toBeUndefined()
     }
   })
 
   test('icon_only defaults to false — buttons render with label text', () => {
     const wrapper = mountGroup({ options: DOUBLE })
-    const buttons = getButtons(wrapper)
+    const buttons = wrapper.buttons
     expect(buttons[0].text()).toBe('A')
     expect(buttons[1].text()).toBe('B')
   })
@@ -238,14 +234,14 @@ describe('UiButtonGroup', () => {
 
   test('neutral=true forwards neutral to every button', () => {
     const wrapper = mountGroup({ options: TRIPLE, neutral: true })
-    for (const btn of getButtons(wrapper)) {
+    for (const btn of wrapper.buttons) {
       expect(btn.attributes('data-neutral')).toBe('true')
     }
   })
 
   test('neutral defaults to false — no button receives neutral', () => {
     const wrapper = mountGroup({ options: TRIPLE })
-    for (const btn of getButtons(wrapper)) {
+    for (const btn of wrapper.buttons) {
       expect(btn.attributes('data-neutral')).toBeUndefined()
     }
   })

@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { shallowMount, mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { card } from '@tests/fixtures/card'
@@ -160,7 +160,7 @@ const DialogCardBodyStub = defineComponent({
 
 const UiOptionsPanelStub = defineComponent({
   name: 'UiOptionsPanel',
-  props: ['entries', 'scrollable', 'sfx'],
+  props: { entries: null, scrollable: Boolean, sfx: null },
   emits: ['select'],
   inheritAttrs: false,
   setup(props, { slots, emit, attrs }) {
@@ -195,7 +195,7 @@ const ScrollBarStub = defineComponent({
   }
 })
 
-import MoveCardsModal from '@/components/card-actions/move-cards-modal.vue'
+import { MoveCardsModal } from '@tests/support/components/card-actions/move-cards-modal/move-cards-modal.js'
 import { useNoticeStore } from '@/stores/notice-store'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
@@ -228,7 +228,8 @@ function mountModal(opts = {}) {
   // `opts` so a test can exercise the real undefined (mixed-deck) case.
   const current_deck_id = 'current_deck_id' in opts ? opts.current_deck_id : 30
 
-  const wrapper = shallowMount(MoveCardsModal, {
+  const wrapper = MoveCardsModal.mount({
+    shallow: true,
     ...(attach ? { attachTo: document.body } : {}),
     props: { cards, current_deck_id, count, move },
     global: {
@@ -247,7 +248,7 @@ function mountModal(opts = {}) {
       provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ close }) }
     }
   })
-  mounted_wrappers.push(wrapper)
+  mounted_wrappers.push(wrapper.mounted())
   return { wrapper, close, move }
 }
 
@@ -273,7 +274,7 @@ function mountRealModal(opts = {}) {
   host.style.display = 'flex'
   document.body.appendChild(host)
 
-  const wrapper = mount(MoveCardsModal, {
+  const wrapper = MoveCardsModal.mount({
     attachTo: host,
     props: { cards, current_deck_id, move },
     global: {
@@ -335,43 +336,41 @@ describe('MoveCardsModal', () => {
       mockDecksData.status.value = 'pending'
       const { wrapper } = mountModal({ cards: [makeCard()] })
 
-      const rows = wrapper.findAll('[data-testid="move-cards__deck-list-skeleton-row"]')
+      const rows = wrapper.skeleton_rows
       expect(rows).toHaveLength(4)
-      expect(wrapper.find('[data-testid="move-cards__deck-list"]').exists()).toBe(false)
+      expect(wrapper.deck_list.exists()).toBe(false)
     })
 
     test('swaps the skeleton for the real deck-list panel once the query succeeds', async () => {
       mockDecksData.status.value = 'pending'
       const { wrapper } = mountModal({ cards: [makeCard()] })
-      expect(wrapper.find('[data-testid="move-cards__deck-list-skeleton"]').exists()).toBe(true)
+      expect(wrapper.skeleton.exists()).toBe(true)
 
       mockDecksData.status.value = 'success'
       await nextTick()
 
-      expect(wrapper.find('[data-testid="move-cards__deck-list-skeleton"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="move-cards__deck-list"]').exists()).toBe(true)
+      expect(wrapper.skeleton.exists()).toBe(false)
+      expect(wrapper.deck_list.exists()).toBe(true)
     })
 
     test('keeps the confirm button disabled throughout the pending state', () => {
       mockDecksData.status.value = 'pending'
       const { wrapper } = mountModal({ cards: [makeCard()] })
 
-      expect(wrapper.find('[data-testid="move-cards__move"]').attributes('disabled')).toBeDefined()
+      expect(wrapper.move.attributes('disabled')).toBeDefined()
     })
 
     test('never renders the skeleton and the real deck-list panel at the same time, in either state', () => {
       mockDecksData.status.value = 'pending'
       const { wrapper } = mountModal({ cards: [makeCard()] })
-      const pendingSkeleton = wrapper
-        .find('[data-testid="move-cards__deck-list-skeleton"]')
-        .exists()
-      const pendingList = wrapper.find('[data-testid="move-cards__deck-list"]').exists()
+      const pendingSkeleton = wrapper.skeleton.exists()
+      const pendingList = wrapper.deck_list.exists()
       expect(pendingSkeleton && pendingList).toBe(false)
 
       mockDecksData.status.value = 'success'
       const { wrapper: loaded } = mountModal({ cards: [makeCard()] })
-      const loadedSkeleton = loaded.find('[data-testid="move-cards__deck-list-skeleton"]').exists()
-      const loadedList = loaded.find('[data-testid="move-cards__deck-list"]').exists()
+      const loadedSkeleton = loaded.skeleton.exists()
+      const loadedList = loaded.deck_list.exists()
       expect(loadedSkeleton && loadedList).toBe(false)
     })
 
@@ -379,11 +378,11 @@ describe('MoveCardsModal', () => {
       mockDecksData.status.value = 'pending'
       const { wrapper } = mountModal({ cards: [makeCard()] })
 
-      const rows = wrapper.findAll('[data-testid="move-cards__deck-list-skeleton-row"]')
+      const rows = wrapper.skeleton_rows
       rows.forEach((row) => {
-        const cover = row.findComponent(CardStub)
+        const cover = row.cover
         expect(cover.props('shimmer')).toBe(true)
-        expect(row.find('[data-testid="move-cards__deck-list-skeleton-label"]').exists()).toBe(true)
+        expect(row.label.exists()).toBe(true)
       })
     })
   })
@@ -395,10 +394,10 @@ describe('MoveCardsModal', () => {
       mockDecksData.status.value = 'error'
       const { wrapper } = mountModal({ cards: [makeCard()] })
 
-      expect(wrapper.find('[data-testid="move-cards__deck-list-error"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="move-cards__deck-list"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="move-cards__deck-list-skeleton"]').exists()).toBe(false)
-      expect(wrapper.findAll('[data-testid="move-cards__deck-list-skeleton-row"]')).toHaveLength(0)
+      expect(wrapper.error.exists()).toBe(true)
+      expect(wrapper.deck_list.exists()).toBe(false)
+      expect(wrapper.skeleton.exists()).toBe(false)
+      expect(wrapper.skeleton_rows).toHaveLength(0)
     })
 
     test('plays notice.error exactly once when the decks query first surfaces an error', async () => {
@@ -418,20 +417,20 @@ describe('MoveCardsModal', () => {
       mockDecksData.status.value = 'error'
       const { wrapper } = mountModal({ cards: [makeCard()] })
 
-      expect(wrapper.find('[data-testid="move-cards__move"]').attributes('disabled')).toBeDefined()
+      expect(wrapper.move.attributes('disabled')).toBeDefined()
     })
 
     test('keeps the modal mounted, open, and its title unchanged on a decks-load failure', () => {
       const cards = [makeCard({ front_text: 'Q', back_text: 'A' })]
       const success = mountModal({ cards })
-      const successTitle = success.wrapper.find('[data-testid="dialog-card-header__title"]').text()
+      const successTitle = success.wrapper.title.text()
       success.wrapper.unmount()
 
       mockDecksData.status.value = 'error'
       const { wrapper, close } = mountModal({ cards })
 
-      expect(wrapper.find('[data-testid="move-cards"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe(successTitle)
+      expect(wrapper.card.exists()).toBe(true)
+      expect(wrapper.title.text()).toBe(successTitle)
       expect(close).not.toHaveBeenCalled()
     })
 
@@ -444,9 +443,7 @@ describe('MoveCardsModal', () => {
       mockDecksData.status.value = 'error'
       const { wrapper } = mountModal({ cards: [makeCard()] })
 
-      const retry = wrapper
-        .findAllComponents(UiButtonStub)
-        .find((button) => button.attributes('data-testid') === 'move-cards__retry')
+      const retry = wrapper.retry_button
 
       expect(retry.props('sfx')).toEqual({ press: 'ui.press' })
     })
@@ -456,7 +453,7 @@ describe('MoveCardsModal', () => {
       mockDecksData.refetch.mockResolvedValue(undefined)
       const { wrapper } = mountModal({ cards: [makeCard()] })
 
-      await wrapper.find('[data-testid="move-cards__retry"]').trigger('click')
+      await wrapper.retry.trigger('click')
 
       expect(mockDecksData.refetch).toHaveBeenCalledTimes(1)
     })
@@ -468,13 +465,13 @@ describe('MoveCardsModal', () => {
         return Promise.resolve()
       })
       const { wrapper } = mountModal({ cards: [makeCard()] })
-      expect(wrapper.find('[data-testid="move-cards__deck-list-error"]').exists()).toBe(true)
+      expect(wrapper.error.exists()).toBe(true)
 
-      await wrapper.find('[data-testid="move-cards__retry"]').trigger('click')
+      await wrapper.retry.trigger('click')
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="move-cards__deck-list-error"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="move-cards__deck-list"]').exists()).toBe(true)
+      expect(wrapper.error.exists()).toBe(false)
+      expect(wrapper.deck_list.exists()).toBe(true)
     })
 
     // ⚠️ Known trap: @pinia/colada's `status` never moves off 'error' on a
@@ -494,19 +491,15 @@ describe('MoveCardsModal', () => {
       const { wrapper } = mountModal({ cards: [makeCard()] })
       mockDecksData.status.value = 'error'
       await nextTick()
-      const messageBefore = wrapper
-        .find('[data-testid="move-cards__deck-list-error-message"]')
-        .text()
+      const messageBefore = wrapper.error_message.text()
 
       // Real @pinia/colada semantics: a repeat failure leaves `status` at
       // 'error' — the mock reflects that by never reassigning it, so
       // `refetch()` itself produces no observable status change.
-      await wrapper.find('[data-testid="move-cards__retry"]').trigger('click')
+      await wrapper.retry.trigger('click')
       await flushPromises()
 
-      const messageAfter = wrapper
-        .find('[data-testid="move-cards__deck-list-error-message"]')
-        .text()
+      const messageAfter = wrapper.error_message.text()
       expect(messageAfter).toBe(messageBefore)
       // Two distinct cues fire on this press in the real app: the button's own
       // ui.press at tap time, then ui.rejected once the refetch fails. Only
@@ -525,30 +518,31 @@ describe('MoveCardsModal', () => {
   test('renders the deck list and action buttons', () => {
     const cards = [makeCard({ front_text: 'Q', back_text: 'A' })]
     const { wrapper } = mountModal({ cards })
-    expect(wrapper.find('[data-testid="move-cards__deck-list"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="move-cards__actions"]').exists()).toBe(true)
+    expect(wrapper.deck_list.exists()).toBe(true)
+    expect(wrapper.actions.exists()).toBe(true)
   })
 
   test('renders one deck item per deck from useMemberDecksQuery', () => {
     const cards = [makeCard()]
     const { wrapper } = mountModal({ cards })
-    const items = wrapper.findAll('[data-testid="options-panel__card"]')
+    const items = wrapper.deck_rows
     expect(items).toHaveLength(3)
   })
 
   test('no longer wraps the deck list in a dialog-card-body — the panel owns its own scroll handle', () => {
     const cards = [makeCard()]
     const { wrapper } = mountModal({ cards })
-    expect(wrapper.find('[data-testid="move-cards__deck-list-wrap"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="dialog-card-body"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="move-cards__deck-list"]').exists()).toBe(true)
+    expect(wrapper.deck_list_panel.props('scrollable')).toBe(true)
+    expect(wrapper.dialog_card_body.exists()).toBe(false)
+    expect(wrapper.deck_list.exists()).toBe(true)
   })
 
   // dialog-card's `content-grid` gives grid-column: content to its own direct
   // children only — a wrapper in between would have opted the deck list out.
   test('the deck list is a direct child of the dialog-card content grid, landing in the same content-grid column as before', () => {
     const cards = [makeCard()]
-    const wrapper = shallowMount(MoveCardsModal, {
+    const wrapper = MoveCardsModal.mount({
+      shallow: true,
       props: { cards, current_deck_id: 30, move: vi.fn() },
       global: {
         plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
@@ -565,15 +559,15 @@ describe('MoveCardsModal', () => {
       }
     })
 
-    const content_grid = wrapper.find('[data-testid="dialog-card__content"]')
-    const deck_list = wrapper.find('[data-testid="move-cards__deck-list"]')
+    const content_grid = wrapper.content
+    const deck_list = wrapper.deck_list
     expect(deck_list.element.parentElement).toBe(content_grid.element)
   })
 
   test('disables the current deck row', () => {
     const cards = [makeCard()]
     const { wrapper } = mountModal({ cards, current_deck_id: 10 })
-    const items = wrapper.findAll('[data-testid="options-panel__card"]')
+    const items = wrapper.deck_rows
     // deck 10 (index 0) is the current deck
     expect(items[0].attributes('class')).toContain('pointer-events-none')
     expect(items[1].attributes('class')).not.toContain('pointer-events-none')
@@ -582,7 +576,7 @@ describe('MoveCardsModal', () => {
   test('disables no deck when current_deck_id is undefined (mixed-deck selection)', () => {
     const cards = [makeCard()]
     const { wrapper } = mountModal({ cards, current_deck_id: undefined })
-    const items = wrapper.findAll('[data-testid="options-panel__card"]')
+    const items = wrapper.deck_rows
 
     items.forEach((item) => expect(item.attributes('class')).not.toContain('pointer-events-none'))
   })
@@ -591,9 +585,9 @@ describe('MoveCardsModal', () => {
     const cards = [makeCard()]
     const { wrapper } = mountModal({ cards, current_deck_id: undefined })
 
-    await wrapper.findAll('[data-testid="options-panel__card"]')[0].trigger('click')
+    await wrapper.deck_rows[0].trigger('click')
 
-    expect(wrapper.find('[data-testid="move-cards__move"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.move.attributes('disabled')).toBeUndefined()
   })
 
   // ── Title / moving_count obligation ──────────────────────────────────────────
@@ -605,7 +599,7 @@ describe('MoveCardsModal', () => {
       makeCard({ front_text: 'Q3', back_text: 'A3' })
     ]
     const { wrapper } = mountModal({ cards: preview_cards, count: 200 })
-    const titleText = wrapper.find('[data-testid="dialog-card-header__title"]').text()
+    const titleText = wrapper.title.text()
     expect(titleText).toContain('200')
     expect(titleText).not.toMatch(/\b3\b/)
   })
@@ -616,7 +610,7 @@ describe('MoveCardsModal', () => {
       makeCard({ front_text: 'Q2', back_text: 'A2' })
     ]
     const { wrapper } = mountModal({ cards: two_cards })
-    const titleText = wrapper.find('[data-testid="dialog-card-header__title"]').text()
+    const titleText = wrapper.title.text()
     expect(titleText).toContain('2')
   })
 
@@ -627,8 +621,8 @@ describe('MoveCardsModal', () => {
     const blank_preview = [makeCard({ front_text: '', back_text: '' })]
     const { wrapper } = mountModal({ cards: blank_preview, count: 200 })
 
-    await wrapper.findAll('[data-testid="options-panel__card"]')[1].trigger('click')
-    await wrapper.find('[data-testid="move-cards__move"]').trigger('click')
+    await wrapper.deck_rows[1].trigger('click')
+    await wrapper.move.trigger('click')
     await flushPromises()
 
     expect(guardAddCardsMock).toHaveBeenCalledWith(200)
@@ -640,8 +634,8 @@ describe('MoveCardsModal', () => {
     test('calls guardAddCards with moving_count against the selected deck', async () => {
       const cards = [makeCard()]
       const { wrapper } = mountModal({ cards, current_deck_id: 30 })
-      await wrapper.findAll('[data-testid="options-panel__card"]')[1].trigger('click')
-      await wrapper.find('[data-testid="move-cards__move"]').trigger('click')
+      await wrapper.deck_rows[1].trigger('click')
+      await wrapper.move.trigger('click')
       await flushPromises()
       expect(guardAddCardsMock).toHaveBeenCalledWith(1)
     })
@@ -650,8 +644,8 @@ describe('MoveCardsModal', () => {
       guardAddCardsMock.mockResolvedValue(false)
       const cards = [makeCard()]
       const { wrapper, close } = mountModal({ cards, current_deck_id: 30 })
-      await wrapper.findAll('[data-testid="options-panel__card"]')[1].trigger('click')
-      await wrapper.find('[data-testid="move-cards__move"]').trigger('click')
+      await wrapper.deck_rows[1].trigger('click')
+      await wrapper.move.trigger('click')
       await flushPromises()
       expect(close).not.toHaveBeenCalled()
     })
@@ -660,8 +654,8 @@ describe('MoveCardsModal', () => {
       guardAddCardsMock.mockResolvedValue(true)
       const cards = [makeCard()]
       const { wrapper, close } = mountModal({ cards, current_deck_id: 30 })
-      await wrapper.findAll('[data-testid="options-panel__card"]')[1].trigger('click')
-      await wrapper.find('[data-testid="move-cards__move"]').trigger('click')
+      await wrapper.deck_rows[1].trigger('click')
+      await wrapper.move.trigger('click')
       await flushPromises()
       expect(close).toHaveBeenCalledWith({ deck_id: 20 })
     })
@@ -678,9 +672,8 @@ describe('MoveCardsModal', () => {
       ]
       const cards = [makeCard()]
       const { wrapper } = mountModal({ cards, current_deck_id: 30 })
-      const items = wrapper.findAll('[data-testid="options-panel__card"]')
-      expect(items[0].find('[data-testid="move-cards__deck-full-label"]').exists()).toBe(true)
-      expect(items[0].find('[data-testid="move-cards__deck-radio"]').exists()).toBe(false)
+      expect(wrapper.deck_row(0).full_label.exists()).toBe(true)
+      expect(wrapper.deck_row(0).radio.exists()).toBe(false)
     })
 
     test('clicking a full deck row does not change selected_deck_id', async () => {
@@ -691,9 +684,9 @@ describe('MoveCardsModal', () => {
       ]
       const cards = [makeCard()]
       const { wrapper } = mountModal({ cards, current_deck_id: 30 })
-      await wrapper.findAll('[data-testid="options-panel__card"]')[0].trigger('click')
+      await wrapper.deck_rows[0].trigger('click')
       // Move button stays disabled — no deck got selected via the full row's tap
-      expect(wrapper.find('[data-testid="move-cards__move"]').attributes('disabled')).toBeDefined()
+      expect(wrapper.move.attributes('disabled')).toBeDefined()
     })
 
     test('a non-full deck keeps its radio and is not marked full', () => {
@@ -704,9 +697,8 @@ describe('MoveCardsModal', () => {
       ]
       const cards = [makeCard()]
       const { wrapper } = mountModal({ cards, current_deck_id: 30 })
-      const items = wrapper.findAll('[data-testid="options-panel__card"]')
-      expect(items[1].find('[data-testid="move-cards__deck-full-label"]').exists()).toBe(false)
-      expect(items[1].find('[data-testid="move-cards__deck-radio"]').exists()).toBe(true)
+      expect(wrapper.deck_row(1).full_label.exists()).toBe(false)
+      expect(wrapper.deck_row(1).radio.exists()).toBe(true)
     })
 
     test('paid plan (null cardsPerDeckLimit) never marks a deck full', () => {
@@ -714,8 +706,7 @@ describe('MoveCardsModal', () => {
       mockDecksData.data.value = [{ id: 10, title: 'Deck A', card_count: 999999 }]
       const cards = [makeCard()]
       const { wrapper } = mountModal({ cards, current_deck_id: 30 })
-      const items = wrapper.findAll('[data-testid="options-panel__card"]')
-      expect(items[0].find('[data-testid="move-cards__deck-full-label"]').exists()).toBe(false)
+      expect(wrapper.deck_row(0).full_label.exists()).toBe(false)
     })
 
     test('the current deck row never shows the "Full" label even when its math would flag it full', () => {
@@ -726,10 +717,10 @@ describe('MoveCardsModal', () => {
       ]
       const cards = [makeCard()]
       const { wrapper } = mountModal({ cards, current_deck_id: 30 })
-      const items = wrapper.findAll('[data-testid="options-panel__card"]')
+      const items = wrapper.deck_rows
       // Current deck is index 2 — stays radio-based disabled treatment, no "Full" label
-      expect(items[2].find('[data-testid="move-cards__deck-full-label"]').exists()).toBe(false)
-      expect(items[2].find('[data-testid="move-cards__deck-radio"]').exists()).toBe(true)
+      expect(wrapper.deck_row(2).full_label.exists()).toBe(false)
+      expect(wrapper.deck_row(2).radio.exists()).toBe(true)
       expect(items[2].attributes('class')).toContain('pointer-events-none')
     })
   })
@@ -738,29 +729,29 @@ describe('MoveCardsModal', () => {
 
   test('move button is disabled when no deck is selected', () => {
     const { wrapper } = mountModal({ cards: [makeCard()] })
-    expect(wrapper.find('[data-testid="move-cards__move"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.move.attributes('disabled')).toBeDefined()
   })
 
   test('clicking a deck item selects that deck', async () => {
     const cards = [makeCard()]
     const { wrapper } = mountModal({ cards })
-    const items = wrapper.findAll('[data-testid="options-panel__card"]')
+    const items = wrapper.deck_rows
     await items[1].trigger('click')
-    expect(wrapper.find('[data-testid="move-cards__move"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.move.attributes('disabled')).toBeUndefined()
   })
 
   test('clicking the same deck again deselects it', async () => {
     const cards = [makeCard()]
     const { wrapper } = mountModal({ cards })
-    const items = wrapper.findAll('[data-testid="options-panel__card"]')
+    const items = wrapper.deck_rows
     await items[1].trigger('click')
     await items[1].trigger('click')
-    expect(wrapper.find('[data-testid="move-cards__move"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.move.attributes('disabled')).toBeDefined()
   })
 
   test('move button click is a no-op when no deck is selected', async () => {
     const { wrapper, close } = mountModal({ cards: [makeCard()] })
-    await wrapper.find('[data-testid="move-cards__move"]').trigger('click')
+    await wrapper.move.trigger('click')
     await flushPromises()
     expect(close).not.toHaveBeenCalled()
     expect(guardAddCardsMock).not.toHaveBeenCalled()
@@ -773,23 +764,23 @@ describe('MoveCardsModal', () => {
       let resolve_move
       const move = vi.fn(() => new Promise((resolve) => (resolve_move = resolve)))
       const { wrapper } = mountModal({ cards: [makeCard()], move })
-      await wrapper.findAll('[data-testid="options-panel__card"]')[1].trigger('click')
-      wrapper.find('[data-testid="move-cards__move"]').trigger('click')
+      await wrapper.deck_rows[1].trigger('click')
+      wrapper.move.trigger('click')
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="move-cards__move"]').attributes('loading')).toBe('true')
+      expect(wrapper.move.attributes('loading')).toBe('true')
 
       resolve_move()
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="move-cards__move"]').attributes('loading')).toBe('false')
+      expect(wrapper.move.attributes('loading')).toBe('false')
     })
 
     test('calls close({ deck_id }) with the selected deck id when move resolves', async () => {
       const move = vi.fn().mockResolvedValue(undefined)
       const { wrapper, close } = mountModal({ cards: [makeCard()], move })
-      await wrapper.findAll('[data-testid="options-panel__card"]')[1].trigger('click')
-      await wrapper.find('[data-testid="move-cards__move"]').trigger('click')
+      await wrapper.deck_rows[1].trigger('click')
+      await wrapper.move.trigger('click')
       await flushPromises()
 
       expect(move).toHaveBeenCalledWith(20)
@@ -800,8 +791,8 @@ describe('MoveCardsModal', () => {
       const move = vi.fn().mockResolvedValue(undefined)
       const cards = [makeCard({ id: 1 }), makeCard({ id: 2 })]
       const { wrapper } = mountModal({ cards, move })
-      await wrapper.findAll('[data-testid="options-panel__card"]')[1].trigger('click')
-      await wrapper.find('[data-testid="move-cards__move"]').trigger('click')
+      await wrapper.deck_rows[1].trigger('click')
+      await wrapper.move.trigger('click')
       await flushPromises()
 
       const notice = useNoticeStore()
@@ -814,8 +805,8 @@ describe('MoveCardsModal', () => {
       const move = vi.fn().mockRejectedValue(error)
       handleLimitErrorMock.mockReturnValue(true)
       const { wrapper, close } = mountModal({ cards: [makeCard()], move })
-      await wrapper.findAll('[data-testid="options-panel__card"]')[1].trigger('click')
-      await wrapper.find('[data-testid="move-cards__move"]').trigger('click')
+      await wrapper.deck_rows[1].trigger('click')
+      await wrapper.move.trigger('click')
       await flushPromises()
 
       expect(close).not.toHaveBeenCalled()
@@ -829,8 +820,8 @@ describe('MoveCardsModal', () => {
       const move = vi.fn().mockRejectedValue(error)
       handleLimitErrorMock.mockReturnValue(false)
       const { wrapper, close } = mountModal({ cards: [makeCard()], move })
-      await wrapper.findAll('[data-testid="options-panel__card"]')[1].trigger('click')
-      await wrapper.find('[data-testid="move-cards__move"]').trigger('click')
+      await wrapper.deck_rows[1].trigger('click')
+      await wrapper.move.trigger('click')
       await flushPromises()
 
       expect(close).not.toHaveBeenCalled()
@@ -843,20 +834,20 @@ describe('MoveCardsModal', () => {
     test('resets moving back to false after a failed move', async () => {
       const move = vi.fn().mockRejectedValue(new Error('nope'))
       const { wrapper } = mountModal({ cards: [makeCard()], move })
-      await wrapper.findAll('[data-testid="options-panel__card"]')[1].trigger('click')
-      await wrapper.find('[data-testid="move-cards__move"]').trigger('click')
+      await wrapper.deck_rows[1].trigger('click')
+      await wrapper.move.trigger('click')
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="move-cards__move"]').attributes('loading')).toBe('false')
+      expect(wrapper.move.attributes('loading')).toBe('false')
     })
   })
 
   test('clicking the radio directly selects its deck', async () => {
     const cards = [makeCard()]
     const { wrapper } = mountModal({ cards })
-    const radios = wrapper.findAllComponents({ name: 'UiRadio' })
+    const radios = wrapper.radios
     await radios[1].trigger('click')
-    expect(wrapper.find('[data-testid="move-cards__move"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.move.attributes('disabled')).toBeUndefined()
   })
 
   // ── Skeleton theming ──────────────────────────────────────────────────────
@@ -867,7 +858,7 @@ describe('MoveCardsModal', () => {
       const { wrapper } = mountModal({ cards: [makeCard()], attach: true })
 
       try {
-        const label = wrapper.find('[data-testid="move-cards__deck-list-skeleton-label"]')
+        const label = wrapper.skeleton_label
         const label_style = getComputedStyle(label.element)
         // The sweep is an absolutely-positioned `::after` — a `static` host
         // gives it no containing block of its own, so it resolves against the
@@ -886,9 +877,7 @@ describe('MoveCardsModal', () => {
 
         // Confirms the containing block really is the bar, not the dialog:
         // the bar is far narrower than the modal it sits inside.
-        const dialog_width = wrapper
-          .find('[data-testid="move-cards"]')
-          .element.getBoundingClientRect().width
+        const dialog_width = wrapper.card.element.getBoundingClientRect().width
         const label_width = label.element.getBoundingClientRect().width
         expect(label_width).toBeLessThan(dialog_width)
       } finally {
@@ -901,15 +890,9 @@ describe('MoveCardsModal', () => {
       const { wrapper, host } = mountRealModal({ cards: [makeCard()] })
       real_wrappers.push({ wrapper, host })
 
-      const dialog_bg = getComputedStyle(
-        wrapper.find('[data-testid="move-cards"]').element
-      ).backgroundColor
-      const skeleton_bg = getComputedStyle(
-        wrapper.find('[data-testid="move-cards__deck-list-skeleton"]').element
-      ).backgroundColor
-      const placeholder_bg = getComputedStyle(
-        wrapper.find('[data-testid="move-cards__deck-list-skeleton-label"]').element
-      ).backgroundColor
+      const dialog_bg = getComputedStyle(wrapper.card.element).backgroundColor
+      const skeleton_bg = getComputedStyle(wrapper.skeleton.element).backgroundColor
+      const placeholder_bg = getComputedStyle(wrapper.skeleton_label.element).backgroundColor
 
       expect(dialog_bg).not.toBe(skeleton_bg)
       expect(dialog_bg).not.toBe(placeholder_bg)
@@ -921,15 +904,9 @@ describe('MoveCardsModal', () => {
       const { wrapper, host } = mountRealModal({ cards: [makeCard()], real_card: true })
       real_wrappers.push({ wrapper, host })
 
-      const well_bg = getComputedStyle(
-        wrapper.find('[data-testid="move-cards__deck-list-skeleton"]').element
-      ).backgroundColor
-      const placeholder_bg = getComputedStyle(
-        wrapper.find('[data-testid="move-cards__deck-list-skeleton-label"]').element
-      ).backgroundColor
-      const cover_bg = getComputedStyle(
-        wrapper.find('[data-testid="card-cover"]').element
-      ).backgroundColor
+      const well_bg = getComputedStyle(wrapper.skeleton.element).backgroundColor
+      const placeholder_bg = getComputedStyle(wrapper.skeleton_label.element).backgroundColor
+      const cover_bg = getComputedStyle(wrapper.card_cover.element).backgroundColor
 
       // `SKELETON_COVER` carries no palette, so the cover falls to
       // `--color-raised` for its fill — the local `[--color-raised:var(--color-skeleton)]`
@@ -944,7 +921,7 @@ describe('MoveCardsModal', () => {
       const { wrapper, host } = mountRealModal({ cards: [makeCard()] })
       real_wrappers.push({ wrapper, host })
 
-      const dialog = wrapper.find('[data-testid="move-cards"]').element
+      const dialog = wrapper.card.element
       const pending_height = dialog.getBoundingClientRect().height
 
       mockDecksData.status.value = 'success'

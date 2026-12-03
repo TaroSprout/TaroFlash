@@ -1,8 +1,8 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PLANS } from '@/config/plans'
+import { PlanSection } from '@tests/support/views/settings/sections/tab-subscription/plan-section/plan-section'
 
 // ── Hoisted state ─────────────────────────────────────────────────────────────
 
@@ -129,8 +129,8 @@ beforeEach(() => {
 describe('plan-section — free vs paid identity', () => {
   test('free member sees the free pill (not skeleton) even when query has no data', async () => {
     memberState.plan = 'free'
-    const PlanSection = (await import('@/views/settings/tab-subscription/plan-section.vue')).default
-    const wrapper = shallowMount(PlanSection, {
+    const wrapper = PlanSection.mount({
+      shallow: true,
       props: {
         subscriptionQuery: makeSubscriptionQuery(null, { isLoading: false })
       },
@@ -144,7 +144,7 @@ describe('plan-section — free vs paid identity', () => {
         }
       }
     })
-    const pill = wrapper.find('[data-testid="plan-pill"]')
+    const pill = wrapper.plan_pill.root
     expect(pill.exists()).toBe(true)
     // Free member never shows the skeleton
     expect(pill.attributes('data-loading')).toBe('false')
@@ -152,8 +152,8 @@ describe('plan-section — free vs paid identity', () => {
 
   test('paid member with loading query renders skeleton pill (not free pill)', async () => {
     memberState.plan = 'paid'
-    const PlanSection = (await import('@/views/settings/tab-subscription/plan-section.vue')).default
-    const wrapper = shallowMount(PlanSection, {
+    const wrapper = PlanSection.mount({
+      shallow: true,
       props: {
         subscriptionQuery: makeSubscriptionQuery(null, { isLoading: true })
       },
@@ -168,15 +168,15 @@ describe('plan-section — free vs paid identity', () => {
       }
     })
     // loading=true suppresses the free pill flash
-    const pill = wrapper.find('[data-testid="plan-pill"]')
+    const pill = wrapper.plan_pill.root
     expect(pill.exists()).toBe(true)
     expect(pill.attributes('data-loading')).toBe('true')
   })
 
   test('free member never shows a skeleton regardless of query loading state', async () => {
     memberState.plan = 'free'
-    const PlanSection = (await import('@/views/settings/tab-subscription/plan-section.vue')).default
-    const wrapper = shallowMount(PlanSection, {
+    const wrapper = PlanSection.mount({
+      shallow: true,
       props: {
         subscriptionQuery: makeSubscriptionQuery(null, { isLoading: true })
       },
@@ -190,7 +190,7 @@ describe('plan-section — free vs paid identity', () => {
         }
       }
     })
-    expect(wrapper.find('[data-testid="plan-pill"]').attributes('data-loading')).toBe('false')
+    expect(wrapper.plan_pill.root.attributes('data-loading')).toBe('false')
   })
 })
 
@@ -199,8 +199,8 @@ describe('plan-section — free vs paid identity', () => {
 describe('plan-section — error state', () => {
   test('renders the plan-error element when paid+errored', async () => {
     memberState.plan = 'paid'
-    const PlanSection = (await import('@/views/settings/tab-subscription/plan-section.vue')).default
-    const wrapper = shallowMount(PlanSection, {
+    const wrapper = PlanSection.mount({
+      shallow: true,
       props: {
         subscriptionQuery: makeSubscriptionQuery(null, { error: new Error('boom') })
       },
@@ -214,14 +214,14 @@ describe('plan-section — error state', () => {
         }
       }
     })
-    expect(wrapper.find('[data-testid="billing-settings__plan-error"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="plan-pill"]').exists()).toBe(false)
+    expect(wrapper.error.exists()).toBe(true)
+    expect(wrapper.plan_pill.root.exists()).toBe(false)
   })
 
   test('the plan-error paragraph carries data-palette="danger"', async () => {
     memberState.plan = 'paid'
-    const PlanSection = (await import('@/views/settings/tab-subscription/plan-section.vue')).default
-    const wrapper = shallowMount(PlanSection, {
+    const wrapper = PlanSection.mount({
+      shallow: true,
       props: {
         subscriptionQuery: makeSubscriptionQuery(null, { error: new Error('boom') })
       },
@@ -235,15 +235,13 @@ describe('plan-section — error state', () => {
         }
       }
     })
-    expect(
-      wrapper.find('[data-testid="billing-settings__plan-error"]').attributes('data-palette')
-    ).toBe('danger')
+    expect(wrapper.error.attributes('data-palette')).toBe('danger')
   })
 
   test('free member with error does NOT show the error — free member never loads billing', async () => {
     memberState.plan = 'free'
-    const PlanSection = (await import('@/views/settings/tab-subscription/plan-section.vue')).default
-    const wrapper = shallowMount(PlanSection, {
+    const wrapper = PlanSection.mount({
+      shallow: true,
       props: {
         subscriptionQuery: makeSubscriptionQuery(null, { error: new Error('boom') })
       },
@@ -257,8 +255,8 @@ describe('plan-section — error state', () => {
         }
       }
     })
-    expect(wrapper.find('[data-testid="billing-settings__plan-error"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="plan-pill"]').exists()).toBe(true)
+    expect(wrapper.error.exists()).toBe(false)
+    expect(wrapper.plan_pill.root.exists()).toBe(true)
   })
 })
 
@@ -267,8 +265,8 @@ describe('plan-section — error state', () => {
 describe('plan-section — plan name', () => {
   test('pill name comes from PLANS.paid.displayName for a paid member', async () => {
     memberState.plan = 'paid'
-    const PlanSection = (await import('@/views/settings/tab-subscription/plan-section.vue')).default
-    const wrapper = shallowMount(PlanSection, {
+    const wrapper = PlanSection.mount({
+      shallow: true,
       props: { subscriptionQuery: makeSubscriptionQuery(baseSubscription) },
       global: {
         plugins: [createTestingPinia({ createSpy: vi.fn })],
@@ -280,13 +278,13 @@ describe('plan-section — plan name', () => {
         }
       }
     })
-    expect(wrapper.find('[data-testid="plan-pill__name"]').text()).toBe(PLANS.paid.displayName)
+    expect(wrapper.plan_pill.name.text()).toBe(PLANS.paid.displayName)
   })
 
   test('pill name comes from PLANS.free.displayName for a free member', async () => {
     memberState.plan = 'free'
-    const PlanSection = (await import('@/views/settings/tab-subscription/plan-section.vue')).default
-    const wrapper = shallowMount(PlanSection, {
+    const wrapper = PlanSection.mount({
+      shallow: true,
       props: { subscriptionQuery: makeSubscriptionQuery(null) },
       global: {
         plugins: [createTestingPinia({ createSpy: vi.fn })],
@@ -298,7 +296,7 @@ describe('plan-section — plan name', () => {
         }
       }
     })
-    expect(wrapper.find('[data-testid="plan-pill__name"]').text()).toBe(PLANS.free.displayName)
+    expect(wrapper.plan_pill.name.text()).toBe(PLANS.free.displayName)
   })
 })
 
@@ -306,8 +304,8 @@ describe('plan-section — plan name', () => {
 
 describe('plan-section — cost display', () => {
   test('shows cost when priceCents is set on the DTO', async () => {
-    const PlanSection = (await import('@/views/settings/tab-subscription/plan-section.vue')).default
-    const wrapper = shallowMount(PlanSection, {
+    const wrapper = PlanSection.mount({
+      shallow: true,
       props: { subscriptionQuery: makeSubscriptionQuery(baseSubscription) },
       global: {
         plugins: [createTestingPinia({ createSpy: vi.fn })],
@@ -319,12 +317,12 @@ describe('plan-section — cost display', () => {
         }
       }
     })
-    expect(wrapper.find('[data-testid="plan-pill__cost-value"]').exists()).toBe(true)
+    expect(wrapper.plan_pill.cost_value.exists()).toBe(true)
   })
 
   test('hides cost when priceCents is null on the DTO', async () => {
-    const PlanSection = (await import('@/views/settings/tab-subscription/plan-section.vue')).default
-    const wrapper = shallowMount(PlanSection, {
+    const wrapper = PlanSection.mount({
+      shallow: true,
       props: {
         subscriptionQuery: makeSubscriptionQuery({ ...baseSubscription, priceCents: null })
       },
@@ -338,7 +336,7 @@ describe('plan-section — cost display', () => {
         }
       }
     })
-    expect(wrapper.find('[data-testid="plan-pill__cost-value"]').exists()).toBe(false)
+    expect(wrapper.plan_pill.cost_value.exists()).toBe(false)
   })
 })
 
@@ -346,8 +344,8 @@ describe('plan-section — cost display', () => {
 
 describe('plan-section — status badge', () => {
   test('active paid sub shows a status badge (Active)', async () => {
-    const PlanSection = (await import('@/views/settings/tab-subscription/plan-section.vue')).default
-    const wrapper = shallowMount(PlanSection, {
+    const wrapper = PlanSection.mount({
+      shallow: true,
       props: { subscriptionQuery: makeSubscriptionQuery(baseSubscription) },
       global: {
         plugins: [createTestingPinia({ createSpy: vi.fn })],
@@ -359,13 +357,13 @@ describe('plan-section — status badge', () => {
         }
       }
     })
-    expect(wrapper.find('[data-testid="plan-pill__status"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="plan-pill__status"]').text()).toBe('Active')
+    expect(wrapper.plan_pill.status.exists()).toBe(true)
+    expect(wrapper.plan_pill.status.text()).toBe('Active')
   })
 
   test('canceling sub (cancelAtPeriodEnd=true) shows Canceled status badge', async () => {
-    const PlanSection = (await import('@/views/settings/tab-subscription/plan-section.vue')).default
-    const wrapper = shallowMount(PlanSection, {
+    const wrapper = PlanSection.mount({
+      shallow: true,
       props: {
         subscriptionQuery: makeSubscriptionQuery({ ...baseSubscription, cancelAtPeriodEnd: true })
       },
@@ -379,14 +377,14 @@ describe('plan-section — status badge', () => {
         }
       }
     })
-    expect(wrapper.find('[data-testid="plan-pill__status"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="plan-pill__status"]').text()).toBe('Canceled')
+    expect(wrapper.plan_pill.status.exists()).toBe(true)
+    expect(wrapper.plan_pill.status.text()).toBe('Canceled')
   })
 
   test('free member has no status badge (null status)', async () => {
     memberState.plan = 'free'
-    const PlanSection = (await import('@/views/settings/tab-subscription/plan-section.vue')).default
-    const wrapper = shallowMount(PlanSection, {
+    const wrapper = PlanSection.mount({
+      shallow: true,
       props: { subscriptionQuery: makeSubscriptionQuery(null) },
       global: {
         plugins: [createTestingPinia({ createSpy: vi.fn })],
@@ -398,7 +396,7 @@ describe('plan-section — status badge', () => {
         }
       }
     })
-    expect(wrapper.find('[data-testid="plan-pill__status"]').exists()).toBe(false)
+    expect(wrapper.plan_pill.status.exists()).toBe(false)
   })
 })
 
@@ -406,8 +404,8 @@ describe('plan-section — status badge', () => {
 
 describe('plan-section — plan-actions slot', () => {
   test('passes subscription DTO to plan-actions slot', async () => {
-    const PlanSection = (await import('@/views/settings/tab-subscription/plan-section.vue')).default
-    const wrapper = shallowMount(PlanSection, {
+    const wrapper = PlanSection.mount({
+      shallow: true,
       props: { subscriptionQuery: makeSubscriptionQuery(baseSubscription) },
       global: {
         plugins: [createTestingPinia({ createSpy: vi.fn })],
@@ -419,15 +417,13 @@ describe('plan-section — plan-actions slot', () => {
         }
       }
     })
-    expect(wrapper.find('[data-testid="plan-actions-stub"]').attributes('data-has-sub')).toBe(
-      'true'
-    )
+    expect(wrapper.plan_actions.attributes('data-has-sub')).toBe('true')
   })
 
   test('free-plan pill receives no #actions slot (plan-actions not rendered)', async () => {
     memberState.plan = 'free'
-    const PlanSection = (await import('@/views/settings/tab-subscription/plan-section.vue')).default
-    const wrapper = shallowMount(PlanSection, {
+    const wrapper = PlanSection.mount({
+      shallow: true,
       props: { subscriptionQuery: makeSubscriptionQuery(null) },
       global: {
         plugins: [createTestingPinia({ createSpy: vi.fn })],
@@ -441,7 +437,7 @@ describe('plan-section — plan-actions slot', () => {
     })
     // For free members, v-if="is_paid" on the #actions template means
     // PlanActions is never mounted
-    expect(wrapper.find('[data-testid="plan-actions-stub"]').exists()).toBe(false)
+    expect(wrapper.plan_actions.exists()).toBe(false)
   })
 })
 
@@ -450,8 +446,8 @@ describe('plan-section — plan-actions slot', () => {
 describe('plan-section — paid-features visibility', () => {
   test('paid-features renders for free member with no error', async () => {
     memberState.plan = 'free'
-    const PlanSection = (await import('@/views/settings/tab-subscription/plan-section.vue')).default
-    const wrapper = shallowMount(PlanSection, {
+    const wrapper = PlanSection.mount({
+      shallow: true,
       props: { subscriptionQuery: makeSubscriptionQuery(null) },
       global: {
         plugins: [createTestingPinia({ createSpy: vi.fn })],
@@ -463,13 +459,13 @@ describe('plan-section — paid-features visibility', () => {
         }
       }
     })
-    expect(wrapper.find('[data-testid="paid-features-stub"]').exists()).toBe(true)
+    expect(wrapper.paid_features.exists()).toBe(true)
   })
 
   test('paid-features is suppressed for paid member', async () => {
     memberState.plan = 'paid'
-    const PlanSection = (await import('@/views/settings/tab-subscription/plan-section.vue')).default
-    const wrapper = shallowMount(PlanSection, {
+    const wrapper = PlanSection.mount({
+      shallow: true,
       props: { subscriptionQuery: makeSubscriptionQuery(baseSubscription) },
       global: {
         plugins: [createTestingPinia({ createSpy: vi.fn })],
@@ -481,13 +477,13 @@ describe('plan-section — paid-features visibility', () => {
         }
       }
     })
-    expect(wrapper.find('[data-testid="paid-features-stub"]').exists()).toBe(false)
+    expect(wrapper.paid_features.exists()).toBe(false)
   })
 
   test('paid-features is suppressed when errored (paid+error shows error view)', async () => {
     memberState.plan = 'paid'
-    const PlanSection = (await import('@/views/settings/tab-subscription/plan-section.vue')).default
-    const wrapper = shallowMount(PlanSection, {
+    const wrapper = PlanSection.mount({
+      shallow: true,
       props: {
         subscriptionQuery: makeSubscriptionQuery(null, { error: new Error('boom') })
       },
@@ -501,6 +497,6 @@ describe('plan-section — paid-features visibility', () => {
         }
       }
     })
-    expect(wrapper.find('[data-testid="paid-features-stub"]').exists()).toBe(false)
+    expect(wrapper.paid_features.exists()).toBe(false)
   })
 })

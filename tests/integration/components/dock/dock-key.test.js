@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount, flushPromises, DOMWrapper } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
 import { createTestingPinia } from '@pinia/testing'
@@ -9,6 +9,7 @@ import { isDockPopoverNamed, useDockPopover } from '@/composables/dock/popovers'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
+import { DockKey } from '@tests/support/components/dock/dock-key/dock-key'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -53,16 +54,13 @@ vi.mock('@/utils/animations/popover', async () => {
   }
 })
 
-import DockKey from '@/components/dock/dock-key.vue'
-import UiIcon from '@/components/ui-kit/icon.vue'
-
 const { t } = createI18n({ locale: 'en-us', legacy: false, messages }).global
 
 let wrapper
 let consoleError
 
 function mountKey(dock_slot, props = {}) {
-  wrapper = mount(DockKey, {
+  wrapper = DockKey.mount({
     props: { dock_slot, ...props },
     global: { plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })] },
     attachTo: document.body
@@ -71,7 +69,7 @@ function mountKey(dock_slot, props = {}) {
 }
 
 const keySlot = (key, main = false) => ({ kind: 'key', key, main })
-const button = () => wrapper.get('[data-testid="dock-key"]')
+const button = () => wrapper.button
 
 beforeEach(() => {
   mountOverlayLayers()
@@ -93,7 +91,7 @@ describe('DockKey — key slot', () => {
 
     await button().trigger('click')
 
-    const anchor = wrapper.find('[data-testid="dock-key__anchor"]').element
+    const anchor = wrapper.anchor.element
     expect(anchor).toBeInstanceOf(HTMLElement)
     expect(onPress).toHaveBeenCalledExactlyOnceWith(anchor)
   })
@@ -122,13 +120,13 @@ describe('DockKey — key slot', () => {
   test('a non-main key is icon-only, with no inline label', () => {
     mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }))
 
-    expect(wrapper.find('[data-testid="ui-kit-button__label"]').exists()).toBe(false)
+    expect(wrapper.face.label.exists()).toBe(false)
   })
 
   test('a main key shows its label inline', () => {
     mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }, true))
 
-    expect(wrapper.get('[data-testid="ui-kit-button__label"]').text()).toContain('Add')
+    expect(wrapper.face.label.text()).toContain('Add')
   })
 
   test('a palette sets data-palette and drops the neutral look', () => {
@@ -148,20 +146,20 @@ describe('DockKey — key slot', () => {
   test('renders a badge inside a main key, including a zero count', () => {
     mountKey(keySlot({ icon: 'plus', label: 'Add', badge: 0, onPress: vi.fn() }, true))
 
-    expect(wrapper.get('[data-testid="ui-kit-button__badge"]').text()).toBe('0')
+    expect(wrapper.face.badge.text()).toBe('0')
   })
 
   test('renders a badge on a non-main icon-only key', () => {
     mountKey(keySlot({ icon: 'plus', label: 'Add', badge: 4, onPress: vi.fn() }))
 
-    expect(wrapper.find('[data-testid="ui-kit-button__label"]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="ui-kit-button__badge"]').text()).toBe('4')
+    expect(wrapper.face.label.exists()).toBe(false)
+    expect(wrapper.face.badge.text()).toBe('4')
   })
 
   test('renders no badge when none is given', () => {
     mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }, true))
 
-    expect(wrapper.find('[data-testid="ui-kit-button__badge"]').exists()).toBe(false)
+    expect(wrapper.face.badge.exists()).toBe(false)
   })
 
   test('a vertical key with a badge stacks its icon above the count', () => {
@@ -170,12 +168,11 @@ describe('DockKey — key slot', () => {
     })
 
     expect(button().classes()).toContain('ui-kit-btn--vertical')
-    expect(wrapper.get('[data-testid="ui-kit-button__badge"]').text()).toBe('3')
+    expect(wrapper.face.badge.text()).toBe('3')
   })
 
-  const overflow = () => wrapper.find('[data-testid="ui-kit-button__badge-overflow"]')
-  const badgeText = () =>
-    wrapper.get('[data-testid="ui-kit-button__badge"]').text().replace(/\s+/g, '')
+  const overflow = () => wrapper.face.badge_overflow
+  const badgeText = () => wrapper.face.badge.text().replace(/\s+/g, '')
 
   test('a vertical key at exactly 99 shows 99 with no overflow flag', () => {
     mountKey(keySlot({ icon: 'plus', label: 'Add', badge: 99, onPress: vi.fn() }), {
@@ -205,7 +202,7 @@ describe('DockKey — key slot', () => {
   test('a vertical key without a badge draws no badge or overflow flag', () => {
     mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }), { vertical: true })
 
-    expect(wrapper.find('[data-testid="ui-kit-button__badge"]').exists()).toBe(false)
+    expect(wrapper.face.badge.exists()).toBe(false)
     expect(overflow().exists()).toBe(false)
   })
 
@@ -238,7 +235,7 @@ describe('DockKey — key slot', () => {
   test('a vertical key is icon-only even when it is the main key', () => {
     mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }, true), { vertical: true })
 
-    expect(wrapper.find('[data-testid="ui-kit-button__label"]').exists()).toBe(false)
+    expect(wrapper.face.label.exists()).toBe(false)
     expect(button().classes()).toContain('ui-kit-btn--icon-only')
   })
 
@@ -260,7 +257,7 @@ describe('DockKey — key slot', () => {
   test('a main key marked icon_only drops its inline label', () => {
     mountKey(keySlot({ icon: 'plus', label: 'Add', icon_only: true, onPress: vi.fn() }, true))
 
-    expect(wrapper.find('[data-testid="ui-kit-button__label"]').exists()).toBe(false)
+    expect(wrapper.face.label.exists()).toBe(false)
   })
 
   test('an icon-only key without aria_label is still named by its label', () => {
@@ -272,7 +269,7 @@ describe('DockKey — key slot', () => {
   test('renders the key icon', () => {
     mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }))
 
-    expect(wrapper.findComponent(UiIcon).props('src')).toBe('plus')
+    expect(wrapper.icon.props('src')).toBe('plus')
   })
 
   test('a popover key renders and ignores a press without throwing', async () => {
@@ -296,13 +293,13 @@ describe('DockKey — TaroPhone slot', () => {
   test('is a non-main icon-only key', () => {
     mountKey({ kind: 'taro-phone' })
 
-    expect(wrapper.find('[data-testid="ui-kit-button__label"]').exists()).toBe(false)
+    expect(wrapper.face.label.exists()).toBe(false)
   })
 
   test('uses the phone icon', () => {
     mountKey({ kind: 'taro-phone' })
 
-    expect(wrapper.findComponent(UiIcon).props('src')).toBe('phone')
+    expect(wrapper.icon.props('src')).toBe('phone')
   })
 
   test('names the taro-phone popover so it can anchor to the key', () => {
@@ -329,9 +326,7 @@ describe('DockKey — anchor root', () => {
   test('wraps the button in an anchor element', () => {
     mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }))
 
-    expect(
-      wrapper.get('[data-testid="dock-key__anchor"]').find('[data-testid="dock-key"]').exists()
-    ).toBe(true)
+    expect(wrapper.anchor_button.exists()).toBe(true)
   })
 
   test('a popover key names its popover on the anchor and stops once unmounted', () => {
@@ -386,9 +381,8 @@ describe('DockKey — More slot', () => {
     { icon: 'minus', label: 'Popover', popover: 'x' }
   ]
 
-  const trigger = () => wrapper.get('[data-testid="dropdown-button__button"]')
-  const options = () =>
-    new DOMWrapper(document.body).findAll('[data-testid="dropdown-button__option"]')
+  const trigger = () => wrapper.more_trigger
+  const options = () => wrapper.more_options
 
   test('names the trigger More', () => {
     mountKey({ kind: 'more', items: items(vi.fn()) })
@@ -414,9 +408,7 @@ describe('DockKey — More slot', () => {
 
     await options()[0].trigger('click')
 
-    expect(onPick).toHaveBeenCalledExactlyOnceWith(
-      wrapper.get('[data-testid="dock-key__anchor"]').element
-    )
+    expect(onPick).toHaveBeenCalledExactlyOnceWith(wrapper.anchor.element)
   })
 
   test('picking a different item calls only that item', async () => {

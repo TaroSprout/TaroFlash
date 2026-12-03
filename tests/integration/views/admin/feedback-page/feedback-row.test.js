@@ -1,8 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, ref, useAttrs } from 'vue'
-import FeedbackRow from '@/views/admin/feedback-page/feedback-row.vue'
-import MemberPolaroid from '@/components/member/member-polaroid.vue'
+import { FeedbackRow } from '@tests/support/views/admin/sections/feedback-page/feedback-row/feedback-row.js'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 
 vi.mock('vue-i18n', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -88,7 +87,8 @@ function makeItem(overrides = {}) {
 }
 
 function mountRow(item = makeItem()) {
-  return shallowMount(FeedbackRow, {
+  return FeedbackRow.mount({
+    shallow: true,
     props: { item },
     global: {
       stubs: {
@@ -111,34 +111,30 @@ describe('FeedbackRow — rendering', () => {
   test('renders the item title, author, and vote count', () => {
     const wrapper = mountRow(makeItem({ title: 'Add dark mode', member_display_name: 'Jamie' }))
     expect(wrapper.text()).toContain('Add dark mode')
-    expect(wrapper.find('[data-testid="admin-feedback-row__author"]').text()).toBe('Jamie')
-    expect(wrapper.find('[data-testid="admin-feedback-row__vote-count"]').text()).toBe('3')
+    expect(wrapper.author.text()).toBe('Jamie')
+    expect(wrapper.vote_count.text()).toBe('3')
   })
 
   test('does not render the author line when member_display_name is absent', () => {
     const wrapper = mountRow(makeItem({ member_display_name: undefined }))
-    expect(wrapper.find('[data-testid="admin-feedback-row__author"]').exists()).toBe(false)
+    expect(wrapper.author.exists()).toBe(false)
   })
 
   test('the Published toggle reflects the composable state', () => {
     published.value = true
     const wrapper = mountRow()
-    expect(
-      wrapper.find('[data-testid="admin-feedback-row__published"]').attributes('data-checked')
-    ).toBe('true')
+    expect(wrapper.published.attributes('data-checked')).toBe('true')
   })
 
   test('the status select reflects the composable state', () => {
     status.value = 'done'
     const wrapper = mountRow()
-    expect(
-      wrapper.find('[data-testid="admin-feedback-row__status"]').attributes('data-value')
-    ).toBe('done')
+    expect(wrapper.status.attributes('data-value')).toBe('done')
   })
 
   test('passes the member avatar and size="sm" to member-polaroid', () => {
     const wrapper = mountRow(makeItem({ member_avatar: 'owl' }))
-    const polaroid = wrapper.findComponent(MemberPolaroid)
+    const polaroid = wrapper.member_polaroid
     expect(polaroid.props('avatar')).toBe('owl')
     expect(polaroid.props('size')).toBe('sm')
   })
@@ -149,13 +145,13 @@ describe('FeedbackRow — rendering', () => {
 
   test('member-polaroid is not interactive here — no hover swing wiring', () => {
     const wrapper = mountRow()
-    const polaroid = wrapper.findComponent(MemberPolaroid)
+    const polaroid = wrapper.member_polaroid
     expect(polaroid.props('interactive')).toBeFalsy()
   })
 
   test('passes size="sm" to the status select-menu', () => {
     const wrapper = mountRow()
-    expect(wrapper.find('[data-testid="admin-feedback-row__status"]').attributes('size')).toBe('sm')
+    expect(wrapper.status.attributes('size')).toBe('sm')
   })
 })
 
@@ -163,13 +159,13 @@ describe('FeedbackRow — control wiring', () => {
   test('toggling Published calls onPublishedChange with the new boolean', async () => {
     published.value = false
     const wrapper = mountRow()
-    await wrapper.find('[data-testid="admin-feedback-row__published"]').trigger('click')
+    await wrapper.published.trigger('click')
     expect(onPublishedChangeMock).toHaveBeenCalledWith(true)
   })
 
   test('picking a status option calls onStatusChange with that status', async () => {
     const wrapper = mountRow()
-    await wrapper.find('[data-testid="admin-feedback-row__status-option-done"]').trigger('click')
+    await SlotProbe.in(wrapper, 'admin-feedback-row__status-option-done').trigger('click')
     expect(onStatusChangeMock).toHaveBeenCalledWith('done')
   })
 })

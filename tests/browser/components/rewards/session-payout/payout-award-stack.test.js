@@ -2,30 +2,26 @@ import '@/styles/main.css'
 
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { createTestingPinia } from '@pinia/testing'
-import { mountFactory } from '@tests/helpers/mount'
-import { computedStyleOf } from '@tests/helpers/computed-style'
-import PayoutAwardStack from '@/components/rewards/session-payout/payout-award-stack.vue'
+import { PayoutAwardStack } from '@tests/support/components/rewards/session-payout/payout-award-stack/payout-award-stack.js'
 
-let wrapper
+let stack
 
-const stackFactory = mountFactory(
-  PayoutAwardStack,
-  { awards: [{ key: 'study.session_score', amount: 3 }], is_dealt: false },
-  {
-    global: { plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })] },
-    attachTo: document.body
-  }
-)
+const STACK_PROPS = { awards: [{ key: 'study.session_score', amount: 3 }], is_dealt: false }
+const pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
 
 function mountStack(props = {}) {
-  wrapper = stackFactory(props)
+  stack = PayoutAwardStack.mount({
+    props: { ...STACK_PROPS, ...props },
+    global: { plugins: [pinia] },
+    attachTo: document.body
+  })
 
-  return computedStyleOf(wrapper, 'session-payout__award-study.session_score')
+  return getComputedStyle(stack.award('study.session_score').element)
 }
 
 afterEach(() => {
-  wrapper?.unmount()
-  wrapper = undefined
+  stack?.unmount()
+  stack = undefined
 })
 
 describe('payout-award-stack card states', () => {

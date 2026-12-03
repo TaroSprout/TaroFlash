@@ -1,7 +1,7 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, shallowRef } from 'vue'
-import CoverImageLayer from '@/components/card/cover-image-layer.vue'
+import { CoverImageLayer } from '@tests/support/components/card/cover-image-layer/cover-image-layer'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // ── Stubs ────────────────────────────────────────────────────────────────────
 
@@ -91,51 +91,48 @@ function makeCoverImage(overrides = {}) {
   }
 }
 
-function mountLayer(props = {}, mountOptions = {}) {
-  return shallowMount(CoverImageLayer, {
-    props: { cover_image: makeCoverImage(), root: null, ...props },
-    global: {
-      stubs: {
-        UiButton: UiButtonStub,
-        ImageDropzone: ImageDropzoneStub,
-        FaceOverlay: FaceOverlayStub
-      }
-    },
-    ...mountOptions
-  })
+const defaults = () => ({ cover_image: makeCoverImage(), root: null })
+
+const options = {
+  shallow: true,
+  stubs: {
+    UiButton: UiButtonStub,
+    ImageDropzone: ImageDropzoneStub,
+    FaceOverlay: FaceOverlayStub
+  }
 }
 
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 describe('CoverImageLayer — add button (empty state)', () => {
   test('shows the add button on an empty, idle, error-free cover', () => {
-    const wrapper = mountLayer()
-    expect(wrapper.find('[data-testid="cover-image-layer__add"]').exists()).toBe(true)
+    const layer = CoverImageLayer.mount({ ...options, props: defaults() })
+    expect(layer.add.exists()).toBe(true)
   })
 
   test('hides the add button once an image is set', () => {
     const cover_image = makeCoverImage({ has_image: { value: true } })
-    const wrapper = mountLayer({ cover_image })
-    expect(wrapper.find('[data-testid="cover-image-layer__add"]').exists()).toBe(false)
+    const layer = CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image } })
+    expect(layer.add.exists()).toBe(false)
   })
 
   test('hides the add button while dragging', () => {
     const cover_image = makeCoverImage({ dragging: { value: true } })
-    const wrapper = mountLayer({ cover_image })
-    expect(wrapper.find('[data-testid="cover-image-layer__add"]').exists()).toBe(false)
+    const layer = CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image } })
+    expect(layer.add.exists()).toBe(false)
   })
 
   test('hides the add button while a validation error is showing', () => {
     const cover_image = makeCoverImage({ error_message: { value: 'too-large' } })
-    const wrapper = mountLayer({ cover_image })
-    expect(wrapper.find('[data-testid="cover-image-layer__add"]').exists()).toBe(false)
+    const layer = CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image } })
+    expect(layer.add.exists()).toBe(false)
   })
 
   test('clicking the add button calls openPicker', async () => {
     const cover_image = makeCoverImage()
-    const wrapper = mountLayer({ cover_image })
+    const layer = CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image } })
 
-    await wrapper.find('[data-testid="cover-image-layer__add"]').trigger('click')
+    await layer.add.trigger('click')
 
     expect(cover_image.openPicker).toHaveBeenCalled()
   })
@@ -144,17 +141,17 @@ describe('CoverImageLayer — add button (empty state)', () => {
 describe('CoverImageLayer — replace/remove controls (image set)', () => {
   test('renders its own replace/remove buttons once an image is set, not the dropzone', () => {
     const cover_image = makeCoverImage({ has_image: { value: true } })
-    const wrapper = mountLayer({ cover_image })
-    expect(wrapper.find('[data-testid="cover-image-layer__replace"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="cover-image-layer__remove"]').exists()).toBe(true)
-    expect(wrapper.findComponent(ImageDropzoneStub).exists()).toBe(false)
+    const layer = CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image } })
+    expect(layer.replace.exists()).toBe(true)
+    expect(layer.remove.exists()).toBe(true)
+    expect(layer.dropzone.exists()).toBe(false)
   })
 
   test('hides the controls while dragging, even with an image set', () => {
     const cover_image = makeCoverImage({ has_image: { value: true }, dragging: { value: true } })
-    const wrapper = mountLayer({ cover_image })
-    expect(wrapper.find('[data-testid="cover-image-layer__replace"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="cover-image-layer__remove"]').exists()).toBe(false)
+    const layer = CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image } })
+    expect(layer.replace.exists()).toBe(false)
+    expect(layer.remove.exists()).toBe(false)
   })
 
   test('hides the controls while a validation error is showing', () => {
@@ -162,25 +159,25 @@ describe('CoverImageLayer — replace/remove controls (image set)', () => {
       has_image: { value: true },
       error_message: { value: 'invalid-type' }
     })
-    const wrapper = mountLayer({ cover_image })
-    expect(wrapper.find('[data-testid="cover-image-layer__replace"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="cover-image-layer__remove"]').exists()).toBe(false)
+    const layer = CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image } })
+    expect(layer.replace.exists()).toBe(false)
+    expect(layer.remove.exists()).toBe(false)
   })
 
   test('replace click calls openPicker', async () => {
     const cover_image = makeCoverImage({ has_image: { value: true } })
-    const wrapper = mountLayer({ cover_image })
+    const layer = CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image } })
 
-    await wrapper.find('[data-testid="cover-image-layer__replace"]').trigger('click')
+    await layer.replace.trigger('click')
 
     expect(cover_image.openPicker).toHaveBeenCalled()
   })
 
   test('remove click calls onRemove', async () => {
     const cover_image = makeCoverImage({ has_image: { value: true } })
-    const wrapper = mountLayer({ cover_image })
+    const layer = CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image } })
 
-    await wrapper.find('[data-testid="cover-image-layer__remove"]').trigger('click')
+    await layer.remove.trigger('click')
 
     expect(cover_image.onRemove).toHaveBeenCalled()
   })
@@ -189,39 +186,39 @@ describe('CoverImageLayer — replace/remove controls (image set)', () => {
 describe('CoverImageLayer — full-face overlay (dragging / error)', () => {
   test('renders the full FaceOverlay while dragging', () => {
     const cover_image = makeCoverImage({ dragging: { value: true } })
-    const wrapper = mountLayer({ cover_image })
-    const overlay = wrapper.findComponent(FaceOverlayStub)
+    const layer = CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image } })
+    const overlay = layer.overlay
     expect(overlay.exists()).toBe(true)
     expect(overlay.props('variant')).toBe('full')
   })
 
   test('renders the full FaceOverlay when a validation error is present', () => {
     const cover_image = makeCoverImage({ error_message: { value: 'Image must be under 5 MB.' } })
-    const wrapper = mountLayer({ cover_image })
-    const overlay = wrapper.findComponent(FaceOverlayStub)
+    const layer = CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image } })
+    const overlay = layer.overlay
     expect(overlay.exists()).toBe(true)
     expect(overlay.props('error')).toBe('Image must be under 5 MB.')
   })
 
   test('does not render the overlay on an idle, error-free, empty cover', () => {
-    const wrapper = mountLayer()
-    expect(wrapper.findComponent(FaceOverlayStub).exists()).toBe(false)
+    const layer = CoverImageLayer.mount({ ...options, props: defaults() })
+    expect(layer.overlay.exists()).toBe(false)
   })
 
   test('the overlay browse click calls openPicker', async () => {
     const cover_image = makeCoverImage({ dragging: { value: true } })
-    const wrapper = mountLayer({ cover_image })
+    const layer = CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image } })
 
-    await wrapper.find('[data-testid="face-overlay-stub__browse"]').trigger('click')
+    await SlotProbe.in(layer, 'face-overlay-stub__browse').trigger('click')
 
     expect(cover_image.openPicker).toHaveBeenCalled()
   })
 
   test('the overlay dismiss-error click calls onDismissError', async () => {
     const cover_image = makeCoverImage({ error_message: { value: 'oops' } })
-    const wrapper = mountLayer({ cover_image })
+    const layer = CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image } })
 
-    await wrapper.find('[data-testid="face-overlay-stub__dismiss-error"]').trigger('click')
+    await SlotProbe.in(layer, 'face-overlay-stub__dismiss-error').trigger('click')
 
     expect(cover_image.onDismissError).toHaveBeenCalled()
   })
@@ -230,15 +227,15 @@ describe('CoverImageLayer — full-face overlay (dragging / error)', () => {
 describe('CoverImageLayer — hidden file input', () => {
   test('forwards accept from cover_image.accept', () => {
     const cover_image = makeCoverImage({ accept: 'image/png' })
-    const wrapper = mountLayer({ cover_image })
-    expect(wrapper.find('input[type="file"]').attributes('accept')).toBe('image/png')
+    const layer = CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image } })
+    expect(layer.file_input.attributes('accept')).toBe('image/png')
   })
 
   test('the change event reaches onFileChange', async () => {
     const cover_image = makeCoverImage()
-    const wrapper = mountLayer({ cover_image })
+    const layer = CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image } })
 
-    await wrapper.find('input[type="file"]').trigger('change')
+    await layer.file_input.trigger('change')
 
     expect(cover_image.onFileChange).toHaveBeenCalled()
   })
@@ -249,12 +246,12 @@ describe('CoverImageLayer — hidden file input', () => {
     const parentClick = vi.fn()
     container.addEventListener('click', parentClick)
 
-    const wrapper = mountLayer({}, { attachTo: container })
-    await wrapper.find('input[type="file"]').trigger('click')
+    const layer = CoverImageLayer.mount({ ...options, props: defaults(), attachTo: container })
+    await layer.file_input.trigger('click')
 
     expect(parentClick).not.toHaveBeenCalled()
 
-    wrapper.unmount()
+    layer.unmount()
     container.remove()
   })
 })
@@ -265,7 +262,7 @@ describe('CoverImageLayer — root listener wiring', () => {
     const root = document.createElement('div')
     document.body.appendChild(root)
 
-    mountLayer({ cover_image, root })
+    CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image, root } })
     await nextTick()
 
     root.dispatchEvent(new Event('dragenter', { bubbles: true }))
@@ -289,9 +286,12 @@ describe('CoverImageLayer — root listener wiring', () => {
     const second_root = document.createElement('div')
     document.body.append(first_root, second_root)
 
-    const wrapper = mountLayer({ cover_image, root: first_root })
+    const layer = CoverImageLayer.mount({
+      ...options,
+      props: { ...defaults(), cover_image, root: first_root }
+    })
     await nextTick()
-    await wrapper.setProps({ root: second_root })
+    await layer.setProps({ root: second_root })
     await nextTick()
 
     first_root.dispatchEvent(new Event('dragenter', { bubbles: true }))
@@ -309,9 +309,9 @@ describe('CoverImageLayer — root listener wiring', () => {
     const root = document.createElement('div')
     document.body.appendChild(root)
 
-    const wrapper = mountLayer({ cover_image, root })
+    const layer = CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image, root } })
     await nextTick()
-    wrapper.unmount()
+    layer.unmount()
 
     root.dispatchEvent(new Event('dragenter', { bubbles: true }))
     expect(cover_image.onDragEnter).not.toHaveBeenCalled()
@@ -321,7 +321,9 @@ describe('CoverImageLayer — root listener wiring', () => {
 
   test('is a no-op when root is null', async () => {
     const cover_image = makeCoverImage()
-    expect(() => mountLayer({ cover_image, root: null })).not.toThrow()
+    expect(() =>
+      CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image, root: null } })
+    ).not.toThrow()
     await nextTick()
   })
 })

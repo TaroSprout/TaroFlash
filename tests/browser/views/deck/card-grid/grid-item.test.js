@@ -1,5 +1,4 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 
 const { mockEmitSfx, mockEmitHoverSfx } = vi.hoisted(() => ({
@@ -108,7 +107,8 @@ const UiDropdownButtonStub = defineComponent({
 
 import { vSfx } from '@/sfx/directive'
 import { motionStoreStub } from '@tests/fixtures/motion'
-import GridItem from '@/views/deck/card-grid/grid-item.vue'
+import { GridItem } from '@tests/support/views/deck/sections/card-grid/grid-item/grid-item'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 import { cardEditorKey } from '@/views/deck/composables/list-controller'
@@ -147,7 +147,7 @@ function mountGridItem({
   const provide = { [cardEditorKey]: ed }
   if (mobile_editor !== undefined) provide[mobileCardEditorKey] = mobile_editor
   return {
-    wrapper: mount(GridItem, {
+    wrapper: GridItem.mount({
       props: {
         card: { id: 1, client_id: 'c1', front_text: 'q', back_text: 'a' },
         side: 'front',
@@ -177,75 +177,75 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
 
   test('renders root with data-testid="grid-item"', () => {
     const { wrapper } = mountGridItem()
-    expect(wrapper.find('[data-testid="grid-item"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   describe('idle jiggle', () => {
     test('applies .jiggle while rearranging and not dragging', () => {
       const { wrapper } = mountGridItem({ props: { rearranging: true, dragging: false } })
-      expect(wrapper.find('[data-testid="grid-item"]').classes()).toContain('jiggle')
+      expect(wrapper.root.classes()).toContain('jiggle')
     })
 
     test('omits .jiggle while dragging — the dragged card opts out', () => {
       const { wrapper } = mountGridItem({ props: { rearranging: true, dragging: true } })
-      expect(wrapper.find('[data-testid="grid-item"]').classes()).not.toContain('jiggle')
+      expect(wrapper.root.classes()).not.toContain('jiggle')
     })
 
     test('omits .jiggle when not rearranging', () => {
       const { wrapper } = mountGridItem()
-      expect(wrapper.find('[data-testid="grid-item"]').classes()).not.toContain('jiggle')
+      expect(wrapper.root.classes()).not.toContain('jiggle')
     })
   })
 
   test('initial side comes from the side prop', () => {
     const { wrapper } = mountGridItem({ props: { side: 'back' } })
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('back')
+    expect(SlotProbe.in(wrapper, 'card-stub').attr('data-side')).toBe('back')
   })
 
   test('active_side re-syncs when the side prop changes', async () => {
     // Regression: active_side was only seeded once via ref(side), so changing
     // the deck default in Page Settings required a full page refresh to show.
     const { wrapper } = mountGridItem({ props: { side: 'front' } })
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('front')
+    expect(SlotProbe.in(wrapper, 'card-stub').attr('data-side')).toBe('front')
 
     await wrapper.setProps({ side: 'back' })
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('back')
+    expect(SlotProbe.in(wrapper, 'card-stub').attr('data-side')).toBe('back')
   })
 
   test('active_side re-syncs to the new side prop even after a manual flip', async () => {
     const { wrapper } = mountGridItem({ props: { side: 'front' } })
-    const card = wrapper.find('[data-testid="card-stub"]')
+    const card = SlotProbe.in(wrapper, 'card-stub')
 
     // Manually flip back to 'front' so local state (front) matches the OLD
     // prop value — this is what forces the assertion below through the watch
     // rather than a coincidental match from the flip itself.
     await card.trigger('click')
     await card.trigger('click')
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('front')
+    expect(SlotProbe.in(wrapper, 'card-stub').attr('data-side')).toBe('front')
 
     // Deck default changes to 'back' — without the watch, active_side (a ref
     // seeded once) would stay 'front' regardless of this prop update.
     await wrapper.setProps({ side: 'back' })
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('back')
+    expect(SlotProbe.in(wrapper, 'card-stub').attr('data-side')).toBe('back')
   })
 
   test('clicking the card flips front → back and emits card.flip-away sfx when not selecting', async () => {
     const { wrapper } = mountGridItem({ props: { side: 'front' } })
-    await wrapper.find('[data-testid="card-stub"]').trigger('click')
+    await SlotProbe.in(wrapper, 'card-stub').trigger('click')
 
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('back')
+    expect(SlotProbe.in(wrapper, 'card-stub').attr('data-side')).toBe('back')
     expect(mockEmitSfx).toHaveBeenCalledWith('card.flip-away')
   })
 
   test('clicking again flips back → front and emits card.flip-back sfx', async () => {
     const { wrapper } = mountGridItem({ props: { side: 'front' } })
-    const card = wrapper.find('[data-testid="card-stub"]')
+    const card = SlotProbe.in(wrapper, 'card-stub')
 
     await card.trigger('click')
     mockEmitSfx.mockClear()
 
     await card.trigger('click')
-    expect(card.attributes('data-side')).toBe('front')
+    expect(card.attr('data-side')).toBe('front')
     expect(mockEmitSfx).toHaveBeenCalledWith('card.flip-back')
   })
 
@@ -253,99 +253,99 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
 
   test('on a back-facing grid, flipping away from the default emits card.flip-away', async () => {
     const { wrapper } = mountGridItem({ props: { side: 'back' } })
-    const card = wrapper.find('[data-testid="card-stub"]')
+    const card = SlotProbe.in(wrapper, 'card-stub')
 
     await card.trigger('click')
 
-    expect(card.attributes('data-side')).toBe('front')
+    expect(card.attr('data-side')).toBe('front')
     expect(mockEmitSfx).toHaveBeenCalledWith('card.flip-away')
   })
 
   test('on a back-facing grid, flipping back to the default emits card.flip-back', async () => {
     const { wrapper } = mountGridItem({ props: { side: 'back' } })
-    const card = wrapper.find('[data-testid="card-stub"]')
+    const card = SlotProbe.in(wrapper, 'card-stub')
 
     await card.trigger('click')
     mockEmitSfx.mockClear()
     await card.trigger('click')
 
-    expect(card.attributes('data-side')).toBe('back')
+    expect(card.attr('data-side')).toBe('back')
     expect(mockEmitSfx).toHaveBeenCalledWith('card.flip-back')
   })
 
   test('clicking the card during selection calls onSelectCard with the card id and does not flip', async () => {
     const editor = makeEditor({ is_selecting: true })
     const { wrapper } = mountGridItem({ props: { side: 'front' }, editor })
-    await wrapper.find('[data-testid="card-stub"]').trigger('click')
+    await SlotProbe.in(wrapper, 'card-stub').trigger('click')
 
     expect(editor.actions.onSelectCard).toHaveBeenCalledWith(1)
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('front')
+    expect(SlotProbe.in(wrapper, 'card-stub').attr('data-side')).toBe('front')
     expect(mockEmitSfx).not.toHaveBeenCalled()
   })
 
   test('renders the radio while selecting, with the selected prop forwarded', () => {
     const editor = makeEditor({ is_selecting: true })
     const { wrapper } = mountGridItem({ props: { selected: true }, editor })
-    const radio = wrapper.find('[data-testid="ui-radio-stub"]')
-    expect(radio.exists()).toBe(true)
-    expect(radio.attributes('data-checked')).toBe('true')
+    const radio = SlotProbe.in(wrapper, 'ui-radio-stub')
+    expect(radio.exists).toBe(true)
+    expect(radio.attr('data-checked')).toBe('true')
   })
 
   test('omits the radio when not selecting', () => {
     const { wrapper } = mountGridItem()
-    expect(wrapper.find('[data-testid="ui-radio-stub"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'ui-radio-stub').exists).toBe(false)
   })
 
   test('mirrors hover onto the radio active prop', async () => {
     const editor = makeEditor({ is_selecting: true })
     const { wrapper } = mountGridItem({ editor })
-    const root = wrapper.find('[data-testid="grid-item"]')
+    const root = wrapper.root
 
-    expect(wrapper.find('[data-testid="ui-radio-stub"]').attributes('data-active')).toBe('false')
+    expect(SlotProbe.in(wrapper, 'ui-radio-stub').attr('data-active')).toBe('false')
 
     await root.trigger('mouseenter')
-    expect(wrapper.find('[data-testid="ui-radio-stub"]').attributes('data-active')).toBe('true')
+    expect(SlotProbe.in(wrapper, 'ui-radio-stub').attr('data-active')).toBe('true')
 
     await root.trigger('mouseleave')
-    expect(wrapper.find('[data-testid="ui-radio-stub"]').attributes('data-active')).toBe('false')
+    expect(SlotProbe.in(wrapper, 'ui-radio-stub').attr('data-active')).toBe('false')
   })
 
   test('renders the grid-item-menu when not selecting', () => {
     const { wrapper } = mountGridItem()
-    expect(wrapper.find('[data-testid="grid-item-menu-stub"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'grid-item-menu-stub').exists).toBe(true)
   })
 
   test('hides the grid-item-menu while selecting', () => {
     const editor = makeEditor({ is_selecting: true })
     const { wrapper } = mountGridItem({ editor })
-    expect(wrapper.find('[data-testid="grid-item-menu-stub"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'grid-item-menu-stub').exists).toBe(false)
   })
 
   test('onMenuSelect: select option routes to onSelectCard with the card id', async () => {
     const editor = makeEditor({ is_selecting: false })
     const { wrapper } = mountGridItem({ editor })
-    await wrapper.find('[data-testid="grid-item-menu-stub__select"]').trigger('click')
+    await SlotProbe.in(wrapper, 'grid-item-menu-stub__select').trigger('click')
     expect(editor.actions.onSelectCard).toHaveBeenCalledWith(1)
   })
 
   test('onMenuSelect: move option routes to onMoveCards with the card id', async () => {
     const editor = makeEditor({ is_selecting: false })
     const { wrapper } = mountGridItem({ editor })
-    await wrapper.find('[data-testid="grid-item-menu-stub__move"]').trigger('click')
+    await SlotProbe.in(wrapper, 'grid-item-menu-stub__move').trigger('click')
     expect(editor.actions.onMoveCards).toHaveBeenCalledWith(1)
   })
 
   test('onMenuSelect: delete option routes to onDeleteCards with the card id', async () => {
     const editor = makeEditor({ is_selecting: false })
     const { wrapper } = mountGridItem({ editor })
-    await wrapper.find('[data-testid="grid-item-menu-stub__delete"]').trigger('click')
+    await SlotProbe.in(wrapper, 'grid-item-menu-stub__delete').trigger('click')
     expect(editor.actions.onDeleteCards).toHaveBeenCalledWith(1)
   })
 
   test('onMenuSelect: edit option routes to editCard with the card id', async () => {
     const editor = makeEditor({ is_selecting: false })
     const { wrapper } = mountGridItem({ editor })
-    await wrapper.find('[data-testid="grid-item-menu-stub__edit"]').trigger('click')
+    await SlotProbe.in(wrapper, 'grid-item-menu-stub__edit').trigger('click')
     expect(editor.editCard).toHaveBeenCalledWith(1)
   })
 
@@ -353,7 +353,7 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
     const editor = makeEditor({ is_selecting: false })
     const { wrapper } = mountGridItem({ editor })
     // Emit an unknown option value directly on the UiDropdownButton stub
-    wrapper.findComponent(UiDropdownButtonStub).vm.$emit('select', { value: 'unknown' })
+    wrapper.menu.vm.$emit('select', { value: 'unknown' })
     expect(editor.actions.onSelectCard).not.toHaveBeenCalled()
     expect(editor.actions.onMoveCards).not.toHaveBeenCalled()
     expect(editor.actions.onDeleteCards).not.toHaveBeenCalled()
@@ -368,9 +368,9 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
     window.getSelection = () => ({ isCollapsed: false })
 
     const { wrapper } = mountGridItem({ props: { side: 'front' } })
-    await wrapper.find('[data-testid="card-stub"]').trigger('click')
+    await SlotProbe.in(wrapper, 'card-stub').trigger('click')
 
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('front')
+    expect(SlotProbe.in(wrapper, 'card-stub').attr('data-side')).toBe('front')
     expect(mockEmitSfx).not.toHaveBeenCalled()
 
     window.getSelection = origGetSelection
@@ -381,9 +381,9 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
     window.getSelection = () => ({ isCollapsed: true })
 
     const { wrapper } = mountGridItem({ props: { side: 'front' } })
-    await wrapper.find('[data-testid="card-stub"]').trigger('click')
+    await SlotProbe.in(wrapper, 'card-stub').trigger('click')
 
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('back')
+    expect(SlotProbe.in(wrapper, 'card-stub').attr('data-side')).toBe('back')
     expect(mockEmitSfx).toHaveBeenCalledWith('card.flip-away')
 
     window.getSelection = origGetSelection
@@ -394,9 +394,9 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
     window.getSelection = () => null
 
     const { wrapper } = mountGridItem({ props: { side: 'front' } })
-    await wrapper.find('[data-testid="card-stub"]').trigger('click')
+    await SlotProbe.in(wrapper, 'card-stub').trigger('click')
 
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('back')
+    expect(SlotProbe.in(wrapper, 'card-stub').attr('data-side')).toBe('back')
 
     window.getSelection = origGetSelection
   })
@@ -405,26 +405,26 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
 
   test('onCardMouseDown calls preventDefault when detail > 1', async () => {
     const { wrapper } = mountGridItem()
-    const card = wrapper.find('[data-testid="card-stub"]')
+    const card = SlotProbe.in(wrapper, 'card-stub')
     let prevented = false
     // Dispatch a real mousedown with detail=2 (double-click counter)
     const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, detail: 2 })
     vi.spyOn(event, 'preventDefault').mockImplementation(() => {
       prevented = true
     })
-    card.element.dispatchEvent(event)
+    card.root.element.dispatchEvent(event)
     expect(prevented).toBe(true)
   })
 
   test('onCardMouseDown does NOT call preventDefault when detail === 1', () => {
     const { wrapper } = mountGridItem()
-    const card = wrapper.find('[data-testid="card-stub"]')
+    const card = SlotProbe.in(wrapper, 'card-stub')
     let prevented = false
     const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, detail: 1 })
     vi.spyOn(event, 'preventDefault').mockImplementation(() => {
       prevented = true
     })
-    card.element.dispatchEvent(event)
+    card.root.element.dispatchEvent(event)
     expect(prevented).toBe(false)
   })
 
@@ -433,26 +433,26 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
   test('below md a tap calls mobile_editor.open_at(card.client_id) instead of flipping', async () => {
     const mobile_editor = makeMobileEditor()
     const { wrapper } = mountGridItem({ is_mobile: true, mobile_editor })
-    const card = wrapper.find('[data-testid="card-stub"]')
-    const side_before = card.attributes('data-side')
+    const card = SlotProbe.in(wrapper, 'card-stub')
+    const side_before = card.attr('data-side')
 
     await card.trigger('click')
 
     expect(mobile_editor.open_at).toHaveBeenCalledWith('c1')
     // Side must not change — the editor opened instead of flipping
-    expect(card.attributes('data-side')).toBe(side_before)
+    expect(card.attr('data-side')).toBe(side_before)
     expect(mockEmitSfx).not.toHaveBeenCalled()
   })
 
   test('below md a tap is a no-op when no mobile_editor is provided', async () => {
     const { wrapper } = mountGridItem({ is_mobile: true })
-    const card = wrapper.find('[data-testid="card-stub"]')
-    const side_before = card.attributes('data-side')
+    const card = SlotProbe.in(wrapper, 'card-stub')
+    const side_before = card.attr('data-side')
 
     await card.trigger('click')
 
     // No crash, no flip
-    expect(card.attributes('data-side')).toBe(side_before)
+    expect(card.attr('data-side')).toBe(side_before)
   })
 
   test('below md a tap while selecting still calls onSelectCard', async () => {
@@ -460,7 +460,7 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
     const mobile_editor = makeMobileEditor()
     const { wrapper } = mountGridItem({ is_mobile: true, editor, mobile_editor })
 
-    await wrapper.find('[data-testid="card-stub"]').trigger('click')
+    await SlotProbe.in(wrapper, 'card-stub').trigger('click')
 
     // Selection takes priority over mobile editor
     expect(editor.actions.onSelectCard).toHaveBeenCalledWith(1)
@@ -470,12 +470,12 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
   test('at md+ a click flips the card (not the mobile editor)', async () => {
     const mobile_editor = makeMobileEditor()
     const { wrapper } = mountGridItem({ is_mobile: false, mobile_editor })
-    const card = wrapper.find('[data-testid="card-stub"]')
+    const card = SlotProbe.in(wrapper, 'card-stub')
 
     await card.trigger('click')
 
     expect(mobile_editor.open_at).not.toHaveBeenCalled()
-    expect(card.attributes('data-side')).toBe('back')
+    expect(card.attr('data-side')).toBe('back')
   })
 
   // ── mode arbitration on pointerdown ──────────────────────────
@@ -483,7 +483,7 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
   describe('mode arbitration on pointerdown', () => {
     test('a touch pointerdown in normal mode arms a hold that calls the dropdown show()', async () => {
       const { wrapper } = mountGridItem()
-      await wrapper.find('[data-testid="grid-item"]').trigger('pointerdown', {
+      await wrapper.root.trigger('pointerdown', {
         pointerType: 'touch'
       })
 
@@ -492,7 +492,7 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
 
     test('a mouse pointerdown does NOT arm the hold — desktop hovers the menu', async () => {
       const { wrapper } = mountGridItem()
-      await wrapper.find('[data-testid="grid-item"]').trigger('pointerdown', {
+      await wrapper.root.trigger('pointerdown', {
         pointerType: 'mouse'
       })
 
@@ -501,7 +501,7 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
 
     test('rearranging mode does NOT arm the hold — the grid owns pointerdown for pickup', async () => {
       const { wrapper } = mountGridItem({ props: { rearranging: true } })
-      await wrapper.find('[data-testid="grid-item"]').trigger('pointerdown', {
+      await wrapper.root.trigger('pointerdown', {
         pointerType: 'touch'
       })
 
@@ -511,7 +511,7 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
     test('is_selecting also does NOT arm the hold', async () => {
       const editor = makeEditor({ is_selecting: true })
       const { wrapper } = mountGridItem({ editor })
-      await wrapper.find('[data-testid="grid-item"]').trigger('pointerdown', {
+      await wrapper.root.trigger('pointerdown', {
         pointerType: 'touch'
       })
 
@@ -523,11 +523,9 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
 
   describe('v-sfx hover binding', () => {
     function hoverRoot(wrapper) {
-      wrapper
-        .find('[data-testid="grid-item"]')
-        .element.dispatchEvent(
-          new PointerEvent('pointerenter', { bubbles: true, pointerType: 'mouse' })
-        )
+      wrapper.root.element.dispatchEvent(
+        new PointerEvent('pointerenter', { bubbles: true, pointerType: 'mouse' })
+      )
     }
 
     test('plain browsing (neither selecting nor rearranging) still plays ui.hover', () => {
@@ -559,18 +557,18 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
   describe('reorder-mode corner delete button', () => {
     test('renders only when rearranging', () => {
       const { wrapper } = mountGridItem({ props: { rearranging: true } })
-      expect(wrapper.find('[data-testid="card-grid-item__delete-button"]').exists()).toBe(true)
+      expect(wrapper.delete_button.exists()).toBe(true)
     })
 
     test('is absent while selecting', () => {
       const editor = makeEditor({ is_selecting: true })
       const { wrapper } = mountGridItem({ editor })
-      expect(wrapper.find('[data-testid="card-grid-item__delete-button"]').exists()).toBe(false)
+      expect(wrapper.delete_button.exists()).toBe(false)
     })
 
     test('is absent in idle mode (not rearranging, not selecting)', () => {
       const { wrapper } = mountGridItem()
-      expect(wrapper.find('[data-testid="card-grid-item__delete-button"]').exists()).toBe(false)
+      expect(wrapper.delete_button.exists()).toBe(false)
     })
 
     test('clicking it calls onDeleteCardImmediate with the card id and the positioned grid cell, never confirmDelete/onDeleteCards', async () => {
@@ -585,7 +583,7 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
         attachTo: grid_cell
       })
 
-      await wrapper.find('[data-testid="card-grid-item__delete-button"]').trigger('click')
+      await wrapper.delete_button.trigger('click')
 
       expect(editor.actions.onDeleteCardImmediate).toHaveBeenCalledWith(9, grid_cell)
       expect(editor.actions.onDeleteCards).not.toHaveBeenCalled()
@@ -599,10 +597,10 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
       const outerAncestorHandler = vi.fn()
       const outer = document.createElement('div')
       outer.addEventListener('pointerdown', outerAncestorHandler)
-      outer.appendChild(wrapper.element)
+      outer.appendChild(wrapper.root.element)
       document.body.appendChild(outer)
 
-      const button = wrapper.find('[data-testid="card-grid-item__delete-button"]').element
+      const button = wrapper.delete_button.element
       const event = new PointerEvent('pointerdown', { bubbles: true, cancelable: true })
       button.dispatchEvent(event)
 
@@ -619,7 +617,7 @@ describe('GridItem (card-grid/grid-item.vue)', () => {
       const editor = makeEditor({ is_selecting: false })
       const { wrapper } = mountGridItem({ editor })
 
-      await wrapper.find('[data-testid="grid-item-menu-stub__delete"]').trigger('click')
+      await SlotProbe.in(wrapper, 'grid-item-menu-stub__delete').trigger('click')
 
       expect(editor.actions.onDeleteCards).toHaveBeenCalledWith(1)
       expect(editor.actions.onDeleteCardImmediate).not.toHaveBeenCalled()

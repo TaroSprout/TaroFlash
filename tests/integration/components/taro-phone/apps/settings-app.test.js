@@ -1,6 +1,5 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import SettingsApp from '@/components/taro-phone/apps/settings-app.vue'
+import { SettingsApp } from '@tests/support/components/taro-phone/apps/settings-app/settings-app.js'
 
 vi.mock('@/platform/media-query', () => ({
   useMatchMedia: () => ({ value: false })
@@ -22,8 +21,8 @@ vi.mock('@/overlay/modals', async (importOriginal) => ({
 
 describe('SettingsApp — openApp wiring', () => {
   test('pressing the app launches the settings modal through phone.openApp', async () => {
-    const wrapper = mount(SettingsApp)
-    await wrapper.find('[data-testid="phone-app"]').trigger('click')
+    const app = SettingsApp.mount()
+    await app.button.trigger('click')
 
     expect(mockSettingsModalOpen).toHaveBeenCalledExactlyOnceWith('settings')
     expect(mockOpenApp).toHaveBeenCalledExactlyOnceWith()

@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import SessionSummary from '@/views/study-session/session-summary/index.vue'
+import { SessionSummary } from '@tests/support/views/study-session/sections/session-summary/session-summary.js'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
 
@@ -51,7 +51,7 @@ function makeResult(overrides = {}) {
 
 function mountSummary({ results = [] } = {}) {
   mockSessionContext({ decks: { thresholdFor: mockThresholdFor } })
-  return mount(SessionSummary, {
+  return SessionSummary.mount({
     props: { results },
     global: {
       stubs: { StatsPanel: StatsPanelStub },
@@ -71,7 +71,7 @@ describe('SessionSummary (index.vue)', () => {
 
   test('renders session-summary root', () => {
     const wrapper = mountSummary()
-    expect(wrapper.find('[data-testid="session-summary"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   test('mounts fine without extra props', () => {
@@ -84,7 +84,7 @@ describe('SessionSummary (index.vue)', () => {
 
   test('does not render a close button', () => {
     const wrapper = mountSummary()
-    expect(wrapper.find('[data-testid="session-summary__close"]').exists()).toBe(false)
+    expect(wrapper.close.exists()).toBe(false)
   })
 
   test('does not emit close', () => {
@@ -96,12 +96,12 @@ describe('SessionSummary (index.vue)', () => {
 
   test('renders the stats-panel stub', () => {
     const wrapper = mountSummary()
-    expect(wrapper.find('[data-testid="stats-panel-stub"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'stats-panel-stub').exists).toBe(true)
   })
 
   test('forwards the stats-panel select event as open-category', async () => {
     const wrapper = mountSummary()
-    await wrapper.find('[data-testid="stats-panel-stub"]').trigger('click')
+    await SlotProbe.in(wrapper, 'stats-panel-stub').trigger('click')
     expect(wrapper.emitted('open-category')).toEqual([['stuck']])
   })
 
@@ -118,12 +118,8 @@ describe('SessionSummary (index.vue)', () => {
     mockThresholdFor.mockReturnValue(24)
     const high_threshold = mountSummary({ results })
 
-    expect(
-      low_threshold.find('[data-testid="stats-panel-stub"]').attributes('data-stuck-count')
-    ).toBe('1')
-    expect(
-      high_threshold.find('[data-testid="stats-panel-stub"]').attributes('data-stuck-count')
-    ).toBe('0')
+    expect(SlotProbe.in(low_threshold, 'stats-panel-stub').attr('data-stuck-count')).toBe('1')
+    expect(SlotProbe.in(high_threshold, 'stats-panel-stub').attr('data-stuck-count')).toBe('0')
   })
 
   test('resolves each result own deck threshold via thresholdFor(deck_id), per deck', () => {
@@ -137,9 +133,7 @@ describe('SessionSummary (index.vue)', () => {
     const wrapper = mountSummary({ results })
 
     // deck 1's threshold (4) is crossed by lapses=5; deck 2's threshold (30) is not.
-    expect(wrapper.find('[data-testid="stats-panel-stub"]').attributes('data-stuck-count')).toBe(
-      '1'
-    )
+    expect(SlotProbe.in(wrapper, 'stats-panel-stub').attr('data-stuck-count')).toBe('1')
     expect(mockThresholdFor).toHaveBeenCalledWith(1)
     expect(mockThresholdFor).toHaveBeenCalledWith(2)
   })

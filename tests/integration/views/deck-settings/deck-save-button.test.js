@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, nextTick, reactive, ref, computed, useAttrs } from 'vue'
-import DeckSaveButton from '@/views/deck-settings/deck-save-button.vue'
+import { DeckSaveButton } from '@tests/support/views/deck-settings/sections/deck-save-button/deck-save-button'
 import { deckEditorKey } from '@/composables/deck/editor'
 import { deckSettingsCloseKey } from '@/views/deck-settings/layout'
 
@@ -55,7 +55,7 @@ function makeSaveButton({ title = 'My Deck', is_dirty = true } = {}) {
     resetChanges
   }
 
-  const wrapper = mount(DeckSaveButton, {
+  const wrapper = DeckSaveButton.mount({
     global: {
       provide: {
         [deckEditorKey]: editor,
@@ -79,7 +79,7 @@ describe('DeckSaveButton — not dirty', () => {
   test('plays ui.rejected when deck is not dirty', async () => {
     const { wrapper } = makeSaveButton({ is_dirty: false })
 
-    await wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
 
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.rejected')
   })
@@ -87,7 +87,7 @@ describe('DeckSaveButton — not dirty', () => {
   test('does not call saveDeck when not dirty', async () => {
     const { wrapper, saveDeck } = makeSaveButton({ is_dirty: false })
 
-    await wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
 
     expect(saveDeck).not.toHaveBeenCalled()
   })
@@ -95,7 +95,7 @@ describe('DeckSaveButton — not dirty', () => {
   test('does not close when not dirty', async () => {
     const { wrapper, close } = makeSaveButton({ is_dirty: false })
 
-    await wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
 
     expect(close).not.toHaveBeenCalled()
   })
@@ -105,7 +105,7 @@ describe('DeckSaveButton — empty title', () => {
   test('plays notice.error when title is empty (is_dirty=true)', async () => {
     const { wrapper } = makeSaveButton({ title: '', is_dirty: true })
 
-    await wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
 
     expect(mockEmitSfx).toHaveBeenCalledWith('notice.error')
   })
@@ -113,7 +113,7 @@ describe('DeckSaveButton — empty title', () => {
   test('plays notice.error when title is whitespace-only', async () => {
     const { wrapper } = makeSaveButton({ title: '   ', is_dirty: true })
 
-    await wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
 
     expect(mockEmitSfx).toHaveBeenCalledWith('notice.error')
   })
@@ -121,7 +121,7 @@ describe('DeckSaveButton — empty title', () => {
   test('does not call saveDeck when title is empty', async () => {
     const { wrapper, saveDeck } = makeSaveButton({ title: '', is_dirty: true })
 
-    await wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
 
     expect(saveDeck).not.toHaveBeenCalled()
   })
@@ -129,7 +129,7 @@ describe('DeckSaveButton — empty title', () => {
   test('sets title_error to the required-title copy when title is empty', async () => {
     const { wrapper, editor } = makeSaveButton({ title: '', is_dirty: true })
 
-    await wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
 
     expect(editor.title_error.value).toBe('Give your deck a name')
   })
@@ -137,7 +137,7 @@ describe('DeckSaveButton — empty title', () => {
   test('does NOT show an error notice when title is empty (blank-title path)', async () => {
     const { wrapper } = makeSaveButton({ title: '', is_dirty: true })
 
-    await wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
     await flushPromises()
 
     expect(mockNotice.error).not.toHaveBeenCalled()
@@ -146,7 +146,7 @@ describe('DeckSaveButton — empty title', () => {
   test('does not close when title is empty', async () => {
     const { wrapper, close } = makeSaveButton({ title: '', is_dirty: true })
 
-    await wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
 
     expect(close).not.toHaveBeenCalled()
   })
@@ -155,23 +155,17 @@ describe('DeckSaveButton — empty title', () => {
 describe('DeckSaveButton — disabled state', () => {
   test('disabled when not dirty', () => {
     const { wrapper } = makeSaveButton({ is_dirty: false })
-    expect(
-      wrapper.find('[data-testid="deck-settings__save-button"]').attributes('data-disabled')
-    ).toBe('true')
+    expect(wrapper.save_button.attributes('data-disabled')).toBe('true')
   })
 
   test('disabled when title is blank, even if dirty', () => {
     const { wrapper } = makeSaveButton({ title: '', is_dirty: true })
-    expect(
-      wrapper.find('[data-testid="deck-settings__save-button"]').attributes('data-disabled')
-    ).toBe('true')
+    expect(wrapper.save_button.attributes('data-disabled')).toBe('true')
   })
 
   test('not disabled when dirty and title is non-empty', () => {
     const { wrapper } = makeSaveButton({ title: 'My Deck', is_dirty: true })
-    expect(
-      wrapper.find('[data-testid="deck-settings__save-button"]').attributes('data-disabled')
-    ).toBe('false')
+    expect(wrapper.save_button.attributes('data-disabled')).toBe('false')
   })
 })
 
@@ -179,7 +173,7 @@ describe('DeckSaveButton — dirty with valid title', () => {
   test('calls saveDeck when dirty and title is non-empty', async () => {
     const { wrapper, saveDeck } = makeSaveButton({ title: 'My Deck', is_dirty: true })
 
-    await wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
     await flushPromises()
 
     expect(saveDeck).toHaveBeenCalledTimes(1)
@@ -188,7 +182,7 @@ describe('DeckSaveButton — dirty with valid title', () => {
   test('closes with true when saveDeck resolves true', async () => {
     const { wrapper, close } = makeSaveButton({ title: 'My Deck', is_dirty: true })
 
-    await wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
     await flushPromises()
 
     expect(close).toHaveBeenCalledWith(true)
@@ -198,7 +192,7 @@ describe('DeckSaveButton — dirty with valid title', () => {
     const { wrapper, saveDeck, close } = makeSaveButton({ title: 'My Deck', is_dirty: true })
     saveDeck.mockResolvedValue(false)
 
-    await wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
     await flushPromises()
 
     expect(close).not.toHaveBeenCalled()
@@ -208,7 +202,7 @@ describe('DeckSaveButton — dirty with valid title', () => {
     const { wrapper, saveDeck } = makeSaveButton({ title: 'My Deck', is_dirty: true })
     saveDeck.mockResolvedValue(false)
 
-    await wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
     await flushPromises()
 
     expect(mockNotice.error).toHaveBeenCalledWith('toast.error.deck-save-failed')
@@ -217,7 +211,7 @@ describe('DeckSaveButton — dirty with valid title', () => {
   test('does NOT show an error notice when saveDeck resolves true', async () => {
     const { wrapper } = makeSaveButton({ title: 'My Deck', is_dirty: true })
 
-    await wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
     await flushPromises()
 
     expect(mockNotice.error).not.toHaveBeenCalled()
@@ -232,12 +226,10 @@ describe('DeckSaveButton — loading state', () => {
 
     // Trigger click but do NOT await — onSave is async, we want to inspect
     // state mid-flight. nextTick lets Vue flush the is_saving=true assignment.
-    wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
+    wrapper.save_button.trigger('click')
     await nextTick()
 
-    expect(
-      wrapper.find('[data-testid="deck-settings__save-button"]').attributes('data-loading')
-    ).toBe('true')
+    expect(wrapper.save_button.attributes('data-loading')).toBe('true')
 
     resolve(true)
     await flushPromises()
@@ -246,12 +238,10 @@ describe('DeckSaveButton — loading state', () => {
   test('resets loading=false after saveDeck resolves', async () => {
     const { wrapper } = makeSaveButton({ title: 'My Deck', is_dirty: true })
 
-    await wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
     await flushPromises()
 
-    expect(
-      wrapper.find('[data-testid="deck-settings__save-button"]').attributes('data-loading')
-    ).toBe('false')
+    expect(wrapper.save_button.attributes('data-loading')).toBe('false')
   })
 })
 
@@ -259,7 +249,7 @@ describe('DeckSaveButton — empty-title check fires before not-dirty check', ()
   test('when not dirty AND title is empty: notice.error fires (title check runs first)', async () => {
     const { wrapper } = makeSaveButton({ title: '', is_dirty: false })
 
-    await wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
 
     expect(mockEmitSfx).toHaveBeenCalledWith('notice.error')
     expect(mockEmitSfx).not.toHaveBeenCalledWith('ui.rejected')
@@ -269,22 +259,18 @@ describe('DeckSaveButton — empty-title check fires before not-dirty check', ()
 describe('DeckSaveButton — reset button', () => {
   test('is disabled when not dirty', () => {
     const { wrapper } = makeSaveButton({ is_dirty: false })
-    expect(
-      wrapper.find('[data-testid="deck-settings__reset-button"]').attributes('data-disabled')
-    ).toBe('true')
+    expect(wrapper.reset_button.attributes('data-disabled')).toBe('true')
   })
 
   test('is not disabled when dirty', () => {
     const { wrapper } = makeSaveButton({ is_dirty: true })
-    expect(
-      wrapper.find('[data-testid="deck-settings__reset-button"]').attributes('data-disabled')
-    ).toBe('false')
+    expect(wrapper.reset_button.attributes('data-disabled')).toBe('false')
   })
 
   test('pressing it while disabled does NOT call resetChanges, only plays ui.rejected', async () => {
     const { wrapper, resetChanges } = makeSaveButton({ is_dirty: false })
 
-    await wrapper.find('[data-testid="deck-settings__reset-button"]').trigger('click')
+    await wrapper.reset_button.trigger('click')
 
     expect(resetChanges).not.toHaveBeenCalled()
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.rejected')
@@ -293,7 +279,7 @@ describe('DeckSaveButton — reset button', () => {
   test('pressing it while enabled calls resetChanges', async () => {
     const { wrapper, resetChanges } = makeSaveButton({ is_dirty: true })
 
-    await wrapper.find('[data-testid="deck-settings__reset-button"]').trigger('click')
+    await wrapper.reset_button.trigger('click')
 
     expect(resetChanges).toHaveBeenCalledTimes(1)
   })

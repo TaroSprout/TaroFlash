@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { finishedAnimation, pendingAnimation } from '@tests/helpers/motion-animation'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -42,12 +42,12 @@ vi.mock('@/utils/animations/button-tap', () => ({
 
 // ── Component import (after mocks) ────────────────────────────────────────────
 
-import UiTappable from '@/components/ui-kit/tappable.vue'
+import { Tappable } from '@tests/support/components/ui-kit/tappable/tappable'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mountTappable(props = {}) {
-  return mount(UiTappable, { props })
+  return Tappable.mount({ props })
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -63,12 +63,12 @@ beforeEach(() => {
 describe('UiTappable — root element', () => {
   test('renders as a button by default', () => {
     const wrapper = mountTappable()
-    expect(wrapper.element.tagName.toLowerCase()).toBe('button')
+    expect(wrapper.root.element.tagName.toLowerCase()).toBe('button')
   })
 
   test('renders as the element specified by the "as" prop', () => {
     const wrapper = mountTappable({ as: 'div' })
-    expect(wrapper.element.tagName.toLowerCase()).toBe('div')
+    expect(wrapper.root.element.tagName.toLowerCase()).toBe('div')
   })
 })
 
@@ -127,7 +127,7 @@ describe('UiTappable — data-tap-active state', () => {
   test('data-tap-active attribute is absent when not animating', () => {
     coarseRef.value = false
     const wrapper = mountTappable()
-    expect(wrapper.attributes('data-tap-active')).toBeUndefined()
+    expect(wrapper.attr('data-tap-active')).toBeUndefined()
   })
 
   test('data-tap-active is set to "true" during coarse animation', async () => {
@@ -138,7 +138,7 @@ describe('UiTappable — data-tap-active state', () => {
     const p = wrapper.trigger('click')
     // Give a microtask tick so playing ref updates
     await Promise.resolve()
-    expect(wrapper.attributes('data-tap-active')).toBe('true')
+    expect(wrapper.attr('data-tap-active')).toBe('true')
     pop.progress(1)
     await p
     await flushPromises()
@@ -148,12 +148,12 @@ describe('UiTappable — data-tap-active state', () => {
 describe('UiTappable — active prop', () => {
   test('data-tap-active is "true" when active is true, with no hover or press', () => {
     const wrapper = mountTappable({ active: true })
-    expect(wrapper.attributes('data-tap-active')).toBe('true')
+    expect(wrapper.attr('data-tap-active')).toBe('true')
   })
 
   test('data-tap-active is absent when active is false and nothing else is active', () => {
     const wrapper = mountTappable({ active: false })
-    expect(wrapper.attributes('data-tap-active')).toBeUndefined()
+    expect(wrapper.attr('data-tap-active')).toBeUndefined()
   })
 })
 
@@ -162,29 +162,29 @@ describe('UiTappable — active_on_hover', () => {
     fineRef.value = true
     const wrapper = mountTappable()
     await wrapper.trigger('pointerenter')
-    expect(wrapper.attributes('data-tap-active')).toBeUndefined()
+    expect(wrapper.attr('data-tap-active')).toBeUndefined()
   })
 
   test('hover sets data-tap-active to "true" when active_on_hover is set on a fine pointer', async () => {
     fineRef.value = true
     const wrapper = mountTappable({ active_on_hover: true })
     await wrapper.trigger('pointerenter')
-    expect(wrapper.attributes('data-tap-active')).toBe('true')
+    expect(wrapper.attr('data-tap-active')).toBe('true')
   })
 
   test('pointerleave clears the hover-driven data-tap-active', async () => {
     fineRef.value = true
     const wrapper = mountTappable({ active_on_hover: true })
     await wrapper.trigger('pointerenter')
-    expect(wrapper.attributes('data-tap-active')).toBe('true')
+    expect(wrapper.attr('data-tap-active')).toBe('true')
     await wrapper.trigger('pointerleave')
-    expect(wrapper.attributes('data-tap-active')).toBeUndefined()
+    expect(wrapper.attr('data-tap-active')).toBeUndefined()
   })
 
   test('hover does not set data-tap-active on a coarse pointer even when active_on_hover is set', async () => {
     fineRef.value = false
     const wrapper = mountTappable({ active_on_hover: true })
     await wrapper.trigger('pointerenter')
-    expect(wrapper.attributes('data-tap-active')).toBeUndefined()
+    expect(wrapper.attr('data-tap-active')).toBeUndefined()
   })
 })

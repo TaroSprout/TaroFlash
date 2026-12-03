@@ -1,7 +1,8 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount, shallowMount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, onMounted, ref } from 'vue'
-import PageStrip from '@/views/reader/page-strip.vue'
+import PageStripComponent from '@/views/reader/page-strip.vue'
+import { PageStrip } from '@tests/support/views/reader/sections/page-strip/page-strip'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { slotStub } from '@tests/helpers/slot-stub'
 
 const { mockUsePageStrip, captured } = vi.hoisted(() => ({
@@ -26,7 +27,7 @@ function mountExposed() {
 
       return () =>
         h('div', [
-          h(PageStrip, {
+          h(PageStripComponent, {
             ref: strip,
             pageCount: 4,
             twoPage: false,
@@ -43,7 +44,7 @@ function mountExposed() {
     }
   })
 
-  return mount(Host)
+  return PageStrip.mount_within(Host)
 }
 
 beforeEach(() => {
@@ -68,7 +69,8 @@ describe('PageStrip', () => {
       center: ref(1),
       at_rest: ref(true)
     })
-    const wrapper = shallowMount(PageStrip, {
+    const wrapper = PageStrip.mount({
+      shallow: true,
       props: {
         pageCount: 8,
         twoPage: false,
@@ -81,13 +83,13 @@ describe('PageStrip', () => {
       }
     })
 
-    const spreads = wrapper.findAll('[data-testid="page-strip__spread"]')
+    const spreads = wrapper.spreads
     expect(spreads).toHaveLength(3)
     for (const spread of spreads) {
       expect(spread.classes()).toEqual(expect.arrayContaining(['snap-start', 'snap-always']))
       expect(spread.attributes('style')).toContain('width: 400px')
     }
-    expect(wrapper.findAll('[data-testid="slot-content"]').map((c) => c.text())).toEqual([
+    expect(SlotProbe.every(wrapper, { block: 'slot-content' }).map((c) => c.text())).toEqual([
       '2',
       '3',
       '4'
@@ -95,7 +97,8 @@ describe('PageStrip', () => {
   })
 
   test('snaps mandatorily, always', () => {
-    const wrapper = shallowMount(PageStrip, {
+    const wrapper = PageStrip.mount({
+      shallow: true,
       props: {
         pageCount: 4,
         twoPage: false,
@@ -105,18 +108,16 @@ describe('PageStrip', () => {
       }
     })
 
-    expect(wrapper.find('[data-testid="page-strip"]').classes()).toEqual(
-      expect.arrayContaining(['snap-x', 'snap-mandatory'])
-    )
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['snap-x', 'snap-mandatory']))
   })
 
   test('exposes at_rest and the composable destination to its parent', async () => {
     const wrapper = mountExposed()
     await nextTick()
 
-    const exposed = wrapper.find('[data-testid="host__exposed"]')
-    expect(exposed.attributes('data-at-rest')).toBe('true')
-    expect(exposed.attributes('data-destination')).toBe('10')
+    const exposed = SlotProbe.in(wrapper.host, 'host__exposed')
+    expect(exposed.attr('data-at-rest')).toBe('true')
+    expect(exposed.attr('data-destination')).toBe('10')
   })
 
   test.each([
@@ -125,7 +126,8 @@ describe('PageStrip', () => {
     ['ready', true],
     ['turning', true]
   ])('while %s the strip is ready: %s', async (phase, ready) => {
-    const wrapper = shallowMount(PageStrip, {
+    const wrapper = PageStrip.mount({
+      shallow: true,
       props: { pageCount: 4, twoPage: false, viewportWidth: 400, spreadKeys: [0], position: 0 }
     })
 
@@ -135,7 +137,8 @@ describe('PageStrip', () => {
   })
 
   test('single-page mode renders one slot per spread', () => {
-    const wrapper = shallowMount(PageStrip, {
+    const wrapper = PageStrip.mount({
+      shallow: true,
       props: {
         pageCount: 4,
         twoPage: false,
@@ -145,21 +148,23 @@ describe('PageStrip', () => {
       }
     })
 
-    const slots = wrapper.findAll('[data-testid="page-strip__slot"]')
+    const slots = wrapper.slots
     expect(slots).toHaveLength(1)
   })
 
   test('two-page mode renders a primary and secondary slot in the same spread', () => {
-    const wrapper = shallowMount(PageStrip, {
+    const wrapper = PageStrip.mount({
+      shallow: true,
       props: { pageCount: 4, twoPage: true, viewportWidth: 900, spreadKeys: [0, 10], position: 0 }
     })
 
-    const slots = wrapper.findAll('[data-testid="page-strip__slot"]')
+    const slots = wrapper.slots
     expect(slots).toHaveLength(2)
   })
 
   test('forwards pageIndex and primary through the default slot', () => {
-    const wrapper = shallowMount(PageStrip, {
+    const wrapper = PageStrip.mount({
+      shallow: true,
       props: { pageCount: 4, twoPage: true, viewportWidth: 900, spreadKeys: [0, 10], position: 0 },
       slots: {
         default: (props) =>
@@ -171,13 +176,14 @@ describe('PageStrip', () => {
       }
     })
 
-    const content = wrapper.findAll('[data-testid="slot-content"]')
-    expect(content.map((c) => c.attributes('data-page-index'))).toEqual(['0', '1'])
-    expect(content.map((c) => c.attributes('data-primary'))).toEqual(['true', 'false'])
+    const content = SlotProbe.every(wrapper, { block: 'slot-content' })
+    expect(content.map((c) => c.attr('data-page-index'))).toEqual(['0', '1'])
+    expect(content.map((c) => c.attr('data-primary'))).toEqual(['true', 'false'])
   })
 
   test('emits turn when the composable calls onTurn', () => {
-    const wrapper = shallowMount(PageStrip, {
+    const wrapper = PageStrip.mount({
+      shallow: true,
       props: {
         pageCount: 4,
         twoPage: false,
@@ -193,7 +199,8 @@ describe('PageStrip', () => {
   })
 
   test('passes the spread keys, item_size and position from props to the composable', () => {
-    shallowMount(PageStrip, {
+    PageStrip.mount({
+      shallow: true,
       props: {
         pageCount: 5,
         twoPage: true,

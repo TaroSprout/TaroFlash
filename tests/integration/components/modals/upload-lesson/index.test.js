@@ -1,6 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import AppWindow from '@/components/layout-kit/app-window/index.vue'
-import { shallowMount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -58,7 +57,7 @@ const ScriptSelectStub = defineComponent({
   setup: () => slotStub('script-select-stub')
 })
 
-import UploadLesson from '@/views/audio-reader/upload-lesson-modal/index.vue'
+import { UploadLessonModal } from '@tests/support/views/audio-reader/sections/upload-lesson-modal/upload-lesson-modal.js'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 import { slotStub } from '@tests/helpers/slot-stub'
@@ -71,7 +70,8 @@ function mountModal(overrides = {}) {
   return {
     close,
     dismiss,
-    wrapper: shallowMount(UploadLesson, {
+    wrapper: UploadLessonModal.mount({
+      shallow: true,
       props: { collection_id: 1 },
       global: {
         stubs: {
@@ -88,13 +88,11 @@ function mountModal(overrides = {}) {
 }
 
 function actionButtons(wrapper) {
-  return wrapper
-    .find('[data-testid="upload-lesson__actions"]')
-    .findAllComponents({ name: 'UiButton' })
+  return wrapper.action_buttons
 }
 
 function pickFile(wrapper, file) {
-  const input = wrapper.find('input[type="file"]')
+  const input = wrapper.file_input
   Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
   return input.trigger('change')
 }
@@ -108,9 +106,9 @@ beforeEach(() => {
 describe('UploadLesson (index.vue)', () => {
   test('renders the title input, file picker, and script select', () => {
     const { wrapper } = mountModal()
-    expect(wrapper.find('[data-testid="upload-lesson__title"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="upload-lesson__file"]').exists()).toBe(true)
-    expect(wrapper.findComponent({ name: 'ScriptSelect' }).exists()).toBe(true)
+    expect(wrapper.title.exists()).toBe(true)
+    expect(wrapper.file.exists()).toBe(true)
+    expect(wrapper.script_select.exists()).toBe(true)
   })
 
   test('submit button is disabled while no title/file is set', () => {
@@ -123,18 +121,18 @@ describe('UploadLesson (index.vue)', () => {
     const file = new File(['audio'], 'my-lesson.mp3', { type: 'audio/mpeg' })
     await pickFile(wrapper, file)
 
-    expect(wrapper.find('[data-testid="upload-lesson__file-name"]').text()).toBe('my-lesson.mp3')
-    expect(wrapper.find('[data-testid="upload-lesson__title"]').element.value).toBe('my-lesson')
+    expect(wrapper.file_name.text()).toBe('my-lesson.mp3')
+    expect(wrapper.title.element.value).toBe('my-lesson')
   })
 
   test('picking a file does not overwrite an already-typed title', async () => {
     const { wrapper } = mountModal()
-    await wrapper.find('[data-testid="upload-lesson__title"]').setValue('Custom Title')
+    await wrapper.title.setValue('Custom Title')
 
     const file = new File(['audio'], 'my-lesson.mp3', { type: 'audio/mpeg' })
     await pickFile(wrapper, file)
 
-    expect(wrapper.find('[data-testid="upload-lesson__title"]').element.value).toBe('Custom Title')
+    expect(wrapper.title.element.value).toBe('Custom Title')
   })
 
   test('picking a file over MAX_BYTES rejects it and shows the too-large error', async () => {
@@ -143,13 +141,13 @@ describe('UploadLesson (index.vue)', () => {
     Object.defineProperty(big_file, 'size', { value: 629145601 })
     await pickFile(wrapper, big_file)
 
-    expect(wrapper.find('[data-testid="upload-lesson__error"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="upload-lesson__file-name"]').text()).not.toBe('huge.mp3')
+    expect(wrapper.error.exists()).toBe(true)
+    expect(wrapper.file_name.text()).not.toBe('huge.mp3')
   })
 
   test('submit button enables once both title and file are set', async () => {
     const { wrapper } = mountModal()
-    await wrapper.find('[data-testid="upload-lesson__title"]').setValue('My Lesson')
+    await wrapper.title.setValue('My Lesson')
     await pickFile(wrapper, new File(['audio'], 'a.mp3', { type: 'audio/mpeg' }))
 
     expect(actionButtons(wrapper)[1].props('disabled')).toBe(false)
@@ -167,7 +165,7 @@ describe('UploadLesson (index.vue)', () => {
     const { wrapper, close } = mountModal()
 
     const file = new File(['audio'], 'a.mp3', { type: 'audio/mpeg' })
-    await wrapper.find('[data-testid="upload-lesson__title"]').setValue('  My Lesson  ')
+    await wrapper.title.setValue('  My Lesson  ')
     await pickFile(wrapper, file)
     await actionButtons(wrapper)[1].vm.$emit('press')
     await flushPromises()
@@ -187,57 +185,57 @@ describe('UploadLesson (index.vue)', () => {
     )
     const { wrapper } = mountModal()
 
-    await wrapper.find('[data-testid="upload-lesson__title"]').setValue('My Lesson')
+    await wrapper.title.setValue('My Lesson')
     await pickFile(wrapper, new File(['audio'], 'a.mp3', { type: 'audio/mpeg' }))
     await actionButtons(wrapper)[1].vm.$emit('press')
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="upload-lesson__progress"]').exists()).toBe(true)
+    expect(wrapper.progress.exists()).toBe(true)
 
     resolveMutation({ id: 1 })
     await flushPromises()
-    expect(wrapper.find('[data-testid="upload-lesson__progress"]').exists()).toBe(false)
+    expect(wrapper.progress.exists()).toBe(false)
   })
 
   test('maps EdgeFunctionError file_too_large to the too-large error key', async () => {
     mockMutateAsync.mockRejectedValue(new FakeEdgeFunctionError('file_too_large'))
     const { wrapper } = mountModal()
 
-    await wrapper.find('[data-testid="upload-lesson__title"]').setValue('My Lesson')
+    await wrapper.title.setValue('My Lesson')
     await pickFile(wrapper, new File(['audio'], 'a.mp3', { type: 'audio/mpeg' }))
     await actionButtons(wrapper)[1].vm.$emit('press')
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="upload-lesson__error"]').exists()).toBe(true)
+    expect(wrapper.error.exists()).toBe(true)
   })
 
   test('maps a generic/unknown submit failure to the generic error key without throwing', async () => {
     mockMutateAsync.mockRejectedValue(new Error('network down'))
     const { wrapper } = mountModal()
 
-    await wrapper.find('[data-testid="upload-lesson__title"]').setValue('My Lesson')
+    await wrapper.title.setValue('My Lesson')
     await pickFile(wrapper, new File(['audio'], 'a.mp3', { type: 'audio/mpeg' }))
     await actionButtons(wrapper)[1].vm.$emit('press')
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="upload-lesson__error"]').exists()).toBe(true)
+    expect(wrapper.error.exists()).toBe(true)
   })
 
   test('maps EdgeFunctionError invalid_audio to the invalid-audio error key', async () => {
     mockMutateAsync.mockRejectedValue(new FakeEdgeFunctionError('invalid_audio'))
     const { wrapper } = mountModal()
 
-    await wrapper.find('[data-testid="upload-lesson__title"]').setValue('My Lesson')
+    await wrapper.title.setValue('My Lesson')
     await pickFile(wrapper, new File(['audio'], 'a.mp3', { type: 'audio/mpeg' }))
     await actionButtons(wrapper)[1].vm.$emit('press')
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="upload-lesson__error"]').exists()).toBe(true)
+    expect(wrapper.error.exists()).toBe(true)
   })
 
   test('app-window close event calls dismiss', async () => {
     const { wrapper, dismiss } = mountModal()
-    await wrapper.findComponent(AppWindow).vm.$emit('close')
+    await wrapper.app_window.vm.$emit('close')
     expect(dismiss).toHaveBeenCalled()
   })
 
@@ -246,9 +244,9 @@ describe('UploadLesson (index.vue)', () => {
     mockMutateAsync.mockResolvedValue(lesson)
     const { wrapper } = mountModal()
 
-    await wrapper.find('[data-testid="upload-lesson__title"]').setValue('My Lesson')
+    await wrapper.title.setValue('My Lesson')
     await pickFile(wrapper, new File(['audio'], 'a.mp3', { type: 'audio/mpeg' }))
-    await wrapper.findComponent({ name: 'ScriptSelect' }).vm.$emit('update:modelValue', 'romaji')
+    await wrapper.script_select.vm.$emit('update:modelValue', 'romaji')
     await actionButtons(wrapper)[1].vm.$emit('press')
     await flushPromises()
 
@@ -267,11 +265,11 @@ describe('UploadLesson (index.vue)', () => {
     )
     const { wrapper } = mountModal()
 
-    await wrapper.find('[data-testid="upload-lesson__title"]').setValue('My Lesson')
+    await wrapper.title.setValue('My Lesson')
     await pickFile(wrapper, new File(['audio'], 'a.mp3', { type: 'audio/mpeg' }))
     await actionButtons(wrapper)[1].vm.$emit('press')
 
-    const progressBar = () => wrapper.findComponent({ name: 'UiProgressBar' })
+    const progressBar = () => wrapper.progress_bar
 
     onProgress({ stage: 'transcoding', ratio: 0.5 })
     await nextTick()

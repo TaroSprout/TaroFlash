@@ -1,8 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { enableAutoUnmount } from '@vue/test-utils'
 import { nextTick } from 'vue'
-import { testidEl } from '@tests/helpers/testid-el'
-import ShopItemRow from '@/views/shop/shop-item-row.vue'
+import { ShopItemRow } from '@tests/support/views/shop/sections/shop-item-row/shop-item-row'
 import { bumpCount } from '@/utils/animations/count-bump'
 import { SHOP_CATALOG } from '@/views/shop/catalog'
 
@@ -53,7 +52,7 @@ vi.mock('@/utils/animations/count-bump', () => ({
 const [REPRIEVE, ASCENDANT] = SHOP_CATALOG
 
 function mountRow(props = {}) {
-  return mount(ShopItemRow, { props: { item: REPRIEVE, active: false, ...props } })
+  return ShopItemRow.mount({ props: { item: REPRIEVE, active: false, ...props } })
 }
 
 enableAutoUnmount(afterEach)
@@ -68,30 +67,30 @@ beforeEach(() => {
 
 describe('ShopItemRow', () => {
   test('shows the item name, owned count and price', () => {
-    const wrapper = mountRow()
+    const row = mountRow()
 
-    expect(testidEl(wrapper, 'shop-item-row__name').text()).toBe('Reprieve')
-    expect(testidEl(wrapper, 'shop-item-row__owned').text()).toBe('×0')
-    expect(testidEl(wrapper, 'ui-kit-paperclips__amount').text()).toBe(String(REPRIEVE.cost))
+    expect(row.name.text()).toBe('Reprieve')
+    expect(row.owned.text()).toBe('×0')
+    expect(row.price.amount.text()).toBe(String(REPRIEVE.cost))
   })
 
   test('shows how many of the item the member owns', () => {
     inventoryStore.ownedCountOf.mockReturnValue(3)
 
-    const wrapper = mountRow()
+    const row = mountRow()
 
     expect(inventoryStore.ownedCountOf).toHaveBeenCalledWith(REPRIEVE.key)
-    expect(testidEl(wrapper, 'shop-item-row__owned').text()).toBe('×3')
+    expect(row.owned.text()).toBe('×3')
   })
 
   test('pins the owned count to the medal on the yellow palette', () => {
-    const medal = testidEl(mountRow(), 'shop-item-row__medal')
+    const row = mountRow()
 
-    expect(testidEl(medal, 'shop-item-row__owned').attributes('data-palette')).toBe('yellow')
+    expect(row.medal_owned.attributes('data-palette')).toBe('yellow')
   })
 
   test.each([true, false])('the owned chip follows the row selected state (%s)', (active) => {
-    const chip = testidEl(mountRow({ active }), 'shop-item-row__owned')
+    const chip = mountRow({ active }).owned
 
     expect(chip.attributes('data-active')).toBe(String(active))
   })
@@ -99,8 +98,8 @@ describe('ShopItemRow', () => {
   test('bumps the owned chip when the member buys this item, swapping the count at the peak', async () => {
     shop.owned.value = 1
     inventoryStore.ownedCountOf.mockImplementation(() => shop.owned.value)
-    const wrapper = mountRow()
-    const chip = testidEl(wrapper, 'shop-item-row__owned')
+    const row = mountRow()
+    const chip = row.owned
 
     shop.owned.value = 2
     await shop.events.purchased.emit({
@@ -133,67 +132,67 @@ describe('ShopItemRow', () => {
 
   test('follows a count change that no purchase caused without a bump', async () => {
     inventoryStore.ownedCountOf.mockImplementation(() => shop.owned.value)
-    const wrapper = mountRow()
+    const row = mountRow()
 
     shop.owned.value = 3
     await nextTick()
 
     expect(bumpCount).not.toHaveBeenCalled()
-    expect(testidEl(wrapper, 'shop-item-row__owned').text()).toBe('×3')
+    expect(row.owned.text()).toBe('×3')
   })
 
   test('tints its medal with the item palette', () => {
-    const wrapper = mountRow()
+    const row = mountRow()
 
-    expect(testidEl(wrapper, 'shop-item-row__medal').attributes('data-palette')).toBe('teal')
+    expect(row.medal.attributes('data-palette')).toBe('teal')
   })
 
   test('an active row holds the selected state on the yellow palette without the tap sweep', () => {
-    const wrapper = mountRow({ active: true })
+    const row = mountRow({ active: true })
 
-    expect(wrapper.attributes('data-active')).toBe('true')
-    expect(wrapper.attributes('data-tap-active')).toBeUndefined()
-    expect(wrapper.attributes('data-palette')).toBe('yellow')
+    expect(row.attr('data-active')).toBe('true')
+    expect(row.attr('data-tap-active')).toBeUndefined()
+    expect(row.attr('data-palette')).toBe('yellow')
   })
 
   test('an inactive row holds no selected state', () => {
-    const wrapper = mountRow({ active: false })
+    const row = mountRow({ active: false })
 
-    expect(wrapper.attributes('data-active')).toBe('false')
-    expect(wrapper.attributes('data-tap-active')).toBeUndefined()
+    expect(row.attr('data-active')).toBe('false')
+    expect(row.attr('data-tap-active')).toBeUndefined()
   })
 
   test('hovering an inactive row raises the yellow sweep', async () => {
     fine_pointer.value = true
-    const wrapper = mountRow({ active: false })
+    const row = mountRow({ active: false })
 
-    await wrapper.trigger('pointerenter')
+    await row.trigger('pointerenter')
 
-    expect(wrapper.attributes('data-tap-active')).toBe('true')
-    expect(wrapper.attributes('data-palette')).toBe('yellow')
-    expect(wrapper.find('[class*="bgx-slide"]').exists()).toBe(true)
+    expect(row.attr('data-tap-active')).toBe('true')
+    expect(row.attr('data-palette')).toBe('yellow')
+    expect(row.sliding_stripes.exists()).toBe(true)
   })
 
   test('hovering the active row slides its stripes', async () => {
     fine_pointer.value = true
-    const wrapper = mountRow({ active: true })
+    const row = mountRow({ active: true })
 
-    await wrapper.trigger('pointerenter')
+    await row.trigger('pointerenter')
 
-    expect(wrapper.attributes('data-tap-active')).toBe('true')
-    expect(wrapper.find('[class*="bgx-slide"]').exists()).toBe(true)
+    expect(row.attr('data-tap-active')).toBe('true')
+    expect(row.sliding_stripes.exists()).toBe(true)
   })
 
   test('marks itself expanded only when asked', () => {
-    expect(mountRow({ expanded: true }).attributes('data-expanded')).toBe('true')
-    expect(mountRow().attributes('data-expanded')).toBeUndefined()
+    expect(mountRow({ expanded: true }).attr('data-expanded')).toBe('true')
+    expect(mountRow().attr('data-expanded')).toBeUndefined()
   })
 
   test('tapping the row emits select', async () => {
-    const wrapper = mountRow()
+    const row = mountRow()
 
-    await wrapper.trigger('click')
+    await row.trigger('click')
 
-    expect(wrapper.emitted('select')).toHaveLength(1)
+    expect(row.emitted('select')).toHaveLength(1)
   })
 })

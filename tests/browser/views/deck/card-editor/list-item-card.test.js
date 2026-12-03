@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-import { shallowMount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 
@@ -50,7 +50,7 @@ vi.mock('@/utils/animations/list-item', () => ({
   expandListItemIn: mocks.gsapFromMock
 }))
 
-import ListItemCard from '@/views/deck/card-editor/list-item-card.vue'
+import { ListItemCard } from '@tests/support/views/deck/sections/card-editor/list-item-card/list-item-card'
 import { overridable } from '@tests/helpers/overridable'
 import { cardEditorKey } from '@/views/deck/composables/list-controller'
 import { useNoticeStore } from '@/stores/notice-store'
@@ -78,7 +78,8 @@ function makeProvide({ is_selecting = ref(false) } = {}) {
 
 function mount(props = {}) {
   const { is_selecting, ...rest } = props
-  return shallowMount(ListItemCard, {
+  return ListItemCard.mount({
+    shallow: true,
     props: {
       ...rest,
       card: makeCard(rest.card)
@@ -94,7 +95,8 @@ function mount(props = {}) {
 // Used for focusin/focusout tests — same stub (contenteditable), just a
 // distinct helper name kept for readability with the original test names.
 function mountWithFocusStubs(props = {}) {
-  return shallowMount(ListItemCard, {
+  return ListItemCard.mount({
+    shallow: true,
     attachTo: document.body,
     props: {
       ...props,
@@ -127,20 +129,20 @@ describe('ListItemCard', () => {
 
   test('renders a front and a back card', () => {
     const wrapper = mount()
-    expect(wrapper.find('[data-testid="front-input"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="back-input"]').exists()).toBe(true)
+    expect(wrapper.front_input.exists()).toBe(true)
+    expect(wrapper.back_input.exists()).toBe(true)
   })
 
   test('forwards is_selecting to both FaceEditors as the disabled prop', () => {
     const wrapper = mount({ is_selecting: ref(true), card: { id: 42 } })
-    const editors = wrapper.findAllComponents(FaceEditorStub)
+    const editors = wrapper.face_editors
     expect(editors[0].props('disabled')).toBe(true)
     expect(editors[1].props('disabled')).toBe(true)
   })
 
   test('both faces enable with_images', () => {
     const wrapper = mount({ card: { id: 42 } })
-    const editors = wrapper.findAllComponents(FaceEditorStub)
+    const editors = wrapper.face_editors
     expect(editors[0].props('with_images')).toBe(true)
     expect(editors[1].props('with_images')).toBe(true)
   })
@@ -149,7 +151,7 @@ describe('ListItemCard', () => {
 
   test('forwards text-editor updates to updateCard with both sides from local state', async () => {
     const wrapper = mount({ card: { id: 42, front_text: 'Q', back_text: 'A' } })
-    const editors = wrapper.findAllComponents(FaceEditorStub)
+    const editors = wrapper.face_editors
 
     await editors[0].vm.$emit('update', 'front', 'new front')
     expect(mocks.updateCardMock).toHaveBeenCalledWith(42, {
@@ -168,7 +170,7 @@ describe('ListItemCard', () => {
     // Regression: editing back then front used to send only the changed side,
     // and the save path merged it over the stale cached card — wiping the back.
     const wrapper = mount({ card: { id: 42, front_text: '', back_text: '' } })
-    const editors = wrapper.findAllComponents(FaceEditorStub)
+    const editors = wrapper.face_editors
 
     await editors[1].vm.$emit('update', 'back', 'B')
     await editors[0].vm.$emit('update', 'front', 'F')
@@ -194,7 +196,7 @@ describe('ListItemCard', () => {
 
   test('emits nav.page-forward when a card is activated from outside every card (relatedTarget null)', async () => {
     const wrapper = mountWithFocusStubs({ card: { id: 42 } })
-    const contenteditable = wrapper.find('[data-testid="front-input"]').element
+    const contenteditable = wrapper.front_input.element
     contenteditable.dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: null }))
     expect(mocks.emitSfxMock).toHaveBeenCalledWith('nav.page-forward')
     wrapper.unmount()
@@ -204,7 +206,7 @@ describe('ListItemCard', () => {
     const external = document.createElement('div')
     document.body.appendChild(external)
     const wrapper = mountWithFocusStubs({ card: { id: 42 } })
-    const contenteditable = wrapper.find('[data-testid="front-input"]').element
+    const contenteditable = wrapper.front_input.element
     contenteditable.dispatchEvent(
       new FocusEvent('focusin', { bubbles: true, relatedTarget: external })
     )
@@ -215,8 +217,8 @@ describe('ListItemCard', () => {
 
   test('emits gesture.tick when focus moves within the card (between sides)', async () => {
     const wrapper = mountWithFocusStubs({ card: { id: 42 } })
-    const first_editor = wrapper.find('[data-testid="front-input"]').element
-    const second_editor = wrapper.find('[data-testid="back-input"]').element
+    const first_editor = wrapper.front_input.element
+    const second_editor = wrapper.back_input.element
     // Simulate focus moving from the first editor to the second.
     second_editor.dispatchEvent(
       new FocusEvent('focusin', { bubbles: true, relatedTarget: first_editor })
@@ -228,7 +230,7 @@ describe('ListItemCard', () => {
   test('emits gesture.tick when focus moves in from another card', async () => {
     const other = makeOtherCardEditor()
     const wrapper = mountWithFocusStubs({ card: { id: 42 } })
-    const contenteditable = wrapper.find('[data-testid="front-input"]').element
+    const contenteditable = wrapper.front_input.element
     contenteditable.dispatchEvent(
       new FocusEvent('focusin', { bubbles: true, relatedTarget: other.editor })
     )
@@ -241,7 +243,7 @@ describe('ListItemCard', () => {
     const wrapper = mountWithFocusStubs({ card: { id: 42 } })
     // Create a non-contenteditable element to simulate an image button gaining focus.
     const button = document.createElement('button')
-    wrapper.element.appendChild(button)
+    wrapper.root.element.appendChild(button)
     button.dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: null }))
     // e.target.isContentEditable is false → handler returns early
     expect(mocks.emitSfxMock).not.toHaveBeenCalled()
@@ -251,7 +253,7 @@ describe('ListItemCard', () => {
 
   test('emits dialog.close when an editor blurs to outside every card', async () => {
     const wrapper = mountWithFocusStubs({ card: { id: 42 } })
-    const contenteditable = wrapper.find('[data-testid="front-input"]').element
+    const contenteditable = wrapper.front_input.element
     contenteditable.dispatchEvent(
       new FocusEvent('focusout', { bubbles: true, relatedTarget: null })
     )
@@ -263,7 +265,7 @@ describe('ListItemCard', () => {
     const wrapper = mountWithFocusStubs({ card: { id: 42 } })
     // A non-contenteditable element (e.g. the image button) losing focus must not trigger the drop sfx.
     const button = document.createElement('button')
-    wrapper.element.appendChild(button)
+    wrapper.root.element.appendChild(button)
     button.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
     // e.target.isContentEditable is false → card_drop guard skipped
     expect(mocks.emitSfxMock).not.toHaveBeenCalledWith('dialog.close')
@@ -274,7 +276,7 @@ describe('ListItemCard', () => {
   test('does NOT emit dialog.close when focus moves out to another card', async () => {
     const other = makeOtherCardEditor()
     const wrapper = mountWithFocusStubs({ card: { id: 42 } })
-    const contenteditable = wrapper.find('[data-testid="front-input"]').element
+    const contenteditable = wrapper.front_input.element
     contenteditable.dispatchEvent(
       new FocusEvent('focusout', { bubbles: true, relatedTarget: other.editor })
     )
@@ -285,8 +287,8 @@ describe('ListItemCard', () => {
 
   test('does NOT emit dialog.close when focus stays within the card (between sides)', async () => {
     const wrapper = mountWithFocusStubs({ card: { id: 42 } })
-    const first_editor = wrapper.find('[data-testid="front-input"]').element
-    const second_editor = wrapper.find('[data-testid="back-input"]').element
+    const first_editor = wrapper.front_input.element
+    const second_editor = wrapper.back_input.element
     first_editor.dispatchEvent(
       new FocusEvent('focusout', { bubbles: true, relatedTarget: second_editor })
     )
@@ -296,7 +298,7 @@ describe('ListItemCard', () => {
 
   test('a window-blur/refocus round trip stays silent (no sfx) on the restoring focusin', async () => {
     const wrapper = mountWithFocusStubs({ card: { id: 42 } })
-    const contenteditable = wrapper.find('[data-testid="front-input"]').element
+    const contenteditable = wrapper.front_input.element
 
     vi.spyOn(document, 'hasFocus').mockReturnValue(false)
     contenteditable.dispatchEvent(
@@ -313,7 +315,8 @@ describe('ListItemCard', () => {
 
   test('the programmatic autofocus from claimFocus stays silent on its own focusin', () => {
     mocks.claimFocusMock.mockReturnValue(true)
-    const wrapper = shallowMount(ListItemCard, {
+    const wrapper = ListItemCard.mount({
+      shallow: true,
       attachTo: document.body,
       props: { card: makeCard({ id: 77, client_id: 'c77' }) },
       global: {
@@ -321,7 +324,7 @@ describe('ListItemCard', () => {
         provide: makeProvide()
       }
     })
-    const contenteditable = wrapper.find('[data-testid="front-input"]').element
+    const contenteditable = wrapper.front_input.element
 
     mocks.emitSfxMock.mockReset()
     contenteditable.dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: null }))
@@ -332,8 +335,8 @@ describe('ListItemCard', () => {
 
   test('focusout with relatedTarget inside the card keeps focused true, so the next focusin emits gesture.tick', async () => {
     const wrapper = mountWithFocusStubs({ card: { id: 42 } })
-    const first_editor = wrapper.find('[data-testid="front-input"]').element
-    const second_editor = wrapper.find('[data-testid="back-input"]').element
+    const first_editor = wrapper.front_input.element
+    const second_editor = wrapper.back_input.element
     // 1. Focus enters the card from outside — focused becomes true
     first_editor.dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: null }))
     // 2. Focus moves within the card (first→second) — focusout with relatedTarget inside
@@ -351,7 +354,7 @@ describe('ListItemCard', () => {
 
   test('focused ref becomes false when focusout relatedTarget is null (focus left the card)', async () => {
     const wrapper = mountWithFocusStubs({ card: { id: 42 } })
-    const contenteditable = wrapper.find('[data-testid="front-input"]').element
+    const contenteditable = wrapper.front_input.element
     // First gain focus so focused is true
     contenteditable.dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: null }))
     // Now focus leaves the card entirely
@@ -374,7 +377,8 @@ describe('ListItemCard', () => {
 
   test('runs expandListItemIn on the root element when claimGrow returns true (freshly-added card)', () => {
     mocks.claimGrowMock.mockReturnValue(true)
-    const wrapper = shallowMount(ListItemCard, {
+    const wrapper = ListItemCard.mount({
+      shallow: true,
       attachTo: document.body,
       props: { card: makeCard({ id: 77, client_id: 'c77' }) },
       global: {
@@ -382,14 +386,15 @@ describe('ListItemCard', () => {
         provide: makeProvide()
       }
     })
-    expect(mocks.gsapFromMock).toHaveBeenCalledWith(wrapper.element)
+    expect(mocks.gsapFromMock).toHaveBeenCalledWith(wrapper.root.element)
     wrapper.unmount()
   })
 
   test('focuses without the grow-in when claimFocus is true but claimGrow is false (edit navigation)', () => {
     mocks.claimFocusMock.mockReturnValue(true)
     mocks.claimGrowMock.mockReturnValue(false)
-    const wrapper = shallowMount(ListItemCard, {
+    const wrapper = ListItemCard.mount({
+      shallow: true,
       attachTo: document.body,
       props: { card: makeCard({ id: 55, client_id: 'c55' }) },
       global: {
@@ -406,7 +411,7 @@ describe('ListItemCard', () => {
 
   test('starts with error=false on both faces', () => {
     const wrapper = mount({ card: { id: 42 } })
-    const editors = wrapper.findAllComponents(FaceEditorStub)
+    const editors = wrapper.face_editors
     expect(editors[0].props('error')).toBe(false)
     expect(editors[1].props('error')).toBe(false)
   })
@@ -414,9 +419,9 @@ describe('ListItemCard', () => {
   test('sets error=true on both faces when updateCard rejects', async () => {
     mocks.updateCardMock.mockRejectedValueOnce(new Error('boom'))
     const wrapper = mount({ card: { id: 42 } })
-    await wrapper.findAllComponents(FaceEditorStub)[0].vm.$emit('update', 'front', 'X')
+    await wrapper.face_editors[0].vm.$emit('update', 'front', 'X')
     await flushPromises()
-    const editors = wrapper.findAllComponents(FaceEditorStub)
+    const editors = wrapper.face_editors
     expect(editors[0].props('error')).toBe(true)
     expect(editors[1].props('error')).toBe(true)
   })
@@ -426,10 +431,10 @@ describe('ListItemCard', () => {
     const wrapper = mount({ card: { id: 42 } })
     const notice = useNoticeStore()
 
-    await wrapper.findAllComponents(FaceEditorStub)[0].vm.$emit('update', 'front', 'X')
+    await wrapper.face_editors[0].vm.$emit('update', 'front', 'X')
     await flushPromises()
 
-    expect(wrapper.findAllComponents(FaceEditorStub)[0].props('error')).toBe(true)
+    expect(wrapper.face_editors[0].props('error')).toBe(true)
     expect(notice.notices).toHaveLength(1)
     expect(notice.notices[0].message).toBe('Something went wrong while trying to save your card')
   })
@@ -437,12 +442,12 @@ describe('ListItemCard', () => {
   test('clears error on the next update', async () => {
     mocks.updateCardMock.mockRejectedValueOnce(new Error('boom'))
     const wrapper = mount({ card: { id: 42 } })
-    await wrapper.findAllComponents(FaceEditorStub)[0].vm.$emit('update', 'front', 'X')
+    await wrapper.face_editors[0].vm.$emit('update', 'front', 'X')
     await flushPromises()
-    expect(wrapper.findAllComponents(FaceEditorStub)[0].props('error')).toBe(true)
+    expect(wrapper.face_editors[0].props('error')).toBe(true)
 
-    await wrapper.findAllComponents(FaceEditorStub)[0].vm.$emit('update', 'front', 'XY')
+    await wrapper.face_editors[0].vm.$emit('update', 'front', 'XY')
     await flushPromises()
-    expect(wrapper.findAllComponents(FaceEditorStub)[0].props('error')).toBe(false)
+    expect(wrapper.face_editors[0].props('error')).toBe(false)
   })
 })

@@ -1,5 +1,4 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 
 // ── Stubs ──────────────────────────────────────────────────────────────────────
@@ -46,20 +45,18 @@ const UiOptionsPanelStub = defineComponent({
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
-import SectionRoadmap from '@/views/welcome/section-roadmap/index.vue'
+import { SectionRoadmap } from '@tests/support/views/welcome/sections/section-roadmap/section-roadmap'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
-// ── Mount helper ───────────────────────────────────────────────────────────────
-
-function mountRoadmap() {
-  return shallowMount(SectionRoadmap, {
-    global: {
-      stubs: {
-        SectionHeader: SectionHeaderStub,
-        UiIcon: UiIconStub,
-        UiOptionsPanel: UiOptionsPanelStub
-      }
+const options = {
+  shallow: true,
+  global: {
+    stubs: {
+      SectionHeader: SectionHeaderStub,
+      UiIcon: UiIconStub,
+      UiOptionsPanel: UiOptionsPanelStub
     }
-  })
+  }
 }
 
 // The roadmap items defined in the source
@@ -85,75 +82,69 @@ describe('SectionRoadmap', () => {
   // ── Structure ──────────────────────────────────────────────────────────────
 
   test('renders the roadmap section container', () => {
-    const wrapper = mountRoadmap()
-    expect(wrapper.find('[data-testid="welcome-roadmap"]').exists()).toBe(true)
+    const roadmap = SectionRoadmap.mount(options)
+    expect(roadmap.exists).toBe(true)
   })
 
   test('the section carries data-palette="success"', () => {
-    const wrapper = mountRoadmap()
-    expect(wrapper.find('[data-testid="welcome-roadmap"]').attributes('data-palette')).toBe(
-      'success'
-    )
+    const roadmap = SectionRoadmap.mount(options)
+    expect(roadmap.attr('data-palette')).toBe('success')
   })
 
   test('renders the section header', () => {
-    const wrapper = mountRoadmap()
-    expect(wrapper.find('[data-testid="section-header"]').exists()).toBe(true)
+    const roadmap = SectionRoadmap.mount(options)
+    expect(SlotProbe.in(roadmap, 'section-header').exists).toBe(true)
   })
 
   test('renders the roadmap list inside an options-panel', () => {
-    const wrapper = mountRoadmap()
-    expect(wrapper.find('[data-testid="welcome-roadmap__list"]').exists()).toBe(true)
+    const roadmap = SectionRoadmap.mount(options)
+    expect(roadmap.list.root.exists()).toBe(true)
   })
 
   test('passes interactive=false so the roadmap list is purely informational', () => {
-    const wrapper = mountRoadmap()
-    const panel = wrapper.findComponent({ name: 'UiOptionsPanel' })
+    const roadmap = SectionRoadmap.mount(options)
+    const panel = roadmap.options_panel
     expect(panel.props('interactive')).toBe(false)
   })
 
   test('stamps the constant data-station="panel"', () => {
-    const wrapper = mountRoadmap()
-    expect(wrapper.find('[data-testid="welcome-roadmap__panel"]').attributes('data-station')).toBe(
-      'panel'
-    )
+    const roadmap = SectionRoadmap.mount(options)
+    expect(roadmap.panel.attributes('data-station')).toBe('panel')
   })
 
   // ── Item count ────────────────────────────────────────────────────────────
 
   test('renders 9 roadmap items', () => {
-    const wrapper = mountRoadmap()
-    const items = wrapper.findAll('[data-testid="options-panel__card"]')
+    const roadmap = SectionRoadmap.mount(options)
+    const items = roadmap.list.cards
     expect(items).toHaveLength(9)
   })
 
   test('renders each item by key', () => {
-    const wrapper = mountRoadmap()
+    const roadmap = SectionRoadmap.mount(options)
     for (const key of ROADMAP_KEYS) {
-      expect(
-        wrapper.find(`[data-testid="options-panel__card"][data-value="${key}"]`).exists()
-      ).toBe(true)
+      expect(roadmap.list.card(key).exists()).toBe(true)
     }
   })
 
   // ── Done item ─────────────────────────────────────────────────────────────
 
   test('done item shows the done-label text', () => {
-    const wrapper = mountRoadmap()
-    const doneItem = wrapper.find(`[data-testid="options-panel__card"][data-value="${DONE_KEY}"]`)
+    const roadmap = SectionRoadmap.mount(options)
+    const doneItem = roadmap.list.card(DONE_KEY)
     expect(doneItem.text()).toContain('Done')
   })
 
   test('done item does not show the upcoming-label text', () => {
-    const wrapper = mountRoadmap()
-    const doneItem = wrapper.find(`[data-testid="options-panel__card"][data-value="${DONE_KEY}"]`)
+    const roadmap = SectionRoadmap.mount(options)
+    const doneItem = roadmap.list.card(DONE_KEY)
     expect(doneItem.text()).not.toContain('Upcoming')
   })
 
   test('done item renders a check icon', () => {
-    const wrapper = mountRoadmap()
-    const doneItem = wrapper.find(`[data-testid="options-panel__card"][data-value="${DONE_KEY}"]`)
-    const icon = doneItem.find('[data-testid="ui-icon"]')
+    const roadmap = SectionRoadmap.mount(options)
+    const doneItem = roadmap.list.card(DONE_KEY)
+    const icon = SlotProbe.in(doneItem, 'ui-icon').root
     expect(icon.exists()).toBe(true)
     expect(icon.attributes('data-src')).toBe('check')
   })
@@ -161,46 +152,36 @@ describe('SectionRoadmap', () => {
   // ── Upcoming item ─────────────────────────────────────────────────────────
 
   test('upcoming item shows the upcoming-label text', () => {
-    const wrapper = mountRoadmap()
-    const upcomingItem = wrapper.find(
-      `[data-testid="options-panel__card"][data-value="${UPCOMING_KEY}"]`
-    )
+    const roadmap = SectionRoadmap.mount(options)
+    const upcomingItem = roadmap.list.card(UPCOMING_KEY)
     expect(upcomingItem.text()).toContain('Upcoming')
   })
 
   test('upcoming item does not show the done-label text', () => {
-    const wrapper = mountRoadmap()
-    const upcomingItem = wrapper.find(
-      `[data-testid="options-panel__card"][data-value="${UPCOMING_KEY}"]`
-    )
+    const roadmap = SectionRoadmap.mount(options)
+    const upcomingItem = roadmap.list.card(UPCOMING_KEY)
     expect(upcomingItem.text()).not.toContain('Done')
   })
 
   test('upcoming item does not render a check icon', () => {
-    const wrapper = mountRoadmap()
-    const upcomingItem = wrapper.find(
-      `[data-testid="options-panel__card"][data-value="${UPCOMING_KEY}"]`
-    )
-    expect(upcomingItem.find('[data-testid="ui-icon"]').exists()).toBe(false)
+    const roadmap = SectionRoadmap.mount(options)
+    const upcomingItem = roadmap.list.card(UPCOMING_KEY)
+    expect(SlotProbe.in(upcomingItem, 'ui-icon').root.exists()).toBe(false)
   })
 
   // ── Import/export shipped ─────────────────────────────────────────────────
 
   test('import-export item shows the done-label text, not upcoming-label', () => {
-    const wrapper = mountRoadmap()
-    const importExportItem = wrapper.find(
-      `[data-testid="options-panel__card"][data-value="${IMPORT_EXPORT_KEY}"]`
-    )
+    const roadmap = SectionRoadmap.mount(options)
+    const importExportItem = roadmap.list.card(IMPORT_EXPORT_KEY)
     expect(importExportItem.text()).toContain('Done')
     expect(importExportItem.text()).not.toContain('Upcoming')
   })
 
   test('import-export item renders a check icon', () => {
-    const wrapper = mountRoadmap()
-    const importExportItem = wrapper.find(
-      `[data-testid="options-panel__card"][data-value="${IMPORT_EXPORT_KEY}"]`
-    )
-    const icon = importExportItem.find('[data-testid="ui-icon"]')
+    const roadmap = SectionRoadmap.mount(options)
+    const importExportItem = roadmap.list.card(IMPORT_EXPORT_KEY)
+    const icon = SlotProbe.in(importExportItem, 'ui-icon').root
     expect(icon.exists()).toBe(true)
     expect(icon.attributes('data-src')).toBe('check')
   })

@@ -1,9 +1,8 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
-import { defineComponent, h } from 'vue'
-import RoleEditor from '@/views/admin/color-page/role-editor.vue'
-import UiSelectMenu from '@/components/ui-kit/select-menu.vue'
+import { defineComponent, h, nextTick } from 'vue'
+import RoleEditorComponent from '@/views/admin/color-page/role-editor.vue'
+import { RoleEditor } from '@tests/support/views/admin/sections/color-page/role-editor/role-editor.js'
 import { colorTunerKey, useColorTuner } from '@/views/admin/color-page/use-color-tuner'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
@@ -15,11 +14,11 @@ const wrappers = []
 function mountEditor(props, tuner = useColorTuner()) {
   const Host = defineComponent({
     setup() {
-      return () => h(RoleEditor, { mode: 'light', station: 'page', role: 'ink', ...props })
+      return () => h(RoleEditorComponent, { mode: 'light', station: 'page', role: 'ink', ...props })
     }
   })
 
-  const wrapper = mount(Host, {
+  const wrapper = RoleEditor.mount_within(Host, {
     global: { provide: { [colorTunerKey]: tuner } },
     attachTo: document.body
   })
@@ -45,9 +44,7 @@ describe('RoleEditor', () => {
     const { wrapper, tuner } = mountEditor()
     const reading = tuner.readRole('light', 'page', 'ink')
 
-    expect(wrapper.find('[data-testid="role-editor__wcag"]').text()).toContain(
-      reading.ratio.toFixed(2)
-    )
+    expect(wrapper.wcag.text()).toContain(reading.ratio.toFixed(2))
   })
 
   test('flags the WCAG reading once the binding drops below its floor', async () => {
@@ -61,9 +58,7 @@ describe('RoleEditor', () => {
 
     const { wrapper } = mountEditor({}, tuner)
 
-    expect(wrapper.find('[data-testid="role-editor__wcag"]').attributes('data-flagged')).toBe(
-      'true'
-    )
+    expect(wrapper.wcag.attributes('data-flagged')).toBe('true')
   })
 
   test('clicking lighter nudges the role to its lighter neighbour', async () => {
@@ -71,7 +66,7 @@ describe('RoleEditor', () => {
     const { wrapper, tuner } = mountEditor({ mode: 'light', station: 'page', role: 'ink' })
     const before = tuner.roleId('light', 'page', 'ink')
 
-    await wrapper.find('[data-testid="role-editor__lighter"]').trigger('click')
+    await wrapper.lighter.trigger('click')
 
     expect(tuner.roleId('light', 'page', 'ink')).not.toBe(before)
   })
@@ -80,7 +75,7 @@ describe('RoleEditor', () => {
     const { wrapper, tuner } = mountEditor({ mode: 'light', station: 'page', role: 'well' })
     const before = tuner.roleId('light', 'page', 'well')
 
-    await wrapper.find('[data-testid="role-editor__darker"]').trigger('click')
+    await wrapper.darker.trigger('click')
 
     expect(tuner.roleId('light', 'page', 'well')).not.toBe(before)
   })
@@ -89,31 +84,31 @@ describe('RoleEditor', () => {
     // dark/panel/line -> black, the last shade in the 2-member base family — no darker neighbour.
     const { wrapper, tuner } = mountEditor({ mode: 'dark', station: 'panel', role: 'line' })
 
-    expect(wrapper.find('[data-testid="role-editor__darker"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="role-editor__mint-darker"]').exists()).toBe(true)
+    expect(wrapper.darker.exists()).toBe(false)
+    expect(wrapper.mint_darker.exists()).toBe(true)
 
     const before_count = tuner.shades.value.length
-    await wrapper.find('[data-testid="role-editor__mint-darker"]').trigger('click')
+    await wrapper.mint_darker.trigger('click')
 
     expect(tuner.shades.value.length).toBe(before_count + 1)
   })
 
   test('the select menu carries the current binding as its modelValue', () => {
     const { wrapper, tuner } = mountEditor({ mode: 'light', station: 'page', role: 'ink' })
-    const select = wrapper.findComponent(UiSelectMenu)
+    const select = wrapper.select_menu
 
     expect(select.props('modelValue')).toBe(tuner.roleId('light', 'page', 'ink'))
   })
 
   test('choosing a different shade in the select menu rebinds the role', async () => {
     const { wrapper, tuner } = mountEditor({ mode: 'light', station: 'page', role: 'ink' })
-    const select = wrapper.findComponent(UiSelectMenu)
+    const select = wrapper.select_menu
     const alternative = tuner.neutral_shades.value.find(
       (shade) => shade.id !== tuner.roleId('light', 'page', 'ink')
     )
 
     select.vm.$emit('update:modelValue', alternative.id)
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
     expect(tuner.roleId('light', 'page', 'ink')).toBe(alternative.id)
   })

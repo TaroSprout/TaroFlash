@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 
 // ── Hoisted state ─────────────────────────────────────────────────────────────
@@ -87,13 +86,13 @@ const SectionListStub = defineComponent({
   }
 })
 
-import TabSubscription from '@/views/settings/tab-subscription/index.vue'
+import { TabSubscription } from '@tests/support/views/settings/sections/tab-subscription/tab-subscription'
 import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Factory ───────────────────────────────────────────────────────────────────
 
 function makeTab() {
-  return mount(TabSubscription, {
+  return TabSubscription.mount({
     global: {
       stubs: {
         PlanSection: PlanSectionStub,
@@ -119,24 +118,24 @@ beforeEach(() => {
 describe('TabSubscription — layout', () => {
   test('always renders plan-section regardless of plan', () => {
     const wrapper = makeTab()
-    expect(wrapper.find('[data-testid="plan-section-stub"]').exists()).toBe(true)
+    expect(wrapper.plan_section.exists()).toBe(true)
   })
 
   test('hides payment-methods-section for a free member', () => {
     memberState.plan = 'free'
     const wrapper = makeTab()
-    expect(wrapper.find('[data-testid="payment-methods-section-stub"]').exists()).toBe(false)
+    expect(wrapper.payment_methods_section.exists()).toBe(false)
   })
 
   test('renders payment-methods-section for a paid member', () => {
     memberState.plan = 'paid'
     const wrapper = makeTab()
-    expect(wrapper.find('[data-testid="payment-methods-section-stub"]').exists()).toBe(true)
+    expect(wrapper.payment_methods_section.exists()).toBe(true)
   })
 
   test('does not render an inline back button (chrome-driven back replaced it)', () => {
     const wrapper = makeTab()
-    expect(wrapper.find('[data-testid="back-button-stub"]').exists()).toBe(false)
+    expect(wrapper.inline_back_button.exists()).toBe(false)
     expect(wrapper.emitted('back')).toBeUndefined()
   })
 })

@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { ref, nextTick } from 'vue'
 
 const { isMobileRef, roomyState } = vi.hoisted(() => ({
@@ -51,7 +50,7 @@ vi.mock('@/views/deck/modes.ts', async () => {
   }
 })
 
-import ModeStack from '@/views/deck/mode-stack.vue'
+import { ModeStack } from '@tests/support/views/deck/sections/mode-stack/mode-stack'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { slideOverlayUp } from '@/utils/animations/deck-view/card-overlay'
 
@@ -62,7 +61,8 @@ function makeShell(mode = 'view') {
 }
 
 function mount(shell = makeShell()) {
-  return shallowMount(ModeStack, {
+  return ModeStack.mount({
+    shallow: true,
     global: {
       provide: { [deckViewShellKey]: shell },
       // use the real <Transition> so v-show actually toggles display; the
@@ -86,35 +86,35 @@ describe('ModeStack', () => {
 
   test('renders the mode-stack root as a positioned container', () => {
     const wrapper = mount()
-    expect(wrapper.attributes('data-testid')).toBe('deck-view__mode-stack')
+    expect(wrapper.attr('data-testid')).toBe('deck-view__mode-stack')
     expect(wrapper.classes()).toContain('relative')
   })
 
   // The grid is kept mounted (v-show) so it never pays a re-mount cost; only
   // the overlay panes (editor / importer) mount per mode. v-show drives its
   // visibility, so assert on the display style rather than presence.
-  const gridDisplay = (wrapper) => wrapper.findComponent({ name: 'CardGrid' }).element.style.display
+  const gridDisplay = (wrapper) => wrapper.grid_pane.element.style.display
 
   test('shows the card-grid in view mode, with no overlay mounted', () => {
     const wrapper = mount(makeShell('view'))
     expect(gridDisplay(wrapper)).not.toBe('none')
-    expect(wrapper.findComponent({ name: 'CardEditor' }).exists()).toBe(false)
-    expect(wrapper.findComponent({ name: 'CardImportPane' }).exists()).toBe(false)
+    expect(wrapper.editor_pane.exists()).toBe(false)
+    expect(wrapper.import_pane.exists()).toBe(false)
   })
 
   test('mounts the card-editor and hides (not unmounts) the grid in edit mode', () => {
     const wrapper = mount(makeShell('edit'))
-    expect(wrapper.findComponent({ name: 'CardEditor' }).exists()).toBe(true)
-    expect(wrapper.findComponent({ name: 'CardGrid' }).exists()).toBe(true)
+    expect(wrapper.editor_pane.exists()).toBe(true)
+    expect(wrapper.grid_pane.exists()).toBe(true)
     expect(gridDisplay(wrapper)).toBe('none')
-    expect(wrapper.findComponent({ name: 'CardImportPane' }).exists()).toBe(false)
+    expect(wrapper.import_pane.exists()).toBe(false)
   })
 
   test('mounts the import pane and hides the grid in import mode', () => {
     const wrapper = mount(makeShell('import'))
-    expect(wrapper.findComponent({ name: 'CardImportPane' }).exists()).toBe(true)
+    expect(wrapper.import_pane.exists()).toBe(true)
     expect(gridDisplay(wrapper)).toBe('none')
-    expect(wrapper.findComponent({ name: 'CardEditor' }).exists()).toBe(false)
+    expect(wrapper.editor_pane.exists()).toBe(false)
   })
 
   test('swaps grid for editor when mode flips view → edit (grid stays mounted)', async () => {
@@ -127,14 +127,14 @@ describe('ModeStack', () => {
     await nextTick()
     await nextTick()
 
-    expect(wrapper.findComponent({ name: 'CardGrid' }).exists()).toBe(true)
+    expect(wrapper.grid_pane.exists()).toBe(true)
     expect(gridDisplay(wrapper)).toBe('none')
-    expect(wrapper.findComponent({ name: 'CardEditor' }).exists()).toBe(true)
+    expect(wrapper.editor_pane.exists()).toBe(true)
   })
 
   test('forwards w-full to the active pane', () => {
     const wrapper = mount(makeShell('edit'))
-    expect(wrapper.findComponent({ name: 'CardEditor' }).classes()).toContain('w-full')
+    expect(wrapper.editor_pane.classes()).toContain('w-full')
   })
 
   // ── notifyModeSettled — called from overlay enter and grid enter completions
@@ -194,7 +194,7 @@ describe('ModeStack', () => {
     await nextTick()
 
     expect(wrapper.classes()).not.toContain('overflow-hidden')
-    expect(wrapper.attributes('style') ?? '').not.toContain('min-height')
+    expect(wrapper.attr('style') ?? '').not.toContain('min-height')
   })
 
   // ── below md: crossfade, never a clip/min-height transition ──
@@ -211,7 +211,7 @@ describe('ModeStack', () => {
       await nextTick()
 
       expect(wrapper.classes()).not.toContain('overflow-hidden')
-      expect(wrapper.attributes('style') ?? '').not.toContain('min-height')
+      expect(wrapper.attr('style') ?? '').not.toContain('min-height')
     })
 
     test('slideOverlayUp is never called below md — the overlay crossfades instead', async () => {

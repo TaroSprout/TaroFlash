@@ -1,22 +1,22 @@
 import '@/styles/main.css'
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 
 const { mockUseMotionStore } = vi.hoisted(() => ({ mockUseMotionStore: vi.fn() }))
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: mockUseMotionStore }))
 
-const { default: TranslationBand } = await import('@/views/reader/translation-band.vue')
+const { TranslationBand } =
+  await import('@tests/support/views/reader/sections/translation-band/translation-band')
 
 function mountBand(props = {}) {
-  return mount(TranslationBand, {
+  return TranslationBand.mount({
     props: { height: 80, translation: null, capped: false, ...props },
     attachTo: document.body
   })
 }
 
-const outer = (wrapper) => wrapper.find('[data-testid="reader-band"]').element
-const scroller = (wrapper) => wrapper.find('[data-testid="reader-band__scroll"]').element
+const outer = (wrapper) => wrapper.root.element
+const scroller = (wrapper) => wrapper.scroll.element
 
 beforeEach(() => {
   mockUseMotionStore.mockReturnValue({ prefers_reduced_motion: false })
@@ -26,7 +26,7 @@ describe('TranslationBand', () => {
   test('renders the translation text', () => {
     const wrapper = mountBand({ translation: 'hello world' })
 
-    expect(wrapper.find('[data-testid="reader-band__scroll"]').text()).toBe('hello world')
+    expect(wrapper.scroll.text()).toBe('hello world')
   })
 
   test('takes the height reserved for it', () => {

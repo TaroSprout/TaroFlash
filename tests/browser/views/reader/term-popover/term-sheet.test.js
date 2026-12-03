@@ -31,11 +31,12 @@ vi.mock('@/utils/animations/popover', async () => {
   }
 })
 
-import TermSheet from '@/views/reader/term-popover/term-sheet.vue'
+import { TermSheet } from '@tests/support/views/reader/sections/term-sheet/term-sheet'
+import { OverlayLayer } from '@tests/support/overlay/layer/overlay-layer'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { useOverlayGuards } from '@/overlay/behaviors/guards'
 import { useLayerFocus } from '@/overlay/behaviors/focus'
 import { useLightDismiss } from '@/overlay/behaviors/light-dismiss'
-import UiPopover from '@/components/ui-kit/popover.vue'
 import { useOverlay } from '@/overlay/open'
 import { useOverlayStore } from '@/overlay/stack'
 import { slotStub } from '@tests/helpers/slot-stub'
@@ -92,7 +93,7 @@ function setPhone(value) {
 }
 
 function mountSheet(props = {}) {
-  const wrapper = mount(TermSheet, {
+  const wrapper = TermSheet.mount({
     attachTo: document.body,
     props: { selection: SELECTION, open: true, targetLang: 'en', ...props },
     global: { plugins: [pinia], stubs: { TermCard: TermCardStub } }
@@ -129,8 +130,10 @@ function pressEsc() {
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
 }
 
-function sheetQuery(testid) {
-  return document.querySelector(`[data-testid="${testid}"]`)
+const term_sheet = new TermSheet()
+
+function cardStub(part) {
+  return SlotProbe.in(null, `term-card-stub__${part}`, { from_body: true }).root.element
 }
 
 beforeEach(() => {
@@ -155,50 +158,50 @@ describe('TermSheet on mobile', () => {
     mountSheet()
     await flushPromises()
 
-    expect(getComputedStyle(sheetQuery('term-sheet__card')).paddingBottom).toBe('8px')
+    expect(getComputedStyle(term_sheet.card.element).paddingBottom).toBe('8px')
   })
 
   test('renders inside the stack layer of the overlay frame', async () => {
     mountSheet()
     await flushPromises()
 
-    const stack = document.querySelector('[data-testid="overlay-layer-stack"]')
-    expect(stack.contains(sheetQuery('term-sheet__card'))).toBe(true)
+    const stack = OverlayLayer.named('stack').root.element
+    expect(stack.contains(term_sheet.card.element)).toBe(true)
   })
 
   test('does not render in the wrapper tree', async () => {
     const wrapper = mountSheet()
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="term-sheet__card"]').exists()).toBe(false)
+    expect(wrapper.card_in_tree.exists()).toBe(false)
   })
 
   test('the card catches pointer events inside the click-through layer', async () => {
     mountSheet()
     await flushPromises()
 
-    expect(getComputedStyle(sheetQuery('term-sheet__card')).pointerEvents).toBe('auto')
+    expect(getComputedStyle(term_sheet.card.element).pointerEvents).toBe('auto')
   })
 
   test('renders the term card with the selection when open', async () => {
     mountSheet()
     await flushPromises()
 
-    expect(sheetQuery('term-card-stub__term').textContent).toBe('hello')
+    expect(cardStub('term').textContent).toBe('hello')
   })
 
   test('shows the term card with its back control', async () => {
     const wrapper = mountSheet()
     await flushPromises()
 
-    expect(wrapper.findComponent(TermCardStub).props('show_back')).not.toBeUndefined()
+    expect(wrapper.term_card.props('show_back')).not.toBeUndefined()
   })
 
   test('renders nothing when closed', async () => {
     mountSheet({ open: false })
     await flushPromises()
 
-    expect(sheetQuery('term-sheet__card')).toBeNull()
+    expect(term_sheet.card.exists()).toBe(false)
     expect(useOverlayStore(pinia).layers).toHaveLength(0)
   })
 
@@ -206,7 +209,7 @@ describe('TermSheet on mobile', () => {
     mountSheet({ selection: null })
     await flushPromises()
 
-    expect(sheetQuery('term-sheet__card')).toBeNull()
+    expect(term_sheet.card.exists()).toBe(false)
     expect(useOverlayStore(pinia).layers).toHaveLength(0)
   })
 
@@ -237,7 +240,7 @@ describe('TermSheet on mobile', () => {
     const wrapper = mountSheet()
     await flushPromises()
 
-    sheetQuery('term-card-stub__back').click()
+    cardStub('back').click()
     await flushPromises()
 
     expect(wrapper.emitted('close')).toHaveLength(1)
@@ -247,7 +250,7 @@ describe('TermSheet on mobile', () => {
     const wrapper = mountSheet()
     await flushPromises()
 
-    sheetQuery('term-card-stub__close').click()
+    cardStub('close').click()
     await flushPromises()
 
     expect(wrapper.emitted('close')).toHaveLength(1)
@@ -286,8 +289,8 @@ describe('TermSheet on mobile', () => {
 
     expect(useOverlayStore(pinia).layers.map((layer) => layer.id)).toEqual([before.id])
     expect(wrapper.emitted('close')).toBeUndefined()
-    expect(wrapper.findComponent(UiPopover).exists()).toBe(true)
-    expect(sheetQuery('term-card-stub__term').textContent).toBe('hello')
+    expect(wrapper.ui_popover.exists()).toBe(true)
+    expect(cardStub('term').textContent).toBe('hello')
   })
 
   test('changing the selection while open keeps the layer open and does not emit close', async () => {
@@ -297,7 +300,7 @@ describe('TermSheet on mobile', () => {
     await wrapper.setProps({ selection: { ...SELECTION, term: 'world' } })
     await flushPromises()
 
-    expect(sheetQuery('term-card-stub__term').textContent).toBe('world')
+    expect(cardStub('term').textContent).toBe('world')
     expect(useOverlayStore(pinia).layers).toHaveLength(1)
     expect(wrapper.emitted('close')).toBeUndefined()
   })
@@ -321,7 +324,7 @@ describe('TermSheet on mobile', () => {
     const anchor = makeButton()
     const wrapper = mountSheet({ anchorEl: anchor })
     await flushPromises()
-    sheetQuery('term-card-stub__close').focus()
+    cardStub('close').focus()
 
     pressEsc()
     await flushPromises()
@@ -335,7 +338,7 @@ describe('TermSheet on mobile', () => {
     const wrapper = mountSheet()
     await flushPromises()
 
-    sheetQuery('term-card-stub__play-from-here').click()
+    cardStub('play-from-here').click()
     await nextTick()
 
     expect(wrapper.emitted('play-from-here')).toHaveLength(1)
@@ -364,16 +367,16 @@ describe('TermSheet on desktop', () => {
     mountSheet()
     await flushPromises()
 
-    expect(sheetQuery('term-sheet')).not.toBeNull()
-    expect(sheetQuery('term-sheet__card')).not.toBeNull()
-    expect(sheetQuery('term-card-stub__term').textContent).toBe('hello')
+    expect(term_sheet.popover.exists()).toBe(true)
+    expect(term_sheet.card.exists()).toBe(true)
+    expect(cardStub('term').textContent).toBe('hello')
   })
 
   test('the term card is shown without its back control', async () => {
     const wrapper = mountSheet()
     await flushPromises()
 
-    expect(wrapper.findComponent(TermCardStub).props('show_back')).toBeFalsy()
+    expect(wrapper.term_card.props('show_back')).toBeFalsy()
   })
 
   test('registers no layer when there is no selection', async () => {
@@ -447,15 +450,15 @@ describe('TermSheet on desktop', () => {
 
     expect(wrapper.emitted('close')).toBeUndefined()
     expect(useOverlayStore(pinia).layers.map((layer) => layer.id)).toEqual([before.id])
-    expect(sheetQuery('term-sheet')).toBeNull()
-    expect(sheetQuery('term-sheet__card')).not.toBeNull()
+    expect(term_sheet.popover.exists()).toBe(false)
+    expect(term_sheet.card.exists()).toBe(true)
   })
 
   test('forwards existingDecks to the term card', async () => {
     const wrapper = mountSheet({ existingDecks: [1, 2] })
     await flushPromises()
 
-    expect(wrapper.findComponent(TermCardStub).props('existing_decks')).toEqual([1, 2])
+    expect(wrapper.term_card.props('existing_decks')).toEqual([1, 2])
   })
 })
 

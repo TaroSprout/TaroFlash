@@ -1,7 +1,7 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import CardGridEmpty from '@/views/deck/card-grid/empty-state.vue'
+import { CardGridEmpty } from '@tests/support/views/deck/sections/card-grid/empty-state/empty-state'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { cardEditorKey } from '@/views/deck/composables/list-controller'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { mobileCardEditorKey } from '@/views/deck/mobile-editor/use-mobile-card-editor'
@@ -104,7 +104,8 @@ function mount({ editor, mobileEditor, isMobile = false, props = {}, shell } = {
   }
   if (shell !== undefined) provide[deckViewShellKey] = shell
 
-  return shallowMount(CardGridEmpty, {
+  return CardGridEmpty.mount({
+    shallow: true,
     props,
     global: {
       provide,
@@ -124,41 +125,41 @@ describe('CardGridEmpty (card-grid/empty-state.vue)', () => {
 
   test('renders card-grid-empty root', () => {
     const wrapper = mount()
-    expect(wrapper.find('[data-testid="card-grid-empty"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   test('renders card-grid-empty__overlay', () => {
     const wrapper = mount()
-    expect(wrapper.find('[data-testid="card-grid-empty__overlay"]').exists()).toBe(true)
+    expect(wrapper.overlay.exists()).toBe(true)
   })
 
   test('renders card-grid-empty__content', () => {
     const wrapper = mount()
-    expect(wrapper.find('[data-testid="card-grid-empty__content"]').exists()).toBe(true)
+    expect(wrapper.content.exists()).toBe(true)
   })
 
   test('renders card-grid-empty__message', () => {
     const wrapper = mount()
-    expect(wrapper.find('[data-testid="card-grid-empty__message"]').exists()).toBe(true)
+    expect(wrapper.message.exists()).toBe(true)
   })
 
   test('renders card-grid-empty__create-button', () => {
     const wrapper = mount()
-    expect(wrapper.find('[data-testid="card-grid-empty__create-button"]').exists()).toBe(true)
+    expect(wrapper.create_button.exists()).toBe(true)
   })
 
   // ── Skeleton backdrop props ──────────────────────────────────
 
   test('skeleton has shimmer=false', () => {
     const wrapper = mount()
-    const skeleton = wrapper.find('[data-testid="card-grid-skeleton-stub"]')
-    expect(skeleton.attributes('data-shimmer')).toBe('false')
+    const skeleton = SlotProbe.in(wrapper, 'card-grid-skeleton-stub')
+    expect(skeleton.attr('data-shimmer')).toBe('false')
   })
 
   test('skeleton has count=24', () => {
     const wrapper = mount()
-    const skeleton = wrapper.find('[data-testid="card-grid-skeleton-stub"]')
-    expect(skeleton.attributes('data-count')).toBe('24')
+    const skeleton = SlotProbe.in(wrapper, 'card-grid-skeleton-stub')
+    expect(skeleton.attr('data-count')).toBe('24')
   })
 
   // ── create button — desktop vs mobile ────────────────────────
@@ -171,7 +172,7 @@ describe('CardGridEmpty (card-grid/empty-state.vue)', () => {
       editor: makeEditor({ newCard }),
       mobileEditor: makeMobileEditor({ openNewCard })
     })
-    await wrapper.find('[data-testid="card-grid-empty__create-button__primary"]').trigger('click')
+    await SlotProbe.in(wrapper, 'card-grid-empty__create-button__primary').trigger('click')
     expect(newCard).toHaveBeenCalledOnce()
     expect(openNewCard).not.toHaveBeenCalled()
   })
@@ -184,7 +185,7 @@ describe('CardGridEmpty (card-grid/empty-state.vue)', () => {
       editor: makeEditor({ newCard }),
       mobileEditor: makeMobileEditor({ openNewCard })
     })
-    await wrapper.find('[data-testid="card-grid-empty__create-button__primary"]').trigger('click')
+    await SlotProbe.in(wrapper, 'card-grid-empty__create-button__primary').trigger('click')
     expect(openNewCard).toHaveBeenCalledOnce()
     expect(newCard).not.toHaveBeenCalled()
   })
@@ -197,9 +198,7 @@ describe('CardGridEmpty (card-grid/empty-state.vue)', () => {
   test('selecting the import option calls the injected shell setMode("import")', async () => {
     const setMode = vi.fn()
     const wrapper = mount({ shell: { setMode } })
-    await wrapper
-      .find('[data-testid="card-grid-empty__create-button__option-import"]')
-      .trigger('click')
+    await SlotProbe.in(wrapper, 'card-grid-empty__create-button__option-import').trigger('click')
     expect(setMode).toHaveBeenCalledWith('import')
   })
 
@@ -208,22 +207,22 @@ describe('CardGridEmpty (card-grid/empty-state.vue)', () => {
     const wrapper = mount({ shell: { setMode } })
     // Only "import" is offered today, but the handler branches on option.value —
     // this guards against a future second option silently triggering import mode.
-    await wrapper
-      .find('[data-testid="card-grid-empty__create-button__option-forced-other"]')
-      .trigger('click')
+    await SlotProbe.in(wrapper, 'card-grid-empty__create-button__option-forced-other').trigger(
+      'click'
+    )
     expect(setMode).not.toHaveBeenCalled()
   })
 
   test('selecting the import option with no shell injected does not throw', async () => {
     const wrapper = mount({ shell: null })
     await expect(
-      wrapper.find('[data-testid="card-grid-empty__create-button__option-import"]').trigger('click')
+      SlotProbe.in(wrapper, 'card-grid-empty__create-button__option-import').trigger('click')
     ).resolves.not.toThrow()
   })
 
   test('message element is non-empty (i18n key deck-view.empty-state.heading is wired)', () => {
     const wrapper = mount()
-    const msg = wrapper.find('[data-testid="card-grid-empty__message"]')
+    const msg = wrapper.message
     expect(msg.text().length).toBeGreaterThan(0)
   })
 
@@ -231,26 +230,24 @@ describe('CardGridEmpty (card-grid/empty-state.vue)', () => {
 
   test('renders an icon with src="card-deck" in the content area', () => {
     const wrapper = mount()
-    const icon = wrapper.find('[data-testid="ui-icon-stub"]')
-    expect(icon.exists()).toBe(true)
-    expect(icon.attributes('data-src')).toBe('card-deck')
+    const icon = SlotProbe.in(wrapper, 'ui-icon-stub')
+    expect(icon.exists).toBe(true)
+    expect(icon.attr('data-src')).toBe('card-deck')
   })
 
   test('renders the icon the import pane asks for', () => {
     const wrapper = mount({ props: { icon: 'card-place' } })
-    expect(wrapper.find('[data-testid="ui-icon-stub"]').attributes('data-src')).toBe('card-place')
+    expect(SlotProbe.in(wrapper, 'ui-icon-stub').attr('data-src')).toBe('card-place')
   })
 
   test('renders the message the import pane asks for, instead of the default heading', () => {
     const wrapper = mount({ props: { message: 'Nothing imported yet' } })
-    expect(wrapper.find('[data-testid="card-grid-empty__message"]').text()).toBe(
-      'Nothing imported yet'
-    )
+    expect(wrapper.message.text()).toBe('Nothing imported yet')
   })
 
   test('show_button=false omits the create button entirely', () => {
     const wrapper = mount({ props: { show_button: false } })
-    expect(wrapper.find('[data-testid="card-grid-empty__create-button"]').exists()).toBe(false)
-    expect(wrapper.findComponent({ name: 'UiDropdownButton' }).exists()).toBe(false)
+    expect(wrapper.create_button.exists()).toBe(false)
+    expect(wrapper.dropdown_button.exists()).toBe(false)
   })
 })

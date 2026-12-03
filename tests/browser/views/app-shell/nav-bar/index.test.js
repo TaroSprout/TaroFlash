@@ -1,12 +1,8 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { page } from 'vite-plus/test/browser/context'
-import NavBar from '@/views/app-shell/nav-bar/index.vue'
-import BackKey from '@/components/dock/back-key.vue'
-import UiIcon from '@/components/ui-kit/icon.vue'
 import '@/styles/main.css'
-import { testidEl } from '@tests/helpers/testid-el'
+import { NavBar } from '@tests/support/views/sections/nav-bar/nav-bar'
 
 const { mockSetStatusBarText, answer, resolved } = await vi.hoisted(async () => {
   const { shallowRef } = await import('vue')
@@ -31,26 +27,23 @@ vi.mock('@/composables/dock/declarations', async (importOriginal) => ({
   useResolvedDock: () => resolved
 }))
 
-let wrapper
+let nav
 let host
 
 function setMode(mode) {
   answer.value = mode ? { layout_mode: mode } : null
 }
 
-function mountNavBar(frame_attrs = {}) {
+function givenFrame(frame_attrs = {}) {
   host = document.createElement('div')
   host.className = 'layout-frame'
   Object.entries(frame_attrs).forEach(([name, value]) => host.setAttribute(name, value))
   document.body.appendChild(host)
-  wrapper = shallowMount(NavBar, { attachTo: host })
-
-  return wrapper
 }
 
-const backKey = () => wrapper.findComponent(BackKey)
-const lockup = () => wrapper.get('[data-testid="nav-bar__logo-lockup"]').element
-const barWidth = () => testidEl(wrapper, 'nav-bar').element.getBoundingClientRect().width
+const backKey = () => nav.back_key
+const lockup = () => nav.logo_lockup.element
+const barWidth = () => nav.root.element.getBoundingClientRect().width
 const contentCentre = (content_start, lane_clear) => (content_start + barWidth() - lane_clear) / 2
 
 beforeEach(() => {
@@ -59,8 +52,8 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
-  wrapper?.unmount()
-  wrapper = undefined
+  nav?.unmount()
+  nav = undefined
   host?.remove()
   host = undefined
   document.documentElement.style.removeProperty('--nav-height')
@@ -70,43 +63,48 @@ afterEach(async () => {
 
 describe('NavBar — header', () => {
   test('is exactly --header-height tall', () => {
-    mountNavBar()
+    givenFrame()
+    nav = NavBar.mount({ shallow: true, attachTo: host })
     host.style.setProperty('--header-height', '97px')
 
-    const nav = wrapper.get('[data-testid="nav-bar-container"]').element
+    const container = nav.container.root.element
 
-    expect(nav.getBoundingClientRect().height).toBe(97)
+    expect(container.getBoundingClientRect().height).toBe(97)
   })
 
   test('does not publish --nav-height', () => {
-    mountNavBar()
+    givenFrame()
+    nav = NavBar.mount({ shallow: true, attachTo: host })
 
     expect(document.documentElement.style.getPropertyValue('--nav-height')).toBe('')
   })
 
   test('renders the logo icon and no wordmark', () => {
-    mountNavBar()
+    givenFrame()
+    nav = NavBar.mount({ shallow: true, attachTo: host })
 
-    expect(wrapper.findComponent(UiIcon).exists()).toBe(true)
-    expect(wrapper.find('[data-testid="nav-bar__wordmark"]').exists()).toBe(false)
+    expect(nav.logo.exists()).toBe(true)
+    expect(nav.logo_lockup_contents.map((node) => node.element)).toEqual([nav.logo.element])
   })
 
   test('insets its row from the frame content edges', () => {
-    mountNavBar()
+    givenFrame()
+    nav = NavBar.mount({ shallow: true, attachTo: host })
     host.style.setProperty('--content-start', '21px')
     host.style.setProperty('--content-end', '34px')
 
-    const style = getComputedStyle(wrapper.get('[data-testid="nav-bar"]').element)
+    const style = getComputedStyle(nav.root.element)
 
     expect(style.paddingLeft).toBe('21px')
     expect(style.paddingRight).toBe('34px')
   })
 
   test('is not capped to a content max width', () => {
-    mountNavBar()
+    givenFrame()
+    nav = NavBar.mount({ shallow: true, attachTo: host })
     host.style.setProperty('--content-max', '300px')
 
-    const style = getComputedStyle(wrapper.get('[data-testid="nav-bar"]').element)
+    const style = getComputedStyle(nav.root.element)
 
     expect(style.maxWidth).toBe('none')
   })
@@ -116,21 +114,24 @@ describe('NavBar — back key visibility', () => {
   test('bottom-dock mode shows it when the resolved dock asks for it', async () => {
     setMode('bottom-dock')
     resolved.value = { ...resolved.value, back_key: true }
-    mountNavBar()
+    givenFrame()
+    nav = NavBar.mount({ shallow: true, attachTo: host })
 
     expect(backKey().exists()).toBe(true)
   })
 
   test('bottom-dock mode hides it when the resolved dock does not ask for it, even off the dashboard', () => {
     setMode('bottom-dock')
-    mountNavBar()
+    givenFrame()
+    nav = NavBar.mount({ shallow: true, attachTo: host })
 
     expect(backKey().exists()).toBe(false)
   })
 
   test('bottom-dock mode follows the resolved dock as it changes', async () => {
     setMode('bottom-dock')
-    mountNavBar()
+    givenFrame()
+    nav = NavBar.mount({ shallow: true, attachTo: host })
 
     resolved.value = { ...resolved.value, back_key: true }
     await nextTick()
@@ -141,7 +142,8 @@ describe('NavBar — back key visibility', () => {
   test('bottom-dock mode uses the faceless look', () => {
     setMode('bottom-dock')
     resolved.value = { ...resolved.value, back_key: true }
-    mountNavBar()
+    givenFrame()
+    nav = NavBar.mount({ shallow: true, attachTo: host })
 
     expect(backKey().props('look')).toBe('faceless')
   })
@@ -149,14 +151,16 @@ describe('NavBar — back key visibility', () => {
   test('side-dock mode never shows it, even when the resolved dock asks for it', () => {
     setMode('side-dock')
     resolved.value = { ...resolved.value, back_key: true }
-    mountNavBar()
+    givenFrame()
+    nav = NavBar.mount({ shallow: true, attachTo: host })
 
     expect(backKey().exists()).toBe(false)
   })
 
   test('with no layout mode it never shows it, even when the resolved dock asks for it', () => {
     resolved.value = { ...resolved.value, back_key: true }
-    mountNavBar()
+    givenFrame()
+    nav = NavBar.mount({ shallow: true, attachTo: host })
 
     expect(backKey().exists()).toBe(false)
   })
@@ -165,9 +169,10 @@ describe('NavBar — back key visibility', () => {
 describe('NavBar — logo placement', () => {
   test('bottom-dock mode centres the logo over the bar', () => {
     setMode('bottom-dock')
-    mountNavBar({ 'data-layout-mode': 'bottom-dock' })
+    givenFrame({ 'data-layout-mode': 'bottom-dock' })
+    nav = NavBar.mount({ shallow: true, attachTo: host })
 
-    const bar_width = wrapper.element.getBoundingClientRect().width
+    const bar_width = nav.mounted().element.getBoundingClientRect().width
 
     expect(getComputedStyle(lockup()).position).toBe('absolute')
     expect(parseFloat(getComputedStyle(lockup()).left)).toBeCloseTo(bar_width / 2, 0)
@@ -175,7 +180,8 @@ describe('NavBar — logo placement', () => {
 
   test('an OS dock lane leaves the logo in the row', () => {
     setMode('side-dock')
-    mountNavBar({ 'data-layout-mode': 'side-dock', 'data-dock-lane': 'os' })
+    givenFrame({ 'data-layout-mode': 'side-dock', 'data-dock-lane': 'os' })
+    nav = NavBar.mount({ shallow: true, attachTo: host })
 
     expect(getComputedStyle(lockup()).position).toBe('static')
   })
@@ -187,7 +193,8 @@ describe('NavBar — logo placement', () => {
     'an app dock lane %s a top status bar centres the logo on the content area',
     (_label, extra) => {
       setMode('side-dock')
-      mountNavBar({ 'data-layout-mode': 'side-dock', 'data-dock-lane': 'app', ...extra })
+      givenFrame({ 'data-layout-mode': 'side-dock', 'data-dock-lane': 'app', ...extra })
+      nav = NavBar.mount({ shallow: true, attachTo: host })
       host.style.setProperty('--content-start', '40px')
       host.style.setProperty('--dock-lane-clear', '100px')
 
@@ -198,7 +205,8 @@ describe('NavBar — logo placement', () => {
 
   test('an app dock lane with no inset on either side centres the logo across the header', () => {
     setMode('side-dock')
-    mountNavBar({ 'data-layout-mode': 'side-dock', 'data-dock-lane': 'app' })
+    givenFrame({ 'data-layout-mode': 'side-dock', 'data-dock-lane': 'app' })
+    nav = NavBar.mount({ shallow: true, attachTo: host })
     host.style.setProperty('--content-start', '0px')
     host.style.setProperty('--dock-lane-clear', '0px')
 
@@ -207,7 +215,8 @@ describe('NavBar — logo placement', () => {
 
   test('bottom-dock mode ignores the content inset and dock lane clearance', () => {
     setMode('bottom-dock')
-    mountNavBar({ 'data-layout-mode': 'bottom-dock' })
+    givenFrame({ 'data-layout-mode': 'bottom-dock' })
+    nav = NavBar.mount({ shallow: true, attachTo: host })
     host.style.setProperty('--content-start', '40px')
     host.style.setProperty('--dock-lane-clear', '100px')
 
@@ -216,13 +225,15 @@ describe('NavBar — logo placement', () => {
 
   test('a top-left camera does not move the logo off the bottom dock centre', () => {
     setMode('bottom-dock')
-    mountNavBar({ 'data-layout-mode': 'bottom-dock' })
+    givenFrame({ 'data-layout-mode': 'bottom-dock' })
+    nav = NavBar.mount({ shallow: true, attachTo: host })
     const plain = getComputedStyle(lockup())
     const expected = { left: plain.left, translate: plain.translate }
-    wrapper.unmount()
+    nav.unmount()
     host.remove()
 
-    mountNavBar({ 'data-layout-mode': 'bottom-dock', 'data-camera-corner': 'top-left' })
+    givenFrame({ 'data-layout-mode': 'bottom-dock', 'data-camera-corner': 'top-left' })
+    nav = NavBar.mount({ shallow: true, attachTo: host })
     const style = getComputedStyle(lockup())
 
     expect(style.left).toBe(expected.left)
@@ -231,12 +242,13 @@ describe('NavBar — logo placement', () => {
 
   test('a top-left camera under an app dock lane keeps the logo centred on the content area', () => {
     setMode('side-dock')
-    mountNavBar({
+    givenFrame({
       'data-layout-mode': 'side-dock',
       'data-dock-lane': 'app',
       'data-top-status-bar': 'true',
       'data-camera-corner': 'top-left'
     })
+    nav = NavBar.mount({ shallow: true, attachTo: host })
     host.style.setProperty('--content-start', '40px')
     host.style.setProperty('--dock-lane-clear', '100px')
 
@@ -245,11 +257,12 @@ describe('NavBar — logo placement', () => {
 
   test('a top-left camera under an OS dock lane leaves the logo static in the row', () => {
     setMode('side-dock')
-    mountNavBar({
+    givenFrame({
       'data-layout-mode': 'side-dock',
       'data-dock-lane': 'os',
       'data-camera-corner': 'top-left'
     })
+    nav = NavBar.mount({ shallow: true, attachTo: host })
 
     expect(getComputedStyle(lockup()).position).toBe('static')
     expect(getComputedStyle(lockup()).translate).toBe('none')
@@ -259,7 +272,8 @@ describe('NavBar — logo placement', () => {
     'without a layout mode the logo stays static in the row at %ipx wide',
     async (width) => {
       await page.viewport(width, 900)
-      mountNavBar()
+      givenFrame()
+      nav = NavBar.mount({ shallow: true, attachTo: host })
 
       expect(getComputedStyle(lockup()).position).toBe('static')
     }
@@ -268,16 +282,16 @@ describe('NavBar — logo placement', () => {
 
 describe('NavBar — app chrome', () => {
   test('claims light status bar text over the accent bar', () => {
-    mountNavBar()
+    givenFrame()
+    nav = NavBar.mount({ shallow: true, attachTo: host })
 
     expect(mockSetStatusBarText).toHaveBeenCalledExactlyOnceWith('light')
   })
 
   test('renders the overscroll fill above the bar, hidden from assistive tech', () => {
-    mountNavBar()
+    givenFrame()
+    nav = NavBar.mount({ shallow: true, attachTo: host })
 
-    expect(wrapper.find('[data-testid="nav-bar__overscroll-fill"]').attributes('aria-hidden')).toBe(
-      'true'
-    )
+    expect(nav.overscroll_fill.attributes('aria-hidden')).toBe('true')
   })
 })

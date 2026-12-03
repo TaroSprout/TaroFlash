@@ -1,7 +1,6 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { computed, defineComponent, h, nextTick, reactive, useAttrs } from 'vue'
-import TabApp from '@/views/settings/tab-app/index.vue'
+import { TabApp } from '@tests/support/views/settings/sections/tab-app/tab-app'
 import { memberEditorKey } from '@/composables/member/editor'
 import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
 
@@ -90,7 +89,7 @@ function makeTab({ audio = {} } = {}) {
     })
   }
 
-  const wrapper = mount(TabApp, {
+  const wrapper = TabApp.mount({
     global: {
       stubs: {
         UiSlider: SliderStub,
@@ -123,43 +122,43 @@ afterEach(() => {
 describe('TabApp', () => {
   test('renders the app container', () => {
     const { wrapper } = makeTab()
-    expect(wrapper.find('[data-testid="tab-app"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   test('renders two slider controls in the audio section', () => {
     const { wrapper } = makeTab()
-    expect(wrapper.find('[data-testid="tab-app__audio"]').exists()).toBe(true)
-    expect(wrapper.findAll('[data-testid="slider-stub"]')).toHaveLength(2)
+    expect(wrapper.audio_section.audio.exists()).toBe(true)
+    expect(wrapper.audio_section.sliders).toHaveLength(2)
   })
 
   test('sliders reflect editor audio values', () => {
     const { wrapper } = makeTab({ audio: { interface_sounds: 7, hover_sounds: 1 } })
-    const sliders = wrapper.findAll('[data-testid="slider-stub"]')
+    const sliders = wrapper.audio_section.sliders
     expect(sliders[0].attributes('data-value')).toBe('7')
     expect(sliders[1].attributes('data-value')).toBe('1')
   })
 
   test('first slider (interface_sounds) routes sfx through interface bus', () => {
     const { wrapper } = makeTab()
-    const sliders = wrapper.findAll('[data-testid="slider-stub"]')
+    const sliders = wrapper.audio_section.sliders
     expect(sliders[0].attributes('data-bus')).toBe('interface')
   })
 
   test('second slider (hover_sounds) routes sfx through hover bus', () => {
     const { wrapper } = makeTab()
-    const sliders = wrapper.findAll('[data-testid="slider-stub"]')
+    const sliders = wrapper.audio_section.sliders
     expect(sliders[1].attributes('data-bus')).toBe('hover')
   })
 
   test('clicking first slider increments interface_sounds on the editor', async () => {
     const { wrapper, editor } = makeTab()
-    await wrapper.findAll('[data-testid="slider-stub"]')[0].trigger('click')
+    await wrapper.audio_section.sliders[0].trigger('click')
     expect(editor.draft.preferences.audio.interface_sounds).toBe(6)
   })
 
   test('clicking second slider increments hover_sounds on the editor', async () => {
     const { wrapper, editor } = makeTab()
-    await wrapper.findAll('[data-testid="slider-stub"]')[1].trigger('click')
+    await wrapper.audio_section.sliders[1].trigger('click')
     expect(editor.draft.preferences.audio.hover_sounds).toBe(6)
   })
 
@@ -167,14 +166,14 @@ describe('TabApp', () => {
 
   test('renders the mute-all toggle reflecting editor preferences', () => {
     const { wrapper } = makeTab({ audio: { muted: true } })
-    const toggle = wrapper.find('[data-testid="toggle-stub"]')
+    const toggle = wrapper.audio_section.mute_toggle
     expect(toggle.exists()).toBe(true)
     expect(toggle.attributes('data-checked')).toBe('true')
   })
 
   test('toggling mute-all updates editor preferences', async () => {
     const { wrapper, editor } = makeTab()
-    await wrapper.find('[data-testid="toggle-stub"]').trigger('click')
+    await wrapper.audio_section.mute_toggle.trigger('click')
     expect(editor.draft.preferences.audio.muted).toBe(true)
   })
 

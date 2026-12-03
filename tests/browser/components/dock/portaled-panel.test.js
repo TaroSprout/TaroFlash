@@ -4,6 +4,7 @@ import { defineComponent, h, inject, ref, shallowRef } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { setKeyboardOpen } from '../../../helpers/keyboard-open-mock'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
+import { PortaledPanel as PortaledPanelSection } from '@tests/support/components/dock/portaled-panel/portaled-panel'
 
 const { answer, geometry } = await vi.hoisted(async () => {
   const { shallowRef } = await import('vue')
@@ -41,6 +42,7 @@ import { useOverlayStore } from '@/overlay/stack'
 let wrapper
 let pinia
 let key
+const content = { close: null, bump: null, count: null }
 
 const Content = defineComponent({
   setup() {
@@ -48,9 +50,9 @@ const Content = defineComponent({
     const count = ref(0)
     return () =>
       h('div', [
-        h('button', { 'data-testid': 'content-close', onClick: () => panel.close() }, 'close'),
-        h('button', { 'data-testid': 'content-bump', onClick: () => count.value++ }, 'bump'),
-        h('span', { 'data-testid': 'content-count' }, String(count.value))
+        h('button', { ref: (el) => (content.close = el), onClick: () => panel.close() }, 'close'),
+        h('button', { ref: (el) => (content.bump = el), onClick: () => count.value++ }, 'bump'),
+        h('span', { ref: (el) => (content.count = el) }, String(count.value))
       ])
   }
 })
@@ -71,11 +73,11 @@ const Host = defineComponent({
   }
 })
 
-const panel = () => document.querySelector('[data-testid="portaled-panel-page-settings"]')
-const count = () => document.querySelector('[data-testid="content-count"]')
+const panel = () => PortaledPanelSection.named('page-settings').root.element
+const count = () => content.count
 
-async function click(testid) {
-  document.querySelector(`[data-testid="${testid}"]`).click()
+async function click(node) {
+  content[node].click()
   await flushPromises()
 }
 
@@ -127,10 +129,10 @@ describe('PortaledPanel with the real AnchoredPopover', () => {
 
   test('keeps its content mounted, with its state, across a close and reopen', async () => {
     await openPanel()
-    await click('content-bump')
+    await click('bump')
     expect(count().textContent).toBe('1')
 
-    await click('content-close')
+    await click('close')
     expect(count()).not.toBeNull()
 
     await openPanel()
@@ -141,7 +143,7 @@ describe('PortaledPanel with the real AnchoredPopover', () => {
     const finish = holdPopOut()
     await openPanel()
 
-    await click('content-close')
+    await click('close')
     expect(panel().hasAttribute('inert')).toBe(true)
     expect(panel().hasAttribute('hidden')).toBe(false)
 
@@ -153,7 +155,7 @@ describe('PortaledPanel with the real AnchoredPopover', () => {
   test('stays visible when the popover reopens before the close animation ends', async () => {
     const finish = holdPopOut()
     await openPanel()
-    await click('content-close')
+    await click('close')
 
     await openPanel()
     finish()
@@ -167,7 +169,7 @@ describe('PortaledPanel with the real AnchoredPopover', () => {
     await openPanel()
     expect(useOverlayStore().layers).toHaveLength(1)
 
-    await click('content-close')
+    await click('close')
 
     expect(useOverlayStore().layers).toHaveLength(0)
   })

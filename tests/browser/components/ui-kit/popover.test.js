@@ -1,11 +1,13 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, afterEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, nextTick, reactive, ref } from 'vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import { useAnchoredPlacement } from '@/overlay/placement/anchored'
 import { slotStub } from '@tests/helpers/slot-stub'
+import { Popover } from '@tests/support/components/ui-kit/popover/popover'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 let wrappers = []
 let anchors = []
@@ -40,14 +42,14 @@ function mountWithFrame(
         )
     }
   })
-  const wrapper = mount(Harness, { attachTo: document.body })
+  const wrapper = Popover.mount_within(Harness, { attachTo: document.body })
   wrappers.push(wrapper)
   wrapper.popover_props = props
   return wrapper
 }
 
 function mountBare(props = {}, slots = {}) {
-  const wrapper = mount(UiPopover, { props, slots, attachTo: document.body })
+  const wrapper = Popover.mount({ props, slots, attachTo: document.body })
   wrappers.push(wrapper)
   return wrapper
 }
@@ -61,40 +63,38 @@ describe('UiPopover content', () => {
   test('renders the default slot', () => {
     const wrapper = mountBare({}, { default: slotStub('content', undefined, 'span') })
 
-    expect(wrapper.find('[data-testid="content"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'content').exists).toBe(true)
   })
 
   test('renders the arrow by default and omits it with use_arrow false', () => {
-    expect(mountBare().find('[data-testid="ui-kit-popover__arrow"]').exists()).toBe(true)
-    expect(
-      mountBare({ use_arrow: false }).find('[data-testid="ui-kit-popover__arrow"]').exists()
-    ).toBe(false)
+    expect(mountBare().arrow.exists()).toBe(true)
+    expect(mountBare({ use_arrow: false }).arrow.exists()).toBe(false)
   })
 
   test('the arrow slot replaces the default triangle and receives the side', () => {
     const wrapper = mountBare({}, { arrow: slotStub('custom-arrow', ({ side }) => side, 'i') })
 
-    expect(wrapper.find('[data-testid="custom-arrow"]').text()).toBe('top')
+    expect(SlotProbe.in(wrapper, 'custom-arrow').text()).toBe('top')
   })
 
   test('the diamond shape draws a plain box arrow instead of the svg triangle', () => {
     const triangle = mountBare()
     const diamond = mountBare({ arrow_shape: 'diamond' })
 
-    expect(triangle.find('[data-testid="ui-kit-popover__arrow"] svg').exists()).toBe(true)
-    expect(diamond.find('[data-testid="ui-kit-popover__arrow"] svg').exists()).toBe(false)
+    expect(triangle.arrow_svg.exists()).toBe(true)
+    expect(diamond.arrow_svg.exists()).toBe(false)
   })
 
   test('stamps the station it paints in', () => {
     const wrapper = mountBare({ station: 'float' })
 
-    expect(wrapper.find('[data-testid="ui-kit-popover"]').attributes('data-station')).toBe('float')
+    expect(wrapper.attr('data-station')).toBe('float')
   })
 
   test('the arrow box is twice arrow_size wide and high', () => {
     const wrapper = mountBare({ arrow_size: 8 })
 
-    const style = wrapper.find('[data-testid="ui-kit-popover__arrow"]').element.style
+    const style = wrapper.arrow.element.style
     expect(style.width).toBe('16px')
     expect(style.height).toBe('16px')
   })
@@ -104,14 +104,14 @@ describe('UiPopover shadow', () => {
   test('shadow true casts a drop shadow round the panel', () => {
     const wrapper = mountBare({ shadow: true })
 
-    const style = getComputedStyle(wrapper.find('[data-testid="ui-kit-popover"]').element)
+    const style = getComputedStyle(wrapper.root.element)
     expect(style.filter).toContain('drop-shadow')
   })
 
   test('no shadow prop casts none', () => {
     const wrapper = mountBare()
 
-    const style = getComputedStyle(wrapper.find('[data-testid="ui-kit-popover"]').element)
+    const style = getComputedStyle(wrapper.root.element)
     expect(style.filter).toBe('none')
   })
 
@@ -119,8 +119,7 @@ describe('UiPopover shadow', () => {
     const soft = mountBare({ shadow: true })
     const bevel = mountBare({ shadow: 'bevel-sm' })
 
-    const filter = (wrapper) =>
-      getComputedStyle(wrapper.find('[data-testid="ui-kit-popover"]').element).filter
+    const filter = (wrapper) => getComputedStyle(wrapper.root.element).filter
 
     expect(filter(bevel)).toContain('drop-shadow')
     expect(filter(bevel)).not.toBe(filter(soft))
@@ -131,7 +130,7 @@ describe('UiPopover inside an anchored placement', () => {
   test('without a frame the popover reads as the top side', () => {
     const wrapper = mountBare()
 
-    expect(wrapper.find('[data-testid="ui-kit-popover__arrow"]').element.style.bottom).toBe('-10px')
+    expect(wrapper.arrow.element.style.bottom).toBe('-10px')
   })
 
   test.each([
@@ -143,16 +142,14 @@ describe('UiPopover inside an anchored placement', () => {
     const wrapper = mountWithFrame({}, { side })
     await flushPromises()
 
-    expect(
-      wrapper.find('[data-testid="ui-kit-popover__arrow"]').element.style.getPropertyValue(edge)
-    ).toBe('-10px')
+    expect(wrapper.arrow.element.style.getPropertyValue(edge)).toBe('-10px')
   })
 
   test('the arrow offset follows arrow_size', async () => {
     const wrapper = mountWithFrame({ arrow_size: 6 }, { side: 'bottom' })
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="ui-kit-popover__arrow"]').element.style.top).toBe('-6px')
+    expect(wrapper.arrow.element.style.top).toBe('-6px')
   })
 
   test('publishes its look to the placement', async () => {
@@ -208,15 +205,13 @@ describe('UiPopover inside an anchored placement', () => {
     const wrapper = mountWithFrame({}, { anchor: makeAnchor(scope) })
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="ui-kit-popover"]').attributes('data-palette')).toBe('danger')
+    expect(wrapper.attr('data-palette')).toBe('danger')
   })
 
   test('carries no palette when the anchor sits outside any scope', async () => {
     const wrapper = mountWithFrame()
     await flushPromises()
 
-    expect(
-      wrapper.find('[data-testid="ui-kit-popover"]').attributes('data-palette')
-    ).toBeUndefined()
+    expect(wrapper.attr('data-palette')).toBeUndefined()
   })
 })

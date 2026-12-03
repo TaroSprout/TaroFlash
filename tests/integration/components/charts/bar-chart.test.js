@@ -1,9 +1,8 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
-import BarChart from '@/components/charts/bar-chart.vue'
+import { BarChart } from '@tests/support/components/charts/bar-chart/bar-chart.js'
 
 function makeWrapper(bars, props = {}) {
-  return shallowMount(BarChart, { props: { bars, ...props } })
+  return BarChart.mount({ props: { bars, ...props }, shallow: true })
 }
 
 // ── Rendering ──────────────────────────────────────────────────────────────────
@@ -12,7 +11,7 @@ describe('UiBarChart — rendering', () => {
   test('renders root element', () => {
     const wrapper = makeWrapper([{ value: 5, label: 'Mon' }])
 
-    expect(wrapper.find('[data-testid="ui-bar-chart"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   test('renders one bar element per entry', () => {
@@ -23,7 +22,7 @@ describe('UiBarChart — rendering', () => {
     ]
     const wrapper = makeWrapper(bars)
 
-    expect(wrapper.findAll('[data-testid="ui-bar-chart__bar"]')).toHaveLength(3)
+    expect(wrapper.bars).toHaveLength(3)
   })
 })
 
@@ -60,10 +59,10 @@ describe('UiBarChart — proportional heights', () => {
     const wrapper = makeWrapper(bars, { trackHeight: 100 })
 
     // The inner div (not the outer wrapper bar div) carries the height style
-    const bar_divs = wrapper.findAll('[data-testid="ui-bar-chart__bar"]')
+    const bar_divs = wrapper.bar_items
 
     // First bar is the max — should have height 100px
-    const max_bar_inner = bar_divs[0].find('div')
+    const max_bar_inner = bar_divs[0].fill
     expect(max_bar_inner.attributes('style')).toContain('height: 100px')
   })
 
@@ -74,8 +73,8 @@ describe('UiBarChart — proportional heights', () => {
     ]
     const wrapper = makeWrapper(bars, { trackHeight: 100 })
 
-    const bar_divs = wrapper.findAll('[data-testid="ui-bar-chart__bar"]')
-    const half_bar_inner = bar_divs[1].find('div')
+    const bar_divs = wrapper.bar_items
+    const half_bar_inner = bar_divs[1].fill
     expect(half_bar_inner.attributes('style')).toContain('height: 50px')
   })
 
@@ -84,7 +83,7 @@ describe('UiBarChart — proportional heights', () => {
     // max is coerced to 1 to avoid division by zero
     const wrapper = makeWrapper(bars, { trackHeight: 100 })
 
-    expect(wrapper.findAll('[data-testid="ui-bar-chart__bar"]')).toHaveLength(1)
+    expect(wrapper.bars).toHaveLength(1)
   })
 })
 
@@ -94,9 +93,9 @@ describe('UiBarChart — label is single-line (truncate)', () => {
   test('label element has truncate class (single-line, not wrapped)', () => {
     const wrapper = makeWrapper([{ value: 5, label: 'A very long label that could wrap' }])
 
-    const bar = wrapper.find('[data-testid="ui-bar-chart__bar"]')
+    const bar = wrapper.bar_items[0]
     // The label span should carry the truncate Tailwind class
-    const label_span = bar.findAll('span').find((s) => s.text().includes('A very long'))
+    const label_span = bar.labels.find((s) => s.text().includes('A very long'))
     expect(label_span?.classes()).toContain('truncate')
   })
 })
@@ -107,6 +106,6 @@ describe('UiBarChart — empty bars array', () => {
   test('empty bars renders no bar elements', () => {
     const wrapper = makeWrapper([])
 
-    expect(wrapper.findAll('[data-testid="ui-bar-chart__bar"]')).toHaveLength(0)
+    expect(wrapper.bars).toHaveLength(0)
   })
 })

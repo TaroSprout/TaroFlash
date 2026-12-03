@@ -1,8 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { nextFrames } from '@tests/helpers/settle'
-import CardStage from '@/views/study-session/session-studying/card/card-stage.vue'
+import { CardStage } from '@tests/support/views/study-session/sections/card-stage/card-stage.js'
 import { slotStub } from '@tests/helpers/slot-stub'
 import {
   mockSessionContext,
@@ -147,7 +146,7 @@ function mountCardStage(overrides = {}) {
     decks: { appearanceFor: () => ({}), covers: ref(overrides.covers ?? []) }
   })
 
-  return mount(CardStage, {
+  return CardStage.mount({
     attachTo: document.body,
     global: {
       // Vue Test Utils stubs the built-in <transition> by default (no JS
@@ -181,28 +180,28 @@ describe('CardStage', () => {
   test('renders nothing in the stage while loading', () => {
     const wrapper = mountCardStage({ loading: true })
 
-    expect(wrapper.find('[data-testid="study-card-stub"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="study-card-edit-stub"]').exists()).toBe(false)
+    expect(wrapper.study_card.exists()).toBe(false)
+    expect(wrapper.study_card_edit.exists()).toBe(false)
   })
 
   test('shows edit view when editing=true (and not loading)', () => {
     const wrapper = mountCardStage({ loading: false, editing: true, active_card: makeCard() })
 
-    expect(wrapper.find('[data-testid="study-card-edit-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="study-card-stub"]').exists()).toBe(false)
+    expect(wrapper.study_card_edit.exists()).toBe(true)
+    expect(wrapper.study_card.exists()).toBe(false)
   })
 
   test('shows study-card when not loading and not editing', () => {
     const wrapper = mountCardStage({ loading: false, editing: false, active_card: makeCard() })
 
-    expect(wrapper.find('[data-testid="study-card-stub"]').exists()).toBe(true)
+    expect(wrapper.study_card.exists()).toBe(true)
   })
 
   test('renders nothing when loading overrides editing', () => {
     const wrapper = mountCardStage({ loading: true, editing: true, active_card: makeCard() })
 
-    expect(wrapper.find('[data-testid="study-card-edit-stub"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="study-card-stub"]').exists()).toBe(false)
+    expect(wrapper.study_card_edit.exists()).toBe(false)
+    expect(wrapper.study_card.exists()).toBe(false)
   })
 
   // ── preview card ───────────────────────────────────────────────────────────
@@ -215,19 +214,19 @@ describe('CardStage', () => {
       next_card_side: 'front'
     })
 
-    expect(wrapper.find('[data-testid="study-card__preview"]').exists()).toBe(true)
+    expect(wrapper.preview.exists()).toBe(true)
   })
 
   test('does not show preview card when loading', () => {
     const wrapper = mountCardStage({ loading: true, next_card: makeCard(2) })
 
-    expect(wrapper.find('[data-testid="study-card__preview"]').exists()).toBe(false)
+    expect(wrapper.preview.exists()).toBe(false)
   })
 
   test('does not show preview card when next_card is undefined', () => {
     const wrapper = mountCardStage({ loading: false, next_card: undefined })
 
-    expect(wrapper.find('[data-testid="study-card__preview"]').exists()).toBe(false)
+    expect(wrapper.preview.exists()).toBe(false)
   })
 
   // ── rating_times.label forwarding, gated on show_card_preview ─
@@ -241,7 +240,7 @@ describe('CardStage', () => {
       show_card_preview: true
     })
 
-    expect(wrapper.findComponent(StudyCardStub).props('rating_labels')).toEqual(labels)
+    expect(wrapper.study_card.props('rating_labels')).toEqual(labels)
   })
 
   test('rating_labels is undefined on the active study-card when show_card_preview is false', () => {
@@ -252,7 +251,7 @@ describe('CardStage', () => {
       show_card_preview: false
     })
 
-    expect(wrapper.findComponent(StudyCardStub).props('rating_labels')).toBeUndefined()
+    expect(wrapper.study_card.props('rating_labels')).toBeUndefined()
   })
 
   // ── event delegation straight to the injected controller ─────
@@ -260,7 +259,7 @@ describe('CardStage', () => {
   test('study-card @started dispatches the start intent', () => {
     const wrapper = mountCardStage({ loading: false, active_card: makeCard() })
 
-    wrapper.findComponent(StudyCardStub).vm.$emit('started')
+    wrapper.study_card.vm.$emit('started')
 
     expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({
       type: 'intent',
@@ -271,7 +270,7 @@ describe('CardStage', () => {
   test('study-card @side-changed dispatches the flip intent', () => {
     const wrapper = mountCardStage({ loading: false, active_card: makeCard() })
 
-    wrapper.findComponent(StudyCardStub).vm.$emit('side-changed')
+    wrapper.study_card.vm.$emit('side-changed')
 
     expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({
       type: 'intent',
@@ -282,7 +281,7 @@ describe('CardStage', () => {
   test('study-card @drag-progress delegates to study.onDragProgress', () => {
     const wrapper = mountCardStage({ loading: false, active_card: makeCard() })
 
-    wrapper.findComponent(StudyCardStub).vm.$emit('drag-progress', 0.5, 0)
+    wrapper.study_card.vm.$emit('drag-progress', 0.5, 0)
 
     expect(mockOnDragProgress).toHaveBeenCalledWith(0.5, 0)
   })
@@ -290,7 +289,7 @@ describe('CardStage', () => {
   test('study-card @drag-rating dispatches the primed grade', () => {
     const wrapper = mountCardStage({ loading: false, active_card: makeCard() })
 
-    wrapper.findComponent(StudyCardStub).vm.$emit('drag-rating', 3)
+    wrapper.study_card.vm.$emit('drag-rating', 3)
 
     expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'grade-primed', grade: 3 })
   })
@@ -302,7 +301,7 @@ describe('CardStage', () => {
       show_all_ratings: true
     })
 
-    expect(wrapper.findComponent(StudyCardStub).props('show_all_ratings')).toBe(true)
+    expect(wrapper.study_card.props('show_all_ratings')).toBe(true)
   })
 
   test('preview card @flip-complete dispatches flip-in-done', () => {
@@ -312,7 +311,7 @@ describe('CardStage', () => {
       next_card: makeCard(2)
     })
 
-    wrapper.findComponent(CardStub).vm.$emit('flip-complete')
+    wrapper.preview_card.vm.$emit('flip-complete')
 
     expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'flip-in-done' })
   })
@@ -333,7 +332,7 @@ describe('CardStage', () => {
       handoff: true
     })
 
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('id')).toBe('2')
+    expect(wrapper.preview_card.attributes('id')).toBe('2')
   })
 
   test('keeps the departing card on stage while it flies, over the incoming active card', () => {
@@ -343,7 +342,7 @@ describe('CardStage', () => {
       departing: { card: outgoing, side: 'back' }
     })
 
-    const study_card = wrapper.findComponent({ name: 'StudyCard' })
+    const study_card = wrapper.study_card
     expect(study_card.props('card')).toEqual(outgoing)
     expect(study_card.props('departing')).toBe(true)
   })
@@ -351,7 +350,7 @@ describe('CardStage', () => {
   test('the resting active card is not departing', () => {
     const wrapper = mountCardStage({ active_card: makeCard(1) })
 
-    expect(wrapper.findComponent({ name: 'StudyCard' }).props('departing')).toBe(false)
+    expect(wrapper.study_card.props('departing')).toBe(false)
   })
 
   test('hides the study-card during a handoff', () => {
@@ -361,7 +360,7 @@ describe('CardStage', () => {
       handoff: true
     })
 
-    expect(wrapper.find('[data-testid="study-card-stub"]').exists()).toBe(false)
+    expect(wrapper.study_card.exists()).toBe(false)
   })
 
   // ── edit-update forwarding ─────────────────────────────────────────────────
@@ -369,7 +368,7 @@ describe('CardStage', () => {
   test('study-card-edit @update dispatches an edit-face intent', () => {
     const wrapper = mountCardStage({ loading: false, editing: true, active_card: makeCard() })
 
-    wrapper.findComponent(StudyCardEditStub).vm.$emit('update', 'front', 'new text')
+    wrapper.study_card_edit.vm.$emit('update', 'front', 'new text')
 
     expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({
       type: 'intent',

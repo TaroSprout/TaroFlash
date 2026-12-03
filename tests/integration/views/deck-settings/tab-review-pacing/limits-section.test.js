@@ -1,9 +1,9 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 import { deckEditorKey } from '@/composables/deck/editor'
 import { pacingFieldsKey } from '@/views/deck-settings/tab-review-pacing/use-pacing-fields'
-import LimitsSection from '@/views/deck-settings/tab-review-pacing/limits-section.vue'
+import { LimitsSection } from '@tests/support/views/deck-settings/sections/tab-review-pacing/limits-section/limits-section'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
@@ -48,7 +48,7 @@ function makeWrapper({ deck: deckOverrides = {}, fieldOverrides = {} } = {}) {
       ...fieldOverrides
     }
   }
-  const wrapper = mount(LimitsSection, {
+  const wrapper = LimitsSection.mount({
     global: {
       provide: { [deckEditorKey]: { deck }, [pacingFieldsKey]: pacing_fields },
       stubs: { UiSpinbox: SpinboxStub },
@@ -63,21 +63,19 @@ function makeWrapper({ deck: deckOverrides = {}, fieldOverrides = {} } = {}) {
 describe('LimitsSection — rendering', () => {
   test('renders the max-reviews and max-new rows', () => {
     const { wrapper } = makeWrapper()
-    expect(wrapper.find('[data-testid="tab-review-pacing__max-reviews"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="tab-review-pacing__max-new"]').exists()).toBe(true)
+    expect(wrapper.max_reviews.exists()).toBe(true)
+    expect(wrapper.max_new.exists()).toBe(true)
   })
 
   test('reads its shared instance from the pacingFieldsKey injection, not by calling usePacingFields directly', () => {
     const { wrapper, max_reviews_per_day } = makeWrapper()
-    const spinbox = wrapper.find(
-      '[data-testid="tab-review-pacing__max-reviews"] [data-testid="ui-spinbox"]'
-    )
+    const spinbox = SlotProbe.in(wrapper.max_reviews, 'ui-spinbox').root
     expect(spinbox.attributes('data-value')).toBe(String(max_reviews_per_day.value.value))
   })
 
   test('leaves both spinboxes unbounded above, so a limit may exceed deck.card_count', () => {
     const { wrapper } = makeWrapper({ deck: { card_count: 42 } })
-    const spinboxes = wrapper.findAllComponents(SpinboxStub)
+    const spinboxes = wrapper.spinboxes
     expect(spinboxes[0].props('max')).toBeUndefined()
     expect(spinboxes[1].props('max')).toBeUndefined()
   })
@@ -89,9 +87,7 @@ describe('LimitsSection — writes through the injected computeds', () => {
   test('bumping the max-reviews spinbox writes through fields.max_reviews_per_day.value', async () => {
     const { wrapper, max_reviews_per_day } = makeWrapper()
 
-    await wrapper
-      .find('[data-testid="tab-review-pacing__max-reviews"] [data-testid="ui-spinbox__increment"]')
-      .trigger('click')
+    await SlotProbe.in(wrapper.max_reviews, 'ui-spinbox__increment').root.trigger('click')
 
     expect(max_reviews_per_day.value.value).toBe(11)
   })
@@ -99,9 +95,7 @@ describe('LimitsSection — writes through the injected computeds', () => {
   test('bumping the max-new spinbox writes through fields.max_new_per_day.value', async () => {
     const { wrapper, max_new_per_day } = makeWrapper()
 
-    await wrapper
-      .find('[data-testid="tab-review-pacing__max-new"] [data-testid="ui-spinbox__increment"]')
-      .trigger('click')
+    await SlotProbe.in(wrapper.max_new, 'ui-spinbox__increment').root.trigger('click')
 
     expect(max_new_per_day.value.value).toBe(6)
   })
@@ -118,9 +112,7 @@ describe('LimitsSection — reset wiring', () => {
       }
     })
 
-    await wrapper
-      .find('[data-testid="tab-review-pacing__max-reviews"] [data-testid="field-row__reset"]')
-      .trigger('click')
+    await wrapper.max_reviews_row.reset.trigger('click')
 
     expect(resetMaxReviewsPerDay).toHaveBeenCalledOnce()
   })
@@ -133,9 +125,7 @@ describe('LimitsSection — reset wiring', () => {
       }
     })
 
-    await wrapper
-      .find('[data-testid="tab-review-pacing__max-new"] [data-testid="field-row__reset"]')
-      .trigger('click')
+    await wrapper.max_new_row.reset.trigger('click')
 
     expect(resetMaxNewPerDay).toHaveBeenCalledOnce()
   })

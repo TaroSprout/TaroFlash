@@ -1,5 +1,6 @@
-import { test, expect, seedDeck } from './_fixtures'
-import { loginAs } from './_helpers'
+import { test, expect } from './_fixtures'
+import { loginAs, seedDeck } from '../support/actions/auth'
+import { DashboardView } from '../support/views/dashboard/dashboard-view.pw'
 
 test('authenticated user lands on the dashboard with their decks visible', async ({
   page,
@@ -9,5 +10,5 @@ test('authenticated user lands on the dashboard with their decks visible', async
 
   await loginAs(page, user)
 
-  await expect(page.getByTestId('dashboard')).toContainText(deck.title)
+  await expect(new DashboardView(page).root).toContainText(deck.title)
 })

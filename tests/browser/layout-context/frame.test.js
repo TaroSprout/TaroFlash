@@ -1,13 +1,13 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { page } from 'vite-plus/test/browser'
-import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { nextTick } from 'vue'
 import { createLayoutContext } from '@/layout-context/context'
-import Frame from '@/layout-context/frame.vue'
 import { dockGeometry } from '@/layout-context/dock-geometry'
-import UiButton from '@/components/ui-kit/button/index.vue'
 import { measurementOf } from '@tests/helpers/layout-measurement'
+import { LayoutFrame } from '@tests/support/layout-context/frame/layout-frame'
+import { Button } from '@tests/support/components/ui-kit/button/button'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 let wrapper
 let report
@@ -23,8 +23,8 @@ function startContext() {
 
 function mountFrame() {
   startContext()
-  wrapper = mount(Frame, { attachTo: document.body })
-  return wrapper.get('[data-testid="layout-frame"]').element
+  wrapper = LayoutFrame.mount({ attachTo: document.body })
+  return wrapper.root.element
 }
 
 async function mountFrameAt(width, insets) {
@@ -94,12 +94,12 @@ describe('LayoutFrame', () => {
 
   test('renders its slot', () => {
     startContext()
-    wrapper = mount(Frame, {
+    wrapper = LayoutFrame.mount({
       attachTo: document.body,
       slots: { default: '<span data-testid="frame-child" />' }
     })
 
-    expect(wrapper.find('[data-testid="frame-child"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'frame-child').exists).toBe(true)
   })
 })
 
@@ -182,12 +182,14 @@ describe('LayoutFrame — published dock geometry', () => {
 describe('LayoutFrame — bottom dock key height', () => {
   test('frame.css and dock-geometry match the ui-kit lg button height', async () => {
     const frame = await mountFrameAt(400, { bottom: 34 })
-    const button = mount(UiButton, {
+    const button = Button.mount({
       props: { size: 'lg' },
       attachTo: frame,
       global: { plugins: [createTestingPinia({ createSpy: vi.fn })] }
     })
-    const button_height = getComputedStyle(button.element).getPropertyValue('--btn-height').trim()
+    const button_height = getComputedStyle(button.mounted().element)
+      .getPropertyValue('--btn-height')
+      .trim()
     const css_height = getComputedStyle(frame).getPropertyValue('--bottom-dock-key-height').trim()
     const geometry = dockGeometry({
       answer: { layout_mode: 'bottom-dock', dock_lane: 'none' },

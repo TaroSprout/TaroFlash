@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, computed } from 'vue'
 import { welcomeWidthKey, welcomeHeightKey } from '@/views/welcome/welcome-layout'
 
@@ -41,33 +40,24 @@ const UiButtonStub = defineComponent({
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
-import SplashActions from '@/views/welcome/splash/splash-actions.vue'
+import { SplashActions } from '@tests/support/views/welcome/sections/hero/hero'
 
-// ── Mount helper ───────────────────────────────────────────────────────────────
-
-function mountActions({
+const options = ({
   width = 'desktop',
   height = 'tall',
   signup = vi.fn(),
   seeMore = vi.fn()
-} = {}) {
-  return shallowMount(SplashActions, {
-    props: { signup, seeMore },
-    global: {
-      provide: {
-        [welcomeWidthKey]: computed(() => width),
-        [welcomeHeightKey]: computed(() => height)
-      },
-      stubs: { UiButton: UiButtonStub }
-    }
-  })
-}
-
-// ── Helpers ────────────────────────────────────────────────────────────────────
-
-function findByIcon(wrapper, icon) {
-  return wrapper.find(`button[data-icon="${icon}"]`)
-}
+} = {}) => ({
+  shallow: true,
+  props: { signup, seeMore },
+  global: {
+    provide: {
+      [welcomeWidthKey]: computed(() => width),
+      [welcomeHeightKey]: computed(() => height)
+    },
+    stubs: { UiButton: UiButtonStub }
+  }
+})
 
 // ── Setup ──────────────────────────────────────────────────────────────────────
 
@@ -82,32 +72,32 @@ describe('SplashActions', () => {
   // ── container ────────────────────────────────────────────────────────────────
 
   test('renders the actions container', () => {
-    const wrapper = mountActions()
-    expect(wrapper.find('[data-testid="welcome-hero__actions"]').exists()).toBe(true)
+    const actions = SplashActions.mount(options())
+    expect(actions.actions.exists()).toBe(true)
   })
 
   // ── see-more button visibility ─────────────────────────────────
 
   describe('see-more button', () => {
     test('renders when width="desktop" regardless of height', () => {
-      const wrapper = mountActions({ width: 'desktop', height: 'short' })
-      expect(findByIcon(wrapper, 'arrow-down').exists()).toBe(true)
+      const actions = SplashActions.mount(options({ width: 'desktop', height: 'short' }))
+      expect(actions.button_with_icon('arrow-down').exists()).toBe(true)
     })
 
     test('renders when height="tall" regardless of width', () => {
-      const wrapper = mountActions({ width: 'tablet', height: 'tall' })
-      expect(findByIcon(wrapper, 'arrow-down').exists()).toBe(true)
+      const actions = SplashActions.mount(options({ width: 'tablet', height: 'tall' }))
+      expect(actions.button_with_icon('arrow-down').exists()).toBe(true)
     })
 
     test('does NOT render when width="tablet" AND height="short"', () => {
-      const wrapper = mountActions({ width: 'tablet', height: 'short' })
-      expect(findByIcon(wrapper, 'arrow-down').exists()).toBe(false)
+      const actions = SplashActions.mount(options({ width: 'tablet', height: 'short' }))
+      expect(actions.button_with_icon('arrow-down').exists()).toBe(false)
     })
 
     test('calls seeMore() when pressed', async () => {
       const seeMore = vi.fn()
-      const wrapper = mountActions({ seeMore, width: 'desktop' })
-      await findByIcon(wrapper, 'arrow-down').trigger('click')
+      const actions = SplashActions.mount(options({ seeMore, width: 'desktop' }))
+      await actions.button_with_icon('arrow-down').trigger('click')
       expect(seeMore).toHaveBeenCalled()
     })
   })
@@ -116,18 +106,18 @@ describe('SplashActions', () => {
 
   describe('login button (welcome-hero__login)', () => {
     test('renders when height="short" and width="tablet"', () => {
-      const wrapper = mountActions({ height: 'short', width: 'tablet' })
-      expect(wrapper.find('[data-testid="welcome-hero__login"]').exists()).toBe(true)
+      const actions = SplashActions.mount(options({ height: 'short', width: 'tablet' }))
+      expect(actions.login_button.exists()).toBe(true)
     })
 
     test('does NOT render when height="tall"', () => {
-      const wrapper = mountActions({ height: 'tall', width: 'tablet' })
-      expect(wrapper.find('[data-testid="welcome-hero__login"]').exists()).toBe(false)
+      const actions = SplashActions.mount(options({ height: 'tall', width: 'tablet' }))
+      expect(actions.login_button.exists()).toBe(false)
     })
 
     test('calls openLogin() when pressed', async () => {
-      const wrapper = mountActions({ height: 'short', width: 'tablet' })
-      await wrapper.find('[data-testid="welcome-hero__login"]').trigger('click')
+      const actions = SplashActions.mount(options({ height: 'short', width: 'tablet' }))
+      await actions.login_button.trigger('click')
       expect(mockOpenLogin).toHaveBeenCalled()
     })
   })
@@ -136,24 +126,24 @@ describe('SplashActions', () => {
 
   describe('signup button label', () => {
     test('uses long copy when width="desktop"', () => {
-      const wrapper = mountActions({ width: 'desktop' })
+      const actions = SplashActions.mount(options({ width: 'desktop' }))
       // Real locale: 'welcome-view.signup-button' → "Make An Account"
       // Short: 'welcome-view.signup-button-short' → "Sign Up"
-      const text = findByIcon(wrapper, 'account-circle-add').text()
+      const text = actions.button_with_icon('account-circle-add').text()
       expect(text).toBe('Make An Account')
     })
 
     test('uses short copy when width="tablet"', () => {
-      const wrapper = mountActions({ width: 'tablet' })
+      const actions = SplashActions.mount(options({ width: 'tablet' }))
       // Real locale: 'welcome-view.signup-button-short' → "Sign Up"
-      const text = findByIcon(wrapper, 'account-circle-add').text()
+      const text = actions.button_with_icon('account-circle-add').text()
       expect(text).toBe('Sign Up')
     })
 
     test('calls signup() when pressed', async () => {
       const signup = vi.fn()
-      const wrapper = mountActions({ signup })
-      await findByIcon(wrapper, 'account-circle-add').trigger('click')
+      const actions = SplashActions.mount(options({ signup }))
+      await actions.button_with_icon('account-circle-add').trigger('click')
       expect(signup).toHaveBeenCalled()
     })
   })

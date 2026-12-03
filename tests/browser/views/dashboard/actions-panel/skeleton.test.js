@@ -1,8 +1,6 @@
 import '@/styles/main.css'
 import { describe, test, expect, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import DashboardActionsPanelSkeleton from '@/views/dashboard/actions-panel/skeleton.vue'
-import MemberPolaroid from '@/components/member/member-polaroid.vue'
+import { DashboardActionsPanelSkeleton } from '@tests/support/views/dashboard/sections/actions-panel/skeleton/skeleton.js'
 
 let wrapper
 let page_probe
@@ -24,7 +22,7 @@ function mountSkeleton() {
   container.style.paddingTop = '100px'
   document.body.appendChild(container)
 
-  wrapper = mount(DashboardActionsPanelSkeleton, { attachTo: container })
+  wrapper = DashboardActionsPanelSkeleton.mount({ attachTo: container })
   return wrapper
 }
 
@@ -40,33 +38,23 @@ afterEach(() => {
 describe('DashboardActionsPanelSkeleton (views/dashboard/actions-panel/skeleton.vue)', () => {
   test('renders the root skeleton with data-testid="dashboard-actions-panel-skeleton"', () => {
     mountSkeleton()
-    expect(wrapper.find('[data-testid="dashboard-actions-panel-skeleton"]').exists()).toBe(true)
+    expect(wrapper.shell.root.exists()).toBe(true)
   })
 
   test('renders the polaroid placeholder', () => {
     mountSkeleton()
-    expect(
-      wrapper.find('[data-testid="dashboard-actions-panel-skeleton__polaroid"]').exists()
-    ).toBe(true)
+    expect(wrapper.polaroid.exists()).toBe(true)
   })
 
   test('the polaroid placeholder stamps the constant data-station="float"', () => {
     mountSkeleton()
-    expect(
-      wrapper
-        .find(
-          '[data-testid="dashboard-actions-panel-skeleton__polaroid"] [data-testid="member-polaroid__frame"]'
-        )
-        .attributes('data-station')
-    ).toBe('float')
+    expect(wrapper.polaroid_section.frame.attributes('data-station')).toBe('float')
   })
 
   test('renders inside the shared shell header and body wrappers', () => {
     mountSkeleton()
-    expect(wrapper.find('[data-testid="dashboard-actions-panel-shell__header"]').exists()).toBe(
-      true
-    )
-    expect(wrapper.find('[data-testid="dashboard-actions-panel-shell__body"]').exists()).toBe(true)
+    expect(wrapper.panel_shell.header.exists()).toBe(true)
+    expect(wrapper.panel_shell.body.exists()).toBe(true)
   })
 
   // ── real member-polaroid, not a hand-rolled copy ──────────────
@@ -76,17 +64,15 @@ describe('DashboardActionsPanelSkeleton (views/dashboard/actions-panel/skeleton.
 
   test('renders the polaroid through the real MemberPolaroid component', () => {
     mountSkeleton()
-    const polaroid = wrapper.findComponent(MemberPolaroid)
-    expect(polaroid.exists()).toBe(true)
-    expect(polaroid.find('[data-testid="member-polaroid__frame"]').exists()).toBe(true)
+    const polaroid = wrapper.member_polaroid
+    expect(polaroid.exists).toBe(true)
+    expect(polaroid.frame.exists()).toBe(true)
   })
 
   test('the photo placeholder fills the real member-polaroid photo slot', () => {
     mountSkeleton()
-    const photo_container = wrapper.find('[data-testid="member-polaroid__photo"]')
-    expect(
-      photo_container.find('[data-testid="dashboard-actions-panel-skeleton__photo"]').exists()
-    ).toBe(true)
+    const photo_container = wrapper.polaroid_photo_slot
+    expect(photo_container.photo.exists()).toBe(true)
   })
 
   // ── shimmer clipping ───────────────────────────────────────────
@@ -95,29 +81,21 @@ describe('DashboardActionsPanelSkeleton (views/dashboard/actions-panel/skeleton.
 
   test('the shimmer host actually clips its own overflow', () => {
     mountSkeleton()
-    const host = wrapper.find('[data-testid="dashboard-actions-panel-skeleton"]').element
+    const host = wrapper.shell.root.element
     expect(getComputedStyle(host).overflow).toBe('hidden')
   })
 
   test('the polaroid is not a DOM descendant of the shimmer-clipping shell', () => {
     mountSkeleton()
-    const nested = wrapper.find(
-      '[data-testid="dashboard-actions-panel-skeleton"] [data-testid="dashboard-actions-panel-skeleton__polaroid"]'
-    )
+    const nested = wrapper.shell.polaroid
     expect(nested.exists()).toBe(false)
-    expect(
-      wrapper.find('[data-testid="dashboard-actions-panel-skeleton__polaroid"]').exists()
-    ).toBe(true)
+    expect(wrapper.polaroid.exists()).toBe(true)
   })
 
   test('the polaroid geometrically overhangs past the shell edge and is actually painted there', () => {
     mountSkeleton()
-    const shell_rect = wrapper
-      .find('[data-testid="dashboard-actions-panel-skeleton"]')
-      .element.getBoundingClientRect()
-    const polaroid_rect = wrapper
-      .find('[data-testid="dashboard-actions-panel-skeleton__polaroid"]')
-      .element.getBoundingClientRect()
+    const shell_rect = wrapper.shell.root.element.getBoundingClientRect()
+    const polaroid_rect = wrapper.polaroid.element.getBoundingClientRect()
 
     expect(polaroid_rect.left).toBeLessThan(shell_rect.left)
 
@@ -128,7 +106,7 @@ describe('DashboardActionsPanelSkeleton (views/dashboard/actions-panel/skeleton.
     let painted = null
     for (let y = polaroid_rect.top; y <= polaroid_rect.bottom; y += 4) {
       const hit = document.elementFromPoint(overhang_x, y)
-      if (hit?.closest('[data-testid="dashboard-actions-panel-skeleton__polaroid"]')) {
+      if (hit && wrapper.polaroid.element.contains(hit)) {
         painted = hit
         break
       }
@@ -140,15 +118,13 @@ describe('DashboardActionsPanelSkeleton (views/dashboard/actions-panel/skeleton.
 
   test('the header text placeholder has no stripe mask on itself, so its own fill is visible', () => {
     mountSkeleton()
-    const header = wrapper.find(
-      '[data-testid="dashboard-actions-panel-skeleton__header-block"]'
-    ).element
+    const header = wrapper.header_block.element
     expect(getComputedStyle(header, '::before').content).toBe('none')
   })
 
   test('the shell carries the stripe mask, painted below the header text placeholder', () => {
     mountSkeleton()
-    const shell = wrapper.find('[data-testid="dashboard-actions-panel-skeleton"]').element
+    const shell = wrapper.shell.root.element
     expect(getComputedStyle(shell, '::before').content).toBe('""')
   })
 
@@ -156,7 +132,7 @@ describe('DashboardActionsPanelSkeleton (views/dashboard/actions-panel/skeleton.
 
   test('the actions-panel surface is a different resolved colour than the page behind it', () => {
     mountSkeleton()
-    const shell = wrapper.find('[data-testid="dashboard-actions-panel-skeleton"]').element
+    const shell = wrapper.shell.root.element
     const panel_color = getComputedStyle(shell).backgroundColor
     const page_color = getComputedStyle(page_probe).backgroundColor
 
@@ -165,10 +141,8 @@ describe('DashboardActionsPanelSkeleton (views/dashboard/actions-panel/skeleton.
 
   test('the actions-panel surface is a different resolved colour than its own skeleton placeholders', () => {
     mountSkeleton()
-    const shell = wrapper.find('[data-testid="dashboard-actions-panel-skeleton"]').element
-    const header = wrapper.find(
-      '[data-testid="dashboard-actions-panel-skeleton__header-block"]'
-    ).element
+    const shell = wrapper.shell.root.element
+    const header = wrapper.header_block.element
 
     expect(getComputedStyle(shell).backgroundColor).not.toBe(
       getComputedStyle(header).backgroundColor
@@ -177,8 +151,8 @@ describe('DashboardActionsPanelSkeleton (views/dashboard/actions-panel/skeleton.
 
   test('the polaroid overhang is a different resolved colour than the panel it overhangs onto', () => {
     mountSkeleton()
-    const shell = wrapper.find('[data-testid="dashboard-actions-panel-skeleton"]').element
-    const frame = wrapper.find('[data-testid="member-polaroid__frame"]').element
+    const shell = wrapper.shell.root.element
+    const frame = wrapper.polaroid_frame.element
 
     expect(getComputedStyle(frame).backgroundColor).not.toBe(
       getComputedStyle(shell).backgroundColor

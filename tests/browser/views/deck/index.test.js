@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { page } from 'vite-plus/test/browser/context'
 import '@/styles/main.css'
 import { defineComponent, h, ref, computed, isRef, useAttrs } from 'vue'
@@ -133,8 +132,8 @@ vi.mock('@/views/deck/mobile-editor/use-mobile-card-editor', () => ({
 
 import { slotOfKind } from '@tests/helpers/dock-slots'
 import { attachHost } from '@tests/helpers/mount-in-host'
-import { computedStyleOf } from '@tests/helpers/computed-style'
-import DeckView from '@/views/deck/deck-view.vue'
+import { DeckView } from '@tests/support/views/deck/deck-view'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { slotStub } from '@tests/helpers/slot-stub'
 
 const SidebarLayoutStub = defineComponent({
@@ -252,7 +251,8 @@ function mount({
     is_loading: ref(false)
   })
   useCardSearchMock.mockReturnValue(makeSearch(searchOpts))
-  return shallowMount(DeckView, {
+  return DeckView.mount({
+    shallow: true,
     props: { id: '1' },
     attachTo,
     global: {
@@ -288,7 +288,7 @@ function attachedHost(layout_mode = 'side-dock') {
 }
 
 function mainHeight(wrapper) {
-  return computedStyleOf(wrapper, 'deck-view__main').height
+  return getComputedStyle(wrapper.main.element).height
 }
 
 function viewportFillHeight() {
@@ -315,12 +315,12 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
 
   test('renders the deck-hero when the deck query has data', () => {
     const wrapper = mount({ deck: { id: 1, name: 'Test' } })
-    expect(wrapper.find('[data-testid="deck-hero-stub"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'deck-hero-stub').exists).toBe(true)
   })
 
   test('omits the deck-hero when the deck query has no data yet', () => {
     const wrapper = mount({ deck: null })
-    expect(wrapper.find('[data-testid="deck-hero-stub"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper.wrapper, 'deck-hero-stub').exists).toBe(false)
   })
 
   test('declares an empty bottom dock while the deck query has no data', () => {
@@ -349,57 +349,55 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
 
   test('renders DeckSkeleton when deck query data is null (initial loading)', () => {
     const wrapper = mount({ deck: null })
-    expect(wrapper.find('[data-testid="deck-skeleton-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="deck-view"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper.wrapper, 'deck-skeleton-stub').exists).toBe(true)
+    expect(wrapper.exists).toBe(false)
   })
 
   test('renders real layout (not DeckSkeleton) when deck data is present', () => {
     const wrapper = mount({ deck: { id: 1, name: 'Test' } })
-    expect(wrapper.find('[data-testid="deck-skeleton-stub"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="deck-view"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper.wrapper, 'deck-skeleton-stub').exists).toBe(false)
+    expect(wrapper.exists).toBe(true)
   })
 
   test('renders the empty placeholder when not loading and no cards', () => {
     const wrapper = mount({ editorOpts: { cards: [], isLoading: false } })
-    expect(wrapper.find('[data-testid="deck-view__empty"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="mode-stack-stub"]').exists()).toBe(false)
+    expect(wrapper.empty.exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'mode-stack-stub').exists).toBe(false)
   })
 
   test('shows card-grid-skeleton when loading with no cards yet', () => {
     const wrapper = mount({ editorOpts: { cards: [], isLoading: true } })
-    expect(wrapper.find('[data-testid="deck-view__empty"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="card-grid-skeleton-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="mode-stack-stub"]').exists()).toBe(false)
+    expect(wrapper.empty.exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'card-grid-skeleton-stub').exists).toBe(true)
+    expect(SlotProbe.in(wrapper, 'mode-stack-stub').exists).toBe(false)
   })
 
   test('hides card-grid-skeleton once cards arrive (loading still true)', () => {
     const wrapper = mount({ editorOpts: { cards: [{ id: 1 }], isLoading: true } })
-    expect(wrapper.find('[data-testid="card-grid-skeleton-stub"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="mode-stack-stub"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'card-grid-skeleton-stub').exists).toBe(false)
+    expect(SlotProbe.in(wrapper, 'mode-stack-stub').exists).toBe(true)
   })
 
   test('hides card-grid-skeleton when loading is false even with no cards', () => {
     const wrapper = mount({ editorOpts: { cards: [], isLoading: false } })
-    expect(wrapper.find('[data-testid="card-grid-skeleton-stub"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'card-grid-skeleton-stub').exists).toBe(false)
   })
 
   test('renders the mode-stack when cards are loaded', () => {
     const wrapper = mount({ editorOpts: { cards: [{ id: 1 }] } })
-    expect(wrapper.find('[data-testid="mode-stack-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="deck-view__empty"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'mode-stack-stub').exists).toBe(true)
+    expect(wrapper.empty.exists()).toBe(false)
   })
 
   test('reflects shell.mode in data-mode on the main grid', () => {
     const view = mount({ mode: 'view' })
-    expect(view.find('[data-testid="deck-view__main"]').attributes('data-mode')).toBe('view')
+    expect(view.main.attributes('data-mode')).toBe('view')
 
     const edit = mount({ mode: 'edit' })
-    expect(edit.find('[data-testid="deck-view__main"]').attributes('data-mode')).toBe('edit')
+    expect(edit.main.attributes('data-mode')).toBe('edit')
 
     const importMode = mount({ mode: 'import' })
-    expect(importMode.find('[data-testid="deck-view__main"]').attributes('data-mode')).toBe(
-      'import'
-    )
+    expect(importMode.main.attributes('data-mode')).toBe('import')
   })
 
   test('passes the parsed numeric deck id to useDeckQuery', () => {
@@ -449,8 +447,8 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
   test('keeps the main layout stable across modes (no mode-dependent classes)', () => {
     const view = mount({ mode: 'view' })
     const edit = mount({ mode: 'edit' })
-    const viewClasses = view.find('[data-testid="deck-view__main"]').classes()
-    const editClasses = edit.find('[data-testid="deck-view__main"]').classes()
+    const viewClasses = view.main.classes()
+    const editClasses = edit.main.classes()
     expect(viewClasses).toEqual(editClasses)
   })
 
@@ -460,11 +458,11 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     host.style.setProperty('--content-padding', '28px')
     host.style.width = '600px'
     const wrapper = mount({ realShell: true, attachTo: host })
-    const centre = (testid) => {
-      const rect = wrapper.find(`[data-testid="${testid}"]`).element.getBoundingClientRect()
+    const centre = (node) => {
+      const rect = node.element.getBoundingClientRect()
       return rect.left + rect.width / 2
     }
-    expect(centre('deck-hero-stub__content')).toBe(centre('deck-view__main'))
+    expect(centre(SlotProbe.in(wrapper, 'deck-hero-stub__content').root)).toBe(centre(wrapper.main))
   })
 
   test('side-dock drops the hero start padding once the content reaches content-msm', () => {
@@ -473,7 +471,7 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     host.style.setProperty('--content-padding', '28px')
     host.style.width = '800px'
     const wrapper = mount({ realShell: true, attachTo: host })
-    const hero = wrapper.find('[data-testid="deck-hero-stub"]').element
+    const hero = SlotProbe.in(wrapper, 'deck-hero-stub').root.element
     expect(getComputedStyle(hero).paddingLeft).toBe('0px')
   })
 
@@ -483,14 +481,14 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     host.style.setProperty('--content-padding', '28px')
     host.style.width = '700px'
     const wrapper = mount({ realShell: true, attachTo: host })
-    const hero = wrapper.find('[data-testid="deck-hero-stub"]').element
+    const hero = SlotProbe.in(wrapper, 'deck-hero-stub').root.element
     expect(getComputedStyle(hero).paddingLeft).toBe('28px')
   })
 
   test('import mode with no cards fills the viewport, no bottom padding', async () => {
     await page.viewport(1400, 900)
     const wrapper = mount({ mode: 'import', hasCards: false, attachTo: attachedHost() })
-    const main = wrapper.find('[data-testid="deck-view__main"]')
+    const main = wrapper.main
     expect(mainHeight(wrapper)).toBe(viewportFillHeight())
     expect(main.classes().some((c) => c.startsWith('pb-'))).toBe(false)
   })
@@ -503,7 +501,7 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
       editorOpts: { cards: [{ id: 1 }] },
       attachTo: attachedHost()
     })
-    const main = wrapper.find('[data-testid="deck-view__main"]')
+    const main = wrapper.main
     expect(main.classes().some((c) => c.startsWith('pb-'))).toBe(true)
     expect(mainHeight(wrapper)).not.toBe(viewportFillHeight())
   })
@@ -512,7 +510,7 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
   // surviving dock term here would double the padding under the mobile dock.
   test('non-fills_viewport padding is a flat 1rem with no mobile-dock-height term', () => {
     const wrapper = mount({ mode: 'view', editorOpts: { cards: [{ id: 1 }] } })
-    const main = wrapper.find('[data-testid="deck-view__main"]')
+    const main = wrapper.main
     expect(main.classes()).toContain('pb-[1rem]')
     expect(main.classes().some((c) => c.includes('mobile-dock-height'))).toBe(false)
   })
@@ -524,8 +522,8 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
       editorOpts: { cards: [], isLoading: false },
       withHideActionsCheck: true
     })
-    const hero = wrapper.find('[data-testid="deck-hero-stub"]')
-    expect(hero.attributes('data-hide-actions')).toBe('true')
+    const hero = SlotProbe.in(wrapper, 'deck-hero-stub')
+    expect(hero.attr('data-hide-actions')).toBe('true')
   })
 
   test('passes hideActions=false to deck-hero when view_state is "ready"', () => {
@@ -533,8 +531,8 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
       editorOpts: { cards: [{ id: 1 }], isLoading: false },
       withHideActionsCheck: true
     })
-    const hero = wrapper.find('[data-testid="deck-hero-stub"]')
-    expect(hero.attributes('data-hide-actions')).toBe('false')
+    const hero = SlotProbe.in(wrapper, 'deck-hero-stub')
+    expect(hero.attr('data-hide-actions')).toBe('false')
   })
 
   test('passes hideActions=false to deck-hero when view_state is "loading"', () => {
@@ -542,8 +540,8 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
       editorOpts: { cards: [], isLoading: true },
       withHideActionsCheck: true
     })
-    const hero = wrapper.find('[data-testid="deck-hero-stub"]')
-    expect(hero.attributes('data-hide-actions')).toBe('false')
+    const hero = SlotProbe.in(wrapper, 'deck-hero-stub')
+    expect(hero.attr('data-hide-actions')).toBe('false')
   })
 
   // ── card-grid-empty renders when view_state is "empty" ─────────
@@ -552,15 +550,15 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
 
   test('renders deck-view__empty (card-grid-empty) when view_state is "empty"', () => {
     const wrapper = mount({ editorOpts: { cards: [], isLoading: false } })
-    expect(wrapper.find('[data-testid="deck-view__empty"]').exists()).toBe(true)
+    expect(wrapper.empty.exists()).toBe(true)
   })
 
   test('omits deck-view__empty when view_state is not "empty"', () => {
     const ready = mount({ editorOpts: { cards: [{ id: 1 }] } })
-    expect(ready.find('[data-testid="deck-view__empty"]').exists()).toBe(false)
+    expect(ready.empty.exists()).toBe(false)
 
     const loading = mount({ editorOpts: { cards: [], isLoading: true } })
-    expect(loading.find('[data-testid="deck-view__empty"]').exists()).toBe(false)
+    expect(loading.empty.exists()).toBe(false)
   })
 
   // ── view_state stays "ready" for a zero-result search ────────
@@ -573,8 +571,8 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
       editorOpts: { cards: [], isLoading: false },
       searchOpts: { is_active: true }
     })
-    expect(wrapper.find('[data-testid="deck-view__empty"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="mode-stack-stub"]').exists()).toBe(true)
+    expect(wrapper.empty.exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'mode-stack-stub').exists).toBe(true)
   })
 
   test('an active zero-result search does not hide deck-hero actions', () => {
@@ -583,8 +581,8 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
       searchOpts: { is_active: true },
       withHideActionsCheck: true
     })
-    const hero = wrapper.find('[data-testid="deck-hero-stub"]')
-    expect(hero.attributes('data-hide-actions')).toBe('false')
+    const hero = SlotProbe.in(wrapper, 'deck-hero-stub')
+    expect(hero.attr('data-hide-actions')).toBe('false')
   })
 
   // ── view_state stays "ready" for import mode on a zero-card deck ──
@@ -597,9 +595,9 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
       mode: 'import',
       editorOpts: { cards: [], isLoading: false }
     })
-    expect(wrapper.find('[data-testid="mode-stack-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="deck-view__empty"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="card-grid-skeleton-stub"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'mode-stack-stub').exists).toBe(true)
+    expect(wrapper.empty.exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'card-grid-skeleton-stub').exists).toBe(false)
   })
 
   test('deck-hero keeps its actions visible in import mode on a zero-card deck', () => {
@@ -608,8 +606,8 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
       editorOpts: { cards: [], isLoading: false },
       withHideActionsCheck: true
     })
-    const hero = wrapper.find('[data-testid="deck-hero-stub"]')
-    expect(hero.attributes('data-hide-actions')).toBe('false')
+    const hero = SlotProbe.in(wrapper, 'deck-hero-stub')
+    expect(hero.attr('data-hide-actions')).toBe('false')
   })
 
   test('a plain (non-import) empty deck still fills the viewport', async () => {
@@ -647,7 +645,8 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     })
     useCardSearchMock.mockReturnValue(makeSearch())
 
-    return shallowMount(DeckView, {
+    return DeckView.mount({
+      shallow: true,
       props: { id: '1' },
       global: {
         stubs: {
@@ -690,7 +689,7 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
       const wrapper = mountWithDeckQuery(deck_query)
 
       deck_query.error.value = new Error('load failed')
-      await wrapper.vm.$nextTick()
+      await wrapper.wrapper.vm.$nextTick()
 
       expect(mockNotice.error).toHaveBeenCalledTimes(1)
       expect(mockNotice.error).toHaveBeenCalledWith('deck-view.load-error')
@@ -702,12 +701,12 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
       const wrapper = mountWithDeckQuery(deck_query)
 
       deck_query.error.value = new Error('load failed')
-      await wrapper.vm.$nextTick()
+      await wrapper.wrapper.vm.$nextTick()
       expect(mockNotice.error).toHaveBeenCalledTimes(1)
 
       // An unrelated prop/data change triggers a re-render without touching error.
       deck_query.data.value = { id: 1, name: 'Renamed' }
-      await wrapper.vm.$nextTick()
+      await wrapper.wrapper.vm.$nextTick()
 
       expect(mockNotice.error).toHaveBeenCalledTimes(1)
     })

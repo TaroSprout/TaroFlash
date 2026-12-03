@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { DOMWrapper, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, computed, ref, nextTick } from 'vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
@@ -143,6 +143,13 @@ vi.mock('@/views/settings/settings-save-button.vue', async () => {
 // mid-test the same way the deck-settings suite does.
 const stub_layout_mode = ref('desktop')
 
+const stub_nodes = { select_account_access: null, back: null, rail: null }
+
+async function press(name) {
+  stub_nodes[name].click()
+  await nextTick()
+}
+
 const PagedWindowStub = defineComponent({
   name: 'PagedWindow',
   props: {
@@ -163,16 +170,29 @@ const PagedWindowStub = defineComponent({
       h('div', { 'data-testid': 'paged-window-stub' }, [
         h('div', { 'data-testid': 'pw__header-content' }, slots['header-content']?.()),
         h('button', { 'data-testid': 'pw__close', onClick: () => emit('close') }, 'close'),
-        h('button', { 'data-testid': 'pw__back', onClick: () => emit('back') }, 'back'),
+        h(
+          'button',
+          {
+            'data-testid': 'pw__back',
+            ref: (el) => (stub_nodes.back = el),
+            onClick: () => emit('back')
+          },
+          'back'
+        ),
         h(
           'button',
           {
             'data-testid': 'pw__select-account-access',
+            ref: (el) => (stub_nodes.select_account_access = el),
             onClick: () => emit('update:active', 'account-access')
           },
           'account-access'
         ),
-        h('div', { 'data-testid': 'pw__rail' }, slots.rail?.()),
+        h(
+          'div',
+          { 'data-testid': 'pw__rail', ref: (el) => (stub_nodes.rail = el) },
+          slots.rail?.()
+        ),
         h('div', { 'data-testid': 'pw__directory-footer' }, slots['directory-footer']?.()),
         h(
           'div',
@@ -184,7 +204,8 @@ const PagedWindowStub = defineComponent({
 })
 
 import { setActivePinia, createPinia } from 'pinia'
-import SettingsApp from '@/views/settings/index.vue'
+import { SettingsView } from '@tests/support/views/settings/settings-view'
+import { SettingsRail } from '@tests/support/views/settings/sections/settings-rail/settings-rail'
 import { useOverlayStore } from '@/overlay/stack'
 import AvatarPickerModal from '@/components/member/avatar-picker-modal.vue'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
@@ -218,7 +239,7 @@ function makeWrapper(overrides = {}, member_card_stub) {
     },
     ...overrides
   })
-  const wrapper = mount(SettingsApp, {
+  const wrapper = SettingsView.mount({
     global: {
       stubs: {
         PagedWindow: PagedWindowStub,
@@ -249,7 +270,7 @@ beforeEach(() => {
 describe('settings app — pages composition', () => {
   test('exposes the four sidebar pages in the expected order, excluding account-access', () => {
     const wrapper = makeWrapper()
-    const pw = wrapper.findComponent({ name: 'PagedWindow' })
+    const pw = wrapper.paged_window
     const sidebar_values = pw
       .props('pages')
       .filter((p) => p.sidebar !== false)
@@ -259,7 +280,7 @@ describe('settings app — pages composition', () => {
 
   test('account-access is present in the registry but marked sidebar: false', () => {
     const wrapper = makeWrapper()
-    const pw = wrapper.findComponent({ name: 'PagedWindow' })
+    const pw = wrapper.paged_window
     const account_access = pw.props('pages').find((p) => p.value === 'account-access')
     expect(account_access).toBeTruthy()
     expect(account_access.sidebar).toBe(false)
@@ -271,13 +292,13 @@ describe('settings app — pages composition', () => {
 describe('settings app — header copy is static across tabs', () => {
   test('renders the static header title with no tab selected', () => {
     const wrapper = makeWrapper()
-    expect(wrapper.find('[data-testid="settings__header-title"]').text()).toBe('App Settings')
+    expect(wrapper.header.title.text()).toBe('App Settings')
   })
 
   test('header copy stays the same when the active tab changes', async () => {
     const wrapper = makeWrapper()
-    await wrapper.find('[data-testid="pw__select-account-access"]').trigger('click')
-    expect(wrapper.find('[data-testid="settings__header-title"]').text()).toBe('App Settings')
+    await press('select_account_access')
+    expect(wrapper.header.title.text()).toBe('App Settings')
   })
 })
 
@@ -286,16 +307,16 @@ describe('settings app — header copy is static across tabs', () => {
 describe('settings app — active_page is a plain, non-persisted ref', () => {
   test('defaults to null on every mount', () => {
     const wrapper = makeWrapper()
-    expect(wrapper.vm.active_page).toBe(null)
+    expect(wrapper.wrapper.vm.active_page).toBe(null)
   })
 
   test('a second mount starts fresh, with no cross-mount state leak', () => {
     const w1 = makeWrapper()
-    w1.vm.active_page = 'app'
+    w1.wrapper.vm.active_page = 'app'
     w1.unmount()
 
     const w2 = makeWrapper()
-    expect(w2.vm.active_page).toBe(null)
+    expect(w2.wrapper.vm.active_page).toBe(null)
   })
 })
 
@@ -305,24 +326,24 @@ describe('settings app — back navigation', () => {
   test('onBack clears the active tab and plays the ui.press sfx', async () => {
     const wrapper = makeWrapper()
     await flushPromises()
-    await wrapper.find('[data-testid="pw__select-account-access"]').trigger('click')
-    expect(wrapper.vm.active_page).toBe('account-access')
+    await press('select_account_access')
+    expect(wrapper.wrapper.vm.active_page).toBe('account-access')
 
-    await wrapper.vm.onBack()
+    await wrapper.wrapper.vm.onBack()
 
-    expect(wrapper.vm.active_page).toBe(null)
+    expect(wrapper.wrapper.vm.active_page).toBe(null)
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.press')
   })
 
   test('the paged-window back emit routes to onChromeBack, clearing the active tab', async () => {
     const wrapper = makeWrapper()
     await flushPromises()
-    await wrapper.find('[data-testid="pw__select-account-access"]').trigger('click')
+    await press('select_account_access')
 
-    await wrapper.find('[data-testid="pw__back"]').trigger('click')
+    await press('back')
     await flushPromises()
 
-    expect(wrapper.vm.active_page).toBe(null)
+    expect(wrapper.wrapper.vm.active_page).toBe(null)
   })
 })
 
@@ -332,14 +353,14 @@ describe('settings app — onChromeBack delegates to the active tab first', () =
   test('falls through to the default exit when the active tab has no onChromeBack', async () => {
     const wrapper = makeWrapper()
     await flushPromises()
-    await wrapper.find('[data-testid="pw__select-account-access"]').trigger('click')
+    await press('select_account_access')
 
     // account-access's onChromeBack defaults to returning false in this suite
     // until a test overrides it — falling through clears active_page.
     mockAccountAccessOnChromeBack.mockReturnValue(false)
-    await wrapper.vm.onChromeBack()
+    await wrapper.wrapper.vm.onChromeBack()
 
-    expect(wrapper.vm.active_page).toBe(null)
+    expect(wrapper.wrapper.vm.active_page).toBe(null)
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.press')
   })
 
@@ -347,13 +368,13 @@ describe('settings app — onChromeBack delegates to the active tab first', () =
     mockAccountAccessOnChromeBack.mockReturnValue(true)
     const wrapper = makeWrapper()
     await flushPromises()
-    await wrapper.find('[data-testid="pw__select-account-access"]').trigger('click')
+    await press('select_account_access')
 
     mockEmitSfx.mockClear()
-    await wrapper.vm.onChromeBack()
+    await wrapper.wrapper.vm.onChromeBack()
 
     expect(mockAccountAccessOnChromeBack).toHaveBeenCalledOnce()
-    expect(wrapper.vm.active_page).toBe('account-access')
+    expect(wrapper.wrapper.vm.active_page).toBe('account-access')
     // Sound still plays even when a nested tab handles its own back-navigation.
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.press')
   })
@@ -400,16 +421,14 @@ describe('settings app — member-card avatar edit wiring', () => {
   test('passes editable to member-card', async () => {
     const wrapper = makeWrapper({}, MemberCardStub)
     await flushPromises()
-    expect(wrapper.find('[data-testid="member-card-stub"]').attributes('data-editable')).toBe(
-      'true'
-    )
+    expect(wrapper.member_card.attributes('data-editable')).toBe('true')
   })
 
   test('emitting edit-avatar on member-card opens the avatar picker overlay', async () => {
     const wrapper = makeWrapper({}, MemberCardStub)
     await flushPromises()
 
-    await wrapper.find('[data-testid="member-card-stub"]').trigger('click')
+    await wrapper.member_card.trigger('click')
 
     const store = useOverlayStore()
     expect(store.layers).toHaveLength(1)
@@ -426,22 +445,20 @@ describe('settings app — layout poses across breakpoints', () => {
     await nextTick()
     await nextTick()
 
-    expect(wrapper.find('[data-testid="settings-container"]').attributes('data-layout')).toBe(
-      'tablet'
-    )
-    expect(wrapper.find('[data-testid="settings__aside"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="settings__pinned-preview"]').exists()).toBe(true)
+    expect(wrapper.root.attributes('data-layout')).toBe('tablet')
+    expect(wrapper.rail.aside.exists()).toBe(true)
+    expect(wrapper.rail.pinned_preview.exists()).toBe(true)
   })
 
   test('the pinned preview and aside live together in the rail slot, not an overlay', async () => {
-    const wrapper = makeWrapper()
+    makeWrapper()
     await nextTick()
     await nextTick()
 
-    const rail = wrapper.find('[data-testid="pw__rail"]')
-    expect(rail.find('[data-testid="settings__rail"]').exists()).toBe(true)
-    expect(rail.find('[data-testid="settings__pinned-preview"]').exists()).toBe(true)
-    expect(rail.find('[data-testid="settings__aside"]').exists()).toBe(true)
+    const rail = new SettingsRail(new DOMWrapper(stub_nodes.rail))
+    expect(rail.rail.exists()).toBe(true)
+    expect(rail.pinned_preview.exists()).toBe(true)
+    expect(rail.aside.exists()).toBe(true)
   })
 
   test('the aside has no inline measurement and sits after the preview in the rail', async () => {
@@ -449,8 +466,8 @@ describe('settings app — layout poses across breakpoints', () => {
     await nextTick()
     await nextTick()
 
-    const aside = wrapper.find('[data-testid="settings__aside"]')
-    const preview = wrapper.find('[data-testid="settings__pinned-preview"]')
+    const aside = wrapper.rail.aside
+    const preview = wrapper.rail.pinned_preview
     expect(aside.attributes('style')).toBeUndefined()
     expect(
       preview.element.compareDocumentPosition(aside.element) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -458,14 +475,14 @@ describe('settings app — layout poses across breakpoints', () => {
   })
 
   test('tablet keeps the preview and aside in the rail too', async () => {
-    const wrapper = makeWrapper()
+    makeWrapper()
     stub_layout_mode.value = 'tablet'
     await nextTick()
     await nextTick()
 
-    const rail = wrapper.find('[data-testid="pw__rail"]')
-    expect(rail.find('[data-testid="settings__pinned-preview"]').exists()).toBe(true)
-    expect(rail.find('[data-testid="settings__aside"]').exists()).toBe(true)
+    const rail = new SettingsRail(new DOMWrapper(stub_nodes.rail))
+    expect(rail.pinned_preview.exists()).toBe(true)
+    expect(rail.aside.exists()).toBe(true)
   })
 
   test('phone drops the aside and preview, and shows the directory save button', async () => {
@@ -474,8 +491,8 @@ describe('settings app — layout poses across breakpoints', () => {
     await nextTick()
     await nextTick()
 
-    expect(wrapper.find('[data-testid="settings__aside"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="settings__pinned-preview"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="settings-save-button-stub"]').exists()).toBe(true)
+    expect(wrapper.rail.aside.exists()).toBe(false)
+    expect(wrapper.rail.pinned_preview.exists()).toBe(false)
+    expect(wrapper.save_button.exists()).toBe(true)
   })
 })

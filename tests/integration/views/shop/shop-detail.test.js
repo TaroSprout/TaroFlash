@@ -1,9 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { enableAutoUnmount } from '@vue/test-utils'
 import { nextTick } from 'vue'
-import { testidEl } from '@tests/helpers/testid-el'
-import UiIcon from '@/components/ui-kit/icon.vue'
-import ShopDetail from '@/views/shop/shop-detail.vue'
+import { ShopDetail } from '@tests/support/views/shop/sections/shop-detail/shop-detail'
 import { SHOP_CATALOG } from '@/views/shop/catalog'
 import { tiltCard, untiltCard } from '@/utils/animations/card-tilt'
 import { bumpCount } from '@/utils/animations/count-bump'
@@ -59,7 +57,7 @@ vi.mock('@/utils/animations/count-bump', () => ({
 const [REPRIEVE, ASCENDANT] = SHOP_CATALOG
 
 function mountDetail(item = REPRIEVE) {
-  return mount(ShopDetail, { props: { item } })
+  return ShopDetail.mount({ props: { item } })
 }
 
 enableAutoUnmount(afterEach)
@@ -77,34 +75,32 @@ beforeEach(() => {
 describe('ShopDetail', () => {
   describe('tilting the card', () => {
     test('the card tilts toward the pointer', async () => {
-      const wrapper = mountDetail()
+      const detail = mountDetail()
 
-      await testidEl(wrapper, 'shop-detail__frame').trigger('pointermove')
+      await detail.frame.trigger('pointermove')
 
       expect(tiltCard).toHaveBeenCalledExactlyOnceWith(
-        testidEl(wrapper, 'shop-detail__tilt').element,
+        detail.tilt.element,
         expect.any(Number),
         expect.any(Number)
       )
     })
 
     test('the card settles when the pointer leaves', async () => {
-      const wrapper = mountDetail()
-      const frame = testidEl(wrapper, 'shop-detail__frame')
+      const detail = mountDetail()
+      const frame = detail.frame
 
       await frame.trigger('pointermove')
       await frame.trigger('pointerleave')
 
-      expect(untiltCard).toHaveBeenCalledExactlyOnceWith(
-        testidEl(wrapper, 'shop-detail__tilt').element
-      )
+      expect(untiltCard).toHaveBeenCalledExactlyOnceWith(detail.tilt.element)
     })
 
     test('a quiet motion setting never tilts', async () => {
       motion_store.quiet = true
-      const wrapper = mountDetail()
+      const detail = mountDetail()
 
-      await testidEl(wrapper, 'shop-detail__frame').trigger('pointermove')
+      await detail.frame.trigger('pointermove')
 
       expect(tiltCard).not.toHaveBeenCalled()
     })
@@ -114,36 +110,36 @@ describe('ShopDetail', () => {
     ['reprieve', REPRIEVE, 'teal'],
     ['ascendant', ASCENDANT, 'pink']
   ])('shows %s on a foil card in its palette', (_, item, palette) => {
-    const card = testidEl(mountDetail(item), 'shop-detail__card')
+    const card = mountDetail(item).card
 
     expect(card.attributes('data-palette')).toBe(palette)
     expect(card.attributes('data-finish')).toBe('foil')
   })
 
   test('names the card after the item', () => {
-    const card = testidEl(mountDetail(), 'shop-detail__card')
+    const card = mountDetail().card
 
     expect(card.attributes('aria-label')).toBe('Reprieve')
   })
 
   test('renders the item icon as the card medal', () => {
-    const medal = testidEl(mountDetail(), 'reward-card__medal')
+    const detail = mountDetail()
 
-    expect(medal.findComponent(UiIcon).props('src')).toBe('stopwatch')
+    expect(detail.medal_icon.props('src')).toBe('stopwatch')
   })
 
   test('leaves the card corners empty', () => {
-    const wrapper = mountDetail()
+    const detail = mountDetail()
 
-    expect(testidEl(wrapper, 'reward-card__index-top').text()).toBe('')
-    expect(testidEl(wrapper, 'reward-card__index-bottom').text()).toBe('')
+    expect(detail.reward_card.index_top.text()).toBe('')
+    expect(detail.reward_card.index_bottom.text()).toBe('')
   })
 
   test('shows the item name and description', () => {
-    const wrapper = mountDetail()
+    const detail = mountDetail()
 
-    expect(testidEl(wrapper, 'shop-detail__name').text()).toBe('Reprieve')
-    expect(testidEl(wrapper, 'shop-detail__description').text()).toBe(
+    expect(detail.name.text()).toBe('Reprieve')
+    expect(detail.description.text()).toBe(
       'Earn a clip for every card you barely remember. Up to 2.'
     )
   })
@@ -151,18 +147,18 @@ describe('ShopDetail', () => {
   test('shows how many of the item the member owns beside its name', () => {
     inventoryStore.ownedCountOf.mockReturnValue(4)
 
-    const title = testidEl(mountDetail(), 'shop-detail__title')
+    const title = mountDetail().in_title
 
     expect(inventoryStore.ownedCountOf).toHaveBeenCalledWith(REPRIEVE.key)
-    expect(testidEl(title, 'shop-detail__name').text()).toBe('Reprieve')
-    expect(testidEl(title, 'shop-detail__owned-count').text()).toBe('×4')
-    expect(testidEl(title, 'shop-detail__owned').findComponent(UiIcon).props('src')).toBe('pouch')
+    expect(title.name.text()).toBe('Reprieve')
+    expect(title.owned_count.text()).toBe('×4')
+    expect(title.owned_icon.props('src')).toBe('pouch')
   })
 
   test('bumps the owned count when the member buys the shown item', async () => {
     shop.owned.value = 1
     inventoryStore.ownedCountOf.mockImplementation(() => shop.owned.value)
-    const wrapper = mountDetail()
+    const detail = mountDetail()
 
     shop.owned.value = 2
     await shop.events.purchased.emit({
@@ -173,34 +169,31 @@ describe('ShopDetail', () => {
     shop.peaks[0]()
     await nextTick()
 
-    expect(bumpCount).toHaveBeenCalledExactlyOnceWith(
-      testidEl(wrapper, 'shop-detail__owned').element,
-      expect.any(Function)
-    )
-    expect(testidEl(wrapper, 'shop-detail__owned-count').text()).toBe('×2')
+    expect(bumpCount).toHaveBeenCalledExactlyOnceWith(detail.owned.element, expect.any(Function))
+    expect(detail.owned_count.text()).toBe('×2')
   })
 
   test('switching items shows the new item count without a bump', async () => {
     inventoryStore.ownedCountOf.mockImplementation((key) => (key === ASCENDANT.key ? 3 : 1))
-    const wrapper = mountDetail()
+    const detail = mountDetail()
 
-    await wrapper.setProps({ item: ASCENDANT })
+    await detail.setProps({ item: ASCENDANT })
 
     expect(bumpCount).not.toHaveBeenCalled()
-    expect(testidEl(wrapper, 'shop-detail__owned-count').text()).toBe('×3')
+    expect(detail.owned_count.text()).toBe('×3')
   })
 
   test('keeps the owned count off the tilting card', () => {
-    const tilt = testidEl(mountDetail(), 'shop-detail__tilt')
+    const tilt = mountDetail().in_tilt
 
-    expect(testidEl(tilt, 'shop-detail__owned').exists()).toBe(false)
+    expect(tilt.owned.exists()).toBe(false)
   })
 
   test('the buy button carries the price', () => {
-    const button = testidEl(mountDetail(ASCENDANT), 'shop-buy-button')
+    const button = mountDetail(ASCENDANT).buy_button
 
-    expect(button.attributes('data-palette')).toBe('yellow')
-    expect(testidEl(button, 'ui-kit-button__badge').exists()).toBe(true)
-    expect(testidEl(button, 'ui-kit-paperclips__amount').text()).toBe(String(ASCENDANT.cost))
+    expect(button.attr('data-palette')).toBe('yellow')
+    expect(button.badge.exists()).toBe(true)
+    expect(button.price.amount.text()).toBe(String(ASCENDANT.cost))
   })
 })

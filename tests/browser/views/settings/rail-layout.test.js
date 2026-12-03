@@ -1,7 +1,7 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { createRouter, createMemoryHistory } from 'vue-router'
@@ -50,6 +50,7 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
 import { createLayoutContext } from '@/layout-context/context'
 import { createWebMeasurer } from '@/layout-context/measurers/web'
 import SettingsApp from '@/views/settings/index.vue'
+import { SettingsView } from '@tests/support/views/settings/settings-view'
 
 const TABLET_SHEET_VIEWPORT = [900, 700]
 const RESTING_VIEWPORT = [414, 896]
@@ -59,7 +60,7 @@ const router = createRouter({
   routes: [{ path: '/', component: { render: () => null } }]
 })
 
-let wrapper
+let settings
 let measurer
 
 function mountInSheet() {
@@ -72,7 +73,7 @@ function mountInSheet() {
     }
   })
 
-  return mount(Sheet, {
+  return SettingsView.mount_within(Sheet, {
     attachTo: document.body,
     global: {
       plugins: [createTestingPinia({ createSpy: vi.fn }), router],
@@ -81,13 +82,13 @@ function mountInSheet() {
   })
 }
 
-function box(testid) {
-  return document.querySelector(`[data-testid="${testid}"]`).getBoundingClientRect()
+function box(node) {
+  return node.element.getBoundingClientRect()
 }
 
 afterEach(async () => {
-  wrapper?.unmount()
-  wrapper = undefined
+  settings?.unmount()
+  settings = undefined
   measurer?.stop()
   measurer = undefined
   await page.viewport(...RESTING_VIEWPORT)
@@ -100,20 +101,16 @@ describe('settings window in a sheet-height setting under real layout', () => {
     measurer = createWebMeasurer()
     createLayoutContext(measurer)
 
-    wrapper = mountInSheet()
+    settings = mountInSheet()
     await flushPromises()
-    await vi.waitFor(() =>
-      expect(document.querySelector('[data-testid="settings-container"]').dataset.layout).toBe(
-        'tablet'
-      )
-    )
+    await vi.waitFor(() => expect(settings.root.element.dataset.layout).toBe('tablet'))
     await flushPromises()
 
-    const root = document.querySelector('[data-testid="settings-container"]')
+    const root = settings.root.element
     expect(getComputedStyle(root).height).not.toBe('')
 
-    const preview = box('settings__pinned-preview')
-    const account_info = box('settings-aside__account-info')
+    const preview = box(settings.rail.pinned_preview)
+    const account_info = box(settings.aside.account_info.root)
 
     expect(preview.height).toBeGreaterThan(0)
     expect(account_info.height).toBeGreaterThan(0)
@@ -126,17 +123,13 @@ describe('settings window in a sheet-height setting under real layout', () => {
     measurer = createWebMeasurer()
     createLayoutContext(measurer)
 
-    wrapper = mountInSheet()
+    settings = mountInSheet()
     await flushPromises()
-    await vi.waitFor(() =>
-      expect(document.querySelector('[data-testid="settings-container"]').dataset.layout).toBe(
-        'tablet'
-      )
-    )
+    await vi.waitFor(() => expect(settings.root.element.dataset.layout).toBe('tablet'))
     await flushPromises()
 
     const designed_height = 187 * 4
 
-    expect(box('settings-container').height).toBeGreaterThanOrEqual(designed_height)
+    expect(box(settings.root).height).toBeGreaterThanOrEqual(designed_height)
   })
 })

@@ -1,7 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
-import CategoryPage from '@/views/study-session/session-summary/category-page/index.vue'
+import { CategoryPage } from '@tests/support/views/study-session/sections/session-summary/category-page/category-page.js'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 import {
   mockSessionContext,
@@ -73,7 +72,7 @@ function mountPage({ results = [], category = 'correct', cards = [] } = {}) {
     decks: { thresholdFor: mockThresholdFor },
     view: { cards, summary_editing_card: mockEditingCard }
   })
-  return mount(CategoryPage, {
+  return CategoryPage.mount({
     props: { results, category },
     global: {
       stubs: { CategorySection: CategorySectionStub, SummaryCardEditor: SummaryCardEditorStub },
@@ -97,8 +96,8 @@ describe('CategoryPage (category-page/index.vue)', () => {
       const results = [makeResult({ card_id: 1, is_new: true })]
       const wrapper = mountPage({ results, category: 'new', cards })
 
-      expect(wrapper.find('[data-testid="session-summary-category__content"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="summary-card-editor-stub"]').exists()).toBe(false)
+      expect(wrapper.content.exists()).toBe(true)
+      expect(wrapper.editor_stub.exists()).toBe(false)
     })
 
     test('renders the editor instead of the grid when the view holds a summary editing card', () => {
@@ -107,19 +106,15 @@ describe('CategoryPage (category-page/index.vue)', () => {
       mockEditingCard.value = makeCard({ id: 1 })
       const wrapper = mountPage({ results, category: 'new', cards })
 
-      expect(
-        wrapper.find('[data-testid="summary-card-editor-stub"]').attributes('data-card-id')
-      ).toBe('1')
-      expect(wrapper.find('[data-testid="session-summary-category__content"]').exists()).toBe(false)
+      expect(wrapper.editor_stub.attributes('data-card-id')).toBe('1')
+      expect(wrapper.content.exists()).toBe(false)
     })
 
     test('dispatches the editor update as an edit-face intent', async () => {
       mockEditingCard.value = makeCard({ id: 1 })
       const wrapper = mountPage({ results: [], category: 'new', cards: [] })
 
-      await wrapper
-        .findComponent(SummaryCardEditorStub)
-        .vm.$emit('update', 'front', 'New front text')
+      await wrapper.editor.vm.$emit('update', 'front', 'New front text')
 
       expect(mockDispatch).toHaveBeenCalledWith({
         type: 'intent',
@@ -137,8 +132,8 @@ describe('CategoryPage (category-page/index.vue)', () => {
       ]
       const wrapper = mountPage({ results, category: 'correct', cards })
 
-      expect(wrapper.find('[data-testid="category-section-stub-correct"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="category-section-stub-incorrect"]').exists()).toBe(true)
+      expect(wrapper.section_stub('correct').exists()).toBe(true)
+      expect(wrapper.section_stub('incorrect').exists()).toBe(true)
     })
 
     test('filters out the empty section when everything passed', () => {
@@ -146,8 +141,8 @@ describe('CategoryPage (category-page/index.vue)', () => {
       const results = [makeResult({ card_id: 1, passed: true })]
       const wrapper = mountPage({ results, category: 'correct', cards })
 
-      expect(wrapper.find('[data-testid="category-section-stub-correct"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="category-section-stub-incorrect"]').exists()).toBe(false)
+      expect(wrapper.section_stub('correct').exists()).toBe(true)
+      expect(wrapper.section_stub('incorrect').exists()).toBe(false)
     })
 
     test('filters out the empty section when everything failed', () => {
@@ -155,8 +150,8 @@ describe('CategoryPage (category-page/index.vue)', () => {
       const results = [makeResult({ card_id: 1, passed: false })]
       const wrapper = mountPage({ results, category: 'correct', cards })
 
-      expect(wrapper.find('[data-testid="category-section-stub-correct"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="category-section-stub-incorrect"]').exists()).toBe(true)
+      expect(wrapper.section_stub('correct').exists()).toBe(false)
+      expect(wrapper.section_stub('incorrect').exists()).toBe(true)
     })
   })
 
@@ -166,10 +161,10 @@ describe('CategoryPage (category-page/index.vue)', () => {
       const results = [makeResult({ card_id: 1, is_new: true })]
       const wrapper = mountPage({ results, category: 'new', cards })
 
-      const section = wrapper.find('[data-testid="category-section-stub-new"]')
+      const section = wrapper.section_stub('new')
       expect(section.exists()).toBe(true)
       expect(section.attributes('data-heading')).toBe('')
-      expect(wrapper.find('[data-testid="category-section-stub-correct"]').exists()).toBe(false)
+      expect(wrapper.section_stub('correct').exists()).toBe(false)
     })
   })
 
@@ -182,9 +177,7 @@ describe('CategoryPage (category-page/index.vue)', () => {
       ]
       const wrapper = mountPage({ results, category: 'new', cards })
 
-      expect(
-        wrapper.find('[data-testid="category-section-stub-new"]').attributes('data-card-ids')
-      ).toBe('5,6')
+      expect(wrapper.section_stub('new').attributes('data-card-ids')).toBe('5,6')
     })
 
     test('silently drops a result whose card is absent from the injected cards', () => {
@@ -195,9 +188,7 @@ describe('CategoryPage (category-page/index.vue)', () => {
       ]
       const wrapper = mountPage({ results, category: 'new', cards })
 
-      expect(
-        wrapper.find('[data-testid="category-section-stub-new"]').attributes('data-card-ids')
-      ).toBe('5')
+      expect(wrapper.section_stub('new').attributes('data-card-ids')).toBe('5')
     })
   })
 
@@ -206,7 +197,7 @@ describe('CategoryPage (category-page/index.vue)', () => {
       // Only `correct` filters empty sections out of the list entirely — every
       // other category always renders its one (possibly empty) section.
       const wrapper = mountPage({ results: [], category: 'correct', cards: [] })
-      expect(wrapper.find('[data-testid="session-summary-category__empty"]').exists()).toBe(true)
+      expect(wrapper.empty.exists()).toBe(true)
     })
 
     test('hides the empty fallback when at least one section has cards', () => {
@@ -214,7 +205,7 @@ describe('CategoryPage (category-page/index.vue)', () => {
       const results = [makeResult({ card_id: 1, is_new: true })]
       const wrapper = mountPage({ results, category: 'new', cards })
 
-      expect(wrapper.find('[data-testid="session-summary-category__empty"]').exists()).toBe(false)
+      expect(wrapper.empty.exists()).toBe(false)
     })
   })
 })

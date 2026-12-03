@@ -2,9 +2,9 @@ import '@/styles/main.css' // required so the handle's display reads a real comp
 
 import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
 import { userEvent } from 'vite-plus/test/browser'
-import { mount } from '@vue/test-utils'
 import { h, nextTick } from 'vue'
-import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
+import { ScrollRegion } from '@tests/support/components/layout-kit/scroll-region/scroll-region'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { waitForScrollSettle } from '../../../../helpers/scroll-settle'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -32,19 +32,19 @@ afterEach(async () => {
 const waitForUpdate = waitForScrollSettle
 
 function root(wrapper) {
-  return wrapper.find('[data-testid="scroll-region"]')
+  return wrapper.root
 }
 
 function handle(wrapper) {
-  return wrapper.find('[data-testid="scroll-region__handle"]')
+  return wrapper.handle
 }
 
 function content(wrapper) {
-  return wrapper.find('[data-testid="content"]')
+  return SlotProbe.in(wrapper, 'content').root
 }
 
 function scroller(wrapper) {
-  return wrapper.find('[data-testid="scroll-region__scroller"]')
+  return wrapper.scroller
 }
 
 function forceScrollerGeometry(wrapper, height) {
@@ -70,7 +70,7 @@ function mountRegion({
     document.body.appendChild(attachTo)
     _activeHosts.push(attachTo)
   }
-  const wrapper = mount(ScrollRegion, {
+  const wrapper = ScrollRegion.mount({
     attachTo,
     props,
     attrs,
@@ -304,7 +304,7 @@ describe('ScrollRegion — reveal', () => {
   }
 
   function startDrag(wrapper) {
-    const thumb = wrapper.find('[data-testid="ui-kit-scroll-bar__thumb"]').element
+    const thumb = wrapper.thumb.element
     thumb.setPointerCapture = () => {}
     thumb.hasPointerCapture = () => true
     thumb.releasePointerCapture = () => {}
@@ -326,7 +326,7 @@ describe('ScrollRegion — reveal', () => {
 
     await vi.waitFor(() => expect(handleStyle(wrapper).opacity).toBe('1'))
     expect(handleStyle(wrapper).pointerEvents).not.toBe('none')
-    expect(wrapper.find('[data-testid="scroll-region__reveal-strip"]').exists()).toBe(false)
+    expect(wrapper.reveal_strip.exists()).toBe(false)
   })
 
   test('scroll: the root carries data-reveal and starts not scrolling', async () => {
@@ -341,14 +341,14 @@ describe('ScrollRegion — reveal', () => {
     const wrapper = mountReveal('scroll')
     await waitForUpdate()
 
-    expect(wrapper.find('[data-testid="scroll-region__reveal-strip"]').exists()).toBe(true)
+    expect(wrapper.reveal_strip.exists()).toBe(true)
   })
 
   test('scroll: the strip is drawn displayed in the side-dock layout', async () => {
     const wrapper = mountReveal('scroll')
     await waitForUpdate()
 
-    const strip = wrapper.find('[data-testid="scroll-region__reveal-strip"]').element
+    const strip = wrapper.reveal_strip.element
 
     expect(getComputedStyle(strip).display).toBe('block')
   })
@@ -361,9 +361,7 @@ describe('ScrollRegion — reveal', () => {
     })
     await waitForUpdate()
 
-    const strip = getComputedStyle(
-      wrapper.find('[data-testid="scroll-region__reveal-strip"]').element
-    )
+    const strip = getComputedStyle(wrapper.reveal_strip.element)
 
     expect(strip.right).toBe('-10px')
     expect(strip.width).toBe('28px')
@@ -378,7 +376,7 @@ describe('ScrollRegion — reveal', () => {
     })
     await waitForUpdate()
 
-    expect(wrapper.find('[data-testid="scroll-region__reveal-strip"]').exists()).toBe(false)
+    expect(wrapper.reveal_strip.exists()).toBe(false)
   })
 
   test('scroll: the handle is transparent and ignores the pointer at rest', async () => {
@@ -466,7 +464,7 @@ describe('ScrollRegion — mounted inside a display:none host', () => {
     host.style.display = ''
     await waitForUpdate()
 
-    const thumbEl = wrapper.find('[data-testid="ui-kit-scroll-bar__thumb"]').element
+    const thumbEl = wrapper.thumb.element
     thumbEl.setPointerCapture = () => {}
     thumbEl.hasPointerCapture = () => true
     thumbEl.releasePointerCapture = () => {}

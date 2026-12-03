@@ -1,5 +1,4 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
 
 const { mockStartStudy } = vi.hoisted(() => ({ mockStartStudy: vi.fn() }))
@@ -29,16 +28,17 @@ const UiButtonStub = defineComponent({
   }
 })
 
-import StudyButton from '@/views/deck/deck-hero/study-button.vue'
+import { DeckHeroStudyButton } from '@tests/support/views/deck/sections/deck-hero/study-button/study-button'
 
 function mount(deck = {}) {
-  return shallowMount(StudyButton, {
+  return DeckHeroStudyButton.mount({
+    shallow: true,
     props: { deck: { id: 1, title: 'd', card_count: 10, due_count: 3, ...deck } },
     global: { stubs: { UiButton: UiButtonStub } }
   })
 }
 
-const studyBtn = (w) => w.find('[data-testid="overview-panel__study-button"]')
+const studyBtn = (w) => w.study_button
 
 describe('deck-hero/study-button', () => {
   beforeEach(() => {

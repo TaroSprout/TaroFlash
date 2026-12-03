@@ -1,5 +1,4 @@
-import { describe, test, expect, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
+import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { defineComponent, h } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -35,22 +34,23 @@ const LoginDialogStub = defineComponent({
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
-import LoginTrigger from '@/views/welcome/login/index.vue'
+import { Login } from '@tests/support/views/welcome/sections/login/login'
 import { slotStub } from '@tests/helpers/slot-stub'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
-// ── Mount helper ───────────────────────────────────────────────────────────────
-
-function mountLoginTrigger() {
-  capturedPanelSlot = null
-  return shallowMount(LoginTrigger, {
-    global: {
-      stubs: {
-        UiDropdownButton: UiDropdownButtonStub,
-        LoginDialog: LoginDialogStub
-      }
+const options = {
+  shallow: true,
+  global: {
+    stubs: {
+      UiDropdownButton: UiDropdownButtonStub,
+      LoginDialog: LoginDialogStub
     }
-  })
+  }
 }
+
+beforeEach(() => {
+  capturedPanelSlot = null
+})
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
@@ -58,18 +58,18 @@ describe('LoginTrigger (login/index.vue)', () => {
   // ── Structure ──────────────────────────────────────────────────────────────
 
   test('renders the dropdown trigger with data-testid="login__trigger"', () => {
-    const wrapper = mountLoginTrigger()
-    expect(wrapper.find('[data-testid="login__trigger"]').exists()).toBe(true)
+    const login = Login.mount(options)
+    expect(login.trigger.exists()).toBe(true)
   })
 
   test('provides a #panel slot to UiDropdownButton', () => {
-    mountLoginTrigger()
+    Login.mount(options)
     expect(capturedPanelSlot).not.toBeNull()
     expect(typeof capturedPanelSlot).toBe('function')
   })
 
   test('renders LoginDialog inside the #panel slot', () => {
-    const wrapper = mountLoginTrigger()
-    expect(wrapper.find('[data-testid="login-dialog-stub"]').exists()).toBe(true)
+    const login = Login.mount(options)
+    expect(SlotProbe.in(login, 'login-dialog-stub').exists).toBe(true)
   })
 })

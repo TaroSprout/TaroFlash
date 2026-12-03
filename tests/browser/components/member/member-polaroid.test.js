@@ -1,10 +1,7 @@
 import '@/styles/main.css'
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount, shallowMount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
-import MemberPolaroid from '@/components/member/member-polaroid.vue'
-import UiIcon from '@/components/ui-kit/icon.vue'
-import AvatarImageReal from '@/components/member/avatar-image.vue'
+import { defineComponent, h, nextTick } from 'vue'
+import { MemberPolaroid } from '@tests/support/components/member/member-polaroid/member-polaroid.js'
 
 const { mockLoadAvatarUrl } = vi.hoisted(() => ({ mockLoadAvatarUrl: vi.fn() }))
 
@@ -25,8 +22,9 @@ const AvatarImageStub = defineComponent({
 })
 
 function mountPolaroid(props = {}) {
-  return shallowMount(MemberPolaroid, {
+  return MemberPolaroid.mount({
     props,
+    shallow: true,
     global: { stubs: { AvatarImage: AvatarImageStub } }
   })
 }
@@ -38,50 +36,47 @@ describe('MemberPolaroid', () => {
 
   test('renders the polaroid frame and photo placeholder', () => {
     const wrapper = mountPolaroid()
-    expect(wrapper.find('[data-testid="member-polaroid"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="member-polaroid__frame"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="member-polaroid__photo"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
+    expect(wrapper.frame.exists()).toBe(true)
+    expect(wrapper.photo.exists()).toBe(true)
   })
 
   test('passes the avatar prop through to the avatar image', () => {
     const wrapper = mountPolaroid({ avatar: 'panda' })
-    expect(wrapper.find('[data-testid="avatar-image-stub"]').attributes('data-avatar')).toBe(
-      'panda'
-    )
+    expect(wrapper.avatar_image_stub.attributes('data-avatar')).toBe('panda')
   })
 
   // Mounts the real avatar-image so the placeholder/frog split lands through
   // this surface, not just the component's own tests.
   test('shows the shimmer placeholder rather than the frog while the avatar is unresolved', async () => {
     mockLoadAvatarUrl.mockReturnValue(new Promise(() => {}))
-    const wrapper = shallowMount(MemberPolaroid, {
+    const wrapper = MemberPolaroid.mount({
+      shallow: true,
       props: { avatar: 'panda' },
       global: { stubs: { AvatarImage: false } }
     })
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
-    expect(wrapper.findComponent(AvatarImageReal).exists()).toBe(true)
-    expect(wrapper.find('[data-testid="avatar-image__placeholder"]').exists()).toBe(true)
-    expect(wrapper.find('img').exists()).toBe(false)
+    expect(wrapper.avatar_image.exists()).toBe(true)
+    expect(wrapper.avatar.placeholder.exists()).toBe(true)
+    expect(wrapper.avatar.img.exists()).toBe(false)
   })
 
   test('the frame stamps the constant data-station="float"', () => {
     const wrapper = mountPolaroid()
-    expect(wrapper.find('[data-testid="member-polaroid__frame"]').attributes('data-station')).toBe(
-      'float'
-    )
+    expect(wrapper.frame.attributes('data-station')).toBe('float')
   })
 
   // ── size prop ────────────────────────────────────────────────
 
   test('defaults to size "base" and reflects it on the root data-size attribute', () => {
     const wrapper = mountPolaroid()
-    expect(wrapper.find('[data-testid="member-polaroid"]').attributes('data-size')).toBe('base')
+    expect(wrapper.root.attributes('data-size')).toBe('base')
   })
 
   test('size="sm" reflects on the root data-size attribute', () => {
     const wrapper = mountPolaroid({ size: 'sm' })
-    expect(wrapper.find('[data-testid="member-polaroid"]').attributes('data-size')).toBe('sm')
+    expect(wrapper.root.attributes('data-size')).toBe('sm')
   })
 
   // ── root positioning ─────────────────────────────────────────
@@ -90,11 +85,11 @@ describe('MemberPolaroid', () => {
   // so a caller's own `absolute`/`top-*`/`left-*` lands unopposed.
 
   test('the root positions statically, leaving placement to the caller', () => {
-    const wrapper = mount(MemberPolaroid, {
+    const wrapper = MemberPolaroid.mount({
       attachTo: document.body,
       global: { stubs: { AvatarImage: AvatarImageStub } }
     })
-    const root = wrapper.find('[data-testid="member-polaroid"]').element
+    const root = wrapper.root.element
     expect(getComputedStyle(root).position).toBe('static')
     wrapper.unmount()
   })
@@ -104,12 +99,12 @@ describe('MemberPolaroid', () => {
     host.style.position = 'relative'
     document.body.appendChild(host)
 
-    const wrapper = mount(MemberPolaroid, {
+    const wrapper = MemberPolaroid.mount({
       attachTo: host,
       attrs: { class: 'absolute top-1 -left-1' },
       global: { stubs: { AvatarImage: AvatarImageStub } }
     })
-    const root = wrapper.find('[data-testid="member-polaroid"]').element
+    const root = wrapper.root.element
     const style = getComputedStyle(root)
 
     expect(style.position).toBe('absolute')
@@ -125,32 +120,28 @@ describe('MemberPolaroid', () => {
   // photo container the real avatar occupies, at that container's own size.
 
   test('falls back to avatar-image when no photo slot content is given', () => {
-    const wrapper = mount(MemberPolaroid, { global: { stubs: { AvatarImage: AvatarImageStub } } })
-    expect(
-      wrapper
-        .find('[data-testid="member-polaroid__photo"] [data-testid="avatar-image-stub"]')
-        .exists()
-    ).toBe(true)
+    const wrapper = MemberPolaroid.mount({ global: { stubs: { AvatarImage: AvatarImageStub } } })
+    expect(wrapper.photo_section.avatar_image_stub.exists()).toBe(true)
   })
 
   test('renders photo slot content inside the real photo container instead of the fallback avatar', () => {
-    const wrapper = mount(MemberPolaroid, {
+    const wrapper = MemberPolaroid.mount({
       global: { stubs: { AvatarImage: AvatarImageStub } },
       slots: { photo: '<div data-testid="custom-photo"></div>' }
     })
-    const photo_container = wrapper.find('[data-testid="member-polaroid__photo"]')
-    expect(photo_container.find('[data-testid="custom-photo"]').exists()).toBe(true)
-    expect(photo_container.find('[data-testid="avatar-image-stub"]').exists()).toBe(false)
+    const photo_container = wrapper.photo_section
+    expect(photo_container.custom_photo.exists()).toBe(true)
+    expect(photo_container.avatar_image_stub.exists()).toBe(false)
   })
 
   test('the photo slot content is sized by the real photo container, not by itself', () => {
-    const wrapper = mount(MemberPolaroid, {
+    const wrapper = MemberPolaroid.mount({
       attachTo: document.body,
       global: { stubs: { AvatarImage: AvatarImageStub } },
       slots: { photo: '<div data-testid="custom-photo" class="h-full w-full"></div>' }
     })
-    const photo_container = wrapper.find('[data-testid="member-polaroid__photo"]').element
-    const custom_photo = wrapper.find('[data-testid="custom-photo"]').element
+    const photo_container = wrapper.photo.element
+    const custom_photo = wrapper.custom_photo.element
 
     const container_rect = photo_container.getBoundingClientRect()
     const photo_rect = custom_photo.getBoundingClientRect()
@@ -168,18 +159,18 @@ describe('MemberPolaroid', () => {
 
   test('with no photo slot content, renders the avatar image inside the photo container', () => {
     const wrapper = mountPolaroid({ avatar: 'panda' })
-    const photo = wrapper.find('[data-testid="member-polaroid__photo"]')
-    expect(photo.find('[data-testid="avatar-image-stub"]').exists()).toBe(true)
+    const photo = wrapper.photo_section
+    expect(photo.avatar_image_stub.exists()).toBe(true)
   })
 
   test('photo slot content overrides the default avatar image', () => {
-    const wrapper = mount(MemberPolaroid, {
+    const wrapper = MemberPolaroid.mount({
       slots: { photo: '<div data-testid="custom-photo">shimmer</div>' },
       global: { stubs: { AvatarImage: AvatarImageStub } }
     })
-    const photo = wrapper.find('[data-testid="member-polaroid__photo"]')
-    expect(photo.find('[data-testid="custom-photo"]').exists()).toBe(true)
-    expect(photo.find('[data-testid="avatar-image-stub"]').exists()).toBe(false)
+    const photo = wrapper.photo_section
+    expect(photo.custom_photo.exists()).toBe(true)
+    expect(photo.avatar_image_stub.exists()).toBe(false)
   })
 
   // ── paperclip is an unrotated sibling of the frame ───────────
@@ -189,9 +180,9 @@ describe('MemberPolaroid', () => {
 
   test('the clip is a sibling of the frame, not nested inside it', () => {
     const wrapper = mountPolaroid()
-    const frame = wrapper.find('[data-testid="member-polaroid__frame"]')
-    expect(frame.findComponent(UiIcon).exists()).toBe(false)
-    expect(wrapper.findComponent(UiIcon).exists()).toBe(true)
+    const frame = wrapper.frame_section
+    expect(frame.clip.exists()).toBe(false)
+    expect(wrapper.clip.exists()).toBe(true)
   })
 
   test.each([
@@ -201,8 +192,8 @@ describe('MemberPolaroid', () => {
     'size=%s reproduces the old geometry algebraically on the frame and the clip',
     (size, expected) => {
       const wrapper = mountPolaroid({ size })
-      const frame = wrapper.find('[data-testid="member-polaroid__frame"]')
-      const clip = wrapper.findComponent(UiIcon)
+      const frame = wrapper.frame
+      const clip = wrapper.clip
 
       expect(frame.classes()).toContain('-rotate-12')
       for (const cls of expected.frame.split(' ')) expect(frame.classes()).toContain(cls)
@@ -218,14 +209,14 @@ describe('MemberPolaroid', () => {
 
   test('interactive defaults to false — no transition, no group-hover swing class', () => {
     const wrapper = mountPolaroid()
-    const frame = wrapper.find('[data-testid="member-polaroid__frame"]')
+    const frame = wrapper.frame
     expect(frame.classes()).not.toContain('group-hover:-rotate-8')
     expect(frame.classes()).not.toContain('transition-transform')
   })
 
   test('interactive=true adds the group-hover swing class and its transition', () => {
     const wrapper = mountPolaroid({ interactive: true })
-    const frame = wrapper.find('[data-testid="member-polaroid__frame"]')
+    const frame = wrapper.frame
     expect(frame.classes()).toContain('group-hover:-rotate-8')
     expect(frame.classes()).toContain('transition-transform')
     expect(frame.classes()).toContain('duration-150')

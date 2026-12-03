@@ -1,9 +1,9 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import SessionHeader from '@/views/study-session/session-header.vue'
+import { SessionHeader } from '@tests/support/views/study-session/sections/session-header/session-header.js'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 import {
   intent,
   mockSessionContext,
@@ -107,7 +107,7 @@ function mountHeader({
     }
   })
 
-  const wrapper = mount(SessionHeader, {
+  const wrapper = SessionHeader.mount({
     attachTo: document.body,
     global: {
       stubs: {
@@ -126,20 +126,20 @@ function mountHeader({
 describe('SessionHeader', () => {
   test('passes the title to the dialog card header', () => {
     const wrapper = mountHeader({ title: 'Spanish' })
-    expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe('Spanish')
+    expect(wrapper.header.title.text()).toBe('Spanish')
   })
 
   test('places the nav button in the header start with the given mode', () => {
     const wrapper = mountHeader({ nav_mode: 'back' })
-    const nav = wrapper.find('[data-testid="dialog-card-header__start"] [data-testid="nav-button"]')
+    const nav = SlotProbe.in(wrapper.header.start, 'nav-button')
 
-    expect(nav.attributes('data-mode')).toBe('back')
+    expect(nav.attr('data-mode')).toBe('back')
   })
 
   test('pressing the nav button dispatches back', async () => {
     const wrapper = mountHeader()
 
-    await wrapper.find('[data-testid="nav-button"]').trigger('click')
+    await SlotProbe.in(wrapper, 'nav-button').trigger('click')
 
     expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'back' }))
   })
@@ -147,11 +147,9 @@ describe('SessionHeader', () => {
   describe('studying page', () => {
     test('shows the menu in the header end, handing it can_edit', () => {
       const wrapper = mountHeader({ can_edit: false })
-      const menu = wrapper.find(
-        '[data-testid="dialog-card-header__end"] [data-testid="header-menu"]'
-      )
+      const menu = SlotProbe.in(wrapper.header.end, 'header-menu')
 
-      expect(menu.attributes('data-can-edit')).toBe('false')
+      expect(menu.attr('data-can-edit')).toBe('false')
     })
 
     test.each([
@@ -162,21 +160,19 @@ describe('SessionHeader', () => {
     ])('the %s action dispatches %o', async (testid, expected) => {
       const wrapper = mountHeader()
 
-      await wrapper.find(`[data-testid="${testid}"]`).trigger('click')
+      await SlotProbe.in(wrapper, testid).trigger('click')
 
       expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent(expected))
     })
 
     test('shows no select button even when one is requested', () => {
       const wrapper = mountHeader({ show_summary_select_button: true })
-      expect(wrapper.find('[data-testid="select-button"]').exists()).toBe(false)
+      expect(SlotProbe.in(wrapper, 'select-button').exists).toBe(false)
     })
 
     test('shows the progress strip', () => {
       const wrapper = mountHeader()
-      const progress = wrapper.find(
-        '[data-testid="dialog-card-header__after"] [data-testid="header-progress"]'
-      )
+      const progress = SlotProbe.in(wrapper.header.after, 'header-progress').root
 
       expect(getComputedStyle(progress.element).visibility).toBe('visible')
     })
@@ -185,12 +181,12 @@ describe('SessionHeader', () => {
   describe.each(['payout', 'stats', 'summary-category'])('%s page', (current_page) => {
     test('shows no menu', () => {
       const wrapper = mountHeader({ current_page })
-      expect(wrapper.find('[data-testid="header-menu"]').exists()).toBe(false)
+      expect(SlotProbe.in(wrapper, 'header-menu').exists).toBe(false)
     })
 
     test('hides the progress strip without removing it', () => {
       const wrapper = mountHeader({ current_page })
-      const progress = wrapper.find('[data-testid="header-progress"]')
+      const progress = SlotProbe.in(wrapper, 'header-progress').root
 
       expect(getComputedStyle(progress.element).visibility).toBe('hidden')
     })
@@ -206,20 +202,18 @@ describe('SessionHeader', () => {
         is_selecting: true
       })
 
-      expect(wrapper.find('[data-testid="select-button"]').attributes('data-selecting')).toBe(
-        'true'
-      )
+      expect(SlotProbe.in(wrapper, 'select-button').attr('data-selecting')).toBe('true')
     })
 
     test('shows no select button when not requested', () => {
       const wrapper = mountHeader({ current_page })
-      expect(wrapper.find('[data-testid="select-button"]').exists()).toBe(false)
+      expect(SlotProbe.in(wrapper, 'select-button').exists).toBe(false)
     })
 
     test('pressing the select button dispatches toggle-selecting', async () => {
       const wrapper = mountHeader({ current_page, show_summary_select_button: true })
 
-      await wrapper.find('[data-testid="select-button"]').trigger('click')
+      await SlotProbe.in(wrapper, 'select-button').trigger('click')
 
       expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'toggle-selecting' }))
     })

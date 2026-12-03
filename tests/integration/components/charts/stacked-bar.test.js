@@ -1,9 +1,8 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
-import StackedBar from '@/components/charts/stacked-bar.vue'
+import { StackedBar } from '@tests/support/components/charts/stacked-bar/stacked-bar.js'
 
 function makeWrapper(segments, props = {}) {
-  return shallowMount(StackedBar, { props: { segments, ...props } })
+  return StackedBar.mount({ props: { segments, ...props }, shallow: true })
 }
 
 // ── Rendering ─────────────────────────────────────────────────────────────────
@@ -12,7 +11,7 @@ describe('UiStackedBar — rendering', () => {
   test('renders the root element', () => {
     const wrapper = makeWrapper([{ value: 5, colorClass: 'bg-green-500' }])
 
-    expect(wrapper.find('[data-testid="ui-stacked-bar"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   test('renders one segment per non-zero entry', () => {
@@ -22,7 +21,7 @@ describe('UiStackedBar — rendering', () => {
     ]
     const wrapper = makeWrapper(segments)
 
-    expect(wrapper.findAll('[data-testid="ui-stacked-bar__segment"]')).toHaveLength(2)
+    expect(wrapper.segments).toHaveLength(2)
   })
 })
 
@@ -36,7 +35,7 @@ describe('UiStackedBar — skips zero-value segments', () => {
     ]
     const wrapper = makeWrapper(segments)
 
-    expect(wrapper.findAll('[data-testid="ui-stacked-bar__segment"]')).toHaveLength(1)
+    expect(wrapper.segments).toHaveLength(1)
   })
 
   test('all zero segments → no segments rendered', () => {
@@ -46,7 +45,7 @@ describe('UiStackedBar — skips zero-value segments', () => {
     ]
     const wrapper = makeWrapper(segments)
 
-    expect(wrapper.findAll('[data-testid="ui-stacked-bar__segment"]')).toHaveLength(0)
+    expect(wrapper.segments).toHaveLength(0)
   })
 
   test('mix of zero and non-zero — only non-zero rendered', () => {
@@ -58,7 +57,7 @@ describe('UiStackedBar — skips zero-value segments', () => {
     ]
     const wrapper = makeWrapper(segments)
 
-    expect(wrapper.findAll('[data-testid="ui-stacked-bar__segment"]')).toHaveLength(2)
+    expect(wrapper.segments).toHaveLength(2)
   })
 })
 
@@ -71,7 +70,7 @@ describe('UiStackedBar — proportional widths', () => {
       { value: 75, colorClass: 'bg-green-500', key: 'b' }
     ]
     const wrapper = makeWrapper(segments)
-    const rendered = wrapper.findAll('[data-testid="ui-stacked-bar__segment"]')
+    const rendered = wrapper.segments
 
     expect(rendered[0].attributes('style')).toContain('width: 25%')
     expect(rendered[1].attributes('style')).toContain('width: 75%')
@@ -80,7 +79,7 @@ describe('UiStackedBar — proportional widths', () => {
   test('single segment fills 100%', () => {
     const wrapper = makeWrapper([{ value: 42, colorClass: 'bg-green-500' }])
 
-    const segment = wrapper.find('[data-testid="ui-stacked-bar__segment"]')
+    const segment = wrapper.segment
     expect(segment.attributes('style')).toContain('width: 100%')
   })
 })
@@ -91,6 +90,6 @@ describe('UiStackedBar — empty segments array', () => {
   test('empty segments renders no segment elements', () => {
     const wrapper = makeWrapper([])
 
-    expect(wrapper.findAll('[data-testid="ui-stacked-bar__segment"]')).toHaveLength(0)
+    expect(wrapper.segments).toHaveLength(0)
   })
 })

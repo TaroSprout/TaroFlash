@@ -1,7 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import { defineComponent, h, ref, useAttrs } from 'vue'
-import DangerDeleteAccountButton from '@/views/settings/danger-delete-account-button.vue'
+import { defineComponent, h, nextTick, ref, useAttrs } from 'vue'
+import { DangerDeleteAccountButton } from '@tests/support/views/settings/sections/danger-delete-account-button/danger-delete-account-button'
 import { memberDangerActionsKey } from '@/composables/member/danger-actions'
 
 const ButtonStub = defineComponent({
@@ -30,7 +29,7 @@ function mountWith({ deleting = false } = {}) {
   const onDeleteAccount = vi.fn()
   const deleting_account = ref(deleting)
   const danger = { onDeleteAccount, deleting_account }
-  const wrapper = mount(DangerDeleteAccountButton, {
+  const wrapper = DangerDeleteAccountButton.mount({
     global: {
       provide: { [memberDangerActionsKey]: danger },
       stubs: { UiButton: ButtonStub },
@@ -43,27 +42,27 @@ function mountWith({ deleting = false } = {}) {
 describe('DangerDeleteAccountButton', () => {
   test('renders with the shared testid', () => {
     const { wrapper } = mountWith()
-    expect(wrapper.find('[data-testid="danger-delete-account-button"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   test('invokes injected onDeleteAccount on click', async () => {
     const { wrapper, onDeleteAccount } = mountWith()
-    await wrapper.find('[data-testid="danger-delete-account-button"]').trigger('click')
+    await wrapper.root.trigger('click')
     expect(onDeleteAccount).toHaveBeenCalledTimes(1)
   })
 
   test('reflects deleting_account ref via data-loading', async () => {
     const { wrapper, deleting_account } = mountWith()
-    const btn = wrapper.find('[data-testid="danger-delete-account-button"]')
+    const btn = wrapper.root
     expect(btn.attributes('data-loading')).toBe('false')
     deleting_account.value = true
-    await wrapper.vm.$nextTick()
+    await nextTick()
     expect(btn.attributes('data-loading')).toBe('true')
   })
 
   test('disabled click is a no-op while deleting', async () => {
     const { wrapper, onDeleteAccount } = mountWith({ deleting: true })
-    await wrapper.find('[data-testid="danger-delete-account-button"]').trigger('click')
+    await wrapper.root.trigger('click')
     expect(onDeleteAccount).not.toHaveBeenCalled()
   })
 })

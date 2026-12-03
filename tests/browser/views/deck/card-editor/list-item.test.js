@@ -1,5 +1,4 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref, useAttrs } from 'vue'
 
 // Stub UiButton to render its default slot so label text is inspectable,
@@ -22,9 +21,8 @@ const mocks = vi.hoisted(() => ({
   isCardSelectedMock: vi.fn()
 }))
 
-import ListItem from '@/views/deck/card-editor/list-item.vue'
+import { ListItem } from '@tests/support/views/deck/sections/card-editor/list-item/list-item'
 import { overridable } from '@tests/helpers/overridable'
-import ItemOptions from '@/views/deck/card-editor/list-item-options.vue'
 import { cardEditorKey } from '@/views/deck/composables/list-controller'
 
 const makeCard = overridable({ id: 1, deck_id: 10, front_text: 'Q', back_text: 'A', rank: 1000 })
@@ -50,7 +48,8 @@ function makeProvide({ is_selecting = ref(false) } = {}) {
 }
 
 function mount({ card, index = 0, is_selecting, dragging } = {}) {
-  return shallowMount(ListItem, {
+  return ListItem.mount({
+    shallow: true,
     props: { card: makeCard(card), index, dragging },
     global: {
       stubs: { UiButton: UiButtonStub },
@@ -74,14 +73,14 @@ describe('ListItem', () => {
 
   test('add-above button carries the localized "Add Card" label text', () => {
     const wrapper = mount()
-    const btn = wrapper.find('[data-testid="card-list-item__add-above"]')
+    const btn = wrapper.add_above
     expect(btn.exists()).toBe(true)
     expect(btn.text()).toContain('Add Card')
   })
 
   test('add-below button carries the localized "Add Card" label text', () => {
     const wrapper = mount()
-    const btn = wrapper.find('[data-testid="card-list-item__add-below"]')
+    const btn = wrapper.add_below
     expect(btn.exists()).toBe(true)
     expect(btn.text()).toContain('Add Card')
   })
@@ -90,13 +89,13 @@ describe('ListItem', () => {
 
   test('clicking add-above calls prependCard with the card id', async () => {
     const wrapper = mount({ card: { id: 7 } })
-    await wrapper.find('[data-testid="card-list-item__add-above"]').trigger('click')
+    await wrapper.add_above.trigger('click')
     expect(mocks.prependCardMock).toHaveBeenCalledWith(7)
   })
 
   test('clicking add-below calls appendCard with the card id', async () => {
     const wrapper = mount({ card: { id: 7 } })
-    await wrapper.find('[data-testid="card-list-item__add-below"]').trigger('click')
+    await wrapper.add_below.trigger('click')
     expect(mocks.appendCardMock).toHaveBeenCalledWith(7)
   })
 
@@ -104,39 +103,39 @@ describe('ListItem', () => {
 
   test('add-above and add-below buttons are hidden when is_selecting is true', () => {
     const wrapper = mount({ is_selecting: ref(true) })
-    expect(wrapper.find('[data-testid="card-list-item__add-above"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="card-list-item__add-below"]').exists()).toBe(false)
+    expect(wrapper.add_above.exists()).toBe(false)
+    expect(wrapper.add_below.exists()).toBe(false)
   })
 
   // ── Rendering ─────────────────────────────────────────────────────────────
 
   test('renders the card-list-item root with the correct data-id', () => {
     const wrapper = mount({ card: { id: 42 } })
-    expect(wrapper.find('[data-testid="card-list-item"]').attributes('data-id')).toBe('42')
+    expect(wrapper.root.attributes('data-id')).toBe('42')
   })
 
   test('renders the index number in the reorder pill', () => {
     const wrapper = mount({ index: 3 })
-    expect(wrapper.find('[data-testid="card-list-item__reorder"]').text()).toContain('4')
+    expect(wrapper.reorder.text()).toContain('4')
   })
 
   // ── ItemOptions wiring ────────────────────────────────────────────────────
 
   test('forwards the options move event to onMoveCards with the card id', () => {
     const wrapper = mount({ card: { id: 9 } })
-    wrapper.findComponent(ItemOptions).vm.$emit('move')
+    wrapper.options.vm.$emit('move')
     expect(mocks.onMoveCardsMock).toHaveBeenCalledWith(9)
   })
 
   test('forwards the options delete event to onDeleteCards with the card id', () => {
     const wrapper = mount({ card: { id: 9 } })
-    wrapper.findComponent(ItemOptions).vm.$emit('delete')
+    wrapper.options.vm.$emit('delete')
     expect(mocks.onDeleteCardsMock).toHaveBeenCalledWith(9)
   })
 
   test('hides ItemOptions in selection mode and shows the radio instead', () => {
     const wrapper = mount({ is_selecting: ref(true) })
-    expect(wrapper.findComponent(ItemOptions).exists()).toBe(false)
+    expect(wrapper.options.exists()).toBe(false)
   })
 
   // ── Drag handle — data-dragging attribute and reorderPointerdown emit ────────
@@ -144,23 +143,23 @@ describe('ListItem', () => {
   // data-dragging reflects the dragging prop on the row root
   test('data-dragging is "true" when dragging prop is true', () => {
     const wrapper = mount({ dragging: true })
-    expect(wrapper.find('[data-testid="card-list-item"]').attributes('data-dragging')).toBe('true')
+    expect(wrapper.root.attributes('data-dragging')).toBe('true')
   })
 
   test('data-dragging is "false" when dragging prop is false (default)', () => {
     const wrapper = mount({ dragging: false })
-    expect(wrapper.find('[data-testid="card-list-item"]').attributes('data-dragging')).toBe('false')
+    expect(wrapper.root.attributes('data-dragging')).toBe('false')
   })
 
   test('data-dragging is "false" when dragging prop is not set', () => {
     const wrapper = mount()
-    expect(wrapper.find('[data-testid="card-list-item"]').attributes('data-dragging')).toBe('false')
+    expect(wrapper.root.attributes('data-dragging')).toBe('false')
   })
 
   test('reorder handle pointerdown emits reorderPointerdown with the event', async () => {
     const wrapper = mount({ card: { id: 5 } })
     const event = new PointerEvent('pointerdown', { button: 0, bubbles: true })
-    wrapper.find('[data-testid="card-list-item__reorder"]').element.dispatchEvent(event)
+    wrapper.reorder.element.dispatchEvent(event)
     await nextTick()
     const emitted = wrapper.emitted('reorderPointerdown')
     expect(emitted).toBeTruthy()
@@ -171,14 +170,14 @@ describe('ListItem', () => {
 
   test('mousedown in selection mode calls onSelectCard with the card id', async () => {
     const wrapper = mount({ card: { id: 5 }, is_selecting: ref(true) })
-    await wrapper.find('[data-testid="card-list-item"]').trigger('mousedown')
+    await wrapper.root.trigger('mousedown')
     expect(mocks.onSelectCardMock).toHaveBeenCalledWith(5)
   })
 
   test('radio reflects isCardSelected result for the card', () => {
     mocks.isCardSelectedMock.mockReturnValue(true)
     const wrapper = mount({ card: { id: 3 }, is_selecting: ref(true) })
-    const radio = wrapper.findComponent({ name: 'UiRadio' })
+    const radio = wrapper.radio
     expect(radio.props('checked')).toBe(true)
   })
 
@@ -188,7 +187,7 @@ describe('ListItem', () => {
   // onClick detects e.target.closest('button'), calls preventDefault, and returns early.
   test('mousedown on a button child calls preventDefault and does not propagate to onSelectCard', async () => {
     const wrapper = mount()
-    const btn = wrapper.find('[data-testid="card-list-item__reorder"]')
+    const btn = wrapper.reorder
     const event = new MouseEvent('mousedown', { bubbles: true })
     const preventDefaultSpy = vi.spyOn(event, 'preventDefault')
     btn.element.dispatchEvent(event)

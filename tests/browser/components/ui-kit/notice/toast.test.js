@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { shallowMount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 // The reserved-room tests measure real padding rather than a utility class, so
 // the app stylesheet has to be live in the Chromium test page.
@@ -50,7 +50,7 @@ const UiButtonStub = defineComponent({
   }
 })
 
-import ToastNotice from '@/components/ui-kit/notice/toast.vue'
+import { NoticeToast } from '@tests/support/components/ui-kit/notice/toast/notice-toast'
 import { slotStub } from '@tests/helpers/slot-stub'
 
 function makeNotice(overrides = {}) {
@@ -69,7 +69,8 @@ function makeNotice(overrides = {}) {
 const mounted_wrappers = []
 
 async function mountToast(notice) {
-  const wrapper = shallowMount(ToastNotice, {
+  const wrapper = NoticeToast.mount({
+    shallow: true,
     props: { notice },
     attachTo: document.body,
     global: { stubs: { UiIcon: UiIconStub, UiButton: UiButtonStub } }
@@ -80,7 +81,7 @@ async function mountToast(notice) {
 }
 
 function reservedRoomBesideMessage(wrapper) {
-  const body = wrapper.find('[data-testid="ui-kit-notice-toast__body"]').element
+  const body = wrapper.body.element
   return parseFloat(getComputedStyle(body).paddingRight)
 }
 
@@ -104,7 +105,7 @@ describe('ToastNotice', () => {
 
   test('close button is present when notice.closable is true', async () => {
     const wrapper = await mountToast(makeNotice({ closable: true }))
-    expect(wrapper.find('[data-testid="ui-kit-notice-toast__close"]').exists()).toBe(true)
+    expect(wrapper.close.exists()).toBe(true)
   })
 
   describe('width by layout mode', () => {
@@ -120,16 +121,15 @@ describe('ToastNotice', () => {
       host.style.cssText = 'width: 600px; display: flex; flex-direction: column;'
       document.body.appendChild(host)
       hosts.push(host)
-      const wrapper = shallowMount(ToastNotice, {
+      const wrapper = NoticeToast.mount({
+        shallow: true,
         props: { notice: makeNotice({}) },
         attachTo: host,
         global: { stubs: { UiIcon: UiIconStub, UiButton: UiButtonStub } }
       })
       mounted_wrappers.push(wrapper)
       await flushPromises()
-      const width = getComputedStyle(
-        wrapper.find('[data-testid="ui-kit-notice-toast"]').element
-      ).width
+      const width = getComputedStyle(wrapper.root.element).width
       return width
     }
 
@@ -146,20 +146,18 @@ describe('ToastNotice', () => {
 
   test('stamps the constant data-station="float"', async () => {
     const wrapper = await mountToast(makeNotice({}))
-    expect(wrapper.find('[data-testid="ui-kit-notice-toast"]').attributes('data-station')).toBe(
-      'float'
-    )
+    expect(wrapper.attr('data-station')).toBe('float')
   })
 
   test('close button is entirely omitted when notice.closable is false', async () => {
     const wrapper = await mountToast(makeNotice({ closable: false }))
-    expect(wrapper.find('[data-testid="ui-kit-notice-toast__close"]').exists()).toBe(false)
+    expect(wrapper.close.exists()).toBe(false)
   })
 
   test('close button is hidden entirely on a coarse pointer, even when closable is true', async () => {
     coarseRef.value = true
     const wrapper = await mountToast(makeNotice({ closable: true }))
-    expect(wrapper.find('[data-testid="ui-kit-notice-toast__close"]').exists()).toBe(false)
+    expect(wrapper.close.exists()).toBe(false)
   })
 
   test('keeps room beside the message when closable on a fine pointer, so a long message never runs under the close button', async () => {
@@ -185,7 +183,7 @@ describe('ToastNotice', () => {
   test('holds the room while the close button is still invisible, so the message cannot shift when it fades in', async () => {
     coarseRef.value = false
     const wrapper = await mountToast(makeNotice({ closable: true }))
-    const close_button = wrapper.find('[data-testid="ui-kit-notice-toast__close"]').element
+    const close_button = wrapper.close.element
 
     // Nothing is hovered here, so the button is fully transparent — the room
     // beside the message is already held, and only opacity changes on reveal.
@@ -199,7 +197,7 @@ describe('ToastNotice', () => {
     const notice = makeNotice({ onDismiss })
     const wrapper = await mountToast(notice)
 
-    await wrapper.find('[data-testid="ui-kit-notice-toast__close"]').trigger('click')
+    await wrapper.close.trigger('click')
 
     expect(onDismiss).toHaveBeenCalledOnce()
     expect(wrapper.emitted('close')).toBeTruthy()
@@ -215,7 +213,7 @@ describe('ToastNotice', () => {
     })
     const wrapper = await mountToast(notice)
 
-    const action_button = wrapper.findAll('[data-testid="ui-kit-notice-toast__actions"] button')[0]
+    const action_button = wrapper.action_buttons[0]
     await action_button.trigger('click')
 
     expect(onClick).toHaveBeenCalledOnce()
@@ -232,7 +230,7 @@ describe('ToastNotice', () => {
     })
     const wrapper = await mountToast(notice)
 
-    const action_button = wrapper.findAll('[data-testid="ui-kit-notice-toast__actions"] button')[0]
+    const action_button = wrapper.action_buttons[0]
     await action_button.trigger('click')
 
     expect(onClick).toHaveBeenCalledOnce()
@@ -255,7 +253,7 @@ describe('ToastNotice', () => {
 
       const { callbacks } = getCallbacks()
       callbacks.onEnd({ dy: -61 })
-      await wrapper.vm.$nextTick()
+      await wrapper.mounted().vm.$nextTick()
 
       expect(onDismiss).toHaveBeenCalledOnce()
       expect(wrapper.emitted('close')).toBeTruthy()
@@ -268,7 +266,7 @@ describe('ToastNotice', () => {
 
       const { callbacks } = getCallbacks()
       callbacks.onEnd({ dy: 61 })
-      await wrapper.vm.$nextTick()
+      await wrapper.mounted().vm.$nextTick()
 
       expect(onDismiss).not.toHaveBeenCalled()
       expect(wrapper.emitted('close')).toBeFalsy()

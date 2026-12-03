@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import UiTooltip from '@/components/ui-kit/tooltip.vue'
+import { Tooltip } from '@tests/support/components/ui-kit/tooltip/tooltip'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 
 const GAP = 8
@@ -10,8 +10,8 @@ function nextFrame() {
 }
 
 function measureGap() {
-  const trigger = document.body.querySelector('[data-testid="anchor-trigger"]')
-  const tooltip = document.body.querySelector('[data-testid="ui-tooltip"]')
+  const trigger = SlotProbe.in(null, 'anchor-trigger', { from_body: true }).root.element
+  const tooltip = Tooltip.shown().root.element
 
   return trigger.getBoundingClientRect().top - tooltip.getBoundingClientRect().bottom
 }
@@ -28,14 +28,14 @@ describe('UiTooltip — moving anchor', () => {
     container.style.cssText = 'position: fixed; top: 200px; left: 200px;'
     document.body.appendChild(container)
 
-    const wrapper = mount(UiTooltip, {
+    const wrapper = Tooltip.mount({
       props: { text: 'hello', gap: GAP, visible: true },
       slots: { default: '<span data-testid="anchor-trigger">trigger</span>' },
       attachTo: container
     })
 
     await expect.poll(() => measureGap()).toBeCloseTo(GAP, 0)
-    const trigger = document.body.querySelector('[data-testid="anchor-trigger"]')
+    const trigger = SlotProbe.in(null, 'anchor-trigger', { from_body: true }).root.element
     const start_top = trigger.getBoundingClientRect().top
 
     for (let step = 1; step <= 5; step++) {

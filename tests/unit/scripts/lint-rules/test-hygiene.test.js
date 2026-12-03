@@ -194,3 +194,52 @@ describe('test-hygiene/assertion-required', () => {
     expect(lint(`expect(1).toBe(1)`)).toEqual([])
   })
 })
+
+describe('test-hygiene/no-raw-selector', () => {
+  const lint = (source) => lintWith('no-raw-selector', source)
+
+  test.each([
+    `wrapper.find('[data-testid="x"]')`,
+    'wrapper.findAll(`[data-testid="${id}"]`)',
+    `wrapper.get('input')`,
+    `wrapper.getAll('img')`
+  ])('flags a string selector: %s', (source) => {
+    const messages = lint(source)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('tests/support')
+  })
+
+  test.each(['findComponent', 'findAllComponents', 'getComponent'])('flags .%s', (name) => {
+    expect(lint(`wrapper.${name}(Child)`)).toHaveLength(1)
+  })
+
+  test.each(['testidEl', 'testidAll', 'testidNodes', 'findByTestid'])('flags %s', (name) => {
+    expect(lint(`${name}(wrapper, 'x')`)).toHaveLength(1)
+  })
+
+  test.each([
+    `document.querySelector('.x')`,
+    `document.querySelectorAll('.x')`,
+    `document.body.querySelector('.x')`
+  ])('flags a document query: %s', (source) => {
+    expect(lint(source)).toHaveLength(1)
+  })
+
+  test.each([`page.getByTestId('x')`, `page.locator('input')`, `row.getByTestId('x')`])(
+    'flags a Playwright locator: %s',
+    (source) => {
+      expect(lint(source)).toHaveLength(1)
+    }
+  )
+
+  test.each([
+    `shop.detail.name.text()`,
+    `items.find((item) => item.id === 1)`,
+    `map.get(key)`,
+    `element.querySelector('.x')`,
+    `find('x')`,
+    `useOverlayStore().find('bound-layer')`
+  ])('ignores %s', (source) => {
+    expect(lint(source)).toEqual([])
+  })
+})

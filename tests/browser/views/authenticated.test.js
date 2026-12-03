@@ -1,13 +1,12 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { shallowMount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, reactive, ref } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada, useQueryCache } from '@pinia/colada'
-import AuthenticatedView from '@/views/app-shell/authenticated.vue'
 import { useOverlayStore } from '@/overlay/stack'
-import Dock from '@/components/dock/dock.vue'
-import { TaroPhoneDockChip } from '@/components/taro-phone'
 import { makeModalInit } from '@tests/fixtures/overlay'
+import { AuthenticatedView } from '@tests/support/views/app-shell/authenticated-view'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { slotStub } from '@tests/helpers/slot-stub'
 
 const FakeRouteComponent = defineComponent({
@@ -134,10 +133,10 @@ const mockMemberStore = reactive(mockMemberStoreState)
 // singleton above, so a wrapper left mounted from a previous test would react
 // to the next test's mutation too. Track and unmount after each test.
 
-let activeWrapper
+let view
 let activePinia
 
-function mountAuthenticated({
+function options({
   renderRouteSlot = false,
   routerViewStub = RouterViewStub,
   extraStubs = {}
@@ -146,7 +145,8 @@ function mountAuthenticated({
     createSpy: vi.fn,
     stubActions: (_name, store) => store.$id !== 'overlay'
   })
-  activeWrapper = shallowMount(AuthenticatedView, {
+  return {
+    shallow: true,
     global: {
       plugins: [activePinia, PiniaColada],
       stubs: {
@@ -162,8 +162,7 @@ function mountAuthenticated({
         ...extraStubs
       }
     }
-  })
-  return activeWrapper
+  }
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -179,28 +178,28 @@ describe('AuthenticatedView', () => {
   })
 
   afterEach(() => {
-    activeWrapper?.unmount()
-    activeWrapper = undefined
+    view?.unmount()
+    view = undefined
   })
 
   test('calls useResumeStudySession on setup, so refresh mid-session reopens the study modal', () => {
-    mountAuthenticated()
+    view = AuthenticatedView.mount(options())
 
     expect(mockUseResumeStudySession).toHaveBeenCalledOnce()
   })
 
   test('renders the nav-bar, taro-phone, and dock chrome', () => {
-    const wrapper = mountAuthenticated()
+    view = AuthenticatedView.mount(options())
 
-    expect(wrapper.findComponent({ name: 'NavBar' }).exists()).toBe(true)
-    expect(wrapper.findComponent({ name: 'TaroPhone' }).exists()).toBe(true)
-    expect(wrapper.findComponent(Dock).exists()).toBe(true)
+    expect(view.nav_bar.exists()).toBe(true)
+    expect(view.taro_phone.exists()).toBe(true)
+    expect(view.dock.exists()).toBe(true)
   })
 
   test('supplies the page scroll region to the frame, targeting the page and revealing on scroll', () => {
-    const wrapper = mountAuthenticated()
-    const slot = wrapper.find('[data-testid="app-frame__page-scroll"]')
-    const region = slot.find('[data-testid="page-scroll-region"]')
+    view = AuthenticatedView.mount(options())
+    const slot = SlotProbe.in(view, 'app-frame__page-scroll')
+    const region = view.scoped_to(slot).page_scroll_region
 
     expect(region.exists()).toBe(true)
     expect(region.attributes('target')).toBe('html')
@@ -209,22 +208,22 @@ describe('AuthenticatedView', () => {
   })
 
   test('renders the router-view outlet', () => {
-    const wrapper = mountAuthenticated()
+    view = AuthenticatedView.mount(options())
 
-    expect(wrapper.findComponent({ name: 'RouterView' }).exists()).toBe(true)
+    expect(view.router_view.exists()).toBe(true)
   })
 
   test('renders the matched route component inside the transition/suspense wrapper', async () => {
-    const wrapper = mountAuthenticated({ renderRouteSlot: true })
+    view = AuthenticatedView.mount(options({ renderRouteSlot: true }))
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="route-container"]').exists()).toBe(true)
-    expect(wrapper.findComponent({ name: 'FakeRouteComponent' }).exists()).toBe(true)
+    expect(view.route_container.exists()).toBe(true)
+    expect(view.route_component(FakeRouteComponent).exists()).toBe(true)
   })
 
   describe('route loading', () => {
-    function mountProbed() {
-      return mountAuthenticated({
+    function probedOptions() {
+      return options({
         renderRouteSlot: true,
         extraStubs: { Suspense: SuspenseProbe }
       })
@@ -236,22 +235,22 @@ describe('AuthenticatedView', () => {
     })
 
     test('marks the route loading and runs the transition hook when its suspense goes pending', async () => {
-      const wrapper = mountProbed()
+      view = AuthenticatedView.mount(probedOptions())
       await flushPromises()
       const { onSuspensePending } = mockUseRouteTransition.mock.results.at(-1).value
 
-      await wrapper.get('[data-testid="suspense-probe__pending"]').trigger('click')
+      await SlotProbe.in(view, 'suspense-probe__pending').root.trigger('click')
 
       expect(mockMarkScreenLoading).toHaveBeenCalledExactlyOnceWith('fake-route')
       expect(onSuspensePending).toHaveBeenCalledOnce()
     })
 
     test('marks the route ready and runs the transition hook when its suspense resolves', async () => {
-      const wrapper = mountProbed()
+      view = AuthenticatedView.mount(probedOptions())
       await flushPromises()
       const { onSuspenseResolve } = mockUseRouteTransition.mock.results.at(-1).value
 
-      await wrapper.get('[data-testid="suspense-probe__resolve"]').trigger('click')
+      await SlotProbe.in(view, 'suspense-probe__resolve').root.trigger('click')
 
       expect(mockMarkScreenReady).toHaveBeenCalledExactlyOnceWith('fake-route')
       expect(onSuspenseResolve).toHaveBeenCalledOnce()
@@ -264,44 +263,44 @@ describe('AuthenticatedView', () => {
     test('renders the pending-deletion notice on a cold load of an already-suspended member', async () => {
       mockMemberStore.pending_deletion = true
 
-      const wrapper = mountAuthenticated()
+      view = AuthenticatedView.mount(options())
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="pending-deletion-notice-stub"]').exists()).toBe(true)
+      expect(SlotProbe.in(view, 'pending-deletion-notice-stub').exists).toBe(true)
     })
 
     test('does not render the notice for a member in good standing', async () => {
       mockMemberStore.pending_deletion = false
 
-      const wrapper = mountAuthenticated()
+      view = AuthenticatedView.mount(options())
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="pending-deletion-notice-stub"]').exists()).toBe(false)
+      expect(SlotProbe.in(view, 'pending-deletion-notice-stub').exists).toBe(false)
     })
 
     // the member row resolves after the shell has already mounted
     // (query lands async) — the watcher must react to that later flip, not
     // just the immediate value at mount time.
     test('renders the notice when pending_deletion flips true after mount', async () => {
-      const wrapper = mountAuthenticated()
+      view = AuthenticatedView.mount(options())
       await flushPromises()
-      expect(wrapper.find('[data-testid="pending-deletion-notice-stub"]').exists()).toBe(false)
+      expect(SlotProbe.in(view, 'pending-deletion-notice-stub').exists).toBe(false)
 
       mockMemberStore.pending_deletion = true
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="pending-deletion-notice-stub"]').exists()).toBe(true)
+      expect(SlotProbe.in(view, 'pending-deletion-notice-stub').exists).toBe(true)
     })
 
     test('removes the notice when pending_deletion flips back to false', async () => {
       mockMemberStore.pending_deletion = true
-      const wrapper = mountAuthenticated()
+      view = AuthenticatedView.mount(options())
       await flushPromises()
 
       mockMemberStore.pending_deletion = false
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="pending-deletion-notice-stub"]').exists()).toBe(false)
+      expect(SlotProbe.in(view, 'pending-deletion-notice-stub').exists).toBe(false)
     })
 
     // the checkpoint no longer diverts a pending-deletion member to
@@ -310,10 +309,10 @@ describe('AuthenticatedView', () => {
     test('the route-container still renders for a pending-deletion member — no redirect away from the shell', async () => {
       mockMemberStore.pending_deletion = true
 
-      const wrapper = mountAuthenticated()
+      view = AuthenticatedView.mount(options())
       await flushPromises()
 
-      expect(wrapper.findComponent({ name: 'RouterView' }).exists()).toBe(true)
+      expect(view.router_view.exists()).toBe(true)
     })
   })
 
@@ -327,46 +326,46 @@ describe('AuthenticatedView', () => {
     test('a pending-deletion member sees the route-skeleton overlay over their real route content', async () => {
       mockMemberStore.pending_deletion = true
 
-      const wrapper = mountAuthenticated({ renderRouteSlot: true })
+      view = AuthenticatedView.mount(options({ renderRouteSlot: true }))
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="route-skeleton-overlay"]').exists()).toBe(true)
+      expect(view.route_skeleton_overlay.exists()).toBe(true)
     })
 
     test('a resolved member in good standing does not see the overlay, and the real route component renders', async () => {
       mockMemberStore.pending_deletion = false
 
-      const wrapper = mountAuthenticated({ renderRouteSlot: true })
+      view = AuthenticatedView.mount(options({ renderRouteSlot: true }))
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="route-skeleton-overlay"]').exists()).toBe(false)
-      expect(wrapper.findComponent({ name: 'FakeRouteComponent' }).exists()).toBe(true)
+      expect(view.route_skeleton_overlay.exists()).toBe(false)
+      expect(view.route_component(FakeRouteComponent).exists()).toBe(true)
     })
   })
 
   describe('app frame', () => {
     test('puts the nav-bar in the header slot', () => {
-      const wrapper = mountAuthenticated()
+      view = AuthenticatedView.mount(options())
 
-      const header = wrapper.find('[data-testid="app-frame__header"]')
+      const header = view.scoped_to(SlotProbe.in(view, 'app-frame__header'))
 
-      expect(header.findComponent({ name: 'NavBar' }).exists()).toBe(true)
+      expect(header.nav_bar.exists()).toBe(true)
     })
 
     test('puts the taro-phone in the dock slot', () => {
-      const wrapper = mountAuthenticated()
+      view = AuthenticatedView.mount(options())
 
-      const dock = wrapper.find('[data-testid="app-frame__dock"]')
+      const dock = view.scoped_to(SlotProbe.in(view, 'app-frame__dock'))
 
-      expect(dock.findComponent({ name: 'TaroPhone' }).exists()).toBe(true)
+      expect(dock.taro_phone.exists()).toBe(true)
     })
 
     test('puts the dock in the dock slot', () => {
-      const wrapper = mountAuthenticated()
+      view = AuthenticatedView.mount(options())
 
-      const dock = wrapper.find('[data-testid="app-frame__dock"]')
+      const dock = view.scoped_to(SlotProbe.in(view, 'app-frame__dock'))
 
-      expect(dock.findComponent(Dock).exists()).toBe(true)
+      expect(dock.dock.exists()).toBe(true)
     })
 
     test('fills the dock side-phone slot with the taro-phone dock chip', () => {
@@ -376,33 +375,33 @@ describe('AuthenticatedView', () => {
           return () => h('div', { 'data-testid': 'dock-stub' }, slots['side-phone']?.())
         }
       })
-      const wrapper = mountAuthenticated({ extraStubs: { Dock: DockStub } })
+      view = AuthenticatedView.mount(options({ extraStubs: { Dock: DockStub } }))
 
-      const dock = wrapper.find('[data-testid="dock-stub"]')
+      const dock = view.scoped_to(SlotProbe.in(view, 'dock-stub'))
 
-      expect(dock.findComponent(TaroPhoneDockChip).exists()).toBe(true)
+      expect(dock.taro_phone_dock_chip.exists()).toBe(true)
     })
 
     test('puts the router-view outlet in the content slot', () => {
-      const wrapper = mountAuthenticated()
+      view = AuthenticatedView.mount(options())
 
-      const content = wrapper.find('[data-testid="app-frame__content"]')
+      const content = view.scoped_to(SlotProbe.in(view, 'app-frame__content'))
 
-      expect(content.findComponent({ name: 'RouterView' }).exists()).toBe(true)
+      expect(content.router_view.exists()).toBe(true)
     })
 
     test('renders no main of its own around the route container', async () => {
-      const wrapper = mountAuthenticated({ renderRouteSlot: true })
+      view = AuthenticatedView.mount(options({ renderRouteSlot: true }))
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="authenticated__main"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="route-container"]').exists()).toBe(true)
+      expect(view.mains).toHaveLength(0)
+      expect(view.route_container.exists()).toBe(true)
     })
   })
 
   describe('pull-to-refresh', () => {
     test('is off on a route without meta.refreshable', async () => {
-      mountAuthenticated()
+      view = AuthenticatedView.mount(options())
       await flushPromises()
 
       expect(mockSetRefreshable).toHaveBeenCalledExactlyOnceWith(false)
@@ -411,7 +410,7 @@ describe('AuthenticatedView', () => {
     test('is on for a refreshable route with no overlay open', async () => {
       reactive(mockRoute).meta = { refreshable: true }
 
-      mountAuthenticated()
+      view = AuthenticatedView.mount(options())
       await flushPromises()
 
       expect(mockSetRefreshable).toHaveBeenCalledExactlyOnceWith(true)
@@ -419,7 +418,7 @@ describe('AuthenticatedView', () => {
 
     test('turns off when an overlay opens over a refreshable route, and back on when it closes', async () => {
       reactive(mockRoute).meta = { refreshable: true }
-      mountAuthenticated()
+      view = AuthenticatedView.mount(options())
       await flushPromises()
       const overlays = useOverlayStore(activePinia)
 
@@ -437,7 +436,8 @@ describe('AuthenticatedView', () => {
       reactive(mockRoute).meta = { refreshable: true }
       const pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
       useOverlayStore(pinia).add(makeModalInit('overlay-1'))
-      activeWrapper = shallowMount(AuthenticatedView, {
+      view = AuthenticatedView.mount({
+        shallow: true,
         global: { plugins: [pinia, PiniaColada], stubs: { RouterView: true, Suspense: true } }
       })
       await flushPromises()
@@ -446,7 +446,7 @@ describe('AuthenticatedView', () => {
     })
 
     test('turns on when navigating to a refreshable route', async () => {
-      mountAuthenticated()
+      view = AuthenticatedView.mount(options())
       await flushPromises()
 
       reactive(mockRoute).meta = { refreshable: true }
@@ -457,11 +457,11 @@ describe('AuthenticatedView', () => {
 
     test('turns off when the shell unmounts, so a pull on the welcome page after sign-out does nothing', async () => {
       reactive(mockRoute).meta = { refreshable: true }
-      mountAuthenticated()
+      view = AuthenticatedView.mount(options())
       await flushPromises()
 
-      activeWrapper.unmount()
-      activeWrapper = undefined
+      view.unmount()
+      view = undefined
 
       expect(mockSetRefreshable.mock.calls).toEqual([[true], [false]])
     })
@@ -469,18 +469,18 @@ describe('AuthenticatedView', () => {
     test('clears the refresh handler when the shell unmounts', async () => {
       const stopRefresh = vi.fn()
       mockOnRefresh.mockReturnValueOnce(stopRefresh)
-      mountAuthenticated()
+      view = AuthenticatedView.mount(options())
       await flushPromises()
       expect(stopRefresh).not.toHaveBeenCalled()
 
-      activeWrapper.unmount()
-      activeWrapper = undefined
+      view.unmount()
+      view = undefined
 
       expect(stopRefresh).toHaveBeenCalledOnce()
     })
 
     test('a refresh invalidates every cached query', async () => {
-      mountAuthenticated()
+      view = AuthenticatedView.mount(options())
       await flushPromises()
       const query_cache = useQueryCache(activePinia)
 
@@ -491,7 +491,7 @@ describe('AuthenticatedView', () => {
     })
 
     test('a refresh resolves once the queries are invalidated', async () => {
-      mountAuthenticated()
+      view = AuthenticatedView.mount(options())
       await flushPromises()
       useQueryCache(activePinia).invalidateQueries.mockResolvedValue(undefined)
 
@@ -499,7 +499,7 @@ describe('AuthenticatedView', () => {
     })
 
     test('a refresh rejects when invalidating the queries fails', async () => {
-      mountAuthenticated()
+      view = AuthenticatedView.mount(options())
       await flushPromises()
       const failure = new Error('invalidate failed')
       useQueryCache(activePinia).invalidateQueries.mockRejectedValue(failure)
