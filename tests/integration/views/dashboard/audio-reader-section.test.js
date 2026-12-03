@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -73,7 +73,7 @@ const CollectionCardStub = defineComponent({
 
 // ── Component import (after mocks) ────────────────────────────────────────────
 
-import AudioReaderSection from '@/views/dashboard/audio-reader-section.vue'
+import { AudioReaderSection } from '@tests/support/views/dashboard/sections/audio-reader-section/audio-reader-section.js'
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -85,7 +85,8 @@ const COLLECTIONS = [
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mountSection() {
-  return shallowMount(AudioReaderSection, {
+  return AudioReaderSection.mount({
+    shallow: true,
     global: {
       stubs: { CollectionCard: CollectionCardStub, UiButton: UiButtonStub }
     }
@@ -105,13 +106,13 @@ describe('AudioReaderSection', () => {
     test('shows audio-reader-section__empty when there are no collections', () => {
       collectionsDataRef.value = []
       const wrapper = mountSection()
-      expect(wrapper.find('[data-testid="audio-reader-section__empty"]').exists()).toBe(true)
+      expect(wrapper.empty.exists()).toBe(true)
     })
 
     test('does not render audio-reader-section__list when empty', () => {
       collectionsDataRef.value = []
       const wrapper = mountSection()
-      expect(wrapper.find('[data-testid="audio-reader-section__list"]').exists()).toBe(false)
+      expect(wrapper.list.exists()).toBe(false)
     })
   })
 
@@ -119,19 +120,19 @@ describe('AudioReaderSection', () => {
     test('renders audio-reader-section__list when collections are present', () => {
       collectionsDataRef.value = COLLECTIONS
       const wrapper = mountSection()
-      expect(wrapper.find('[data-testid="audio-reader-section__list"]').exists()).toBe(true)
+      expect(wrapper.list.exists()).toBe(true)
     })
 
     test('renders one collection-card per collection', () => {
       collectionsDataRef.value = COLLECTIONS
       const wrapper = mountSection()
-      expect(wrapper.findAll('[data-testid="collection-card"]')).toHaveLength(2)
+      expect(wrapper.collection_cards).toHaveLength(2)
     })
 
     test('does not show audio-reader-section__empty when collections are present', () => {
       collectionsDataRef.value = COLLECTIONS
       const wrapper = mountSection()
-      expect(wrapper.find('[data-testid="audio-reader-section__empty"]').exists()).toBe(false)
+      expect(wrapper.empty.exists()).toBe(false)
     })
   })
 
@@ -139,7 +140,7 @@ describe('AudioReaderSection', () => {
     test('clicking a collection card open calls openCollection with the collection', async () => {
       collectionsDataRef.value = COLLECTIONS
       const wrapper = mountSection()
-      await wrapper.find('[data-testid="collection-card__open"]').trigger('click')
+      await wrapper.collection_card.open.trigger('click')
       expect(openCollectionMock).toHaveBeenCalledWith(COLLECTIONS[0])
     })
   })
@@ -148,7 +149,7 @@ describe('AudioReaderSection', () => {
     test('clicking a collection card edit opens the collection-edit modal for the collection id', async () => {
       collectionsDataRef.value = COLLECTIONS
       const wrapper = mountSection()
-      await wrapper.find('[data-testid="collection-card__edit"]').trigger('click')
+      await wrapper.collection_card.edit.trigger('click')
       expect(openModalMock).toHaveBeenCalledWith('collection-edit', {
         collection_id: COLLECTIONS[0].id
       })
@@ -158,7 +159,7 @@ describe('AudioReaderSection', () => {
   describe('creating a collection', () => {
     test('clicking audio-reader-section__new opens the create modal', async () => {
       const wrapper = mountSection()
-      await wrapper.find('[data-testid="audio-reader-section__new"]').trigger('click')
+      await wrapper.new.trigger('click')
       expect(openModalMock).toHaveBeenCalledWith('collection-create')
     })
 
@@ -166,7 +167,7 @@ describe('AudioReaderSection', () => {
       const newCollection = { id: 99, title: 'New', lesson_count: 0, created_at: '' }
       openModalMock.mockResolvedValueOnce(newCollection)
       const wrapper = mountSection()
-      await wrapper.find('[data-testid="audio-reader-section__new"]').trigger('click')
+      await wrapper.new.trigger('click')
       await flushPromises()
       expect(openModalMock).toHaveBeenLastCalledWith('collection-edit', {
         collection_id: newCollection.id
@@ -175,7 +176,7 @@ describe('AudioReaderSection', () => {
 
     test('does not open edit modal when the create modal is cancelled', async () => {
       const wrapper = mountSection()
-      await wrapper.find('[data-testid="audio-reader-section__new"]').trigger('click')
+      await wrapper.new.trigger('click')
       await flushPromises()
       expect(openModalMock).toHaveBeenCalledExactlyOnceWith('collection-create')
     })

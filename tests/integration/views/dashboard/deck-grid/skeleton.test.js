@@ -1,5 +1,4 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 
 const { useMatchMediaMock } = vi.hoisted(() => ({
@@ -11,7 +10,8 @@ vi.mock('@/platform/media-query', () => ({
   useMatchMedia: useMatchMediaMock
 }))
 
-import DeckGridSkeleton from '@/views/dashboard/deck-grid/skeleton.vue'
+import { DeckGridSkeleton } from '@tests/support/views/dashboard/sections/deck-grid/skeleton/skeleton.js'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 
 const CardStub = defineComponent({
   name: 'Card',
@@ -36,7 +36,8 @@ const CardStub = defineComponent({
 
 function mountSkeleton(props = {}, is_md = true) {
   useMatchMediaMock.mockReturnValue(ref(is_md))
-  return shallowMount(DeckGridSkeleton, {
+  return DeckGridSkeleton.mount({
+    shallow: true,
     props,
     global: { stubs: { Card: CardStub } }
   })
@@ -45,22 +46,22 @@ function mountSkeleton(props = {}, is_md = true) {
 describe('DeckGridSkeleton (views/dashboard/deck-grid/skeleton.vue)', () => {
   test('renders the root with data-testid="deck-grid-skeleton"', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.find('[data-testid="deck-grid-skeleton"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   test('renders 12 card stubs by default (count=12)', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.findAll('[data-testid="card-stub"]')).toHaveLength(12)
+    expect(SlotProbe.every(wrapper, { block: 'card-stub' })).toHaveLength(12)
   })
 
   test('renders exactly count card stubs when count prop is provided', () => {
     const wrapper = mountSkeleton({ count: 5 })
-    expect(wrapper.findAll('[data-testid="card-stub"]')).toHaveLength(5)
+    expect(SlotProbe.every(wrapper, { block: 'card-stub' })).toHaveLength(5)
   })
 
   test('all cards use side="cover" and shimmer=true', () => {
     const wrapper = mountSkeleton()
-    for (const card of wrapper.findAllComponents(CardStub)) {
+    for (const card of wrapper.cards) {
       expect(card.props('side')).toBe('cover')
       expect(card.props('shimmer')).toBe(true)
     }
@@ -68,7 +69,7 @@ describe('DeckGridSkeleton (views/dashboard/deck-grid/skeleton.vue)', () => {
 
   test('all cards use the DEFAULT_COVER pattern (no palette — neutral chrome)', () => {
     const wrapper = mountSkeleton()
-    for (const card of wrapper.findAllComponents(CardStub)) {
+    for (const card of wrapper.cards) {
       expect(card.props('cover_config')).toEqual({
         pattern: 'diagonal-stripes'
       })

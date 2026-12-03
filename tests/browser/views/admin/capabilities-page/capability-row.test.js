@@ -1,9 +1,7 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
-import CapabilityRow from '@/views/admin/capabilities-page/capability-row.vue'
-import AvatarImage from '@/components/member/avatar-image.vue'
+import { CapabilityRow } from '@tests/support/views/admin/sections/capabilities-page/capability-row/capability-row.js'
 
 const {
   updateCapabilityMutate,
@@ -46,18 +44,15 @@ function mountRow(item, overrides = {}) {
   grantsLoading.ref = ref(overrides.grants_loading ?? false)
   searchResultsData.ref = ref(overrides.search_results ?? [])
 
-  return mount(CapabilityRow, { props: { item } })
+  return CapabilityRow.mount({ props: { item } })
 }
 
 function getStateOptions(wrapper) {
-  return wrapper.findAll(
-    '[data-testid="admin-capabilities-row__state"] [data-testid="ui-option-group__option"]'
-  )
+  return wrapper.state_options
 }
 
 async function setSearchTerm(wrapper, term) {
-  const matches = wrapper.findAll('[data-testid="admin-capabilities-row__search-input"]')
-  await matches[matches.length - 1].setValue(term) // ui-input forwards the testid to its root label and its inner input alike; the input is always last
+  await wrapper.search_field.setValue(term)
 }
 
 const MEMBER_A = {
@@ -105,17 +100,17 @@ describe('CapabilityRow — state switching', () => {
 describe('CapabilityRow — member editor visibility', () => {
   test('the editor is absent for an off row', () => {
     const wrapper = mountRow({ key: 'audio_reader', state: 'off' })
-    expect(wrapper.find('[data-testid="admin-capabilities-row__editor"]').exists()).toBe(false)
+    expect(wrapper.editor.exists()).toBe(false)
   })
 
   test('the editor is absent for an on row', () => {
     const wrapper = mountRow({ key: 'audio_reader', state: 'on' })
-    expect(wrapper.find('[data-testid="admin-capabilities-row__editor"]').exists()).toBe(false)
+    expect(wrapper.editor.exists()).toBe(false)
   })
 
   test('the editor is present for a targeted row', () => {
     const wrapper = mountRow({ key: 'audio_reader', state: 'targeted' })
-    expect(wrapper.find('[data-testid="admin-capabilities-row__editor"]').exists()).toBe(true)
+    expect(wrapper.editor.exists()).toBe(true)
   })
 
   test('switching away from targeted hides the editor without dropping existing grants', async () => {
@@ -124,12 +119,12 @@ describe('CapabilityRow — member editor visibility', () => {
       { grants: [{ id: 'member-a', display_name: 'Ada Lovelace', avatar_url: null }] }
     )
 
-    expect(wrapper.find('[data-testid="admin-capabilities-row__granted-item"]').exists()).toBe(true)
+    expect(wrapper.granted_item.exists()).toBe(true)
 
     await getStateOptions(wrapper)[1].trigger('click')
     await wrapper.setProps({ item: { key: 'audio_reader', state: 'on' } })
 
-    expect(wrapper.find('[data-testid="admin-capabilities-row__editor"]').exists()).toBe(false)
+    expect(wrapper.editor.exists()).toBe(false)
     expect(removeGrantMutate).not.toHaveBeenCalled()
     expect(grantsData.ref.value).toHaveLength(1)
   })
@@ -144,10 +139,8 @@ describe('CapabilityRow — search floor', () => {
 
     await setSearchTerm(wrapper, 'a')
 
-    expect(wrapper.find('[data-testid="admin-capabilities-row__search-results"]').exists()).toBe(
-      false
-    )
-    expect(wrapper.find('[data-testid="admin-capabilities-row__no-results"]').exists()).toBe(false)
+    expect(wrapper.search_results.exists()).toBe(false)
+    expect(wrapper.no_results.exists()).toBe(false)
   })
 
   test('a query of two or more characters lists matches with avatar, name, and email', async () => {
@@ -158,15 +151,11 @@ describe('CapabilityRow — search floor', () => {
 
     await setSearchTerm(wrapper, 'ad')
 
-    const result = wrapper.find('[data-testid="admin-capabilities-row__search-result"]')
-    expect(result.exists()).toBe(true)
-    expect(result.find('[data-testid="admin-capabilities-row__search-result-name"]').text()).toBe(
-      'Ada Lovelace'
-    )
-    expect(result.find('[data-testid="admin-capabilities-row__search-result-email"]').text()).toBe(
-      'ada@example.com'
-    )
-    expect(result.findComponent(AvatarImage).exists()).toBe(true)
+    const result = wrapper.search_result
+    expect(result.exists).toBe(true)
+    expect(result.name.text()).toBe('Ada Lovelace')
+    expect(result.email.text()).toBe('ada@example.com')
+    expect(result.avatar.exists()).toBe(true)
   })
 
   test('a query of two or more characters with no matches shows the empty message', async () => {
@@ -174,7 +163,7 @@ describe('CapabilityRow — search floor', () => {
 
     await setSearchTerm(wrapper, 'zz')
 
-    expect(wrapper.find('[data-testid="admin-capabilities-row__no-results"]').exists()).toBe(true)
+    expect(wrapper.no_results.exists()).toBe(true)
   })
 
   test('an already-granted member is excluded from the search results', async () => {
@@ -188,9 +177,7 @@ describe('CapabilityRow — search floor', () => {
 
     await setSearchTerm(wrapper, 'ex')
 
-    const names = wrapper
-      .findAll('[data-testid="admin-capabilities-row__search-result-name"]')
-      .map((n) => n.text())
+    const names = wrapper.search_result_names.map((n) => n.text())
 
     expect(names).toEqual(['Grace Hopper'])
   })
@@ -204,7 +191,7 @@ describe('CapabilityRow — grant mutations', () => {
     )
 
     await setSearchTerm(wrapper, 'ad')
-    await wrapper.find('[data-testid="admin-capabilities-row__search-result"]').trigger('click')
+    await wrapper.search_result.trigger('click')
 
     expect(addGrantMutate).toHaveBeenCalledWith({
       key: 'audio_reader',
@@ -222,7 +209,7 @@ describe('CapabilityRow — grant mutations', () => {
       { grants: [{ id: 'member-a', display_name: 'Ada Lovelace', avatar_url: null }] }
     )
 
-    await wrapper.find('[data-testid="admin-capabilities-row__remove-button"]').trigger('click')
+    await wrapper.remove_button.trigger('click')
 
     expect(removeGrantMutate).toHaveBeenCalledWith({ key: 'audio_reader', member_id: 'member-a' })
   })
@@ -232,15 +219,9 @@ describe('CapabilityRow — granted list branches', () => {
   test('shows the loading skeleton while grants are loading', () => {
     const wrapper = mountRow({ key: 'audio_reader', state: 'targeted' }, { grants_loading: true })
 
-    expect(wrapper.find('[data-testid="admin-capabilities-row__granted-skeleton"]').exists()).toBe(
-      true
-    )
-    expect(wrapper.find('[data-testid="admin-capabilities-row__granted-empty"]').exists()).toBe(
-      false
-    )
-    expect(wrapper.find('[data-testid="admin-capabilities-row__granted-list"]').exists()).toBe(
-      false
-    )
+    expect(wrapper.granted_skeleton.exists()).toBe(true)
+    expect(wrapper.granted_empty.exists()).toBe(false)
+    expect(wrapper.granted_list.exists()).toBe(false)
   })
 
   test('shows the empty state once loading finishes with zero grants', () => {
@@ -249,15 +230,9 @@ describe('CapabilityRow — granted list branches', () => {
       { grants_loading: false, grants: [] }
     )
 
-    expect(wrapper.find('[data-testid="admin-capabilities-row__granted-skeleton"]').exists()).toBe(
-      false
-    )
-    expect(wrapper.find('[data-testid="admin-capabilities-row__granted-empty"]').exists()).toBe(
-      true
-    )
-    expect(wrapper.find('[data-testid="admin-capabilities-row__granted-list"]').exists()).toBe(
-      false
-    )
+    expect(wrapper.granted_skeleton.exists()).toBe(false)
+    expect(wrapper.granted_empty.exists()).toBe(true)
+    expect(wrapper.granted_list.exists()).toBe(false)
   })
 
   test('shows the granted rows once loading finishes with grants present', () => {
@@ -269,12 +244,8 @@ describe('CapabilityRow — granted list branches', () => {
       }
     )
 
-    expect(wrapper.find('[data-testid="admin-capabilities-row__granted-skeleton"]').exists()).toBe(
-      false
-    )
-    expect(wrapper.find('[data-testid="admin-capabilities-row__granted-empty"]').exists()).toBe(
-      false
-    )
-    expect(wrapper.find('[data-testid="admin-capabilities-row__granted-list"]').exists()).toBe(true)
+    expect(wrapper.granted_skeleton.exists()).toBe(false)
+    expect(wrapper.granted_empty.exists()).toBe(false)
+    expect(wrapper.granted_list.exists()).toBe(true)
   })
 })

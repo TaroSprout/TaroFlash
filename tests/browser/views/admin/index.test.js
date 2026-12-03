@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { computed, defineComponent, h, nextTick, ref } from 'vue'
-import Admin from '@/views/admin/index.vue'
+import { AdminView } from '@tests/support/views/admin/admin-view.js'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 
 const manageCapabilities = { value: false }
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
@@ -107,7 +107,7 @@ const PagedWindowStub = defineComponent({
 
 function mountAdmin() {
   return {
-    wrapper: mount(Admin, {
+    wrapper: AdminView.mount({
       global: { stubs: { PagedWindow: PagedWindowStub } }
     })
   }
@@ -122,22 +122,20 @@ beforeEach(() => {
 describe('Admin — chrome', () => {
   test('passes the Admin Tools title to PagedWindow', () => {
     const { wrapper } = mountAdmin()
-    expect(wrapper.find('[data-testid="admin-container"]').attributes('data-title')).toBe(
-      'Admin Tools'
-    )
+    expect(wrapper.root.attributes('data-title')).toBe('Admin Tools')
   })
 
   test('registers three pages for a non-admin: feedback, palette, roles', () => {
     manageCapabilities.value = false
     const { wrapper } = mountAdmin()
-    const pw = wrapper.findComponent(PagedWindowStub)
+    const pw = wrapper.paged_window
     expect(pw.props('pages').map((p) => p.value)).toEqual(['feedback', 'palette', 'roles'])
   })
 
   test('inserts the capabilities page for an admin', () => {
     manageCapabilities.value = true
     const { wrapper } = mountAdmin()
-    const pw = wrapper.findComponent(PagedWindowStub)
+    const pw = wrapper.paged_window
     expect(pw.props('pages').map((p) => p.value)).toEqual([
       'feedback',
       'capabilities',
@@ -148,78 +146,78 @@ describe('Admin — chrome', () => {
 
   test('active_page starts unset and follows the v-model:active binding', async () => {
     const { wrapper } = mountAdmin()
-    const pw = wrapper.findComponent(PagedWindowStub)
+    const pw = wrapper.paged_window
     expect(pw.props('active')).toBe(null)
 
     pw.vm.$emit('update:active', 'other')
     await nextTick()
 
-    expect(wrapper.findComponent(PagedWindowStub).props('active')).toBe('other')
+    expect(wrapper.paged_window.props('active')).toBe('other')
   })
 
   test('opts the window body into scroll_body', () => {
     const { wrapper } = mountAdmin()
-    expect(wrapper.findComponent(PagedWindowStub).props('scroll_body')).toBe(true)
+    expect(wrapper.paged_window.props('scroll_body')).toBe(true)
   })
 })
 
 describe('Admin — content', () => {
   test('renders the feedback page by default', () => {
     const { wrapper } = mountAdmin()
-    expect(wrapper.find('[data-testid="feedback-page-stub"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'feedback-page-stub').exists).toBe(true)
   })
 
   test('renders the palette page when displayed_page is palette', async () => {
     const { wrapper } = mountAdmin()
-    const pw = wrapper.findComponent(PagedWindowStub)
+    const pw = wrapper.paged_window
     pw.vm.$emit('update:active', 'palette')
     await nextTick()
 
-    expect(wrapper.find('[data-testid="palette-page-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="feedback-page-stub"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'palette-page-stub').exists).toBe(true)
+    expect(SlotProbe.in(wrapper, 'feedback-page-stub').exists).toBe(false)
   })
 
   test('renders the roles page when displayed_page is roles', async () => {
     const { wrapper } = mountAdmin()
-    const pw = wrapper.findComponent(PagedWindowStub)
+    const pw = wrapper.paged_window
     pw.vm.$emit('update:active', 'roles')
     await nextTick()
 
-    expect(wrapper.find('[data-testid="roles-page-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="feedback-page-stub"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'roles-page-stub').exists).toBe(true)
+    expect(SlotProbe.in(wrapper, 'feedback-page-stub').exists).toBe(false)
   })
 
   test('renders the capabilities page when displayed_page is capabilities for an admin', async () => {
     manageCapabilities.value = true
     const { wrapper } = mountAdmin()
-    const pw = wrapper.findComponent(PagedWindowStub)
+    const pw = wrapper.paged_window
     pw.vm.$emit('update:active', 'capabilities')
     await nextTick()
 
-    expect(wrapper.find('[data-testid="capabilities-page-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="feedback-page-stub"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'capabilities-page-stub').exists).toBe(true)
+    expect(SlotProbe.in(wrapper, 'feedback-page-stub').exists).toBe(false)
   })
 })
 
 describe('Admin — directory navigation', () => {
   function entryValues(wrapper) {
-    return wrapper
-      .findAll('[data-testid^="pw__entry--"]')
-      .map((entry) => entry.attributes('data-testid').replace('pw__entry--', ''))
+    return SlotProbe.prefixed(wrapper, 'pw__entry--').map((entry) =>
+      entry.attributes('data-testid').replace('pw__entry--', '')
+    )
   }
 
   test('desktop lands on the feedback page, not the directory', () => {
     const { wrapper } = mountAdmin()
-    expect(wrapper.find('[data-testid="pw__directory"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="feedback-page-stub"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'pw__directory').exists).toBe(false)
+    expect(SlotProbe.in(wrapper, 'feedback-page-stub').exists).toBe(true)
   })
 
   test('a non-desktop layout shows the directory under the Admin Tools group', () => {
     stub_layout_mode.value = 'phone'
     const { wrapper } = mountAdmin()
-    expect(wrapper.find('[data-testid="pw__group-heading--admin"]').text()).toBe('Admin Tools')
+    expect(SlotProbe.in(wrapper, 'pw__group-heading--admin').text()).toBe('Admin Tools')
     expect(entryValues(wrapper)).toEqual(['feedback', 'palette', 'roles'])
-    expect(wrapper.find('[data-testid="feedback-page-stub"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'feedback-page-stub').exists).toBe(false)
   })
 
   test('the directory lists capabilities for an admin with manageCapabilities', () => {
@@ -233,22 +231,22 @@ describe('Admin — directory navigation', () => {
     stub_layout_mode.value = 'phone'
     const { wrapper } = mountAdmin()
 
-    await wrapper.find('[data-testid="pw__entry--palette"]').trigger('click')
+    await SlotProbe.in(wrapper, 'pw__entry--palette').trigger('click')
 
-    expect(wrapper.find('[data-testid="palette-page-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="pw__directory"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'palette-page-stub').exists).toBe(true)
+    expect(SlotProbe.in(wrapper, 'pw__directory').exists).toBe(false)
   })
 
   test('back returns to the directory and plays the ui.press sfx', async () => {
     stub_layout_mode.value = 'phone'
     const { wrapper } = mountAdmin()
-    await wrapper.find('[data-testid="pw__entry--roles"]').trigger('click')
+    await SlotProbe.in(wrapper, 'pw__entry--roles').trigger('click')
     mockEmitSfx.mockClear()
 
-    await wrapper.find('[data-testid="pw__back"]').trigger('click')
+    await SlotProbe.in(wrapper, 'pw__back').trigger('click')
 
-    expect(wrapper.find('[data-testid="pw__directory"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="roles-page-stub"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'pw__directory').exists).toBe(true)
+    expect(SlotProbe.in(wrapper, 'roles-page-stub').exists).toBe(false)
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.press')
   })
 })

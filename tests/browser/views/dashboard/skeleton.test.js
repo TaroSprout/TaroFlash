@@ -1,8 +1,8 @@
 import '@/styles/main.css'
 import { describe, test, expect, afterEach, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent } from 'vue'
-import DashboardSkeleton from '@/views/dashboard/skeleton.vue'
+import { DashboardSkeleton } from '@tests/support/views/dashboard/sections/skeleton/skeleton.js'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 import { slotStub } from '@tests/helpers/slot-stub'
 
 const DashboardActionsPanelSkeletonStub = defineComponent({
@@ -21,7 +21,7 @@ const DeckGridSkeletonStub = defineComponent({
 })
 
 function mountSkeleton(overrides = {}) {
-  return mount(DashboardSkeleton, {
+  return DashboardSkeleton.mount({
     ...overrides,
     global: {
       stubs: {
@@ -58,12 +58,12 @@ describe('DashboardSkeleton (views/dashboard/skeleton.vue)', () => {
 
   test('renders the root with data-testid="dashboard-skeleton"', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.find('[data-testid="dashboard-skeleton"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   test('the root fills the viewport below the header and its gap', () => {
     const wrapper = mountSkeleton({ attachTo: document.body })
-    const root = wrapper.find('[data-testid="dashboard-skeleton"]').element
+    const root = wrapper.root.element
     const min_height = Number.parseFloat(getComputedStyle(root).minHeight)
 
     expect(min_height).toBeCloseTo(window.innerHeight - 64 - 24, 0)
@@ -72,24 +72,24 @@ describe('DashboardSkeleton (views/dashboard/skeleton.vue)', () => {
 
   test('renders no audio-reader-section element', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.find('[data-testid="audio-reader-section"]').exists()).toBe(false)
+    expect(wrapper.audio_reader_section.root.exists()).toBe(false)
   })
 
   test('includes DashboardActionsPanelSkeleton and DashboardTipCardSkeleton in the left column', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.find('[data-testid="actions-panel-skeleton-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="dashboard-tip-card-skeleton"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'actions-panel-skeleton-stub').exists).toBe(true)
+    expect(wrapper.tip_card.root.exists()).toBe(true)
   })
 
   test('includes ReviewInboxSkeleton and DeckGridSkeleton in the right column', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.find('[data-testid="review-inbox-skeleton-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="deck-grid-skeleton-stub"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'review-inbox-skeleton-stub').exists).toBe(true)
+    expect(SlotProbe.in(wrapper, 'deck-grid-skeleton-stub').exists).toBe(true)
   })
 
   test('renders both dashboard-section headers in loading state', () => {
     const wrapper = mountSkeleton()
-    const labels = wrapper.findAll('[data-testid="dashboard-section__label"]')
+    const labels = wrapper.section_labels
     for (const label of labels) {
       expect(label.classes()).toEqual(expect.arrayContaining(['text-skeleton']))
     }
@@ -101,7 +101,7 @@ describe('DashboardSkeleton (views/dashboard/skeleton.vue)', () => {
   // present or not. The class itself is the only signal that bites here.
   test('the three sort-options placeholders no longer carry animate-pulse', () => {
     const wrapper = mountSkeleton()
-    const items = wrapper.findAll('[data-testid="deck-grid-sort-options-skeleton__item"]')
+    const items = wrapper.sort_options.items
     expect(items).toHaveLength(3)
     for (const item of items) {
       expect(item.classes()).not.toContain('animate-pulse')

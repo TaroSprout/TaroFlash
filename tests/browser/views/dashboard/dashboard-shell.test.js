@@ -1,11 +1,12 @@
 import '@/styles/main.css'
 import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { page } from 'vite-plus/test/browser/context'
-import { mount } from '@vue/test-utils'
 import { h, nextTick } from 'vue'
 import { createLayoutContext } from '@/layout-context/context'
-import AppFrame from '@/layout-context/app-frame.vue'
-import DashboardShell from '@/views/dashboard/dashboard-shell.vue'
+import DashboardShellComponent from '@/views/dashboard/dashboard-shell.vue'
+import { AppFrame } from '@tests/support/layout-context/app-frame/app-frame.js'
+import { DashboardShell } from '@tests/support/views/dashboard/sections/dashboard-shell/dashboard-shell.js'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 import { slotStub } from '@tests/helpers/slot-stub'
 
 let wrapper
@@ -28,11 +29,11 @@ async function mountShellInFrame(width, viewport_width = width) {
     },
     stop: () => {}
   })
-  wrapper = mount(AppFrame, {
+  wrapper = AppFrame.mount({
     attachTo: document.body,
     slots: {
       default: () =>
-        h(DashboardShell, null, {
+        h(DashboardShellComponent, null, {
           right: slotStub('bleed-row', undefined, 'div', { class: 'edge-bleed' })
         })
     }
@@ -40,42 +41,42 @@ async function mountShellInFrame(width, viewport_width = width) {
   report({ width, insets: { top: 0, right: 0, bottom: 0, left: 0 } })
   await nextTick()
   return {
-    column: wrapper.find('[data-testid="app-frame__column"]').element,
-    shell: wrapper.find('[data-testid="dashboard-shell"]').element,
-    row: wrapper.find('[data-testid="bleed-row"]').element
+    column: wrapper.column.element,
+    shell: new DashboardShell(wrapper).root.element,
+    row: SlotProbe.in(wrapper, 'bleed-row').root.element
   }
 }
 
 function mountShell(slots) {
-  return mount(DashboardShell, { slots })
+  return DashboardShell.mount({ slots })
 }
 
 describe('DashboardShell (views/dashboard/dashboard-shell.vue)', () => {
   test('renders the left slot content inside the left column', () => {
     wrapper = mountShell({ left: slotStub('left-content') })
-    const left_column = wrapper.find('[data-testid="dashboard-shell__left-column"]')
-    expect(left_column.find('[data-testid="left-content"]').exists()).toBe(true)
+    const left_column = wrapper.left_column
+    expect(SlotProbe.in(left_column, 'left-content').exists).toBe(true)
   })
 
   test('renders the right slot content inside the right column', () => {
     wrapper = mountShell({ right: slotStub('right-content') })
-    const right_column = wrapper.find('[data-testid="dashboard-shell__right-column"]')
-    expect(right_column.find('[data-testid="right-content"]').exists()).toBe(true)
+    const right_column = wrapper.right_column
+    expect(SlotProbe.in(right_column, 'right-content').exists).toBe(true)
   })
 
   test('left slot content does not leak into the right column', () => {
     wrapper = mountShell({ left: slotStub('left-content') })
-    const right_column = wrapper.find('[data-testid="dashboard-shell__right-column"]')
-    expect(right_column.find('[data-testid="left-content"]').exists()).toBe(false)
+    const right_column = wrapper.right_column
+    expect(SlotProbe.in(right_column, 'left-content').exists).toBe(false)
   })
 
   test('adds no side padding of its own, leaving the edges to the frame', () => {
     host = document.createElement('div')
     host.style.setProperty('--content-padding', '23px')
     document.body.appendChild(host)
-    wrapper = mount(DashboardShell, { attachTo: host })
+    wrapper = DashboardShell.mount({ attachTo: host })
 
-    const style = getComputedStyle(wrapper.find('[data-testid="dashboard-shell"]').element)
+    const style = getComputedStyle(wrapper.root.element)
 
     expect(style.paddingLeft).toBe('0px')
     expect(style.paddingRight).toBe('0px')

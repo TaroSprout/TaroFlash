@@ -1,19 +1,14 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
 
-import DeckGridSortOptions from '@/views/dashboard/deck-grid/sort-options.vue'
+import { DeckGridSortOptions } from '@tests/support/views/dashboard/sections/deck-grid/sort-options/sort-options.js'
 
-const OPTION_TESTIDS = [
-  'deck-grid-sort-options__custom',
-  'deck-grid-sort-options__date-created',
-  'deck-grid-sort-options__last-updated'
-]
+const OPTION_KEYS = ['custom', 'date-created', 'last-updated']
 
 function mount(props) {
-  return shallowMount(DeckGridSortOptions, { props })
+  return DeckGridSortOptions.mount({ shallow: true, props })
 }
 
 beforeEach(() => {
@@ -23,26 +18,22 @@ beforeEach(() => {
 describe('DeckGridSortOptions — options rendered', () => {
   test('renders exactly 3 options', () => {
     const wrapper = mount()
-    expect(
-      OPTION_TESTIDS.every((testid) => wrapper.find(`[data-testid="${testid}"]`).exists())
-    ).toBe(true)
-    expect(wrapper.findAll('[data-testid^="deck-grid-sort-options__"]')).toHaveLength(3)
+    expect(OPTION_KEYS.every((key) => wrapper.option(key).exists())).toBe(true)
+    expect(wrapper.options).toHaveLength(3)
   })
 })
 
 describe('DeckGridSortOptions — selected default', () => {
   test('defaults to custom when selected is omitted', () => {
     const wrapper = mount()
-    expect(
-      wrapper.find('[data-testid="deck-grid-sort-options__custom"]').attributes('data-active')
-    ).toBe('true')
+    expect(wrapper.option('custom').attributes('data-active')).toBe('true')
   })
 
   test('only custom has data-active=true by default, others are false', () => {
     const wrapper = mount()
-    const others = OPTION_TESTIDS.filter((testid) => testid !== 'deck-grid-sort-options__custom')
-    others.forEach((testid) => {
-      expect(wrapper.find(`[data-testid="${testid}"]`).attributes('data-active')).toBe('false')
+    const others = OPTION_KEYS.filter((key) => key !== 'custom')
+    others.forEach((key) => {
+      expect(wrapper.option(key).attributes('data-active')).toBe('false')
     })
   })
 })
@@ -51,15 +42,11 @@ describe('DeckGridSortOptions — selected prop drives data-active', () => {
   test('marks only the matching option as data-active=true', () => {
     const wrapper = mount({ selected: 'last-updated' })
 
-    expect(
-      wrapper.find('[data-testid="deck-grid-sort-options__last-updated"]').attributes('data-active')
-    ).toBe('true')
+    expect(wrapper.option('last-updated').attributes('data-active')).toBe('true')
 
-    OPTION_TESTIDS.filter((testid) => testid !== 'deck-grid-sort-options__last-updated').forEach(
-      (testid) => {
-        expect(wrapper.find(`[data-testid="${testid}"]`).attributes('data-active')).toBe('false')
-      }
-    )
+    OPTION_KEYS.filter((key) => key !== 'last-updated').forEach((key) => {
+      expect(wrapper.option(key).attributes('data-active')).toBe('false')
+    })
   })
 })
 
@@ -67,7 +54,7 @@ describe('DeckGridSortOptions — click behavior', () => {
   test('clicking a non-selected option emits select with that key and plays ui.press', async () => {
     const wrapper = mount({ selected: 'custom' })
 
-    await wrapper.find('[data-testid="deck-grid-sort-options__date-created"]').trigger('click')
+    await wrapper.option('date-created').trigger('click')
 
     expect(wrapper.emitted('select')).toEqual([['date-created']])
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.press')
@@ -76,7 +63,7 @@ describe('DeckGridSortOptions — click behavior', () => {
   test('clicking the currently selected option still emits select but plays ui.deselect', async () => {
     const wrapper = mount({ selected: 'custom' })
 
-    await wrapper.find('[data-testid="deck-grid-sort-options__custom"]').trigger('click')
+    await wrapper.option('custom').trigger('click')
 
     expect(wrapper.emitted('select')).toEqual([['custom']])
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.deselect')

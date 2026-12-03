@@ -1,9 +1,9 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
-import { mount } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { defineComponent, h, nextTick } from 'vue'
-import TunerToolbar from '@/views/admin/color-page/tuner-toolbar.vue'
+import TunerToolbarComponent from '@/views/admin/color-page/tuner-toolbar.vue'
+import { TunerToolbar } from '@tests/support/views/admin/sections/color-page/tuner-toolbar/tuner-toolbar.js'
 import { colorTunerKey, useColorTuner } from '@/views/admin/color-page/use-color-tuner'
 import { useOverlayStore } from '@/overlay/stack'
 import { motionStoreStub } from '@tests/fixtures/motion'
@@ -12,15 +12,17 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
 const wrappers = []
 
+const elementOf = (node) => (node.exists() ? node.element : null)
+
 function mountToolbar() {
   const tuner = useColorTuner()
   const Host = defineComponent({
     setup() {
-      return () => h(TunerToolbar)
+      return () => h(TunerToolbarComponent)
     }
   })
 
-  const wrapper = mount(Host, {
+  const wrapper = TunerToolbar.mount_within(Host, {
     global: { provide: { [colorTunerKey]: tuner } },
     attachTo: document.body
   })
@@ -45,11 +47,11 @@ describe('TunerToolbar', () => {
   test('the export button opens a light layer anchored below-end of its wrapper', async () => {
     const { wrapper } = mountToolbar()
 
-    await wrapper.find('[data-testid="tuner-toolbar__export"]').trigger('click')
+    await wrapper.export.trigger('click')
     await nextTick()
 
     const [layer] = useOverlayStore().layers
-    const anchor = wrapper.find('[data-testid="tuner-toolbar__export-anchor"]').element
+    const anchor = wrapper.export_anchor.element
     expect(layer.weight).toBe('light')
     expect(layer.placement.side).toBe('bottom-end')
     expect(layer.placement.anchor()).toBe(anchor)
@@ -58,7 +60,7 @@ describe('TunerToolbar', () => {
 
   test('closing the export layer from the stack turns the export button off', async () => {
     const { wrapper } = mountToolbar()
-    await wrapper.find('[data-testid="tuner-toolbar__export"]').trigger('click')
+    await wrapper.export.trigger('click')
     await nextTick()
 
     const store = useOverlayStore()
@@ -66,21 +68,17 @@ describe('TunerToolbar', () => {
     await nextTick()
 
     expect(store.layers).toHaveLength(0)
-    expect(document.body.querySelector('[data-testid="tuner-toolbar__export-panel"]')).toBeNull()
+    expect(elementOf(wrapper.export_panel)).toBeNull()
   })
 
   test('undo is disabled with no history and enabled once a change lands', async () => {
     const { wrapper, tuner } = mountToolbar()
-    expect(wrapper.find('[data-testid="tuner-toolbar__undo"]').attributes('aria-disabled')).toBe(
-      'true'
-    )
+    expect(wrapper.undo.attributes('aria-disabled')).toBe('true')
 
     tuner.resetAll()
     await nextTick()
 
-    expect(
-      wrapper.find('[data-testid="tuner-toolbar__undo"]').attributes('aria-disabled')
-    ).toBeUndefined()
+    expect(wrapper.undo.attributes('aria-disabled')).toBeUndefined()
   })
 
   test('clicking undo reverts the last change', async () => {
@@ -89,7 +87,7 @@ describe('TunerToolbar', () => {
     await nextTick()
     expect(tuner.roleId('light', 'page', 'surface')).toBeNull()
 
-    await wrapper.find('[data-testid="tuner-toolbar__undo"]').trigger('click')
+    await wrapper.undo.trigger('click')
 
     expect(tuner.roleId('light', 'page', 'surface')).not.toBeNull()
   })
@@ -98,20 +96,14 @@ describe('TunerToolbar', () => {
     const { wrapper, tuner } = mountToolbar()
     tuner.resetAll()
     await nextTick()
-    expect(wrapper.find('[data-testid="tuner-toolbar__redo"]').attributes('aria-disabled')).toBe(
-      'true'
-    )
+    expect(wrapper.redo.attributes('aria-disabled')).toBe('true')
 
     tuner.undo()
     await nextTick()
-    expect(
-      wrapper.find('[data-testid="tuner-toolbar__redo"]').attributes('aria-disabled')
-    ).toBeUndefined()
+    expect(wrapper.redo.attributes('aria-disabled')).toBeUndefined()
 
-    await wrapper.find('[data-testid="tuner-toolbar__redo"]').trigger('click')
-    expect(wrapper.find('[data-testid="tuner-toolbar__redo"]').attributes('aria-disabled')).toBe(
-      'true'
-    )
+    await wrapper.redo.trigger('click')
+    expect(wrapper.redo.attributes('aria-disabled')).toBe('true')
   })
 
   test('reset-all restores the shipped defaults', async () => {
@@ -120,7 +112,7 @@ describe('TunerToolbar', () => {
     await nextTick()
     expect(tuner.roleId('light', 'page', 'surface')).toBeNull()
 
-    await wrapper.find('[data-testid="tuner-toolbar__reset-all"]').trigger('click')
+    await wrapper.reset_all.trigger('click')
 
     expect(tuner.roleId('light', 'page', 'surface')).not.toBeNull()
   })
@@ -157,22 +149,20 @@ describe('TunerToolbar', () => {
 
   test('the export panel is hidden until the export button is pressed, then toggles closed on a second press', async () => {
     const { wrapper } = mountToolbar()
-    expect(document.body.querySelector('[data-testid="tuner-toolbar__export-panel"]')).toBeNull()
+    expect(elementOf(wrapper.export_panel)).toBeNull()
 
-    await wrapper.find('[data-testid="tuner-toolbar__export"]').trigger('click')
-    expect(
-      document.body.querySelector('[data-testid="tuner-toolbar__export-panel"]')
-    ).not.toBeNull()
+    await wrapper.export.trigger('click')
+    expect(elementOf(wrapper.export_panel)).not.toBeNull()
 
-    await wrapper.find('[data-testid="tuner-toolbar__export"]').trigger('click')
-    expect(document.body.querySelector('[data-testid="tuner-toolbar__export-panel"]')).toBeNull()
+    await wrapper.export.trigger('click')
+    expect(elementOf(wrapper.export_panel)).toBeNull()
   })
 
   test('the export panel text contains the Stations export section', async () => {
     const { wrapper } = mountToolbar()
-    await wrapper.find('[data-testid="tuner-toolbar__export"]').trigger('click')
+    await wrapper.export.trigger('click')
 
-    const text_el = document.body.querySelector('[data-testid="tuner-toolbar__export-text"]')
+    const text_el = wrapper.export_text.element
     expect(text_el.textContent).toContain('Stations')
   })
 })

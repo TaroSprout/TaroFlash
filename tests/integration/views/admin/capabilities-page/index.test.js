@@ -1,7 +1,6 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
-import CapabilitiesPage from '@/views/admin/capabilities-page/index.vue'
+import { CapabilitiesPage } from '@tests/support/views/admin/sections/capabilities-page/capabilities-page.js'
 
 const mockCapabilities = ref(undefined)
 const mockGrants = ref(undefined)
@@ -24,7 +23,8 @@ const CapabilityRowStub = defineComponent({
 })
 
 function mountPage() {
-  return shallowMount(CapabilitiesPage, {
+  return CapabilitiesPage.mount({
+    shallow: true,
     global: { stubs: { CapabilityRow: CapabilityRowStub } }
   })
 }
@@ -38,7 +38,7 @@ beforeEach(() => {
 describe('CapabilitiesPage', () => {
   test('renders no rows while the capabilities query is pending', () => {
     const wrapper = mountPage()
-    expect(wrapper.findAllComponents(CapabilityRowStub)).toHaveLength(0)
+    expect(wrapper.rows).toHaveLength(0)
   })
 
   test('renders one capability-row per row from useCapabilitiesQuery', () => {
@@ -49,7 +49,7 @@ describe('CapabilitiesPage', () => {
       ]
     }
     const wrapper = mountPage()
-    expect(wrapper.findAllComponents(CapabilityRowStub)).toHaveLength(2)
+    expect(wrapper.rows).toHaveLength(2)
   })
 
   test('passes each row through to its capability-row', () => {
@@ -57,7 +57,7 @@ describe('CapabilitiesPage', () => {
       capabilities: [{ key: 'audio_reader', state: 'on' }]
     }
     const wrapper = mountPage()
-    expect(wrapper.findComponent(CapabilityRowStub).props('item')).toEqual({
+    expect(wrapper.row.props('item')).toEqual({
       key: 'audio_reader',
       state: 'on'
     })
@@ -66,6 +66,6 @@ describe('CapabilitiesPage', () => {
   test('renders no rows when the capabilities list is empty', () => {
     mockCapabilities.value = { capabilities: [] }
     const wrapper = mountPage()
-    expect(wrapper.findAllComponents(CapabilityRowStub)).toHaveLength(0)
+    expect(wrapper.rows).toHaveLength(0)
   })
 })

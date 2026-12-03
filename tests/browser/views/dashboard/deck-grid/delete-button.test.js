@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -63,14 +63,14 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
 import { createGsapTimelineMock, motionStoreStub } from '@tests/fixtures/motion'
 
-import DeckGridDeleteButton from '@/views/dashboard/deck-grid/delete-button.vue'
+import { DeckGridDeleteButton } from '@tests/support/views/dashboard/sections/deck-grid/delete-button/delete-button.js'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const DECK = { id: 7, title: 'Deck 7' }
 
 function mountButton() {
-  return mount(DeckGridDeleteButton, {
+  return DeckGridDeleteButton.mount({
     props: { deck: DECK }
   })
 }
@@ -95,7 +95,7 @@ describe('DeckGridDeleteButton — press calls danger_actions.onDelete', () => {
     confirmResponse(true)
     const wrapper = mountButton()
 
-    await wrapper.find('[data-testid="dashboard__deck-delete-button"]').trigger('click')
+    await wrapper.button.trigger('click')
     await flushPromises()
 
     expect(mockDeleteDeck).toHaveBeenCalledTimes(1)
@@ -105,7 +105,7 @@ describe('DeckGridDeleteButton — press calls danger_actions.onDelete', () => {
     confirmResponse(false)
     const wrapper = mountButton()
 
-    await wrapper.find('[data-testid="dashboard__deck-delete-button"]').trigger('click')
+    await wrapper.button.trigger('click')
     await flushPromises()
 
     expect(mockDeleteDeck).not.toHaveBeenCalled()
@@ -116,7 +116,7 @@ describe('DeckGridDeleteButton — press calls danger_actions.onDelete', () => {
     mockDeleteDeck.mockResolvedValue(false)
     const wrapper = mountButton()
 
-    await wrapper.find('[data-testid="dashboard__deck-delete-button"]').trigger('click')
+    await wrapper.button.trigger('click')
     await flushPromises()
 
     expect(mockNoticeError).toHaveBeenCalledTimes(1)
@@ -128,12 +128,12 @@ describe('DeckGridDeleteButton — loading state', () => {
     mockDeletingRef.value = true
     const wrapper = mountButton()
     // UiButton renders the loading-dots icon only while loading is true.
-    expect(wrapper.find('[data-testid="ui-kit-icon"][alt="loading-dots"]').exists()).toBe(true)
+    expect(wrapper.loading_dots.exists()).toBe(true)
   })
 
   test('does not render the loading-dots icon when not deleting', () => {
     mockDeletingRef.value = false
     const wrapper = mountButton()
-    expect(wrapper.find('[data-testid="ui-kit-icon"][alt="loading-dots"]').exists()).toBe(false)
+    expect(wrapper.loading_dots.exists()).toBe(false)
   })
 })

@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
@@ -70,12 +69,14 @@ const DashboardActionsPanelShellStub = defineComponent({
 
 // ── Component import (after mocks) ────────────────────────────────────────────
 
-import DashboardActionsPanel from '@/views/dashboard/actions-panel/index.vue'
+import { DashboardActionsPanel } from '@tests/support/views/dashboard/sections/actions-panel/actions-panel.js'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 
 const { t } = createI18n({ locale: 'en-us', legacy: false, messages }).global
 
 function mount(due_decks = [], deck_count = 0, global_overrides = {}) {
-  return shallowMount(DashboardActionsPanel, {
+  return DashboardActionsPanel.mount({
+    shallow: true,
     props: { due_decks, deck_count },
     global: {
       stubs: {
@@ -99,31 +100,29 @@ beforeEach(() => {
 describe('DashboardActionsPanel — header', () => {
   test('renders the member display name', () => {
     const wrapper = mount()
-    expect(wrapper.find('[data-testid="dashboard-actions-panel__header"]').text()).toBe('Ada')
+    expect(wrapper.header.text()).toBe('Ada')
   })
 
   test('exposes the full display name via the title attribute', () => {
     const wrapper = mount()
-    expect(
-      wrapper.find('[data-testid="dashboard-actions-panel__header"]').attributes('title')
-    ).toBe('Ada')
+    expect(wrapper.header.attributes('title')).toBe('Ada')
   })
 
   test('passes the member store avatar into the interactive polaroid', () => {
     const wrapper = mount()
-    const polaroid = wrapper.find('[data-testid="member-polaroid-stub"]')
-    expect(polaroid.attributes('data-avatar')).toBe('panda')
-    expect(polaroid.attributes('data-interactive')).toBe('true')
+    const polaroid = SlotProbe.in(wrapper, 'member-polaroid-stub')
+    expect(polaroid.attr('data-avatar')).toBe('panda')
+    expect(polaroid.attr('data-interactive')).toBe('true')
   })
 
   test('renders the polaroid at the small size', () => {
     const wrapper = mount()
-    expect(wrapper.find('[data-testid="member-polaroid-stub"]').attributes('data-size')).toBe('sm')
+    expect(SlotProbe.in(wrapper, 'member-polaroid-stub').attr('data-size')).toBe('sm')
   })
 
   test('the wrapper div carries the positioning classes moved off the polaroid', () => {
     const wrapper = mount()
-    const polaroid_wrapper = wrapper.find('[data-testid="dashboard-actions-panel__polaroid"]')
+    const polaroid_wrapper = wrapper.polaroid
     expect(polaroid_wrapper.classes()).toContain('absolute')
     expect(polaroid_wrapper.classes()).toContain('top-1')
     expect(polaroid_wrapper.classes()).toContain('-left-1')
@@ -135,20 +134,20 @@ describe('DashboardActionsPanel — header', () => {
   // affordance that says the polaroid is clickable at all.
   test('the wrapper div opens the hover group and shows the click affordance', () => {
     const wrapper = mount()
-    const polaroid_wrapper = wrapper.find('[data-testid="dashboard-actions-panel__polaroid"]')
+    const polaroid_wrapper = wrapper.polaroid
     expect(polaroid_wrapper.classes()).toContain('group')
     expect(polaroid_wrapper.classes()).toContain('cursor-pointer')
   })
 
   test('clicking the polaroid wrapper opens the settings modal on its default tab', async () => {
     const wrapper = mount()
-    await wrapper.find('[data-testid="dashboard-actions-panel__polaroid"]').trigger('click')
+    await wrapper.polaroid.trigger('click')
     expect(mockOpenModal).toHaveBeenCalledWith('settings')
   })
 
   test('clicking the polaroid wrapper plays no sound', async () => {
     const wrapper = mount()
-    await wrapper.find('[data-testid="dashboard-actions-panel__polaroid"]').trigger('click')
+    await wrapper.polaroid.trigger('click')
     expect(mockEmitSfx).not.toHaveBeenCalled()
   })
 
@@ -166,19 +165,16 @@ describe('DashboardActionsPanel — header', () => {
 })
 
 describe('DashboardActionsPanel — stats', () => {
-  const deck_count = '[data-testid="dashboard-actions-panel__deck-count"]'
-  const due_count = '[data-testid="dashboard-actions-panel__due-count"]'
-
   test('shows the deck count from the prop', () => {
     const wrapper = mount([], 7)
 
-    expect(wrapper.find(deck_count).text()).toBe('7')
+    expect(wrapper.deck_count.text()).toBe('7')
   })
 
   test('shows a deck count of zero', () => {
     const wrapper = mount([], 0)
 
-    expect(wrapper.find(deck_count).text()).toBe('0')
+    expect(wrapper.deck_count.text()).toBe('0')
   })
 
   test('shows the due card count summed across the due decks', () => {
@@ -190,22 +186,22 @@ describe('DashboardActionsPanel — stats', () => {
       2
     )
 
-    expect(wrapper.find(due_count).text()).toBe('5')
+    expect(wrapper.due_count.text()).toBe('5')
   })
 
   test('shows a due card count of zero with no due decks', () => {
     const wrapper = mount([], 3)
 
-    expect(wrapper.find(due_count).text()).toBe('0')
+    expect(wrapper.due_count.text()).toBe('0')
   })
 
   test('labels each stat row with its own locale key', () => {
     const wrapper = mount([], 1)
 
-    expect(wrapper.find(deck_count).attributes('data-label')).toBe(
+    expect(wrapper.deck_count.attributes('data-label')).toBe(
       t('dashboard.actions-panel.deck-count-label')
     )
-    expect(wrapper.find(due_count).attributes('data-label')).toBe(
+    expect(wrapper.due_count.attributes('data-label')).toBe(
       t('dashboard.actions-panel.due-count-label')
     )
   })
@@ -213,7 +209,7 @@ describe('DashboardActionsPanel — stats', () => {
   test('leads each stat row with its own icon', () => {
     const wrapper = mount([], 1)
 
-    expect(wrapper.find(deck_count).attributes('data-icon')).toBe('card-deck')
-    expect(wrapper.find(due_count).attributes('data-icon')).toBe('book-flip-page')
+    expect(wrapper.deck_count.attributes('data-icon')).toBe('card-deck')
+    expect(wrapper.due_count.attributes('data-icon')).toBe('book-flip-page')
   })
 })

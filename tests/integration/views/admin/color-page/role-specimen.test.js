@@ -1,8 +1,8 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import RoleSpecimen from '@/views/admin/color-page/role-specimen.vue'
+import RoleSpecimenComponent from '@/views/admin/color-page/role-specimen.vue'
+import { RoleSpecimen } from '@tests/support/views/admin/sections/color-page/role-specimen/role-specimen.js'
 import { colorTunerKey, useColorTuner } from '@/views/admin/color-page/use-color-tuner'
 
 vi.mock('@floating-ui/vue', () => ({
@@ -11,11 +11,13 @@ vi.mock('@floating-ui/vue', () => ({
 
 const wrappers = []
 
+const elementOf = (node) => (node.exists() ? node.element : null)
+
 function mountSpecimen(props = {}) {
   const Host = defineComponent({
     setup() {
       return () =>
-        h(RoleSpecimen, {
+        h(RoleSpecimenComponent, {
           mode: 'light',
           station: 'page',
           active_role: null,
@@ -24,7 +26,7 @@ function mountSpecimen(props = {}) {
     }
   })
 
-  const wrapper = mount(Host, {
+  const wrapper = RoleSpecimen.mount_within(Host, {
     global: { provide: { [colorTunerKey]: useColorTuner() } },
     attachTo: document.body
   })
@@ -47,12 +49,12 @@ describe('RoleSpecimen', () => {
 
   test('renders exactly ten regions', () => {
     const wrapper = mountSpecimen()
-    expect(wrapper.findAll('[data-testid="role-specimen__region"]')).toHaveLength(10)
+    expect(wrapper.regions).toHaveLength(10)
   })
 
   test('line sits at the outer inset, surface inset inside it', () => {
     const wrapper = mountSpecimen()
-    const regions = wrapper.findAll('[data-testid="role-specimen__region"]')
+    const regions = wrapper.regions
 
     const line = regions.find((r) => r.attributes('data-role') === 'line')
     const surface = regions.find((r) => r.attributes('data-role') === 'surface')
@@ -63,12 +65,12 @@ describe('RoleSpecimen', () => {
 
   test('clicking the line region emits pick with role "line" and the element', async () => {
     const wrapper = mountSpecimen()
-    const regions = wrapper.findAll('[data-testid="role-specimen__region"]')
+    const regions = wrapper.regions
     const line = regions.find((r) => r.attributes('data-role') === 'line')
 
     await line.trigger('click')
 
-    const emitted = wrapper.findComponent(RoleSpecimen).emitted('pick')
+    const emitted = wrapper.emitted('pick')
     expect(emitted).toHaveLength(1)
     expect(emitted[0][0]).toBe('line')
     expect(emitted[0][1]).toBeInstanceOf(HTMLElement)
@@ -76,12 +78,12 @@ describe('RoleSpecimen', () => {
 
   test("each region's hover badge shows its own role name", async () => {
     const wrapper = mountSpecimen()
-    const regions = wrapper.findAll('[data-testid="role-specimen__region"]')
+    const regions = wrapper.regions
     const well = regions.find((r) => r.attributes('data-role') === 'well')
 
     await well.trigger('pointerenter')
 
-    const badge = document.body.querySelector('[data-testid="role-specimen__region-badge"]')
+    const badge = elementOf(wrapper.region_badge)
     expect(badge).not.toBeNull()
     expect(badge.textContent.trim()).toBe('well')
   })
