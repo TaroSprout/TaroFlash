@@ -1,5 +1,4 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -40,24 +39,21 @@ const UiButtonStub = defineComponent({
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
-import ResetPasswordForm from '@/views/welcome/reset-password/form.vue'
+import { ResetPasswordForm } from '@tests/support/views/welcome/sections/reset-password/form/form'
 
-// ── Mount helper ───────────────────────────────────────────────────────────────
-
-function mountForm(props = {}) {
-  return mount(ResetPasswordForm, {
-    props: {
-      password: '',
-      confirmPassword: '',
-      errors: {},
-      loading: false,
-      ...props
-    },
-    global: {
-      stubs: { UiInput: UiInputStub, UiButton: UiButtonStub }
-    }
-  })
+const defaults = {
+  password: '',
+  confirmPassword: '',
+  errors: {},
+  loading: false
 }
+
+const options = (props = {}) => ({
+  props: { ...defaults, ...props },
+  global: {
+    stubs: { UiInput: UiInputStub, UiButton: UiButtonStub }
+  }
+})
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
@@ -65,83 +61,80 @@ describe('ResetPasswordForm (reset-password/form.vue)', () => {
   // ── Structure ──────────────────────────────────────────────────────────────
 
   test('renders the reset-password container', () => {
-    const wrapper = mountForm()
-    expect(wrapper.find('[data-testid="reset-password-modal"]').exists()).toBe(true)
+    const form = ResetPasswordForm.mount(options())
+    expect(form.exists).toBe(true)
   })
 
   test('renders the password input', () => {
-    const wrapper = mountForm()
-    expect(wrapper.find('[data-testid="reset-password-modal__password-input"]').exists()).toBe(true)
+    const form = ResetPasswordForm.mount(options())
+    expect(form.password_input.exists()).toBe(true)
   })
 
   test('renders the confirm-password input', () => {
-    const wrapper = mountForm()
-    expect(
-      wrapper.find('[data-testid="reset-password-modal__confirm-password-input"]').exists()
-    ).toBe(true)
+    const form = ResetPasswordForm.mount(options())
+    expect(form.confirm_password_input.exists()).toBe(true)
   })
 
   // ── field wiring ───────────────────────────────────────────────────────────
 
   test('typing into the password input advances the password model', async () => {
-    const wrapper = mountForm()
-    const input = wrapper.find('[data-testid="reset-password-modal__password-input"]')
+    const form = ResetPasswordForm.mount(options())
+    const input = form.password_input
     await input.setValue('hunter2222')
-    expect(wrapper.emitted('update:password')).toEqual([['hunter2222']])
+    expect(form.emitted('update:password')).toEqual([['hunter2222']])
   })
 
   test('typing into the confirm-password input advances the confirmPassword model', async () => {
-    const wrapper = mountForm()
-    const input = wrapper.find('[data-testid="reset-password-modal__confirm-password-input"]')
+    const form = ResetPasswordForm.mount(options())
+    const input = form.confirm_password_input
     await input.setValue('hunter2222')
-    expect(wrapper.emitted('update:confirmPassword')).toEqual([['hunter2222']])
+    expect(form.emitted('update:confirmPassword')).toEqual([['hunter2222']])
   })
 
   // ── submit wiring — regression: submit button lives outside <form>
 
   describe('submit button lives outside the <form>', () => {
     test('the visible submit button is NOT a descendant of the <form> element', () => {
-      const wrapper = mountForm()
-      const form = wrapper.find('form')
-      expect(form.find('[data-testid="reset-password-modal__submit"]').exists()).toBe(false)
+      const form = ResetPasswordForm.mount(options())
+      expect(form.submit_inside_form.exists()).toBe(false)
     })
 
     test('clicking the visible submit button emits "submit" exactly once', async () => {
-      const wrapper = mountForm()
-      await wrapper.find('[data-testid="reset-password-modal__submit"]').trigger('click')
-      expect(wrapper.emitted('submit')).toHaveLength(1)
+      const form = ResetPasswordForm.mount(options())
+      await form.submit.trigger('click')
+      expect(form.emitted('submit')).toHaveLength(1)
     })
 
     test('a hidden sr-only submit button inside the form supports Enter-key submission', () => {
-      const wrapper = mountForm()
-      const hiddenBtn = wrapper.find('form button[type="submit"]')
+      const form = ResetPasswordForm.mount(options())
+      const hiddenBtn = form.hidden_submit
       expect(hiddenBtn.exists()).toBe(true)
       expect(hiddenBtn.attributes('aria-hidden')).toBe('true')
     })
 
     test('submitting the form (Enter key) emits "submit" exactly once', async () => {
-      const wrapper = mountForm()
-      await wrapper.find('form').trigger('submit')
-      expect(wrapper.emitted('submit')).toHaveLength(1)
+      const form = ResetPasswordForm.mount(options())
+      await form.form.trigger('submit')
+      expect(form.emitted('submit')).toHaveLength(1)
     })
   })
 
   // ── errors / state ────────────────────────────────────────────────────────
 
   test('passes errors.password to the password input via error prop', () => {
-    const wrapper = mountForm({ errors: { password: 'Too short' } })
-    const inputs = wrapper.findAllComponents({ name: 'UiInput' })
+    const form = ResetPasswordForm.mount(options({ errors: { password: 'Too short' } }))
+    const inputs = form.inputs
     expect(inputs[0].props('error')).toBe('Too short')
   })
 
   test('passes errors.confirm_password to the confirm-password input via error prop', () => {
-    const wrapper = mountForm({ errors: { confirm_password: 'Mismatch' } })
-    const inputs = wrapper.findAllComponents({ name: 'UiInput' })
+    const form = ResetPasswordForm.mount(options({ errors: { confirm_password: 'Mismatch' } }))
+    const inputs = form.inputs
     expect(inputs[1].props('error')).toBe('Mismatch')
   })
 
   test('passes the loading prop through to the submit button', () => {
-    const wrapper = mountForm({ loading: true })
-    expect(wrapper.findComponent({ name: 'UiButton' }).props('loading')).toBe(true)
+    const form = ResetPasswordForm.mount(options({ loading: true }))
+    expect(form.submit_button.props('loading')).toBe(true)
   })
 })

@@ -1,15 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
-
-// ── Import ─────────────────────────────────────────────────────────────────────
-
-import SectionHeader from '@/views/welcome/section-header.vue'
-
-// ── Mount helper ───────────────────────────────────────────────────────────────
-
-function mountHeader(props = {}) {
-  return shallowMount(SectionHeader, { props })
-}
+import { SectionHeader } from '@tests/support/views/welcome/sections/section-header/section-header'
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
@@ -17,38 +7,39 @@ describe('SectionHeader', () => {
   // ── Structure ──────────────────────────────────────────────────────────────
 
   test('renders the header container', () => {
-    const wrapper = mountHeader({ heading: 'Heading' })
-    expect(wrapper.find('[data-testid="welcome-section-header"]').exists()).toBe(true)
+    const header = SectionHeader.mount({ shallow: true, props: { heading: 'Heading' } })
+    expect(header.exists).toBe(true)
   })
 
   test('renders heading text', () => {
-    const wrapper = mountHeader({ heading: 'Big Title Here' })
-    expect(wrapper.find('[data-testid="welcome-section-header__heading"]').text()).toBe(
-      'Big Title Here'
-    )
+    const header = SectionHeader.mount({ shallow: true, props: { heading: 'Big Title Here' } })
+    expect(header.heading.text()).toBe('Big Title Here')
   })
 
   test('renders the decorative rule', () => {
-    const wrapper = mountHeader({ heading: 'H' })
-    expect(wrapper.find('[data-testid="welcome-section-header__rule"]').exists()).toBe(true)
+    const header = SectionHeader.mount({ shallow: true, props: { heading: 'H' } })
+    expect(header.rule.exists()).toBe(true)
   })
 
   // ── Subtitle conditional rendering ────────────────────────────────────────
 
   test('renders subtitle when subtitle prop is provided', () => {
-    const wrapper = mountHeader({ heading: 'H', subtitle: 'Some subtitle text' })
-    const subtitle = wrapper.find('[data-testid="welcome-section-header__subtitle"]')
+    const header = SectionHeader.mount({
+      shallow: true,
+      props: { heading: 'H', subtitle: 'Some subtitle text' }
+    })
+    const subtitle = header.subtitle
     expect(subtitle.exists()).toBe(true)
     expect(subtitle.text()).toBe('Some subtitle text')
   })
 
   test('does not render subtitle when subtitle prop is absent', () => {
-    const wrapper = mountHeader({ heading: 'H' })
-    expect(wrapper.find('[data-testid="welcome-section-header__subtitle"]').exists()).toBe(false)
+    const header = SectionHeader.mount({ shallow: true, props: { heading: 'H' } })
+    expect(header.subtitle.exists()).toBe(false)
   })
 
   test('does not render subtitle when subtitle is empty string', () => {
-    const wrapper = mountHeader({ heading: 'H', subtitle: '' })
-    expect(wrapper.find('[data-testid="welcome-section-header__subtitle"]').exists()).toBe(false)
+    const header = SectionHeader.mount({ shallow: true, props: { heading: 'H', subtitle: '' } })
+    expect(header.subtitle.exists()).toBe(false)
   })
 })

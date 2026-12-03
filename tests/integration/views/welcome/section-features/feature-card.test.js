@@ -1,5 +1,4 @@
 import { describe, test, expect, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, shallowRef } from 'vue'
 import { welcomeWidthKey } from '@/views/welcome/welcome-layout'
 
@@ -34,30 +33,29 @@ const CardStub = defineComponent({
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
-import FeatureCard from '@/views/welcome/section-features/feature-card.vue'
-
-// ── Mount helper ───────────────────────────────────────────────────────────────
+import { FeatureCard } from '@tests/support/views/welcome/sections/section-features/feature-card/feature-card'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // width is provided via injection so useWelcomeWidth() resolves; default desktop.
 const width = shallowRef('desktop')
 
-function mountFeatureCard(props = {}) {
-  return shallowMount(FeatureCard, {
-    props: {
-      feature_key: 'experience',
-      icon: 'paint-brush',
-      cover: { theme: 'purple-500', pattern: 'diagonal-stripes', palette: 'purple' },
-      ...props
-    },
-    global: {
-      provide: { [welcomeWidthKey]: width },
-      stubs: {
-        UiIcon: UiIconStub,
-        Card: CardStub
-      }
-    }
-  })
+const defaults = {
+  feature_key: 'experience',
+  icon: 'paint-brush',
+  cover: { theme: 'purple-500', pattern: 'diagonal-stripes', palette: 'purple' }
 }
+
+const options = (props = {}) => ({
+  shallow: true,
+  props: { ...defaults, ...props },
+  global: {
+    provide: { [welcomeWidthKey]: width },
+    stubs: {
+      UiIcon: UiIconStub,
+      Card: CardStub
+    }
+  }
+})
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
@@ -69,80 +67,78 @@ describe('FeatureCard', () => {
   // ── Structure ──────────────────────────────────────────────────────────────
 
   test('renders the card face element', () => {
-    const wrapper = mountFeatureCard()
-    expect(wrapper.find('[data-testid="feature-card__face"]').exists()).toBe(true)
+    const card = FeatureCard.mount(options())
+    expect(card.face.exists()).toBe(true)
   })
 
   test('renders the icon element', () => {
-    const wrapper = mountFeatureCard()
-    expect(wrapper.find('[data-testid="feature-card__icon"]').exists()).toBe(true)
+    const card = FeatureCard.mount(options())
+    expect(card.icon.exists()).toBe(true)
   })
 
   // ── i18n key resolution ────────────────────────────────────────────────────
 
   test('renders heading text resolved from feature_key i18n key', () => {
-    const wrapper = mountFeatureCard({ feature_key: 'experience' })
-    const face = wrapper.find('[data-testid="feature-card__face"]')
+    const card = FeatureCard.mount(options({ feature_key: 'experience' }))
+    const face = card.face
     expect(face.text()).toContain('Fully Customizable')
   })
 
   test('renders description text resolved from feature_key i18n key', () => {
-    const wrapper = mountFeatureCard({ feature_key: 'experience' })
-    const face = wrapper.find('[data-testid="feature-card__face"]')
+    const card = FeatureCard.mount(options({ feature_key: 'experience' }))
+    const face = card.face
     expect(face.text()).toContain('Pick how your decks and cards look')
   })
 
   test('renders mobile card heading from i18n key', () => {
-    const wrapper = mountFeatureCard({ feature_key: 'mobile', icon: 'mobile-phone' })
-    const face = wrapper.find('[data-testid="feature-card__face"]')
+    const card = FeatureCard.mount(options({ feature_key: 'mobile', icon: 'mobile-phone' }))
+    const face = card.face
     expect(face.text()).toContain('Made For Mobile')
   })
 
   test('renders scheduling card heading from i18n key', () => {
-    const wrapper = mountFeatureCard({ feature_key: 'scheduling', icon: 'clock' })
-    const face = wrapper.find('[data-testid="feature-card__face"]')
+    const card = FeatureCard.mount(options({ feature_key: 'scheduling', icon: 'clock' }))
+    const face = card.face
     expect(face.text()).toContain('Spaced Repetition')
   })
 
   test('renders upcoming card heading from i18n key', () => {
-    const wrapper = mountFeatureCard({ feature_key: 'upcoming', icon: 'shooting-star' })
-    const face = wrapper.find('[data-testid="feature-card__face"]')
+    const card = FeatureCard.mount(options({ feature_key: 'upcoming', icon: 'shooting-star' }))
+    const face = card.face
     expect(face.text()).toContain('More On The Way')
   })
 
   // ── Icon prop ──────────────────────────────────────────────────────────────
 
   test('passes icon prop to the icon component', () => {
-    const wrapper = mountFeatureCard({ icon: 'paint-brush' })
-    const icon = wrapper.find('[data-testid="feature-card__icon"]')
+    const card = FeatureCard.mount(options({ icon: 'paint-brush' }))
+    const icon = card.icon
     expect(icon.attributes('data-src')).toBe('paint-brush')
   })
 
   test('renders the icon with the cover’s palette as data-palette', () => {
-    const wrapper = mountFeatureCard({ cover: { theme: 'pink-500', palette: 'pink' } })
-    const icon = wrapper.find('[data-testid="feature-card__icon"]')
+    const card = FeatureCard.mount(options({ cover: { theme: 'pink-500', palette: 'pink' } }))
+    const icon = card.icon
     expect(icon.attributes('data-palette')).toBe('pink')
   })
 
   // ── side / cover forwarding ──────────────────────────────────────────────────
 
   test('defaults the card side to "front" when side prop is omitted', () => {
-    const wrapper = mountFeatureCard()
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('front')
+    const card = FeatureCard.mount(options())
+    expect(SlotProbe.in(card, 'card-stub').attr('data-side')).toBe('front')
   })
 
   test('forwards the side prop to the card', () => {
-    const wrapper = mountFeatureCard({ side: 'cover' })
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('cover')
+    const card = FeatureCard.mount(options({ side: 'cover' }))
+    expect(SlotProbe.in(card, 'card-stub').attr('data-side')).toBe('cover')
   })
 
   test('forwards the cover config to the card as cover_config', () => {
-    const wrapper = mountFeatureCard({
-      cover: { theme: 'purple-500', pattern: 'diagonal-stripes' }
-    })
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-cover-pattern')).toBe(
-      'diagonal-stripes'
+    const card = FeatureCard.mount(
+      options({ cover: { theme: 'purple-500', pattern: 'diagonal-stripes' } })
     )
+    expect(SlotProbe.in(card, 'card-stub').attr('data-cover-pattern')).toBe('diagonal-stripes')
   })
 
   // The face's data-size-tier mirrors the same `size` value that drives the
@@ -151,19 +147,19 @@ describe('FeatureCard', () => {
   // distinct entry without asserting Tailwind class names directly.
   test('face data-size-tier tracks the width-derived size on desktop', () => {
     width.value = 'desktop'
-    const face = mountFeatureCard().find('[data-testid="feature-card__face"]')
+    const face = FeatureCard.mount(options()).face
     expect(face.attributes('data-size-tier')).toBe('lg')
   })
 
   test('face data-size-tier tracks the width-derived size on tablet', () => {
     width.value = 'tablet'
-    const face = mountFeatureCard().find('[data-testid="feature-card__face"]')
+    const face = FeatureCard.mount(options()).face
     expect(face.attributes('data-size-tier')).toBe('xl')
   })
 
   test('face data-size-tier tracks the width-derived size on mobile', () => {
     width.value = 'mobile'
-    const face = mountFeatureCard().find('[data-testid="feature-card__face"]')
+    const face = FeatureCard.mount(options()).face
     expect(face.attributes('data-size-tier')).toBe('sm')
   })
 })

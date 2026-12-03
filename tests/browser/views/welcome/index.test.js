@@ -4,8 +4,6 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { defineComponent, h } from 'vue'
-import { mountWithPinia } from '@tests/helpers/mount-with-pinia'
-import { computedStyleOf } from '@tests/helpers/computed-style'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 
@@ -143,28 +141,26 @@ const LayoutFrameStub = defineComponent({
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
-import WelcomeIndex from '@/views/welcome/index.vue'
+import { WelcomeView } from '@tests/support/views/welcome/welcome-view'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { slotStub } from '@tests/helpers/slot-stub'
 
-// ── Mount helper ───────────────────────────────────────────────────────────────
-
-function mountWelcome({ modalResponse = Promise.resolve(undefined) } = {}) {
-  mocks.modalOpen.mockReturnValue({ result: modalResponse })
-
-  return mountWithPinia(WelcomeIndex, {
-    initialState: {},
-    stubs: {
-      Splash: SplashStub,
-      SectionFeatures: SectionFeaturesStub,
-      SectionPricing: SectionPricingStub,
-      SectionRoadmap: SectionRoadmapStub,
-      WelcomeFooter: WelcomeFooterStub,
-      LayoutFrame: LayoutFrameStub,
-      frame: LayoutFrameStub,
-      SignupDialog: true
-    }
-  })
-}
+const options = () => ({
+  shallow: true,
+  global: {
+    plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false, initialState: {} })]
+  },
+  stubs: {
+    Splash: SplashStub,
+    SectionFeatures: SectionFeaturesStub,
+    SectionPricing: SectionPricingStub,
+    SectionRoadmap: SectionRoadmapStub,
+    WelcomeFooter: WelcomeFooterStub,
+    LayoutFrame: LayoutFrameStub,
+    frame: LayoutFrameStub,
+    SignupDialog: true
+  }
+})
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
@@ -175,44 +171,45 @@ describe('WelcomeIndex', () => {
     mocks.modalOpen.mockReset()
     mocks.captureReturnDestination.mockReset()
     mocks.routeQuery = {}
+    mocks.modalOpen.mockReturnValue({ result: Promise.resolve(undefined) })
   })
 
   // ── Structure ──────────────────────────────────────────────────────────────
 
   test('renders the Splash component', () => {
-    const wrapper = mountWelcome()
-    expect(wrapper.find('[data-testid="splash"]').exists()).toBe(true)
+    const welcome = WelcomeView.mount(options())
+    expect(SlotProbe.in(welcome, 'splash').root.exists()).toBe(true)
   })
 
   test('renders the SectionFeatures component', () => {
-    const wrapper = mountWelcome()
-    expect(wrapper.find('[data-testid="section-features"]').exists()).toBe(true)
+    const welcome = WelcomeView.mount(options())
+    expect(SlotProbe.in(welcome, 'section-features').root.exists()).toBe(true)
   })
 
   test('renders the SectionPricing component', () => {
-    const wrapper = mountWelcome()
-    expect(wrapper.find('[data-testid="section-pricing"]').exists()).toBe(true)
+    const welcome = WelcomeView.mount(options())
+    expect(SlotProbe.in(welcome, 'section-pricing').root.exists()).toBe(true)
   })
 
   test('renders the WelcomeFooter component', () => {
-    const wrapper = mountWelcome()
-    expect(wrapper.find('[data-testid="welcome-footer"]').exists()).toBe(true)
+    const welcome = WelcomeView.mount(options())
+    expect(SlotProbe.in(welcome, 'welcome-footer').root.exists()).toBe(true)
   })
 
   test('wraps the sections in a content column inside the layout frame', () => {
-    const wrapper = mountWelcome()
-    const content = wrapper.find('[data-testid="welcome"]').find('[data-testid="welcome__content"]')
+    const welcome = WelcomeView.mount(options())
+    const content = welcome.content
 
     expect(content.attributes('data-column')).toBe('content')
-    expect(content.find('[data-testid="splash"]').exists()).toBe(true)
-    expect(content.find('[data-testid="welcome-footer"]').exists()).toBe(true)
+    expect(SlotProbe.in(content, 'splash').exists).toBe(true)
+    expect(SlotProbe.in(content, 'welcome-footer').exists).toBe(true)
   })
 
   // ── openSignup sfx ────────────────────────────────────────────
 
   test('clicking signup opens the overlay with the open/close sfx roles', async () => {
-    const wrapper = mountWelcome()
-    await wrapper.find('[data-testid="splash__signup"]').trigger('click')
+    const welcome = WelcomeView.mount(options())
+    await SlotProbe.in(welcome, 'splash__signup').root.trigger('click')
     expect(mocks.modalOpen).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ open_sfx: 'dialog.open', close_sfx: 'dialog.close' })
@@ -220,51 +217,51 @@ describe('WelcomeIndex', () => {
   })
 
   test('clicking signup opens the overlay', async () => {
-    const wrapper = mountWelcome()
-    await wrapper.find('[data-testid="splash__signup"]').trigger('click')
+    const welcome = WelcomeView.mount(options())
+    await SlotProbe.in(welcome, 'splash__signup').root.trigger('click')
     expect(mocks.modalOpen).toHaveBeenCalled()
   })
 
   // ── scrollToContent / See More ────────────────────────────────
 
   test('clicking See More calls scrollIntoView on the features section', async () => {
-    const wrapper = mountWelcome()
+    const welcome = WelcomeView.mount(options())
 
     // Mock scrollIntoView on the features component's $el
-    const featuresEl = wrapper.find('[data-testid="section-features"]').element
+    const featuresEl = SlotProbe.in(welcome, 'section-features').root.element
     const scrollIntoViewSpy = vi.fn()
     featuresEl.scrollIntoView = scrollIntoViewSpy
 
-    await wrapper.find('[data-testid="splash__see-more"]').trigger('click')
+    await SlotProbe.in(welcome, 'splash__see-more').root.trigger('click')
     expect(scrollIntoViewSpy).toHaveBeenCalledWith({ behavior: 'smooth' })
   })
 
   // ── scrollToRoadmap wiring ────────────────────────────────────
 
   test('passes scrollToRoadmap as seeRoadmap to SectionFeatures', async () => {
-    const wrapper = mountWelcome()
+    const welcome = WelcomeView.mount(options())
 
     // The roadmap section's scrollIntoView should be called when the
     // seeRoadmap callback received by SectionFeatures is invoked.
-    const roadmapEl = wrapper.find('[data-testid="section-roadmap"]').element
+    const roadmapEl = SlotProbe.in(welcome, 'section-roadmap').root.element
     const scrollIntoViewSpy = vi.fn()
     roadmapEl.scrollIntoView = scrollIntoViewSpy
 
-    await wrapper.find('[data-testid="section-features__roadmap-trigger"]').trigger('click')
+    await SlotProbe.in(welcome, 'section-features__roadmap-trigger').root.trigger('click')
     expect(scrollIntoViewSpy).toHaveBeenCalledWith({ behavior: 'smooth' })
   })
 
   test('scrollToRoadmap does not call scrollIntoView on the features section', async () => {
-    const wrapper = mountWelcome()
+    const welcome = WelcomeView.mount(options())
 
-    const featuresEl = wrapper.find('[data-testid="section-features"]').element
+    const featuresEl = SlotProbe.in(welcome, 'section-features').root.element
     const featuresSpy = vi.fn()
     featuresEl.scrollIntoView = featuresSpy
 
-    const roadmapEl = wrapper.find('[data-testid="section-roadmap"]').element
+    const roadmapEl = SlotProbe.in(welcome, 'section-roadmap').root.element
     roadmapEl.scrollIntoView = vi.fn()
 
-    await wrapper.find('[data-testid="section-features__roadmap-trigger"]').trigger('click')
+    await SlotProbe.in(welcome, 'section-features__roadmap-trigger').root.trigger('click')
     expect(featuresSpy).not.toHaveBeenCalled()
   })
 
@@ -285,7 +282,8 @@ describe('WelcomeIndex', () => {
       const session = useSessionStore(pinia)
       session.checkPasswordRecovery.mockResolvedValue(true)
 
-      shallowMount(WelcomeIndex, {
+      WelcomeView.mount({
+        shallow: true,
         global: {
           plugins: [pinia],
           stubs: {
@@ -315,7 +313,8 @@ describe('WelcomeIndex', () => {
       const session = useSessionStore(pinia)
       session.checkPasswordRecovery.mockResolvedValue(false)
 
-      shallowMount(WelcomeIndex, {
+      WelcomeView.mount({
+        shallow: true,
         global: {
           plugins: [pinia],
           stubs: {
@@ -338,48 +337,55 @@ describe('WelcomeIndex', () => {
 
 describe('WelcomeIndex bleed edge', () => {
   let host
-  let wrapper
+  let welcome
 
-  function mountUnderLane(dock_lane) {
+  function givenLane(dock_lane) {
     mocks.modalOpen.mockReturnValue({ result: Promise.resolve(undefined) })
     host = document.createElement('div')
     host.setAttribute('data-dock-lane', dock_lane)
     host.style.cssText = '--content-end: 150px; --content-start: 20px; --dock-lane-width: 107px'
     document.body.appendChild(host)
-
-    wrapper = shallowMount(WelcomeIndex, {
-      attachTo: host,
-      global: {
-        plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
-        stubs: {
-          Splash: SplashStub,
-          SectionFeatures: SectionFeaturesStub,
-          SectionPricing: SectionPricingStub,
-          SectionRoadmap: SectionRoadmapStub,
-          WelcomeFooter: WelcomeFooterStub,
-          LayoutFrame: LayoutFrameStub,
-          SignupDialog: true
-        }
-      }
-    })
   }
 
+  const laneOptions = () => ({
+    shallow: true,
+    attachTo: host,
+    global: {
+      plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
+      stubs: {
+        Splash: SplashStub,
+        SectionFeatures: SectionFeaturesStub,
+        SectionPricing: SectionPricingStub,
+        SectionRoadmap: SectionRoadmapStub,
+        WelcomeFooter: WelcomeFooterStub,
+        LayoutFrame: LayoutFrameStub,
+        SignupDialog: true
+      }
+    }
+  })
+
   afterEach(() => {
-    wrapper?.unmount()
-    wrapper = undefined
+    welcome?.unmount()
+    welcome = undefined
     host?.remove()
     host = undefined
   })
 
   test('an app dock lane bleeds the sections to the content end less the lane width', () => {
-    mountUnderLane('app')
+    givenLane('app')
+    welcome = WelcomeView.mount(laneOptions())
 
-    expect(parseFloat(computedStyleOf(wrapper, 'splash').marginRight)).toBe(-(150 - 107))
+    expect(
+      parseFloat(getComputedStyle(SlotProbe.in(welcome, 'splash').root.element).marginRight)
+    ).toBe(-(150 - 107))
   })
 
   test('an OS dock lane bleeds the sections all the way to the content end', () => {
-    mountUnderLane('os')
+    givenLane('os')
+    welcome = WelcomeView.mount(laneOptions())
 
-    expect(parseFloat(computedStyleOf(wrapper, 'splash').marginRight)).toBe(-150)
+    expect(
+      parseFloat(getComputedStyle(SlotProbe.in(welcome, 'splash').root.element).marginRight)
+    ).toBe(-150)
   })
 })

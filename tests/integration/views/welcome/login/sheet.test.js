@@ -1,6 +1,4 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import AppWindow from '@/components/layout-kit/app-window/index.vue'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent } from 'vue'
 
 vi.mock('vue-i18n', async (importOriginal) => ({
@@ -14,50 +12,38 @@ const LoginDialogStub = defineComponent({
   setup: () => slotStub('login-dialog-stub')
 })
 
-import LoginSheet from '@/views/welcome/login/sheet.vue'
+import { LoginSheet } from '@tests/support/views/welcome/sections/login/sheet/sheet'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 import { slotStub } from '@tests/helpers/slot-stub'
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function mountSheet(overrides = {}) {
-  const close = vi.fn()
-  const dismiss = vi.fn()
-  return {
-    close,
-    dismiss,
-    wrapper: shallowMount(LoginSheet, {
-      global: {
-        stubs: { LoginDialog: LoginDialogStub, AppWindow: false, OverlaySurface: false },
-        provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ close, dismiss, ...overrides }) }
-      }
-    })
+const options = (context) => ({
+  shallow: true,
+  global: {
+    stubs: { LoginDialog: LoginDialogStub, AppWindow: false, OverlaySurface: false },
+    provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext(context) }
   }
-}
+})
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('LoginSheet (welcome/login/sheet.vue)', () => {
   test('renders the login-dialog inside the app-window body', () => {
-    const { wrapper } = mountSheet()
-    expect(wrapper.find('[data-testid="login-sheet__body"]').exists()).toBe(true)
-    expect(
-      wrapper
-        .find('[data-testid="login-sheet__body"]')
-        .findComponent({ name: 'LoginDialog' })
-        .exists()
-    ).toBe(true)
+    const sheet = LoginSheet.mount(options({ close: vi.fn(), dismiss: vi.fn() }))
+    expect(sheet.body.exists()).toBe(true)
+    expect(sheet.body_login_dialog.exists()).toBe(true)
   })
 
   test('forwards close to login-dialog', () => {
-    const { wrapper, close } = mountSheet()
-    expect(wrapper.findComponent({ name: 'LoginDialog' }).props('close')).toBe(close)
+    const close = vi.fn()
+    const sheet = LoginSheet.mount(options({ close, dismiss: vi.fn() }))
+    expect(sheet.login_dialog.props('close')).toBe(close)
   })
 
   test('app-window close event calls dismiss', async () => {
-    const { wrapper, dismiss } = mountSheet()
-    await wrapper.findComponent(AppWindow).vm.$emit('close')
+    const dismiss = vi.fn()
+    const sheet = LoginSheet.mount(options({ close: vi.fn(), dismiss }))
+    await sheet.app_window.vm.$emit('close')
     expect(dismiss).toHaveBeenCalled()
   })
 })

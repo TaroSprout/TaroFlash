@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { nextTick, reactive, ref } from 'vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
@@ -54,19 +54,15 @@ vi.mock('@/composables/auth/use-forgot-password-actions', () => ({
   useForgotPasswordActions: () => mockForgotPasswordActions
 }))
 
-import ForgotPasswordModal from '@/views/welcome/forgot-password/index.vue'
+import { ForgotPasswordModal } from '@tests/support/views/welcome/sections/forgot-password/forgot-password'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
-// ── Mount helper ─────────────────────────────────────────────────────────────
-
-function makeWrapper(close = vi.fn()) {
-  return mount(ForgotPasswordModal, {
-    global: {
-      provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ close }) }
-    }
-  })
-}
+const options = (close = vi.fn()) => ({
+  global: {
+    provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ close }) }
+  }
+})
 
 beforeEach(() => {
   mockEmitSfx.mockClear()
@@ -83,41 +79,41 @@ describe('ForgotPasswordModal (forgot-password/index.vue)', () => {
   // ── structure ─────────────────────────────────────────────────────────────
 
   test('renders the dialog card', () => {
-    const wrapper = makeWrapper()
-    expect(wrapper.find('[data-testid="forgot-password-modal-card"]').exists()).toBe(true)
+    const modal = ForgotPasswordModal.mount(options())
+    expect(modal.exists).toBe(true)
   })
 
   test('renders the form when not yet successful', () => {
-    const wrapper = makeWrapper()
-    expect(wrapper.find('[data-testid="forgot-password-modal"]').exists()).toBe(true)
+    const modal = ForgotPasswordModal.mount(options())
+    expect(modal.form.exists).toBe(true)
   })
 
   test('renders the success panel once success is true', async () => {
     mockForgotPasswordRefs.success.value = true
-    const wrapper = makeWrapper()
+    const modal = ForgotPasswordModal.mount(options())
     await flushTransition()
-    expect(wrapper.find('[data-testid="forgot-password-modal__success"]').exists()).toBe(true)
+    expect(modal.success.success.exists()).toBe(true)
   })
 
   // ── sfx lifecycle ─────────────────────────────────────────────────────────
 
   test('plays dialog.open-chime (wooden_chime_ring) on mount', () => {
-    makeWrapper()
+    ForgotPasswordModal.mount(options())
     expect(mockEmitSfx).toHaveBeenCalledWith('dialog.open-chime')
   })
 
   test('plays pop_up_close on unmount', () => {
-    const wrapper = makeWrapper()
+    const modal = ForgotPasswordModal.mount(options())
     mockEmitSfx.mockClear()
-    wrapper.unmount()
+    modal.unmount()
     expect(mockEmitSfx).toHaveBeenCalledWith('dialog.close')
   })
 
   // ── submit wiring ─────────────────────────────────────────────────────────
 
   test('calls auth.submit when the form emits submit', async () => {
-    const wrapper = makeWrapper()
-    await wrapper.find('[data-testid="forgot-password-modal__submit"]').trigger('click')
+    const modal = ForgotPasswordModal.mount(options())
+    await modal.form.submit.trigger('click')
     expect(mockForgotPasswordRefs.submit).toHaveBeenCalledOnce()
   })
 
@@ -126,10 +122,10 @@ describe('ForgotPasswordModal (forgot-password/index.vue)', () => {
   test('the success panel close button calls the close prop', async () => {
     mockForgotPasswordRefs.success.value = true
     const close = vi.fn()
-    const wrapper = makeWrapper(close)
+    const modal = ForgotPasswordModal.mount(options(close))
     await flushTransition()
 
-    await wrapper.find('[data-testid="forgot-password-modal__success-close"]').trigger('click')
+    await modal.success.close.trigger('click')
 
     expect(close).toHaveBeenCalledOnce()
   })

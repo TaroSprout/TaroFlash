@@ -1,5 +1,4 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
 
 // ── Stubs ──────────────────────────────────────────────────────────────────────
@@ -41,22 +40,18 @@ const UiImageStub = defineComponent({
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
-import CommunityCallout from '@/views/welcome/section-features/community-callout.vue'
+import { CommunityCallout } from '@tests/support/views/welcome/sections/section-features/community-callout/community-callout'
 import { slotStub } from '@tests/helpers/slot-stub'
 
-// ── Mount helper ───────────────────────────────────────────────────────────────
-
-function mountCallout({ seeRoadmap = vi.fn() } = {}) {
-  return shallowMount(CommunityCallout, {
-    props: { seeRoadmap },
-    global: {
-      stubs: {
-        UiWobbleBox: UiWobbleBoxStub,
-        UiButton: UiButtonStub,
-        UiImage: UiImageStub
-      }
+const options = {
+  shallow: true,
+  global: {
+    stubs: {
+      UiWobbleBox: UiWobbleBoxStub,
+      UiButton: UiButtonStub,
+      UiImage: UiImageStub
     }
-  })
+  }
 }
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
@@ -65,41 +60,41 @@ describe('CommunityCallout', () => {
   // ── Structure ──────────────────────────────────────────────────────────────
 
   test('renders the root container', () => {
-    const wrapper = mountCallout()
-    expect(wrapper.find('[data-testid="community-callout"]').exists()).toBe(true)
+    const callout = CommunityCallout.mount({ ...options, props: { seeRoadmap: vi.fn() } })
+    expect(callout.exists).toBe(true)
   })
 
   test('renders the copy section', () => {
-    const wrapper = mountCallout()
-    expect(wrapper.find('[data-testid="community-callout__copy"]').exists()).toBe(true)
+    const callout = CommunityCallout.mount({ ...options, props: { seeRoadmap: vi.fn() } })
+    expect(callout.copy.exists()).toBe(true)
   })
 
   test('renders the text block', () => {
-    const wrapper = mountCallout()
-    expect(wrapper.find('[data-testid="community-callout__text"]').exists()).toBe(true)
+    const callout = CommunityCallout.mount({ ...options, props: { seeRoadmap: vi.fn() } })
+    expect(callout.text_block.exists()).toBe(true)
   })
 
   // ── seeRoadmap prop forwarding ────────────────────────────────
 
   // roadmap link exists
   test('renders the roadmap link button', () => {
-    const wrapper = mountCallout()
-    expect(wrapper.find('[data-testid="community-callout__roadmap-link"]').exists()).toBe(true)
+    const callout = CommunityCallout.mount({ ...options, props: { seeRoadmap: vi.fn() } })
+    expect(callout.roadmap_link.exists()).toBe(true)
   })
 
   // pressing the roadmap link calls seeRoadmap
   test('pressing the roadmap link calls the seeRoadmap prop', async () => {
     const seeRoadmap = vi.fn()
-    const wrapper = mountCallout({ seeRoadmap })
+    const callout = CommunityCallout.mount({ ...options, props: { seeRoadmap } })
 
-    await wrapper.find('[data-testid="community-callout__roadmap-link"]').trigger('click')
+    await callout.roadmap_link.trigger('click')
 
     expect(seeRoadmap).toHaveBeenCalledTimes(1)
   })
 
   test('seeRoadmap is not called until the link is pressed', () => {
     const seeRoadmap = vi.fn()
-    mountCallout({ seeRoadmap })
+    CommunityCallout.mount({ ...options, props: { seeRoadmap } })
     expect(seeRoadmap).not.toHaveBeenCalled()
   })
 
@@ -107,10 +102,10 @@ describe('CommunityCallout', () => {
     const first = vi.fn()
     const second = vi.fn()
 
-    const w1 = mountCallout({ seeRoadmap: first })
-    mountCallout({ seeRoadmap: second })
+    const w1 = CommunityCallout.mount({ ...options, props: { seeRoadmap: first } })
+    CommunityCallout.mount({ ...options, props: { seeRoadmap: second } })
 
-    await w1.find('[data-testid="community-callout__roadmap-link"]').trigger('click')
+    await w1.roadmap_link.trigger('click')
 
     expect(first).toHaveBeenCalledTimes(1)
     expect(second).not.toHaveBeenCalled()

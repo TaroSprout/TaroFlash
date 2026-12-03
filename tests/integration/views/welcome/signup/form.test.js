@@ -1,5 +1,4 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -60,29 +59,26 @@ const UiButtonStub = defineComponent({
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
-import SignupForm from '@/views/welcome/signup/form.vue'
+import { SignupForm } from '@tests/support/views/welcome/sections/signup/form/form'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { slotStub } from '@tests/helpers/slot-stub'
 
-// ── Mount helper ───────────────────────────────────────────────────────────────
-
-function mountForm({ errors = {}, modelValues = {} } = {}) {
-  return mount(SignupForm, {
-    props: {
-      errors,
-      username: modelValues.username ?? '',
-      email: modelValues.email ?? '',
-      password: modelValues.password ?? '',
-      confirmPassword: modelValues.confirmPassword ?? ''
-    },
-    global: {
-      stubs: {
-        UiInput: UiInputStub,
-        UiDivider: UiDividerStub,
-        UiButton: UiButtonStub
-      }
+const options = ({ errors = {} } = {}) => ({
+  props: {
+    errors,
+    username: '',
+    email: '',
+    password: '',
+    confirmPassword: ''
+  },
+  global: {
+    stubs: {
+      UiInput: UiInputStub,
+      UiDivider: UiDividerStub,
+      UiButton: UiButtonStub
     }
-  })
-}
+  }
+})
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
@@ -90,32 +86,32 @@ describe('SignupForm (signup/form.vue)', () => {
   // ── Structure ──────────────────────────────────────────────────────────────
 
   test('renders the sign-up form wrapper', () => {
-    const wrapper = mountForm()
-    expect(wrapper.find('[data-testid="signup__form"]').exists()).toBe(true)
+    const form = SignupForm.mount(options())
+    expect(form.form_wrapper.exists()).toBe(true)
   })
 
   test('renders the social auth section', () => {
-    const wrapper = mountForm()
-    expect(wrapper.find('[data-testid="social-auth"]').exists()).toBe(true)
+    const form = SignupForm.mount(options())
+    expect(form.social_auth.exists).toBe(true)
   })
 
   test('renders the email-auth form element', () => {
-    const wrapper = mountForm()
-    expect(wrapper.find('[data-testid="email-auth"]').exists()).toBe(true)
-    expect(wrapper.find('form[data-testid="email-auth"]').exists()).toBe(true)
+    const form = SignupForm.mount(options())
+    expect(form.email_auth.exists).toBe(true)
+    expect(form.email_auth_form.exists()).toBe(true)
   })
 
   // ── submit event ───────────────────────────────────────────────────────────
 
   test('emits submit when the <form> is submitted', async () => {
-    const wrapper = mountForm()
-    await wrapper.find('form[data-testid="email-auth"]').trigger('submit')
-    expect(wrapper.emitted('submit')).toHaveLength(1)
+    const form = SignupForm.mount(options())
+    await form.email_auth_form.trigger('submit')
+    expect(form.emitted('submit')).toHaveLength(1)
   })
 
   test('hidden submit button inside the form allows Enter-key submission', () => {
-    const wrapper = mountForm()
-    const hiddenBtn = wrapper.find('button[type="submit"]')
+    const form = SignupForm.mount(options())
+    const hiddenBtn = form.hidden_submit
     expect(hiddenBtn.exists()).toBe(true)
     expect(hiddenBtn.attributes('aria-hidden')).toBe('true')
   })
@@ -123,77 +119,76 @@ describe('SignupForm (signup/form.vue)', () => {
   // ── OAuth button ───────────────────────────────────────────────────────────
 
   test('pressing the Google button emits "oauth" with "google"', async () => {
-    const wrapper = mountForm()
-    const googleBtn = wrapper.find('[data-testid="social-auth"] [data-testid="ui-button-stub"]')
+    const form = SignupForm.mount(options())
+    const googleBtn = SlotProbe.in(form.social_auth, 'ui-button-stub').root
     await googleBtn.trigger('click')
-    expect(wrapper.emitted('oauth')).toEqual([['google']])
+    expect(form.emitted('oauth')).toEqual([['google']])
   })
 
   // ── field inputs ───────────────────────────────────────────────────────────
 
   test('renders four input fields inside the email-auth form', () => {
-    const wrapper = mountForm()
-    const form = wrapper.find('[data-testid="email-auth"]')
-    expect(form.findAll('input').length).toBe(4)
+    const form = SignupForm.mount(options())
+    expect(form.email_auth.inputs.length).toBe(4)
   })
 
   test('username input carries MEMBER_DISPLAY_NAME_MAX_LENGTH as maxlength', () => {
-    const wrapper = mountForm()
-    const inputs = wrapper.find('[data-testid="email-auth"]').findAll('input')
+    const form = SignupForm.mount(options())
+    const inputs = form.email_auth.inputs
     expect(inputs[0].attributes('maxlength')).toBe('12')
   })
 
   test('passes errors.username to the username input via error prop', () => {
-    const wrapper = mountForm({ errors: { username: 'Required' } })
-    const inputs = wrapper.findAllComponents({ name: 'UiInput' })
+    const form = SignupForm.mount(options({ errors: { username: 'Required' } }))
+    const inputs = form.inputs
     expect(inputs[0].props('error')).toBe('Required')
   })
 
   test('passes errors.email to the email input via error prop', () => {
-    const wrapper = mountForm({ errors: { email: 'Invalid email' } })
-    const inputs = wrapper.findAllComponents({ name: 'UiInput' })
+    const form = SignupForm.mount(options({ errors: { email: 'Invalid email' } }))
+    const inputs = form.inputs
     expect(inputs[1].props('error')).toBe('Invalid email')
   })
 
   test('passes errors.password to the password input via error prop', () => {
-    const wrapper = mountForm({ errors: { password: 'Too short' } })
-    const inputs = wrapper.findAllComponents({ name: 'UiInput' })
+    const form = SignupForm.mount(options({ errors: { password: 'Too short' } }))
+    const inputs = form.inputs
     expect(inputs[2].props('error')).toBe('Too short')
   })
 
   test('passes errors.confirm_password to the confirm-password input via error prop', () => {
-    const wrapper = mountForm({ errors: { confirm_password: 'Mismatch' } })
-    const inputs = wrapper.findAllComponents({ name: 'UiInput' })
+    const form = SignupForm.mount(options({ errors: { confirm_password: 'Mismatch' } }))
+    const inputs = form.inputs
     expect(inputs[3].props('error')).toBe('Mismatch')
   })
 
   // ── model bindings ─────────────────────────────────────────────────────────
 
   test('typing into the username input emits update:username', async () => {
-    const wrapper = mountForm()
-    const inputs = wrapper.find('[data-testid="email-auth"]').findAll('input')
+    const form = SignupForm.mount(options())
+    const inputs = form.email_auth.inputs
     await inputs[0].setValue('Nina')
-    expect(wrapper.emitted('update:username')).toEqual([['Nina']])
+    expect(form.emitted('update:username')).toEqual([['Nina']])
   })
 
   test('typing into the email input emits update:email', async () => {
-    const wrapper = mountForm()
-    const inputs = wrapper.find('[data-testid="email-auth"]').findAll('input')
+    const form = SignupForm.mount(options())
+    const inputs = form.email_auth.inputs
     await inputs[1].setValue('nina@example.com')
-    expect(wrapper.emitted('update:email')).toEqual([['nina@example.com']])
+    expect(form.emitted('update:email')).toEqual([['nina@example.com']])
   })
 
   test('typing into the password input emits update:password', async () => {
-    const wrapper = mountForm()
-    const inputs = wrapper.find('[data-testid="email-auth"]').findAll('input')
+    const form = SignupForm.mount(options())
+    const inputs = form.email_auth.inputs
     await inputs[2].setValue('hunter22')
-    expect(wrapper.emitted('update:password')).toEqual([['hunter22']])
+    expect(form.emitted('update:password')).toEqual([['hunter22']])
   })
 
   test('typing into the confirm-password input emits update:confirmPassword', async () => {
-    const wrapper = mountForm()
-    const inputs = wrapper.find('[data-testid="email-auth"]').findAll('input')
+    const form = SignupForm.mount(options())
+    const inputs = form.email_auth.inputs
     await inputs[3].setValue('hunter22')
-    expect(wrapper.emitted('update:confirmPassword')).toEqual([['hunter22']])
+    expect(form.emitted('update:confirmPassword')).toEqual([['hunter22']])
   })
 })

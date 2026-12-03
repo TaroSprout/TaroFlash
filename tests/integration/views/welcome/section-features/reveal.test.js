@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, shallowRef } from 'vue'
 import { welcomeWidthKey } from '@/views/welcome/welcome-layout'
 
@@ -38,26 +37,23 @@ const FeatureCardStub = defineComponent({
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
-import SectionFeatures from '@/views/welcome/section-features/index.vue'
+import { SectionFeatures } from '@tests/support/views/welcome/sections/section-features/section-features'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
-// ── Mount helper ───────────────────────────────────────────────────────────────
-
-function mountFeatures() {
-  // Provide the width injection so useWelcomeWidth() resolves correctly.
-  return shallowMount(SectionFeatures, {
-    attachTo: document.body,
-    props: { seeRoadmap: vi.fn() },
-    global: {
-      provide: { [welcomeWidthKey]: width },
-      stubs: { SectionHeader: true, FeatureCard: FeatureCardStub, CommunityCallout: true }
-    }
-  })
-}
+const options = () => ({
+  shallow: true,
+  attachTo: document.body,
+  props: { seeRoadmap: vi.fn() },
+  global: {
+    provide: { [welcomeWidthKey]: width },
+    stubs: { SectionHeader: true, FeatureCard: FeatureCardStub, CommunityCallout: true }
+  }
+})
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
 describe('SectionFeatures scroll-flip reveal', () => {
-  let wrapper
+  let features
 
   beforeEach(() => {
     width.value = 'desktop'
@@ -69,13 +65,13 @@ describe('SectionFeatures scroll-flip reveal', () => {
   afterEach(() => {
     // Always unmount so the watch(width, ...) watcher doesn't fire on stale
     // components when beforeEach resets width.value for the next test.
-    wrapper?.unmount()
-    wrapper = undefined
+    features?.unmount()
+    features = undefined
   })
 
   // desktop: single trigger over all 4 card indices
   test('wires a single ScrollTrigger reveal over all 4 indices on desktop', () => {
-    wrapper = mountFeatures()
+    features = SectionFeatures.mount(options())
     expect(mockCreateFeatureReveal).toHaveBeenCalledTimes(1)
     const [triggerEl, indices] = mockCreateFeatureReveal.mock.calls[0]
     expect(triggerEl).toBeInstanceOf(HTMLElement)
@@ -83,29 +79,29 @@ describe('SectionFeatures scroll-flip reveal', () => {
   })
 
   test('cards start on the cover side on desktop', () => {
-    wrapper = mountFeatures()
-    const sides = wrapper
-      .findAll('[data-testid="feature-card-stub"]')
-      .map((c) => c.attributes('data-side'))
+    features = SectionFeatures.mount(options())
+    const sides = SlotProbe.every(features, { block: 'feature-card-stub' }).map((c) =>
+      c.attr('data-side')
+    )
     expect(sides).toEqual(['cover', 'cover', 'cover', 'cover'])
   })
 
   // setActive boolean callback: active=true → front, active=false → cover
   test('setActive(index, true) flips the card to front', async () => {
-    wrapper = mountFeatures()
+    features = SectionFeatures.mount(options())
     const setActive = mockCreateFeatureReveal.mock.calls[0][2]
 
     setActive(1, true)
     await nextTick()
 
-    const sides = wrapper
-      .findAll('[data-testid="feature-card-stub"]')
-      .map((c) => c.attributes('data-side'))
+    const sides = SlotProbe.every(features, { block: 'feature-card-stub' }).map((c) =>
+      c.attr('data-side')
+    )
     expect(sides).toEqual(['cover', 'front', 'cover', 'cover'])
   })
 
   test('setActive(index, false) returns the card to cover', async () => {
-    wrapper = mountFeatures()
+    features = SectionFeatures.mount(options())
     const setActive = mockCreateFeatureReveal.mock.calls[0][2]
 
     setActive(0, true)
@@ -113,16 +109,16 @@ describe('SectionFeatures scroll-flip reveal', () => {
     setActive(0, false)
     await nextTick()
 
-    const sides = wrapper
-      .findAll('[data-testid="feature-card-stub"]')
-      .map((c) => c.attributes('data-side'))
+    const sides = SlotProbe.every(features, { block: 'feature-card-stub' }).map((c) =>
+      c.attr('data-side')
+    )
     expect(sides).toEqual(['cover', 'cover', 'cover', 'cover'])
   })
 
   // tablet: two triggers — one per 2-column grid row ([0,1] and [2,3])
   test('wires two reveal triggers on tablet, one per grid row', () => {
     width.value = 'tablet'
-    wrapper = mountFeatures()
+    features = SectionFeatures.mount(options())
     expect(mockCreateFeatureReveal).toHaveBeenCalledTimes(2)
     const firstIndices = mockCreateFeatureReveal.mock.calls[0][1]
     const secondIndices = mockCreateFeatureReveal.mock.calls[1][1]
@@ -134,7 +130,7 @@ describe('SectionFeatures scroll-flip reveal', () => {
   // no more createStackReveal / deck-stack branch.
   test('wires two reveal triggers on mobile, one per grid row — same as tablet', () => {
     width.value = 'mobile'
-    wrapper = mountFeatures()
+    features = SectionFeatures.mount(options())
     expect(mockCreateFeatureReveal).toHaveBeenCalledTimes(2)
     const firstIndices = mockCreateFeatureReveal.mock.calls[0][1]
     const secondIndices = mockCreateFeatureReveal.mock.calls[1][1]
@@ -144,13 +140,13 @@ describe('SectionFeatures scroll-flip reveal', () => {
 
   test('mobile and tablet group the same trigger elements (leading li of each row)', () => {
     width.value = 'tablet'
-    wrapper = mountFeatures()
+    features = SectionFeatures.mount(options())
     const tabletTriggers = mockCreateFeatureReveal.mock.calls.map(([trigger]) => trigger)
-    wrapper.unmount()
+    features.unmount()
 
     width.value = 'mobile'
     mockCreateFeatureReveal.mockClear()
-    wrapper = mountFeatures()
+    features = SectionFeatures.mount(options())
     const mobileTriggers = mockCreateFeatureReveal.mock.calls.map(([trigger]) => trigger)
 
     expect(mobileTriggers).toHaveLength(tabletTriggers.length)
@@ -161,15 +157,15 @@ describe('SectionFeatures scroll-flip reveal', () => {
   // no activeIndex / data-active semantics remain.
   test('setActive(index, true) flips the card to front on mobile', async () => {
     width.value = 'mobile'
-    wrapper = mountFeatures()
+    features = SectionFeatures.mount(options())
     const setActive = mockCreateFeatureReveal.mock.calls[0][2]
 
     setActive(1, true)
     await nextTick()
 
-    const sides = wrapper
-      .findAll('[data-testid="feature-card-stub"]')
-      .map((c) => c.attributes('data-side'))
+    const sides = SlotProbe.every(features, { block: 'feature-card-stub' }).map((c) =>
+      c.attr('data-side')
+    )
     expect(sides).toEqual(['cover', 'front', 'cover', 'cover'])
   })
 
@@ -178,28 +174,26 @@ describe('SectionFeatures scroll-flip reveal', () => {
     'renders no data-stack or data-active attributes on %s',
     (w) => {
       width.value = w
-      wrapper = mountFeatures()
+      features = SectionFeatures.mount(options())
 
-      expect(wrapper.find('[data-testid="welcome-features__row"]').attributes('data-stack')).toBe(
-        undefined
-      )
-      const items = wrapper.findAll('[data-testid^="welcome-features__card-"]')
+      expect(features.row.attributes('data-stack')).toBe(undefined)
+      const items = features.cards
       items.forEach((item) => expect(item.attributes('data-active')).toBe(undefined))
     }
   )
 
   test('kills the ScrollTrigger on unmount (desktop)', () => {
-    wrapper = mountFeatures()
-    wrapper.unmount()
-    wrapper = undefined
+    features = SectionFeatures.mount(options())
+    features.unmount()
+    features = undefined
     expect(mockKill).toHaveBeenCalled()
   })
 
   test('kills the ScrollTrigger on unmount (mobile)', () => {
     width.value = 'mobile'
-    wrapper = mountFeatures()
-    wrapper.unmount()
-    wrapper = undefined
+    features = SectionFeatures.mount(options())
+    features.unmount()
+    features = undefined
     expect(mockKill).toHaveBeenCalled()
   })
 })

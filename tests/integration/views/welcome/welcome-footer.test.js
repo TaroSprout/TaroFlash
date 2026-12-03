@@ -1,50 +1,40 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
-
-// ── Import ─────────────────────────────────────────────────────────────────────
-
-import WelcomeFooter from '@/views/welcome/welcome-footer.vue'
-
-// ── Mount helper ───────────────────────────────────────────────────────────────
-
-function mountFooter() {
-  return shallowMount(WelcomeFooter)
-}
+import { WelcomeFooter } from '@tests/support/views/welcome/sections/welcome-footer/welcome-footer'
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
 describe('WelcomeFooter', () => {
   test('renders the About heading', () => {
-    const wrapper = mountFooter()
-    expect(wrapper.text()).toContain('About')
+    const footer = WelcomeFooter.mount({ shallow: true })
+    expect(footer.text()).toContain('About')
   })
 
   test('renders the Resources heading', () => {
-    const wrapper = mountFooter()
-    expect(wrapper.text()).toContain('Resources')
+    const footer = WelcomeFooter.mount({ shallow: true })
+    expect(footer.text()).toContain('Resources')
   })
 
   test('renders the Privacy Policy link', () => {
-    const wrapper = mountFooter()
-    const link = wrapper.find('a[href="/privacy"]')
+    const footer = WelcomeFooter.mount({ shallow: true })
+    const link = footer.privacy_link
     expect(link.exists()).toBe(true)
     expect(link.text()).toContain('Privacy Policy')
   })
 
   test('renders the Terms of Service link', () => {
-    const wrapper = mountFooter()
-    const link = wrapper.find('a[href="/terms"]')
+    const footer = WelcomeFooter.mount({ shallow: true })
+    const link = footer.terms_link
     expect(link.exists()).toBe(true)
     expect(link.text()).toContain('Terms of Service')
   })
 
   test('renders the footer description text', () => {
-    const wrapper = mountFooter()
-    expect(wrapper.text()).toContain('TaroFlash')
+    const footer = WelcomeFooter.mount({ shallow: true })
+    expect(footer.text()).toContain('TaroFlash')
   })
 
   test('stamps the constant data-station="panel"', () => {
-    const wrapper = mountFooter()
-    expect(wrapper.find('[data-testid="welcome-footer"]').attributes('data-station')).toBe('panel')
+    const footer = WelcomeFooter.mount({ shallow: true })
+    expect(footer.attr('data-station')).toBe('panel')
   })
 })

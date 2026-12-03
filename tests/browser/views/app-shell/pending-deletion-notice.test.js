@@ -1,11 +1,11 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount, flushPromises, config, DOMWrapper } from '@vue/test-utils'
+import { flushPromises, config } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { defineComponent, h, useAttrs } from 'vue'
-import PendingDeletionNotice from '@/views/app-shell/pending-deletion-notice.vue'
+import PendingDeletionNoticeComponent from '@/views/app-shell/pending-deletion-notice.vue'
 import NoticePanel from '@/components/ui-kit/notice/panel.vue'
 import NoticeToast from '@/components/ui-kit/notice/toast.vue'
-import UiButton from '@/components/ui-kit/button/index.vue'
+import { PendingDeletionNotice } from '@tests/support/views/app-shell/sections/pending-deletion-notice/pending-deletion-notice'
 import { useNoticeStore } from '@/stores/notice-store'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
@@ -89,7 +89,7 @@ const NoticeHost = defineComponent({
 
     return () =>
       h('div', [
-        props.show ? h(PendingDeletionNotice) : null,
+        props.show ? h(PendingDeletionNoticeComponent) : null,
         ...notice.toast_notices.map((item) =>
           h(NoticeToast, { key: item.id, notice: item, onClose: notice.removeNotice })
         ),
@@ -100,40 +100,29 @@ const NoticeHost = defineComponent({
   }
 })
 
-let wrapper
+let pending
 
 const t = (key) => config.global.plugins[0].global.t(key)
 
-async function mountNotice({ pending_deletion = false } = {}) {
-  wrapper = mount(NoticeHost, {
-    global: {
-      plugins: [
-        createTestingPinia({
-          createSpy: vi.fn,
-          stubActions: false,
-          initialState: { member: { pending_deletion, delete_at: null } }
-        })
-      ],
-      stubs: { UiButton: UiButtonStub, UiIcon: UiIconStub, transition: false }
-    }
-  })
-  await flushPromises()
-
-  return wrapper
-}
+const options = ({ pending_deletion = false } = {}) => ({
+  global: {
+    plugins: [
+      createTestingPinia({
+        createSpy: vi.fn,
+        stubActions: false,
+        initialState: { member: { pending_deletion, delete_at: null } }
+      })
+    ],
+    stubs: { UiButton: UiButtonStub, UiIcon: UiIconStub, transition: false }
+  }
+})
 
 function panel() {
-  return page().find('[data-testid="ui-kit-notice-panel"]')
-}
-
-function page() {
-  return new DOMWrapper(document.body)
+  return pending.panel.root
 }
 
 function actionButtons() {
-  const actions = document.querySelector('[data-testid="ui-kit-notice-panel__actions"]')
-
-  return wrapper.findAllComponents(UiButton).filter((button) => actions?.contains(button.element))
+  return pending.action_buttons
 }
 
 function recoverButton() {
@@ -145,7 +134,7 @@ function signOutButton() {
 }
 
 function toastBodies() {
-  return wrapper.findAll('[data-testid="ui-kit-notice-toast__body"]')
+  return pending.toast_bodies
 }
 
 beforeEach(() => {
@@ -158,25 +147,25 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  wrapper?.unmount()
-  wrapper = undefined
+  pending?.unmount()
+  pending = undefined
   removeOverlayLayers()
 })
 
 describe('PendingDeletionNotice', () => {
   describe('on mount', () => {
     test('renders exactly one panel with the heading and no close button', async () => {
-      await mountNotice()
+      pending = PendingDeletionNotice.mount_within(NoticeHost, options())
+      await flushPromises()
 
-      expect(page().findAll('[data-testid="ui-kit-notice-panel"]')).toHaveLength(1)
-      expect(page().find('[data-testid="ui-kit-notice-panel__body"]').text()).toContain(
-        t('pending-deletion-notice.heading')
-      )
-      expect(page().find('[data-testid="ui-kit-notice-panel__close"]').exists()).toBe(false)
+      expect(pending.panels).toHaveLength(1)
+      expect(pending.panel.body.text()).toContain(t('pending-deletion-notice.heading'))
+      expect(pending.panel.close.exists()).toBe(false)
     })
 
     test('renders a recover and a sign-out action with their labels', async () => {
-      await mountNotice()
+      pending = PendingDeletionNotice.mount_within(NoticeHost, options())
+      await flushPromises()
 
       expect(actionButtons()).toHaveLength(2)
       expect(recoverButton().text()).toBe(t('pending-deletion-notice.recover-button'))
@@ -186,10 +175,11 @@ describe('PendingDeletionNotice', () => {
 
   describe('on unmount', () => {
     test('removes the panel it opened', async () => {
-      await mountNotice()
+      pending = PendingDeletionNotice.mount_within(NoticeHost, options())
+      await flushPromises()
       const notice = useNoticeStore()
 
-      await wrapper.setProps({ show: false })
+      await pending.setProps({ show: false })
       await flushPromises()
 
       expect(notice.removeNotice).toHaveBeenCalledOnce()
@@ -198,12 +188,13 @@ describe('PendingDeletionNotice', () => {
     })
 
     test('does not remove the panel again when it was already dismissed', async () => {
-      await mountNotice()
+      pending = PendingDeletionNotice.mount_within(NoticeHost, options())
+      await flushPromises()
       const notice = useNoticeStore()
       await signOutButton().trigger('click')
       await flushPromises()
 
-      await wrapper.setProps({ show: false })
+      await pending.setProps({ show: false })
       await flushPromises()
 
       expect(notice.removeNotice).toHaveBeenCalledOnce()
@@ -217,7 +208,8 @@ describe('PendingDeletionNotice', () => {
         callOrder.push('invalidate')
       })
       mockRouterPush.mockImplementationOnce(() => callOrder.push('navigate'))
-      await mountNotice()
+      pending = PendingDeletionNotice.mount_within(NoticeHost, options())
+      await flushPromises()
 
       await recoverButton().trigger('click')
       await flushPromises()
@@ -228,7 +220,8 @@ describe('PendingDeletionNotice', () => {
     })
 
     test('invalidates only, never removes cache entries', async () => {
-      await mountNotice()
+      pending = PendingDeletionNotice.mount_within(NoticeHost, options())
+      await flushPromises()
 
       await recoverButton().trigger('click')
       await flushPromises()
@@ -238,7 +231,8 @@ describe('PendingDeletionNotice', () => {
     })
 
     test('closes the panel and shows a success toast', async () => {
-      await mountNotice()
+      pending = PendingDeletionNotice.mount_within(NoticeHost, options())
+      await flushPromises()
 
       await recoverButton().trigger('click')
       await flushPromises()
@@ -249,19 +243,21 @@ describe('PendingDeletionNotice', () => {
     })
 
     test('does not remove the panel a second time on unmount after recovering', async () => {
-      await mountNotice()
+      pending = PendingDeletionNotice.mount_within(NoticeHost, options())
+      await flushPromises()
       const notice = useNoticeStore()
       await recoverButton().trigger('click')
       await flushPromises()
 
-      await wrapper.setProps({ show: false })
+      await pending.setProps({ show: false })
       await flushPromises()
 
       expect(notice.removeNotice).toHaveBeenCalledOnce()
     })
 
     test('does not sign the member out on success', async () => {
-      await mountNotice()
+      pending = PendingDeletionNotice.mount_within(NoticeHost, options())
+      await flushPromises()
 
       await recoverButton().trigger('click')
       await flushPromises()
@@ -271,7 +267,8 @@ describe('PendingDeletionNotice', () => {
 
     test('shows an error toast and leaves the panel and route alone when restoreAccount rejects', async () => {
       mockRestoreAccount.mockRejectedValueOnce(new Error('grace period expired'))
-      await mountNotice()
+      pending = PendingDeletionNotice.mount_within(NoticeHost, options())
+      await flushPromises()
 
       await recoverButton().trigger('click')
       await flushPromises()
@@ -288,7 +285,8 @@ describe('PendingDeletionNotice', () => {
     test.each([true, false])(
       'logs the member out exactly once and closes the panel when pending_deletion is %s',
       async (pending_deletion) => {
-        await mountNotice({ pending_deletion })
+        pending = PendingDeletionNotice.mount_within(NoticeHost, options({ pending_deletion }))
+        await flushPromises()
 
         await signOutButton().trigger('click')
         await flushPromises()
@@ -299,11 +297,12 @@ describe('PendingDeletionNotice', () => {
     )
 
     test('does not log out again when unmounted after signing out', async () => {
-      await mountNotice()
+      pending = PendingDeletionNotice.mount_within(NoticeHost, options())
+      await flushPromises()
       await signOutButton().trigger('click')
       await flushPromises()
 
-      await wrapper.setProps({ show: false })
+      await pending.setProps({ show: false })
       await flushPromises()
 
       expect(mockLogout).toHaveBeenCalledOnce()

@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, reactive } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -65,16 +65,14 @@ const LoginFormStub = defineComponent({
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
-import LoginDialog from '@/views/welcome/login/dialog.vue'
+import { LoginDialogShell } from '@tests/support/views/welcome/sections/login/dialog/dialog'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
-// ── Mount helper ───────────────────────────────────────────────────────────────
-
-function mountDialog(props = {}) {
-  return shallowMount(LoginDialog, {
-    props,
-    global: { stubs: { LoginForm: LoginFormStub } }
-  })
-}
+const options = (props = {}) => ({
+  shallow: true,
+  props,
+  global: { stubs: { LoginForm: LoginFormStub } }
+})
 
 // ── Setup ──────────────────────────────────────────────────────────────────────
 
@@ -91,8 +89,8 @@ beforeEach(() => {
 
 describe('LoginDialog (login/dialog.vue)', () => {
   test('renders the login form', () => {
-    const wrapper = mountDialog()
-    expect(wrapper.find('[data-testid="login-form-stub"]').exists()).toBe(true)
+    const dialog = LoginDialogShell.mount(options())
+    expect(SlotProbe.in(dialog, 'login-form-stub').root.exists()).toBe(true)
   })
 
   // ── onSubmit — success ─────────────────────────────────────────────────────
@@ -102,9 +100,9 @@ describe('LoginDialog (login/dialog.vue)', () => {
   test('calls session.onAuthenticated() on a successful submit', async () => {
     mockSubmit.mockResolvedValueOnce('success')
     const close = vi.fn()
-    const wrapper = mountDialog({ close })
+    const dialog = LoginDialogShell.mount(options({ close }))
 
-    await wrapper.find('[data-testid="trigger-submit"]').trigger('click')
+    await SlotProbe.in(dialog, 'trigger-submit').root.trigger('click')
     await flushPromises()
 
     expect(mockOnAuthenticated).toHaveBeenCalledOnce()
@@ -114,9 +112,9 @@ describe('LoginDialog (login/dialog.vue)', () => {
   test('does not call onAuthenticated on a failed submit', async () => {
     mockSubmit.mockResolvedValueOnce('invalid')
     const close = vi.fn()
-    const wrapper = mountDialog({ close })
+    const dialog = LoginDialogShell.mount(options({ close }))
 
-    await wrapper.find('[data-testid="trigger-submit"]').trigger('click')
+    await SlotProbe.in(dialog, 'trigger-submit').root.trigger('click')
     await flushPromises()
 
     expect(mockOnAuthenticated).not.toHaveBeenCalled()
@@ -125,31 +123,31 @@ describe('LoginDialog (login/dialog.vue)', () => {
 
   test('does not throw when close is omitted on a successful submit', async () => {
     mockSubmit.mockResolvedValueOnce('success')
-    const wrapper = mountDialog()
+    const dialog = LoginDialogShell.mount(options())
 
-    await wrapper.find('[data-testid="trigger-submit"]').trigger('click')
+    await SlotProbe.in(dialog, 'trigger-submit').root.trigger('click')
     await expect(flushPromises()).resolves.not.toThrow()
   })
 
   // ── v-model wiring ─────────────────────────────────────────────────────────
 
   test('forwards "update:email" from the form to auth.email', async () => {
-    const wrapper = mountDialog()
-    await wrapper.find('[data-testid="trigger-update-email"]').trigger('click')
+    const dialog = LoginDialogShell.mount(options())
+    await SlotProbe.in(dialog, 'trigger-update-email').root.trigger('click')
     expect(mockLoginActions.email).toBe('user@example.com')
   })
 
   test('forwards "update:password" from the form to auth.password', async () => {
-    const wrapper = mountDialog()
-    await wrapper.find('[data-testid="trigger-update-password"]').trigger('click')
+    const dialog = LoginDialogShell.mount(options())
+    await SlotProbe.in(dialog, 'trigger-update-password').root.trigger('click')
     expect(mockLoginActions.password).toBe('hunter22')
   })
 
   // ── oauth wiring ───────────────────────────────────────────────────────────
 
   test('delegates the "oauth" event to auth.submitOAuth', () => {
-    const wrapper = mountDialog()
-    wrapper.findComponent(LoginFormStub).vm.$emit('oauth', 'google')
+    const dialog = LoginDialogShell.mount(options())
+    dialog.form.vm.$emit('oauth', 'google')
     expect(mockSubmitOAuth).toHaveBeenCalledWith('google')
   })
 
@@ -158,19 +156,19 @@ describe('LoginDialog (login/dialog.vue)', () => {
   describe('forgot-password wiring', () => {
     test('closes the login dialog and opens the forgot-password modal', async () => {
       const close = vi.fn()
-      const wrapper = mountDialog({ close })
+      const dialog = LoginDialogShell.mount(options({ close }))
 
-      await wrapper.find('[data-testid="trigger-forgot-password"]').trigger('click')
+      await SlotProbe.in(dialog, 'trigger-forgot-password').root.trigger('click')
 
       expect(close).toHaveBeenCalledOnce()
       expect(mockForgotOpen).toHaveBeenCalledOnce()
     })
 
     test('does not throw when close is omitted', async () => {
-      const wrapper = mountDialog()
+      const dialog = LoginDialogShell.mount(options())
 
       await expect(
-        wrapper.find('[data-testid="trigger-forgot-password"]').trigger('click')
+        SlotProbe.in(dialog, 'trigger-forgot-password').root.trigger('click')
       ).resolves.not.toThrow()
       expect(mockForgotOpen).toHaveBeenCalledOnce()
     })

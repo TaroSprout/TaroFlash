@@ -1,5 +1,4 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, computed } from 'vue'
 import { welcomeHeightKey } from '@/views/welcome/welcome-layout'
 
@@ -38,25 +37,22 @@ const LoginDialogueStub = defineComponent({
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
-import SplashNav from '@/views/welcome/splash/splash-nav.vue'
+import { SplashNav } from '@tests/support/views/welcome/sections/hero/hero'
 import { slotStub } from '@tests/helpers/slot-stub'
 
-// ── Mount helper ───────────────────────────────────────────────────────────────
-
-function mountSplashNav({ height = 'tall' } = {}) {
-  return shallowMount(SplashNav, {
-    global: {
-      provide: {
-        [welcomeHeightKey]: computed(() => height)
-      },
-      stubs: {
-        UiIcon: UiIconStub,
-        UiTooltip: UiTooltipStub,
-        LoginDialogue: LoginDialogueStub
-      }
+const options = ({ height = 'tall' } = {}) => ({
+  shallow: true,
+  global: {
+    provide: {
+      [welcomeHeightKey]: computed(() => height)
+    },
+    stubs: {
+      UiIcon: UiIconStub,
+      UiTooltip: UiTooltipStub,
+      LoginDialogue: LoginDialogueStub
     }
-  })
-}
+  }
+})
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
@@ -64,39 +60,37 @@ describe('SplashNav', () => {
   // ── Responsive visibility ─────────────────────────────────────
 
   test('renders the nav when height is "tall"', () => {
-    const wrapper = mountSplashNav({ height: 'tall' })
-    expect(wrapper.find('[data-testid="welcome-hero__nav"]').exists()).toBe(true)
+    const nav = SplashNav.mount(options({ height: 'tall' }))
+    expect(nav.nav.exists()).toBe(true)
   })
 
   test('does NOT render the nav when height is "short"', () => {
-    const wrapper = mountSplashNav({ height: 'short' })
-    expect(wrapper.find('[data-testid="welcome-hero__nav"]').exists()).toBe(false)
+    const nav = SplashNav.mount(options({ height: 'short' }))
+    expect(nav.nav.exists()).toBe(false)
   })
 
   // ── Structure (when visible) ────────────────────────────────────────────────
 
   test('renders the brand section', () => {
-    const wrapper = mountSplashNav()
-    expect(wrapper.find('[data-testid="welcome-hero__brand"]').exists()).toBe(true)
+    const nav = SplashNav.mount(options())
+    expect(nav.brand.exists()).toBe(true)
   })
 
   test('renders the beta pill', () => {
-    const wrapper = mountSplashNav()
-    expect(wrapper.find('[data-testid="welcome-hero__beta"]').exists()).toBe(true)
+    const nav = SplashNav.mount(options())
+    expect(nav.beta.exists()).toBe(true)
   })
 
   test('the beta pill carries data-palette="pink"', () => {
-    const wrapper = mountSplashNav()
-    expect(wrapper.find('[data-testid="welcome-hero__beta"]').attributes('data-palette')).toBe(
-      'pink'
-    )
+    const nav = SplashNav.mount(options())
+    expect(nav.beta.attributes('data-palette')).toBe('pink')
   })
 
   // ── Login component ──────────────────────────────────────────
 
   test('renders the LoginDialogue component in the nav', () => {
-    const wrapper = mountSplashNav()
+    const nav = SplashNav.mount(options())
     // LoginDialogue is a stub — its data-testid from the stub confirms it renders
-    expect(wrapper.findComponent(LoginDialogueStub).exists()).toBe(true)
+    expect(nav.login_dialogue.exists()).toBe(true)
   })
 })

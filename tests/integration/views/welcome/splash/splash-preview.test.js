@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mountWith } from '@tests/helpers/mount'
 import { defineComponent, h, nextTick } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -45,13 +44,10 @@ const PinnedPreviewStub = defineComponent({
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
-import SplashPreview from '@/views/welcome/splash/splash-preview.vue'
+import { SplashPreview } from '@tests/support/views/welcome/sections/hero/hero'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
-// ── Mount helper ───────────────────────────────────────────────────────────────
-
-function mountSplashPreview() {
-  return mountWith(SplashPreview, { shallow: true, stubs: { PinnedPreview: PinnedPreviewStub } })
-}
+const options = { shallow: true, stubs: { PinnedPreview: PinnedPreviewStub } }
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
@@ -64,77 +60,77 @@ describe('SplashPreview', () => {
   })
 
   test('reads the injected content column against the lg token', () => {
-    mountSplashPreview()
+    SplashPreview.mount(options)
     expect(columnState.useColumnWidth).toHaveBeenCalledWith('content')
     expect(columnState.atLeast).toHaveBeenCalledWith('--column-content-lg')
   })
 
   test('swaps the pinned preview for the design preview in a column below lg', () => {
     columnState.from_lg.value = false
-    const wrapper = mountSplashPreview()
-    expect(wrapper.find('[data-testid="pinned-preview"]').exists()).toBe(false)
+    const splash = SplashPreview.mount(options)
+    expect(SlotProbe.in(splash, 'pinned-preview').root.exists()).toBe(false)
   })
 
   test('brings the pinned preview back when the column reaches lg', async () => {
     columnState.from_lg.value = false
-    const wrapper = mountSplashPreview()
+    const splash = SplashPreview.mount(options)
     columnState.from_lg.value = true
     await nextTick()
-    expect(wrapper.find('[data-testid="pinned-preview"]').exists()).toBe(true)
+    expect(SlotProbe.in(splash, 'pinned-preview').root.exists()).toBe(true)
   })
 
   // ── Structure ──────────────────────────────────────────────────────────────
 
   test('renders the preview container', () => {
-    const wrapper = mountSplashPreview()
-    expect(wrapper.find('[data-testid="welcome-hero__preview"]').exists()).toBe(true)
+    const splash = SplashPreview.mount(options)
+    expect(splash.preview.exists()).toBe(true)
   })
 
   test('renders the PinnedPreview component', () => {
-    const wrapper = mountSplashPreview()
-    expect(wrapper.find('[data-testid="pinned-preview"]').exists()).toBe(true)
+    const splash = SplashPreview.mount(options)
+    expect(SlotProbe.in(splash, 'pinned-preview').root.exists()).toBe(true)
   })
 
   test('preview starts on the cover side', () => {
-    const wrapper = mountSplashPreview()
-    expect(wrapper.find('[data-testid="pinned-preview"]').attributes('data-side')).toBe('cover')
+    const splash = SplashPreview.mount(options)
+    expect(SlotProbe.in(splash, 'pinned-preview').root.attributes('data-side')).toBe('cover')
   })
 
   // The splash preview never opts into the hover lift — only
   // deck-settings does — so it must stay static.
   test('never passes hover_lift to the pinned preview', () => {
-    const wrapper = mountSplashPreview()
-    const preview = wrapper.findComponent({ name: 'PinnedPreview' })
+    const splash = SplashPreview.mount(options)
+    const preview = splash.pinned_preview
     expect(preview.props('hover_lift')).toBeFalsy()
   })
 
   // ── flipPreviewSide ───────────────────────────────────────────
 
   test('flipping the pinned preview side updates the side', async () => {
-    const wrapper = mountSplashPreview()
-    await wrapper.find('[data-testid="pinned-preview__flip"]').trigger('click')
-    expect(wrapper.find('[data-testid="pinned-preview"]').attributes('data-side')).toBe('front')
+    const splash = SplashPreview.mount(options)
+    await SlotProbe.in(splash, 'pinned-preview__flip').root.trigger('click')
+    expect(SlotProbe.in(splash, 'pinned-preview').root.attributes('data-side')).toBe('front')
   })
 
   test('flipping the pinned preview emits nav.page-forward sfx', async () => {
-    const wrapper = mountSplashPreview()
-    await wrapper.find('[data-testid="pinned-preview__flip"]').trigger('click')
+    const splash = SplashPreview.mount(options)
+    await SlotProbe.in(splash, 'pinned-preview__flip').root.trigger('click')
     expect(mockEmitSfx).toHaveBeenCalledWith('nav.page-forward')
   })
 
   test('flipping back to cover side updates the side', async () => {
-    const wrapper = mountSplashPreview()
+    const splash = SplashPreview.mount(options)
     // Flip to front
-    await wrapper.find('[data-testid="pinned-preview__flip"]').trigger('click')
+    await SlotProbe.in(splash, 'pinned-preview__flip').root.trigger('click')
     // Flip back to cover
-    await wrapper.find('[data-testid="pinned-preview__flip"]').trigger('click')
-    expect(wrapper.find('[data-testid="pinned-preview"]').attributes('data-side')).toBe('cover')
+    await SlotProbe.in(splash, 'pinned-preview__flip').root.trigger('click')
+    expect(SlotProbe.in(splash, 'pinned-preview').root.attributes('data-side')).toBe('cover')
   })
 
   test('each flip emits nav.page-forward sfx', async () => {
-    const wrapper = mountSplashPreview()
-    await wrapper.find('[data-testid="pinned-preview__flip"]').trigger('click')
-    await wrapper.find('[data-testid="pinned-preview__flip"]').trigger('click')
+    const splash = SplashPreview.mount(options)
+    await SlotProbe.in(splash, 'pinned-preview__flip').root.trigger('click')
+    await SlotProbe.in(splash, 'pinned-preview__flip').root.trigger('click')
     expect(mockEmitSfx).toHaveBeenCalledTimes(2)
     expect(mockEmitSfx).toHaveBeenNthCalledWith(1, 'nav.page-forward')
     expect(mockEmitSfx).toHaveBeenNthCalledWith(2, 'nav.page-forward')

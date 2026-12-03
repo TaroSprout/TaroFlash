@@ -1,33 +1,25 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
-
-import SplashCopy from '@/views/welcome/splash/splash-copy.vue'
-
-// ── Mount helper ───────────────────────────────────────────────────────────────
-
-function mountSplashCopy() {
-  return shallowMount(SplashCopy)
-}
+import { SplashCopy } from '@tests/support/views/welcome/sections/hero/hero'
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
 describe('SplashCopy', () => {
   test('renders the copy container', () => {
-    const wrapper = mountSplashCopy()
-    expect(wrapper.find('[data-testid="welcome-hero__copy"]').exists()).toBe(true)
+    const copy = SplashCopy.mount({ shallow: true })
+    expect(copy.copy.exists()).toBe(true)
   })
 
   test('renders the hero heading with brand name', () => {
-    const wrapper = mountSplashCopy()
+    const copy = SplashCopy.mount({ shallow: true })
     // welcome-view.hero.heading resolves to 'TaroFlash' (or similar brand copy)
-    const h1 = wrapper.find('h1')
+    const h1 = copy.heading
     expect(h1.exists()).toBe(true)
     expect(h1.text().length).toBeGreaterThan(0)
   })
 
   test('renders the subheading paragraph', () => {
-    const wrapper = mountSplashCopy()
-    const p = wrapper.find('p')
+    const copy = SplashCopy.mount({ shallow: true })
+    const p = copy.subheading
     expect(p.exists()).toBe(true)
     expect(p.text().length).toBeGreaterThan(0)
   })
