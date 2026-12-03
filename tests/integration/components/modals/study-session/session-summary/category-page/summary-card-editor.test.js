@@ -1,8 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import SummaryCardEditor from '@/views/study-session/session-summary/category-page/summary-card-editor.vue'
-import { testidEl } from '@tests/helpers/testid-el'
+import { SummaryCardEditor } from '@tests/support/views/study-session/sections/session-summary/category-page/summary-card-editor/summary-card-editor.js'
 import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -46,14 +44,14 @@ let summary_editor_side
 
 function mountEditor(props = {}) {
   mockSessionContext({ view: { summary_editor_side } })
-  return mount(SummaryCardEditor, {
+  return SummaryCardEditor.mount({
     props: { card: makeCard(), ...props },
     global: { stubs: { StudyCardEdit: StudyCardEditStub } }
   })
 }
 
 function sideOf(wrapper) {
-  return testidEl(wrapper, 'study-card-edit-stub').attributes('data-side')
+  return wrapper.card_edit_stub.attributes('data-side')
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -65,8 +63,8 @@ describe('SummaryCardEditor', () => {
 
   test('renders the editor root and the card editor for the given card', () => {
     const wrapper = mountEditor({ card: makeCard({ id: 42 }) })
-    expect(wrapper.find('[data-testid="session-summary__card-editor"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="study-card-edit-stub"]').exists()).toBe(true)
+    expect(wrapper.editor.exists()).toBe(true)
+    expect(wrapper.card_edit_stub.exists()).toBe(true)
   })
 
   test('shows the side the study view holds for the editor', async () => {
@@ -83,7 +81,7 @@ describe('SummaryCardEditor', () => {
 
   test('forwards the child editor update event unchanged', async () => {
     const wrapper = mountEditor()
-    await wrapper.find('[data-testid="study-card-edit-stub__emit-update"]').trigger('click')
+    await wrapper.card_edit_stub_update.trigger('click')
 
     expect(wrapper.emitted('update')).toEqual([['front', 'new text']])
   })

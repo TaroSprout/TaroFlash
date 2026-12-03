@@ -1,7 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
-import StudyCardReviewLabels from '@/views/study-session/session-studying/card/study-card-review-labels.vue'
+import { StudyCardReviewLabels } from '@tests/support/views/study-session/sections/study-card-review-labels/study-card-review-labels.js'
 
 const RATING_LABELS = {
   [Rating.Again]: 'again label',
@@ -11,13 +10,13 @@ const RATING_LABELS = {
 }
 
 function mountLabels(props = {}) {
-  return mount(StudyCardReviewLabels, {
+  return StudyCardReviewLabels.mount({
     props: { offset: 0, drag_rating: Rating.Good, ...props }
   })
 }
 
 function isVisible(wrapper, side) {
-  return wrapper.find(`[data-testid="review-label--${side}"]`).classes('review-label--visible')
+  return wrapper.label(side).root.classes('review-label--visible')
 }
 
 describe('StudyCardReviewLabels', () => {
@@ -37,16 +36,14 @@ describe('StudyCardReviewLabels', () => {
   test('marks the fail label as the danger palette', () => {
     const wrapper = mountLabels()
 
-    expect(wrapper.find('[data-testid="review-label--fail"]').attributes('data-palette')).toBe(
-      'danger'
-    )
+    expect(wrapper.fail.root.attributes('data-palette')).toBe('danger')
   })
 
   test('labels each side with its projected review', () => {
     const wrapper = mountLabels({ rating_labels: RATING_LABELS })
 
-    expect(wrapper.find('[data-testid="review-label--fail"] p').text()).toBe('again label')
-    expect(wrapper.find('[data-testid="review-label--pass"] p').text()).toBe('good label')
+    expect(wrapper.fail.projected_review.text()).toBe('again label')
+    expect(wrapper.pass.projected_review.text()).toBe('good label')
   })
 
   test('with all ratings shown, the pass side follows the drag rating', () => {
@@ -56,13 +53,13 @@ describe('StudyCardReviewLabels', () => {
       rating_labels: RATING_LABELS
     })
 
-    expect(wrapper.find('[data-testid="review-label--pass"] p').text()).toBe('easy label')
+    expect(wrapper.pass.projected_review.text()).toBe('easy label')
   })
 
   test('renders no projected review without rating labels', () => {
     const wrapper = mountLabels()
 
-    expect(wrapper.find('[data-testid="review-label--fail"] p').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="review-label--pass"] p').exists()).toBe(false)
+    expect(wrapper.fail.projected_review.exists()).toBe(false)
+    expect(wrapper.pass.projected_review.exists()).toBe(false)
   })
 })

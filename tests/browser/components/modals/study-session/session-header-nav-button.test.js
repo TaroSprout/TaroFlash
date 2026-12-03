@@ -1,7 +1,8 @@
 import { describe, test, expect, afterEach, vi, beforeEach } from 'vite-plus/test'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
-import { mount } from '@vue/test-utils'
-import SessionHeaderNavButton from '@/views/study-session/session-header-nav-button.vue'
+import { nextTick } from 'vue'
+import { SessionHeaderNavButton } from '@tests/support/views/study-session/sections/session-header-nav-button/session-header-nav-button.js'
+import { Tooltip } from '@tests/support/components/ui-kit/tooltip/tooltip.js'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
@@ -9,7 +10,7 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 const mounted_wrappers = []
 
 function mountButton(props = {}) {
-  const wrapper = mount(SessionHeaderNavButton, { props })
+  const wrapper = SessionHeaderNavButton.mount({ props })
   mounted_wrappers.push(wrapper)
   return wrapper
 }
@@ -32,47 +33,47 @@ describe('SessionHeaderNavButton', () => {
 
   test('mode="close" renders session-header__close only', () => {
     const wrapper = mountButton({ mode: 'close' })
-    expect(wrapper.find('[data-testid="session-header__close"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="session-header__stop"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="session-header__back"]').exists()).toBe(false)
+    expect(wrapper.close.exists()).toBe(true)
+    expect(wrapper.stop.exists()).toBe(false)
+    expect(wrapper.back.exists()).toBe(false)
   })
 
   test('mode="stop" renders session-header__stop only', () => {
     const wrapper = mountButton({ mode: 'stop' })
-    expect(wrapper.find('[data-testid="session-header__stop"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="session-header__close"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="session-header__back"]').exists()).toBe(false)
+    expect(wrapper.stop.exists()).toBe(true)
+    expect(wrapper.close.exists()).toBe(false)
+    expect(wrapper.back.exists()).toBe(false)
   })
 
   test('mode="back" renders session-header__back only', () => {
     const wrapper = mountButton({ mode: 'back' })
-    expect(wrapper.find('[data-testid="session-header__back"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="session-header__close"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="session-header__stop"]').exists()).toBe(false)
+    expect(wrapper.back.exists()).toBe(true)
+    expect(wrapper.close.exists()).toBe(false)
+    expect(wrapper.stop.exists()).toBe(false)
   })
 
   test('defaults to "stop" when no mode prop is given', () => {
     const wrapper = mountButton()
-    expect(wrapper.find('[data-testid="session-header__stop"]').exists()).toBe(true)
+    expect(wrapper.stop.exists()).toBe(true)
   })
 
   // ── every mode emits a single "press" ────────────────────────
 
   test('mode="close" emits "press" on click', async () => {
     const wrapper = mountButton({ mode: 'close' })
-    await wrapper.find('[data-testid="session-header__close"]').trigger('click')
+    await wrapper.close.trigger('click')
     expect(wrapper.emitted('press')).toHaveLength(1)
   })
 
   test('mode="stop" emits "press" on click', async () => {
     const wrapper = mountButton({ mode: 'stop' })
-    await wrapper.find('[data-testid="session-header__stop"]').trigger('click')
+    await wrapper.stop.trigger('click')
     expect(wrapper.emitted('press')).toHaveLength(1)
   })
 
   test('mode="back" emits "press" on click', async () => {
     const wrapper = mountButton({ mode: 'back' })
-    await wrapper.find('[data-testid="session-header__back"]').trigger('click')
+    await wrapper.back.trigger('click')
     expect(wrapper.emitted('press')).toHaveLength(1)
   })
 
@@ -82,19 +83,19 @@ describe('SessionHeaderNavButton', () => {
 
   test('mode="close" tooltip shows the translated close label on hover', async () => {
     const wrapper = mountButton({ mode: 'close' })
-    hover(wrapper.find('[data-testid="session-header__close"]').element)
-    await wrapper.vm.$nextTick()
+    hover(wrapper.close.element)
+    await nextTick()
 
-    const tooltip = document.querySelector('[data-testid="ui-tooltip"]')
+    const tooltip = new Tooltip(null).root.element
     expect(tooltip?.textContent).toContain('Close')
   })
 
   test('mode="back" tooltip shows the translated back label on hover', async () => {
     const wrapper = mountButton({ mode: 'back' })
-    hover(wrapper.find('[data-testid="session-header__back"]').element)
-    await wrapper.vm.$nextTick()
+    hover(wrapper.back.element)
+    await nextTick()
 
-    const tooltip = document.querySelector('[data-testid="ui-tooltip"]')
+    const tooltip = new Tooltip(null).root.element
     expect(tooltip?.textContent).toContain('Back')
   })
 })

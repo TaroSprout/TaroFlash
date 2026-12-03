@@ -2,10 +2,9 @@ import '@/styles/main.css'
 import { COLUMN_TOKENS } from '@/utils/width-lines'
 import { dialogCardPlacement } from '@/overlay/placement/dialog-card'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import AppWindow from '@/components/layout-kit/app-window/index.vue'
-import { shallowMount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, ref, nextTick } from 'vue'
-import FeedbackBoard from '@/components/feedback/feedback-board.vue'
+import { FeedbackBoard } from '@tests/support/components/feedback/feedback-board/feedback-board.js'
 import FeedbackSubmitDialog from '@/components/feedback/feedback-submit-dialog.vue'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 import { motionStoreStub } from '@tests/fixtures/motion'
@@ -59,7 +58,8 @@ const FeedbackSkeletonStub = defineComponent({
 function mountBoard(dismiss = vi.fn()) {
   return {
     dismiss,
-    wrapper: shallowMount(FeedbackBoard, {
+    wrapper: FeedbackBoard.mount({
+      shallow: true,
       global: {
         renderStubDefaultSlot: true,
         stubs: {
@@ -87,49 +87,42 @@ beforeEach(() => {
 describe('FeedbackBoard — content', () => {
   test('renders the app-window with the feedback-board title', () => {
     const { wrapper } = mountBoard()
-    expect(wrapper.findComponent(AppWindow).props('title')).toBe('Feedback')
+    expect(wrapper.app_window.props('title')).toBe('Feedback')
   })
 
   test('renders one feedback-card per item from useFeedbackItemsQuery', () => {
     mockItems.value = [{ id: 1 }, { id: 2 }, { id: 3 }]
     const { wrapper } = mountBoard()
-    expect(wrapper.findAllComponents(FeedbackCardStub)).toHaveLength(3)
+    expect(wrapper.cards).toHaveLength(3)
   })
 
   test('renders no feedback-cards when the list is empty', () => {
     mockItems.value = []
     const { wrapper } = mountBoard()
-    expect(wrapper.findAllComponents(FeedbackCardStub)).toHaveLength(0)
+    expect(wrapper.cards).toHaveLength(0)
   })
 
   test('passes each item through to its feedback-card', () => {
     mockItems.value = [{ id: 7 }]
     const { wrapper } = mountBoard()
-    expect(wrapper.findComponent(FeedbackCardStub).props('item')).toEqual({ id: 7 })
+    expect(wrapper.card.props('item')).toEqual({ id: 7 })
   })
 
   test('the submit button reads Leave Feedback', () => {
     const { wrapper } = mountBoard()
-    expect(wrapper.find('[data-testid="feedback-board__submit-button"]').text()).toBe(
-      'Leave Feedback'
-    )
+    expect(wrapper.submit_button.text()).toBe('Leave Feedback')
   })
 
   test('opts the window body into scroll_body', () => {
     const { wrapper } = mountBoard()
-    expect(wrapper.findComponent(AppWindow).props('scroll_body')).toBe(true)
+    expect(wrapper.app_window.props('scroll_body')).toBe(true)
   })
 
   test('renders the submit button inside the app-window footer, not the scrolling body', () => {
     const { wrapper } = mountBoard()
-    const footer = wrapper.find('[data-testid="app-window__footer"]')
-    expect(footer.find('[data-testid="feedback-board__submit-button"]').exists()).toBe(true)
-    expect(
-      wrapper
-        .find('[data-testid="app-window__body"]')
-        .find('[data-testid="feedback-board__submit-button"]')
-        .exists()
-    ).toBe(false)
+    const footer = wrapper.window_footer
+    expect(footer.submit_button.exists()).toBe(true)
+    expect(wrapper.window_body.submit_button.exists()).toBe(false)
   })
 })
 
@@ -141,8 +134,8 @@ describe('FeedbackBoard — loading state', () => {
     mockItems.value = [{ id: 1 }]
     const { wrapper } = mountBoard()
 
-    expect(wrapper.findComponent(FeedbackSkeletonStub).exists()).toBe(true)
-    expect(wrapper.findAllComponents(FeedbackCardStub)).toHaveLength(0)
+    expect(wrapper.skeleton.exists()).toBe(true)
+    expect(wrapper.cards).toHaveLength(0)
   })
 
   test('swaps to the feedback-card list once the query resolves', () => {
@@ -150,8 +143,8 @@ describe('FeedbackBoard — loading state', () => {
     mockItems.value = [{ id: 1 }, { id: 2 }]
     const { wrapper } = mountBoard()
 
-    expect(wrapper.findComponent(FeedbackSkeletonStub).exists()).toBe(false)
-    expect(wrapper.findAllComponents(FeedbackCardStub)).toHaveLength(2)
+    expect(wrapper.skeleton.exists()).toBe(false)
+    expect(wrapper.cards).toHaveLength(2)
   })
 
   test('keys the placeholder off query status, not off an empty item list', () => {
@@ -159,16 +152,16 @@ describe('FeedbackBoard — loading state', () => {
     mockItems.value = []
     const { wrapper } = mountBoard()
 
-    expect(wrapper.findComponent(FeedbackSkeletonStub).exists()).toBe(false)
+    expect(wrapper.skeleton.exists()).toBe(false)
   })
 
   test('renders the title, intro text, and submit button while the query is pending', () => {
     mockStatus.value = 'pending'
     const { wrapper } = mountBoard()
 
-    expect(wrapper.findComponent(AppWindow).props('title')).toBe('Feedback')
-    expect(wrapper.find('[data-testid="feedback-board__intro"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="feedback-board__submit-button"]').exists()).toBe(true)
+    expect(wrapper.app_window.props('title')).toBe('Feedback')
+    expect(wrapper.intro.exists()).toBe(true)
+    expect(wrapper.submit_button.exists()).toBe(true)
   })
 
   test('the submit button stays pressable while the query is pending', async () => {
@@ -176,7 +169,7 @@ describe('FeedbackBoard — loading state', () => {
     modalOpenMock.mockReset()
     const { wrapper } = mountBoard()
 
-    await wrapper.find('[data-testid="feedback-board__submit-button"]').trigger('click')
+    await wrapper.submit_button.trigger('click')
 
     expect(modalOpenMock).toHaveBeenCalledWith(FeedbackSubmitDialog, {
       placement: dialogCardPlacement('lg')
@@ -191,10 +184,6 @@ describe('FeedbackBoard — loading state', () => {
 // The utility names are the only signal for this: the sizes never render in
 // this environment, and nothing else records which breakpoint owns them.
 
-const WINDOW_COLUMN = '[data-testid="feedback-board"] [data-testid="app-window__body"]'
-
-const WINDOW_FOOTER_COLUMN = '[data-testid="feedback-board"] [data-testid="app-window__footer"]'
-
 describe('FeedbackBoard — fixed size', () => {
   let host
 
@@ -204,7 +193,8 @@ describe('FeedbackBoard — fixed size', () => {
     host = document.createElement('div')
     document.body.appendChild(host)
 
-    return shallowMount(FeedbackBoard, {
+    return FeedbackBoard.mount({
+      shallow: true,
       attachTo: host,
       global: {
         renderStubDefaultSlot: true,
@@ -220,16 +210,16 @@ describe('FeedbackBoard — fixed size', () => {
   }
 
   function bodyInsetAt(wrapper, column_width) {
-    const column = wrapper.find(WINDOW_COLUMN).element
+    const column = wrapper.window.body.element
     column.style.width = `${column_width}px`
 
-    const body = wrapper.find('[data-testid="feedback-board__body"]').element
+    const body = wrapper.body.element
     return parseFloat(getComputedStyle(body).paddingLeft)
   }
 
   test('keeps a fixed size whatever the window column measures', () => {
     const wrapper = mountAttached()
-    const root = wrapper.find('[data-testid="feedback-board"]').element
+    const root = wrapper.root.element
     const before = root.getBoundingClientRect()
     bodyInsetAt(wrapper, 300)
 
@@ -256,9 +246,9 @@ describe('FeedbackBoard — fixed size', () => {
   test('the footer actions follow the same token', () => {
     const wrapper = mountAttached()
     const token = COLUMN_TOKENS['--column-window-msm']
-    const actions = wrapper.find('[data-testid="feedback-board__actions"]').element
+    const actions = wrapper.actions.element
     const inset = (px) => {
-      wrapper.find(WINDOW_FOOTER_COLUMN).element.style.width = `${px}px`
+      wrapper.window.footer.element.style.width = `${px}px`
       return parseFloat(getComputedStyle(actions).paddingLeft)
     }
 
@@ -267,10 +257,10 @@ describe('FeedbackBoard — fixed size', () => {
 
   test('leaves the gap below the wall to the footer, not the body', () => {
     const { wrapper } = mountBoard()
-    const body = wrapper.find('[data-testid="feedback-board__body"]').classes()
+    const body = wrapper.body.classes()
 
     expect(body.some((c) => /(^|:)pb-/.test(c))).toBe(false)
-    expect(wrapper.find('[data-testid="feedback-board__actions"]').classes()).toContain('pb-6')
+    expect(wrapper.actions.classes()).toContain('pb-6')
   })
 })
 
@@ -279,7 +269,7 @@ describe('FeedbackBoard — fixed size', () => {
 describe('FeedbackBoard — close wiring', () => {
   test('app-window close event routes through the overlay context dismiss', async () => {
     const { wrapper, dismiss } = mountBoard()
-    await wrapper.findComponent(AppWindow).vm.$emit('close')
+    await wrapper.app_window.vm.$emit('close')
     expect(dismiss).toHaveBeenCalledOnce()
     expect(dismiss.mock.calls[0]).toEqual([])
   })
@@ -295,7 +285,7 @@ describe('FeedbackBoard — submit dialog wiring', () => {
 
   test('pressing the submit button opens FeedbackSubmitDialog as a stacked overlay via useOverlay().open', async () => {
     const { wrapper } = mountBoard()
-    await wrapper.find('[data-testid="feedback-board__submit-button"]').trigger('click')
+    await wrapper.submit_button.trigger('click')
     expect(modalOpenMock).toHaveBeenCalledWith(FeedbackSubmitDialog, {
       placement: dialogCardPlacement('lg')
     })
@@ -303,7 +293,7 @@ describe('FeedbackBoard — submit dialog wiring', () => {
 
   test('pressing the submit button plays dialog.open-chime', async () => {
     const { wrapper } = mountBoard()
-    await wrapper.find('[data-testid="feedback-board__submit-button"]').trigger('click')
+    await wrapper.submit_button.trigger('click')
     expect(mockEmitSfx).toHaveBeenCalledWith('dialog.open-chime')
   })
 })
@@ -321,7 +311,7 @@ describe('FeedbackBoard — error state', () => {
     mockStatus.value = 'error'
     await nextTick()
 
-    expect(wrapper.find('[data-testid="feedback-board__error"]').exists()).toBe(true)
+    expect(wrapper.error.exists()).toBe(true)
     expect(mockEmitSfx).toHaveBeenCalledWith('notice.error')
   })
 
@@ -336,12 +326,12 @@ describe('FeedbackBoard — error state', () => {
       mockStatus.value = 'success'
     })
 
-    await wrapper.find('[data-testid="feedback-board__retry-button"]').trigger('click')
+    await wrapper.retry_button.trigger('click')
     await flushPromises()
 
     expect(mockRefetch).toHaveBeenCalledOnce()
-    expect(wrapper.find('[data-testid="feedback-board__error"]').exists()).toBe(false)
-    expect(wrapper.findAllComponents(FeedbackCardStub)).toHaveLength(1)
+    expect(wrapper.error.exists()).toBe(false)
+    expect(wrapper.cards).toHaveLength(1)
   })
 
   // The query layer holds `status` at 'error' across a repeat failure, so the
@@ -354,14 +344,14 @@ describe('FeedbackBoard — error state', () => {
     mockStatus.value = 'error'
     await nextTick()
 
-    const messageBefore = wrapper.find('[data-testid="feedback-board__error-message"]').text()
+    const messageBefore = wrapper.error_message.text()
     mockEmitSfx.mockClear()
 
     mockRefetch.mockImplementation(() => {
       mockStatus.value = 'error'
     })
 
-    await wrapper.find('[data-testid="feedback-board__retry-button"]').trigger('click')
+    await wrapper.retry_button.trigger('click')
     await flushPromises()
 
     // The tap press cue and the repeat-failure rejection are two distinct
@@ -369,7 +359,7 @@ describe('FeedbackBoard — error state', () => {
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.press')
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.rejected')
     expect(mockShake).toHaveBeenCalledOnce()
-    expect(wrapper.find('[data-testid="feedback-board__error-message"]').text()).toBe(messageBefore)
+    expect(wrapper.error_message.text()).toBe(messageBefore)
   })
 
   test('pressing the retry button plays the default press cue', async () => {
@@ -383,7 +373,7 @@ describe('FeedbackBoard — error state', () => {
       mockItems.value = [{ id: 1 }]
     })
 
-    await wrapper.find('[data-testid="feedback-board__retry-button"]').trigger('click')
+    await wrapper.retry_button.trigger('click')
     await flushPromises()
 
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.press')
@@ -403,7 +393,7 @@ describe('FeedbackBoard — error state', () => {
     mockRefetch.mockImplementation(() => {
       mockStatus.value = 'success'
     })
-    await wrapper.find('[data-testid="feedback-board__retry-button"]').trigger('click')
+    await wrapper.retry_button.trigger('click')
     await flushPromises()
 
     mockEmitSfx.mockClear()
@@ -425,9 +415,9 @@ describe('FeedbackBoard — error state', () => {
     mockStatus.value = 'error'
     await nextTick()
 
-    expect(wrapper.findComponent(AppWindow).props('title')).toBe('Feedback')
-    expect(wrapper.find('[data-testid="feedback-board__intro"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="feedback-board__submit-button"]').exists()).toBe(true)
+    expect(wrapper.app_window.props('title')).toBe('Feedback')
+    expect(wrapper.intro.exists()).toBe(true)
+    expect(wrapper.submit_button.exists()).toBe(true)
   })
 })
 
@@ -439,8 +429,8 @@ describe('FeedbackBoard — empty state', () => {
     mockItems.value = []
     const { wrapper } = mountBoard()
 
-    expect(wrapper.find('[data-testid="feedback-board__empty"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="feedback-board__error"]').exists()).toBe(false)
+    expect(wrapper.empty.exists()).toBe(true)
+    expect(wrapper.error.exists()).toBe(false)
   })
 
   test('renders the empty state when items is undefined rather than an empty array', () => {
@@ -448,8 +438,8 @@ describe('FeedbackBoard — empty state', () => {
     mockItems.value = undefined
     const { wrapper } = mountBoard()
 
-    expect(wrapper.find('[data-testid="feedback-board__empty"]').exists()).toBe(true)
-    expect(wrapper.findAllComponents(FeedbackCardStub)).toHaveLength(0)
+    expect(wrapper.empty.exists()).toBe(true)
+    expect(wrapper.cards).toHaveLength(0)
   })
 
   test('title, intro, and submit button stay available while the board is empty', () => {
@@ -457,9 +447,9 @@ describe('FeedbackBoard — empty state', () => {
     mockItems.value = []
     const { wrapper } = mountBoard()
 
-    expect(wrapper.findComponent(AppWindow).props('title')).toBe('Feedback')
-    expect(wrapper.find('[data-testid="feedback-board__intro"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="feedback-board__submit-button"]').exists()).toBe(true)
+    expect(wrapper.app_window.props('title')).toBe('Feedback')
+    expect(wrapper.intro.exists()).toBe(true)
+    expect(wrapper.submit_button.exists()).toBe(true)
   })
 })
 
@@ -471,8 +461,8 @@ describe('FeedbackBoard — populated state', () => {
     mockItems.value = [{ id: 1 }]
     const { wrapper } = mountBoard()
 
-    expect(wrapper.findComponent(AppWindow).props('title')).toBe('Feedback')
-    expect(wrapper.find('[data-testid="feedback-board__intro"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="feedback-board__submit-button"]').exists()).toBe(true)
+    expect(wrapper.app_window.props('title')).toBe('Feedback')
+    expect(wrapper.intro.exists()).toBe(true)
+    expect(wrapper.submit_button.exists()).toBe(true)
   })
 })

@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -33,7 +33,7 @@ vi.mock('@/views/settings/tab-subscription/use-change-cc', () => ({
 vi.mock('@/platform/policy', () => ({ policy: mockPolicy }))
 vi.mock('@/platform/links', () => ({ openExternal: mockOpenExternal }))
 
-import ChangeCardModal from '@/views/settings/tab-subscription/change-cc-modal.vue'
+import { ChangeCardModal } from '@tests/support/views/settings/sections/change-cc-modal/change-cc-modal.js'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
@@ -44,7 +44,8 @@ function mountChangeCardModal({
   close = vi.fn(),
   dismiss = vi.fn()
 } = {}) {
-  return shallowMount(ChangeCardModal, {
+  return ChangeCardModal.mount({
+    shallow: true,
     props: { has_existing_card },
     global: {
       stubs: {
@@ -82,15 +83,15 @@ describe('ChangeCardModal — has_existing_card locale switching', () => {
   test('uses the add-title / add-submit keys when has_existing_card is false', () => {
     const wrapper = mountChangeCardModal({ has_existing_card: false })
 
-    expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe('Add a card')
-    expect(wrapper.find('[data-testid="change-card-modal__submit"]').text()).toBe('Save card')
+    expect(wrapper.header.title.text()).toBe('Add a card')
+    expect(wrapper.submit.text()).toBe('Save card')
   })
 
   test('uses the change-title / change-submit keys when has_existing_card is true', () => {
     const wrapper = mountChangeCardModal({ has_existing_card: true })
 
-    expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe('Change card')
-    expect(wrapper.find('[data-testid="change-card-modal__submit"]').text()).toBe('Update card')
+    expect(wrapper.header.title.text()).toBe('Change card')
+    expect(wrapper.submit.text()).toBe('Update card')
   })
 })
 
@@ -101,48 +102,42 @@ describe('ChangeCardModal — load states', () => {
     changeCardState.is_loading.value = true
     const wrapper = mountChangeCardModal()
 
-    expect(wrapper.find('[data-testid="change-card-modal__loading"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="dialog-card__toolbar"]').exists()).toBe(false)
+    expect(wrapper.loading.exists()).toBe(true)
+    expect(wrapper.toolbar.exists()).toBe(false)
   })
 
   test('shows the error state and hides the submit toolbar when load_error is true', () => {
     changeCardState.load_error.value = true
     const wrapper = mountChangeCardModal()
 
-    expect(wrapper.find('[data-testid="change-card-modal__error"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="dialog-card__toolbar"]').exists()).toBe(false)
+    expect(wrapper.error.exists()).toBe(true)
+    expect(wrapper.toolbar.exists()).toBe(false)
   })
 
   test('pins the submit button in the dialog-card toolbar once loaded without error', () => {
     const wrapper = mountChangeCardModal()
 
-    const toolbar = wrapper.find('[data-testid="dialog-card__toolbar"]')
+    const toolbar = wrapper.toolbar
 
     expect(toolbar.exists()).toBe(true)
-    expect(toolbar.find('[data-testid="change-card-modal__submit"]').exists()).toBe(true)
+    expect(wrapper.toolbar_section.submit.exists()).toBe(true)
   })
 })
 
 // ── submit button ─────────────────────────────────────────────────────────────
-
-function findButton(wrapper, testid) {
-  return wrapper
-    .findAllComponents({ name: 'UiButton' })
-    .find((button) => button.attributes('data-testid') === testid)
-}
 
 describe('ChangeCardModal — submit button', () => {
   test('is disabled while is_ready is false', () => {
     changeCardState.is_ready.value = false
     const wrapper = mountChangeCardModal()
 
-    expect(findButton(wrapper, 'change-card-modal__submit').props('disabled')).toBe(true)
+    expect(wrapper.submit_button.props('disabled')).toBe(true)
   })
 
   test('calls onSubmit from useChangeCard when pressed', () => {
     const wrapper = mountChangeCardModal()
 
-    findButton(wrapper, 'change-card-modal__submit').vm.$emit('press')
+    wrapper.submit_button.vm.$emit('press')
 
     expect(mockOnSubmit).toHaveBeenCalledOnce()
   })
@@ -155,14 +150,14 @@ describe('ChangeCardModal — close', () => {
     changeCardState.is_submitting.value = true
     const wrapper = mountChangeCardModal()
 
-    expect(findButton(wrapper, 'dialog-card__close').props('disabled')).toBe(true)
+    expect(wrapper.close_button.props('disabled')).toBe(true)
   })
 
   test('calls dismiss when the close button is pressed', () => {
     const dismiss = vi.fn()
     const wrapper = mountChangeCardModal({ dismiss })
 
-    findButton(wrapper, 'dialog-card__close').vm.$emit('press')
+    wrapper.close_button.vm.$emit('press')
 
     expect(dismiss).toHaveBeenCalled()
   })
@@ -173,9 +168,9 @@ describe('ChangeCardModal — payments policy', () => {
     const wrapper = mountChangeCardModal()
 
     expect(mockUseChangeCard).toHaveBeenCalledOnce()
-    expect(wrapper.find('[data-testid="change-card-modal__payment-element"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="change-card-modal__submit"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="change-card-modal__in-app"]').exists()).toBe(false)
+    expect(wrapper.payment_element.exists()).toBe(true)
+    expect(wrapper.submit.exists()).toBe(true)
+    expect(wrapper.in_app.exists()).toBe(false)
   })
 
   test('website payments render no card form and never start a setup session', () => {
@@ -183,22 +178,18 @@ describe('ChangeCardModal — payments policy', () => {
     const wrapper = mountChangeCardModal({ has_existing_card: true })
 
     expect(mockUseChangeCard).not.toHaveBeenCalled()
-    expect(wrapper.find('[data-testid="change-card-modal__payment-element"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="change-card-modal__submit"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="change-card-modal__loading"]').exists()).toBe(false)
+    expect(wrapper.payment_element.exists()).toBe(false)
+    expect(wrapper.submit.exists()).toBe(false)
+    expect(wrapper.loading.exists()).toBe(false)
   })
 
   test('website payments show the notice and the open-site button', () => {
     mockPolicy.payments = 'website'
     const wrapper = mountChangeCardModal({ has_existing_card: true })
 
-    expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe(
-      'Continue on taro-flash.com'
-    )
-    expect(wrapper.find('[data-testid="change-card-modal__in-app"]').text()).toBe(
-      "Payments aren't available in the app yet."
-    )
-    expect(findButton(wrapper, 'change-card-modal__open-site').text()).toBe('Open taro-flash.com')
+    expect(wrapper.header.title.text()).toBe('Continue on taro-flash.com')
+    expect(wrapper.in_app.text()).toBe("Payments aren't available in the app yet.")
+    expect(wrapper.open_site_button.text()).toBe('Open taro-flash.com')
   })
 
   test('pressing open-site dismisses the modal and opens the website', async () => {
@@ -206,7 +197,7 @@ describe('ChangeCardModal — payments policy', () => {
     const dismiss = vi.fn()
     const wrapper = mountChangeCardModal({ dismiss })
 
-    findButton(wrapper, 'change-card-modal__open-site').vm.$emit('press')
+    wrapper.open_site_button.vm.$emit('press')
     await flushPromises()
 
     expect(dismiss).toHaveBeenCalledOnce()

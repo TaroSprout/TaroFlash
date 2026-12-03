@@ -1,8 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
 import { ref } from 'vue'
-import SimpleRatingButtons from '@/views/study-session/session-studying/rating-buttons/simple.vue'
+import { SimpleRatingButtons } from '@tests/support/views/study-session/sections/rating-buttons/rating-buttons.js'
 import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -28,7 +27,7 @@ vi.mock(
 function mountSimple({ primed_grade = null } = {}) {
   mockSessionContext({ view: { rating_times, primed: primed_grade } })
 
-  return mount(SimpleRatingButtons)
+  return SimpleRatingButtons.mount()
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -47,8 +46,8 @@ describe('SimpleRatingButtons', () => {
       rating_times.value = { bare: { [Rating.Again]: '1d', [Rating.Good]: '3d' }, label: {} }
       const wrapper = mountSimple()
 
-      expect(wrapper.find('[data-testid="rating-buttons__again"]').text()).toContain('1d')
-      expect(wrapper.find('[data-testid="rating-buttons__good"]').text()).toContain('3d')
+      expect(wrapper.again.text()).toContain('1d')
+      expect(wrapper.good.text()).toContain('3d')
     })
 
     test('falls back to icon-word copy when preview is on but the frozen times are not ready', () => {
@@ -56,7 +55,7 @@ describe('SimpleRatingButtons', () => {
       rating_times.value = { bare: {}, label: {} }
       const wrapper = mountSimple()
 
-      expect(wrapper.find('[data-testid="rating-buttons__again"]').text()).toContain('Nope')
+      expect(wrapper.again.text()).toContain('Nope')
     })
 
     test('shows the icon-word copy when preview is off, even with ready times', () => {
@@ -64,8 +63,8 @@ describe('SimpleRatingButtons', () => {
       rating_times.value = { bare: { [Rating.Again]: '1d', [Rating.Good]: '3d' }, label: {} }
       const wrapper = mountSimple()
 
-      expect(wrapper.find('[data-testid="rating-buttons__again"]').text()).toContain('Nope')
-      expect(wrapper.find('[data-testid="rating-buttons__good"]').text()).toContain('Got It')
+      expect(wrapper.again.text()).toContain('Nope')
+      expect(wrapper.good.text()).toContain('Got It')
     })
   })
 
@@ -74,74 +73,62 @@ describe('SimpleRatingButtons', () => {
 
   test('renders the again button unconditionally', () => {
     const wrapper = mountSimple()
-    expect(wrapper.find('[data-testid="rating-buttons__again"]').exists()).toBe(true)
+    expect(wrapper.again.exists()).toBe(true)
   })
 
   test('renders the good button unconditionally', () => {
     const wrapper = mountSimple()
-    expect(wrapper.find('[data-testid="rating-buttons__good"]').exists()).toBe(true)
+    expect(wrapper.good.exists()).toBe(true)
   })
 
   test('again and good buttons are siblings in the simple grid container', () => {
     const wrapper = mountSimple()
-    const container = wrapper.find('[data-testid="rating-buttons__simple"]')
-    expect(container.find('[data-testid="rating-buttons__again"]').exists()).toBe(true)
-    expect(container.find('[data-testid="rating-buttons__good"]').exists()).toBe(true)
+    const container = wrapper.simple_container
+    expect(container.again.exists()).toBe(true)
+    expect(container.good.exists()).toBe(true)
   })
 
   // ── primed_grade → again button active ───────────────────────
 
   test('primed_grade=Rating.Again marks again button as active', () => {
     const wrapper = mountSimple({ primed_grade: Rating.Again })
-    expect(wrapper.find('[data-testid="rating-buttons__again"]').attributes('data-active')).toBe(
-      'true'
-    )
+    expect(wrapper.again.attributes('data-active')).toBe('true')
   })
 
   test('primed_grade !== Rating.Again leaves again button inactive', () => {
     const wrapper = mountSimple({ primed_grade: Rating.Good })
-    expect(
-      wrapper.find('[data-testid="rating-buttons__again"]').attributes('data-active')
-    ).toBeUndefined()
+    expect(wrapper.again.attributes('data-active')).toBeUndefined()
   })
 
   // ── primed_grade → good button active ────────────────────────
 
   test('primed_grade=Rating.Good marks good button as active', () => {
     const wrapper = mountSimple({ primed_grade: Rating.Good })
-    expect(wrapper.find('[data-testid="rating-buttons__good"]').attributes('data-active')).toBe(
-      'true'
-    )
+    expect(wrapper.good.attributes('data-active')).toBe('true')
   })
 
   test('primed_grade !== Rating.Good leaves good button inactive', () => {
     const wrapper = mountSimple({ primed_grade: Rating.Again })
-    expect(
-      wrapper.find('[data-testid="rating-buttons__good"]').attributes('data-active')
-    ).toBeUndefined()
+    expect(wrapper.good.attributes('data-active')).toBeUndefined()
   })
 
   test('primed_grade=null leaves both buttons inactive', () => {
     const wrapper = mountSimple({ primed_grade: null })
-    expect(
-      wrapper.find('[data-testid="rating-buttons__again"]').attributes('data-active')
-    ).toBeUndefined()
-    expect(
-      wrapper.find('[data-testid="rating-buttons__good"]').attributes('data-active')
-    ).toBeUndefined()
+    expect(wrapper.again.attributes('data-active')).toBeUndefined()
+    expect(wrapper.good.attributes('data-active')).toBeUndefined()
   })
 
   // ── Event emission ────────────────────────────────────────────────────────
 
   test('pressing again button emits rated with Rating.Again', async () => {
     const wrapper = mountSimple()
-    await wrapper.find('[data-testid="rating-buttons__again"]').trigger('click')
+    await wrapper.again.trigger('click')
     expect(wrapper.emitted('rated')?.[0]).toEqual([Rating.Again])
   })
 
   test('pressing good button emits rated with Rating.Good', async () => {
     const wrapper = mountSimple()
-    await wrapper.find('[data-testid="rating-buttons__good"]').trigger('click')
+    await wrapper.good.trigger('click')
     expect(wrapper.emitted('rated')?.[0]).toEqual([Rating.Good])
   })
 })

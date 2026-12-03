@@ -1,5 +1,4 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 
 // ── Stubs ──────────────────────────────────────────────────────────────────────
 
@@ -30,7 +29,7 @@ vi.mock('@/views/reader', () => ({ Skeleton: ReaderSkeletonStub }))
 
 // ── Imports ───────────────────────────────────────────────────────────────────
 
-import RouteSkeleton from '@/views/app-shell/route-skeleton.vue'
+import { RouteSkeleton } from '@tests/support/views/app-shell/sections/route-skeleton/route-skeleton.js'
 
 const stubs = {
   DashboardSkeleton: DashboardSkeletonStub,
@@ -42,64 +41,71 @@ const stubs = {
 
 describe('RouteSkeleton', () => {
   test('renders DashboardSkeleton when name is "dashboard"', () => {
-    const wrapper = shallowMount(RouteSkeleton, {
+    const wrapper = RouteSkeleton.mount({
       props: { name: 'dashboard' },
-      global: { stubs }
+      stubs,
+      shallow: true
     })
-    expect(wrapper.findComponent(DashboardSkeletonStub).exists()).toBe(true)
-    expect(wrapper.findComponent(DeckSkeletonStub).exists()).toBe(false)
+    expect(wrapper.dashboard_skeleton.exists()).toBe(true)
+    expect(wrapper.deck_skeleton.exists()).toBe(false)
   })
 
   test('renders DeckSkeleton when name is "deck"', () => {
-    const wrapper = shallowMount(RouteSkeleton, {
+    const wrapper = RouteSkeleton.mount({
       props: { name: 'deck' },
-      global: { stubs }
+      stubs,
+      shallow: true
     })
-    expect(wrapper.findComponent(DeckSkeletonStub).exists()).toBe(true)
-    expect(wrapper.findComponent(DashboardSkeletonStub).exists()).toBe(false)
+    expect(wrapper.deck_skeleton.exists()).toBe(true)
+    expect(wrapper.dashboard_skeleton.exists()).toBe(false)
   })
 
   test('renders ReaderSkeleton when name is "lesson"', () => {
-    const wrapper = shallowMount(RouteSkeleton, {
+    const wrapper = RouteSkeleton.mount({
       props: { name: 'lesson' },
-      global: { stubs }
+      stubs,
+      shallow: true
     })
-    expect(wrapper.findComponent(ReaderSkeletonStub).exists()).toBe(true)
-    expect(wrapper.findComponent(DeckSkeletonStub).exists()).toBe(false)
+    expect(wrapper.reader_skeleton.exists()).toBe(true)
+    expect(wrapper.deck_skeleton.exists()).toBe(false)
   })
 
   test('renders generic pulse div when name does not match a known route', () => {
-    const wrapper = shallowMount(RouteSkeleton, {
+    const wrapper = RouteSkeleton.mount({
       props: { name: 'unknown-route' },
-      global: { stubs }
+      stubs,
+      shallow: true
     })
-    expect(wrapper.find('[data-testid="route-skeleton"]').exists()).toBe(true)
-    expect(wrapper.findComponent(DashboardSkeletonStub).exists()).toBe(false)
-    expect(wrapper.findComponent(DeckSkeletonStub).exists()).toBe(false)
+    expect(wrapper.fallback.exists()).toBe(true)
+    expect(wrapper.dashboard_skeleton.exists()).toBe(false)
+    expect(wrapper.deck_skeleton.exists()).toBe(false)
   })
 
   test('renders generic pulse div when name is null', () => {
-    const wrapper = shallowMount(RouteSkeleton, {
+    const wrapper = RouteSkeleton.mount({
       props: { name: null },
-      global: { stubs }
+      stubs,
+      shallow: true
     })
-    expect(wrapper.find('[data-testid="route-skeleton"]').exists()).toBe(true)
+    expect(wrapper.fallback.exists()).toBe(true)
   })
 
   test('renders generic pulse div when name is undefined', () => {
-    const wrapper = shallowMount(RouteSkeleton, {
+    const wrapper = RouteSkeleton.mount({
       props: { name: undefined },
-      global: { stubs }
+      stubs,
+      shallow: true
     })
-    expect(wrapper.find('[data-testid="route-skeleton"]').exists()).toBe(true)
+    expect(wrapper.fallback.exists()).toBe(true)
   })
 
   test('the fallback div carries neither animate-pulse nor shimmer', () => {
-    const wrapper = shallowMount(RouteSkeleton, {
+    const wrapper = RouteSkeleton.mount({
       props: { name: 'unknown-route' },
-      global: { stubs }
+      stubs,
+      shallow: true
     })
-    const fallback = wrapper.find('[data-testid="route-skeleton"]')
+    const fallback = wrapper.fallback
     expect(fallback.classes()).not.toContain('animate-pulse')
     expect(fallback.classes()).not.toContain('shimmer')
   })

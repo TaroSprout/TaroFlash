@@ -1,12 +1,9 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
-import MemberCard from '@/components/member/member-card.vue'
-import AvatarImageReal from '@/components/member/avatar-image.vue'
+import { MemberCard } from '@tests/support/components/member/member-card/member-card.js'
 import { MEMBER_CARD_COVER_DEFAULTS } from '@/utils/member/defaults'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { echoT } from '@tests/helpers/echo-t'
-import { mountFactory } from '@tests/helpers/mount'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -50,11 +47,13 @@ const AvatarImageStub = defineComponent({
   }
 })
 
-const mountCard = mountFactory(
-  MemberCard,
-  { createdAt: '2024-04-15T00:00:00Z', cardTitle: 'Apprentice' },
-  { shallow: true, global: { stubs: { AvatarImage: AvatarImageStub }, mocks: { $t: echoT } } }
-)
+function mountCard(props = {}) {
+  return MemberCard.mount({
+    props: { createdAt: '2024-04-15T00:00:00Z', cardTitle: 'Apprentice', ...props },
+    shallow: true,
+    global: { stubs: { AvatarImage: AvatarImageStub }, mocks: { $t: echoT } }
+  })
+}
 
 describe('MemberCard', () => {
   beforeEach(() => {
@@ -63,69 +62,69 @@ describe('MemberCard', () => {
 
   test('renders the card root', () => {
     const wrapper = mountCard()
-    expect(wrapper.find('[data-testid="member-card"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   test('stamps the constant data-station="panel"', () => {
     const wrapper = mountCard()
-    expect(wrapper.find('[data-testid="member-card"]').attributes('data-station')).toBe('panel')
+    expect(wrapper.root.attributes('data-station')).toBe('panel')
   })
 
   test('applies cover-derived data-palette on the body', () => {
     const wrapper = mountCard({
       cover: { palette: 'red', pattern: 'wave' }
     })
-    const body = wrapper.find('[data-testid="member-card__body"]')
+    const body = wrapper.body
     expect(body.attributes('data-palette')).toBe('red')
     expect(body.classes()).toContain('pattern-mask')
   })
 
   test('falls back to MEMBER_CARD_COVER_DEFAULTS when cover omitted', () => {
     const wrapper = mountCard()
-    const body = wrapper.find('[data-testid="member-card__body"]')
+    const body = wrapper.body
     expect(body.attributes('data-palette')).toBe(MEMBER_CARD_COVER_DEFAULTS.palette)
     expect(body.classes()).toContain('pattern-mask')
   })
 
   test('renders displayName in the header', () => {
     const wrapper = mountCard({ displayName: 'Nina' })
-    expect(wrapper.find('[data-testid="member-card__header"]').text()).toContain('Nina')
+    expect(wrapper.header.text()).toContain('Nina')
   })
 
   test('shows the name-placeholder fallback when displayName is omitted', () => {
     const wrapper = mountCard()
-    expect(wrapper.find('[data-testid="member-card__name"]').text()).toBe('Member Name')
+    expect(wrapper.name.text()).toBe('Member Name')
   })
 
   test('shows the name-placeholder fallback when displayName is an empty string', () => {
     const wrapper = mountCard({ displayName: '' })
-    expect(wrapper.find('[data-testid="member-card__name"]').text()).toBe('Member Name')
+    expect(wrapper.name.text()).toBe('Member Name')
   })
 
   test('renders displayName as-is when provided, not the fallback', () => {
     const wrapper = mountCard({ displayName: 'Nina' })
-    expect(wrapper.find('[data-testid="member-card__name"]').text()).toBe('Nina')
+    expect(wrapper.name.text()).toBe('Nina')
   })
 
   test('renders cardComment when provided', () => {
     const wrapper = mountCard({ cardComment: 'Hello there' })
-    expect(wrapper.find('[data-testid="member-card__comment"]').text()).toContain('Hello there')
+    expect(wrapper.comment.text()).toContain('Hello there')
   })
 
   test('falls back to description-fallback when cardComment omitted', () => {
     const wrapper = mountCard()
-    expect(wrapper.find('[data-testid="member-card__comment"]').text().length).toBeGreaterThan(0)
+    expect(wrapper.comment.text().length).toBeGreaterThan(0)
   })
 
   test('renders the formatted registration date in the registration row', () => {
     const wrapper = mountCard({ createdAt: '2024-04-15T00:00:00Z' })
-    const row = wrapper.find('[data-testid="member-card__registration"]').text()
+    const row = wrapper.registration.text()
     expect(row).toMatch(/\d{4}|\d{1,2}/)
   })
 
   test('body never carries a border style — memberCoverBindings enforces border:false', () => {
     const wrapper = mountCard({ cover: { palette: 'red', pattern: 'saw' } })
-    const style = wrapper.find('[data-testid="member-card__body"]').attributes('style') ?? ''
+    const style = wrapper.body.attributes('style') ?? ''
     expect(style).not.toContain('border:')
   })
 
@@ -133,23 +132,22 @@ describe('MemberCard', () => {
     const wrapper = mountCard({
       cover: { palette: 'teal', pattern: 'aztec' }
     })
-    const body = wrapper.find('[data-testid="member-card__body"]')
+    const body = wrapper.body
     expect(body.attributes('data-palette')).toBe('teal')
     expect(body.classes()).toContain('pattern-mask')
   })
 
   test('forwards cover.avatar to avatar-image', () => {
     const wrapper = mountCard({ cover: { palette: 'teal', pattern: 'aztec', avatar: 'panda' } })
-    expect(wrapper.find('[data-testid="avatar-image-stub"]').attributes('data-avatar')).toBe(
-      'panda'
-    )
+    expect(wrapper.avatar_image_stub.attributes('data-avatar')).toBe('panda')
   })
 
   // Mounts the real avatar-image so the placeholder/frog split lands through
   // this surface, not just the component's own tests.
   test('shows the shimmer placeholder rather than the frog while the cover avatar is unresolved', async () => {
     mockLoadAvatarUrl.mockReturnValue(new Promise(() => {}))
-    const wrapper = shallowMount(MemberCard, {
+    const wrapper = MemberCard.mount({
+      shallow: true,
       props: {
         createdAt: '2024-04-15T00:00:00Z',
         cardTitle: 'Apprentice',
@@ -162,9 +160,9 @@ describe('MemberCard', () => {
     })
     await nextTick()
 
-    expect(wrapper.findComponent(AvatarImageReal).exists()).toBe(true)
-    expect(wrapper.find('[data-testid="avatar-image__placeholder"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="avatar-image__img"]').exists()).toBe(false)
+    expect(wrapper.avatar_image.exists()).toBe(true)
+    expect(wrapper.avatar.placeholder.exists()).toBe(true)
+    expect(wrapper.avatar.image.exists()).toBe(false)
   })
 
   // ── name truncation title ──────────────────────────────────────────────────
@@ -172,14 +170,12 @@ describe('MemberCard', () => {
   describe('name truncation title', () => {
     test('exposes the full displayName via the title attribute', () => {
       const wrapper = mountCard({ displayName: 'An Extremely Long Member Display Name' })
-      expect(wrapper.find('[data-testid="member-card__name"]').attributes('title')).toBe(
-        'An Extremely Long Member Display Name'
-      )
+      expect(wrapper.name.attributes('title')).toBe('An Extremely Long Member Display Name')
     })
 
     test('omits the title attribute when displayName is absent', () => {
       const wrapper = mountCard()
-      expect(wrapper.find('[data-testid="member-card__name"]').attributes('title')).toBeUndefined()
+      expect(wrapper.name.attributes('title')).toBeUndefined()
     })
   })
 
@@ -188,26 +184,26 @@ describe('MemberCard', () => {
   describe('editable', () => {
     test('the avatar-edit button is absent when editable is unset', () => {
       const wrapper = mountCard()
-      expect(wrapper.find('[data-testid="member-card__avatar-edit"]').exists()).toBe(false)
+      expect(wrapper.avatar_edit.exists()).toBe(false)
     })
 
     test('the avatar-edit button is absent when editable is explicitly false', () => {
       const wrapper = mountCard({ editable: false })
-      expect(wrapper.find('[data-testid="member-card__avatar-edit"]').exists()).toBe(false)
+      expect(wrapper.avatar_edit.exists()).toBe(false)
     })
 
     test('the avatar-edit button renders when editable is true', () => {
       const wrapper = mountCard({ editable: true })
-      expect(wrapper.find('[data-testid="member-card__avatar-edit"]').exists()).toBe(true)
+      expect(wrapper.avatar_edit.exists()).toBe(true)
     })
 
     test('pressing the avatar-edit button emits edit-avatar', async () => {
-      const wrapper = mount(MemberCard, {
+      const wrapper = MemberCard.mount({
         props: { createdAt: '2024-04-15T00:00:00Z', cardTitle: 'Apprentice', editable: true },
         global: { stubs: { AvatarImage: AvatarImageStub } }
       })
 
-      await wrapper.find('[data-testid="member-card__avatar-edit"]').trigger('click')
+      await wrapper.avatar_edit.trigger('click')
 
       expect(wrapper.emitted('edit-avatar')).toHaveLength(1)
     })

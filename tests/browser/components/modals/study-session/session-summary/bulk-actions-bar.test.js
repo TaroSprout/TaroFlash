@@ -1,8 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
-import { mount } from '@vue/test-utils'
 import { ref, nextTick } from 'vue'
-import BulkActionsBar from '@/views/study-session/session-summary/bulk-actions-bar.vue'
+import { BulkActionsBar } from '@tests/support/views/study-session/sections/session-summary/bulk-actions-bar/bulk-actions-bar.js'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
 
@@ -28,7 +27,7 @@ const mounted_wrappers = []
 function mountBar(summary) {
   const ctx = summary ?? makeSummary()
   mockSessionContext({ view: ctx.view, dispatch: ctx.dispatch })
-  const wrapper = mount(BulkActionsBar)
+  const wrapper = BulkActionsBar.mount()
   mounted_wrappers.push(wrapper)
   return { wrapper, summary: ctx }
 }
@@ -49,12 +48,10 @@ describe('BulkActionsBar (session-summary/bulk-actions-bar.vue)', () => {
   test('renders the bar with select-all, move, and delete', () => {
     const { wrapper } = mountBar()
 
-    expect(wrapper.find('[data-testid="session-summary__bulk-actions"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="session-summary__bulk-actions-select-all"]').exists()).toBe(
-      true
-    )
-    expect(wrapper.find('[data-testid="session-summary__bulk-actions-move"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="session-summary__bulk-actions-delete"]').exists()).toBe(true)
+    expect(wrapper.bar.exists()).toBe(true)
+    expect(wrapper.select_all.exists()).toBe(true)
+    expect(wrapper.move.exists()).toBe(true)
+    expect(wrapper.delete.exists()).toBe(true)
   })
 
   // Review removed the cancel button + count tag row outright — only
@@ -62,17 +59,15 @@ describe('BulkActionsBar (session-summary/bulk-actions-bar.vue)', () => {
   test('does not render a cancel button or a count tag', () => {
     const { wrapper } = mountBar()
 
-    expect(wrapper.find('[data-testid="session-summary__bulk-actions-cancel"]').exists()).toBe(
-      false
-    )
-    expect(wrapper.find('[data-testid="session-summary__bulk-actions-count"]').exists()).toBe(false)
+    expect(wrapper.retired_cancel.exists()).toBe(false)
+    expect(wrapper.retired_count.exists()).toBe(false)
   })
 
   // ── Select all / deselect all ────────────────────────────────────────────
 
   test('pressing select-all dispatches toggle-select-all to the study session', async () => {
     const { wrapper, summary } = mountBar()
-    await wrapper.find('[data-testid="session-summary__bulk-actions-select-all"]').trigger('click')
+    await wrapper.select_all.trigger('click')
 
     expect(summary.dispatch).toHaveBeenCalledExactlyOnceWith({
       type: 'intent',
@@ -82,11 +77,11 @@ describe('BulkActionsBar (session-summary/bulk-actions-bar.vue)', () => {
 
   test('select-all shows the "Deselect all" tooltip label once everything is selected', async () => {
     const { wrapper } = mountBar(makeSummary({ all_selected: true }))
-    const button = wrapper.find('[data-testid="session-summary__bulk-actions-select-all"]')
+    const button = wrapper.select_all
     hover(button.element)
     await nextTick()
 
-    const tooltip = document.querySelector('[data-testid="ui-tooltip"]')
+    const tooltip = wrapper.tooltip.root.element
     expect(tooltip?.textContent).toContain('Deselect all')
   })
 
@@ -95,32 +90,20 @@ describe('BulkActionsBar (session-summary/bulk-actions-bar.vue)', () => {
   test('move and delete are disabled when nothing is selected', () => {
     const { wrapper } = mountBar(makeSummary({ selected_count: 0 }))
 
-    expect(
-      wrapper.find('[data-testid="session-summary__bulk-actions-move"]').attributes('aria-disabled')
-    ).toBeDefined()
-    expect(
-      wrapper
-        .find('[data-testid="session-summary__bulk-actions-delete"]')
-        .attributes('aria-disabled')
-    ).toBeDefined()
+    expect(wrapper.move.attributes('aria-disabled')).toBeDefined()
+    expect(wrapper.delete.attributes('aria-disabled')).toBeDefined()
   })
 
   test('move and delete are enabled once something is selected', () => {
     const { wrapper } = mountBar(makeSummary({ selected_count: 1 }))
 
-    expect(
-      wrapper.find('[data-testid="session-summary__bulk-actions-move"]').attributes('aria-disabled')
-    ).toBeUndefined()
-    expect(
-      wrapper
-        .find('[data-testid="session-summary__bulk-actions-delete"]')
-        .attributes('aria-disabled')
-    ).toBeUndefined()
+    expect(wrapper.move.attributes('aria-disabled')).toBeUndefined()
+    expect(wrapper.delete.attributes('aria-disabled')).toBeUndefined()
   })
 
   test('pressing move dispatches a move of the selected cards', async () => {
     const { wrapper, summary } = mountBar(makeSummary({ selected_count: 1 }))
-    await wrapper.find('[data-testid="session-summary__bulk-actions-move"]').trigger('click')
+    await wrapper.move.trigger('click')
     expect(summary.dispatch).toHaveBeenCalledExactlyOnceWith({
       type: 'intent',
       intent: { kind: 'move-cards', target: { kind: 'selected' } }
@@ -129,7 +112,7 @@ describe('BulkActionsBar (session-summary/bulk-actions-bar.vue)', () => {
 
   test('pressing delete dispatches a delete of the selected cards', async () => {
     const { wrapper, summary } = mountBar(makeSummary({ selected_count: 1 }))
-    await wrapper.find('[data-testid="session-summary__bulk-actions-delete"]').trigger('click')
+    await wrapper.delete.trigger('click')
     expect(summary.dispatch).toHaveBeenCalledExactlyOnceWith({
       type: 'intent',
       intent: { kind: 'delete-cards', target: { kind: 'selected' } }

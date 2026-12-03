@@ -1,6 +1,5 @@
 import '@/styles/main.css'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 
 const { mockEmitSfx, mockLoadAvatarUrl } = vi.hoisted(() => ({
@@ -54,16 +53,15 @@ const DialogCardBodyStub = defineComponent({
   }
 })
 
-import AvatarPickerModal from '@/components/member/avatar-picker-modal.vue'
-import AvatarImage from '@/components/member/avatar-image.vue'
-import UiIcon from '@/components/ui-kit/icon.vue'
+import { AvatarPickerModal } from '@tests/support/components/member/avatar-picker-modal/avatar-picker-modal.js'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
-import { mountInHost } from '@tests/helpers/mount-in-host'
+import { attachHost } from '@tests/helpers/mount-in-host'
 
 function mountModal({ close = vi.fn(), ...props } = {}) {
-  return shallowMount(AvatarPickerModal, {
+  return AvatarPickerModal.mount({
     props,
+    shallow: true,
     global: {
       stubs: {
         DialogCard: DialogCardStub,
@@ -88,23 +86,21 @@ describe('AvatarPickerModal', () => {
 
   test('titles the dialog header with the picker title', () => {
     const wrapper = mountModal()
-    expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe(
-      'Choose an Avatar'
-    )
+    expect(wrapper.header.text()).toBe('Choose an Avatar')
   })
 
   test('renders one option per AVATAR_KEYS entry', () => {
     const wrapper = mountModal()
-    expect(wrapper.find('[data-testid="avatar-picker-modal__option-panda"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="avatar-picker-modal__option-otter"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="avatar-picker-modal__option-owl"]').exists()).toBe(true)
+    expect(wrapper.option('panda').exists()).toBe(true)
+    expect(wrapper.option('otter').exists()).toBe(true)
+    expect(wrapper.option('owl').exists()).toBe(true)
   })
 
   test('clicking an avatar that is not selected calls close with that key and plays ui.toggle-on', async () => {
     const close = vi.fn()
     const wrapper = mountModal({ close, selected: 'owl' })
 
-    await wrapper.find('[data-testid="avatar-picker-modal__option-panda"]').trigger('click')
+    await wrapper.option('panda').trigger('click')
 
     expect(close).toHaveBeenCalledWith('panda')
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.toggle-on')
@@ -115,7 +111,7 @@ describe('AvatarPickerModal', () => {
     const wrapper = mountModal({ close, selected: 'owl' })
     mockEmitSfx.mockClear()
 
-    await wrapper.find('[data-testid="avatar-picker-modal__option-owl"]').trigger('click')
+    await wrapper.option('owl').trigger('click')
 
     expect(close).not.toHaveBeenCalled()
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.deselect')
@@ -123,36 +119,30 @@ describe('AvatarPickerModal', () => {
 
   test('marks the selected avatar with data-selected', () => {
     const wrapper = mountModal({ selected: 'otter' })
-    expect(
-      wrapper.find('[data-testid="avatar-picker-modal__option-otter"]').attributes('data-selected')
-    ).toBe('true')
-    expect(
-      wrapper.find('[data-testid="avatar-picker-modal__option-panda"]').attributes('data-selected')
-    ).toBeUndefined()
+    expect(wrapper.option('otter').attributes('data-selected')).toBe('true')
+    expect(wrapper.option('panda').attributes('data-selected')).toBeUndefined()
   })
 
   test('marks the frog avatar as selected when selected is "frog" (default fallback value)', () => {
     const wrapper = mountModal({ selected: 'frog' })
-    expect(
-      wrapper.find('[data-testid="avatar-picker-modal__option-frog"]').attributes('data-selected')
-    ).toBe('true')
+    expect(wrapper.option('frog').attributes('data-selected')).toBe('true')
   })
 
   test('renders avatar-image for every tile unconditionally, with no per-tile skeleton of its own', () => {
     mockLoadAvatarUrl.mockReturnValue(new Promise(() => {}))
     const wrapper = mountModal()
 
-    const option = wrapper.find('[data-testid="avatar-picker-modal__option-panda"]')
-    expect(option.find('[data-testid="avatar-picker-modal__skeleton"]').exists()).toBe(false)
-    expect(option.findComponent(AvatarImage).exists()).toBe(true)
+    const option = wrapper.option_section('panda')
+    expect(option.skeleton.exists()).toBe(false)
+    expect(option.avatar_image.exists()).toBe(true)
   })
 
   test("passes each tile's own avatar key through to avatar-image, unresolved or not", () => {
     mockLoadAvatarUrl.mockReturnValue(new Promise(() => {}))
     const wrapper = mountModal()
 
-    const option = wrapper.find('[data-testid="avatar-picker-modal__option-panda"]')
-    expect(option.findComponent(AvatarImage).props('avatar')).toBe('panda')
+    const option = wrapper.option_section('panda')
+    expect(option.avatar_image.props('avatar')).toBe('panda')
   })
 
   // ── dialog-card-body migration ────────────────────────────────
@@ -161,24 +151,18 @@ describe('AvatarPickerModal', () => {
 
   test('the grid no longer carries a data-full-bleed attribute', () => {
     const wrapper = mountModal()
-    expect(
-      wrapper.find('[data-testid="avatar-picker-modal__grid"]').attributes('data-full-bleed')
-    ).toBeUndefined()
+    expect(wrapper.grid.attributes('data-full-bleed')).toBeUndefined()
   })
 
   test('the scroll area is rendered by dialog-card-body, not a hand-rolled overflow div', () => {
     const wrapper = mountModal()
-    expect(wrapper.findComponent(DialogCardBodyStub).exists()).toBe(true)
-    expect(wrapper.findComponent(DialogCardBodyStub).attributes('data-testid')).toBe(
-      'avatar-picker-modal__scroll-area'
-    )
+    expect(wrapper.body.exists()).toBe(true)
+    expect(wrapper.body.attributes('data-testid')).toBe('avatar-picker-modal__scroll-area')
   })
 
   test('colours the selection tick with the accent-text token, not a fixed neutral', () => {
     const wrapper = mountModal({ selected: 'otter' })
-    const tick = wrapper
-      .find('[data-testid="avatar-picker-modal__option-otter"]')
-      .findComponent(UiIcon)
+    const tick = wrapper.option_section('otter').tick
     expect(tick.classes()).toContain('text-(--color-accent-text)')
   })
 })
@@ -189,12 +173,12 @@ describe('AvatarPickerModal', () => {
 // leftover width. Asserted against real Chromium layout (getBoundingClientRect),
 // never the grid's own class string.
 
-const OPTION_SELECTOR = '[data-testid^="avatar-picker-modal__option-"]'
 const ROW_TOLERANCE_PX = 2
 
 function mountAtWidth(width_px) {
-  return mountInHost(AvatarPickerModal, {
-    host_style: `width: ${width_px}px`,
+  const host = attachHost({ host_style: `width: ${width_px}px` })
+  const wrapper = AvatarPickerModal.mount({
+    attachTo: host,
     shallow: true,
     global: {
       stubs: {
@@ -205,10 +189,12 @@ function mountAtWidth(width_px) {
       directives: { sfx: {} }
     }
   })
+
+  return { wrapper, host }
 }
 
 function tileRects(wrapper) {
-  return wrapper.findAll(OPTION_SELECTOR).map((tile) => tile.element.getBoundingClientRect())
+  return wrapper.options.map((tile) => tile.element.getBoundingClientRect())
 }
 
 function firstRow(rects) {

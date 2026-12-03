@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -46,7 +46,7 @@ const UiButtonStub = defineComponent({
   }
 })
 
-import CollectionCreate from '@/views/audio-reader/collection-create-modal.vue'
+import { CollectionCreateModal } from '@tests/support/views/audio-reader/sections/collection-create-modal/collection-create-modal.js'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
@@ -58,7 +58,8 @@ function mountModal(overrides = {}) {
   return {
     close,
     dismiss,
-    wrapper: shallowMount(CollectionCreate, {
+    wrapper: CollectionCreateModal.mount({
+      shallow: true,
       global: {
         stubs: {
           UiInput: UiInputStub,
@@ -73,9 +74,7 @@ function mountModal(overrides = {}) {
 }
 
 function actionButtons(wrapper) {
-  return wrapper
-    .find('[data-testid="collection-create__actions"]')
-    .findAllComponents({ name: 'UiButton' })
+  return wrapper.action_buttons
 }
 
 beforeEach(() => {
@@ -87,8 +86,8 @@ beforeEach(() => {
 describe('CollectionCreate (index.vue)', () => {
   test('renders the title input and actions', () => {
     const { wrapper } = mountModal()
-    expect(wrapper.find('[data-testid="collection-create__title"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="collection-create__actions"]').exists()).toBe(true)
+    expect(wrapper.title.exists()).toBe(true)
+    expect(wrapper.actions.exists()).toBe(true)
   })
 
   test('submit button is disabled while the title is empty', () => {
@@ -99,7 +98,7 @@ describe('CollectionCreate (index.vue)', () => {
 
   test('submit button enables once a non-empty title is entered', async () => {
     const { wrapper } = mountModal()
-    await wrapper.find('[data-testid="collection-create__title"]').setValue('My Collection')
+    await wrapper.title.setValue('My Collection')
 
     expect(actionButtons(wrapper)[1].props('disabled')).toBe(false)
   })
@@ -115,7 +114,7 @@ describe('CollectionCreate (index.vue)', () => {
     mockMutateAsync.mockResolvedValue(collection)
     const { wrapper, close } = mountModal()
 
-    await wrapper.find('[data-testid="collection-create__title"]').setValue('  My Collection  ')
+    await wrapper.title.setValue('  My Collection  ')
     await actionButtons(wrapper)[1].vm.$emit('press')
     await flushPromises()
 
@@ -125,7 +124,7 @@ describe('CollectionCreate (index.vue)', () => {
 
   test('submitting with an empty/whitespace-only title does not call the mutation', async () => {
     const { wrapper } = mountModal()
-    await wrapper.find('[data-testid="collection-create__title"]').setValue('   ')
+    await wrapper.title.setValue('   ')
 
     await actionButtons(wrapper)[1].vm.$emit('press')
 
@@ -136,11 +135,11 @@ describe('CollectionCreate (index.vue)', () => {
     mockMutateAsync.mockRejectedValue(new Error('boom'))
     const { wrapper } = mountModal()
 
-    await wrapper.find('[data-testid="collection-create__title"]').setValue('My Collection')
+    await wrapper.title.setValue('My Collection')
     await actionButtons(wrapper)[1].vm.$emit('press')
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="collection-create__error"]').exists()).toBe(true)
+    expect(wrapper.error.exists()).toBe(true)
   })
 
   test('pressing enter in the title input submits', async () => {
@@ -148,7 +147,7 @@ describe('CollectionCreate (index.vue)', () => {
     mockMutateAsync.mockResolvedValue(collection)
     const { wrapper } = mountModal()
 
-    const input = wrapper.find('[data-testid="collection-create__title"]')
+    const input = wrapper.title
     await input.setValue('My Collection')
     await input.trigger('keyup', { key: 'Enter' })
     await flushPromises()

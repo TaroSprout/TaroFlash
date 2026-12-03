@@ -1,7 +1,6 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
-import RatingButtons from '@/views/study-session/session-studying/rating-buttons/index.vue'
+import { RatingButtons } from '@tests/support/views/study-session/sections/rating-buttons/rating-buttons.js'
 import {
   mockSessionContext,
   sessionDispatch as mockDispatch
@@ -51,7 +50,7 @@ function mountRatingButtons({
   show_all_ratings.value = sar
   show_rating_buttons.value = srb
 
-  return mount(RatingButtons)
+  return RatingButtons.mount()
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -72,16 +71,16 @@ describe('RatingButtons', () => {
   describe('show_rating_buttons visibility', () => {
     test('the group and its rating buttons stay in the DOM when show_rating_buttons is false', () => {
       const wrapper = mountRatingButtons({ side: 'back', show_rating_buttons: false })
-      expect(wrapper.find('[data-testid="rating-buttons__group"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="rating-buttons__again"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="rating-buttons__good"]').exists()).toBe(true)
+      expect(wrapper.group.exists()).toBe(true)
+      expect(wrapper.again.exists()).toBe(true)
+      expect(wrapper.good.exists()).toBe(true)
     })
 
     test('the group and its rating buttons are present when show_rating_buttons is true', () => {
       const wrapper = mountRatingButtons({ side: 'back', show_rating_buttons: true })
-      expect(wrapper.find('[data-testid="rating-buttons__group"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="rating-buttons__again"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="rating-buttons__good"]').exists()).toBe(true)
+      expect(wrapper.group.exists()).toBe(true)
+      expect(wrapper.again.exists()).toBe(true)
+      expect(wrapper.good.exists()).toBe(true)
     })
   })
 
@@ -95,7 +94,7 @@ describe('RatingButtons', () => {
     })
 
     test('does not show the start button', () => {
-      expect(wrapper.find('[data-testid="rating-buttons__start"]').exists()).toBe(false)
+      expect(wrapper.start.exists()).toBe(false)
     })
   })
 
@@ -109,23 +108,23 @@ describe('RatingButtons', () => {
     })
 
     test('renders the advanced rating buttons container', () => {
-      expect(wrapper.find('[data-testid="rating-buttons__advanced"]').exists()).toBe(true)
+      expect(wrapper.advanced.exists()).toBe(true)
     })
 
     test('does not render the simple rating buttons container', () => {
-      expect(wrapper.find('[data-testid="rating-buttons__simple"]').exists()).toBe(false)
+      expect(wrapper.simple.exists()).toBe(false)
     })
 
     test('shows the Again button', () => {
-      expect(wrapper.find('[data-testid="rating-buttons__again"]').exists()).toBe(true)
+      expect(wrapper.again.exists()).toBe(true)
     })
 
     test('does not show the start button', () => {
-      expect(wrapper.find('[data-testid="rating-buttons__start"]').exists()).toBe(false)
+      expect(wrapper.start.exists()).toBe(false)
     })
 
     test('clicking Again flings the active card with Rating.Again', async () => {
-      await wrapper.find('[data-testid="rating-buttons__again"]').trigger('click')
+      await wrapper.again.trigger('click')
 
       expect(mockDispatch).toHaveBeenCalledTimes(1)
       expect(mockDispatch).toHaveBeenCalledWith({
@@ -145,23 +144,23 @@ describe('RatingButtons', () => {
     })
 
     test('renders the simple rating buttons container', () => {
-      expect(wrapper.find('[data-testid="rating-buttons__simple"]').exists()).toBe(true)
+      expect(wrapper.simple.exists()).toBe(true)
     })
 
     test('does not render the advanced rating buttons container', () => {
-      expect(wrapper.find('[data-testid="rating-buttons__advanced"]').exists()).toBe(false)
+      expect(wrapper.advanced.exists()).toBe(false)
     })
 
     test('shows the Again button', () => {
-      expect(wrapper.find('[data-testid="rating-buttons__again"]').exists()).toBe(true)
+      expect(wrapper.again.exists()).toBe(true)
     })
 
     test('shows the Good button', () => {
-      expect(wrapper.find('[data-testid="rating-buttons__good"]').exists()).toBe(true)
+      expect(wrapper.good.exists()).toBe(true)
     })
 
     test('clicking Again flings the active card with Rating.Again', async () => {
-      await wrapper.find('[data-testid="rating-buttons__again"]').trigger('click')
+      await wrapper.again.trigger('click')
 
       expect(mockDispatch).toHaveBeenCalledTimes(1)
       expect(mockDispatch).toHaveBeenCalledWith({
@@ -171,7 +170,7 @@ describe('RatingButtons', () => {
     })
 
     test('clicking Good flings the active card with Rating.Good', async () => {
-      await wrapper.find('[data-testid="rating-buttons__good"]').trigger('click')
+      await wrapper.good.trigger('click')
 
       expect(mockDispatch).toHaveBeenCalledTimes(1)
       expect(mockDispatch).toHaveBeenCalledWith({
@@ -186,8 +185,8 @@ describe('RatingButtons', () => {
   describe('when side is "back" without show_all_ratings prop', () => {
     test('defaults to simple mode (show_all_ratings=false by default)', () => {
       const wrapper = mountRatingButtons({ side: 'back' })
-      expect(wrapper.find('[data-testid="rating-buttons__simple"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="rating-buttons__advanced"]').exists()).toBe(false)
+      expect(wrapper.simple.exists()).toBe(true)
+      expect(wrapper.advanced.exists()).toBe(false)
     })
   })
 
@@ -201,15 +200,15 @@ describe('RatingButtons', () => {
     })
 
     test('shows the start button', () => {
-      expect(wrapper.find('[data-testid="rating-buttons__start"]').exists()).toBe(true)
+      expect(wrapper.start.exists()).toBe(true)
     })
 
     test('does not show the Again button', () => {
-      expect(wrapper.find('[data-testid="rating-buttons__again"]').exists()).toBe(false)
+      expect(wrapper.again.exists()).toBe(false)
     })
 
     test('clicking the start button dispatches the start intent', async () => {
-      await wrapper.find('[data-testid="rating-buttons__start"]').trigger('click')
+      await wrapper.start.trigger('click')
 
       expect(mockDispatch).toHaveBeenCalledTimes(1)
       expect(mockDispatch).toHaveBeenCalledWith({ type: 'intent', intent: { kind: 'start' } })
@@ -217,15 +216,15 @@ describe('RatingButtons', () => {
 
     test('start button shown regardless of show_all_ratings', () => {
       const w = mountRatingButtons({ side: 'cover', show_all_ratings: true })
-      expect(w.find('[data-testid="rating-buttons__start"]').exists()).toBe(true)
+      expect(w.start.exists()).toBe(true)
     })
 
     test('does NOT render the advanced subcomponent on cover side', () => {
-      expect(wrapper.find('[data-testid="rating-buttons__advanced"]').exists()).toBe(false)
+      expect(wrapper.advanced.exists()).toBe(false)
     })
 
     test('does NOT render the simple subcomponent on cover side', () => {
-      expect(wrapper.find('[data-testid="rating-buttons__simple"]').exists()).toBe(false)
+      expect(wrapper.simple.exists()).toBe(false)
     })
   })
 
@@ -234,31 +233,29 @@ describe('RatingButtons', () => {
   describe('when side is "cover" and loading is true', () => {
     test('clicking the start button does NOT dispatch start while loading', async () => {
       const wrapper = mountRatingButtons({ side: 'cover', loading: true })
-      await wrapper.find('[data-testid="rating-buttons__start"]').trigger('click')
+      await wrapper.start.trigger('click')
 
       expect(mockDispatch).not.toHaveBeenCalled()
     })
 
     test('the start button is disabled while loading', () => {
       const wrapper = mountRatingButtons({ side: 'cover', loading: true })
-      expect(
-        wrapper.find('[data-testid="rating-buttons__start"]').attributes('aria-disabled')
-      ).toBe('true')
+      expect(wrapper.start.attributes('aria-disabled')).toBe('true')
     })
   })
 
   describe('when side is "cover" and the load failed', () => {
     test('the start button is disabled without a loading spinner', () => {
       const wrapper = mountRatingButtons({ side: 'cover', loading: false, can_start: false })
-      const start = wrapper.find('[data-testid="rating-buttons__start"]')
+      const start = wrapper.start
 
       expect(start.attributes('aria-disabled')).toBe('true')
-      expect(start.find('[data-src="loading-dots"]').exists()).toBe(false)
+      expect(wrapper.start_loading_dots.exists()).toBe(false)
     })
 
     test('clicking the start button does NOT dispatch start', async () => {
       const wrapper = mountRatingButtons({ side: 'cover', loading: false, can_start: false })
-      await wrapper.find('[data-testid="rating-buttons__start"]').trigger('click')
+      await wrapper.start.trigger('click')
 
       expect(mockDispatch).not.toHaveBeenCalled()
     })
@@ -267,16 +264,14 @@ describe('RatingButtons', () => {
   describe('when side is "cover" and loading is false', () => {
     test('clicking the start button dispatches start when not loading', async () => {
       const wrapper = mountRatingButtons({ side: 'cover', loading: false })
-      await wrapper.find('[data-testid="rating-buttons__start"]').trigger('click')
+      await wrapper.start.trigger('click')
 
       expect(mockDispatch).toHaveBeenCalledWith({ type: 'intent', intent: { kind: 'start' } })
     })
 
     test('the start button is not disabled when not loading', () => {
       const wrapper = mountRatingButtons({ side: 'cover', loading: false })
-      expect(
-        wrapper.find('[data-testid="rating-buttons__start"]').attributes('aria-disabled')
-      ).toBeUndefined()
+      expect(wrapper.start.attributes('aria-disabled')).toBeUndefined()
     })
   })
 
@@ -289,9 +284,7 @@ describe('RatingButtons', () => {
         show_all_ratings: true,
         primed_grade: Rating.Again
       })
-      expect(wrapper.find('[data-testid="rating-buttons__again"]').attributes('data-active')).toBe(
-        'true'
-      )
+      expect(wrapper.again.attributes('data-active')).toBe('true')
     })
 
     test('primed_grade=null leaves again button inactive in advanced mode', () => {
@@ -300,9 +293,7 @@ describe('RatingButtons', () => {
         show_all_ratings: true,
         primed_grade: null
       })
-      expect(
-        wrapper.find('[data-testid="rating-buttons__again"]').attributes('data-active')
-      ).toBeUndefined()
+      expect(wrapper.again.attributes('data-active')).toBeUndefined()
     })
   })
 
@@ -313,9 +304,7 @@ describe('RatingButtons', () => {
         show_all_ratings: false,
         primed_grade: Rating.Again
       })
-      expect(wrapper.find('[data-testid="rating-buttons__again"]').attributes('data-active')).toBe(
-        'true'
-      )
+      expect(wrapper.again.attributes('data-active')).toBe('true')
     })
 
     test('primed_grade=Rating.Good marks good button active in simple mode', () => {
@@ -324,9 +313,7 @@ describe('RatingButtons', () => {
         show_all_ratings: false,
         primed_grade: Rating.Good
       })
-      expect(wrapper.find('[data-testid="rating-buttons__good"]').attributes('data-active')).toBe(
-        'true'
-      )
+      expect(wrapper.good.attributes('data-active')).toBe('true')
     })
 
     test('primed_grade=null leaves both buttons inactive in simple mode', () => {
@@ -335,12 +322,8 @@ describe('RatingButtons', () => {
         show_all_ratings: false,
         primed_grade: null
       })
-      expect(
-        wrapper.find('[data-testid="rating-buttons__again"]').attributes('data-active')
-      ).toBeUndefined()
-      expect(
-        wrapper.find('[data-testid="rating-buttons__good"]').attributes('data-active')
-      ).toBeUndefined()
+      expect(wrapper.again.attributes('data-active')).toBeUndefined()
+      expect(wrapper.good.attributes('data-active')).toBeUndefined()
     })
   })
 })
