@@ -5,7 +5,8 @@ import {
   type LoadoutEntry,
   type SetLoadoutVars
 } from '@/api/inventory'
-import { useLedgerQueue } from '@/stores/ledger'
+import { useLedgerLane } from '@/stores/ledger'
+import { useSyncQueue } from '@/stores/outbox'
 import { useSessionStore } from '@/stores/session'
 import { LOADOUT_SLOTS, type PowerUpKey } from '@shared/powerups'
 
@@ -13,9 +14,11 @@ type OwnedCount = (key: PowerUpKey) => number
 
 export function useLoadout(ownedCountOf: OwnedCount) {
   const session = useSessionStore()
-  const queue = useLedgerQueue<LoadoutEntry, SetLoadoutVars>({
+  const lane = useLedgerLane()
+  const queue = useSyncQueue<LoadoutEntry, SetLoadoutVars>({
     mutation: useSetLoadoutMutation,
-    vars: (member_id, batch) => ({ member_id, keys: newestKeys(batch), batch })
+    vars: (member_id, batch) => ({ member_id, keys: newestKeys(batch), batch }),
+    run: lane.run
   })
   const confirmed = useLoadoutQuery(() => session.user?.id, queue.in_flight)
 
