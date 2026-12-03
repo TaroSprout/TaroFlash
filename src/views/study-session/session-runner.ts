@@ -135,12 +135,15 @@ function createSessionLoader(ports: SessionPorts, report: (event: SessionSettlem
     )
   }
 
-  function bootstrapLoaded(attempt: number, { decks, cards }: SessionBootstrap): SessionSettlement {
+  function bootstrapLoaded(
+    attempt: number,
+    { decks, cards, top_up }: SessionBootstrap
+  ): SessionSettlement {
     const index = indexDecks(decks)
     const ordering = ports.prefs.ordering()
-    const queue = draftQueue(cards, index, ordering, () => ports.random.next())
-    const session_id = ports.random.uuid()
     const at = ports.clock.now()
+    const queue = draftQueue(cards, top_up, index, ordering, () => ports.random.next(), at)
+    const session_id = ports.random.uuid()
 
     return { type: 'bootstrap-loaded', attempt, decks, draft: { session_id, ...queue }, at }
   }

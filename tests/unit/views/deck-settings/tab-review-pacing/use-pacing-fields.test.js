@@ -138,17 +138,17 @@ describe('usePacingFields — override_count / resetAllOverrides', () => {
     expect(override_count.value).toBe(3)
   })
 
-  test('a pinned-null daily-cap override (0 in the UI) still counts — key presence, not value truthiness', () => {
+  test('a pinned-null cap override (0 in the UI) still counts — key presence, not value truthiness', () => {
     const { override_count } = usePacingFields(
       makeDeck(),
-      makeDraft({ pacing_overrides: { max_reviews_per_day: null } })
+      makeDraft({ pacing_overrides: { max_interval: null } })
     )
     expect(override_count.value).toBe(1)
   })
 
   test('resetAllOverrides deletes every key from draft.pacing_overrides', () => {
     const draft = makeDraft({
-      pacing_overrides: { desired_retention: 95, learning_steps: ['1d'], max_reviews_per_day: null }
+      pacing_overrides: { desired_retention: 95, learning_steps: ['1d'], max_interval: null }
     })
     const { resetAllOverrides } = usePacingFields(makeDeck(), draft)
 
@@ -313,83 +313,75 @@ describe('usePacingFields — fields.learning_steps / fields.relearning_steps', 
 })
 
 // ── cap fields: 0 ↔ null mapping ─────────────────────────────────
-// max_reviews_per_day / max_new_per_day / max_interval share the same
-// UI-0-means-model-null sentinel plus a key-presence gate.
 
-describe.each(['max_reviews_per_day', 'max_new_per_day', 'max_interval'])(
-  'usePacingFields — cap field fields.%s',
-  (key) => {
-    test('reads the live selected preset value, not deck.*, when not overridden', () => {
-      mockPresetsData.value = [{ ...SYSTEM_PRESET, [key]: 77 }, CUSTOM_PRESET]
-      const { fields } = usePacingFields(makeDeck({ [key]: 42 }), makeDraft())
-      expect(fields[key].value.value).toBe(77)
-    })
+describe.each(['max_interval'])('usePacingFields — cap field fields.%s', (key) => {
+  test('reads the live selected preset value, not deck.*, when not overridden', () => {
+    mockPresetsData.value = [{ ...SYSTEM_PRESET, [key]: 77 }, CUSTOM_PRESET]
+    const { fields } = usePacingFields(makeDeck({ [key]: 42 }), makeDraft())
+    expect(fields[key].value.value).toBe(77)
+  })
 
-    test('shows 0 when the loaded preset explicitly caps the field at null, not deck.*', () => {
-      mockPresetsData.value = [{ ...SYSTEM_PRESET, [key]: null }, CUSTOM_PRESET]
-      const { fields } = usePacingFields(makeDeck({ [key]: 42 }), makeDraft())
-      expect(fields[key].value.value).toBe(0)
-    })
+  test('shows 0 when the loaded preset explicitly caps the field at null, not deck.*', () => {
+    mockPresetsData.value = [{ ...SYSTEM_PRESET, [key]: null }, CUSTOM_PRESET]
+    const { fields } = usePacingFields(makeDeck({ [key]: 42 }), makeDraft())
+    expect(fields[key].value.value).toBe(0)
+  })
 
-    test('falls back to deck.* only while no preset has loaded yet', () => {
-      mockPresetsData.value = []
-      const { fields } = usePacingFields(makeDeck({ [key]: 42 }), makeDraft())
-      expect(fields[key].value.value).toBe(42)
-    })
+  test('falls back to deck.* only while no preset has loaded yet', () => {
+    mockPresetsData.value = []
+    const { fields } = usePacingFields(makeDeck({ [key]: 42 }), makeDraft())
+    expect(fields[key].value.value).toBe(42)
+  })
 
-    test('reads the pinned override value over the deck-resolved value when the key is present', () => {
-      const { fields } = usePacingFields(
-        makeDeck({ [key]: 42 }),
-        makeDraft({ pacing_overrides: { [key]: 10 } })
-      )
-      expect(fields[key].value.value).toBe(10)
-    })
+  test('reads the pinned override value over the deck-resolved value when the key is present', () => {
+    const { fields } = usePacingFields(
+      makeDeck({ [key]: 42 }),
+      makeDraft({ pacing_overrides: { [key]: 10 } })
+    )
+    expect(fields[key].value.value).toBe(10)
+  })
 
-    test('shows 0 for a pinned-null override even when the deck-resolved value is a concrete number', () => {
-      const { fields } = usePacingFields(
-        makeDeck({ [key]: 42 }),
-        makeDraft({ pacing_overrides: { [key]: null } })
-      )
-      expect(fields[key].value.value).toBe(0)
-    })
+  test('shows 0 for a pinned-null override even when the deck-resolved value is a concrete number', () => {
+    const { fields } = usePacingFields(
+      makeDeck({ [key]: 42 }),
+      makeDraft({ pacing_overrides: { [key]: null } })
+    )
+    expect(fields[key].value.value).toBe(0)
+  })
 
-    test('overridden is true for a pinned-null value — key presence, not value truthiness', () => {
-      const { fields } = usePacingFields(
-        makeDeck(),
-        makeDraft({ pacing_overrides: { [key]: null } })
-      )
-      expect(fields[key].overridden.value).toBe(true)
-    })
+  test('overridden is true for a pinned-null value — key presence, not value truthiness', () => {
+    const { fields } = usePacingFields(makeDeck(), makeDraft({ pacing_overrides: { [key]: null } }))
+    expect(fields[key].overridden.value).toBe(true)
+  })
 
-    test('setting value to 0 stores a present key with value null — pinned-uncapped', () => {
-      const draft = makeDraft()
-      const { fields } = usePacingFields(makeDeck(), draft)
+  test('setting value to 0 stores a present key with value null — pinned-uncapped', () => {
+    const draft = makeDraft()
+    const { fields } = usePacingFields(makeDeck(), draft)
 
-      fields[key].value.value = 0
+    fields[key].value.value = 0
 
-      expect(key in draft.pacing_overrides).toBe(true)
-      expect(draft.pacing_overrides[key]).toBeNull()
-    })
+    expect(key in draft.pacing_overrides).toBe(true)
+    expect(draft.pacing_overrides[key]).toBeNull()
+  })
 
-    test('setting a positive value stores it under the key', () => {
-      const draft = makeDraft()
-      const { fields } = usePacingFields(makeDeck(), draft)
+  test('setting a positive value stores it under the key', () => {
+    const draft = makeDraft()
+    const { fields } = usePacingFields(makeDeck(), draft)
 
-      fields[key].value.value = 60
+    fields[key].value.value = 60
 
-      expect(draft.pacing_overrides[key]).toBe(60)
-    })
+    expect(draft.pacing_overrides[key]).toBe(60)
+  })
 
-    test('reset() deletes the key entirely, including a pinned-null value', () => {
-      const draft = makeDraft({ pacing_overrides: { [key]: null } })
-      const { fields } = usePacingFields(makeDeck(), draft)
+  test('reset() deletes the key entirely, including a pinned-null value', () => {
+    const draft = makeDraft({ pacing_overrides: { [key]: null } })
+    const { fields } = usePacingFields(makeDeck(), draft)
 
-      fields[key].reset()
+    fields[key].reset()
 
-      expect(key in draft.pacing_overrides).toBe(false)
-    })
-  }
-)
+    expect(key in draft.pacing_overrides).toBe(false)
+  })
+})
 
 // ── resolved_pacing ──────────────────────────────────────────────
 // resolved_pacing collects every pacing field through the same ladder the
@@ -421,7 +413,7 @@ describe('usePacingFields — resolved_pacing', () => {
     expect(resolved_pacing.value.desired_retention).toBe(77)
   })
 
-  test.each(['max_reviews_per_day', 'max_new_per_day', 'max_interval'])(
+  test.each(['max_interval'])(
     'CAP field %s resolves a pinned-null override to null, not the preset value — key presence, not ??',
     (key) => {
       const { resolved_pacing } = usePacingFields(
@@ -433,18 +425,18 @@ describe('usePacingFields — resolved_pacing', () => {
   )
 
   test('CAP field resolves the drafted preset value when not overridden', () => {
-    mockPresetsData.value = [SYSTEM_PRESET, { ...CUSTOM_PRESET, max_reviews_per_day: 55 }]
+    mockPresetsData.value = [SYSTEM_PRESET, { ...CUSTOM_PRESET, max_interval: 55 }]
     const { resolved_pacing } = usePacingFields(
-      makeDeck({ max_reviews_per_day: 42 }),
+      makeDeck({ max_interval: 42 }),
       makeDraft({ review_pacing_preset_id: 2 })
     )
-    expect(resolved_pacing.value.max_reviews_per_day).toBe(55)
+    expect(resolved_pacing.value.max_interval).toBe(55)
   })
 
   test('CAP field falls back to deck.* when no preset has loaded yet', () => {
     mockPresetsData.value = []
-    const { resolved_pacing } = usePacingFields(makeDeck({ max_reviews_per_day: 42 }), makeDraft())
-    expect(resolved_pacing.value.max_reviews_per_day).toBe(42)
+    const { resolved_pacing } = usePacingFields(makeDeck({ max_interval: 42 }), makeDraft())
+    expect(resolved_pacing.value.max_interval).toBe(42)
   })
 })
 
@@ -468,14 +460,14 @@ describe('usePacingFields — resolution order: unpin resolves to the live prese
   })
 
   test('un-pinning a cap field falls back to the live selected preset, not the stale deck.* value', () => {
-    mockPresetsData.value = [{ ...SYSTEM_PRESET, max_reviews_per_day: 40 }, CUSTOM_PRESET]
-    const deck = makeDeck({ max_reviews_per_day: 99 })
-    const draft = makeDraft({ pacing_overrides: { max_reviews_per_day: 99 } })
+    mockPresetsData.value = [{ ...SYSTEM_PRESET, max_interval: 40 }, CUSTOM_PRESET]
+    const deck = makeDeck({ max_interval: 99 })
+    const draft = makeDraft({ pacing_overrides: { max_interval: 99 } })
     const { fields } = usePacingFields(deck, draft)
 
-    fields.max_reviews_per_day.reset()
+    fields.max_interval.reset()
 
-    expect(fields.max_reviews_per_day.value.value).toBe(40)
+    expect(fields.max_interval.value.value).toBe(40)
   })
 
   test('deck.* is only the fallback while the preset has not loaded — with a loaded preset it never wins', () => {

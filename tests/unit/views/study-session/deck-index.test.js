@@ -1,5 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { draftQueue, indexDecks } from '@/views/study-session/deck-index'
+import { HAND_SIZE } from '@/utils/review-pacing/defaults'
 
 function makeDeck(overrides = {}) {
   return {
@@ -181,7 +182,7 @@ describe('draftQueue — ordering', () => {
   test('sequential groups cards deck-by-deck in first-seen deck order', () => {
     const cards = [...makeCards(1, [101, 102]), ...makeCards(2, [201]), ...makeCards(1, [103])]
 
-    const draft = draftQueue(cards, two_decks(), 'sequential', sequence())
+    const draft = draftQueue(cards, [], two_decks(), 'sequential', sequence())
 
     expect(ids(draft)).toEqual([101, 102, 103, 201])
   })
@@ -189,7 +190,7 @@ describe('draftQueue — ordering', () => {
   test('even_spread distributes each deck evenly across the queue', () => {
     const cards = [...makeCards(1, [101, 102, 103, 104]), ...makeCards(2, [201, 202])]
 
-    const draft = draftQueue(cards, two_decks(), 'even_spread', sequence())
+    const draft = draftQueue(cards, [], two_decks(), 'even_spread', sequence())
 
     expect(ids(draft)).toEqual([101, 201, 102, 103, 202, 104])
   })
@@ -197,7 +198,7 @@ describe('draftQueue — ordering', () => {
   test('random merges decks in the order the rolls pick, keeping each deck order', () => {
     const cards = [...makeCards(1, [101, 102]), ...makeCards(2, [201])]
 
-    const draft = draftQueue(cards, two_decks(), 'random', sequence(0, 0.99))
+    const draft = draftQueue(cards, [], two_decks(), 'random', sequence(0, 0.99))
 
     expect(ids(draft)).toEqual([201, 101, 102])
   })
@@ -207,7 +208,7 @@ describe('draftQueue — ordering', () => {
     (ordering) => {
       const cards = makeCards(1, [1, 2, 3])
 
-      const draft = draftQueue(cards, two_decks(), ordering, sequence(0.99, 0.99))
+      const draft = draftQueue(cards, [], two_decks(), ordering, sequence(0.99, 0.99))
 
       expect(ids(draft)).toEqual([1, 2, 3])
     }
@@ -217,7 +218,7 @@ describe('draftQueue — ordering', () => {
     const index = indexDecks([makeDeck({ id: 1, shuffle: true })])
     const cards = makeCards(1, [1, 2, 3])
 
-    const draft = draftQueue(cards, index, 'sequential', sequence(0, 0))
+    const draft = draftQueue(cards, [], index, 'sequential', sequence(0, 0))
 
     expect(ids(draft)).toEqual([2, 3, 1])
   })
@@ -225,7 +226,7 @@ describe('draftQueue — ordering', () => {
   test('a non-shuffle deck never draws a roll under sequential ordering', () => {
     const roll = sequence()
 
-    draftQueue(makeCards(1, [1, 2, 3]), two_decks(), 'sequential', roll)
+    draftQueue(makeCards(1, [1, 2, 3]), [], two_decks(), 'sequential', roll)
 
     expect(roll).not.toHaveBeenCalled()
   })
@@ -248,7 +249,7 @@ describe('draftQueue — sides', () => {
       { id: 4, deck_id: 3 }
     ]
 
-    const draft = draftQueue(cards, index(), 'sequential', roll)
+    const draft = draftQueue(cards, [], index(), 'sequential', roll)
 
     expect(draft.sides).toEqual({ 1: 'front', 4: 'back' })
     expect(roll).toHaveBeenCalledTimes(2)
@@ -257,9 +258,107 @@ describe('draftQueue — sides', () => {
   test('rolls nothing when no deck is "random"', () => {
     const roll = sequence()
 
-    const draft = draftQueue([{ id: 1, deck_id: 1 }], index(), 'sequential', roll)
+    const draft = draftQueue([{ id: 1, deck_id: 1 }], [], index(), 'sequential', roll)
 
     expect(draft.sides).toEqual({})
     expect(roll).not.toHaveBeenCalled()
+  })
+})
+
+describe('draftQueue — hand', () => {
+  const two_decks = () => indexDecks([makeDeck({ id: 1 }), makeDeck({ id: 2 })])
+
+  function range(from, count) {
+    return Array.from({ length: count }, (_, i) => from + i)
+  }
+
+  test('sequential cuts the ordered pile at HAND_SIZE', () => {
+    const cards = [...makeCards(1, range(100, 15)), ...makeCards(2, range(200, 15))]
+
+    const draft = draftQueue(cards, [], two_decks(), 'sequential', sequence())
+
+    expect(ids(draft)).toEqual([...range(100, 15), ...range(200, 5)])
+  })
+
+  test('even_spread cuts after spreading, so both decks reach the hand', () => {
+    const cards = [...makeCards(1, range(100, 20)), ...makeCards(2, range(200, 20))]
+
+    const draft = draftQueue(cards, [], two_decks(), 'even_spread', sequence())
+
+    expect(draft.cards).toHaveLength(HAND_SIZE)
+    expect(draft.cards.filter((card) => card.deck_id === 1)).toHaveLength(10)
+    expect(draft.cards.filter((card) => card.deck_id === 2)).toHaveLength(10)
+  })
+
+  const NOW = new Date('2026-12-03T12:00:00Z')
+
+  function makeReviews(deck_id, ids, days_ago = 10, stability = 5) {
+    const last_review = new Date(NOW.getTime() - days_ago * 86_400_000).toISOString()
+    return ids.map((id) => ({ id, deck_id, review: { last_review, stability } }))
+  }
+
+  test('sequential keeps a later deck due reviews when an earlier deck has many new cards', () => {
+    const cards = [...makeCards(1, range(100, 50)), ...makeReviews(2, range(200, 30))]
+
+    const draft = draftQueue(cards, [], two_decks(), 'sequential', sequence(), NOW)
+
+    expect(ids(draft)).toEqual([...range(100, 5), ...range(200, 15)])
+  })
+
+  test('new cards backfill the hand when few reviews are due', () => {
+    const cards = [...makeCards(1, range(100, 50)), ...makeReviews(2, range(200, 3))]
+
+    const draft = draftQueue(cards, [], two_decks(), 'sequential', sequence(), NOW)
+
+    expect(ids(draft)).toEqual([...range(100, 17), ...range(200, 3)])
+  })
+
+  test('the hand keeps the reviews with the lowest recall chance across decks', () => {
+    const cards = [
+      ...makeReviews(1, range(100, 10), 1),
+      ...makeReviews(2, range(200, 10), 30),
+      ...makeReviews(2, [300], 30, 0)
+    ]
+
+    const draft = draftQueue(cards, [], two_decks(), 'sequential', sequence(), NOW)
+
+    expect(ids(draft)).toHaveLength(HAND_SIZE)
+    expect(ids(draft)).toContain(300)
+    expect(ids(draft).filter((id) => id < 200)).toHaveLength(9)
+  })
+
+  test('top-up fills only the empty slots, in server order', () => {
+    const cards = makeCards(1, [1, 2, 3, 4, 5])
+    const top_up = [...makeCards(2, [203, 201]), ...makeCards(1, range(100, 20))]
+
+    const draft = draftQueue(cards, top_up, two_decks(), 'sequential', sequence())
+
+    expect(ids(draft)).toEqual([1, 2, 3, 4, 5, 203, 201, ...range(100, 13)])
+  })
+
+  test('top-up is skipped when the pile already fills the hand', () => {
+    const cards = makeCards(1, range(1, 25))
+
+    const draft = draftQueue(cards, makeCards(2, [201]), two_decks(), 'sequential', sequence())
+
+    expect(ids(draft)).toEqual(range(1, HAND_SIZE))
+  })
+
+  test('top-up alone deals the hand when the pile is empty', () => {
+    const draft = draftQueue([], makeCards(2, [202, 201]), two_decks(), 'sequential', sequence())
+
+    expect(ids(draft)).toEqual([202, 201])
+  })
+
+  test('top-up cards from a "random" deck get a side roll', () => {
+    const index = indexDecks([
+      makeDeck({ id: 1, starting_side: 'front' }),
+      makeDeck({ id: 2, starting_side: 'random' })
+    ])
+    const roll = sequence(0.9)
+
+    const draft = draftQueue(makeCards(1, [1]), makeCards(2, [201]), index, 'sequential', roll)
+
+    expect(draft.sides).toEqual({ 201: 'back' })
   })
 })

@@ -3,7 +3,6 @@ import {
   DECK_SETTINGS_DEFAULTS,
   DECK_CONFIG_DEFAULTS,
   CARD_ATTRIBUTES_DEFAULTS,
-  DAILY_LIMIT_BOUNDS,
   withDeckConfigDefaults,
   buildNewDeckPayload
 } from '@/utils/deck/defaults'
@@ -37,15 +36,6 @@ describe('deck defaults', () => {
 
   test('CARD_ATTRIBUTES_DEFAULTS exposes image_layout default as "above"', () => {
     expect(CARD_ATTRIBUTES_DEFAULTS.image_layout).toBe('above')
-  })
-
-  test('DAILY_LIMIT_BOUNDS exposes a shared step and a min of 0 (the "all"/uncapped sentinel)', () => {
-    expect(DAILY_LIMIT_BOUNDS.step).toBe(5)
-    expect(DAILY_LIMIT_BOUNDS.min).toBe(0)
-  })
-
-  test('DAILY_LIMIT_BOUNDS carries no max — unbounded above since decks grow past any stored limit', () => {
-    expect(DAILY_LIMIT_BOUNDS).not.toHaveProperty('max')
   })
 
   describe('withDeckConfigDefaults', () => {

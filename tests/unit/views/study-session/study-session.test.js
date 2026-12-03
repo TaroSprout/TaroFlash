@@ -502,6 +502,18 @@ describe('restore-loaded', () => {
     expect(facts).toEqual([served(2)])
   })
 
+  test('restores a hand holding a not-yet-due top-up card in its stored order', () => {
+    const top_up = card(3, { review: { difficulty: 3, due: new Date('2026-03-20T00:00:00Z') } })
+    const stored = snapshot({ queue: [3, 1, 2], entries: [] })
+    const loading = bootstrapped(opened(stored).state)
+
+    const { state } = restored(loading.state, [top_up, card(1), card(2)])
+
+    expect(loading.effects).toMatchObject([{ kind: 'fetch-cards', card_ids: [3, 1, 2] }])
+    expect(state.record.queue).toEqual([3, 1, 2])
+    expect(state.cards.get(3).review.due).toEqual(top_up.review.due)
+  })
+
   test('re-serves a card whose save never confirmed at the rolled slot', () => {
     const stored = snapshot({ queue: [1, 2, 3], entries: [entry(1, 'pending')] })
     const resuming = bootstrapped(opened(stored).state).state

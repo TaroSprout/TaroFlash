@@ -20,4 +20,5 @@ type SessionDeck = {
 type SessionBootstrap = {
   decks: SessionDeck[]
   cards: Card[]
+  top_up: Card[]
 }

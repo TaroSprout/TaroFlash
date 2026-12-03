@@ -86,7 +86,7 @@ afterEach(() => {
 
 describe('api — loading', () => {
   test('fetchBootstrap queries the deck ids and resolves the awaited refetch, not the cache', async () => {
-    const data = { decks: [{ id: 1 }], cards: [{ id: 10 }] }
+    const data = { decks: [{ id: 1 }], cards: [{ id: 10 }], top_up: [{ id: 20 }] }
     bootstrapRefetch.mockResolvedValueOnce({ status: 'success', data })
     const { ports } = makePorts()
 
@@ -97,13 +97,13 @@ describe('api — loading', () => {
     expect(bootstrap).toEqual(data)
   })
 
-  test('fetchBootstrap fills an empty answer with no decks and no cards', async () => {
+  test('fetchBootstrap fills an empty answer with no decks, no cards and no top-up', async () => {
     bootstrapRefetch.mockResolvedValueOnce({ status: 'success', data: undefined })
     const { ports } = makePorts()
 
     const bootstrap = await ports.api.fetchBootstrap([1, 2])
 
-    expect(bootstrap).toEqual({ decks: [], cards: [] })
+    expect(bootstrap).toEqual({ decks: [], cards: [], top_up: [] })
   })
 
   test('fetchBootstrap rejects when the refetch fails', async () => {

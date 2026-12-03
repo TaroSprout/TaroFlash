@@ -110,7 +110,7 @@ INSERT INTO public.decks (id, title, is_public) VALUES (500, 'Original Title', f
 SELECT is(
   (SELECT title FROM public.save_deck(
       500, 'Updated Title', 'new description', true, '{}'::jsonb, '{}'::jsonb, '{}'::jsonb,
-      NULL, '{"max_reviews_per_day": 25}'::jsonb
+      NULL, '{"leech_threshold": 25}'::jsonb
     )),
   'Updated Title',
   'save_deck with p_deck_id set updates the existing deck row'
@@ -119,7 +119,7 @@ SELECT is(
 -- Test 8: the overrides bag was written to deck_review_pacing verbatim.
 SELECT is(
   (SELECT overrides FROM public.deck_review_pacing WHERE deck_id = 500),
-  '{"max_reviews_per_day": 25}'::jsonb,
+  '{"leech_threshold": 25}'::jsonb,
   'save_deck writes p_pacing_overrides to deck_review_pacing.overrides'
 );
 
@@ -131,7 +131,7 @@ SELECT lives_ok(
   $$
     SELECT * FROM public.save_deck(
       500, 'Updated Title Again', NULL, true, '{}'::jsonb, '{}'::jsonb, '{}'::jsonb,
-      NULL, '{"max_new_per_day": 40}'::jsonb
+      NULL, '{"desired_retention": 85}'::jsonb
     )
   $$,
   'calling save_deck twice on the same deck does not raise a duplicate-key error [obligation]'
@@ -139,7 +139,7 @@ SELECT lives_ok(
 
 SELECT is(
   (SELECT overrides FROM public.deck_review_pacing WHERE deck_id = 500),
-  '{"max_new_per_day": 40}'::jsonb,
+  '{"desired_retention": 85}'::jsonb,
   'the second save_deck call replaces the overrides bag wholesale rather than merging it'
 );
 

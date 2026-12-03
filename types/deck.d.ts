@@ -23,8 +23,6 @@ type Deck = {
   member_display_name?: string
   tags?: string[]
   due_count?: number
-  reviewed_today_count?: number
-  new_reviewed_today_count?: number
   study_config?: DeckConfig
   cover_config?: DeckCover
   card_attributes?: DeckCardAttributes
@@ -32,13 +30,9 @@ type Deck = {
   card_count?: number
   rank?: number
   review_pacing_preset_id?: number | null
-  // Resolved pacing values (override -> preset -> system). Daily limits and
-  // max_interval use null = unbounded/uncapped.
   desired_retention?: number
   learning_steps?: string[]
   relearning_steps?: string[]
-  max_reviews_per_day?: number | null
-  max_new_per_day?: number | null
   leech_threshold?: number
   max_interval?: number | null
   // Raw per-field pins. A key's presence means the deck overrides that field
@@ -67,8 +61,6 @@ type PacingOverrides = Partial<{
   desired_retention: number
   learning_steps: string[]
   relearning_steps: string[]
-  max_reviews_per_day: number | null
-  max_new_per_day: number | null
   leech_threshold: number
   max_interval: number | null
 }>

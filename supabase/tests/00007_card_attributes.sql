@@ -46,7 +46,7 @@ SET LOCAL role = 'authenticated';
 SELECT results_eq(
   $$
     SELECT card_attributes
-    FROM public.get_member_decks(date_trunc('day', now()))
+    FROM public.get_member_decks()
     WHERE id = 900
   $$,
   $$
@@ -72,7 +72,7 @@ SET LOCAL role = 'authenticated';
 SELECT results_eq(
   $$
     SELECT card_attributes IS NULL
-    FROM public.get_member_decks(date_trunc('day', now()))
+    FROM public.get_member_decks()
     WHERE id = 901
   $$,
   $$ VALUES (true) $$,

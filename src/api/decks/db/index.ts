@@ -1,11 +1,10 @@
 import { supabase } from '@/supabase-client'
 import { useMemberStore } from '@/stores/member'
 import logger from '@/utils/logger'
-import { localDayStart } from '@/utils/date'
 
 export async function fetchMemberDecks(): Promise<Deck[]> {
   const { data, error } = await supabase
-    .rpc('get_member_decks', { p_today_start: localDayStart() })
+    .rpc('get_member_decks')
     .select('*')
     .eq('member_id', useMemberStore().id)
 
@@ -18,11 +17,7 @@ export async function fetchMemberDecks(): Promise<Deck[]> {
 }
 
 export async function fetchDeck(id: number): Promise<Deck> {
-  const { data, error } = await supabase
-    .rpc('get_member_decks', { p_today_start: localDayStart() })
-    .select('*')
-    .eq('id', id)
-    .single()
+  const { data, error } = await supabase.rpc('get_member_decks').select('*').eq('id', id).single()
 
   if (error) {
     logger.error(error.message)

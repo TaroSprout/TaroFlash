@@ -30,7 +30,7 @@ function card(id, review = null) {
 function fakePorts(cards, { rewarding, save = () => Promise.resolve('saved') }) {
   return {
     api: {
-      fetchBootstrap: vi.fn().mockResolvedValue({ decks: DECKS, cards }),
+      fetchBootstrap: vi.fn().mockResolvedValue({ decks: DECKS, cards, top_up: [] }),
       fetchCards: vi.fn().mockResolvedValue([]),
       saveReview: vi.fn(save),
       flushDeckReviews: vi.fn(),

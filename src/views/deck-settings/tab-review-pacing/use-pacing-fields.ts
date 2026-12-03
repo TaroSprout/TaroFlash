@@ -11,7 +11,7 @@ import {
 import { type DeckDraft } from '@/composables/deck'
 
 type PlainFieldKey = 'desired_retention' | 'leech_threshold' | 'learning_steps' | 'relearning_steps'
-type CapFieldKey = 'max_reviews_per_day' | 'max_new_per_day' | 'max_interval'
+type CapFieldKey = 'max_interval'
 
 /** A single pacing control's resolved value plus its override state. */
 type PacingField<T> = {
@@ -29,11 +29,7 @@ const PLAIN_KEYS = [
   'relearning_steps'
 ] as const satisfies readonly PlainFieldKey[]
 
-const CAP_KEYS = [
-  'max_reviews_per_day',
-  'max_new_per_day',
-  'max_interval'
-] as const satisfies readonly CapFieldKey[]
+const CAP_KEYS = ['max_interval'] as const satisfies readonly CapFieldKey[]
 
 export type PacingFields = {
   preset_options: ComputedRef<{ value: string; label: string }[]>
@@ -46,8 +42,6 @@ export type PacingFields = {
     desired_retention: PacingField<number>
     leech_threshold: PacingField<number>
     max_interval: PacingField<number>
-    max_reviews_per_day: PacingField<number>
-    max_new_per_day: PacingField<number>
     learning_steps: StepsField & {
       options: ComputedRef<{ value: LearningStepsKey; label: string }[]>
     }
@@ -57,12 +51,6 @@ export type PacingFields = {
   }
 }
 
-/**
- * The tab root resolves `usePacingFields` once and provides it — the header,
- * the limits column and the scheduling pane all read the same override lens,
- * so a per-component call would fan out duplicate preset subscriptions and
- * duplicate computeds over identical state.
- */
 export const pacingFieldsKey: InjectionKey<PacingFields> = Symbol('pacing-fields')
 
 /**
@@ -227,8 +215,6 @@ export function usePacingFields(deck: Deck, draft: DeckDraft): PacingFields {
       desired_retention: plainField('desired_retention'),
       leech_threshold: plainField('leech_threshold'),
       max_interval: capField('max_interval'),
-      max_reviews_per_day: capField('max_reviews_per_day'),
-      max_new_per_day: capField('max_new_per_day'),
       learning_steps: { ...learning.field, options: learning.options },
       relearning_steps: { ...relearning.field, options: relearning.options }
     }

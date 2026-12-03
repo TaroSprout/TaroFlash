@@ -61,24 +61,47 @@ describe('deck-hero/study-button', () => {
     expect(studyBtn(wrapper).text()).toContain('12')
   })
 
-  test('study button is disabled when due_count is 0', () => {
+  test('study button is enabled when due_count is 0 but the deck has cards', () => {
     const wrapper = mount({ due_count: 0 })
+    expect(studyBtn(wrapper).attributes('disabled')).toBeUndefined()
+  })
+
+  test('study button is enabled when due_count is undefined but the deck has cards', () => {
+    const wrapper = mount({ due_count: undefined })
+    expect(studyBtn(wrapper).attributes('disabled')).toBeUndefined()
+  })
+
+  test.each([[0], [undefined]])(
+    'study button shows only the study label, with no count, when due_count is %s',
+    (due_count) => {
+      const wrapper = mount({ due_count })
+      expect(studyBtn(wrapper).text()).toBe('Study')
+    }
+  )
+
+  test('clicking the study button at 0 due starts the session', async () => {
+    const wrapper = mount({ id: 4, due_count: 0 })
+    await studyBtn(wrapper).trigger('click')
+    expect(mockStartStudy).toHaveBeenCalledWith('study-session', { deck_ids: [4] })
+  })
+
+  test.each([[0], [undefined]])('study button is disabled when card_count is %s', (card_count) => {
+    const wrapper = mount({ card_count, due_count: 0 })
     expect(studyBtn(wrapper).attributes('disabled')).toBeDefined()
   })
 
-  test('study button is disabled when due_count is undefined', () => {
-    const wrapper = mount({ due_count: undefined })
+  test('study button is disabled when the deck is locked', () => {
+    const wrapper = mount({ is_locked: true, due_count: 0 })
     expect(studyBtn(wrapper).attributes('disabled')).toBeDefined()
   })
 
-  test('study button shows no-cards-due text when due_count is 0', () => {
-    const wrapper = mount({ due_count: 0 })
-    expect(studyBtn(wrapper).text()).toContain('No cards due')
-  })
-
-  test('study button shows no-cards-due text when due_count is undefined', () => {
-    const wrapper = mount({ due_count: undefined })
-    expect(studyBtn(wrapper).text()).toContain('No cards due')
+  test('study button is disabled when the disabled prop is set', () => {
+    const wrapper = DeckHeroStudyButton.mount({
+      shallow: true,
+      props: { deck: { id: 1, card_count: 10, due_count: 3 }, disabled: true },
+      global: { stubs: { UiButton: UiButtonStub } }
+    })
+    expect(studyBtn(wrapper).attributes('disabled')).toBeDefined()
   })
 
   test('study button is enabled when due_count is greater than 0', () => {

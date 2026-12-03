@@ -11,7 +11,7 @@
 
 BEGIN;
 
-SELECT plan(5);
+SELECT plan(7);
 
 -- ── Setup (as postgres superuser) ─────────────────────────────────────────────
 
@@ -41,6 +41,13 @@ INSERT INTO public.cards (id, deck_id, front_text, back_text, rank) VALUES
   (7000, 700, 'D700 Q1', 'A1', 1000),
   (7100, 710, 'D710 Q1', 'A1', 1000);
 
+INSERT INTO public.cards (id, deck_id, front_text, back_text, rank) VALUES
+  (7001, 700, 'D700 Later', 'A2', 2000),
+  (7101, 710, 'D710 Later', 'A2', 2000);
+INSERT INTO public.reviews (card_id, due, stability, difficulty, last_review) VALUES
+  (7001, now() + interval '1 day', 1.0, 5.0, current_date - 1),
+  (7101, now() + interval '1 day', 1.0, 5.0, current_date - 1);
+
 SET LOCAL role = 'postgres';
 
 -- Stamp the grace deadline (11 decks > the free deck_limit of 10).
@@ -56,7 +63,7 @@ SET LOCAL role = 'authenticated';
 SELECT is(
   (
     SELECT count(*)::int
-    FROM public.get_study_session_cards(710, date_trunc('day', now()))
+    FROM public.get_study_session_cards(710)
   ),
   0,
   'get_study_session_cards() returns zero rows for a locked deck [obligation]'
@@ -70,7 +77,7 @@ SELECT is(
   (
     SELECT count(*)::int
     FROM jsonb_array_elements(
-      (public.get_session_decks_and_cards(ARRAY[700, 710], date_trunc('day', now())))->'decks'
+      (public.get_session_decks_and_cards(ARRAY[700, 710]))->'decks'
     ) AS d
     WHERE (d->>'id')::int = 710
   ),
@@ -83,7 +90,7 @@ SELECT is(
   (
     SELECT count(*)::int
     FROM jsonb_array_elements(
-      (public.get_session_decks_and_cards(ARRAY[700, 710], date_trunc('day', now())))->'cards'
+      (public.get_session_decks_and_cards(ARRAY[700, 710]))->'cards'
     ) AS c
     WHERE (c->>'deck_id')::int = 710
   ),
@@ -96,7 +103,7 @@ SELECT is(
   (
     SELECT count(*)::int
     FROM jsonb_array_elements(
-      (public.get_session_decks_and_cards(ARRAY[700, 710], date_trunc('day', now())))->'decks'
+      (public.get_session_decks_and_cards(ARRAY[700, 710]))->'decks'
     ) AS d
     WHERE (d->>'id')::int = 700
   ),
@@ -109,12 +116,36 @@ SELECT is(
   (
     SELECT count(*)::int
     FROM jsonb_array_elements(
-      (public.get_session_decks_and_cards(ARRAY[700, 710], date_trunc('day', now())))->'cards'
+      (public.get_session_decks_and_cards(ARRAY[700, 710]))->'cards'
     ) AS c
     WHERE (c->>'deck_id')::int = 700
   ),
   1,
   'get_session_decks_and_cards() still includes the unlocked deck''s cards'
+);
+
+SELECT is(
+  (
+    SELECT count(*)::int
+    FROM jsonb_array_elements(
+      (public.get_session_decks_and_cards(ARRAY[700, 710]))->'top_up'
+    ) AS c
+    WHERE (c->>'deck_id')::int = 710
+  ),
+  0,
+  'get_session_decks_and_cards() takes no top_up cards from a locked deck'
+);
+
+SELECT is(
+  (
+    SELECT count(*)::int
+    FROM jsonb_array_elements(
+      (public.get_session_decks_and_cards(ARRAY[700, 710]))->'top_up'
+    ) AS c
+    WHERE (c->>'deck_id')::int = 700
+  ),
+  1,
+  'get_session_decks_and_cards() still tops up from the unlocked deck'
 );
 
 SELECT * FROM finish();

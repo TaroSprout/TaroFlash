@@ -40,16 +40,11 @@ SELECT is_empty(
   'no public function has multiple overloads (DROP the old signature before CREATE-ing a new one)'
 );
 
--- Test 2: get_study_session_cards exists with its current 2-arg signature —
--- p_study_all was dropped (refactor/study-session-multi-deck). The FE no
--- longer calls this RPC directly (src/api/cards/db/study-session-cards.ts was
--- deleted); it's now only reached internally, per-deck, from
--- get_session_decks_and_cards, which owns the FE-facing contract instead.
 SELECT has_function(
   'public',
   'get_study_session_cards',
-  ARRAY['bigint', 'timestamp with time zone'],
-  'get_study_session_cards has the (p_deck_id, p_today_start) signature — p_study_all was dropped'
+  ARRAY['bigint'],
+  'get_study_session_cards has the (p_deck_id) signature'
 );
 
 -- Test 2b [obligation]: get_session_decks_and_cards exists with the exact
@@ -58,8 +53,8 @@ SELECT has_function(
 SELECT has_function(
   'public',
   'get_session_decks_and_cards',
-  ARRAY['bigint[]', 'timestamp with time zone'],
-  'get_session_decks_and_cards has the (p_deck_ids, p_today_start) signature the FE sends [obligation]'
+  ARRAY['bigint[]'],
+  'get_session_decks_and_cards has the (p_deck_ids) signature the FE sends [obligation]'
 );
 
 -- Test 3 [obligation]: save_review exists with the exact 4-arg signature the

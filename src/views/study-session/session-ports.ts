@@ -5,7 +5,7 @@ import type { SessionPrompts } from './session-prompts'
 import type { SaveStatus } from './session-record-types'
 import type { AwardEffect, PersistedSession } from './session-types'
 
-export type SessionBootstrap = { decks: SessionDeck[]; cards: Card[] }
+export type SessionBootstrap = { decks: SessionDeck[]; cards: Card[]; top_up: Card[] }
 
 export type SessionPorts = {
   api: {

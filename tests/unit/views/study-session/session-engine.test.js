@@ -58,7 +58,7 @@ function fakePorts({ cards = [card(1), card(2)], stored, rewarding = true } = {}
     timers,
     ports: {
       api: {
-        fetchBootstrap: vi.fn().mockResolvedValue({ decks: DECKS, cards }),
+        fetchBootstrap: vi.fn().mockResolvedValue({ decks: DECKS, cards, top_up: [] }),
         fetchCards: vi.fn().mockResolvedValue([]),
         saveReview: vi.fn().mockResolvedValue('saved'),
         flushDeckReviews: vi.fn(),

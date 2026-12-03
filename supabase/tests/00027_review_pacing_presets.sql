@@ -23,10 +23,6 @@
 --      preset's values.
 --   7. Assigning another member's private preset to a deck does not leak
 --      that member's preset values through get_member_decks.
---   8. Daily-limit resolution ladder distinguishes "no preset linked" from
---      "preset linked but its own max_reviews_per_day/max_new_per_day is
---      NULL" (that preset's explicit "unbounded") — a naive COALESCE would
---      wrongly fall through to the system default in the second case.
 --   9. [obligation] a pinned-null max_interval override wins over a linked
 --      preset's own numeric cap — resolves to NULL (uncapped), the FE lens's
 --      "pinned-null" semantics encoded server-side.
@@ -36,7 +32,7 @@
 
 BEGIN;
 
-SELECT plan(32);
+SELECT plan(28);
 
 -- ── Setup (as postgres superuser) ─────────────────────────────────────────────
 
@@ -72,12 +68,9 @@ SET LOCAL role = 'authenticated';
 INSERT INTO public.review_pacing_presets (id, name, desired_retention, learning_steps, relearning_steps)
 VALUES (9001, 'Alice Custom', 95, ARRAY['1m'], ARRAY['1d']);
 
--- A second custom preset with an explicit max_reviews_per_day and max_interval,
--- and a NULL max_new_per_day (this preset's own "unbounded" for new cards) —
--- used by the daily-limit and pinned-null resolution-ladder tests below.
 INSERT INTO public.review_pacing_presets
-  (id, name, desired_retention, learning_steps, relearning_steps, max_reviews_per_day, max_new_per_day, max_interval)
-VALUES (9004, 'Alice Capped', 92, ARRAY['1m'], ARRAY['1d'], 40, NULL, 60);
+  (id, name, desired_retention, learning_steps, relearning_steps, max_interval)
+VALUES (9004, 'Alice Capped', 92, ARRAY['1m'], ARRAY['1d'], 60);
 
 -- Bob: one private preset.
 SET LOCAL role = 'postgres';
@@ -173,21 +166,21 @@ VALUES (303, '{"learning_steps": ["30m"], "relearning_steps": ["1h"]}'::jsonb);
 
 -- Test 9: deck 300 desired_retention resolves to the system value (tier 3).
 SELECT is(
-  (SELECT desired_retention FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 300),
+  (SELECT desired_retention FROM public.get_member_decks() WHERE id = 300),
   90,
   'deck 300 desired_retention resolves to the system preset (no preset, no override)'
 );
 
 -- Test 10: deck 300 learning_steps resolves to the system value (tier 3).
 SELECT is(
-  (SELECT learning_steps FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 300),
+  (SELECT learning_steps FROM public.get_member_decks() WHERE id = 300),
   ARRAY['1m', '10m'],
   'deck 300 learning_steps resolves to the system preset'
 );
 
 -- Test 11: deck 300 relearning_steps resolves to the system value (tier 3).
 SELECT is(
-  (SELECT relearning_steps FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 300),
+  (SELECT relearning_steps FROM public.get_member_decks() WHERE id = 300),
   ARRAY['10m'],
   'deck 300 relearning_steps resolves to the system preset'
 );
@@ -195,21 +188,21 @@ SELECT is(
 -- Test 12 [obligation]: deck 301 (empty overrides bag, linked preset)
 -- desired_retention resolves to the linked preset's value.
 SELECT is(
-  (SELECT desired_retention FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 301),
+  (SELECT desired_retention FROM public.get_member_decks() WHERE id = 301),
   95,
   'deck 301 (empty overrides, linked preset) desired_retention resolves to the preset [obligation]'
 );
 
 -- Test 13 [obligation]: deck 301 learning_steps resolves to the linked preset.
 SELECT is(
-  (SELECT learning_steps FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 301),
+  (SELECT learning_steps FROM public.get_member_decks() WHERE id = 301),
   ARRAY['1m'],
   'deck 301 (empty overrides, linked preset) learning_steps resolves to the preset [obligation]'
 );
 
 -- Test 14 [obligation]: deck 301 relearning_steps resolves to the linked preset.
 SELECT is(
-  (SELECT relearning_steps FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 301),
+  (SELECT relearning_steps FROM public.get_member_decks() WHERE id = 301),
   ARRAY['1d'],
   'deck 301 (empty overrides, linked preset) relearning_steps resolves to the preset [obligation]'
 );
@@ -217,7 +210,7 @@ SELECT is(
 -- Test 15: deck 302 desired_retention resolves to its own override (tier 1),
 -- winning over the linked preset's value (95).
 SELECT is(
-  (SELECT desired_retention FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 302),
+  (SELECT desired_retention FROM public.get_member_decks() WHERE id = 302),
   99,
   'deck 302 desired_retention resolves to its override, not the linked preset'
 );
@@ -225,7 +218,7 @@ SELECT is(
 -- Test 16: deck 302 learning_steps (not overridden) falls through to the
 -- linked preset — proves per-field resolution, not per-deck.
 SELECT is(
-  (SELECT learning_steps FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 302),
+  (SELECT learning_steps FROM public.get_member_decks() WHERE id = 302),
   ARRAY['1m'],
   'deck 302 learning_steps (unoverridden) still resolves to the linked preset'
 );
@@ -233,7 +226,7 @@ SELECT is(
 -- Test 17: deck 302's raw pacing_overrides bag surfaces the actual pinned
 -- key/value, independent of the resolved column.
 SELECT is(
-  (SELECT pacing_overrides FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 302),
+  (SELECT pacing_overrides FROM public.get_member_decks() WHERE id = 302),
   '{"desired_retention": 99}'::jsonb,
   'deck 302 raw pacing_overrides surfaces the actual pinned key'
 );
@@ -241,7 +234,7 @@ SELECT is(
 -- Test 18: deck 303 desired_retention (no override, no preset) resolves to
 -- the system value.
 SELECT is(
-  (SELECT desired_retention FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 303),
+  (SELECT desired_retention FROM public.get_member_decks() WHERE id = 303),
   90,
   'deck 303 desired_retention resolves to the system preset (no override, no preset)'
 );
@@ -249,14 +242,14 @@ SELECT is(
 -- Test 19: deck 303 learning_steps resolves to its own override (tier 1),
 -- skipping straight past the (absent) preset tier to the override.
 SELECT is(
-  (SELECT learning_steps FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 303),
+  (SELECT learning_steps FROM public.get_member_decks() WHERE id = 303),
   ARRAY['30m'],
   'deck 303 learning_steps resolves to its override'
 );
 
 -- Test 20: deck 303 relearning_steps resolves to its own override (tier 1).
 SELECT is(
-  (SELECT relearning_steps FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 303),
+  (SELECT relearning_steps FROM public.get_member_decks() WHERE id = 303),
   ARRAY['1h'],
   'deck 303 relearning_steps resolves to its override'
 );
@@ -272,7 +265,7 @@ INSERT INTO public.deck_review_pacing (deck_id, review_pacing_preset_id) VALUES 
 
 -- Sanity check before delete.
 SELECT is(
-  (SELECT desired_retention FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 304),
+  (SELECT desired_retention FROM public.get_member_decks() WHERE id = 304),
   77,
   'deck 304 resolves to the temp preset before it is deleted'
 );
@@ -282,14 +275,14 @@ DELETE FROM public.review_pacing_presets WHERE id = 9003;
 -- Test 21: deleting the preset SET NULLs the deck's FK (not cascade-deleted —
 -- the deck row itself still exists — and not an error).
 SELECT is(
-  (SELECT review_pacing_preset_id FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 304),
+  (SELECT review_pacing_preset_id FROM public.get_member_decks() WHERE id = 304),
   NULL::bigint,
   'deleting the assigned preset SET NULLs the deck FK'
 );
 
 -- Test 22: the deck resolves back to the system preset's values.
 SELECT is(
-  (SELECT desired_retention FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 304),
+  (SELECT desired_retention FROM public.get_member_decks() WHERE id = 304),
   90,
   'after the preset is deleted, the deck resolves back to the system preset'
 );
@@ -313,51 +306,11 @@ SET LOCAL role = 'authenticated';
 -- values (80) — RLS on review_pacing_presets blocks the LEFT JOIN from
 -- seeing Bob's row under security_invoker, so the ladder falls through.
 SELECT is(
-  (SELECT desired_retention FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 305),
+  (SELECT desired_retention FROM public.get_member_decks() WHERE id = 305),
   90,
   'a deck pointed at another member''s private preset does not leak its values — falls back to system'
 );
 
-
--- ── Daily-limit resolution ladder [obligation] ────────────────────────────────
--- Distinguishes "no preset linked" (falls through to the system default)
--- from "preset linked but its own max_*_per_day is NULL" (that preset's
--- explicit "unbounded" — must NOT fall through to the system default).
-
--- Deck 306: no preset, no override -> system default.
-INSERT INTO public.decks (id, title, is_public) VALUES (306, 'No preset - system default', false);
-
--- Deck 307: linked to preset 9004 (max_reviews_per_day = 40, max_new_per_day
--- = NULL, max_interval = 60). max_reviews_per_day must resolve to 40 (the
--- preset's value), and max_new_per_day must resolve to NULL (the preset's
--- own "unbounded") — NOT fall through to the system preset's value.
-INSERT INTO public.decks (id, title, is_public) VALUES (307, 'Preset with NULL max_new_per_day', false);
-INSERT INTO public.deck_review_pacing (deck_id, review_pacing_preset_id) VALUES (307, 9004);
-
--- Test 24: deck 306 (no preset linked) resolves max_reviews_per_day to the
--- system preset's value, proving the "no preset" branch still falls through.
-SELECT is(
-  (SELECT max_reviews_per_day FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 306),
-  (SELECT max_reviews_per_day FROM public.review_pacing_presets WHERE is_system),
-  'deck 306 (no preset) resolves max_reviews_per_day to the system preset [obligation]'
-);
-
--- Test 25: deck 307 max_reviews_per_day resolves to the linked preset's
--- concrete value (40), not the system default.
-SELECT is(
-  (SELECT max_reviews_per_day FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 307),
-  40,
-  'deck 307 max_reviews_per_day resolves to the linked preset''s concrete cap [obligation]'
-);
-
--- Test 26 [obligation]: deck 307 max_new_per_day resolves to NULL — the
--- linked preset's own "unbounded" — and must NOT fall through to the system
--- preset's max_new_per_day (a naive COALESCE would get this wrong).
-SELECT is(
-  (SELECT max_new_per_day FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 307),
-  NULL::int,
-  'deck 307 max_new_per_day resolves to the linked preset''s own NULL (unbounded), not the system default [obligation]'
-);
 
 -- Test 27 [obligation]: a pinned-null max_interval override wins over the
 -- linked preset's own numeric cap (60) — key present with a null value
@@ -368,18 +321,9 @@ INSERT INTO public.deck_review_pacing (deck_id, review_pacing_preset_id, overrid
 VALUES (308, 9004, '{"max_interval": null}'::jsonb);
 
 SELECT is(
-  (SELECT max_interval FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 308),
+  (SELECT max_interval FROM public.get_member_decks() WHERE id = 308),
   NULL::int,
   'a pinned-null max_interval override resolves to NULL even when the linked preset has a numeric cap [obligation]'
-);
-
--- Test 28: the same deck's max_reviews_per_day (not pinned) still resolves
--- to the linked preset's concrete value — proving the pin is scoped to the
--- one field, not the whole deck.
-SELECT is(
-  (SELECT max_reviews_per_day FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 308),
-  40,
-  'deck 308 max_reviews_per_day (unpinned) still resolves to the linked preset'
 );
 
 
