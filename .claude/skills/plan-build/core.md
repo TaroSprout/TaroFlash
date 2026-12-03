@@ -58,7 +58,8 @@ On sign-off of the build:
 
 ## Follow-ups
 
-After the build report or the PR report, the user may reply with either flag, in any order.
+After the build report, the user may reply with `--dev`. After the PR report, the user may reply
+with either flag, in any order.
 
 - **`--merge`** (`--w` only): run `git status --short` in the worktree; anything uncommitted stops
   the move and gets reported. Remove the worktree, then `git checkout <branch>` in the user's
