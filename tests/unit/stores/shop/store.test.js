@@ -23,7 +23,10 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
 
 vi.mock('@/api/inventory/db', () => ({
   fetchOwnedItems: fetchOwnedItemsMock,
-  parseOwned: vi.fn()
+  fetchLoadout: vi.fn(async () => []),
+  setLoadout: vi.fn(),
+  parseOwned: vi.fn(),
+  parseLoadout: vi.fn()
 }))
 
 vi.mock('@/api/shop/db', () => ({
