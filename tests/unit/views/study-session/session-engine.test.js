@@ -680,7 +680,7 @@ describe('awards', () => {
     )
   })
 
-  test('bank nothing while rewards are off, though the record still scores the passes', async () => {
+  test('bank nothing while rewards are off, though the record still marks every card as paid', async () => {
     const cards = Array.from({ length: 12 }, (_, i) => card(i + 1))
     const { engine, ports } = await studyingEngine({ cards, rewarding: false })
 

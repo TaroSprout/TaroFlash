@@ -73,6 +73,31 @@ describe('payout / ratingSegments', () => {
 
     expect(segments.map((s) => s.count)).toEqual([1, 0, 1, 0])
   })
+
+  test('marks a segment passed when its results passed, never again', () => {
+    const segments = ratingSegments([
+      makeResult({ rating: Rating.Again, passed: false }),
+      makeResult({ rating: Rating.Hard }),
+      makeResult({ rating: Rating.Good })
+    ])
+
+    expect(segments.map((s) => [s.key, s.passed])).toEqual([
+      ['again', false],
+      ['hard', true],
+      ['good', true],
+      ['easy', false]
+    ])
+  })
+
+  test('an empty segment is not passed', () => {
+    expect(ratingSegments([]).every((s) => !s.passed)).toBe(true)
+  })
+
+  test('an unrated passed result lands in a passing good segment', () => {
+    const good = ratingSegments([makeResult({ passed: true })]).find((s) => s.key === 'good')
+
+    expect(good).toMatchObject({ count: 1, passed: true })
+  })
 })
 
 describe('payout / buildAwards', () => {
