@@ -55,11 +55,12 @@ const FeedbackSkeletonStub = defineComponent({
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function mountBoard(dismiss = vi.fn()) {
+function mountBoard(dismiss = vi.fn(), options = {}) {
   return {
     dismiss,
     wrapper: FeedbackBoard.mount({
       shallow: true,
+      ...options,
       global: {
         renderStubDefaultSlot: true,
         stubs: {
@@ -193,28 +194,16 @@ describe('FeedbackBoard — fixed size', () => {
     host = document.createElement('div')
     document.body.appendChild(host)
 
-    return FeedbackBoard.mount({
-      shallow: true,
-      attachTo: host,
-      global: {
-        renderStubDefaultSlot: true,
-        stubs: {
-          AppWindow: false,
-          UiButton: false,
-          FeedbackCard: FeedbackCardStub,
-          FeedbackSkeleton: FeedbackSkeletonStub
-        },
-        provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ dismiss: vi.fn() }) }
-      }
-    })
+    return mountBoard(vi.fn(), { attachTo: host }).wrapper
+  }
+
+  function insetAt(column, target, column_width) {
+    column.element.style.width = `${column_width}px`
+    return parseFloat(getComputedStyle(target.element).paddingLeft)
   }
 
   function bodyInsetAt(wrapper, column_width) {
-    const column = wrapper.window.body.element
-    column.style.width = `${column_width}px`
-
-    const body = wrapper.body.element
-    return parseFloat(getComputedStyle(body).paddingLeft)
+    return insetAt(wrapper.window.body, wrapper.body, column_width)
   }
 
   test('keeps a fixed size whatever the window column measures', () => {
@@ -246,11 +235,7 @@ describe('FeedbackBoard — fixed size', () => {
   test('the footer actions follow the same token', () => {
     const wrapper = mountAttached()
     const token = COLUMN_TOKENS['--column-window-msm']
-    const actions = wrapper.actions.element
-    const inset = (px) => {
-      wrapper.window.footer.element.style.width = `${px}px`
-      return parseFloat(getComputedStyle(actions).paddingLeft)
-    }
+    const inset = (px) => insetAt(wrapper.window.footer, wrapper.actions, px)
 
     expect(inset(token - 1)).toBeLessThan(inset(token))
   })
