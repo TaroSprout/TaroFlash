@@ -145,21 +145,24 @@ import { WelcomeView } from '@tests/support/views/welcome/welcome-view'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { slotStub } from '@tests/helpers/slot-stub'
 
-const options = () => ({
+const SECTION_STUBS = {
+  Splash: SplashStub,
+  SectionFeatures: SectionFeaturesStub,
+  SectionPricing: SectionPricingStub,
+  SectionRoadmap: SectionRoadmapStub,
+  WelcomeFooter: WelcomeFooterStub,
+  SignupDialog: true
+}
+
+const options = ({
+  pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false, initialState: {} }),
+  stubs = { LayoutFrame: LayoutFrameStub, frame: LayoutFrameStub },
+  ...rest
+} = {}) => ({
   shallow: true,
-  global: {
-    plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false, initialState: {} })]
-  },
-  stubs: {
-    Splash: SplashStub,
-    SectionFeatures: SectionFeaturesStub,
-    SectionPricing: SectionPricingStub,
-    SectionRoadmap: SectionRoadmapStub,
-    WelcomeFooter: WelcomeFooterStub,
-    LayoutFrame: LayoutFrameStub,
-    frame: LayoutFrameStub,
-    SignupDialog: true
-  }
+  global: { plugins: [pinia] },
+  stubs: { ...SECTION_STUBS, ...stubs },
+  ...rest
 })
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
@@ -282,20 +285,7 @@ describe('WelcomeIndex', () => {
       const session = useSessionStore(pinia)
       session.checkPasswordRecovery.mockResolvedValue(true)
 
-      WelcomeView.mount({
-        shallow: true,
-        global: {
-          plugins: [pinia],
-          stubs: {
-            Splash: SplashStub,
-            SectionFeatures: SectionFeaturesStub,
-            SectionPricing: SectionPricingStub,
-            SectionRoadmap: SectionRoadmapStub,
-            WelcomeFooter: WelcomeFooterStub,
-            SignupDialog: true
-          }
-        }
-      })
+      WelcomeView.mount(options({ pinia, stubs: {} }))
 
       await flushPromises()
 
@@ -313,20 +303,7 @@ describe('WelcomeIndex', () => {
       const session = useSessionStore(pinia)
       session.checkPasswordRecovery.mockResolvedValue(false)
 
-      WelcomeView.mount({
-        shallow: true,
-        global: {
-          plugins: [pinia],
-          stubs: {
-            Splash: SplashStub,
-            SectionFeatures: SectionFeaturesStub,
-            SectionPricing: SectionPricingStub,
-            SectionRoadmap: SectionRoadmapStub,
-            WelcomeFooter: WelcomeFooterStub,
-            SignupDialog: true
-          }
-        }
-      })
+      WelcomeView.mount(options({ pinia, stubs: {} }))
 
       await flushPromises()
 
@@ -347,23 +324,6 @@ describe('WelcomeIndex bleed edge', () => {
     document.body.appendChild(host)
   }
 
-  const laneOptions = () => ({
-    shallow: true,
-    attachTo: host,
-    global: {
-      plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
-      stubs: {
-        Splash: SplashStub,
-        SectionFeatures: SectionFeaturesStub,
-        SectionPricing: SectionPricingStub,
-        SectionRoadmap: SectionRoadmapStub,
-        WelcomeFooter: WelcomeFooterStub,
-        LayoutFrame: LayoutFrameStub,
-        SignupDialog: true
-      }
-    }
-  })
-
   afterEach(() => {
     welcome?.unmount()
     welcome = undefined
@@ -373,7 +333,7 @@ describe('WelcomeIndex bleed edge', () => {
 
   test('an app dock lane bleeds the sections to the content end less the lane width', () => {
     givenLane('app')
-    welcome = WelcomeView.mount(laneOptions())
+    welcome = WelcomeView.mount(options({ attachTo: host }))
 
     expect(
       parseFloat(getComputedStyle(SlotProbe.in(welcome, 'splash').root.element).marginRight)
@@ -382,7 +342,7 @@ describe('WelcomeIndex bleed edge', () => {
 
   test('an OS dock lane bleeds the sections all the way to the content end', () => {
     givenLane('os')
-    welcome = WelcomeView.mount(laneOptions())
+    welcome = WelcomeView.mount(options({ attachTo: host }))
 
     expect(
       parseFloat(getComputedStyle(SlotProbe.in(welcome, 'splash').root.element).marginRight)
