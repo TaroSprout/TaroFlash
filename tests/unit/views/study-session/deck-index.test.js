@@ -290,6 +290,43 @@ describe('draftQueue — hand', () => {
     expect(draft.cards.filter((card) => card.deck_id === 2)).toHaveLength(10)
   })
 
+  const NOW = new Date('2026-12-03T12:00:00Z')
+
+  function makeReviews(deck_id, ids, days_ago = 10, stability = 5) {
+    const last_review = new Date(NOW.getTime() - days_ago * 86_400_000).toISOString()
+    return ids.map((id) => ({ id, deck_id, review: { last_review, stability } }))
+  }
+
+  test('sequential keeps a later deck due reviews when an earlier deck has many new cards', () => {
+    const cards = [...makeCards(1, range(100, 50)), ...makeReviews(2, range(200, 30))]
+
+    const draft = draftQueue(cards, [], two_decks(), 'sequential', sequence(), NOW)
+
+    expect(ids(draft)).toEqual([...range(100, 5), ...range(200, 15)])
+  })
+
+  test('new cards backfill the hand when few reviews are due', () => {
+    const cards = [...makeCards(1, range(100, 50)), ...makeReviews(2, range(200, 3))]
+
+    const draft = draftQueue(cards, [], two_decks(), 'sequential', sequence(), NOW)
+
+    expect(ids(draft)).toEqual([...range(100, 17), ...range(200, 3)])
+  })
+
+  test('the hand keeps the reviews with the lowest recall chance across decks', () => {
+    const cards = [
+      ...makeReviews(1, range(100, 10), 1),
+      ...makeReviews(2, range(200, 10), 30),
+      ...makeReviews(2, [300], 30, 0)
+    ]
+
+    const draft = draftQueue(cards, [], two_decks(), 'sequential', sequence(), NOW)
+
+    expect(ids(draft)).toHaveLength(HAND_SIZE)
+    expect(ids(draft)).toContain(300)
+    expect(ids(draft).filter((id) => id < 200)).toHaveLength(9)
+  })
+
   test('top-up fills only the empty slots, in server order', () => {
     const cards = makeCards(1, [1, 2, 3, 4, 5])
     const top_up = [...makeCards(2, [203, 201]), ...makeCards(1, range(100, 20))]

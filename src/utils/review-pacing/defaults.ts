@@ -11,6 +11,8 @@ export const DEFAULT_LEECH_THRESHOLD = 8
 
 export const HAND_SIZE = 20
 
+export const NEW_CARD_SLOTS = 5
+
 // Don't widen these. Below 70 the scheduler thrashes; above 97 every card
 // comes back near-daily. The scheduler itself rejects the range outside.
 export const DESIRED_RETENTION_BOUNDS = { min: 70, max: 97, step: 1 } as const

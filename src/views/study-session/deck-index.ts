@@ -2,7 +2,8 @@ import { FSRS, generatorParameters, type Steps } from 'ts-fsrs'
 import {
   DEFAULT_LEECH_THRESHOLD,
   FSRS_MAX_INTERVAL,
-  HAND_SIZE
+  HAND_SIZE,
+  NEW_CARD_SLOTS
 } from '@/utils/review-pacing/defaults'
 import type { FaceSide, RolledSides } from './session-record-types'
 
@@ -35,6 +36,8 @@ type ResolvedDeck = {
 
 type Random = () => number
 
+const DAY_MS = 86_400_000
+
 const FALLBACK_PARAMETERS = generatorParameters({ enable_fuzz: true })
 
 const FALLBACK_FSRS = new FSRS(FALLBACK_PARAMETERS)
@@ -57,13 +60,65 @@ export function draftQueue(
   top_up: Card[],
   index: DeckIndex,
   ordering: MultiDeckOrdering,
-  random: Random
+  random: Random,
+  now: Date
 ): QueueDraft {
-  const pile = orderCards(cards, index, ordering, random).slice(0, HAND_SIZE)
+  const ordered = orderCards(cards, index, ordering, random)
+  const pile = selectHand(ordered, now)
   const hand = [...pile, ...top_up.slice(0, HAND_SIZE - pile.length)]
   const sides = rollSides(hand, index.startingSideFor, random)
 
   return { cards: hand, sides }
+}
+
+function selectHand(cards: Card[], now: Date): Card[] {
+  const fresh = cards.filter((card) => !card.review)
+  const reviews = cards.filter((card) => !!card.review)
+  const new_reserved = Math.min(fresh.length, NEW_CARD_SLOTS)
+  const review_take = Math.min(reviews.length, HAND_SIZE - new_reserved)
+  const new_take = Math.min(fresh.length, HAND_SIZE - review_take)
+  const ranked = byLowestRecall(reviews, now)
+  const kept_reviews = ranked.slice(0, review_take)
+  const kept_new = fresh.slice(0, new_take)
+  const kept = new Set([...kept_reviews, ...kept_new])
+
+  return cards.filter((card) => kept.has(card))
+}
+
+function byLowestRecall(reviews: Card[], now: Date): Card[] {
+  const ratios = new Map<Card, number | null>()
+  for (const card of reviews) {
+    const ratio = elapsedStabilityRatio(card, now)
+    ratios.set(card, ratio)
+  }
+
+  return [...reviews].sort((a, b) => {
+    const ratio_a = ratios.get(a) ?? null
+    const ratio_b = ratios.get(b) ?? null
+
+    return compareRatios(ratio_a, ratio_b)
+  })
+}
+
+function compareRatios(a: number | null, b: number | null): number {
+  if (a == null && b == null) return 0
+
+  if (a == null) return -1
+
+  if (b == null) return 1
+
+  return b - a
+}
+
+function elapsedStabilityRatio(card: Card, now: Date): number | null {
+  const review = card.review
+
+  if (!review?.last_review || !(review.stability > 0)) return null
+
+  const last_review_ms = new Date(review.last_review).getTime()
+  const elapsed_days = Math.max(0, (now.getTime() - last_review_ms) / DAY_MS)
+
+  return elapsed_days / review.stability
 }
 
 function buildIndex(decks: readonly SessionDeck[]): DeckIndex {
