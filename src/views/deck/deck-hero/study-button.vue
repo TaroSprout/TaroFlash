@@ -14,7 +14,8 @@ const { deck, disabled = false } = defineProps<StudyButtonProps>()
 const { t } = useI18n()
 
 const has_due_cards = computed(() => (deck.due_count ?? 0) > 0)
-const is_disabled = computed(() => disabled || !has_due_cards.value)
+const has_cards = computed(() => (deck.card_count ?? 0) > 0)
+const is_disabled = computed(() => disabled || deck.is_locked === true || !has_cards.value)
 
 function onStudyClicked() {
   openModal('study-session', { deck_ids: [deck.id] })
@@ -39,7 +40,7 @@ function onStudyClicked() {
       {{ t('deck-view.hero.cards-label') }}
     </div>
     <div v-else class="text-(--color-on-accent)">
-      {{ t('deck-view.hero.no-cards-due') }}
+      {{ t('deck-view.hero.study') }}
     </div>
   </ui-button>
 </template>
