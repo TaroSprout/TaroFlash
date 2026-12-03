@@ -21,8 +21,8 @@ declaration, the reward or paperclips store, or a feature's `use-<feature>-rewar
 - **Key a reward's `<reward>Occasion()` builder on the ids that make the moment unique** — the same
   reward key and occasion pays once, so an occasion that repeats across moments silently drops a
   payout.
-- **Mirror every new key and its `clips_per_pass` in `award_paperclips`'s `VALUES` row** —
-  `tests/unit/shared/rewards/server-parity.test.js` fails until the two match.
+- **Add every new reward key to `award_paperclips`'s `VALUES` key list** — the function drops any
+  key it doesn't list, so an unlisted reward never banks.
 
 ## Awarding
 
