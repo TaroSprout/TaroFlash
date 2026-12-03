@@ -1,13 +1,17 @@
 import { describe, test, expect } from 'vite-plus/test'
+import { definePowerUp, longHeld, newCard } from '@shared/powerups'
 import { bankedClips, emptySessionScore, scoreAnswer } from '@shared/rewards'
 
-function answer(card_id, passed = true, weight = 1) {
-  return { card_id, passed, weight }
+function answer(card_id, passed = true, weight = 1, facts = {}) {
+  return { card_id, passed, weight, is_new: false, before_interval: 0, ...facts }
 }
 
-function scoreOf(answers) {
-  return answers.reduce(scoreAnswer, emptySessionScore())
+function scoreOf(answers, loadout = []) {
+  return answers.reduce((score, next) => scoreAnswer(score, next, loadout), emptySessionScore())
 }
+
+const NEW = { is_new: true }
+const LONG_HELD = { before_interval: 30 }
 
 describe('scoreAnswer', () => {
   test('is 0 with no answers', () => {
@@ -53,10 +57,78 @@ describe('scoreAnswer', () => {
   })
 })
 
+describe('scoreAnswer with a loadout', () => {
+  test('an empty loadout keeps the base fortune and fires nothing', () => {
+    const score = scoreOf([answer(1, true, 1, NEW)])
+
+    expect(score.fortune).toBe(1)
+    expect(score.fired).toEqual([])
+  })
+
+  test('a slotted power-up whose condition a pass meets raises fortune by its payoff', () => {
+    const score = scoreOf([answer(1, true, 1, NEW)], [newCard])
+
+    expect(score.fortune).toBe(1.1)
+    expect(score.fired).toEqual(['new_card'])
+  })
+
+  test('a pass that misses the condition leaves fortune alone', () => {
+    const score = scoreOf([answer(1)], [newCard])
+
+    expect(score.fortune).toBe(1)
+    expect(score.fired).toEqual([])
+  })
+
+  test('a failed answer that meets the condition fires nothing', () => {
+    const score = scoreOf([answer(1, false, 1, NEW)], [newCard])
+
+    expect(score.fortune).toBe(1)
+    expect(score.fired).toEqual([])
+  })
+
+  test('a re-pass of a scored card pays no second boost', () => {
+    const score = scoreOf([answer(1, true, 1, NEW), answer(1, true, 1, NEW)], [newCard])
+
+    expect(score.fortune).toBe(1.1)
+  })
+
+  test('a power-up firing on several cards accumulates fortune and lists its key once', () => {
+    const answers = [1, 2, 3].map((id) => answer(id, true, 1, NEW))
+    const score = scoreOf(answers, [newCard])
+
+    expect(score.fortune).toBe(1.3)
+    expect(score.fired).toEqual(['new_card'])
+  })
+
+  test('both power-ups firing on different cards each pay and are both listed', () => {
+    const answers = [answer(1, true, 1, NEW), answer(2, true, 1, LONG_HELD)]
+    const score = scoreOf(answers, [newCard, longHeld])
+
+    expect(score.fortune).toBe(1.2)
+    expect(score.fired).toEqual(['new_card', 'long_held'])
+  })
+
+  test('a hand power-up never fires from a pass', () => {
+    const hand = definePowerUp({ key: 'new_card', play: 'hand', fires: () => true, fortune: 0.1 })
+    const score = scoreOf([answer(1, true, 1, NEW)], [hand])
+
+    expect(score.fortune).toBe(1)
+    expect(score.fired).toEqual([])
+  })
+})
+
 describe('bankedClips over scored answers', () => {
   test('banks two clips for ten full-weight passes', () => {
     const answers = Array.from({ length: 10 }, (_, i) => answer(i + 1))
 
     expect(bankedClips(scoreOf(answers))).toBe(2)
+  })
+})
+
+describe('bankedClips over a boosted score', () => {
+  test('banks against the raised fortune', () => {
+    const answers = Array.from({ length: 10 }, (_, i) => answer(i + 1, true, 1, NEW))
+
+    expect(bankedClips(scoreOf(answers, [newCard]))).toBe(4)
   })
 })

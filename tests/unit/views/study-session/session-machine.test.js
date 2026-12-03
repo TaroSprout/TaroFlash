@@ -160,7 +160,7 @@ describe('reward gating', () => {
   function passed() {
     const queue = [1, 2, 3, 4, 5, 6]
     const entries = [1, 2, 3, 4, 5].map((card_id) => studyEntry(card_id))
-    const score = { base: 1, fortune: 1, scored: [1, 2, 3, 4, 5] }
+    const score = { base: 1, fortune: 1, scored: [1, 2, 3, 4, 5], fired: [] }
     const session = liveSession({ queue, entries, score, decks: DECKS })
 
     return studyState(session)

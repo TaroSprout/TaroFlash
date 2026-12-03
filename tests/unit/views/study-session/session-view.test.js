@@ -21,7 +21,7 @@ const FIXED_SCHEDULER = new FSRS(generatorParameters({ enable_fuzz: false }))
 function live({ queue = [1, 2], served = [] } = {}) {
   const entries = served.map((card_id) => studyEntry(card_id))
   const score = served.reduce(
-    (running, card_id) => scoreAnswer(running, { card_id, passed: true, weight: 1 }),
+    (running, card_id) => scoreAnswer(running, { card_id, passed: true, weight: 1 }, []),
     emptySessionScore()
   )
   const session = liveSession({ queue, entries, score, decks: DECKS })
@@ -248,7 +248,7 @@ describe('session reads', () => {
   test('the session score reads what the live record has earned', () => {
     const view = sessionViewOf(live({ queue: [1, 2, 3, 4, 5, 6], served: [1, 2, 3, 4, 5] }))
 
-    expect(view.session_score).toEqual({ base: 1, fortune: 1, scored: [1, 2, 3, 4, 5] })
+    expect(view.session_score).toEqual({ base: 1, fortune: 1, scored: [1, 2, 3, 4, 5], fired: [] })
   })
 
   test('the session clips are the banked figure of the live score', () => {
