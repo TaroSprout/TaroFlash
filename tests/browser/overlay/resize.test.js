@@ -19,7 +19,7 @@ import { createLayoutContext } from '@/layout-context/context'
 import { createWebMeasurer } from '@/layout-context/measurers/web'
 import AppWindowComponent from '@/components/layout-kit/app-window/index.vue'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
-import { OverlayLayer } from '@tests/support/overlay/layer/overlay-layer'
+import { MountableOverlayLayer } from '@tests/support/overlay/layer/mountable-overlay-layer'
 import { AppWindow } from '@tests/support/components/layout-kit/app-window/app-window'
 
 const RESTING_VIEWPORT = [414, 896]
@@ -31,11 +31,11 @@ let wrapper
 let measurer
 
 function surface() {
-  return new OverlayLayer().root.element
+  return new MountableOverlayLayer().root.element
 }
 
 function windowShadow() {
-  return getComputedStyle(new AppWindow(new OverlayLayer()).container.element).boxShadow
+  return getComputedStyle(new AppWindow(new MountableOverlayLayer()).container.element).boxShadow
 }
 
 async function resizeTo([width, height], expectedPlacement, expectedFlush) {
@@ -67,7 +67,7 @@ describe('a real overlay layer holding an app window under a real resize', () =>
     await vi.waitFor(() => expect(window.innerWidth).toBe(WIDE_TALL[0]))
     measurer = createWebMeasurer()
     createLayoutContext(measurer)
-    wrapper = OverlayLayer.mount({
+    wrapper = MountableOverlayLayer.mount({
       attachTo: document.body,
       props: {
         open: true,

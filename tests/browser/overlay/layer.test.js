@@ -60,6 +60,7 @@ import { dockSlideIn, dockSlideOut } from '@/utils/animations/dock-slide'
 import { popoverFade, popoverPopIn, popoverPopOut } from '@/utils/animations/popover'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { OverlayLayer } from '@tests/support/overlay/layer/overlay-layer'
+import { MountableOverlayLayer } from '@tests/support/overlay/layer/mountable-overlay-layer'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 let wrappers = []
@@ -76,7 +77,7 @@ const Inner = defineComponent({
 })
 
 function mountLayer(props = {}, slot = () => h(Inner)) {
-  const wrapper = OverlayLayer.mount({
+  const wrapper = MountableOverlayLayer.mount({
     attachTo: document.body,
     props: { open: false, weight: 'modal', ...props },
     slots: { default: slot },
