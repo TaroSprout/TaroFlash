@@ -1,5 +1,6 @@
 import DialogCardHeaderComponent from '@/components/layout-kit/dialog-card/dialog-card-header.vue'
 import { Section } from '@tests/support/vtu/section'
+import { DialogCardClose } from '../dialog-card-close/dialog-card-close.js'
 import { DIALOG_CARD_HEADER } from './selectors.js'
 
 export class DialogCardHeader extends Section {
@@ -20,5 +21,13 @@ export class DialogCardHeader extends Section {
 
   get after() {
     return this.el('after')
+  }
+
+  get close() {
+    return new DialogCardClose(this).close
+  }
+
+  get start_close() {
+    return new DialogCardClose(() => this.start).close
   }
 }

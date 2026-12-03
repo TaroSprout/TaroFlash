@@ -22,6 +22,18 @@ export class Textarea extends Section {
     return new TextareaCharCount(this)
   }
 
+  get counter() {
+    return this.char_count.root
+  }
+
+  get label() {
+    return this.root.find('span')
+  }
+
+  get spans() {
+    return this.root.findAll('span')
+  }
+
   get field() {
     return this.root.find('textarea')
   }

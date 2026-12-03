@@ -14,6 +14,10 @@ export class Input extends Section {
     return new InputBox(this)
   }
 
+  get label() {
+    return this.root.find('span')
+  }
+
   get field() {
     return this.root.find('input')
   }

@@ -17,4 +17,8 @@ export class Toggle extends Section {
   get switch_handle() {
     return this.el('switch-handle')
   }
+
+  get checkbox() {
+    return this.root.find('input[type="checkbox"]')
+  }
 }

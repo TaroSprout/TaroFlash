@@ -1,4 +1,5 @@
 import UiButton from '@/components/ui-kit/button/index.vue'
+import UiTooltip from '@/components/ui-kit/tooltip.vue'
 import { Section } from '@tests/support/vtu/section'
 import { BUTTON } from './selectors.js'
 
@@ -32,5 +33,9 @@ export class Button extends Section {
 
   get badge_overflow() {
     return this.el('badge-overflow')
+  }
+
+  get tooltip() {
+    return this.child(UiTooltip)
   }
 }
