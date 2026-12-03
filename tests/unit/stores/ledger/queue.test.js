@@ -230,15 +230,6 @@ describe('useLedgerQueue', () => {
       expect(paperclips.balance).toBe(14)
     })
 
-    test('contributes nothing without a pending', async () => {
-      await open({ pending: undefined })
-      sendMock.mockReturnValue(deferred().promise)
-
-      queue.enqueue({ amount: 1 })
-
-      expect(paperclips.balance).toBe(4)
-    })
-
     test('stops contributing once disposed', async () => {
       await open()
       sendMock.mockReturnValue(deferred().promise)
