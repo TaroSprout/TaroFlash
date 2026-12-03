@@ -14,7 +14,7 @@
 
 BEGIN;
 
-SELECT plan(17);
+SELECT plan(19);
 
 -- ── Setup ─────────────────────────────────────────────────────────────────────
 
@@ -24,10 +24,8 @@ SELECT tests.create_user('d2222222-2222-2222-2222-222222222222'::uuid, 'dave_ses
 SELECT tests.set_claims('c1111111-1111-1111-1111-111111111111'::uuid);
 SET LOCAL role = 'authenticated';
 
--- A custom preset with an explicit max_reviews_per_day and a NULL max_interval
--- (this preset's own "unbounded" for max_interval).
-INSERT INTO public.review_pacing_presets (id, name, desired_retention, learning_steps, relearning_steps, max_reviews_per_day, max_interval)
-VALUES (9600, 'Session Test Preset', 93, ARRAY['2m'], ARRAY['20m'], 50, 120);
+INSERT INTO public.review_pacing_presets (id, name, desired_retention, learning_steps, relearning_steps, max_interval)
+VALUES (9600, 'Session Test Preset', 93, ARRAY['2m'], ARRAY['20m'], 120);
 
 -- Deck 400: no preset, no override -> resolves to the system preset entirely.
 INSERT INTO public.decks (id, title, is_public) VALUES (400, 'No preset, no override', false);
@@ -53,6 +51,39 @@ VALUES (500, 4000, now() - interval '1 day', 1.0, 5.0);
 -- value through verbatim rather than coercing it to a boolean-derived side.
 INSERT INTO public.decks (id, title, is_public, study_config)
 VALUES (403, 'Random starting side', false, '{"starting_side": "random"}'::jsonb);
+
+INSERT INTO public.decks (id, title, is_public) VALUES (404, 'Top-up deck A', false);
+INSERT INTO public.cards (id, deck_id, front_text, back_text, rank)
+SELECT 4400 + gs, 404, 'Due ' || gs, '', gs * 1000
+FROM generate_series(0, 4) AS gs;
+INSERT INTO public.reviews (card_id, due, stability, difficulty, last_review)
+SELECT 4400 + gs, now() - interval '1 day', 1.0, 5.0, current_date - 3
+FROM generate_series(0, 4) AS gs;
+INSERT INTO public.cards (id, deck_id, front_text, back_text, rank) VALUES
+  (4410, 404, 'Ratio 3', '', 10000),
+  (4411, 404, 'Ratio 0.3', '', 11000),
+  (4412, 404, 'Ratio 1.5', '', 12000),
+  (4420, 404, 'New', '', 20000);
+INSERT INTO public.reviews (card_id, due, stability, difficulty, last_review) VALUES
+  (4410, now() + interval '1 day', 1.0, 5.0, current_date - 3),
+  (4411, now() + interval '1 day', 10.0, 5.0, current_date - 3),
+  (4412, now() + interval '1 day', 2.0, 5.0, current_date - 3);
+
+INSERT INTO public.decks (id, title, is_public) VALUES (405, 'Top-up deck B', false);
+INSERT INTO public.cards (id, deck_id, front_text, back_text, rank) VALUES
+  (4510, 405, 'Ratio 2', '', 1000),
+  (4511, 405, 'Ratio 0.01', '', 2000);
+INSERT INTO public.reviews (card_id, due, stability, difficulty, last_review) VALUES
+  (4510, now() + interval '1 day', 1.0, 5.0, current_date - 2),
+  (4511, now() + interval '1 day', 100.0, 5.0, current_date - 1);
+
+INSERT INTO public.decks (id, title, is_public) VALUES (406, 'Top-up overflow deck', false);
+INSERT INTO public.cards (id, deck_id, front_text, back_text, rank)
+SELECT 4600 + gs, 406, 'Later ' || gs, '', gs * 1000
+FROM generate_series(1, 25) AS gs;
+INSERT INTO public.reviews (card_id, due, stability, difficulty, last_review)
+SELECT 4600 + gs, now() + interval '1 day', gs::real, 5.0, current_date - 1
+FROM generate_series(1, 25) AS gs;
 
 -- Dave has his own deck — used to confirm RLS isolation.
 SET LOCAL role = 'postgres';
@@ -101,15 +132,6 @@ SELECT is(
   'resolve_deck_pacing(401) pinned-null max_interval override resolves to NULL, not the preset''s cap [obligation]'
 );
 
--- Test 5: deck 401's unpinned max_reviews_per_day still resolves to the
--- linked preset's concrete value (50).
-SELECT is(
-  (SELECT (public.resolve_deck_pacing(401)).max_reviews_per_day),
-  50,
-  'resolve_deck_pacing(401) max_reviews_per_day (unpinned) resolves to the linked preset [obligation]'
-);
-
-
 -- ── get_session_decks_and_cards — deck order [obligation] ────────────────────
 
 -- Test 6: decks come back in the requested order (401 first, then 400), not
@@ -118,7 +140,7 @@ SELECT is(
   (
     SELECT jsonb_agg(d->>'id')
     FROM jsonb_array_elements(
-      (public.get_session_decks_and_cards(ARRAY[401, 400], date_trunc('day', now())))->'decks'
+      (public.get_session_decks_and_cards(ARRAY[401, 400]))->'decks'
     ) AS d
   ),
   '["401", "400"]'::jsonb,
@@ -133,27 +155,21 @@ SELECT is(
   (
     SELECT (d->>'desired_retention')::int
     FROM jsonb_array_elements(
-      (public.get_session_decks_and_cards(ARRAY[401], date_trunc('day', now())))->'decks'
+      (public.get_session_decks_and_cards(ARRAY[401]))->'decks'
     ) AS d
   ),
   99,
   'get_session_decks_and_cards deck record resolves pacing via resolve_deck_pacing [obligation]'
 );
 
--- Test 8: cards are grouped by deck in the requested deck order — deck 401's
--- card (4010) comes before deck 400's cards, even though deck 400 has the
--- lower id. Within deck 400, [4000, 4001] is get_study_session_cards' own
--- interleave order (review-due card 4000, then new card 4001) — this test
--- only pins the cross-deck grouping, not the intra-deck interleave (that's
--- get_study_session_cards' own concern, covered in 00012).
 SELECT is(
   (
     SELECT jsonb_agg((c->>'id')::int)
     FROM jsonb_array_elements(
-      (public.get_session_decks_and_cards(ARRAY[401, 400], date_trunc('day', now())))->'cards'
+      (public.get_session_decks_and_cards(ARRAY[401, 400]))->'cards'
     ) AS c
   ),
-  '[4010, 4000, 4001]'::jsonb,
+  '[4010, 4001, 4000]'::jsonb,
   'get_session_decks_and_cards groups cards by deck in the requested deck order [obligation]'
 );
 
@@ -163,7 +179,7 @@ SELECT is(
   (
     SELECT c->'review'
     FROM jsonb_array_elements(
-      (public.get_session_decks_and_cards(ARRAY[400], date_trunc('day', now())))->'cards'
+      (public.get_session_decks_and_cards(ARRAY[400]))->'cards'
     ) AS c
     WHERE (c->>'id')::int = 4001
   ),
@@ -175,7 +191,7 @@ SELECT ok(
   (
     SELECT c->'review' IS NOT NULL AND (c->'review')->>'id' IS NOT NULL
     FROM jsonb_array_elements(
-      (public.get_session_decks_and_cards(ARRAY[400], date_trunc('day', now())))->'cards'
+      (public.get_session_decks_and_cards(ARRAY[400]))->'cards'
     ) AS c
     WHERE (c->>'id')::int = 4000
   ),
@@ -191,7 +207,7 @@ SELECT is(
   (
     SELECT (d->>'starting_side')
     FROM jsonb_array_elements(
-      (public.get_session_decks_and_cards(ARRAY[400], date_trunc('day', now())))->'decks'
+      (public.get_session_decks_and_cards(ARRAY[400]))->'decks'
     ) AS d
   ),
   'front',
@@ -202,7 +218,7 @@ SELECT ok(
   NOT (
     SELECT d ? 'flip_cards'
     FROM jsonb_array_elements(
-      (public.get_session_decks_and_cards(ARRAY[400], date_trunc('day', now())))->'decks'
+      (public.get_session_decks_and_cards(ARRAY[400]))->'decks'
     ) AS d
   ),
   'get_session_decks_and_cards deck record no longer carries flip_cards [obligation]'
@@ -214,7 +230,7 @@ SELECT is(
   (
     SELECT (d->>'starting_side')
     FROM jsonb_array_elements(
-      (public.get_session_decks_and_cards(ARRAY[403], date_trunc('day', now())))->'decks'
+      (public.get_session_decks_and_cards(ARRAY[403]))->'decks'
     ) AS d
   ),
   'random',
@@ -230,7 +246,7 @@ SELECT is(
   (
     SELECT count(*)::int
     FROM jsonb_array_elements(
-      (public.get_session_decks_and_cards(ARRAY[400, 402], date_trunc('day', now())))->'decks'
+      (public.get_session_decks_and_cards(ARRAY[400, 402]))->'decks'
     ) AS d
     WHERE (d->>'id')::int = 402
   ),
@@ -242,7 +258,7 @@ SELECT is(
   (
     SELECT count(*)::int
     FROM jsonb_array_elements(
-      (public.get_session_decks_and_cards(ARRAY[400, 402], date_trunc('day', now())))->'cards'
+      (public.get_session_decks_and_cards(ARRAY[400, 402]))->'cards'
     ) AS c
     WHERE (c->>'deck_id')::int = 402
   ),
@@ -257,7 +273,7 @@ SELECT is(
   (
     SELECT count(*)::int
     FROM jsonb_array_elements(
-      (public.get_session_decks_and_cards(ARRAY[400, 402], date_trunc('day', now())))->'cards'
+      (public.get_session_decks_and_cards(ARRAY[400, 402]))->'cards'
     ) AS c
     WHERE (c->>'deck_id')::int = 400
   ),
@@ -268,9 +284,36 @@ SELECT is(
 -- Test 12: requesting only a foreign deck id returns empty decks and cards
 -- arrays (not an error).
 SELECT is(
-  (public.get_session_decks_and_cards(ARRAY[402], date_trunc('day', now()))),
-  '{"decks": [], "cards": []}'::jsonb,
+  (public.get_session_decks_and_cards(ARRAY[402])),
+  '{"decks": [], "cards": [], "top_up": []}'::jsonb,
   'get_session_decks_and_cards requesting only a foreign deck id returns empty arrays, not an error [obligation]'
+);
+
+SELECT is(
+  (
+    SELECT jsonb_agg((c->>'id')::int ORDER BY ord)
+    FROM jsonb_array_elements(
+      (public.get_session_decks_and_cards(ARRAY[404, 405]))->'top_up'
+    ) WITH ORDINALITY AS t(c, ord)
+  ),
+  '[4410, 4510, 4412, 4411, 4511]'::jsonb,
+  'top_up holds only not-yet-due cards, merged across decks by elapsed/stability ratio'
+);
+
+SELECT ok(
+  (
+    SELECT bool_and(jsonb_typeof(c->'review') = 'object')
+    FROM jsonb_array_elements(
+      (public.get_session_decks_and_cards(ARRAY[404, 405]))->'top_up'
+    ) AS c
+  ),
+  'top_up cards embed their review row'
+);
+
+SELECT is(
+  jsonb_array_length((public.get_session_decks_and_cards(ARRAY[406]))->'top_up'),
+  20,
+  'top_up is capped at 20 cards'
 );
 
 SELECT * FROM finish();

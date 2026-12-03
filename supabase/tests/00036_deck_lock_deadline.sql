@@ -146,7 +146,7 @@ SET LOCAL role = 'authenticated';
 -- Test 8: the now-unlocked deck 611 reports is_locked = false.
 SELECT is(
   (
-    SELECT is_locked FROM public.get_member_decks(date_trunc('day', now()))
+    SELECT is_locked FROM public.get_member_decks()
     WHERE id = 611
   ),
   false,
@@ -156,7 +156,7 @@ SELECT is(
 -- Test 9: ... and locked_delete_at NULL to match.
 SELECT is(
   (
-    SELECT locked_delete_at FROM public.get_member_decks(date_trunc('day', now()))
+    SELECT locked_delete_at FROM public.get_member_decks()
     WHERE id = 611
   ),
   NULL::timestamptz,
@@ -166,7 +166,7 @@ SELECT is(
 -- Test 10: the now-locked deck 609 reports is_locked = true.
 SELECT is(
   (
-    SELECT is_locked FROM public.get_member_decks(date_trunc('day', now()))
+    SELECT is_locked FROM public.get_member_decks()
     WHERE id = 609
   ),
   true,
@@ -176,7 +176,7 @@ SELECT is(
 -- Test 11: ... with locked_delete_at set to the member's grace deadline.
 SELECT is(
   (
-    SELECT locked_delete_at FROM public.get_member_decks(date_trunc('day', now()))
+    SELECT locked_delete_at FROM public.get_member_decks()
     WHERE id = 609
   ),
   (SELECT downgrade_delete_at FROM public.members WHERE id = 'e0000000-0000-0000-0000-00000000c001'),
@@ -186,7 +186,7 @@ SELECT is(
 -- Test 12: ... and its due_count is forced to 0.
 SELECT is(
   (
-    SELECT due_count FROM public.get_member_decks(date_trunc('day', now()))
+    SELECT due_count FROM public.get_member_decks()
     WHERE id = 609
   ),
   0,

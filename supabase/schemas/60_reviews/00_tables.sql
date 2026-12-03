@@ -56,8 +56,6 @@ CREATE TABLE public.review_pacing_presets (
     learning_steps text[] NOT NULL,
     relearning_steps text[] NOT NULL,
     is_system boolean DEFAULT false NOT NULL,
-    max_reviews_per_day integer,
-    max_new_per_day integer,
     leech_threshold integer DEFAULT 8 NOT NULL,
     max_interval integer
 );

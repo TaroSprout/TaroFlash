@@ -31,9 +31,8 @@ SELECT bag_eq(
       ('id'), ('created_at'), ('updated_at'), ('description'), ('is_public'),
       ('title'), ('member_id'), ('member_display_name'), ('tags'), ('has_image'),
       ('study_config'), ('cover_config'), ('card_attributes'), ('card_count'),
-      ('reviewed_today_count'), ('new_reviewed_today_count'), ('due_count'), ('rank'),
+      ('due_count'), ('rank'),
       ('review_pacing_preset_id'), ('desired_retention'), ('learning_steps'), ('relearning_steps'),
-      ('max_reviews_per_day'), ('max_new_per_day'),
       ('leech_threshold'), ('max_interval'),
       ('pacing_overrides'), ('is_locked'), ('locked_delete_at') $$,
   'get_member_decks (via public.member_deck) exposes the columns the FE consumes [obligation]'
@@ -72,13 +71,13 @@ SET LOCAL role = 'authenticated';
 
 -- Test 1: Alice can read her own decks through the view.
 SELECT lives_ok(
-  $$ SELECT * FROM public.get_member_decks(date_trunc('day', now())) WHERE id IN (100, 101) $$,
+  $$ SELECT * FROM public.get_member_decks() WHERE id IN (100, 101) $$,
   'Alice can read her own decks via get_member_decks'
 );
 
 -- Test 2: card_count is accurate on Alice's private deck (2 cards).
 SELECT is(
-  (SELECT card_count FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 100),
+  (SELECT card_count FROM public.get_member_decks() WHERE id = 100),
   2,
   'card_count on deck 100 equals 2'
 );
@@ -86,14 +85,14 @@ SELECT is(
 -- Test 3: due_count on deck 100 is 1 — card 1000 is due (no review),
 -- card 1001 is not (review.due is in the future).
 SELECT is(
-  (SELECT due_count FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 100),
+  (SELECT due_count FROM public.get_member_decks() WHERE id = 100),
   1,
   'due_count on deck 100 equals 1 (only card 1000 is currently due)'
 );
 
 -- Test 4: due_count on Alice's public deck 101 is 1 — card 1100 has no review.
 SELECT is(
-  (SELECT due_count FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 101),
+  (SELECT due_count FROM public.get_member_decks() WHERE id = 101),
   1,
   'due_count on deck 101 equals 1 (card 1100 has no review, so it is due)'
 );
@@ -102,7 +101,7 @@ SELECT is(
 -- If security_invoker were not set, the view would run as postgres and
 -- return Bob's row — this assertion would fail.
 SELECT is(
-  (SELECT count(*) FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 200)::int,
+  (SELECT count(*) FROM public.get_member_decks() WHERE id = 200)::int,
   0,
   'security_invoker: Alice cannot read Bob''s private deck via get_member_decks'
 );
@@ -111,7 +110,7 @@ SELECT is(
 -- Catches accidental join-style duplication where a deck with N cards
 -- would return N rows.
 SELECT is(
-  (SELECT count(*) FROM public.get_member_decks(date_trunc('day', now())) WHERE member_id = '11111111-1111-1111-1111-111111111111')::int,
+  (SELECT count(*) FROM public.get_member_decks() WHERE member_id = '11111111-1111-1111-1111-111111111111')::int,
   2,
   'view row count equals member deck count (no join duplication)'
 );
@@ -144,7 +143,7 @@ SELECT is(
 -- get_member_decks can't read Alice's row directly anymore, so this exercises
 -- the member_public_profile() LATERAL join that backfills it.
 SELECT is(
-  (SELECT member_display_name FROM public.get_member_decks(date_trunc('day', now())) WHERE id = 101),
+  (SELECT member_display_name FROM public.get_member_decks() WHERE id = 101),
   'alice_stats',
   'get_member_decks surfaces member_display_name for another member''s public deck [obligation]'
 );

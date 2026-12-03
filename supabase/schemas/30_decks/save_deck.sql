@@ -38,7 +38,7 @@ BEGIN
     review_pacing_preset_id = EXCLUDED.review_pacing_preset_id,
     overrides = EXCLUDED.overrides;
 
-  RETURN QUERY SELECT * FROM public.get_member_decks(now()) gmd WHERE gmd.id = v_deck_id;
+  RETURN QUERY SELECT * FROM public.get_member_decks() gmd WHERE gmd.id = v_deck_id;
 END;
 $$;
 
