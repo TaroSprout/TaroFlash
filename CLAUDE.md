@@ -1,12 +1,12 @@
 # Golden Rules
 
 - **Never run the full `vp test` suite locally — that's CI's job.** Run only the test files covering what changed: `vp test <paths>`. The Swift suite is exempt — CI doesn't run it.
-- **NEVER write user-facing copy without my sign-off.** Any new or changed string a user reads — button labels, headings, empty states, toasts, alerts, error messages, ticket ACs quoting copy — stops and asks. Offer at least 3 reasonably-varied options per line and let me pick; never choose for me, never defer it to "wording TBD". Reusing an existing string is fine, but say which one. An unattended run that can't ask writes the literal `COPY-TBD`, which fails CI until I settle it. This applies everywhere, not just in tickets.
+- **NEVER write user-facing copy without my sign-off.** Any new or changed string a user reads — button labels, headings, empty states, toasts, alerts, error messages, epic decisions quoting copy — stops and asks. Offer at least 3 reasonably-varied options per line and let me pick; never choose for me, never defer it to "wording TBD". Reusing an existing string is fine, but say which one. An unattended run that can't ask writes the literal `COPY-TBD`, which fails CI until I settle it. This applies everywhere, not just in code.
 - **Never verify visually in the browser.** Don't open Chrome, curl the dev server, or screenshot a page to check that a change "looks right" — I always confirm visually myself and will give you that feedback directly. Your visual read is worse than mine, so it adds false confidence rather than verification. Driving the browser to _debug_ something genuinely broken is fine and encouraged; the ban is on verification, not on debugging. When the symptom itself is only observable running — visual, animation, CSS-timing, layout — capture the actual broken behavior in the browser (e.g. a computed-style trace over time) before dispatching a fix; reasoning from source alone about a running-only symptom is a guess, not a diagnosis.
-- **A diagnostic ask, or a ticket-cutting ask, stops there.** When I ask what's wrong, why something
-  broke, or to cut a ticket for it, that's the whole ask — no source edit, no format/type-check pass,
-  no test run, no subagent dispatch, even when the fix is small and obvious. Name the fix in your
-  answer, or write it into the ticket; building it waits for a separate ask to build it.
+- **A diagnostic ask stops there.** When I ask what's wrong or why something broke, that's the
+  whole ask — no source edit, no format/type-check pass, no test run, no subagent dispatch, even when
+  the fix is small and obvious. Name the fix in your answer; building it waits for a separate ask to
+  build it.
 - **Wiring logic doesn't license inventing UI.** When I ask you to wire up state, behaviour, or a composable, write the script side — refs, computeds, handlers — plus only the structural markup the logic actually needs. Building UI out of **existing paradigms** (`ui-kit` / `layout-kit` primitives, an established pattern from a sibling view) is fine. Inventing novel controls, layouts, or one-off styled elements I didn't ask for is not — expose the state and let me build it.
 - **A failing lint rule or guard means refactor the code, never loosen the rule.** Don't raise a cap,
   downgrade a rule to `warn`/`off`, grow a baseline, add a suppression directive (`oxlint-disable`, `@ts-expect-error`,
@@ -31,7 +31,7 @@
 
 This file carries only the rules that hold everywhere. Everything else lives in a file that reaches
 you when it applies: **`.claude/rules/*.md` with a `paths:` list auto-load the moment you read a
-matching file** — don't go hunting for them, and don't restate them in tickets or code comments.
+matching file** — don't go hunting for them, and don't restate them in epics or code comments.
 
 Always in context alongside this file: [`toolchain`](.claude/rules/toolchain.md) (`vp`, never `pnpm`) ·
 [`git-workflow`](.claude/rules/git-workflow.md) (branches, PRs) ·
@@ -39,7 +39,7 @@ Always in context alongside this file: [`toolchain`](.claude/rules/toolchain.md)
 [`response-authoring`](.claude/rules/response-authoring.md) (how you reply to me).
 
 **Writing anything gets a spec.** [`authoring`](.claude/rules/authoring.md) holds the five principles
-every artifact shares; each `*-authoring` sibling adds what is specific to a rule, ticket,
+every artifact shares; each `*-authoring` sibling adds what is specific to a rule, epic,
 commit, or reply — and [`rule-authoring`](.claude/rules/rule-authoring.md) shapes them all.
 
 | Working on                               | Loads / read                                                                                                                                                                                                                |
@@ -56,4 +56,4 @@ commit, or reply — and [`rule-authoring`](.claude/rules/rule-authoring.md) sha
 | Code lookups, the quality-delta gate     | [`ripwire`](.claude/knowledge/ripwire.md) — read by name; it doesn't auto-load                                                                                                                                              |
 | A guard or custom lint failure           | [`guards`](.claude/rules/guards.md)                                                                                                                                                                                         |
 | Skills and agents                        | [`skill-authoring`](.claude/rules/skill-authoring.md)                                                                                                                                                                       |
-| Tickets — "cut a ticket", "file that"    | [`ticket-authoring`](.claude/rules/ticket-authoring.md) + [`task-board-schema`](.claude/rules/task-board-schema.md) — read by name; they don't auto-load                                                                    |
+| Epics, build records, the Task Board     | [`epic-authoring`](.claude/rules/epic-authoring.md) + [`task-board-schema`](.claude/rules/task-board-schema.md) — read by name; they don't auto-load                                                                        |

@@ -1,0 +1,81 @@
+---
+lastUpdated: 2026-12-03T00:00:00Z
+# Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
+paths:
+  - '.claude/rules/task-board-schema.md'
+---
+
+# Epic authoring
+
+**Owns what an epic page and a build record look like, and how each is written.** Read by name for
+any epic or board work; the board's fields and Notion mechanics live in
+[`task-board-schema`](./task-board-schema.md). Shared principles: [`authoring`](./authoring.md).
+
+## Epics
+
+- **An epic is the running description of one feature — the only plan it has.**
+- **Work is never cut into tickets ahead of time;** each build is scoped from the epic when it
+  starts (`/build --epic`).
+- **Write an epic's sections into its Notion page body as tabs of one tab view**, in this order:
+
+```markdown
+<one-line scope>
+
+<tabs>
+<tab>
+Shape
+</tab>
+<tab>
+Mock
+</tab>
+<tab>
+Decided
+</tab>
+<tab>
+Not specified
+</tab>
+<tab>
+Graveyard
+</tab>
+</tabs>
+```
+
+- **Any create or update of an epic's body appends below the template's default content, never
+  replacing it,** then reads the page back to confirm the template's content survived.
+- **Edit a body with targeted `update_content` operations, never `replace_content`.**
+- **Use bullets, never numbered lists,** for anything ordered.
+
+## Tabs
+
+- **`Shape`**: how the whole feature hangs together, in product terms.
+- **`Mock`**: the mock's link and files, then a `### Values` heading holding every pixel size, ink,
+  and duration, grouped by surface — no other page restates a value.
+- **`Decided`**: one to-do per decision, its text the decision alone — no question, options, or
+  rationale.
+  - **A checked item is approved; an unchecked one is proposed and waits on the user.**
+  - **Only the user checks an item.**
+- **`Not specified`**: one question-shaped bullet per patch of in-scope fog, saying why it's still
+  fog where you know.
+  - **A settled patch's bullet is deleted** once it lands as a `Decided` item or a scoped build.
+- **`Graveyard`**: one line plus why per piece of work ruled past the epic's goal; it never returns.
+- **Never resolve a taste decision on the user's behalf** — copy, an icon, a feel, a layout goes to
+  `Decided` unchecked or `Not specified`.
+
+## New epics
+
+- **Propose a new epic with a one-line scope before creating it.**
+- **Create it from the Epic Board's default template** (`template_id` in
+  [`task-board-schema`](./task-board-schema.md#data-sources)).
+- **Set an icon explicitly on creation and read it back** — an epic without a confirmed icon is an
+  incomplete create.
+
+## Build records
+
+- **A build record is a Task Board row created only by `/build --epic` on scope sign-off** — never
+  cut by hand or ahead of the build.
+- **Its fields are `Epic` (the scoped epic) and `Status` `In Progress`**; every other field stays
+  unset.
+- **Its title is the scope's one-line build, in product terms.**
+- **Its body is the signed-off scope's `Done when` lines, as a bulleted list,** and nothing else.
+- **`Status` moves `In Progress` → `Review` when its PR opens → `Done` when that PR merges**, with
+  `Finished Date` set to the merge date; an abandoned build goes to `Won't Do`.
