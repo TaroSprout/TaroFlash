@@ -264,7 +264,7 @@ describe('TermCard', () => {
     test('the second and third body lines stagger their sweep with an animation-delay', () => {
       mutateAsyncMock.mockReturnValueOnce(new Promise(() => {}))
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
-      document.body.append(wrapper.root.element) // ::after styles only resolve once attached to the document
+      document.body.append(wrapper.root.element)
 
       const line1 = wrapper.skeleton_line_1.element
       const line2 = wrapper.skeleton_line_2.element
