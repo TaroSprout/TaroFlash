@@ -1,4 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
+import { readFileSync } from 'node:fs'
 import { ITEMS } from '@shared/items'
 import {
   LOADOUT_SLOTS,
@@ -105,5 +106,17 @@ describe('loadoutOf', () => {
 describe('power-ups as items', () => {
   test.each(POWER_UPS.map(({ key }) => [key]))('%s is an item', (key) => {
     expect(ITEMS.map((item) => item.key)).toContain(key)
+  })
+})
+
+describe('power-up keys on the server', () => {
+  test('power_up_keys() lists exactly the keys in POWER_UPS', () => {
+    const sql = readFileSync('supabase/schemas/85_rewards/power_up_keys.sql', 'utf-8')
+    const array = sql.match(/ARRAY\[([^\]]*)\]/)
+
+    const server_keys = [...array[1].matchAll(/'([^']+)'/g)].map((match) => match[1])
+    const client_keys = POWER_UPS.map(({ key }) => key)
+
+    expect(new Set(server_keys)).toEqual(new Set(client_keys))
   })
 })
