@@ -2,10 +2,9 @@ import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { rpcMock, loggerMock, localDayStartMock } = vi.hoisted(() => ({
+const { rpcMock, loggerMock } = vi.hoisted(() => ({
   rpcMock: vi.fn(),
-  loggerMock: { error: vi.fn(), info: vi.fn() },
-  localDayStartMock: vi.fn(() => '2026-07-17T00:00:00.000Z')
+  loggerMock: { error: vi.fn(), info: vi.fn() }
 }))
 
 vi.mock('@/supabase-client', () => ({
@@ -14,46 +13,41 @@ vi.mock('@/supabase-client', () => ({
 
 vi.mock('@/utils/logger', () => ({ default: loggerMock }))
 
-vi.mock('@/utils/date', () => ({
-  localDayStart: localDayStartMock
-}))
-
 import { fetchSessionBootstrap } from '@/api/cards/db/session-bootstrap'
 
 beforeEach(() => {
   rpcMock.mockReset()
   loggerMock.error.mockClear()
-  localDayStartMock.mockClear()
 })
 
 describe('fetchSessionBootstrap', () => {
-  test('calls get_session_decks_and_cards with p_deck_ids and p_today_start', async () => {
-    rpcMock.mockResolvedValueOnce({ data: { decks: [], cards: [] }, error: null })
+  test('calls get_session_decks_and_cards with only p_deck_ids', async () => {
+    rpcMock.mockResolvedValueOnce({ data: { decks: [], cards: [], top_up: [] }, error: null })
 
     await fetchSessionBootstrap([1, 2, 3])
 
     expect(rpcMock).toHaveBeenCalledWith('get_session_decks_and_cards', {
-      p_deck_ids: [1, 2, 3],
-      p_today_start: '2026-07-17T00:00:00.000Z'
+      p_deck_ids: [1, 2, 3]
     })
   })
 
-  test('returns the { decks, cards } shape from the RPC data', async () => {
+  test('returns the { decks, cards, top_up } shape from the RPC data', async () => {
     const decks = [{ id: 1, title: 'Deck' }]
     const cards = [{ id: 10, deck_id: 1 }]
-    rpcMock.mockResolvedValueOnce({ data: { decks, cards }, error: null })
+    const top_up = [{ id: 11, deck_id: 1 }]
+    rpcMock.mockResolvedValueOnce({ data: { decks, cards, top_up }, error: null })
 
     const result = await fetchSessionBootstrap([1])
 
-    expect(result).toEqual({ decks, cards })
+    expect(result).toEqual({ decks, cards, top_up })
   })
 
-  test('returns an empty { decks: [], cards: [] } shape when data is null', async () => {
+  test('returns an empty { decks: [], cards: [], top_up: [] } shape when data is null', async () => {
     rpcMock.mockResolvedValueOnce({ data: null, error: null })
 
     const result = await fetchSessionBootstrap([1])
 
-    expect(result).toEqual({ decks: [], cards: [] })
+    expect(result).toEqual({ decks: [], cards: [], top_up: [] })
   })
 
   test('logs and throws when the RPC returns an error', async () => {
@@ -64,7 +58,7 @@ describe('fetchSessionBootstrap', () => {
   })
 
   test('passes an empty deck_ids array straight through to the RPC', async () => {
-    rpcMock.mockResolvedValueOnce({ data: { decks: [], cards: [] }, error: null })
+    rpcMock.mockResolvedValueOnce({ data: { decks: [], cards: [], top_up: [] }, error: null })
 
     await fetchSessionBootstrap([])
 

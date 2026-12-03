@@ -9,6 +9,8 @@ export const FSRS_MAX_INTERVAL = 36500
 // this one, something upstream failed to resolve.
 export const DEFAULT_LEECH_THRESHOLD = 8
 
+export const HAND_SIZE = 20
+
 // Don't widen these. Below 70 the scheduler thrashes; above 97 every card
 // comes back near-daily. The scheduler itself rejects the range outside.
 export const DESIRED_RETENTION_BOUNDS = { min: 70, max: 97, step: 1 } as const

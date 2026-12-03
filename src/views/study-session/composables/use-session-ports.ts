@@ -64,7 +64,11 @@ function useSessionApi(deck_ids: number[]): SessionPorts['api'] {
 
     if (bootstrap.status !== 'success') throw new Error('bootstrap', { cause: bootstrap.error })
 
-    return { decks: bootstrap.data?.decks ?? [], cards: bootstrap.data?.cards ?? [] }
+    return {
+      decks: bootstrap.data?.decks ?? [],
+      cards: bootstrap.data?.cards ?? [],
+      top_up: bootstrap.data?.top_up ?? []
+    }
   }
 
   async function fetchCards(card_ids: number[]) {

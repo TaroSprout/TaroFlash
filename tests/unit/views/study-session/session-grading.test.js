@@ -327,6 +327,26 @@ describe('grade', () => {
     expect(next.facts).toEqual([served(2)])
   })
 
+  test('grading a not-yet-due card saves a review due later than before', () => {
+    const due = new Date(NOW.getTime() + 10 * 86400000)
+    const review = {
+      due,
+      reps: 4,
+      scheduled_days: 20,
+      lapses: 0,
+      stability: 20,
+      difficulty: 5,
+      state: State.Review,
+      last_review: new Date(NOW.getTime() - 10 * 86400000)
+    }
+    const graded = scheduleGrade({ id: 1, deck_id: 1, review }, SCHEDULER, Rating.Good, NOW)
+
+    const next = grade(record('studying', [1, 2]), graded)
+
+    expect(next.effects).toEqual([saveOf(graded)])
+    expect(next.effects[0].vars.card.due.getTime()).toBeGreaterThan(due.getTime())
+  })
+
   test('grading the last card holds for its pending save, serving nothing', () => {
     const next = grade(record('studying', [1]), scheduled(1))
 

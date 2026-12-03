@@ -1,5 +1,9 @@
 import { FSRS, generatorParameters, type Steps } from 'ts-fsrs'
-import { DEFAULT_LEECH_THRESHOLD, FSRS_MAX_INTERVAL } from '@/utils/review-pacing/defaults'
+import {
+  DEFAULT_LEECH_THRESHOLD,
+  FSRS_MAX_INTERVAL,
+  HAND_SIZE
+} from '@/utils/review-pacing/defaults'
 import type { FaceSide, RolledSides } from './session-record-types'
 
 export type DeckAppearance = {
@@ -50,14 +54,16 @@ export function indexDecks(decks: readonly SessionDeck[]): DeckIndex {
 
 export function draftQueue(
   cards: Card[],
+  top_up: Card[],
   index: DeckIndex,
   ordering: MultiDeckOrdering,
   random: Random
 ): QueueDraft {
-  const ordered = orderCards(cards, index, ordering, random)
-  const sides = rollSides(ordered, index.startingSideFor, random)
+  const pile = orderCards(cards, index, ordering, random).slice(0, HAND_SIZE)
+  const hand = [...pile, ...top_up.slice(0, HAND_SIZE - pile.length)]
+  const sides = rollSides(hand, index.startingSideFor, random)
 
-  return { cards: ordered, sides }
+  return { cards: hand, sides }
 }
 
 function buildIndex(decks: readonly SessionDeck[]): DeckIndex {

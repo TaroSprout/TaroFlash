@@ -113,13 +113,17 @@ function makeSession({ draft = (cards) => cards } = {}) {
 
   async function seed(cards) {
     const drafted = draft(cards)
-    connect({ bootstrap: () => Promise.resolve({ decks: [], cards: drafted }) })
+    connect({ bootstrap: () => Promise.resolve({ decks: [], cards: drafted, top_up: [] }) })
     await settleMicrotasks()
   }
 
   async function restore(cards, persisted) {
     const stored = { ...SNAPSHOT, ...persisted }
-    connect({ bootstrap: () => Promise.resolve({ decks: [], cards: [] }), cards, stored })
+    connect({
+      bootstrap: () => Promise.resolve({ decks: [], cards: [], top_up: [] }),
+      cards,
+      stored
+    })
     await settleMicrotasks()
   }
 

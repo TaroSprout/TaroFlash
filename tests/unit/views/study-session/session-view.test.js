@@ -278,7 +278,7 @@ function failedEntry(card_id, prior, review) {
 function enginePorts(cards, { save, stored, random = 0.25 } = {}) {
   return {
     api: {
-      fetchBootstrap: vi.fn().mockResolvedValue({ decks: DECKS, cards }),
+      fetchBootstrap: vi.fn().mockResolvedValue({ decks: DECKS, cards, top_up: [] }),
       fetchCards: vi.fn().mockResolvedValue(cards),
       saveReview: vi.fn(save ?? (() => Promise.resolve('saved'))),
       flushDeckReviews: vi.fn(),

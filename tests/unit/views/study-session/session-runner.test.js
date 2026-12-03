@@ -139,3 +139,33 @@ describe('createSessionRunner', () => {
     expect(report).not.toHaveBeenCalled()
   })
 })
+
+describe('createSessionRunner — bootstrap', () => {
+  function bootstrapPorts(bootstrap) {
+    return {
+      ...portsWith(),
+      api: { fetchBootstrap: vi.fn().mockResolvedValue(bootstrap) },
+      prefs: { ordering: () => 'sequential' },
+      random: { next: () => 0, uuid: () => 'session-1' },
+      clock: { now: () => new Date(0) }
+    }
+  }
+
+  test('the drafted queue appends the top-up after the pile', async () => {
+    const pile = [{ id: 1, deck_id: 1 }]
+    const top_up = [
+      { id: 7, deck_id: 1 },
+      { id: 5, deck_id: 1 }
+    ]
+    const ports = bootstrapPorts({ decks: [], cards: pile, top_up })
+    const report = vi.fn()
+    const runner = createSessionRunner(ports, report)
+
+    runner.run([{ kind: 'fetch-bootstrap', attempt: 1, deck_ids: [1] }])
+    await flushPromises()
+
+    const [loaded] = report.mock.calls[0]
+    expect(loaded.type).toBe('bootstrap-loaded')
+    expect(loaded.draft.cards.map((card) => card.id)).toEqual([1, 7, 5])
+  })
+})

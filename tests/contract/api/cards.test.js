@@ -352,8 +352,8 @@ describe('fetchSessionBootstrap (contract)', () => {
     expect(result.cards.map((c) => c.front_text)).toEqual(['Deck2 Card', 'Deck1 Card'])
   })
 
-  test('returns empty decks/cards for an empty deck_ids list', async () => {
+  test('returns empty decks/cards/top_up for an empty deck_ids list', async () => {
     const result = await fetchSessionBootstrap([])
-    expect(result).toEqual({ decks: [], cards: [] })
+    expect(result).toEqual({ decks: [], cards: [], top_up: [] })
   })
 })
