@@ -1,12 +1,13 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowRef } from 'vue'
 
-const { rewardStore, paperclipStore, isLiveMock } = await vi.hoisted(async () => {
+const { rewardStore, paperclipStore, inventoryStore, isLiveMock } = await vi.hoisted(async () => {
   const { reactive } = await import('vue')
 
   return {
     rewardStore: reactive({ settled: true, award: () => 0 }),
     paperclipStore: reactive({ balance: 10 }),
+    inventoryStore: reactive({ effectiveLoadout: [] }),
     isLiveMock: vi.fn()
   }
 })
@@ -14,6 +15,8 @@ const { rewardStore, paperclipStore, isLiveMock } = await vi.hoisted(async () =>
 vi.mock('@/stores/rewards', () => ({ useRewardStore: () => rewardStore }))
 
 vi.mock('@/stores/paperclips', () => ({ usePaperclipStore: () => paperclipStore }))
+
+vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => inventoryStore }))
 
 vi.mock('@/api/capabilities', () => ({ useCapabilities: () => ({ isLive: isLiveMock }) }))
 
@@ -54,6 +57,23 @@ describe('useStudyRewardsPort', () => {
 
       expect(rewards.enabled()).toBe(live)
       expect(isLiveMock).toHaveBeenCalledWith('session_rewards', false)
+    })
+  })
+
+  describe('loadout', () => {
+    test('reads the effective loadout from the inventory', () => {
+      inventoryStore.effectiveLoadout = ['new_card', 'long_held']
+
+      expect(rewards.loadout()).toEqual(['new_card', 'long_held'])
+    })
+
+    test('follows the inventory as it changes', () => {
+      inventoryStore.effectiveLoadout = []
+      const first = rewards.loadout()
+      inventoryStore.effectiveLoadout = ['long_held']
+
+      expect(first).toEqual([])
+      expect(rewards.loadout()).toEqual(['long_held'])
     })
   })
 

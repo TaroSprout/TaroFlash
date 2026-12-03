@@ -17,6 +17,7 @@ function record(overrides = {}) {
     entries: [],
     sides: {},
     closed: false,
+    loadout: [],
     ...overrides
   }
 }
@@ -33,8 +34,13 @@ describe('snapshotOf', () => {
       entries,
       sides: {},
       closed: false,
-      completed: false
+      completed: false,
+      loadout: []
     })
+  })
+
+  test('writes the locked loadout', () => {
+    expect(snapshotOf(record({ loadout: ['new_card'] })).loadout).toEqual(['new_card'])
   })
 
   const PHASES = { cover: false, studying: false, ending: true, summary: true }
@@ -164,6 +170,14 @@ describe('restoreInputOf', () => {
     expect(restored.entries).toEqual(live.entries)
     expect(restored.sides).toEqual(live.sides)
   })
+
+  test('round-trips the locked loadout through its snapshot', () => {
+    const live = record({ loadout: ['long_held', 'new_card'] })
+    const input = restoreInputOf(snapshotOf(live), content, NOW)
+    const { record: restored } = restore({ ...input, rolls: [] })
+
+    expect(restored.loadout).toEqual(['long_held', 'new_card'])
+  })
 })
 
 describe('parseSnapshot', () => {
@@ -261,6 +275,31 @@ describe('parseSnapshot', () => {
 
   test('keeps the score', () => {
     expect(parseSnapshot(stored({ score: SCORE })).score).toEqual(SCORE)
+  })
+
+  test('keeps the stored loadout', () => {
+    expect(parseSnapshot(stored({ loadout: ['new_card', 'long_held'] })).loadout).toEqual([
+      'new_card',
+      'long_held'
+    ])
+  })
+
+  test('leaves out a loadout the snapshot does not carry, restoring it as empty', () => {
+    const parsed = parseSnapshot(stored())
+    const input = restoreInputOf(parsed, new Map(), NOW)
+
+    expect(parsed).not.toHaveProperty('loadout')
+    expect(restore({ ...input, rolls: [] }).record.loadout).toEqual([])
+  })
+
+  test('drops loadout keys no power-up declares, listing each once', () => {
+    const loadout = ['retired', 'new_card', 7, 'new_card', 'reprieve']
+
+    expect(parseSnapshot(stored({ loadout })).loadout).toEqual(['new_card'])
+  })
+
+  test('leaves out a loadout that is not a list', () => {
+    expect(parseSnapshot(stored({ loadout: 'new_card' }))).not.toHaveProperty('loadout')
   })
 
   test('restores an older score without fired power-ups as none fired', () => {

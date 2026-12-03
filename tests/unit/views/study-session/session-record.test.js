@@ -30,7 +30,7 @@ function scoreFrom(entries) {
 }
 
 function record(phase, queue, entries = []) {
-  return { ...SESSION, queue, phase, entries, score: scoreFrom(entries) }
+  return { ...SESSION, queue, phase, entries, score: scoreFrom(entries), loadout: [] }
 }
 
 function passingEntries(count) {
@@ -178,6 +178,18 @@ describe('restore', () => {
     expect(restore({ ...input, score }).record.score).toEqual(score)
   })
 
+  test('keeps the loadout it is given', () => {
+    const input = { ...SESSION, queue: [1, 2], entries: [], completed: false, rolls: [] }
+
+    expect(restore({ ...input, loadout: ['long_held'] }).record.loadout).toEqual(['long_held'])
+  })
+
+  test('without a loadout, restores an empty one', () => {
+    const input = { ...SESSION, queue: [1, 2], entries: [], completed: false, rolls: [] }
+
+    expect(restore(input).record.loadout).toEqual([])
+  })
+
   test('without a score, starts at the empty score and banks nothing', () => {
     const entries = passingEntries(5)
     const input = { ...SESSION, queue: [1, 2, 3, 4, 5], entries, completed: true, rolls: [] }
@@ -223,11 +235,25 @@ describe('start', () => {
   const EXPECTED = { cover: 'studying', studying: 'studying', ending: 'ending', summary: 'summary' }
 
   test.each(Object.keys(EXPECTED))('from %s', (phase) => {
-    const started = start(record(phase, [1]))
+    const started = start(record(phase, [1]), [])
 
     expect(started.record.phase).toBe(EXPECTED[phase])
     expect(started.effects).toEqual([])
     expect(started.facts).toEqual([])
+  })
+
+  test('locks the loadout it is given onto the record', () => {
+    const started = start(record('cover', [1]), ['new_card', 'long_held'])
+
+    expect(started.record.loadout).toEqual(['new_card', 'long_held'])
+  })
+
+  test('a second start keeps the loadout locked by the first', () => {
+    const first = start(record('cover', [1]), ['new_card'])
+    const second = start(first.record, ['long_held'])
+
+    expect(second.record).toBe(first.record)
+    expect(second.record.loadout).toEqual(['new_card'])
   })
 })
 

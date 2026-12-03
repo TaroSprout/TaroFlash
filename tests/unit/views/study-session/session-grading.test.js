@@ -10,7 +10,7 @@ import {
 } from '@/views/study-session/session-grading'
 import { studyCardOf } from '@/views/study-session/session-progress'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
-import { emptySessionScore, scoreAnswer } from '@shared/rewards'
+import { bankedClips, emptySessionScore, scoreAnswer } from '@shared/rewards'
 
 const SESSION = { session_id: 's1', deck_ids: [1] }
 const NOW = new Date('2026-01-01T00:00:00Z')
@@ -33,12 +33,15 @@ function record(phase, queue, entries = []) {
     emptySessionScore()
   )
 
-  return { ...SESSION, queue, phase, entries, score }
+  return { ...SESSION, queue, phase, entries, score, loadout: [] }
 }
 
-function scheduled(card_id, { passed = true, deck_id = 1 } = {}) {
+function scheduled(
+  card_id,
+  { passed = true, deck_id = 1, is_new = false, before_interval = 0 } = {}
+) {
   return {
-    result: { card_id, deck_id, passed },
+    result: { card_id, deck_id, passed, is_new, before_interval },
     review: { difficulty: 1 },
     prior: { difficulty: 0 },
     log: { rating: passed ? Rating.Good : Rating.Again },
@@ -403,6 +406,39 @@ describe('grade', () => {
     const from = NO_OPS[name]
 
     expect(grade(from, scheduled(2))).toEqual({ record: from, effects: [], facts: [] })
+  })
+})
+
+describe('grade with a loadout', () => {
+  const BANKED = { base: 10, fortune: 1, scored: [], fired: [] }
+
+  function graded(loadout, facts) {
+    const from = { ...record('studying', [1, 2]), score: BANKED, loadout }
+
+    return grade(from, scheduled(1, facts)).record.score
+  }
+
+  test('New card on a new pass lifts Fortune to 1.1 and the banked clips with it', () => {
+    const score = graded(['new_card'], { is_new: true })
+
+    expect(score.fortune).toBe(1.1)
+    expect(score.fired).toEqual(['new_card'])
+    expect(bankedClips(score)).toBe(Math.floor(10.2 * 1.1))
+  })
+
+  test('Long-held fires on a pass held 21 days', () => {
+    expect(graded(['long_held'], { before_interval: 21 }).fortune).toBe(1.1)
+  })
+
+  test('Long-held does not fire on a pass held 20 days', () => {
+    expect(graded(['long_held'], { before_interval: 20 }).fortune).toBe(1)
+  })
+
+  test('an empty loadout keeps Fortune at 1 and banks the whole base', () => {
+    const score = graded([], { is_new: true, before_interval: 90 })
+
+    expect(score.fortune).toBe(1)
+    expect(bankedClips(score)).toBe(Math.floor(score.base))
   })
 })
 

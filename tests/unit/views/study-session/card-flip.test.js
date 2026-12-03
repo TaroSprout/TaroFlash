@@ -13,7 +13,7 @@ const DECKS = [
   { id: 3, title: 'Random deck', starting_side: 'random' }
 ]
 
-const CTX = { at: NOW, rewarding: true }
+const CTX = { at: NOW, rewarding: true, loadout: [] }
 
 function live(
   phase = 'studying',
@@ -28,7 +28,8 @@ function live(
     phase,
     entries,
     score: emptySessionScore(),
-    sides
+    sides,
+    loadout: []
   }
   const by_id = new Map(cards.map((card) => [card.id, card]))
 

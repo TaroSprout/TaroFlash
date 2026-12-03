@@ -14,13 +14,14 @@ import { recordOf } from '@/views/study-session/session-progress'
 import { mountSession } from '@tests/helpers/session-harness'
 import { settleMicrotasks } from '@tests/helpers/settle'
 
-const { saveMock, rewardStore, paperclipStore } = await vi.hoisted(async () => {
+const { saveMock, rewardStore, paperclipStore, inventoryStore } = await vi.hoisted(async () => {
   const { reactive } = await import('vue')
 
   return {
     saveMock: vi.fn(),
     rewardStore: reactive({ settled: true, award: () => 0 }),
-    paperclipStore: reactive({ balance: 10 })
+    paperclipStore: reactive({ balance: 10 }),
+    inventoryStore: reactive({ effectiveLoadout: [] })
   }
 })
 
@@ -31,6 +32,8 @@ vi.mock('@/views/study-session/composables/review-saver', () => ({
 vi.mock('@/stores/rewards', () => ({ useRewardStore: () => rewardStore }))
 
 vi.mock('@/stores/paperclips', () => ({ usePaperclipStore: () => paperclipStore }))
+
+vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => inventoryStore }))
 
 const { isLiveMock } = vi.hoisted(() => ({ isLiveMock: vi.fn() }))
 

@@ -79,7 +79,7 @@ function readsOf(presented) {
   }
 }
 
-function makeSession({ draft = (cards) => cards } = {}) {
+function makeSession({ draft = (cards) => cards, loadout = [] } = {}) {
   const award = vi.fn()
   const persist = vi.fn()
   const presented = shallowRef(INITIAL)
@@ -105,7 +105,7 @@ function makeSession({ draft = (cards) => cards } = {}) {
     mounted = mountSession({
       deck_ids: IDENTITY.deck_ids,
       presented,
-      rewards: { enabled: () => true, award },
+      rewards: { enabled: () => true, loadout: () => loadout, award },
       adapt: adaptPorts(sources)
     })
     apps.push(mounted.app)
@@ -551,6 +551,25 @@ describe('restoring', () => {
     await flushPromises()
 
     expect(store.state.value).toBe('summary')
+  })
+
+  test('keeps the loadout the session started with, not the one equipped now', async () => {
+    const { session, store, persist } = makeSession({ loadout: ['long_held'] })
+    const c1 = makeCard({ id: 609, deck_id: 1 })
+    const c2 = makeCard({ id: 610, deck_id: 1 })
+
+    await session.restore([c1, c2], {
+      queue: [c1.id, c2.id],
+      entries: [savedEntry(c1.id)],
+      completed: false,
+      loadout: ['new_card']
+    })
+    session.start()
+    session.review(Rating.Good)
+    await flushPromises()
+
+    expect(store.record.value.loadout).toEqual(['new_card'])
+    expect(persist.mock.calls.at(-1)[0].loadout).toEqual(['new_card'])
   })
 
   test('drops a persisted id the fetch did not return', async () => {

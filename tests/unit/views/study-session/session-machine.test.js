@@ -8,8 +8,8 @@ import { liveSession, studyEntry, studyState } from '@tests/fixtures/study-sessi
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
-const REWARDING = { at: NOW, rewarding: true }
-const UNREWARDED = { at: NOW, rewarding: false }
+const REWARDING = { at: NOW, rewarding: true, loadout: [] }
+const UNREWARDED = { at: NOW, rewarding: false, loadout: [] }
 
 const FORGOTTEN = {
   state: 'Review',

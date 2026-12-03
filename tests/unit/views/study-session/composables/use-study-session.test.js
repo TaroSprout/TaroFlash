@@ -60,7 +60,7 @@ function fakePorts() {
     clock: { now: () => NOW, after: vi.fn(() => () => undefined) },
     random: { next: () => 0.25, uuid: () => 's1' },
     prefs: { ordering: () => 'sequential' },
-    rewards: { enabled: () => false, award: vi.fn() },
+    rewards: { enabled: () => false, loadout: () => [], award: vi.fn() },
     notices: {
       saveFailed: vi.fn(),
       loadFailed: vi.fn(),

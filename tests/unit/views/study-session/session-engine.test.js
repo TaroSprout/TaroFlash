@@ -47,7 +47,7 @@ function snapshot(overrides = {}) {
   }
 }
 
-function fakePorts({ cards = [card(1), card(2)], stored, rewarding = true } = {}) {
+function fakePorts({ cards = [card(1), card(2)], stored, rewarding = true, loadout = [] } = {}) {
   const timers = []
   const prompts = {
     confirmDelete: vi.fn().mockResolvedValue(true),
@@ -78,7 +78,7 @@ function fakePorts({ cards = [card(1), card(2)], stored, rewarding = true } = {}
       },
       random: { next: vi.fn(() => 0.25), uuid: vi.fn(() => SESSION_ID) },
       prefs: { ordering: vi.fn(() => 'sequential') },
-      rewards: { enabled: vi.fn(() => rewarding), award: vi.fn() },
+      rewards: { enabled: vi.fn(() => rewarding), loadout: vi.fn(() => loadout), award: vi.fn() },
       notices: {
         saveFailed: vi.fn(),
         loadFailed: vi.fn(),
@@ -692,6 +692,57 @@ describe('awards', () => {
     expect(ports.rewards.award).not.toHaveBeenCalled()
     expect(recordOf(engine).entries).toHaveLength(12)
     expect(recordOf(engine).score.scored).toHaveLength(12)
+  })
+})
+
+describe('the loadout', () => {
+  test('is read from the rewards port when the session starts', async () => {
+    const { engine } = await studyingEngine({ loadout: ['new_card'] })
+
+    expect(recordOf(engine).loadout).toEqual(['new_card'])
+  })
+
+  test('a loadout change mid-session leaves Fortune as the start locked it', async () => {
+    const { engine, ports } = await studyingEngine()
+    ports.rewards.loadout.mockReturnValue(['new_card'])
+
+    grade(engine)
+    await flushPromises()
+
+    expect(recordOf(engine).loadout).toEqual([])
+    expect(recordOf(engine).score.fortune).toBe(1)
+  })
+
+  test('a locked New card lifts Fortune on each new pass and the clips it banks', async () => {
+    const cards = Array.from({ length: 12 }, (_, i) => card(i + 1))
+    const { engine, ports } = await studyingEngine({ cards, loadout: ['new_card'] })
+
+    for (const _ of cards) {
+      grade(engine)
+      await flushPromises()
+    }
+
+    expect(ports.rewards.award).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ kind: 'bank-score', clips: 5 })
+    )
+  })
+
+  test('with rewards off, locks an empty loadout, keeps Fortune at 1 and banks nothing', async () => {
+    const cards = Array.from({ length: 12 }, (_, i) => card(i + 1))
+    const { engine, ports } = await studyingEngine({
+      cards,
+      rewarding: false,
+      loadout: ['new_card']
+    })
+
+    for (const _ of cards) {
+      grade(engine)
+      await flushPromises()
+    }
+
+    expect(recordOf(engine).loadout).toEqual([])
+    expect(recordOf(engine).score.fortune).toBe(1)
+    expect(ports.rewards.award).not.toHaveBeenCalled()
   })
 })
 
