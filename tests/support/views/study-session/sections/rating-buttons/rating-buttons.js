@@ -2,7 +2,6 @@ import RatingButtonsComponent from '@/views/study-session/session-studying/ratin
 import SimpleRatingButtonsComponent from '@/views/study-session/session-studying/rating-buttons/simple.vue'
 import AdvancedRatingButtonsComponent from '@/views/study-session/session-studying/rating-buttons/advanced.vue'
 import { Section } from '@tests/support/vtu/section'
-import { mountComponent } from '@tests/support/vtu/mount'
 import { RATING_BUTTONS, RATING_SUCCESS_GROUP } from './selectors.js'
 
 export class RatingSuccessGroup extends Section {
@@ -16,22 +15,6 @@ export class RatingSuccessGroup extends Section {
 export class RatingButtons extends Section {
   static map = RATING_BUTTONS
   static component = RatingButtonsComponent
-
-  static hosted(Host, options) {
-    const host = mountComponent(Host, options)
-    const found = host.findComponent(this.component)
-    const section = new this(found)
-    section.wrapper = found
-    section.host = host
-
-    return section
-  }
-
-  unmount() {
-    if (this.host) return this.host.unmount()
-
-    super.unmount()
-  }
 
   get start() {
     return this.el('start')

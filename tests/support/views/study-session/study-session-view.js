@@ -1,7 +1,7 @@
 import StudySession from '@/views/study-session/index.vue'
 import { Section } from '@tests/support/vtu/section'
 import { View } from '@tests/support/vtu/view'
-import { DIALOG_CARD } from '@tests/support/components/layout-kit/dialog-card/selectors.js'
+import { DialogCard } from '@tests/support/components/layout-kit/dialog-card/dialog-card.js'
 import { DialogCardHeader } from '@tests/support/components/layout-kit/dialog-card/dialog-card-header/dialog-card-header.js'
 import { SessionHeaderMenu } from './sections/session-header-menu/session-header-menu.js'
 import { SessionHeaderNavButton } from './sections/session-header-nav-button/session-header-nav-button.js'
@@ -10,14 +10,6 @@ import { StudyFlipDoneFooter } from './sections/study-flip-done-footer/study-fli
 import { STUDY_SESSION, STUDY_SESSION_SUMMARY_CONTROLS } from './selectors.js'
 
 const stub = (id) => `[data-testid="${id}"]`
-
-class StudySessionCard extends Section {
-  static map = { ...DIALOG_CARD, rootless: true }
-
-  get toolbar() {
-    return this.el('toolbar')
-  }
-}
 
 class StudySessionSummaryControls extends Section {
   static map = STUDY_SESSION_SUMMARY_CONTROLS
@@ -56,7 +48,7 @@ export class StudySessionView extends View {
   }
 
   get toolbar() {
-    return new StudySessionCard(this.wrapper).toolbar
+    return new DialogCard(this.wrapper, { rootless: true }).toolbar
   }
 
   get header_nav() {

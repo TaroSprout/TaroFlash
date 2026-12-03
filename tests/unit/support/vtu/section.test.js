@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from 'vite-plus/test'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { Section } from '@tests/support/vtu/section'
 import { View } from '@tests/support/vtu/view'
+import { mountComponent } from '@tests/support/vtu/mount'
 
 const ITEM = { block: 'item', elements: ['label'] }
 const LIST = { block: 'list', elements: ['row', 'count'], dynamic: ['tab-'] }
@@ -217,5 +218,113 @@ describe('Section — roots', () => {
   test('a section class with no map throws on construction', () => {
     class Bare extends Section {}
     expect(() => new Bare(null)).toThrow('declares no static map')
+  })
+})
+
+const Tagged = defineComponent({
+  name: 'Tagged',
+  inheritAttrs: false,
+  setup:
+    (_props, { attrs }) =>
+    () =>
+      h('div', { 'data-testid': attrs['data-testid'] ?? 'item' }, [
+        h('span', { 'data-testid': 'item__label' }, 'tagged')
+      ])
+})
+
+const Host = defineComponent({
+  name: 'Host',
+  props: { labels: { type: Array, default: () => ['a'] } },
+  setup: (props) => () => h('section', [h('p', 'beside'), h(List, { labels: props.labels })])
+})
+
+class HostedList extends ListSection {}
+
+class NamedOverlay extends OverlaySection {}
+
+class RootlessByDefault extends ItemSection {
+  static rootless = true
+}
+
+describe('Section — overridden roots', () => {
+  test('rootless option makes the given scope the root', () => {
+    const tagged = mountComponent(Tagged, { attrs: { 'data-testid': 'outer__slot' } })
+    const item = new ItemSection(tagged, { rootless: true })
+    expect(item.root).toBe(tagged)
+    expect(item.label.text()).toBe('tagged')
+  })
+
+  test('without the option an overridden root testid hides the block', () => {
+    const tagged = mountComponent(Tagged, { attrs: { 'data-testid': 'outer__slot' } })
+    expect(new ItemSection(tagged).exists).toBe(false)
+  })
+
+  test('static rootless sets the default for every instance', () => {
+    const tagged = mountComponent(Tagged, { attrs: { 'data-testid': 'outer__slot' } })
+    expect(new RootlessByDefault(tagged).root).toBe(tagged)
+    expect(new RootlessByDefault(tagged, { rootless: false }).exists).toBe(false)
+  })
+
+  test('root option finds the root by another testid and keeps element testids', () => {
+    const Wrap = defineComponent({
+      setup: () => () => h('div', [h(Tagged, { 'data-testid': 'outer__slot' })])
+    })
+    const wrap = mountComponent(Wrap)
+    const item = new ItemSection(wrap, { root: 'outer__slot' })
+    expect(item.root.attributes('data-testid')).toBe('outer__slot')
+    expect(item.label.text()).toBe('tagged')
+  })
+
+  test('rooted_at copies the section with the root found by another testid', () => {
+    const tagged = mountComponent(Tagged, { attrs: { 'data-testid': 'outer__slot' } })
+    const item = new ItemSection(tagged)
+    expect(item.rooted_at('outer__slot').exists).toBe(true)
+    expect(item.rooted_at('outer__slot').block).toBe('item')
+  })
+
+  test('reblocked copies the section with a new block for root and elements', () => {
+    const list = ListSection.mount()
+    const item = new ItemSection(list).reblocked('list')
+    expect(item.root.attributes('data-testid')).toBe('list')
+    expect(item.testid('label')).toBe('list__label')
+  })
+})
+
+describe('Section — mount_within', () => {
+  test('reads the DOM across the whole host', () => {
+    const list = HostedList.mount_within(Host)
+    expect(list.root.attributes('data-testid')).toBe('list')
+    expect(list.scope_root.text()).toContain('beside')
+  })
+
+  test('emitted and props read the component found inside the host', async () => {
+    const list = HostedList.mount_within(Host)
+    await list.count.trigger('click')
+    expect(list.emitted('pick')).toEqual([[1]])
+    expect(list.props('labels')).toEqual(['a'])
+  })
+
+  test('setProps and unmount act on the host', async () => {
+    const list = HostedList.mount_within(Host)
+    await list.setProps({ labels: ['x', 'y'] })
+    expect(list.rows.map((row) => row.label.text())).toEqual(['x', 'y'])
+    list.unmount()
+    expect(list.host.exists()).toBe(false)
+  })
+
+  test('throws when the class declares no component to find', () => {
+    expect(() => ItemSection.mount_within(Host)).toThrow('declares no static component to find')
+  })
+})
+
+describe('Section — named', () => {
+  test('suffixes the map block with the given name', () => {
+    const node = document.createElement('div')
+    node.innerHTML =
+      '<div data-testid="overlay-toasts"><p data-testid="overlay-toasts__body">t</p></div>'
+    document.body.appendChild(node)
+    const layer = NamedOverlay.named('toasts')
+    expect(layer.block).toBe('overlay-toasts')
+    expect(layer.body.text()).toBe('t')
   })
 })

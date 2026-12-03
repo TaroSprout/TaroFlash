@@ -31,8 +31,4 @@ export class CoverImageLayer extends Section {
   get dropzone() {
     return this.child(ImageDropzoneComponent)
   }
-
-  slotted(testid) {
-    return this.root.find(`[data-testid="${testid}"]`)
-  }
 }

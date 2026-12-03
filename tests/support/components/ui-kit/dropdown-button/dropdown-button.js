@@ -2,20 +2,11 @@ import UiDropdownButton from '@/components/ui-kit/dropdown-button/index.vue'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import { Section } from '@tests/support/vtu/section'
-import { mountComponent } from '@tests/support/vtu/mount'
 import { DROPDOWN_BUTTON } from './selectors.js'
 
 export class DropdownButton extends Section {
   static map = DROPDOWN_BUTTON
   static component = UiDropdownButton
-
-  static mount_within(Host, options) {
-    const wrapper = mountComponent(Host, options)
-    const section = new this(wrapper)
-    section.wrapper = wrapper
-
-    return section
-  }
 
   get container() {
     return this.scope_root.find(`[data-testid="${this.block}"]`)

@@ -33,8 +33,4 @@ export class Card extends Section {
   get image_dropzone() {
     return this.child(ImageDropzoneComponent)
   }
-
-  slotted(testid) {
-    return this.root.find(`[data-testid="${testid}"]`)
-  }
 }

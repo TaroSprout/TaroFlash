@@ -43,6 +43,7 @@ const UiTappableStub = defineComponent({
 // ── Imports ───────────────────────────────────────────────────────────────────
 
 import { DeckThumbnail } from '@tests/support/components/deck/deck-thumbnail/deck-thumbnail.js'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -130,7 +131,7 @@ describe('DeckThumbnail', () => {
       slots: { actions: '<button data-testid="thumbnail-action">act</button>' },
       stubs
     })
-    expect(thumbnail.slotted('thumbnail-action').exists()).toBe(true)
+    expect(SlotProbe.in(thumbnail, 'thumbnail-action').exists).toBe(true)
   })
 
   // ── corner-action slot ──────────────────────────────────────────
@@ -149,7 +150,7 @@ describe('DeckThumbnail', () => {
         stubs
       })
       expect(thumbnail.corner_action.exists()).toBe(true)
-      expect(thumbnail.slotted('corner-button').exists()).toBe(true)
+      expect(SlotProbe.in(thumbnail, 'corner-button').exists).toBe(true)
     })
   })
 

@@ -127,17 +127,13 @@ function stack() {
   return exposed
 }
 
-class HostedStack extends PayoutAwardStackSection {
-  static component = Host
-}
-
 const STACK_PROPS = {
   awards: [PASS_CLIP, CLOSE_CALL],
   is_dealt: false
 }
 
 function mountStack(props = {}) {
-  return HostedStack.mount({ props: { ...STACK_PROPS, ...props } })
+  return PayoutAwardStackSection.mount_within(Host, { props: { ...STACK_PROPS, ...props } })
 }
 
 const THREE = [PASS_CLIP, CLOSE_CALL, { key: 'test.third', amount: 3 }]

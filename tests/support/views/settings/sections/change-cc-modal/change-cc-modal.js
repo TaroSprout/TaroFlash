@@ -1,12 +1,8 @@
 import ChangeCardModalComponent from '@/views/settings/tab-subscription/change-cc-modal.vue'
 import { Section } from '@tests/support/vtu/section'
-import { DIALOG_CARD } from '@tests/support/components/layout-kit/dialog-card/selectors.js'
+import { DialogCard } from '@tests/support/components/layout-kit/dialog-card/dialog-card.js'
 import { DialogCardHeader } from '@tests/support/components/layout-kit/dialog-card/dialog-card-header/dialog-card-header.js'
 import { CHANGE_CARD_MODAL } from './selectors.js'
-
-class DialogCardParts extends Section {
-  static map = { ...DIALOG_CARD, rootless: true }
-}
 
 class ChangeCardToolbar extends Section {
   static map = CHANGE_CARD_MODAL
@@ -31,7 +27,7 @@ export class ChangeCardModal extends Section {
   }
 
   get toolbar() {
-    return new DialogCardParts(this).el('toolbar')
+    return new DialogCard(this, { rootless: true }).toolbar
   }
 
   get toolbar_section() {
@@ -67,6 +63,6 @@ export class ChangeCardModal extends Section {
   }
 
   get close_button() {
-    return this.button_by_testid(new DialogCardParts(this).testid('close'))
+    return this.button_by_testid(new DialogCard(this, { rootless: true }).testid('close'))
   }
 }

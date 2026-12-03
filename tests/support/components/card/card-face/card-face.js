@@ -17,8 +17,4 @@ export class CardFace extends Section {
   get image() {
     return this.el('image')
   }
-
-  slotted(testid) {
-    return this.root.find(`[data-testid="${testid}"]`)
-  }
 }

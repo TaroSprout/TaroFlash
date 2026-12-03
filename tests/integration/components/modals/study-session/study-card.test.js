@@ -99,7 +99,7 @@ function mountStudyCardWithDeckContext(decks, card_data, extra_props = {}) {
       return h(StudyCardComponent, { card: card_data, side: 'front', ...extra_props })
     }
   })
-  return StudyCard.hosted(Wrapper, {
+  return StudyCard.mount_within(Wrapper, {
     attachTo: document.body,
     global: { stubs: { Card: CardStub } }
   })

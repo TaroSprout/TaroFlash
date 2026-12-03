@@ -1,7 +1,7 @@
 import SessionSettingsComponent from '@/views/study-session/session-settings/index.vue'
 import { Section } from '@tests/support/vtu/section'
 import { Toggle } from '@tests/support/components/ui-kit/toggle/toggle.js'
-import { ScrollRegionParts } from '@tests/support/components/layout-kit/scroll-region/scroll-region.js'
+import { ScrollRegion } from '@tests/support/components/layout-kit/scroll-region/scroll-region.js'
 import {
   SESSION_SETTINGS,
   SESSION_SETTINGS_FIELD_ROW,
@@ -33,7 +33,7 @@ export class SessionSettings extends Section {
   static component = SessionSettingsComponent
 
   get scroller() {
-    return new ScrollRegionParts(this).scroller
+    return new ScrollRegion(this, { rootless: true }).scroller
   }
 
   get description() {

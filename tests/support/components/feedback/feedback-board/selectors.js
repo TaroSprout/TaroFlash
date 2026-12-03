@@ -14,5 +14,3 @@ export const FEEDBACK_BOARD = {
     'submit-button'
   ]
 }
-
-export const FEEDBACK_BOARD_REGION = { ...FEEDBACK_BOARD, rootless: true }

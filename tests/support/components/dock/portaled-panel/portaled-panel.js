@@ -6,8 +6,4 @@ export class PortaledPanel extends Section {
   static map = PORTALED_PANEL
   static component = PortaledPanelComponent
   static from_body = true
-
-  static named(name) {
-    return new PortaledPanel(null, { block: `${PORTALED_PANEL.block}-${name}` })
-  }
 }

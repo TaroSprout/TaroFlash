@@ -6,10 +6,6 @@ import { RewardCardPanel } from './panel/panel.js'
 import { RewardCardSparks } from './sparks/sparks.js'
 import { REWARD_CARD } from './selectors.js'
 
-class FaceFinishLayer extends FinishLayer {
-  static map = { ...FinishLayer.map, rootless: true }
-}
-
 export class RewardCard extends Section {
   static map = REWARD_CARD
   static component = RewardCardComponent
@@ -35,7 +31,7 @@ export class RewardCard extends Section {
   }
 
   get finish() {
-    return new FaceFinishLayer(() => this.face)
+    return new FinishLayer(() => this.face, { rootless: true })
   }
 
   get ground_pattern() {

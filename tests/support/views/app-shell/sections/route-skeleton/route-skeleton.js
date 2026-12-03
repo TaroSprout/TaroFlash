@@ -10,8 +10,9 @@ export class RouteSkeletonFallback extends Section {
 }
 
 export class RouteSkeleton extends Section {
-  static map = { ...ROUTE_SKELETON, rootless: true }
+  static map = ROUTE_SKELETON
   static component = RouteSkeletonComponent
+  static rootless = true
 
   get fallback() {
     return new RouteSkeletonFallback(this).root

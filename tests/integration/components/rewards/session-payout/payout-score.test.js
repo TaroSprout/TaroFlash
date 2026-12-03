@@ -62,10 +62,6 @@ function score() {
   return exposed
 }
 
-class HostedScore extends PayoutScoreSection {
-  static component = Host
-}
-
 const SCORE_PROPS = {
   segments: SEGMENTS,
   correct: 5,
@@ -76,7 +72,7 @@ const SCORE_PROPS = {
 }
 
 function mountScore(props = {}) {
-  return HostedScore.mount({ props: { ...SCORE_PROPS, ...props } })
+  return PayoutScoreSection.mount_within(Host, { props: { ...SCORE_PROPS, ...props } })
 }
 
 let fill_handle

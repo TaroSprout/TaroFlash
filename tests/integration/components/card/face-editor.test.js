@@ -52,6 +52,7 @@ const TextEditorStub = defineComponent({
 // ── Imports ───────────────────────────────────────────────────────────────────
 
 import { FaceEditor } from '@tests/support/components/card/face-editor/face-editor'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -82,7 +83,7 @@ describe('FaceEditor — Card forwarding, with and without images', () => {
       ...options,
       props: { ...defaults, card: makeCard(), disabled: true }
     })
-    expect(editor.slotted('card-stub').attributes('data-disabled')).toBe('true')
+    expect(SlotProbe.in(editor, 'card-stub').attr('data-disabled')).toBe('true')
   })
 
   test('forwards error=true to Card when with_images is false', () => {
@@ -90,7 +91,7 @@ describe('FaceEditor — Card forwarding, with and without images', () => {
       ...options,
       props: { ...defaults, card: makeCard(), error: true }
     })
-    expect(editor.slotted('card-stub').attributes('data-error')).toBe('true')
+    expect(SlotProbe.in(editor, 'card-stub').attr('data-error')).toBe('true')
   })
 
   test('forwards disabled=true to Card when with_images is true', () => {
@@ -98,7 +99,7 @@ describe('FaceEditor — Card forwarding, with and without images', () => {
       ...options,
       props: { ...defaults, card: makeCard(), with_images: true, disabled: true }
     })
-    expect(editor.slotted('card-stub').attributes('data-disabled')).toBe('true')
+    expect(SlotProbe.in(editor, 'card-stub').attr('data-disabled')).toBe('true')
   })
 
   test('forwards error=true to Card when with_images is true', () => {
@@ -106,7 +107,7 @@ describe('FaceEditor — Card forwarding, with and without images', () => {
       ...options,
       props: { ...defaults, card: makeCard(), with_images: true, error: true }
     })
-    expect(editor.slotted('card-stub').attributes('data-error')).toBe('true')
+    expect(SlotProbe.in(editor, 'card-stub').attr('data-error')).toBe('true')
   })
 
   test('disabled/error default to false when omitted, in both configurations', () => {
@@ -114,15 +115,15 @@ describe('FaceEditor — Card forwarding, with and without images', () => {
       ...options,
       props: { ...defaults, card: makeCard() }
     })
-    expect(without_images.slotted('card-stub').attributes('data-disabled')).toBe('false')
-    expect(without_images.slotted('card-stub').attributes('data-error')).toBe('false')
+    expect(SlotProbe.in(without_images, 'card-stub').attr('data-disabled')).toBe('false')
+    expect(SlotProbe.in(without_images, 'card-stub').attr('data-error')).toBe('false')
 
     const with_images = FaceEditor.mount({
       ...options,
       props: { ...defaults, card: makeCard(), with_images: true }
     })
-    expect(with_images.slotted('card-stub').attributes('data-disabled')).toBe('false')
-    expect(with_images.slotted('card-stub').attributes('data-error')).toBe('false')
+    expect(SlotProbe.in(with_images, 'card-stub').attr('data-disabled')).toBe('false')
+    expect(SlotProbe.in(with_images, 'card-stub').attr('data-error')).toBe('false')
   })
 
   test('forwards image_editing=with_images to Card', () => {
@@ -130,12 +131,12 @@ describe('FaceEditor — Card forwarding, with and without images', () => {
       ...options,
       props: { ...defaults, card: makeCard(), with_images: true }
     })
-    expect(editor.slotted('card-stub').attributes('data-image-editing')).toBe('true')
+    expect(SlotProbe.in(editor, 'card-stub').attr('data-image-editing')).toBe('true')
   })
 
   test('image_editing defaults to false when with_images is omitted', () => {
     const editor = FaceEditor.mount({ ...options, props: { ...defaults, card: makeCard() } })
-    expect(editor.slotted('card-stub').attributes('data-image-editing')).toBe('false')
+    expect(SlotProbe.in(editor, 'card-stub').attr('data-image-editing')).toBe('false')
   })
 })
 
@@ -173,7 +174,7 @@ describe('FaceEditor — text/placeholder/side wiring', () => {
       ...options,
       props: { ...defaults, card: makeCard(), side: 'back' }
     })
-    expect(editor.slotted('card-stub').attributes('data-side')).toBe('back')
+    expect(SlotProbe.in(editor, 'card-stub').attr('data-side')).toBe('back')
   })
 
   test('TextEditor receives the card front text for side=front', () => {
@@ -213,7 +214,7 @@ describe('FaceEditor — text/placeholder/side wiring', () => {
       ...options,
       props: { ...defaults, card: makeCard(), input_testid: 'study-card-edit__input' }
     })
-    expect(editor.slotted('study-card-edit__input').exists()).toBe(true)
+    expect(SlotProbe.in(editor, 'study-card-edit__input').exists).toBe(true)
   })
 
   test('emits update with side and text when TextEditor emits update', async () => {

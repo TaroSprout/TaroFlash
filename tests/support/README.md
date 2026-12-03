@@ -83,6 +83,31 @@ export class Paperclips extends Section {
 - Options on any section: `{ block }` re-roots a map whose block is passed in as a prop, `{ index }`
   picks one of several matching roots, `{ from_body }` roots at `document.body`.
   `SectionClass.every(scope)` returns one section per matching root.
+- `SectionClass.named(name, scope?)` — a section whose block is `<map.block>-<name>`, for blocks the
+  source suffixes per instance (`OverlayLayer.named('stack')`, `PortaledPanel.named('page-settings')`).
+
+## Overridden roots
+
+A parent that passes `data-testid` onto a ui-kit component replaces that component's root testid,
+so its object can no longer find its own block. Never copy the map with `rootless: true` or write a
+local subclass for it — use the base options:
+
+- `{ rootless: true }` — the scope itself is the root. Pass the node that carries the overriding
+  testid as the scope: `new Paperclips(() => this.balance, { rootless: true })`, or the parent section
+  to read the block's elements anywhere inside it: `new Button(this, { rootless: true }).labels`.
+- `{ root: testid }` — the root is the node carrying `testid`; elements keep their own
+  `block__element` testids. `section.rooted_at(testid)` returns a copy with this option, for a spec
+  asserting the override itself (`wrapper.rooted_at('feedback-board').exists`).
+- `section.reblocked(block)` — a copy with `{ block }`, for components that derive their element
+  testids from the caller's testid (`options-panel` → `move-cards__deck-list__content`).
+- `static rootless = true` — every instance of the class roots at its scope (a mounted component with
+  no root node of its own, e.g. `RouteSkeleton`). The map's `rootless` flag stays the place to say the
+  block has no root node in `src`.
+
+## Slot and stub probes
+
+A spec-supplied slot or stub is read with `SlotProbe.in(scope, testid)` — scope is the section that
+renders it. Section objects never grow a per-object `slotted(testid)` lookup.
 
 ## Mounting
 
@@ -97,6 +122,18 @@ const shop = ShopView.mount({ props })
 toggled refs) stays in the spec; a local `given…()` helper may set it but never mounts.
 
 A view object extends `View` and sets `static map` (its root block) and `static component`.
+
+### Mounting inside a host — mount_within
+
+```js
+const card = StudyCard.mount_within(Host, { attachTo: document.body })
+```
+
+When the component needs a spec-defined parent (provided context, a sibling, a wrapping style, a
+second instance), `SectionClass.mount_within(Host, options)` mounts `Host` and reads the DOM across
+all of it. `emitted` / `props` read the class's `static component` found inside the host;
+`setProps` and `unmount` act on the host, the only wrapper VTU lets them target. Never add a
+per-class `hosted` / `mount_within` or a `Hosted…` subclass that swaps `static component`.
 
 ## Teleported content — from_body
 

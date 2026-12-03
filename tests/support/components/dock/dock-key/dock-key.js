@@ -1,33 +1,9 @@
 import DockKeyComponent from '@/components/dock/dock-key.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import { Section } from '@tests/support/vtu/section'
-import { BUTTON } from '@tests/support/components/ui-kit/button/selectors.js'
+import { Button } from '@tests/support/components/ui-kit/button/button.js'
 import { DropdownButton } from '@tests/support/components/ui-kit/dropdown-button/dropdown-button.js'
 import { DOCK_KEY } from './selectors.js'
-
-export class ButtonParts extends Section {
-  static map = { ...BUTTON, rootless: true }
-
-  get content() {
-    return this.el('content')
-  }
-
-  get label() {
-    return this.el('label')
-  }
-
-  get labels() {
-    return this.all('label')
-  }
-
-  get badge() {
-    return this.el('badge')
-  }
-
-  get badge_overflow() {
-    return this.el('badge-overflow')
-  }
-}
 
 export class DockKey extends Section {
   static map = DOCK_KEY
@@ -38,7 +14,7 @@ export class DockKey extends Section {
   }
 
   get face() {
-    return new ButtonParts(this)
+    return new Button(this, { rootless: true })
   }
 
   get icon() {

@@ -1,6 +1,7 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { defineComponent, h } from 'vue'
 import { Card } from '@tests/support/components/card/card'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // Stub GSAP so transition hooks don't error in browser mode
 vi.mock('gsap', () => ({
@@ -190,7 +191,7 @@ describe('Card slot-forwarding', () => {
       props: { ...defaults, side: 'front' },
       slots: { image: '<div data-testid="slot-content">x</div>' }
     })
-    expect(card.slotted('slot-content').exists()).toBe(true)
+    expect(SlotProbe.in(card, 'slot-content').exists).toBe(true)
   })
 
   test('forwards the #image slot to the back face', () => {
@@ -199,7 +200,7 @@ describe('Card slot-forwarding', () => {
       props: { ...defaults, side: 'back' },
       slots: { image: '<div data-testid="slot-content">x</div>' }
     })
-    expect(card.slotted('slot-content').exists()).toBe(true)
+    expect(SlotProbe.in(card, 'slot-content').exists).toBe(true)
   })
 
   test('renders default <img> from front_image_path when no #image slot is provided', () => {
@@ -291,7 +292,7 @@ describe('Card — edit-state attrs owned by the card root', () => {
       ...options,
       props: { ...defaults, side: 'front', mode: 'edit', image_editing: false }
     })
-    expect(not_editing.slotted('face-image-layer-stub').exists()).toBe(false)
+    expect(SlotProbe.in(not_editing, 'face-image-layer-stub').exists).toBe(false)
 
     const cover_side = Card.mount({
       shallow: true,
@@ -300,7 +301,7 @@ describe('Card — edit-state attrs owned by the card root', () => {
         stubs: { CardFace: CardFaceStub, FaceImageLayer: FaceImageLayerStub }
       }
     })
-    expect(cover_side.slotted('face-image-layer-stub').exists()).toBe(false)
+    expect(SlotProbe.in(cover_side, 'face-image-layer-stub').exists).toBe(false)
   })
 })
 
@@ -426,7 +427,7 @@ describe('Card — #editor slot wrapper', () => {
       slots: { editor: '<div data-testid="editor-content">edit</div>' }
     })
     expect(card.editor.exists()).toBe(true)
-    expect(card.slotted('editor-content').exists()).toBe(true)
+    expect(SlotProbe.in(card, 'editor-content').exists).toBe(true)
   })
 
   test('does not render the card__editor wrapper when no #editor slot is provided', () => {

@@ -1,6 +1,7 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { defineComponent, h, nextTick, shallowRef } from 'vue'
 import { CoverImageLayer } from '@tests/support/components/card/cover-image-layer/cover-image-layer'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // ── Stubs ────────────────────────────────────────────────────────────────────
 
@@ -208,7 +209,7 @@ describe('CoverImageLayer — full-face overlay (dragging / error)', () => {
     const cover_image = makeCoverImage({ dragging: { value: true } })
     const layer = CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image } })
 
-    await layer.slotted('face-overlay-stub__browse').trigger('click')
+    await SlotProbe.in(layer, 'face-overlay-stub__browse').trigger('click')
 
     expect(cover_image.openPicker).toHaveBeenCalled()
   })
@@ -217,7 +218,7 @@ describe('CoverImageLayer — full-face overlay (dragging / error)', () => {
     const cover_image = makeCoverImage({ error_message: { value: 'oops' } })
     const layer = CoverImageLayer.mount({ ...options, props: { ...defaults(), cover_image } })
 
-    await layer.slotted('face-overlay-stub__dismiss-error').trigger('click')
+    await SlotProbe.in(layer, 'face-overlay-stub__dismiss-error').trigger('click')
 
     expect(cover_image.onDismissError).toHaveBeenCalled()
   })

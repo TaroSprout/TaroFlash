@@ -3,10 +3,6 @@ import { Section } from '@tests/support/vtu/section'
 import { Button } from '@tests/support/components/ui-kit/button/button.js'
 import { PAYOUT_SCORE } from './selectors.js'
 
-class StatsButton extends Button {
-  static map = { ...Button.map, rootless: true }
-}
-
 export class PayoutScore extends Section {
   static map = PAYOUT_SCORE
   static component = PayoutScoreComponent
@@ -36,7 +32,7 @@ export class PayoutScore extends Section {
   }
 
   get stats_chevron() {
-    return new StatsButton(() => this.stats_button).icon_right
+    return new Button(() => this.stats_button, { rootless: true }).icon_right
   }
 
   get bar() {

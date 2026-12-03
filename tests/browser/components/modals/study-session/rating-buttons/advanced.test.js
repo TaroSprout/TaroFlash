@@ -48,7 +48,7 @@ function mountAdvanced({ primed_grade = null, roomy = false } = {}) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   hosts.push(host)
-  return AdvancedRatingButtons.hosted(Host, { attachTo: host })
+  return AdvancedRatingButtons.mount_within(Host, { attachTo: host })
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────

@@ -31,8 +31,4 @@ export class DeckThumbnail extends Section {
   get tappable() {
     return this.child(UiTappable)
   }
-
-  slotted(testid) {
-    return this.root.find(`[data-testid="${testid}"]`)
-  }
 }

@@ -10,6 +10,10 @@ export class Paperclips extends Section {
     return this.el('icon')
   }
 
+  get icons() {
+    return this.all('icon')
+  }
+
   get skeleton() {
     return this.el('skeleton')
   }

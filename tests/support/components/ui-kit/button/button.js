@@ -19,6 +19,10 @@ export class Button extends Section {
     return this.el('label')
   }
 
+  get labels() {
+    return this.all('label')
+  }
+
   get icon_right() {
     return this.el('icon-right')
   }

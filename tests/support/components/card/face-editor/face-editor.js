@@ -19,8 +19,4 @@ export class FaceEditor extends Section {
   get text_editor() {
     return this.child(TextEditorComponent)
   }
-
-  slotted(testid) {
-    return this.root.find(`[data-testid="${testid}"]`)
-  }
 }

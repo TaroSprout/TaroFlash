@@ -2,7 +2,7 @@ import FeedbackSkeletonComponent from '@/components/feedback/skeleton.vue'
 import AvatarImage from '@/components/member/avatar-image.vue'
 import MemberPolaroid from '@/components/member/member-polaroid.vue'
 import { Section } from '@tests/support/vtu/section'
-import { MEMBER_POLAROID } from '@tests/support/components/member/member-polaroid/selectors.js'
+import { MemberPolaroid as MemberPolaroidSection } from '@tests/support/components/member/member-polaroid/member-polaroid.js'
 import { FEEDBACK_SKELETON } from './selectors.js'
 
 export class FeedbackSkeletonPhotoSlot extends Section {
@@ -25,17 +25,7 @@ export class FeedbackSkeletonPhotoSlot extends Section {
   }
 }
 
-export class FeedbackSkeletonPolaroid extends Section {
-  static map = { ...MEMBER_POLAROID, rootless: true }
-
-  get frame() {
-    return this.el('frame')
-  }
-
-  get photo() {
-    return this.el('photo')
-  }
-
+export class FeedbackSkeletonPolaroid extends MemberPolaroidSection {
   get photo_slot() {
     return new FeedbackSkeletonPhotoSlot(() => this.photo)
   }
@@ -70,6 +60,6 @@ export class FeedbackSkeleton extends Section {
   }
 
   get member_polaroid() {
-    return new FeedbackSkeletonPolaroid(this)
+    return new FeedbackSkeletonPolaroid(this, { rootless: true })
   }
 }

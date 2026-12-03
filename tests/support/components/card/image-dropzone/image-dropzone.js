@@ -17,8 +17,4 @@ export class ImageDropzone extends Section {
   get replace() {
     return this.el('replace')
   }
-
-  slotted(testid) {
-    return this.root.find(`[data-testid="${testid}"]`)
-  }
 }

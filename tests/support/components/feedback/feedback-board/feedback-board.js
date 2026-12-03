@@ -4,15 +4,7 @@ import FeedbackSkeleton from '@/components/feedback/skeleton.vue'
 import AppWindowComponent from '@/components/layout-kit/app-window/index.vue'
 import { AppWindow } from '@tests/support/components/layout-kit/app-window/app-window.js'
 import { Section } from '@tests/support/vtu/section'
-import { FEEDBACK_BOARD, FEEDBACK_BOARD_REGION } from './selectors.js'
-
-export class FeedbackBoardRegion extends Section {
-  static map = FEEDBACK_BOARD_REGION
-
-  get submit_button() {
-    return this.el('submit-button')
-  }
-}
+import { FEEDBACK_BOARD } from './selectors.js'
 
 export class FeedbackBoard extends Section {
   static map = FEEDBACK_BOARD
@@ -71,11 +63,11 @@ export class FeedbackBoard extends Section {
   }
 
   get window_body() {
-    return new FeedbackBoardRegion(() => this.window.body)
+    return new FeedbackBoard(() => this.window.body, { rootless: true })
   }
 
   get window_footer() {
-    return new FeedbackBoardRegion(() => this.window.footer)
+    return new FeedbackBoard(() => this.window.footer, { rootless: true })
   }
 
   get card() {

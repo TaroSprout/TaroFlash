@@ -213,7 +213,7 @@ describe('AppWindow', () => {
 
   test('a caller data-testid replaces the window root testid', () => {
     const wrapper = mountWindow({}, {}, { 'data-testid': 'feedback-board' })
-    expect(wrapper.root_as('feedback-board').exists()).toBe(true)
+    expect(wrapper.rooted_at('feedback-board').root.exists()).toBe(true)
     expect(wrapper.window_root.exists()).toBe(false)
   })
 

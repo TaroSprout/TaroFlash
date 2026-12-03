@@ -3,6 +3,7 @@ import { defineComponent, h } from 'vue'
 import { CardFace } from '@tests/support/components/card/card-face/card-face'
 import { cardTextScale } from '@/utils/card/text-scale'
 import { slotStub } from '@tests/helpers/slot-stub'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // TextEditor stub — no real rendering needed; just suppresses warnings
 const TextEditorStub = defineComponent({
@@ -121,7 +122,7 @@ describe('CardFace', () => {
       slots: { image: '<div data-testid="custom-image-slot">Custom</div>' }
     })
     // The slot replaces the default img
-    expect(face.slotted('custom-image-slot').exists()).toBe(true)
+    expect(SlotProbe.in(face, 'custom-image-slot').exists).toBe(true)
     expect(face.image.exists()).toBe(false)
   })
 

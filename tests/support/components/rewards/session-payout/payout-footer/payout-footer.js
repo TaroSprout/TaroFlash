@@ -3,14 +3,6 @@ import { Section } from '@tests/support/vtu/section'
 import { Paperclips } from '@tests/support/components/ui-kit/paperclips/paperclips.js'
 import { PAYOUT_FOOTER } from './selectors.js'
 
-class ScopedPaperclips extends Paperclips {
-  static map = { ...Paperclips.map, rootless: true }
-
-  get icons() {
-    return this.all('icon')
-  }
-}
-
 export class PayoutFooter extends Section {
   static map = PAYOUT_FOOTER
   static component = PayoutFooterComponent
@@ -48,10 +40,10 @@ export class PayoutFooter extends Section {
   }
 
   get balance_paperclips() {
-    return new ScopedPaperclips(() => this.balance)
+    return new Paperclips(() => this.balance, { rootless: true })
   }
 
   get balance_after_paperclips() {
-    return new ScopedPaperclips(() => this.balance_after)
+    return new Paperclips(() => this.balance_after, { rootless: true })
   }
 }

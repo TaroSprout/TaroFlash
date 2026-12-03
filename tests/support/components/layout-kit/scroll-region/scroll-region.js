@@ -1,15 +1,7 @@
 import ScrollRegionComponent from '@/components/layout-kit/scroll-region/index.vue'
 import { Section } from '@tests/support/vtu/section'
-import { SCROLL_BAR } from '@tests/support/components/ui-kit/scroll-bar/selectors.js'
+import { ScrollBar } from '@tests/support/components/ui-kit/scroll-bar/scroll-bar.js'
 import { SCROLL_REGION } from './selectors.js'
-
-class ScrollBarParts extends Section {
-  static map = { ...SCROLL_BAR, rootless: true }
-
-  get thumb() {
-    return this.el('thumb')
-  }
-}
 
 export class ScrollRegion extends Section {
   static map = SCROLL_REGION
@@ -28,18 +20,6 @@ export class ScrollRegion extends Section {
   }
 
   get thumb() {
-    return new ScrollBarParts(this).thumb
-  }
-}
-
-export class ScrollRegionParts extends Section {
-  static map = { ...SCROLL_REGION, rootless: true }
-
-  get scroller() {
-    return this.el('scroller')
-  }
-
-  get handle() {
-    return this.el('handle')
+    return new ScrollBar(this, { rootless: true }).thumb
   }
 }

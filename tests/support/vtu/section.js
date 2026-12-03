@@ -16,17 +16,22 @@ export class Section {
   static map = null
   static component = null
   static from_body = false
+  static rootless = false
 
-  constructor(scope, { block, index, from_body } = {}) {
+  constructor(scope, { block, index, from_body, rootless, root } = {}) {
     const map = this.constructor.map
     if (!map) throw new Error(`${this.constructor.name} declares no static map`)
 
     this.map = map
     this.block = block ?? map.block
+    this.root_override = root
+    this.root_testid = root ?? this.block
     this.index = index
     this.from_body = from_body ?? this.constructor.from_body
+    this.rootless = rootless ?? (this.constructor.rootless || Boolean(map.rootless))
     this.scope = scope
     this.wrapper = null
+    this.host = null
   }
 
   static mount(options) {
@@ -37,6 +42,21 @@ export class Section {
     section.wrapper = wrapper
 
     return section
+  }
+
+  static mount_within(Host, options) {
+    if (!this.component) throw new Error(`${this.name} declares no static component to find`)
+
+    const host = mountComponent(Host, options)
+    const section = new this(host)
+    section.host = host
+    section.wrapper = host.findComponent(this.component)
+
+    return section
+  }
+
+  static named(name, scope = null, options = {}) {
+    return new this(scope, { ...options, block: `${this.map.block}-${name}` })
   }
 
   static every(scope, options = {}) {
@@ -50,7 +70,26 @@ export class Section {
     const scope = this.scope_root
     if (!scope.exists()) return []
 
-    return scope.findAll(testid(this.block))
+    return scope.findAll(testid(this.root_testid))
+  }
+
+  reblocked(block) {
+    return this.#copy({ block, root: undefined })
+  }
+
+  rooted_at(id) {
+    return this.#copy({ root: id })
+  }
+
+  #copy(overrides) {
+    return new this.constructor(this.scope, {
+      block: this.block,
+      index: this.index,
+      from_body: this.from_body,
+      rootless: this.rootless,
+      root: this.root_override,
+      ...overrides
+    })
   }
 
   get scope_root() {
@@ -61,9 +100,9 @@ export class Section {
 
   get root() {
     const scope = this.scope_root
-    if (this.map.rootless || !scope.exists()) return scope
-    if (this.index === undefined && scope.element.matches?.(testid(this.block))) return scope
-    if (this.index === undefined) return scope.find(testid(this.block))
+    if (this.rootless || !scope.exists()) return scope
+    if (this.index === undefined && scope.element.matches?.(testid(this.root_testid))) return scope
+    if (this.index === undefined) return scope.find(testid(this.root_testid))
 
     return this.matches()[this.index] ?? empty()
   }
@@ -172,10 +211,11 @@ export class Section {
   }
 
   setProps(props) {
-    return this.mounted().setProps(props)
+    return (this.host ?? this.mounted()).setProps(props)
   }
 
   unmount() {
-    this.mounted().unmount()
+    const target = this.host ?? this.mounted()
+    target.unmount()
   }
 }

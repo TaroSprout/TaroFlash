@@ -2,22 +2,10 @@ import CheckoutComponent from '@/components/billing/checkout-modal/index.vue'
 import CheckoutFooterComponent from '@/components/billing/checkout-modal/checkout-footer.vue'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import { Section } from '@tests/support/vtu/section'
-import { DIALOG_CARD } from '@tests/support/components/layout-kit/dialog-card/selectors.js'
+import { DialogCard } from '@tests/support/components/layout-kit/dialog-card/dialog-card.js'
 import { DialogCardHeader } from '@tests/support/components/layout-kit/dialog-card/dialog-card-header/dialog-card-header.js'
-import { ScrollRegionParts } from '@tests/support/components/layout-kit/scroll-region/scroll-region.js'
+import { ScrollRegion } from '@tests/support/components/layout-kit/scroll-region/scroll-region.js'
 import { CHECKOUT, CHECKOUT_IN_APP, CHECKOUT_IN_APP_ROOT, CHECKOUT_PARTS } from './selectors.js'
-
-class DialogCardParts extends Section {
-  static map = { ...DIALOG_CARD, rootless: true }
-
-  get closes() {
-    return this.all('close')
-  }
-
-  get close() {
-    return this.el('close')
-  }
-}
 
 class CheckoutCard extends Section {
   static map = CHECKOUT
@@ -67,7 +55,7 @@ export class CheckoutScrollArea extends Section {
   }
 
   get scroll_region() {
-    return new ScrollRegionParts(this)
+    return new ScrollRegion(this, { rootless: true })
   }
 }
 
@@ -100,15 +88,15 @@ export class CheckoutModal extends Section {
   }
 
   get header_start_close() {
-    return new DialogCardParts(() => this.header.start).close
+    return new DialogCard(() => this.header.start, { rootless: true }).close
   }
 
   get closes() {
-    return new DialogCardParts(this).closes
+    return new DialogCard(this, { rootless: true }).closes
   }
 
   get scroll_handle() {
-    return new ScrollRegionParts(this).handle
+    return new ScrollRegion(this, { rootless: true }).handle
   }
 
   get footer() {

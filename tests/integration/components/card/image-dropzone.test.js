@@ -1,6 +1,7 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { defineComponent, h, useAttrs } from 'vue'
 import { ImageDropzone } from '@tests/support/components/card/image-dropzone/image-dropzone'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // UiButton stub: forward attrs + native clicks, render default slot
 const UiButtonStub = defineComponent({
@@ -142,14 +143,14 @@ describe('ImageDropzone', () => {
       ...options,
       props: { mode: 'region', image: 'https://example.com/img.jpg' }
     })
-    const overlay = dropzone.slotted('face-overlay-stub')
-    expect(overlay.exists()).toBe(true)
-    expect(overlay.attributes('data-variant')).toBe('inset')
+    const overlay = SlotProbe.in(dropzone, 'face-overlay-stub')
+    expect(overlay.exists).toBe(true)
+    expect(overlay.attr('data-variant')).toBe('inset')
   })
 
   test('corners mode does NOT render the FaceOverlay when there is no error', () => {
     const dropzone = ImageDropzone.mount({ ...options, props: { mode: 'corners' } })
-    expect(dropzone.slotted('face-overlay-stub').exists()).toBe(false)
+    expect(SlotProbe.in(dropzone, 'face-overlay-stub').exists).toBe(false)
   })
 
   test('corners mode DOES render the FaceOverlay when there is an error', () => {
@@ -157,7 +158,7 @@ describe('ImageDropzone', () => {
       ...options,
       props: { mode: 'corners', error: 'File too large' }
     })
-    expect(dropzone.slotted('face-overlay-stub').exists()).toBe(true)
+    expect(SlotProbe.in(dropzone, 'face-overlay-stub').exists).toBe(true)
   })
 
   test('forwards the error prop to the FaceOverlay', () => {
@@ -165,12 +166,12 @@ describe('ImageDropzone', () => {
       ...options,
       props: { mode: 'region', error: 'File too large' }
     })
-    expect(dropzone.slotted('face-overlay-stub').attributes('data-error')).toBe('File too large')
+    expect(SlotProbe.in(dropzone, 'face-overlay-stub').attr('data-error')).toBe('File too large')
   })
 
   test('forwards the active prop to the FaceOverlay', () => {
     const dropzone = ImageDropzone.mount({ ...options, props: { mode: 'region', active: true } })
-    expect(dropzone.slotted('face-overlay-stub').attributes('data-active')).toBe('true')
+    expect(SlotProbe.in(dropzone, 'face-overlay-stub').attr('data-active')).toBe('true')
   })
 
   test('the FaceOverlay browse click re-emits browse', async () => {
@@ -178,13 +179,13 @@ describe('ImageDropzone', () => {
       ...options,
       props: { mode: 'region', image: 'https://example.com/img.jpg' }
     })
-    await dropzone.slotted('face-overlay-stub__browse').trigger('click')
+    await SlotProbe.in(dropzone, 'face-overlay-stub__browse').trigger('click')
     expect(dropzone.emitted('browse')).toHaveLength(1)
   })
 
   test('the FaceOverlay dismiss-error click re-emits dismiss-error', async () => {
     const dropzone = ImageDropzone.mount({ ...options, props: { mode: 'region', error: 'oops' } })
-    await dropzone.slotted('face-overlay-stub__dismiss-error').trigger('click')
+    await SlotProbe.in(dropzone, 'face-overlay-stub__dismiss-error').trigger('click')
     expect(dropzone.emitted('dismiss-error')).toHaveLength(1)
   })
 
