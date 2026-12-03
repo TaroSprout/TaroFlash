@@ -12,7 +12,7 @@ type LedgerMutation<Entry, Vars> = (synced: (batch: Entry[]) => void) => {
 type LedgerQueueOptions<Entry, Vars> = {
   mutation: LedgerMutation<Entry, Vars>
   vars: (member_id: string, batch: Entry[]) => Vars
-  pending: (unsynced: readonly Entry[]) => number
+  pending?: (unsynced: readonly Entry[]) => number
   onReset?: () => void
 }
 
@@ -34,15 +34,20 @@ export function useLedgerQueue<Entry, Vars>(
   const mutation = options.mutation(synced)
   const outbox = useOutbox({ unsent: () => unsynced.value, send, session: token.signal })
 
-  const pending = computed(() => options.pending(unsynced.value))
-
-  const removeContribution = usePaperclipStore().contribute({ pending, in_flight })
   const removeResetHandler = sessionEvents.reset.on(reset)
   const removeSigningOutHandler = sessionEvents.signingOut.on(outbox.drain)
 
-  onScopeDispose(removeContribution)
+  if (options.pending) contributePending(options.pending)
+
   onScopeDispose(removeResetHandler)
   onScopeDispose(removeSigningOutHandler)
+
+  function contributePending(pendingOf: (unsynced: readonly Entry[]) => number): void {
+    const pending = computed(() => pendingOf(unsynced.value))
+    const removeContribution = usePaperclipStore().contribute({ pending, in_flight })
+
+    onScopeDispose(removeContribution)
+  }
 
   function in_flight(): boolean {
     return mutation.isLoading.value || outbox.in_doubt.value

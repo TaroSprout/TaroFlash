@@ -1,8 +1,11 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
 import { ITEMS, type ItemKey } from '@shared/items'
+import { isPowerUpKey, LOADOUT_SLOTS, type PowerUpKey } from '@shared/powerups'
 
 export type OwnedItems = Partial<Record<ItemKey, number>>
+
+export type LoadoutKeys = PowerUpKey[]
 
 const ITEM_KEY_LIST: readonly string[] = ITEMS.map(({ key }) => key)
 
@@ -43,4 +46,28 @@ export async function fetchOwnedItems(): Promise<OwnedItems> {
   if (error) fail(error.message)
 
   return parseOwned(data, 'get_owned_items')
+}
+
+export function parseLoadout(data: unknown, source: string): LoadoutKeys {
+  if (!Array.isArray(data)) fail(`${source} returned a malformed loadout`)
+
+  const keys = data.filter(isPowerUpKey)
+
+  return [...new Set(keys)].slice(0, LOADOUT_SLOTS)
+}
+
+export async function fetchLoadout(): Promise<LoadoutKeys> {
+  const { data, error } = await supabase.from('loadouts').select('keys').maybeSingle()
+
+  if (error) fail(error.message)
+
+  return parseLoadout(data?.keys ?? [], 'loadouts')
+}
+
+export async function setLoadout(keys: LoadoutKeys): Promise<LoadoutKeys> {
+  const { data, error } = await supabase.rpc('set_loadout', { p_keys: keys })
+
+  if (error) fail(`set_loadout failed: ${error.message}`)
+
+  return parseLoadout(data, 'set_loadout')
 }

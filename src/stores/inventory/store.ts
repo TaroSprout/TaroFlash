@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { shallowRef, toValue, type MaybeRefOrGetter } from 'vue'
 import { useOwnedItemsQuery, type OwnedItems } from '@/api/inventory'
 import { useSessionStore } from '@/stores/session'
+import { useLoadout } from './loadout'
 import type { ItemDeclaration, ItemKey } from '@shared/items'
 
 export type InventorySource = {
@@ -13,6 +14,7 @@ export const useInventoryStore = defineStore('inventory', () => {
   const session = useSessionStore()
   const sources = shallowRef<readonly InventorySource[]>([])
   const confirmed = useOwnedItemsQuery(() => session.user?.id, paused)
+  const loadout = useLoadout(ownedCountOf)
 
   function ownedCountOf(key: ItemKey): number {
     const settled = confirmed.data.value?.[key] ?? 0
@@ -48,5 +50,5 @@ export const useInventoryStore = defineStore('inventory', () => {
     }
   }
 
-  return { ownedCountOf, roomFor, isFull, contribute }
+  return { ownedCountOf, roomFor, isFull, contribute, ...loadout }
 })
