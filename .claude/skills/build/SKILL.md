@@ -34,7 +34,8 @@ Write the agreed change up as `<proposal>` in the conversation's own terms, then
    `gh pr list --state merged --search "TARO-<ID> in:title"`; a merged one gets `Status` `Done` and
    `Finished Date` set to its merge date, read back per
    [`task-board-schema`](../../rules/task-board-schema.md).
-2. **Scope.** Dispatch one subagent with `scope.md` verbatim, filling only `<epic-url>`, and never
+2. **Scope.** Dispatch one subagent with `scope.md` verbatim, filling only `<epic-url>` and `<base>`
+   — the build's base branch, resolved per [`plan-build`](../plan-build/core.md#where) — and never
    mention a later step to it. Present its report unedited and stop for sign-off. Send any question
    about the scope to that same subagent.
 3. **Record.** On sign-off, create the build record per

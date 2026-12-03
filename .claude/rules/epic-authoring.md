@@ -77,5 +77,7 @@ Graveyard
   unset.
 - **Its title is the scope's one-line build, in product terms.**
 - **Its body is the signed-off scope's `Done when` lines, as a bulleted list,** and nothing else.
-- **`Status` moves `In Progress` → `Review` when its PR opens → `Done` when that PR merges**, with
-  `Finished Date` set to the merge date; an abandoned build goes to `Won't Do`.
+- **Set `Status` to `Review` when the build's PR opens.**
+- **Set `Status` to `Done` when the build's PR merges.**
+- **Set `Finished Date` to the build's PR merge date.**
+- **Set `Status` to `Won't Do` when the build is abandoned.**

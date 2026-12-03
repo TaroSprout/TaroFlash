@@ -50,17 +50,17 @@ plan file, handing each the signed-off copy, then validate the finished build. C
   `--acceptance <path>` pointing at a file of the record's `Done when` lines.
 - **Move the record**: set the `<record>`'s `Status` to `Review` and read it back
   (→ [`task-board-schema`](../../rules/task-board-schema.md)).
-- **Wait for Greptile**: poll `gh api repos/{owner}/{repo}/pulls/<n>/reviews` in a background
+- **Wait for Greptile**: poll `gh api --paginate repos/{owner}/{repo}/pulls/<n>/reviews` in a background
   until-loop, every 60s for up to 20 min, until a review by `greptile-apps[bot]` lands; on timeout,
   report and stop.
 - **Read every comment** from that review: the review body plus each inline comment from
-  `gh api repos/{owner}/{repo}/pulls/<n>/comments` whose author is `greptile-apps[bot]`.
+  `gh api --paginate repos/{owner}/{repo}/pulls/<n>/comments` whose author is `greptile-apps[bot]`.
 - **Triage each comment** as **fix** (a real defect or a clear improvement in this PR's scope),
   **push back** (wrong, or out of scope — say why in one line), or **ask** (a taste or scope call
   that's the user's).
 - **Present the triage table** and stop for sign-off before changing code or replying.
-- **On sign-off**: build the fixes as new commits — never a force-push — then push, rerun the gate,
-  and reply to each comment on GitHub, prefixed `🤖 Claude:` per
+- **On sign-off**: build the fixes as new commits — never a force-push — run `pnpm type-check` and
+  `node scripts/guards/run.ts` and fix any failure, then push and reply to each comment on GitHub, prefixed `🤖 Claude:` per
   [`git-workflow`](../../rules/git-workflow.md).
 - **Report** the PR link and one line per comment's outcome, then stop.
 
