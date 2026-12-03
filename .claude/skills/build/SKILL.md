@@ -36,9 +36,10 @@ Write the agreed change up as `<proposal>` in the conversation's own terms, then
    [`task-board-schema`](../../rules/task-board-schema.md).
 2. **Scope.** Dispatch one subagent with `scope.md` verbatim, filling only `<epic-url>` and `<base>`
    — the build's base branch, resolved per [`plan-build`](../plan-build/core.md#where) — and never
-   mention a later step to it. Present its report unedited and stop for sign-off. Send any question
+   mention a later step to it. Present its summary unedited and stop for sign-off. Send any question
    about the scope to that same subagent.
-3. **Record.** On sign-off, create the build record per
+3. **Record.** On sign-off, ask the scope subagent for the build as one line in product terms and its
+   product-observable `Done when` criteria, one pass/fail line each, then create the build record per
    [`epic-authoring`](../../rules/epic-authoring.md#build-records) and read it back.
 4. **Hand over** the signed-off scope as `<proposal>` and the record as `<record>`.
 

@@ -15,14 +15,4 @@ access and field meanings: `.claude/rules/task-board-schema.md`.
 - **Estimate the size by naming the files touched and a line count per file**, marked as an
   estimate.
 
-Report:
-
-- **Build**: one line, product terms.
-- **Done when**: product-observable criteria, one pass/fail line each.
-- **Size**: the per-file estimate and its total.
-- **Why first**: what it unblocks.
-- **Runner-up**: one line, and why it lost.
-- **Not buildable yet**: any unchecked `Decided` item or `Not specified` bullet the next pieces
-  wait on.
-
-Write nothing to Notion or the repo.
+Summarize the build you chose. Write nothing to Notion or the repo.
