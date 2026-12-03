@@ -8,7 +8,6 @@ import {
   type RecordLog
 } from 'ts-fsrs'
 import type { CardReviewResult } from '@type/study-session'
-import { passWeight } from '@/utils/study-rewards/score'
 import { activeId, entryOf, isServing } from './session-progress'
 import { advance, noChange, reserve, settleEnding } from './session-record'
 import { scoreOn } from './session-score'
@@ -99,6 +98,20 @@ export function saveFailed(record: SessionRecord, card_id: number, roll: number)
     : settled.record
 
   return { record: failed, effects: [notice, ...settled.effects], facts: settled.facts }
+}
+
+export function passWeight(recall: number | undefined, target: number): number {
+  const allowance = 1 - target
+
+  if (!(allowance > 0)) return 1
+
+  return Math.min(1, forgetChance(recall) / allowance)
+}
+
+function forgetChance(recall: number | undefined): number {
+  if (recall === undefined || !Number.isFinite(recall)) return 1
+
+  return 1 - recall
 }
 
 function priorOf(card: Card, now: Date): Review {

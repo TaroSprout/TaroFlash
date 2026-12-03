@@ -1,4 +1,5 @@
 import type { Grade, RecordLog } from 'ts-fsrs'
+import { bankedClips } from '@shared/rewards'
 import type { PayoutTally } from '@/components/rewards'
 import type { CardReviewResult } from '@type/study-session'
 import { displaySideOf } from './card-flip'
@@ -33,7 +34,6 @@ import {
 import type { Handoff } from './session-handoff'
 import type { StudyState } from './session-state'
 import type { PreviewAt } from './rating-preview'
-import { bankedClips } from './session-score'
 import type { FaceSide, SessionScore } from './session-record-types'
 import { aggregateSession, type SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './session-types'

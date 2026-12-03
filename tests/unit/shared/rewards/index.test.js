@@ -1,9 +1,13 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { REWARDS, sessionScore } from '@shared/rewards'
+import { bankedClips, REWARDS, sessionScore, sessionScoreOccasion } from '@shared/rewards'
 
 describe('study rewards', () => {
-  test('a session score has no static cap and no default amount', () => {
-    expect(sessionScore).toEqual({ key: 'study.session_score', amount: 0 })
+  test('a session score pays a fifth of a clip per pass at a base fortune of one', () => {
+    expect(sessionScore).toEqual({
+      key: 'study.session_score',
+      clips_per_pass: 0.2,
+      base_fortune: 1
+    })
   })
 
   test('REWARDS lists every study reward', () => {
@@ -14,5 +18,23 @@ describe('study rewards', () => {
     const keys = REWARDS.map(({ key }) => key)
 
     expect(new Set(keys).size).toBe(keys.length)
+  })
+})
+
+describe('sessionScoreOccasion', () => {
+  test('names the session it scores', () => {
+    expect(sessionScoreOccasion('s1')).toBe('session:s1:score')
+  })
+})
+
+describe('bankedClips', () => {
+  test.each([
+    [{ base: 0, fortune: 1 }, 0],
+    [{ base: 0.8, fortune: 1 }, 0],
+    [{ base: 1, fortune: 1 }, 1],
+    [{ base: 3.2, fortune: 1 }, 3],
+    [{ base: 0.6, fortune: 2 }, 1]
+  ])('floors base × fortune for %o', (score, banked) => {
+    expect(bankedClips(score)).toBe(banked)
   })
 })

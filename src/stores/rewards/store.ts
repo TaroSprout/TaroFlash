@@ -3,7 +3,6 @@ import { computed } from 'vue'
 import type { Reward, RewardKey } from '@shared/rewards'
 import { useAwardPaperclipsMutation, type PaperclipAward } from '@/api/rewards'
 import { createEventHook } from '@/utils/event-hook'
-import logger from '@/utils/logger'
 import { useLedgerQueue } from '@/stores/ledger'
 import { useSessionStore } from '@/stores/session'
 
@@ -15,16 +14,6 @@ function awardId({ key, occasion }: Pick<PaperclipAward, 'key' | 'occasion'>): s
 
 function total(awards: readonly PaperclipAward[]): number {
   return awards.reduce((sum, { amount }) => sum + amount, 0)
-}
-
-function clamped(reward: Reward<RewardKey>, amount: number): number {
-  const whole = Math.floor(amount)
-
-  if (reward.cap === undefined || whole <= reward.cap) return whole
-
-  if (import.meta.env.DEV) logger.warn(`${reward.key} award of ${whole} clamped to ${reward.cap}`)
-
-  return reward.cap
 }
 
 export const useRewardStore = defineStore('rewards', () => {
@@ -57,12 +46,12 @@ export const useRewardStore = defineStore('rewards', () => {
   function award(
     reward: Reward<RewardKey>,
     occasion: string,
-    amount = reward.amount,
+    amount: number,
     { recover = false }: AwardOptions = {}
   ): number {
     if (!session.user?.id) return 0
 
-    const entry = { key: reward.key, occasion, amount: clamped(reward, amount) }
+    const entry = { key: reward.key, occasion, amount: Math.floor(amount) }
     const id = awardId(entry)
 
     if (entry.amount <= 0 || awarded.has(id)) return 0

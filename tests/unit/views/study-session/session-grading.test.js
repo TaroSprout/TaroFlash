@@ -2,6 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { FSRS, Rating, State, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import {
   grade,
+  passWeight,
   previewGrades,
   saveConfirmed,
   saveFailed,
@@ -245,6 +246,25 @@ describe('recall and weight', () => {
 
     expect(next.record.score.base).toBeCloseTo(0.08)
     expect(next.record.score.scored).toEqual([1])
+  })
+})
+
+describe('passWeight', () => {
+  test.each([
+    ['a new card, recall unknown', undefined, 0.9, 1],
+    ['an early review, recall high', 0.98, 0.9, 0.2],
+    ['an on-time review, recall at target', 0.9, 0.9, 1],
+    ['an overdue review, recall below target', 0.6, 0.9, 1],
+    ['a card just seen, recall certain', 1, 0.9, 0],
+    ['no recall', 0, 0.9, 1],
+    ['partial recall within the allowance', 0.95, 0.8, 0.25],
+    ['a stricter target scales the same recall up', 0.98, 0.97, 2 / 3],
+    ['a looser target scales the same recall down', 0.85, 0.7, 0.5],
+    ['non-finite recall', Number.NaN, 0.9, 1],
+    ['a target of one leaves no room to forget', 0.95, 1, 1],
+    ['a target above one', 0.95, 1.2, 1]
+  ])('%s', (_, recall, target, expected) => {
+    expect(passWeight(recall, target)).toBeCloseTo(expected)
   })
 })
 

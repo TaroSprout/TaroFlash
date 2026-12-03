@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { bankedClips, EMPTY_SCORE, scoreOn } from '@/views/study-session/session-score'
+import { EMPTY_SCORE, scoreOn } from '@/views/study-session/session-score'
 
 function answer(card_id, passed = true, weight = 1) {
   return { card_id, passed, weight }
@@ -50,17 +50,5 @@ describe('scoreOn', () => {
 
   test('keeps the base fortune of 1', () => {
     expect(scoreOf([answer(1)]).fortune).toBe(1)
-  })
-})
-
-describe('bankedClips', () => {
-  test.each([
-    [{ base: 0, fortune: 1 }, 0],
-    [{ base: 0.8, fortune: 1 }, 0],
-    [{ base: 1, fortune: 1 }, 1],
-    [{ base: 3.2, fortune: 1 }, 3],
-    [{ base: 0.6, fortune: 2 }, 1]
-  ])('floors base × fortune for %o', (score, banked) => {
-    expect(bankedClips(score)).toBe(banked)
   })
 })

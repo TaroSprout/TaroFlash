@@ -1,10 +1,8 @@
 export type Reward<Key extends string = string> = {
   key: Key
-  amount: number
-  cap?: number
 }
 
-export function defineReward<const Key extends string>(reward: Reward<Key>): Reward<Key> {
+export function defineReward<const R extends Reward>(reward: R): R {
   return reward
 }
 

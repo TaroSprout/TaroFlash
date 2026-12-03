@@ -1,5 +1,6 @@
+import { bankedClips } from '@shared/rewards'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
-import { bankedClips, EMPTY_SCORE } from './session-score'
+import { EMPTY_SCORE } from './session-score'
 import type { SessionFact } from './session-facts'
 import type {
   RestoreInput,

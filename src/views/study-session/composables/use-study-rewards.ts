@@ -1,5 +1,5 @@
 import { computed, type ComputedRef } from 'vue'
-import { occasion, sessionScore } from '@shared/rewards'
+import { sessionScore, sessionScoreOccasion } from '@shared/rewards'
 import { useCapabilities } from '@/api/capabilities'
 import { usePaperclipStore } from '@/stores/paperclips'
 import { useRewardStore } from '@/stores/rewards'
@@ -16,7 +16,7 @@ export function useStudyRewardsPort(): SessionPorts['rewards'] {
   }
 
   function award(effect: AwardEffect): void {
-    const id = occasion('session', effect.session_id, 'score')
+    const id = sessionScoreOccasion(effect.session_id)
 
     rewards.award(sessionScore, id, effect.clips, { recover: effect.recover })
   }
