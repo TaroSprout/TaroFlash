@@ -1,5 +1,7 @@
 import { defineReward, occasion } from './define.ts'
 
+const ROUNDING_SLACK = 1e-9
+
 export type ScoredAnswer = {
   card_id: number
   passed: boolean
@@ -42,5 +44,7 @@ export function scoreAnswer(
 }
 
 export function bankedClips({ base, fortune }: Pick<SessionScore, 'base' | 'fortune'>): number {
-  return Math.floor(base * fortune)
+  const earned = base * fortune + ROUNDING_SLACK
+
+  return Math.floor(earned)
 }

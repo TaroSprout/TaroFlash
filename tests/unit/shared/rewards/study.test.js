@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { emptySessionScore, scoreAnswer } from '@shared/rewards'
+import { bankedClips, emptySessionScore, scoreAnswer } from '@shared/rewards'
 
 function answer(card_id, passed = true, weight = 1) {
   return { card_id, passed, weight }
@@ -50,5 +50,13 @@ describe('scoreAnswer', () => {
 
   test('keeps the base fortune of 1', () => {
     expect(scoreOf([answer(1)]).fortune).toBe(1)
+  })
+})
+
+describe('bankedClips over scored answers', () => {
+  test('banks two clips for ten full-weight passes', () => {
+    const answers = Array.from({ length: 10 }, (_, i) => answer(i + 1))
+
+    expect(bankedClips(scoreOf(answers))).toBe(2)
   })
 })
