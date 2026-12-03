@@ -24,6 +24,10 @@ export class NavBar extends Section {
     return this.el('logo-lockup')
   }
 
+  get wordmark() {
+    return this.find_in_root(`${this.block}__wordmark`)
+  }
+
   get logo() {
     return this.child(UiIcon)
   }

@@ -34,4 +34,16 @@ export class SessionToolbar extends Section {
   get category_close() {
     return new SessionToolbarCategory(this).el('close')
   }
+
+  get rating_buttons() {
+    return this.child({ name: 'RatingButtons' })
+  }
+
+  get flip_done_footer() {
+    return this.child({ name: 'StudyFlipDoneFooter' })
+  }
+
+  get bulk_actions_bar() {
+    return this.child({ name: 'SummaryBulkActionsBar' })
+  }
 }

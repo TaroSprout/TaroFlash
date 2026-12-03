@@ -4,6 +4,7 @@ import SettingsSaveButtonComponent from '@/views/settings/settings-save-button.v
 import { MemberCard } from '@/components/member'
 import { Section } from '@tests/support/vtu/section'
 import { View } from '@tests/support/vtu/view'
+import { SettingsAside } from './sections/settings-aside/settings-aside.js'
 import { SettingsRail } from './sections/settings-rail/settings-rail.js'
 import { SETTINGS, SETTINGS_HEADER } from './selectors.js'
 
@@ -33,6 +34,10 @@ export class SettingsView extends View {
 
   get rail() {
     return new SettingsRail(this)
+  }
+
+  get aside() {
+    return new SettingsAside(this, { root: 'settings__aside' })
   }
 
   get save_button() {

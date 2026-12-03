@@ -17,4 +17,12 @@ export class CardFace extends Section {
   get image() {
     return this.el('image')
   }
+
+  get front() {
+    return this.el('front')
+  }
+
+  get back() {
+    return this.el('back')
+  }
 }

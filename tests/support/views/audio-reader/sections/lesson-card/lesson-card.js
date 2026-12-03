@@ -10,6 +10,10 @@ export class LessonCard extends Section {
     return this.el('open')
   }
 
+  get icon() {
+    return this.el('icon')
+  }
+
   get title() {
     return this.el('title')
   }
@@ -20,6 +24,10 @@ export class LessonCard extends Section {
 
   get status() {
     return this.el('status')
+  }
+
+  get readable_hint() {
+    return this.el('readable-hint')
   }
 
   get retry() {
