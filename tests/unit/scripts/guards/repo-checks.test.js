@@ -193,6 +193,42 @@ describe('module-has-entry', () => {
   })
 })
 
+describe('no-dead-testid-in-section', () => {
+  const check = (files) =>
+    createSandbox({ files, checks: ['no-dead-testid-in-section'] }).runCheck(
+      'no-dead-testid-in-section'
+    )
+  const map = (elements, dynamic = []) =>
+    `export const MAP = ${JSON.stringify({ block: 'shop-detail', elements, dynamic })}`
+  const SRC = {
+    'src/shop/detail.vue':
+      '<div data-testid="shop-detail__owned-count" />\n<i :data-testid="`shop-detail__option-${o}`" />'
+  }
+
+  it('passes when every element and dynamic prefix is written in src', () => {
+    const files = { ...SRC, 'tests/support/shop/selectors.js': map(['owned-count'], ['option-']) }
+    expect(check(files)).toEqual([])
+  })
+
+  it('flags an element nothing in src writes', () => {
+    const files = { ...SRC, 'tests/support/shop/selectors.js': map(['owned']) }
+    const messages = check(files).map(({ message }) => message)
+    expect(messages).toEqual([
+      'shop-detail__owned is declared in the selector map but nothing in src/** writes it'
+    ])
+  })
+
+  it('flags a dynamic prefix nothing in src writes', () => {
+    const files = { ...SRC, 'tests/support/shop/selectors.js': map([], ['tab-']) }
+    expect(check(files)).toHaveLength(1)
+  })
+
+  it('does not count a dynamic testid as a static element', () => {
+    const files = { ...SRC, 'tests/support/shop/selectors.js': map(['option-']) }
+    expect(check(files)).toHaveLength(1)
+  })
+})
+
 describe('every check', () => {
   const CHECKS = resolve(REPO, 'scripts/guards/checks')
   const names = readdirSync(CHECKS).filter((name) => name.endsWith('.ts'))
