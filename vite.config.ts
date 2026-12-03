@@ -86,11 +86,7 @@ export default defineConfig({
         }
       },
       {
-        files: [
-          'tests/e2e/**',
-          'tests/{integration,browser}/components/**',
-          'tests/{integration,browser}/views/**'
-        ],
+        files: ['tests/{e2e,integration,browser}/**'],
         rules: {
           'test-hygiene/no-raw-selector': 'error'
         }
