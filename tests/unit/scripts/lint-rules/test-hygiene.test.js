@@ -237,7 +237,8 @@ describe('test-hygiene/no-raw-selector', () => {
     `items.find((item) => item.id === 1)`,
     `map.get(key)`,
     `element.querySelector('.x')`,
-    `find('x')`
+    `find('x')`,
+    `useOverlayStore().find('bound-layer')`
   ])('ignores %s', (source) => {
     expect(lint(source)).toEqual([])
   })

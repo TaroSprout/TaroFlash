@@ -185,12 +185,17 @@ function isDocument(node) {
   return node.type === 'MemberExpression' && isDocument(node.object)
 }
 
+function isStoreCall(node) {
+  return node.type === 'CallExpression' && /^use[A-Z]\w*Store$/.test(calleeName(node.callee) ?? '')
+}
+
 function rawSelectorKind(node) {
   const name = calleeName(node.callee)
   if (node.callee.type === 'Identifier') return TESTID_HELPERS.has(name) ? `${name}()` : null
   if (name === null) return null
   if (COMPONENT_LOOKUPS.has(name) || LOCATOR_METHODS.has(name)) return `.${name}()`
   if (QUERY_METHODS.has(name) && isDocument(node.callee.object)) return `document.${name}()`
+  if (isStoreCall(node.callee.object)) return null
   if (STRING_SELECTOR_METHODS.has(name) && isStringArgument(node.arguments[0])) {
     return `.${name}() with a selector string`
   }
