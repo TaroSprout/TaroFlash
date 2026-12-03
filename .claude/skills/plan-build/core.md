@@ -72,5 +72,9 @@ After the report, the user may reply with either flag, in any order.
   the move and gets reported. Remove the worktree, then `git checkout <branch>` in the user's
   checkout. If the checkout's uncommitted edits block the checkout, stop and report — never stash,
   discard, or force them.
+- **`--merge`** (user's checkout): when the build cut a new branch, `git checkout` the base and
+  `git merge` that branch into it; a conflict stops the merge and gets reported. Never push the base.
+- **`--merge`** (user's checkout, no new branch cut): a no-op — report that the changes are already on
+  the base.
 - **`--dev`**: start `vp dev` from wherever the branch is checked out at that moment. In a worktree,
   run `vp install` there first and invoke that worktree's own `./node_modules/.bin/vp`.
