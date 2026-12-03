@@ -1,7 +1,7 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h, reactive, ref, computed } from 'vue'
-import DeckAside from '@/views/deck-settings/deck-aside.vue'
+import { DeckAside } from '@tests/support/views/deck-settings/sections/deck-aside/deck-aside'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { deckEditorKey } from '@/composables/deck/editor'
 import { deckSettingsCloseKey } from '@/views/deck-settings/layout'
 
@@ -84,7 +84,7 @@ function makeAside({ title = '', is_dirty = false, title_error } = {}) {
     resetReviews: vi.fn(async () => false),
     setActiveSide: vi.fn()
   }
-  const wrapper = mount(DeckAside, {
+  const wrapper = DeckAside.mount({
     global: {
       provide: { [deckEditorKey]: editor, [deckSettingsCloseKey]: vi.fn() },
       stubs: {
@@ -101,14 +101,14 @@ function makeAside({ title = '', is_dirty = false, title_error } = {}) {
 describe('DeckAside — layout', () => {
   test('renders the root aside element', () => {
     const { wrapper } = makeAside({ title: 'A' })
-    expect(wrapper.find('[data-testid="deck-aside"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   test('renders the inputs container with both inputs', () => {
     const { wrapper } = makeAside({ title: 'A' })
-    expect(wrapper.find('[data-testid="deck-aside__inputs"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="ui-kit-input"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="ui-kit-textarea"]').exists()).toBe(true)
+    expect(wrapper.inputs.exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'ui-kit-input').root.exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'ui-kit-textarea').root.exists()).toBe(true)
   })
 
   test('description change updates settings.description', async () => {
@@ -119,24 +119,24 @@ describe('DeckAside — layout', () => {
 
   test('typing in the description textarea updates settings.description via v-model', async () => {
     const { wrapper, settings } = makeAside({ title: 'A' })
-    await wrapper.find('[data-testid="ui-kit-textarea"]').setValue('typed description')
+    await SlotProbe.in(wrapper, 'ui-kit-textarea').root.setValue('typed description')
     expect(settings.description).toBe('typed description')
   })
 
   test('typing in the title input updates settings.title via v-model', async () => {
     const { wrapper, settings } = makeAside({ title: 'A' })
-    await wrapper.find('[data-testid="ui-kit-input"]').setValue('New Title')
+    await SlotProbe.in(wrapper, 'ui-kit-input').root.setValue('New Title')
     expect(settings.title).toBe('New Title')
   })
 
   test('title input carries DECK_TITLE_MAX_LENGTH as maxlength', () => {
     const { wrapper } = makeAside({ title: 'A' })
-    expect(wrapper.find('[data-testid="ui-kit-input"]').attributes('maxlength')).toBe('15')
+    expect(SlotProbe.in(wrapper, 'ui-kit-input').root.attributes('maxlength')).toBe('15')
   })
 
   test('title input error reflects editor.title_error (destructured, no .value)', () => {
     const { wrapper } = makeAside({ title: '', title_error: 'Give this deck a title' })
-    expect(wrapper.find('[data-testid="ui-kit-input"]').attributes('data-error')).toBe(
+    expect(SlotProbe.in(wrapper, 'ui-kit-input').root.attributes('data-error')).toBe(
       'Give this deck a title'
     )
   })

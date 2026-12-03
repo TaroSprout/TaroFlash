@@ -1,8 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
-import IconPicker from '@/views/deck-settings/cover-designer/icon-picker.vue'
-import UiIcon from '@/components/ui-kit/icon.vue'
-import { testidEl } from '@tests/helpers/testid-el'
+import { IconPicker } from '@tests/support/views/deck-settings/sections/cover-designer/icon-picker/icon-picker'
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
@@ -10,7 +7,8 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
 const SUPPORTED_ICONS = ['card-deck', 'book', 'school-cap']
 
 function makePicker(props = {}) {
-  return shallowMount(IconPicker, {
+  return IconPicker.mount({
+    shallow: true,
     props: {
       supported_icons: SUPPORTED_ICONS,
       icon: undefined,
@@ -21,7 +19,7 @@ function makePicker(props = {}) {
 }
 
 function optionIcon(wrapper, name) {
-  return testidEl(wrapper, `icon-picker__option-${name}`).findComponent(UiIcon)
+  return wrapper.option_icon(name)
 }
 
 beforeEach(() => {
@@ -32,23 +30,19 @@ describe('IconPicker', () => {
   test('renders one option per supported icon', () => {
     const wrapper = makePicker()
     SUPPORTED_ICONS.forEach((name) => {
-      expect(testidEl(wrapper, `icon-picker__option-${name}`).exists()).toBe(true)
+      expect(wrapper.option(name).exists()).toBe(true)
     })
   })
 
   test('marks the selected icon with data-selected', () => {
     const wrapper = makePicker({ icon: 'book' })
-    expect(
-      wrapper.find('[data-testid="icon-picker__option-book"]').attributes('data-selected')
-    ).toBe('true')
-    expect(
-      wrapper.find('[data-testid="icon-picker__option-card-deck"]').attributes('data-selected')
-    ).toBeUndefined()
+    expect(wrapper.option('book').attributes('data-selected')).toBe('true')
+    expect(wrapper.option('card-deck').attributes('data-selected')).toBeUndefined()
   })
 
   test('clicking an unselected icon emits update:icon with that name', async () => {
     const wrapper = makePicker({ icon: 'book' })
-    await wrapper.find('[data-testid="icon-picker__option-school-cap"]').trigger('click')
+    await wrapper.option('school-cap').trigger('click')
 
     expect(wrapper.emitted('update:icon')).toEqual([['school-cap']])
     expect(mockEmitSfx).toHaveBeenCalledTimes(1)
@@ -56,7 +50,7 @@ describe('IconPicker', () => {
 
   test('clicking the already-selected icon does not emit', async () => {
     const wrapper = makePicker({ icon: 'book' })
-    await wrapper.find('[data-testid="icon-picker__option-book"]').trigger('click')
+    await wrapper.option('book').trigger('click')
 
     expect(wrapper.emitted('update:icon')).toBeUndefined()
     // Still plays a sound (powerdown) on the no-op.
@@ -85,9 +79,7 @@ describe('IconPicker — icon palette', () => {
 
   test('does not put data-palette on the option button itself', () => {
     const wrapper = makePicker({ palette: 'yellow' })
-    expect(
-      wrapper.find('[data-testid="icon-picker__option-book"]').attributes('data-palette')
-    ).toBeUndefined()
+    expect(wrapper.option('book').attributes('data-palette')).toBeUndefined()
   })
 })
 
@@ -108,15 +100,11 @@ describe('IconPicker — colours only the selected option', () => {
 
   test('unselected options keep the button base text-ink-muted class', () => {
     const wrapper = makePicker({ icon: 'book' })
-    expect(wrapper.find('[data-testid="icon-picker__option-card-deck"]').classes()).toContain(
-      'text-ink-muted'
-    )
+    expect(wrapper.option('card-deck').classes()).toContain('text-ink-muted')
   })
 
   test('unselected options keep the button hover:text-(--color-accent-muted) class', () => {
     const wrapper = makePicker({ icon: 'book' })
-    expect(wrapper.find('[data-testid="icon-picker__option-card-deck"]').classes()).toContain(
-      'hover:text-(--color-accent-muted)'
-    )
+    expect(wrapper.option('card-deck').classes()).toContain('hover:text-(--color-accent-muted)')
   })
 })

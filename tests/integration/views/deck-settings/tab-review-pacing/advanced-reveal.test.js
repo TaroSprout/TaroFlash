@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { computed } from 'vue'
 import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
 // The `?raw` suffix inlines the file as a string at build time.
@@ -24,14 +23,15 @@ vi.mock('@/components/layout-kit/stage/use-stage-height', () => ({
   useStageHeight: () => ({ driveHeight: mockDriveHeight })
 }))
 
-import AdvancedReveal from '@/views/deck-settings/tab-review-pacing/advanced-reveal.vue'
+import { AdvancedReveal } from '@tests/support/views/deck-settings/sections/tab-review-pacing/advanced-reveal/advanced-reveal'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // ── Fixture ───────────────────────────────────────────────────────────────────
 
 const mounted_wrappers = []
 
 function makeWrapper() {
-  const wrapper = mount(AdvancedReveal, {
+  const wrapper = AdvancedReveal.mount({
     slots: { default: '<div data-testid="advanced-reveal-content">content</div>' },
     global: {
       mocks: { $t: (k) => k },
@@ -62,14 +62,14 @@ describe('AdvancedReveal — restored revealed state paints at rest on first ren
     localStorage.setItem(LOCAL_STORAGE_KEY, 'true')
     const { wrapper } = makeWrapper()
 
-    const fields = wrapper.find('[data-testid="advanced-reveal__fields"]')
-    expect(fields.find('[data-testid="advanced-reveal-content"]').exists()).toBe(true)
+    const fields = wrapper.fields
+    expect(SlotProbe.in(fields, 'advanced-reveal-content').root.exists()).toBe(true)
     expect(mockPopScrimReveal).not.toHaveBeenCalled()
   })
 
   test('defaults to not-revealed when no persisted value exists', () => {
     const { wrapper } = makeWrapper()
-    expect(wrapper.find('[data-testid="advanced-reveal__scrim"]').exists()).toBe(true)
+    expect(wrapper.scrim.exists()).toBe(true)
   })
 })
 
@@ -79,7 +79,7 @@ describe('AdvancedReveal — toggling flips persistence', () => {
   test('clicking the scrim persists revealed=true under deck-settings-advanced-revealed', async () => {
     const { wrapper } = makeWrapper()
 
-    await wrapper.find('[data-testid="advanced-reveal__scrim"]').trigger('click')
+    await wrapper.scrim.trigger('click')
 
     expect(localStorage.getItem(LOCAL_STORAGE_KEY)).toBe('true')
   })
@@ -88,7 +88,7 @@ describe('AdvancedReveal — toggling flips persistence', () => {
     localStorage.setItem(LOCAL_STORAGE_KEY, 'true')
     const { wrapper } = makeWrapper()
 
-    await wrapper.find('[data-testid="advanced-reveal__badge"]').trigger('click')
+    await wrapper.badge.trigger('click')
 
     expect(localStorage.getItem(LOCAL_STORAGE_KEY)).toBe('false')
   })
@@ -96,7 +96,7 @@ describe('AdvancedReveal — toggling flips persistence', () => {
   test('toggling plays the ui.press sfx', async () => {
     const { wrapper } = makeWrapper()
 
-    await wrapper.find('[data-testid="advanced-reveal__scrim"]').trigger('click')
+    await wrapper.scrim.trigger('click')
 
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.press')
   })
@@ -104,7 +104,7 @@ describe('AdvancedReveal — toggling flips persistence', () => {
   test('calls popScrimReveal with revealed=true on the reveal click', async () => {
     const { wrapper } = makeWrapper()
 
-    await wrapper.find('[data-testid="advanced-reveal__scrim"]').trigger('click')
+    await wrapper.scrim.trigger('click')
 
     expect(mockPopScrimReveal).toHaveBeenCalledWith(
       expect.anything(),
@@ -126,19 +126,18 @@ describe('AdvancedReveal — fields-content wraps the slot for an unclamped meas
   test('renders the advanced-reveal__fields-content element inside fields, holding the slotted content', () => {
     const { wrapper } = makeWrapper()
 
-    const fields = wrapper.find('[data-testid="advanced-reveal__fields"]')
-    const fields_content = fields.find('[data-testid="advanced-reveal__fields-content"]')
+    const fields_content = wrapper.in_fields.fields_content
 
     expect(fields_content.exists()).toBe(true)
-    expect(fields_content.find('[data-testid="advanced-reveal-content"]').exists()).toBe(true)
+    expect(SlotProbe.in(fields_content, 'advanced-reveal-content').root.exists()).toBe(true)
   })
 
   test('passes the fields-content element as the content option to popScrimReveal', async () => {
     const { wrapper } = makeWrapper()
 
-    await wrapper.find('[data-testid="advanced-reveal__scrim"]').trigger('click')
+    await wrapper.scrim.trigger('click')
 
-    const fields_content = wrapper.find('[data-testid="advanced-reveal__fields-content"]').element
+    const fields_content = wrapper.fields_content.element
 
     expect(mockPopScrimReveal).toHaveBeenCalledWith(
       expect.anything(),
@@ -157,7 +156,7 @@ describe('AdvancedReveal — collapse option passed only on phone', () => {
     mockIsPhone.value = true
     const { wrapper } = makeWrapper()
 
-    await wrapper.find('[data-testid="advanced-reveal__scrim"]').trigger('click')
+    await wrapper.scrim.trigger('click')
 
     expect(mockPopScrimReveal).toHaveBeenCalledWith(
       expect.anything(),
@@ -172,7 +171,7 @@ describe('AdvancedReveal — collapse option passed only on phone', () => {
     mockIsPhone.value = false
     const { wrapper } = makeWrapper()
 
-    await wrapper.find('[data-testid="advanced-reveal__scrim"]').trigger('click')
+    await wrapper.scrim.trigger('click')
 
     expect(mockPopScrimReveal).toHaveBeenCalledWith(
       expect.anything(),
@@ -189,11 +188,11 @@ describe('AdvancedReveal — collapse option passed only on phone', () => {
 describe('AdvancedReveal — structure', () => {
   test('renders the badge, scrim, fields and fields-content testids', () => {
     const { wrapper } = makeWrapper()
-    expect(wrapper.find('[data-testid="advanced-reveal__badge"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="advanced-reveal__badge-content"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="advanced-reveal__scrim"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="advanced-reveal__fields"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="advanced-reveal__fields-content"]').exists()).toBe(true)
+    expect(wrapper.badge.exists()).toBe(true)
+    expect(wrapper.badge_content.exists()).toBe(true)
+    expect(wrapper.scrim.exists()).toBe(true)
+    expect(wrapper.fields.exists()).toBe(true)
+    expect(wrapper.fields_content.exists()).toBe(true)
   })
 })
 
@@ -202,23 +201,23 @@ describe('AdvancedReveal — structure', () => {
 describe('AdvancedReveal — badge reads as a notch into the window', () => {
   test('badge carries data-station="window"', () => {
     const { wrapper } = makeWrapper()
-    const badge = wrapper.find('[data-testid="advanced-reveal__badge"]')
+    const badge = wrapper.badge
     expect(badge.attributes('data-station')).toBe('window')
   })
 
   test('badge carries bg-surface and no longer carries bg-well', () => {
     const { wrapper } = makeWrapper()
-    const badge = wrapper.find('[data-testid="advanced-reveal__badge"]')
+    const badge = wrapper.badge
     expect(badge.classes()).toContain('bg-surface')
     expect(badge.classes()).not.toContain('bg-well')
   })
 
   test('badge classes hold the same shape whether revealed or not', async () => {
     const { wrapper } = makeWrapper()
-    const badge = wrapper.find('[data-testid="advanced-reveal__badge"]')
+    const badge = wrapper.badge
     expect(badge.classes()).toContain('bg-surface')
 
-    await wrapper.find('[data-testid="advanced-reveal__scrim"]').trigger('click')
+    await wrapper.scrim.trigger('click')
 
     expect(badge.classes()).toContain('bg-surface')
     expect(badge.classes()).not.toContain('bg-well')
@@ -232,18 +231,18 @@ describe('AdvancedReveal — badge reads as a notch into the window', () => {
 
   test('badge content still renders the eye-close icon, the advanced-label text and text-ink-muted', () => {
     const { wrapper } = makeWrapper()
-    const badge = wrapper.find('[data-testid="advanced-reveal__badge"]')
-    const content = wrapper.find('[data-testid="advanced-reveal__badge-content"]')
+    const badge = wrapper.badge
+    const content = wrapper.badge_content
 
     expect(badge.classes()).toContain('text-ink-muted')
     expect(content.exists()).toBe(true)
-    expect(content.find('[data-testid="ui-kit-icon"]').attributes('alt')).toBe('eye-close')
+    expect(wrapper.badge_icon.attributes('alt')).toBe('eye-close')
     expect(content.text()).toContain('Advanced')
   })
 
   test('badge gained no hover, active or group-hover treatment', () => {
     const { wrapper } = makeWrapper()
-    const badge = wrapper.find('[data-testid="advanced-reveal__badge"]')
+    const badge = wrapper.badge
 
     expect(badge.classes().some((c) => c.startsWith('hover:'))).toBe(false)
     expect(badge.classes().some((c) => c.startsWith('active:'))).toBe(false)
@@ -252,11 +251,11 @@ describe('AdvancedReveal — badge reads as a notch into the window', () => {
 
   test("badge's :class binding still only toggles pointer-events-none on the not-revealed state", async () => {
     const { wrapper } = makeWrapper()
-    const badge = wrapper.find('[data-testid="advanced-reveal__badge"]')
+    const badge = wrapper.badge
 
     expect(badge.classes()).toContain('pointer-events-none')
 
-    await wrapper.find('[data-testid="advanced-reveal__scrim"]').trigger('click')
+    await wrapper.scrim.trigger('click')
 
     expect(badge.classes()).not.toContain('pointer-events-none')
   })

@@ -1,8 +1,8 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import { defineComponent, h, reactive, ref, useAttrs } from 'vue'
+import { defineComponent, h, nextTick, reactive, ref, useAttrs } from 'vue'
 import { deckEditorKey } from '@/composables/deck/editor'
-import GeneralSection from '@/views/deck-settings/tab-review-pacing/general-section.vue'
+import { GeneralSection } from '@tests/support/views/deck-settings/sections/tab-review-pacing/general-section/general-section'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -78,7 +78,7 @@ const OptionGroupStub = defineComponent({
 function makeWrapper({ config: configOverrides = {}, coarse = false } = {}) {
   mockIsCoarse.ref = ref(coarse)
   const draft = reactive({ study_config: { shuffle: false, ...configOverrides } })
-  const wrapper = mount(GeneralSection, {
+  const wrapper = GeneralSection.mount({
     global: {
       provide: { [deckEditorKey]: { draft } },
       stubs: { UiToggle: ToggleStub, UiOptionGroup: OptionGroupStub },
@@ -93,13 +93,13 @@ function makeWrapper({ config: configOverrides = {}, coarse = false } = {}) {
 describe('GeneralSection — shuffle toggle', () => {
   test('renders one behavior toggle bound to draft.study_config.shuffle', () => {
     const { wrapper } = makeWrapper({ config: { shuffle: true } })
-    expect(wrapper.findComponent(ToggleStub).props('checked')).toBe(true)
+    expect(wrapper.toggle.props('checked')).toBe(true)
   })
 
   test('updates draft.study_config.shuffle when the toggle changes', async () => {
     const { wrapper, config } = makeWrapper()
-    wrapper.findComponent(ToggleStub).vm.$emit('update:checked', true)
-    await wrapper.vm.$nextTick()
+    wrapper.toggle.vm.$emit('update:checked', true)
+    await nextTick()
     expect(config.shuffle).toBe(true)
   })
 })
@@ -109,48 +109,48 @@ describe('GeneralSection — shuffle toggle', () => {
 describe('GeneralSection — starting-side option group', () => {
   test('displays "front" as active when draft.study_config.starting_side is absent', () => {
     const { wrapper } = makeWrapper()
-    const group = wrapper.find('[data-testid="tab-review-pacing__starting-side-options"]')
-    expect(group.find('[data-testid="option-front"]').attributes('data-active')).toBe('true')
+    const group = wrapper.starting_side_options
+    expect(SlotProbe.in(group, 'option-front').root.attributes('data-active')).toBe('true')
   })
 
   test('reflects an existing draft.study_config.starting_side value', () => {
     const { wrapper } = makeWrapper({ config: { starting_side: 'random' } })
-    const group = wrapper.find('[data-testid="tab-review-pacing__starting-side-options"]')
-    expect(group.find('[data-testid="option-random"]').attributes('data-active')).toBe('true')
+    const group = wrapper.starting_side_options
+    expect(SlotProbe.in(group, 'option-random').root.attributes('data-active')).toBe('true')
   })
 
   test('writes "back" into draft.study_config.starting_side when the back option is picked', async () => {
     const { wrapper, config } = makeWrapper()
-    await wrapper.find('[data-testid="option-back"]').trigger('click')
+    await SlotProbe.in(wrapper, 'option-back').root.trigger('click')
     expect(config.starting_side).toBe('back')
   })
 
   test('writes "random" into draft.study_config.starting_side when the random option is picked', async () => {
     const { wrapper, config } = makeWrapper()
-    await wrapper.find('[data-testid="option-random"]').trigger('click')
+    await SlotProbe.in(wrapper, 'option-random').root.trigger('click')
     expect(config.starting_side).toBe('random')
   })
 
   test('writes "front" into draft.study_config.starting_side when the front option is picked from a "back" draft', async () => {
     const { wrapper, config } = makeWrapper({ config: { starting_side: 'back' } })
-    await wrapper.find('[data-testid="option-front"]').trigger('click')
+    await SlotProbe.in(wrapper, 'option-front').root.trigger('click')
     expect(config.starting_side).toBe('front')
   })
 
   test('renders the starting-side row wrapper', () => {
     const { wrapper } = makeWrapper()
-    expect(wrapper.find('[data-testid="tab-review-pacing__starting-side"]').exists()).toBe(true)
+    expect(wrapper.starting_side.exists()).toBe(true)
   })
 
   test('passes size="base" to the option group on a coarse pointer', () => {
     const { wrapper } = makeWrapper({ coarse: true })
-    const group = wrapper.find('[data-testid="tab-review-pacing__starting-side-options"]')
+    const group = wrapper.starting_side_options
     expect(group.attributes('size')).toBe('base')
   })
 
   test('passes size="sm" to the option group on a fine pointer', () => {
     const { wrapper } = makeWrapper({ coarse: false })
-    const group = wrapper.find('[data-testid="tab-review-pacing__starting-side-options"]')
+    const group = wrapper.starting_side_options
     expect(group.attributes('size')).toBe('sm')
   })
 })

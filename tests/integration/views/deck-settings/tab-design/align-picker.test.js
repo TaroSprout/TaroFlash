@@ -1,6 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import AlignPicker from '@/views/deck-settings/tab-design/card-designer/align-picker.vue'
+import { AlignPicker } from '@tests/support/views/deck-settings/sections/tab-design/card-designer/align-picker/align-picker'
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
@@ -8,7 +7,7 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
 function makePicker(props = {}) {
   let h_model = props.horizontal
   let v_model = props.vertical
-  const wrapper = mount(AlignPicker, {
+  const wrapper = AlignPicker.mount({
     props: {
       ...props,
       'onUpdate:horizontal': (v) => {
@@ -33,32 +32,24 @@ describe('AlignPicker', () => {
 
   test('renders 9 cells (3x3 grid)', () => {
     const { wrapper } = makePicker()
-    expect(wrapper.findAll('[data-testid^="align-picker__cell-"]')).toHaveLength(9)
+    expect(wrapper.cells).toHaveLength(9)
   })
 
   test('defaults active cell to center-center when both models unset', () => {
     const { wrapper } = makePicker()
-    expect(
-      wrapper.find('[data-testid="align-picker__cell-center-center"]').attributes('data-active')
-    ).toBe('true')
-    expect(
-      wrapper.find('[data-testid="align-picker__cell-left-top"]').attributes('data-active')
-    ).toBe('false')
+    expect(wrapper.cell('center-center').attributes('data-active')).toBe('true')
+    expect(wrapper.cell('left-top').attributes('data-active')).toBe('false')
   })
 
   test('marks active cell from horizontal + vertical models', () => {
     const { wrapper } = makePicker({ horizontal: 'right', vertical: 'bottom' })
-    expect(
-      wrapper.find('[data-testid="align-picker__cell-right-bottom"]').attributes('data-active')
-    ).toBe('true')
-    expect(
-      wrapper.find('[data-testid="align-picker__cell-center-center"]').attributes('data-active')
-    ).toBe('false')
+    expect(wrapper.cell('right-bottom').attributes('data-active')).toBe('true')
+    expect(wrapper.cell('center-center').attributes('data-active')).toBe('false')
   })
 
   test('clicking a cell updates both horizontal and vertical', async () => {
     const { wrapper, getHorizontal, getVertical } = makePicker()
-    await wrapper.find('[data-testid="align-picker__cell-left-top"]').trigger('click')
+    await wrapper.cell('left-top').trigger('click')
     expect(getHorizontal()).toBe('left')
     expect(getVertical()).toBe('top')
   })
@@ -68,20 +59,20 @@ describe('AlignPicker', () => {
       horizontal: 'left',
       vertical: 'top'
     })
-    await wrapper.find('[data-testid="align-picker__cell-left-top"]').trigger('click')
+    await wrapper.cell('left-top').trigger('click')
     expect(getHorizontal()).toBe('left')
     expect(getVertical()).toBe('top')
   })
 
   test('plays select sfx when changing to a new cell', async () => {
     const { wrapper } = makePicker({ horizontal: 'left', vertical: 'top' })
-    await wrapper.find('[data-testid="align-picker__cell-right-bottom"]').trigger('click')
+    await wrapper.cell('right-bottom').trigger('click')
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.select')
   })
 
   test('plays reselect sfx when clicking the active cell', async () => {
     const { wrapper } = makePicker({ horizontal: 'left', vertical: 'top' })
-    await wrapper.find('[data-testid="align-picker__cell-left-top"]').trigger('click')
+    await wrapper.cell('left-top').trigger('click')
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.deselect')
   })
 
@@ -90,16 +81,14 @@ describe('AlignPicker', () => {
       horizontal: 'left',
       vertical: 'top'
     })
-    await wrapper.find('[data-testid="align-picker__cell-center-center"]').trigger('click')
+    await wrapper.cell('center-center').trigger('click')
     expect(getHorizontal()).toBeUndefined()
     expect(getVertical()).toBeUndefined()
   })
 
   test('center/center cell becomes active when models are set to undefined', async () => {
     const { wrapper } = makePicker({ horizontal: 'left', vertical: 'top' })
-    await wrapper.find('[data-testid="align-picker__cell-center-center"]').trigger('click')
-    expect(
-      wrapper.find('[data-testid="align-picker__cell-center-center"]').attributes('data-active')
-    ).toBe('true')
+    await wrapper.cell('center-center').trigger('click')
+    expect(wrapper.cell('center-center').attributes('data-active')).toBe('true')
   })
 })

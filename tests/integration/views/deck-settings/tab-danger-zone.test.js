@@ -1,7 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import { defineComponent, h, ref, useAttrs } from 'vue'
-import TabDangerZone from '@/views/deck-settings/tab-danger-zone/index.vue'
+import { defineComponent, h, nextTick, ref, useAttrs } from 'vue'
+import { TabDangerZone } from '@tests/support/views/deck-settings/sections/tab-danger-zone/tab-danger-zone'
 import { deckDangerActionsKey } from '@/composables/deck/danger-actions'
 
 const ButtonStub = defineComponent({
@@ -37,7 +36,7 @@ function makeTab({ deleting = false, resetting_reviews = false } = {}) {
     deleting: deletingRef,
     resetting_reviews: resettingReviewsRef
   }
-  const wrapper = mount(TabDangerZone, {
+  const wrapper = TabDangerZone.mount({
     global: {
       provide: { [deckDangerActionsKey]: danger },
       stubs: { UiButton: ButtonStub },
@@ -50,50 +49,50 @@ function makeTab({ deleting = false, resetting_reviews = false } = {}) {
 describe('TabDangerZone', () => {
   test('renders the danger-zone container with both action buttons', () => {
     const { wrapper } = makeTab()
-    expect(wrapper.find('[data-testid="tab-danger-zone"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="danger-delete-button"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="danger-reset-button"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
+    expect(wrapper.delete_button.root.exists()).toBe(true)
+    expect(wrapper.reset_button.root.exists()).toBe(true)
   })
 
   test('invokes onDelete from injected danger actions when delete is clicked', async () => {
     const { wrapper, onDelete } = makeTab()
-    await wrapper.find('[data-testid="danger-delete-button"]').trigger('click')
+    await wrapper.delete_button.root.trigger('click')
     expect(onDelete).toHaveBeenCalledTimes(1)
   })
 
   test('invokes onResetReviews when reset is clicked', async () => {
     const { wrapper, onResetReviews } = makeTab()
-    await wrapper.find('[data-testid="danger-reset-button"]').trigger('click')
+    await wrapper.reset_button.root.trigger('click')
     expect(onResetReviews).toHaveBeenCalledTimes(1)
   })
 
   test('reflects deleting ref on the delete button', async () => {
     const { wrapper, deletingRef } = makeTab({ deleting: false })
-    const btn = wrapper.find('[data-testid="danger-delete-button"]')
+    const btn = wrapper.delete_button.root
     expect(btn.attributes('data-loading')).toBe('false')
     deletingRef.value = true
-    await wrapper.vm.$nextTick()
+    await nextTick()
     expect(btn.attributes('data-loading')).toBe('true')
   })
 
   test('reflects resetting_reviews ref on the reset button', async () => {
     const { wrapper, resettingReviewsRef } = makeTab({ resetting_reviews: false })
-    const btn = wrapper.find('[data-testid="danger-reset-button"]')
+    const btn = wrapper.reset_button.root
     expect(btn.attributes('data-loading')).toBe('false')
     resettingReviewsRef.value = true
-    await wrapper.vm.$nextTick()
+    await nextTick()
     expect(btn.attributes('data-loading')).toBe('true')
   })
 
   test('does not invoke onDelete while loading (button disabled)', async () => {
     const { wrapper, onDelete } = makeTab({ deleting: true })
-    await wrapper.find('[data-testid="danger-delete-button"]').trigger('click')
+    await wrapper.delete_button.root.trigger('click')
     expect(onDelete).not.toHaveBeenCalled()
   })
 
   test('does not invoke onResetReviews while resetting (button disabled)', async () => {
     const { wrapper, onResetReviews } = makeTab({ resetting_reviews: true })
-    await wrapper.find('[data-testid="danger-reset-button"]').trigger('click')
+    await wrapper.reset_button.root.trigger('click')
     expect(onResetReviews).not.toHaveBeenCalled()
   })
 })

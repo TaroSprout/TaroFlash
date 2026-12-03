@@ -1,9 +1,11 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, computed, ref, nextTick } from 'vue'
-import DeckSettings from '@/views/deck-settings/index.vue'
+import { DeckSettingsView } from '@tests/support/views/deck-settings/deck-settings-view'
+import { DeckRail } from '@tests/support/views/deck-settings/sections/deck-rail/deck-rail'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { deck as deckFixture } from '../../../fixtures/deck'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 
@@ -261,7 +263,7 @@ function makeWrapper(extraProps = {}, { attach = false } = {}) {
       interceptor = fn
     }
   })
-  const wrapper = mount(DeckSettings, {
+  const wrapper = DeckSettingsView.mount({
     props: { deck: deckFixture.one({ overrides: { id: 1 } }), ...extraProps },
     ...(attach ? { attachTo: document.body } : {}),
     global: {
@@ -308,21 +310,21 @@ describe('DeckSettings — header_title reflects the deck title, not the active 
       deck: deckFixture.one({ overrides: { id: 1, title: 'My Deck' } }),
       initial_page: 'review-pacing'
     })
-    expect(wrapper.find('[data-testid="deck-settings__header-title"]').text()).toBe('My Deck')
+    expect(wrapper.header.title.text()).toBe('My Deck')
   })
 
   test('falls back to the i18n default title when deck.title is an empty string', () => {
     const { wrapper } = makeWrapper({
       deck: deckFixture.one({ overrides: { id: 1, title: '' } })
     })
-    expect(wrapper.find('[data-testid="deck-settings__header-title"]').text()).toBe('Deck Settings')
+    expect(wrapper.header.title.text()).toBe('Deck Settings')
   })
 })
 
 describe('DeckSettings — pages prop composition', () => {
   test('passes a Page[] with details excluded from the sidebar (sidebar: false)', () => {
     const { wrapper } = makeWrapper()
-    const pw = wrapper.findComponent({ name: 'PagedWindow' })
+    const pw = wrapper.paged_window
     const values = pw.props('pages').map((p) => p.value)
     expect(values).toEqual(['details', 'design', 'review-pacing', 'review-history', 'danger-zone'])
     expect(pw.props('pages').find((p) => p.value === 'details').sidebar).toBe(false)
@@ -330,7 +332,7 @@ describe('DeckSettings — pages prop composition', () => {
 
   test('groups include "details" in the appearance group only on phone layout', async () => {
     const { wrapper } = makeWrapper()
-    const pw = wrapper.findComponent({ name: 'PagedWindow' })
+    const pw = wrapper.paged_window
 
     await setLayout('desktop')
     const desktop_group = pw.props('groups').find((g) => g.key === 'appearance')
@@ -347,7 +349,7 @@ describe('DeckSettings — pages prop composition', () => {
 describe('DeckSettings — initial_page / initial_side', () => {
   test('initial_page prop opens that tab directly', () => {
     const { wrapper } = makeWrapper({ initial_page: 'design' })
-    expect(wrapper.find('[data-testid="tab-design-stub"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'tab-design-stub').root.exists()).toBe(true)
   })
 
   test('initial_side is NOT applied synchronously during setup', () => {
@@ -386,7 +388,7 @@ describe('DeckSettings — active_side resets to cover when active_page becomes 
     const { wrapper } = makeWrapper({ initial_page: 'design' })
     mockEditor.editor.active_side.value = 'front'
 
-    await wrapper.find('[data-testid="pw__back"]').trigger('click')
+    await SlotProbe.in(wrapper, 'pw__back').root.trigger('click')
     await flushPromises()
 
     expect(mockEditor.editor.active_side.value).toBe('cover')
@@ -396,7 +398,7 @@ describe('DeckSettings — active_side resets to cover when active_page becomes 
     const { wrapper } = makeWrapper({ initial_page: 'design' })
     mockEditor.editor.active_side.value = 'front'
 
-    await wrapper.find('[data-testid="pw__select-design"]').trigger('click')
+    await SlotProbe.in(wrapper, 'pw__select-design').root.trigger('click')
     await flushPromises()
 
     expect(mockEditor.editor.active_side.value).toBe('front')
@@ -442,9 +444,9 @@ describe('DeckSettings — onCloseRequest unsaved-changes guard', () => {
 describe('DeckSettings — onChromeBack falls through to the default back action', () => {
   test('the active tab has no onChromeBack, so back navigates to the index', async () => {
     const { wrapper } = makeWrapper({ initial_page: 'design' })
-    await wrapper.vm.onChromeBack()
+    await wrapper.mounted().vm.onChromeBack()
     await flushPromises()
-    expect(wrapper.vm.active_page).toBe(null)
+    expect(wrapper.mounted().vm.active_page).toBe(null)
   })
 })
 
@@ -454,7 +456,7 @@ describe('DeckSettings — rail preview forwards side changes only on the design
     const { wrapper } = makeWrapper({ initial_page: 'design' })
     await nextTick()
 
-    await wrapper.find('[data-testid="deck-preview-stub"]').trigger('click')
+    await SlotProbe.in(wrapper, 'deck-preview-stub').root.trigger('click')
 
     expect(setActiveSide).toHaveBeenCalledWith('front')
     setActiveSide.mockRestore()
@@ -465,7 +467,7 @@ describe('DeckSettings — rail preview forwards side changes only on the design
     const { wrapper } = makeWrapper({ initial_page: 'review-pacing' })
     await nextTick()
 
-    await wrapper.find('[data-testid="deck-preview-stub"]').trigger('click')
+    await SlotProbe.in(wrapper, 'deck-preview-stub').root.trigger('click')
 
     expect(setActiveSide).not.toHaveBeenCalled()
     setActiveSide.mockRestore()
@@ -478,13 +480,13 @@ describe('DeckSettings — is_full_bleed is phone-exempt regardless of PAGE_META
   test('a full-bleed tab (review-pacing) does not claim full-bleed on phone layout', async () => {
     const { wrapper } = makeWrapper({ initial_page: 'review-pacing' })
     await setLayout('phone')
-    expect(wrapper.vm.is_full_bleed).toBe(false)
+    expect(wrapper.mounted().vm.is_full_bleed).toBe(false)
   })
 
   test('the same tab claims full-bleed once the layout is tablet/desktop', async () => {
     const { wrapper } = makeWrapper({ initial_page: 'review-pacing' })
     await setLayout('desktop')
-    expect(wrapper.vm.is_full_bleed).toBe(true)
+    expect(wrapper.mounted().vm.is_full_bleed).toBe(true)
   })
 
   // paged-window's stretch_page prop is only true when the
@@ -493,13 +495,13 @@ describe('DeckSettings — is_full_bleed is phone-exempt regardless of PAGE_META
   test('passes stretch_page: true to paged-window while a full-bleed tab is displayed on desktop', async () => {
     const { wrapper } = makeWrapper({ initial_page: 'review-pacing' })
     await setLayout('desktop')
-    expect(wrapper.findComponent({ name: 'PagedWindow' }).props('stretch_page')).toBe(true)
+    expect(wrapper.paged_window.props('stretch_page')).toBe(true)
   })
 
   test('passes stretch_page: false to paged-window on phone layout, where is_full_bleed is exempt', async () => {
     const { wrapper } = makeWrapper({ initial_page: 'review-pacing' })
     await setLayout('phone')
-    expect(wrapper.findComponent({ name: 'PagedWindow' }).props('stretch_page')).toBe(false)
+    expect(wrapper.paged_window.props('stretch_page')).toBe(false)
   })
 })
 
@@ -551,11 +553,11 @@ describe('DeckSettings — chrome remount re-snap', () => {
 describe('DeckSettings — between hook drives the chrome tuck/restore', () => {
   test('passes a `between` function to PagedWindow that tucks when moving into review-pacing', async () => {
     const { wrapper } = makeWrapper({ initial_page: 'design' })
-    const pw = wrapper.findComponent({ name: 'PagedWindow' })
+    const pw = wrapper.paged_window
     const between = pw.props('between')
     expect(typeof between).toBe('function')
 
-    await wrapper.find('[data-testid="pw__select-review-pacing"]').trigger('click')
+    await SlotProbe.in(wrapper, 'pw__select-review-pacing').root.trigger('click')
     await flushPromises()
     await between()
 
@@ -564,10 +566,10 @@ describe('DeckSettings — between hook drives the chrome tuck/restore', () => {
 
   test('between restores the chrome when moving into a non-full-bleed page', async () => {
     const { wrapper } = makeWrapper({ initial_page: 'review-pacing' })
-    const pw = wrapper.findComponent({ name: 'PagedWindow' })
+    const pw = wrapper.paged_window
     const between = pw.props('between')
 
-    await wrapper.find('[data-testid="pw__select-design"]').trigger('click')
+    await SlotProbe.in(wrapper, 'pw__select-design').root.trigger('click')
     await flushPromises()
     await between()
 
@@ -581,21 +583,21 @@ describe('DeckSettings — pinned-preview cover_editing / cover_image wiring', (
   test('cover_editing is true while the design tab is displayed', async () => {
     const { wrapper } = makeWrapper({ initial_page: 'design' })
     await nextTick()
-    const preview = wrapper.findComponent({ name: 'DeckPinnedPreview' })
+    const preview = wrapper.pinned_preview
     expect(preview.props('cover_editing')).toBe(true)
   })
 
   test('cover_editing is false on a non-design tab', async () => {
     const { wrapper } = makeWrapper({ initial_page: 'review-pacing' })
     await nextTick()
-    const preview = wrapper.findComponent({ name: 'DeckPinnedPreview' })
+    const preview = wrapper.pinned_preview
     expect(preview.props('cover_editing')).toBe(false)
   })
 
   test('forwards editor.cover_image to the pinned preview', async () => {
     const { wrapper } = makeWrapper()
     await nextTick()
-    const preview = wrapper.findComponent({ name: 'DeckPinnedPreview' })
+    const preview = wrapper.pinned_preview
     expect(preview.props('cover_image')).toEqual(mockEditor.editor.cover_image)
   })
 
@@ -604,7 +606,7 @@ describe('DeckSettings — pinned-preview cover_editing / cover_image wiring', (
   test('passes hover_lift: true to the pinned preview', async () => {
     const { wrapper } = makeWrapper()
     await nextTick()
-    const preview = wrapper.findComponent({ name: 'DeckPinnedPreview' })
+    const preview = wrapper.pinned_preview
     expect(preview.props('hover_lift')).toBe(true)
   })
 })
@@ -616,18 +618,18 @@ describe('DeckSettings — layout poses across breakpoints', () => {
     const { wrapper } = makeWrapper()
     await setLayout('tablet')
 
-    expect(wrapper.find('[data-testid="deck-settings__aside"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="deck-preview-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="deck-settings__pinned-preview"]').exists()).toBe(true)
+    expect(wrapper.rail.aside.exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'deck-preview-stub').root.exists()).toBe(true)
+    expect(wrapper.rail.pinned_preview.exists()).toBe(true)
   })
 
   test('phone drops the aside and preview and shows the directory save button', async () => {
     const { wrapper } = makeWrapper()
     await setLayout('phone')
 
-    expect(wrapper.find('[data-testid="deck-settings__aside"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="deck-preview-stub"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="deck-save-button-stub"]').exists()).toBe(true)
+    expect(wrapper.rail.aside.exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'deck-preview-stub').root.exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'deck-save-button-stub').root.exists()).toBe(true)
   })
 })
 
@@ -636,22 +638,18 @@ describe('DeckSettings — the preview and aside live in the window rail', () =>
     const { wrapper } = makeWrapper()
     await nextTick()
 
-    const rail = wrapper.find('[data-testid="pw__rail"]')
-    expect(rail.find('[data-testid="deck-settings__rail"]').exists()).toBe(true)
-    expect(rail.find('[data-testid="deck-settings__pinned-preview"]').exists()).toBe(true)
-    expect(rail.find('[data-testid="deck-settings__aside-track"]').exists()).toBe(true)
-    expect(
-      rail
-        .find('[data-testid="deck-settings__aside-track"] [data-testid="deck-settings__aside"]')
-        .exists()
-    ).toBe(true)
+    const rail = new DeckRail(SlotProbe.in(wrapper, 'pw__rail'))
+    expect(rail.rail.exists()).toBe(true)
+    expect(rail.pinned_preview.exists()).toBe(true)
+    expect(rail.aside_track.exists()).toBe(true)
+    expect(rail.aside_in_track.exists()).toBe(true)
   })
 
   test('clips the aside track horizontally so a retracting aside never spills out of the window', async () => {
     const { wrapper } = makeWrapper({}, { attach: true })
     await nextTick()
 
-    const track = wrapper.find('[data-testid="deck-settings__aside-track"]').element
+    const track = wrapper.rail.aside_track.element
     expect(getComputedStyle(track).overflowX).toBe('clip')
   })
 
@@ -659,15 +657,13 @@ describe('DeckSettings — the preview and aside live in the window rail', () =>
     const { wrapper } = makeWrapper()
     await setLayout('phone')
 
-    expect(wrapper.find('[data-testid="deck-settings__rail"]').exists()).toBe(false)
+    expect(wrapper.rail.rail.exists()).toBe(false)
   })
 })
 
 describe('DeckSettings — tucking lowers the rail beneath the page and restoring raises it', () => {
   function railZ(wrapper) {
-    return getComputedStyle(wrapper.find('[data-testid="deck-settings-container"]').element)
-      .getPropertyValue('--window-rail-z')
-      .trim()
+    return getComputedStyle(wrapper.root.element).getPropertyValue('--window-rail-z').trim()
   }
 
   test('sets --window-rail-z to 15 while tucked and clears it on restore', async () => {
@@ -687,7 +683,7 @@ describe('DeckSettings — tucking lowers the rail beneath the page and restorin
   test('marks the pinned preview as tucked and non-interactive while tucked', async () => {
     const { wrapper } = makeWrapper({}, { attach: true })
     await nextTick()
-    const preview = () => wrapper.find('[data-testid="deck-settings__pinned-preview"]')
+    const preview = () => wrapper.rail.pinned_preview
     expect(preview().attributes('data-tucked')).toBe('false')
     expect(getComputedStyle(preview().element).pointerEvents).not.toBe('none')
 
@@ -703,12 +699,12 @@ describe('DeckSettings — body and footer span the rail while it is retracted',
   test('passes span_rail false at rest', () => {
     const { wrapper } = makeWrapper()
 
-    expect(wrapper.findComponent({ name: 'PagedWindow' }).props('span_rail')).toBe(false)
+    expect(wrapper.paged_window.props('span_rail')).toBe(false)
   })
 
   test('passes span_rail true once the chrome is retracted and false again after restore', async () => {
     const { wrapper } = makeWrapper()
-    const pw = wrapper.findComponent({ name: 'PagedWindow' })
+    const pw = wrapper.paged_window
 
     chromeIsRetracted.value = true
     await nextTick()

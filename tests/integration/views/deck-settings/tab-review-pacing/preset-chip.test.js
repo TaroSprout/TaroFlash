@@ -1,6 +1,5 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { pacingFieldsKey } from '@/views/deck-settings/tab-review-pacing/use-pacing-fields'
 import { presetActionsKey } from '@/views/deck-settings/tab-review-pacing/use-preset-actions'
 
@@ -9,7 +8,8 @@ import { presetActionsKey } from '@/views/deck-settings/tab-review-pacing/use-pr
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: vi.fn() }))
 
-import PresetChip from '@/views/deck-settings/tab-review-pacing/preset-chip.vue'
+import { PresetChip } from '@tests/support/views/deck-settings/sections/tab-review-pacing/preset-chip/preset-chip'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // ── Stub ──────────────────────────────────────────────────────────────────────
 
@@ -73,7 +73,7 @@ function makePresetActions({ is_system_preset = false, has_overrides = false } =
 function makeWrapper({ pacing_fields, preset_actions } = {}) {
   const pacing = pacing_fields ?? makePacingFields()
   const actions = preset_actions ?? makePresetActions()
-  const wrapper = mount(PresetChip, {
+  const wrapper = PresetChip.mount({
     global: {
       provide: { [pacingFieldsKey]: pacing, [presetActionsKey]: actions },
       stubs: { UiDropdownButton: DropdownButtonStub }
@@ -87,18 +87,18 @@ function makeWrapper({ pacing_fields, preset_actions } = {}) {
 describe('PresetChip — rendering', () => {
   test('displays the label of the currently selected preset', () => {
     const { wrapper } = makeWrapper({ pacing_fields: makePacingFields({ selected: '2' }) })
-    expect(wrapper.find('[data-testid="preset-chip__label"]').text()).toBe('Aggressive')
+    expect(SlotProbe.in(wrapper, 'preset-chip__label').root.text()).toBe('Aggressive')
   })
 
   test('updates the displayed label when selected_preset_value changes', async () => {
     const pacing_fields = makePacingFields({ selected: '1' })
     const { wrapper } = makeWrapper({ pacing_fields })
-    expect(wrapper.find('[data-testid="preset-chip__label"]').text()).toBe('Default')
+    expect(SlotProbe.in(wrapper, 'preset-chip__label').root.text()).toBe('Default')
 
     pacing_fields.selected_preset_value.value = '2'
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
-    expect(wrapper.find('[data-testid="preset-chip__label"]').text()).toBe('Aggressive')
+    expect(SlotProbe.in(wrapper, 'preset-chip__label').root.text()).toBe('Aggressive')
   })
 })
 
@@ -109,7 +109,7 @@ describe('PresetChip — action rows', () => {
     const { wrapper } = makeWrapper({
       preset_actions: makePresetActions({ is_system_preset: true })
     })
-    const options = wrapper.findComponent(DropdownButtonStub).props('options')
+    const options = wrapper.dropdown.props('options')
     const action_values = options.filter((o) =>
       ['fork', 'push', 'rename', 'delete'].includes(o.value)
     )
@@ -121,7 +121,7 @@ describe('PresetChip — action rows', () => {
     const { wrapper } = makeWrapper({
       preset_actions: makePresetActions({ is_system_preset: false })
     })
-    const options = wrapper.findComponent(DropdownButtonStub).props('options')
+    const options = wrapper.dropdown.props('options')
     const action_values = options.filter((o) =>
       ['fork', 'push', 'rename', 'delete'].includes(o.value)
     )
@@ -133,7 +133,7 @@ describe('PresetChip — action rows', () => {
     const { wrapper } = makeWrapper({
       preset_actions: makePresetActions({ is_system_preset: false, has_overrides: false })
     })
-    const options = wrapper.findComponent(DropdownButtonStub).props('options')
+    const options = wrapper.dropdown.props('options')
     const push = options.find((o) => o.value === 'push')
 
     expect(push.disabled).toBe(true)
@@ -143,7 +143,7 @@ describe('PresetChip — action rows', () => {
     const { wrapper } = makeWrapper({
       preset_actions: makePresetActions({ is_system_preset: false, has_overrides: true })
     })
-    const options = wrapper.findComponent(DropdownButtonStub).props('options')
+    const options = wrapper.dropdown.props('options')
     const push = options.find((o) => o.value === 'push')
 
     expect(push.disabled).toBe(false)
@@ -155,15 +155,12 @@ describe('PresetChip — action rows', () => {
 describe('PresetChip — popover placement', () => {
   test('passes position="bottom-end" to the dropdown button', () => {
     const { wrapper } = makeWrapper()
-    expect(wrapper.findComponent(DropdownButtonStub).props('position')).toBe('bottom-end')
+    expect(wrapper.dropdown.props('position')).toBe('bottom-end')
   })
 
   test('passes end-only fallback placements to the dropdown button', () => {
     const { wrapper } = makeWrapper()
-    expect(wrapper.findComponent(DropdownButtonStub).props('fallbackPlacements')).toEqual([
-      'bottom-end',
-      'top-end'
-    ])
+    expect(wrapper.dropdown.props('fallbackPlacements')).toEqual(['bottom-end', 'top-end'])
   })
 })
 
@@ -173,14 +170,14 @@ describe('PresetChip — select sfx', () => {
   test('emits the select sfx when picking a preset row', async () => {
     const { wrapper } = makeWrapper()
     mockEmitSfx.mockClear()
-    await wrapper.find('[data-testid="preset-chip__option-2"]').trigger('click')
+    await SlotProbe.in(wrapper, 'preset-chip__option-2').root.trigger('click')
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.select')
   })
 
   test('emits the select sfx when picking a CRUD action row', async () => {
     const { wrapper } = makeWrapper()
     mockEmitSfx.mockClear()
-    await wrapper.find('[data-testid="preset-chip__option-fork"]').trigger('click')
+    await SlotProbe.in(wrapper, 'preset-chip__option-fork').root.trigger('click')
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.select')
   })
 })
@@ -193,7 +190,7 @@ describe('PresetChip — selecting an option', () => {
     const preset_actions = makePresetActions()
     const { wrapper } = makeWrapper({ pacing_fields, preset_actions })
 
-    await wrapper.find('[data-testid="preset-chip__option-2"]').trigger('click')
+    await SlotProbe.in(wrapper, 'preset-chip__option-2').root.trigger('click')
 
     expect(pacing_fields.selected_preset_value.value).toBe('2')
     expect(preset_actions.onFork).not.toHaveBeenCalled()
@@ -207,7 +204,7 @@ describe('PresetChip — selecting an option', () => {
     const preset_actions = makePresetActions()
     const { wrapper } = makeWrapper({ pacing_fields, preset_actions })
 
-    await wrapper.find('[data-testid="preset-chip__option-fork"]').trigger('click')
+    await SlotProbe.in(wrapper, 'preset-chip__option-fork').root.trigger('click')
 
     expect(preset_actions.onFork).toHaveBeenCalledTimes(1)
     expect(pacing_fields.selected_preset_value.value).toBe('1')
@@ -217,7 +214,7 @@ describe('PresetChip — selecting an option', () => {
     const preset_actions = makePresetActions()
     const { wrapper } = makeWrapper({ preset_actions })
 
-    await wrapper.find('[data-testid="preset-chip__option-rename"]').trigger('click')
+    await SlotProbe.in(wrapper, 'preset-chip__option-rename').root.trigger('click')
 
     expect(preset_actions.onRename).toHaveBeenCalledTimes(1)
   })
@@ -226,7 +223,7 @@ describe('PresetChip — selecting an option', () => {
     const preset_actions = makePresetActions()
     const { wrapper } = makeWrapper({ preset_actions })
 
-    await wrapper.find('[data-testid="preset-chip__option-delete"]').trigger('click')
+    await SlotProbe.in(wrapper, 'preset-chip__option-delete').root.trigger('click')
 
     expect(preset_actions.onDelete).toHaveBeenCalledTimes(1)
   })
@@ -235,7 +232,7 @@ describe('PresetChip — selecting an option', () => {
     const preset_actions = makePresetActions({ has_overrides: true })
     const { wrapper } = makeWrapper({ preset_actions })
 
-    await wrapper.find('[data-testid="preset-chip__option-push"]').trigger('click')
+    await SlotProbe.in(wrapper, 'preset-chip__option-push').root.trigger('click')
 
     expect(preset_actions.onPush).toHaveBeenCalledTimes(1)
   })

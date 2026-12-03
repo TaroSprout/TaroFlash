@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import { reactive, defineComponent, h, ref, computed } from 'vue'
-import CardDesigner from '@/views/deck-settings/tab-design/card-designer/index.vue'
+import { reactive, defineComponent, h, nextTick, ref, computed } from 'vue'
+import { CardDesigner } from '@tests/support/views/deck-settings/sections/tab-design/card-designer/card-designer'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
@@ -53,7 +53,7 @@ const UiSpinboxStub = defineComponent({
 
 function makeToolbar(initial = {}) {
   const attributes = reactive(initial)
-  const wrapper = mount(CardDesigner, {
+  const wrapper = CardDesigner.mount({
     props: { attributes },
     global: {
       stubs: { AlignPicker: AlignPickerStub, UiSpinbox: UiSpinboxStub }
@@ -70,36 +70,36 @@ describe('CardDesigner', () => {
 
   test('renders the toolbar container', () => {
     const { wrapper } = makeToolbar()
-    expect(wrapper.find('[data-testid="card-designer"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   test('renders one align-picker', () => {
     const { wrapper } = makeToolbar()
-    expect(wrapper.findAll('[data-testid="align-picker-stub"]')).toHaveLength(1)
+    expect(SlotProbe.every(wrapper, { block: 'align-picker-stub' })).toHaveLength(1)
   })
 
   test('passes horizontal_alignment + vertical_alignment to align-picker', () => {
     const { wrapper } = makeToolbar({ horizontal_alignment: 'right', vertical_alignment: 'top' })
-    const picker = wrapper.find('[data-testid="align-picker-stub"]')
+    const picker = SlotProbe.in(wrapper, 'align-picker-stub').root
     expect(picker.attributes('data-horizontal')).toBe('right')
     expect(picker.attributes('data-vertical')).toBe('top')
   })
 
   test('align-picker updates write back to attributes', async () => {
     const { wrapper, attributes } = makeToolbar()
-    await wrapper.find('[data-testid="align-picker-stub"]').trigger('click')
+    await SlotProbe.in(wrapper, 'align-picker-stub').root.trigger('click')
     expect(attributes.horizontal_alignment).toBe('left')
     expect(attributes.vertical_alignment).toBe('top')
   })
 
   test('renders the text size spinbox inline', () => {
     const { wrapper } = makeToolbar()
-    expect(wrapper.findComponent({ name: 'UiSpinbox' }).exists()).toBe(true)
+    expect(wrapper.spinbox.exists()).toBe(true)
   })
 
   test('spinbox is configured with min=1, max=10, step=1', () => {
     const { wrapper } = makeToolbar()
-    const spinbox = wrapper.findComponent({ name: 'UiSpinbox' })
+    const spinbox = wrapper.spinbox
     expect(spinbox.props('min')).toBe(1)
     expect(spinbox.props('max')).toBe(10)
     expect(spinbox.props('step')).toBe(1)
@@ -107,19 +107,19 @@ describe('CardDesigner', () => {
 
   test('spinbox value defaults to level 4 when text_size unset', () => {
     const { wrapper } = makeToolbar()
-    expect(wrapper.findComponent({ name: 'UiSpinbox' }).props('value')).toBe(4)
+    expect(wrapper.spinbox.props('value')).toBe(4)
   })
 
   test('spinbox value reflects existing text_size on attributes', () => {
     const { wrapper } = makeToolbar({ text_size: 7 })
-    expect(wrapper.findComponent({ name: 'UiSpinbox' }).props('value')).toBe(7)
+    expect(wrapper.spinbox.props('value')).toBe(7)
   })
 
   test('spinbox update:value writes back to attributes.text_size', async () => {
     const { wrapper, attributes } = makeToolbar({ text_size: 4 })
-    const spinbox = wrapper.findComponent({ name: 'UiSpinbox' })
+    const spinbox = wrapper.spinbox
     spinbox.vm.$emit('update:value', 8)
-    await wrapper.vm.$nextTick()
+    await nextTick()
     expect(attributes.text_size).toBe(8)
   })
 
@@ -127,15 +127,15 @@ describe('CardDesigner', () => {
     test('hides image-layout-label and picker when useCardImages is false', () => {
       useCardImagesRef.value = false
       const { wrapper } = makeToolbar()
-      expect(wrapper.find('[data-testid="card-designer__image-layout-label"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="image-layout-picker"]').exists()).toBe(false)
+      expect(wrapper.image_layout_label.exists()).toBe(false)
+      expect(wrapper.image_layout_picker.root.exists()).toBe(false)
     })
 
     test('shows image-layout-label and picker when useCardImages is true', () => {
       useCardImagesRef.value = true
       const { wrapper } = makeToolbar()
-      expect(wrapper.find('[data-testid="card-designer__image-layout-label"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="image-layout-picker"]').exists()).toBe(true)
+      expect(wrapper.image_layout_label.exists()).toBe(true)
+      expect(wrapper.image_layout_picker.root.exists()).toBe(true)
     })
   })
 })

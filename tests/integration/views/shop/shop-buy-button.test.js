@@ -1,7 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import { testidEl } from '@tests/helpers/testid-el'
-import ShopBuyButton from '@/views/shop/shop-buy-button.vue'
+import { ShopBuyButton } from '@tests/support/views/shop/sections/shop-buy-button/shop-buy-button'
 import { SHOP_CATALOG } from '@/views/shop/catalog'
 
 const shopStore = vi.hoisted(() => ({
@@ -19,7 +17,7 @@ vi.mock('@/platform/media-query', () => ({
 const [REPRIEVE, ASCENDANT] = SHOP_CATALOG
 
 function mountButton(item = REPRIEVE) {
-  return mount(ShopBuyButton, { props: { item } })
+  return ShopBuyButton.mount({ props: { item } })
 }
 
 beforeEach(() => {
@@ -31,15 +29,15 @@ describe('ShopBuyButton', () => {
   test('carries the item price on its badge', () => {
     const button = mountButton(ASCENDANT)
 
-    expect(button.attributes('data-palette')).toBe('yellow')
-    expect(testidEl(button, 'ui-kit-paperclips__amount').text()).toBe(String(ASCENDANT.cost))
+    expect(button.attr('data-palette')).toBe('yellow')
+    expect(button.price.amount.text()).toBe(String(ASCENDANT.cost))
   })
 
   test('is enabled when the member can buy the item', () => {
     const button = mountButton()
 
     expect(shopStore.canBuy).toHaveBeenCalledWith(REPRIEVE)
-    expect(button.attributes('aria-disabled')).toBeUndefined()
+    expect(button.attr('aria-disabled')).toBeUndefined()
   })
 
   test('pressing it while the item cannot be bought buys nothing', async () => {
@@ -54,7 +52,7 @@ describe('ShopBuyButton', () => {
   test('is disabled when the item cannot be bought', () => {
     shopStore.canBuy.mockReturnValue(false)
 
-    expect(mountButton().attributes('aria-disabled')).toBe('true')
+    expect(mountButton().attr('aria-disabled')).toBe('true')
   })
 
   test('pressing it buys the item', async () => {

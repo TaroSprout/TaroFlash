@@ -1,10 +1,10 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h, reactive, ref, computed } from 'vue'
-import TabDesign from '@/views/deck-settings/tab-design/index.vue'
+import { TabDesign } from '@tests/support/views/deck-settings/sections/tab-design/tab-design'
 import { deckEditorKey } from '@/composables/deck/editor'
 import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
 import { slotStub } from '@tests/helpers/slot-stub'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 const DeckPreviewStub = defineComponent({
   name: 'DeckDesignPreview',
@@ -66,7 +66,7 @@ function makeEditor(overrides = {}) {
 }
 
 function makeWrapper(editor = makeEditor(), layout_mode = 'desktop') {
-  const wrapper = mount(TabDesign, {
+  const wrapper = TabDesign.mount({
     global: {
       provide: {
         [deckEditorKey]: editor,
@@ -88,12 +88,12 @@ function makeWrapper(editor = makeEditor(), layout_mode = 'desktop') {
 describe('TabDesign — inline preview visibility', () => {
   test('does not render the inline preview on desktop', () => {
     const { wrapper } = makeWrapper(makeEditor(), 'desktop')
-    expect(wrapper.find('[data-testid="tab-design__inline-preview"]').exists()).toBe(false)
+    expect(wrapper.inline_preview.exists()).toBe(false)
   })
 
   test('renders the inline preview on sheet', () => {
     const { wrapper } = makeWrapper(makeEditor(), 'phone')
-    expect(wrapper.find('[data-testid="tab-design__inline-preview"]').exists()).toBe(true)
+    expect(wrapper.inline_preview.exists()).toBe(true)
   })
 
   test('passes the active side from editor.draft to the inline preview', () => {
@@ -102,7 +102,7 @@ describe('TabDesign — inline preview visibility', () => {
     const { wrapper } = makeWrapper(editor, 'phone')
 
     // Preview renders with the current active side (cover by default)
-    expect(wrapper.find('[data-testid="deck-preview-stub"]').attributes('data-side')).toBe('cover')
+    expect(SlotProbe.in(wrapper, 'deck-preview-stub').root.attributes('data-side')).toBe('cover')
   })
 
   test('passes the active side from editor to the inline preview', () => {
@@ -110,13 +110,13 @@ describe('TabDesign — inline preview visibility', () => {
     editor.active_side.value = 'back'
     const { wrapper } = makeWrapper(editor, 'phone')
 
-    expect(wrapper.find('[data-testid="deck-preview-stub"]').attributes('data-side')).toBe('back')
+    expect(SlotProbe.in(wrapper, 'deck-preview-stub').root.attributes('data-side')).toBe('back')
   })
 
   test('forwards inline preview update:side to editor.setActiveSide', async () => {
     const { wrapper, editor } = makeWrapper(makeEditor(), 'phone')
 
-    await wrapper.find('[data-testid="deck-preview-stub"]').trigger('click')
+    await SlotProbe.in(wrapper, 'deck-preview-stub').root.trigger('click')
 
     expect(editor.setActiveSide).toHaveBeenCalledWith('front')
   })
@@ -125,14 +125,14 @@ describe('TabDesign — inline preview visibility', () => {
 
   test('always passes cover_editing=true to the inline preview', () => {
     const { wrapper } = makeWrapper(makeEditor(), 'phone')
-    const preview = wrapper.findComponent({ name: 'DeckDesignPreview' })
+    const preview = wrapper.preview
     expect(preview.props('cover_editing')).toBe(true)
   })
 
   test('forwards editor.cover_image to the inline preview', () => {
     const editor = makeEditor()
     const { wrapper } = makeWrapper(editor, 'phone')
-    const preview = wrapper.findComponent({ name: 'DeckDesignPreview' })
+    const preview = wrapper.preview
     expect(preview.props('cover_image')).toEqual(editor.cover_image)
   })
 })
@@ -143,8 +143,8 @@ describe('TabDesign — designer selection by active side', () => {
     editor.active_side.value = 'cover'
     const { wrapper } = makeWrapper(editor)
 
-    expect(wrapper.find('[data-testid="cover-designer-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="card-designer-stub"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'cover-designer-stub').root.exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'card-designer-stub').root.exists()).toBe(false)
   })
 
   test('renders the card designer when active side is front or back', () => {
@@ -152,7 +152,7 @@ describe('TabDesign — designer selection by active side', () => {
     editor.active_side.value = 'front'
     const { wrapper } = makeWrapper(editor)
 
-    expect(wrapper.find('[data-testid="card-designer-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="cover-designer-stub"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'card-designer-stub').root.exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'cover-designer-stub').root.exists()).toBe(false)
   })
 })

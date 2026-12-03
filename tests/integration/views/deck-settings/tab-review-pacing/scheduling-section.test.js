@@ -1,9 +1,9 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { pacingFieldsKey } from '@/views/deck-settings/tab-review-pacing/use-pacing-fields'
-import SchedulingSection from '@/views/deck-settings/tab-review-pacing/scheduling-section.vue'
+import { SchedulingSection } from '@tests/support/views/deck-settings/sections/tab-review-pacing/scheduling-section/scheduling-section'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -100,7 +100,7 @@ function makePacingFields(fieldOverrides = {}) {
 
 function makeWrapper({ fieldOverrides = {} } = {}) {
   const pacing_fields = makePacingFields(fieldOverrides)
-  const wrapper = mount(SchedulingSection, {
+  const wrapper = SchedulingSection.mount({
     global: {
       provide: { [pacingFieldsKey]: pacing_fields },
       stubs: {
@@ -119,19 +119,17 @@ function makeWrapper({ fieldOverrides = {} } = {}) {
 describe('SchedulingSection — rendering', () => {
   test('renders retention, max-interval, leech-threshold, learning-steps, and relearning-steps rows inside the advanced-reveal slot', () => {
     const { wrapper } = makeWrapper()
-    const slot = wrapper.find('[data-testid="advanced-reveal-stub"]')
-    expect(slot.find('[data-testid="tab-review-pacing__retention"]').exists()).toBe(true)
-    expect(slot.find('[data-testid="tab-review-pacing__max-interval"]').exists()).toBe(true)
-    expect(slot.find('[data-testid="tab-review-pacing__leech-threshold"]').exists()).toBe(true)
-    expect(slot.find('[data-testid="tab-review-pacing__learning-steps"]').exists()).toBe(true)
-    expect(slot.find('[data-testid="tab-review-pacing__relearning-steps"]').exists()).toBe(true)
+    const slot = new SchedulingSection(SlotProbe.in(wrapper, 'advanced-reveal-stub'))
+    expect(slot.retention.exists()).toBe(true)
+    expect(slot.max_interval.exists()).toBe(true)
+    expect(slot.leech_threshold.exists()).toBe(true)
+    expect(slot.learning_steps.exists()).toBe(true)
+    expect(slot.relearning_steps.exists()).toBe(true)
   })
 
   test('caps the retention spinbox at DESIRED_RETENTION_BOUNDS (70-97)', () => {
     const { wrapper } = makeWrapper()
-    const spinbox = wrapper.find(
-      '[data-testid="tab-review-pacing__retention"] [data-testid="ui-spinbox"]'
-    )
+    const spinbox = SlotProbe.in(wrapper.retention, 'ui-spinbox').root
     expect(spinbox.attributes('data-min')).toBe('70')
     expect(spinbox.attributes('data-max')).toBe('97')
   })
@@ -143,9 +141,7 @@ describe('SchedulingSection — learning-steps / relearning-steps', () => {
   test('selecting a learning-steps key writes through fields.learning_steps.value', async () => {
     const { wrapper, pacing_fields } = makeWrapper()
 
-    await wrapper
-      .find('[data-testid="tab-review-pacing__learning-steps"] [data-testid="ui-select-menu"]')
-      .setValue('1m-10m')
+    await SlotProbe.in(wrapper.learning_steps, 'ui-select-menu').root.setValue('1m-10m')
 
     expect(pacing_fields.fields.learning_steps.value.value).toBe('1m-10m')
   })
@@ -153,9 +149,7 @@ describe('SchedulingSection — learning-steps / relearning-steps', () => {
   test('selecting a relearning-steps key writes through fields.relearning_steps.value', async () => {
     const { wrapper, pacing_fields } = makeWrapper()
 
-    await wrapper
-      .find('[data-testid="tab-review-pacing__relearning-steps"] [data-testid="ui-select-menu"]')
-      .setValue('10m')
+    await SlotProbe.in(wrapper.relearning_steps, 'ui-select-menu').root.setValue('10m')
 
     expect(pacing_fields.fields.relearning_steps.value.value).toBe('10m')
   })
@@ -167,9 +161,7 @@ describe('SchedulingSection — spinbox writes', () => {
   test('bumping the retention spinbox writes through fields.desired_retention.value', async () => {
     const { wrapper, pacing_fields } = makeWrapper()
 
-    await wrapper
-      .find('[data-testid="tab-review-pacing__retention"] [data-testid="ui-spinbox__increment"]')
-      .trigger('click')
+    await SlotProbe.in(wrapper.retention, 'ui-spinbox__increment').root.trigger('click')
 
     expect(pacing_fields.fields.desired_retention.value.value).toBe(91)
   })
@@ -177,9 +169,7 @@ describe('SchedulingSection — spinbox writes', () => {
   test('bumping the max-interval spinbox writes through fields.max_interval.value', async () => {
     const { wrapper, pacing_fields } = makeWrapper()
 
-    await wrapper
-      .find('[data-testid="tab-review-pacing__max-interval"] [data-testid="ui-spinbox__increment"]')
-      .trigger('click')
+    await SlotProbe.in(wrapper.max_interval, 'ui-spinbox__increment').root.trigger('click')
 
     expect(pacing_fields.fields.max_interval.value.value).toBe(1)
   })
@@ -187,11 +177,7 @@ describe('SchedulingSection — spinbox writes', () => {
   test('bumping the leech-threshold spinbox writes through fields.leech_threshold.value', async () => {
     const { wrapper, pacing_fields } = makeWrapper()
 
-    await wrapper
-      .find(
-        '[data-testid="tab-review-pacing__leech-threshold"] [data-testid="ui-spinbox__increment"]'
-      )
-      .trigger('click')
+    await SlotProbe.in(wrapper.leech_threshold, 'ui-spinbox__increment').root.trigger('click')
 
     expect(pacing_fields.fields.leech_threshold.value.value).toBe(25)
   })
@@ -208,9 +194,7 @@ describe('SchedulingSection — reset wiring', () => {
       }
     })
 
-    await wrapper
-      .find('[data-testid="tab-review-pacing__max-interval"] [data-testid="field-row__reset"]')
-      .trigger('click')
+    await wrapper.max_interval_row.reset.trigger('click')
 
     expect(resetMaxInterval).toHaveBeenCalledOnce()
   })
@@ -223,9 +207,7 @@ describe('SchedulingSection — reset wiring', () => {
       }
     })
 
-    await wrapper
-      .find('[data-testid="tab-review-pacing__leech-threshold"] [data-testid="field-row__reset"]')
-      .trigger('click')
+    await wrapper.leech_threshold_row.reset.trigger('click')
 
     expect(resetLeechThreshold).toHaveBeenCalledOnce()
   })

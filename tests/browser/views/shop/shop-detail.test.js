@@ -2,10 +2,9 @@ import '@/styles/main.css'
 
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { h } from 'vue'
-import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
-import { testidEl } from '@tests/helpers/testid-el'
-import ShopDetail from '@/views/shop/shop-detail.vue'
+import ShopDetailComponent from '@/views/shop/shop-detail.vue'
+import { ShopDetail } from '@tests/support/views/shop/sections/shop-detail/shop-detail'
 import { SHOP_CATALOG } from '@/views/shop/catalog'
 
 vi.mock('@/stores/shop', () => ({
@@ -21,14 +20,14 @@ vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => ({ ownedCountOf:
 
 const [REPRIEVE, ASCENDANT] = SHOP_CATALOG
 
-let wrapper
+let mounted
 
 function buttonOffsetFor(item) {
-  wrapper = mount(
+  mounted = ShopDetail.mount_within(
     {
       render: () =>
         h('div', { style: 'display: flex; align-items: flex-start; height: 640px' }, [
-          h(ShopDetail, { item })
+          h(ShopDetailComponent, { item })
         ])
     },
     {
@@ -37,17 +36,17 @@ function buttonOffsetFor(item) {
     }
   )
 
-  const detail = testidEl(wrapper, 'shop-detail').element.getBoundingClientRect()
-  const button = testidEl(wrapper, 'shop-buy-button').element.getBoundingClientRect()
-  wrapper.unmount()
-  wrapper = undefined
+  const detail = mounted.root.element.getBoundingClientRect()
+  const button = mounted.buy_button.root.element.getBoundingClientRect()
+  mounted.unmount()
+  mounted = undefined
 
   return { gap: detail.bottom - button.bottom, top: button.top }
 }
 
 afterEach(() => {
-  wrapper?.unmount()
-  wrapper = undefined
+  mounted?.unmount()
+  mounted = undefined
 })
 
 describe('shop-detail layout', () => {
