@@ -7,9 +7,7 @@ CREATE FUNCTION public.grant_starter_items() RETURNS trigger
 BEGIN
   INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
   SELECT NEW.id, s.item_key, 1, 'starter'
-    FROM (
-      VALUES ('new_card'), ('long_held')
-    ) AS s(item_key)
+    FROM unnest(public.power_up_keys()) AS s(item_key)
   ON CONFLICT (member_id, item_key, occasion) DO NOTHING;
 
   RETURN NEW;

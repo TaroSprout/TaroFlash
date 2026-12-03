@@ -24,9 +24,7 @@ BEGIN
     SELECT count(DISTINCT w.item_key)::integer
       INTO v_valid
       FROM jsonb_array_elements(p_keys) AS e(value)
-      JOIN (
-        VALUES ('new_card'), ('long_held')
-      ) AS w(item_key) ON jsonb_typeof(e.value) = 'string' AND w.item_key = e.value #>> '{}'
+      JOIN unnest(public.power_up_keys()) AS w(item_key) ON jsonb_typeof(e.value) = 'string' AND w.item_key = e.value #>> '{}'
      WHERE (
        SELECT COALESCE(sum(il.delta), 0)
          FROM public.item_ledger il
