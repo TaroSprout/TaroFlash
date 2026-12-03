@@ -4,9 +4,11 @@ import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, Teleport } from 'vue'
 import { createLayoutContext } from '@/layout-context/context'
-import OverlayFrame from '@/layout-context/overlay-frame.vue'
+import OverlayFrameComponent from '@/layout-context/overlay-frame.vue'
 import { OVERLAY_LAYERS, overlayTarget } from '@/layout-context/overlay-layers'
 import { measurementOf } from '@tests/helpers/layout-measurement'
+import { OverlayFrame } from '@tests/support/layout-context/overlay-frame/overlay-frame'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 let wrapper
 let report
@@ -19,14 +21,14 @@ async function mountFrame(width = 800, insets = {}) {
     },
     stop: () => {}
   })
-  wrapper = mount(OverlayFrame, { attachTo: document.body })
+  wrapper = OverlayFrame.mount({ attachTo: document.body })
   report(measurementOf(width, insets))
   await nextTick()
   return wrapper
 }
 
 function layer(name) {
-  return wrapper.find(`[data-testid="overlay-frame__layer-${name}"]`)
+  return wrapper.layer(name)
 }
 
 afterEach(() => {
@@ -49,7 +51,7 @@ describe('OverlayFrame', () => {
         Node.DOCUMENT_POSITION_FOLLOWING
       )
     })
-    expect(wrapper.findAll('[data-testid^="overlay-frame__layer-"]')).toHaveLength(2)
+    expect(wrapper.layers).toHaveLength(2)
   })
 
   test.each(OVERLAY_LAYERS)(
@@ -57,7 +59,7 @@ describe('OverlayFrame', () => {
     async (name) => {
       await mountFrame()
 
-      expect(document.querySelector(overlayTarget(name))).toBe(layer(name).element)
+      expect(OverlayFrame.resolved(overlayTarget(name)).element).toBe(layer(name).element)
     }
   )
 
@@ -75,8 +77,8 @@ describe('OverlayFrame', () => {
     source = mount(Source, { attachTo: document.body })
     await nextTick()
 
-    expect(layer('toasts').find('[data-testid="teleported"]').exists()).toBe(true)
-    expect(layer('stack').find('[data-testid="teleported"]').exists()).toBe(false)
+    expect(SlotProbe.in(layer('toasts'), 'teleported').exists).toBe(true)
+    expect(SlotProbe.in(layer('stack'), 'teleported').exists).toBe(false)
   })
 
   test('a deferred teleport mounted before the frame still lands in its layer', async () => {
@@ -90,7 +92,7 @@ describe('OverlayFrame', () => {
     })
     const Host = defineComponent({
       setup() {
-        return () => [h(Source), h(OverlayFrame)]
+        return () => [h(Source), h(OverlayFrameComponent)]
       }
     })
     createLayoutContext({
@@ -100,17 +102,17 @@ describe('OverlayFrame', () => {
       stop: () => {}
     })
 
-    wrapper = mount(Host, { attachTo: document.body })
+    wrapper = OverlayFrame.mount_within(Host, { attachTo: document.body })
     report(measurementOf(800))
     await nextTick()
 
-    expect(layer('stack').find('[data-testid="teleported"]').exists()).toBe(true)
+    expect(SlotProbe.in(layer('stack'), 'teleported').exists).toBe(true)
   })
 
   test('the stack layer inherits the frame dock clearance rather than resetting it', async () => {
     await mountFrame(300)
 
-    const frame_clearance = getComputedStyle(wrapper.find('[data-testid="overlay-frame"]').element)
+    const frame_clearance = getComputedStyle(wrapper.root.element)
       .getPropertyValue('--dock-clearance')
       .trim()
     const stack_clearance = getComputedStyle(layer('stack').element)
@@ -169,7 +171,7 @@ describe('OverlayFrame', () => {
   test.each(['toasts'])('the %s layer keeps the frame dock clearance', async (name) => {
     await mountFrame(300)
 
-    const frame_clearance = getComputedStyle(wrapper.find('[data-testid="overlay-frame"]').element)
+    const frame_clearance = getComputedStyle(wrapper.root.element)
       .getPropertyValue('--dock-clearance')
       .trim()
     const clearance = getComputedStyle(layer(name).element)
@@ -184,7 +186,7 @@ describe('OverlayFrame', () => {
   test('the frame itself does not catch pointer events', async () => {
     await mountFrame()
 
-    const style = getComputedStyle(wrapper.find('[data-testid="overlay-frame"]').element)
+    const style = getComputedStyle(wrapper.root.element)
 
     expect(style.pointerEvents).toBe('none')
   })

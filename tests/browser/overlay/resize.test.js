@@ -1,7 +1,7 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { h } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 import { page } from 'vite-plus/test/browser/context'
@@ -17,9 +17,10 @@ vi.mock('@/utils/animations/overlay', async () => {
 
 import { createLayoutContext } from '@/layout-context/context'
 import { createWebMeasurer } from '@/layout-context/measurers/web'
-import OverlayLayer from '@/overlay/layer.vue'
-import AppWindow from '@/components/layout-kit/app-window/index.vue'
+import AppWindowComponent from '@/components/layout-kit/app-window/index.vue'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
+import { OverlayLayer } from '@tests/support/overlay/layer/overlay-layer'
+import { AppWindow } from '@tests/support/components/layout-kit/app-window/app-window'
 
 const RESTING_VIEWPORT = [414, 896]
 const WIDE_TALL = [1000, 1000]
@@ -30,11 +31,11 @@ let wrapper
 let measurer
 
 function surface() {
-  return document.querySelector('[data-testid="overlay-layer"]')
+  return new OverlayLayer().root.element
 }
 
 function windowShadow() {
-  return getComputedStyle(document.querySelector('[data-testid="app-window-container"]')).boxShadow
+  return getComputedStyle(new AppWindow(new OverlayLayer()).container.element).boxShadow
 }
 
 async function resizeTo([width, height], expectedPlacement, expectedFlush) {
@@ -66,14 +67,14 @@ describe('a real overlay layer holding an app window under a real resize', () =>
     await vi.waitFor(() => expect(window.innerWidth).toBe(WIDE_TALL[0]))
     measurer = createWebMeasurer()
     createLayoutContext(measurer)
-    wrapper = mount(OverlayLayer, {
+    wrapper = OverlayLayer.mount({
       attachTo: document.body,
       props: {
         open: true,
         weight: 'modal',
         placement: { base: 'center', sheet_below: '160x208' }
       },
-      slots: { default: () => h(AppWindow) },
+      slots: { default: () => h(AppWindowComponent) },
       global: { stubs: { transition: false } }
     })
     await flushPromises()
