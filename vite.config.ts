@@ -86,11 +86,7 @@ export default defineConfig({
         }
       },
       {
-        files: [
-          'tests/e2e/**',
-          'tests/{integration,browser}/components/taro-phone/**',
-          'tests/{integration,browser}/components/rewards/**'
-        ],
+        files: ['tests/e2e/**', 'tests/{integration,browser}/components/**'],
         rules: {
           'test-hygiene/no-raw-selector': 'error'
         }
