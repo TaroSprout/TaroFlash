@@ -1,8 +1,7 @@
+import { bankedClips, emptySessionScore } from '@shared/rewards'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
-import { recoveredAwards } from './session-rewards'
 import type { SessionFact } from './session-facts'
 import type {
-  Answer,
   RestoreInput,
   ReviewEntry,
   SeedInput,
@@ -22,7 +21,7 @@ export function seed({ session_id, deck_ids, queue, sides }: SeedInput): Transit
     queue,
     phase: 'cover',
     entries: [],
-    answers: [],
+    score: emptySessionScore(),
     sides,
     closed: false
   }
@@ -32,23 +31,20 @@ export function seed({ session_id, deck_ids, queue, sides }: SeedInput): Transit
   return enterSummary(record)
 }
 
-export function restore({
-  entries,
-  answers,
-  completed,
-  rolls,
-  ...seeded
-}: RestoreInput): Transition {
+export function restore({ entries, score, completed, rolls, ...seeded }: RestoreInput): Transition {
   const settled = entries.map(failIfPending)
-  const replayed = answers ?? settled.map(answerOf)
-  const record: SessionRecord = { ...seeded, phase: 'cover', entries: settled, answers: replayed }
-  const awards = recoveredAwards(record)
+  const record: SessionRecord = {
+    ...seeded,
+    phase: 'cover',
+    entries: settled,
+    score: score ?? emptySessionScore()
+  }
 
-  if (completed || activeId(record) === null) return { ...enterSummary(record), facts: awards }
+  if (completed || activeId(record) === null) return enterSummary(record, true)
 
   const reserved = reserveFailed(record, rolls)
 
-  return served(reserved, awards)
+  return served(reserved, [])
 }
 
 export function start(record: SessionRecord): Transition {
@@ -147,14 +143,20 @@ function finish(record: SessionRecord): Transition {
   return enterSummary(ending)
 }
 
-function enterSummary(record: SessionRecord): Transition {
+function enterSummary(record: SessionRecord, recover = false): Transition {
   const summary: SessionRecord = { ...record, phase: 'summary' }
 
   return {
     record: summary,
     effects: [{ kind: 'flush', deck_ids: summary.deck_ids }, ...closeEffects(summary)],
-    facts: []
+    facts: bankFacts(summary, recover)
   }
+}
+
+function bankFacts(record: SessionRecord, recover: boolean): SessionFact[] {
+  const clips = bankedClips(record.score)
+
+  return clips > 0 ? [{ kind: 'bank-score', clips, recover }] : []
 }
 
 function closeEffects(record: SessionRecord): SessionEffect[] {
@@ -176,10 +178,6 @@ function slotAfter(queue: readonly number[], active: number | null, roll = 1): n
   const slot = Math.floor(roll * slots)
 
   return first + Math.min(slot, slots - 1)
-}
-
-function answerOf({ card_id, result }: ReviewEntry): Answer {
-  return { card_id, passed: result.passed }
 }
 
 function failIfPending(entry: ReviewEntry): ReviewEntry {

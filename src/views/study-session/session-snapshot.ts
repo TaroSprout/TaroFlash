@@ -1,15 +1,14 @@
 import { createEmptyCard } from 'ts-fsrs'
+import type { ScoredAnswer, SessionScore } from '@shared/rewards'
 import { SNAPSHOT_VERSION } from '@/composables/study-session'
 import { isServing } from './session-progress'
 import type {
-  Answer,
   FaceSide,
   RestoreInput,
   ReviewEntry,
   RolledSides,
   SaveStatus,
-  SessionRecord,
-  StudyAwards
+  SessionRecord
 } from './session-record-types'
 import type { PersistedSession } from './session-types'
 
@@ -25,8 +24,7 @@ export function snapshotOf(record: SessionRecord): PersistedSession {
     sides: record.sides,
     closed: record.closed,
     completed: !isServing(record),
-    awarded: record.awarded,
-    answers: record.answers
+    score: record.score
   }
 }
 
@@ -51,11 +49,9 @@ export function parseSnapshot(value: unknown): PersistedSession | undefined {
     closed,
     completed
   }
-  const awarded = parsedAwards(value.awarded)
-  const answers = parsedAnswers(value.answers)
+  const score = parsedScore(value.score)
 
-  if (awarded) snapshot.awarded = awarded
-  if (answers) snapshot.answers = answers
+  if (score) snapshot.score = score
 
   return snapshot
 }
@@ -76,8 +72,7 @@ export function restoreInputOf(
     sides: snapshot.sides,
     closed: snapshot.closed,
     completed: snapshot.completed,
-    awarded: snapshot.awarded,
-    answers: snapshot.answers
+    score: snapshot.score
   }
 }
 
@@ -113,21 +108,14 @@ function parsedSides(sides: Record<string, unknown>): RolledSides {
   return parsed
 }
 
-function parsedAwards(awarded: unknown): StudyAwards | undefined {
-  if (!isObject(awarded)) return undefined
+function parsedScore(score: unknown): SessionScore | undefined {
+  if (!isObject(score)) return undefined
 
-  const { pass_clips, close_calls, hot_streak } = awarded
+  const { base, fortune, scored } = score
 
-  if (!isIdList(pass_clips) || !Number.isInteger(close_calls) || typeof hot_streak !== 'boolean')
-    return undefined
+  if (!isFiniteNumber(base) || !isFiniteNumber(fortune) || !isIdList(scored)) return undefined
 
-  return { pass_clips, close_calls: close_calls as number, hot_streak }
-}
-
-function parsedAnswers(answers: unknown): Answer[] | undefined {
-  if (!Array.isArray(answers) || !answers.every(isAnswer)) return undefined
-
-  return answers.map(({ card_id, passed }) => ({ card_id, passed }))
+  return { base, fortune, scored }
 }
 
 function isEntry(value: unknown): value is ReviewEntry {
@@ -144,8 +132,12 @@ function isEntry(value: unknown): value is ReviewEntry {
   )
 }
 
-function isAnswer(value: unknown): value is Answer {
+function isAnswer(value: unknown): value is Pick<ScoredAnswer, 'card_id' | 'passed'> {
   return isObject(value) && Number.isInteger(value.card_id) && typeof value.passed === 'boolean'
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
 }
 
 function isSaveStatus(value: unknown): value is SaveStatus {

@@ -3,10 +3,9 @@ import { nextTick, ref } from 'vue'
 import { useCardPreview } from '@/views/study-session/composables/card-preview'
 import { withSetup } from '@tests/helpers/mount-composable'
 
-function usePreview(next_card, { cover = ref(undefined) } = {}) {
+function usePreview(next_card) {
   return useCardPreview({
-    previewed_id: () => next_card.value?.id,
-    covered_by: () => cover.value
+    previewed_id: () => next_card.value?.id
   })
 }
 
@@ -102,33 +101,6 @@ describe('useCardPreview', () => {
     await nextTick()
 
     next_card.value = { id: 2 }
-    await nextTick()
-
-    expect(result.preview_style.value.opacity).toBe(1)
-  })
-
-  test('hides the preview while an award card covers it', async () => {
-    const next_card = ref({ id: 2 })
-    const cover = ref(undefined)
-    const { result } = withSetup(() => usePreview(next_card, { cover }))
-    result.onDragProgress(1, 0.25)
-    await nextTick()
-
-    cover.value = 'close-call-1'
-    await nextTick()
-
-    expect(result.preview_style.value.opacity).toBe(0)
-    expect(result.preview_style.value.transition).toBe('none')
-  })
-
-  test('keeps the preview shown once the last award card leaves', async () => {
-    const next_card = ref({ id: 2 })
-    const cover = ref('close-call-1')
-    const { result } = withSetup(() => usePreview(next_card, { cover }))
-    result.onDragProgress(1, 0.25)
-    await nextTick()
-
-    cover.value = undefined
     await nextTick()
 
     expect(result.preview_style.value.opacity).toBe(1)

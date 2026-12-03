@@ -36,7 +36,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const { view } = study
 
   const session_earnings = useSessionEarnings(
-    () => view.held_awards.value,
+    () => view.session_clips.value,
     () => rewards.enabled()
   )
 

@@ -1,5 +1,4 @@
 import type { Grade } from 'ts-fsrs'
-import { NO_ANNOUNCEMENTS, type AnnouncementQueue } from './award-announcement'
 import type { Flip } from './card-flip'
 import type { PreviewAt } from './rating-preview'
 import { UNOPENED } from './session-boot'
@@ -10,7 +9,6 @@ import type { StudySession } from './session-types'
 export type StudyUi = {
   position: SessionPosition
   handoff: Handoff
-  announcements: AnnouncementQueue
   flip: Flip | null
   primed: Grade | null
   preview_at: PreviewAt | null
@@ -25,7 +23,6 @@ export const INITIAL: StudyState = {
   ui: {
     position: START_POSITION,
     handoff: IDLE,
-    announcements: NO_ANNOUNCEMENTS,
     flip: null,
     primed: null,
     preview_at: null

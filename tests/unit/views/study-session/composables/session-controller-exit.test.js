@@ -133,7 +133,7 @@ beforeEach(() => {
   bootstrap.restored = []
   mockSaveReview.mockReset().mockResolvedValue(undefined)
   sessionDecks.value = []
-  sessionStorage.clear()
+  localStorage.clear()
 })
 
 afterEach(() => {

@@ -81,6 +81,7 @@ function trackSignupCompleted() {
 }
 
 sessionEvents.reset.on(clearPersistedSession)
+sessionEvents.signedIn.on(clearPersistedSession)
 sessionEvents.newAccount.on(trackSignupCompleted)
 setSignedInDestination(consumeReturnDestination)
 

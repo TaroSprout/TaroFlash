@@ -1,12 +1,13 @@
 import { Rating } from 'ts-fsrs'
 import type { CardReviewResult } from '@type/study-session'
 import type { SfxRole } from '@/sfx/roles'
-import { closeCall, hotStreak, passClip, REWARDS, type RewardKey } from '@shared/rewards'
+import { REWARDS, sessionScore, type RewardKey } from '@shared/rewards'
 
 export type RatingSegment = {
   key: 'again' | 'hard' | 'good' | 'easy'
   rating: number
   count: number
+  passed: boolean
 }
 
 export type PayoutAward = {
@@ -42,9 +43,7 @@ const DEAL_SFX = [
 ] as const satisfies readonly SfxRole[]
 
 const LABELS: Record<RewardKey, string> = {
-  [passClip.key]: 'session-payout.pass-clips-card-label',
-  [closeCall.key]: 'session-payout.close-call-card-label',
-  [hotStreak.key]: 'session-payout.hot-streak-card-label'
+  [sessionScore.key]: 'session-payout.session-score-card-label'
 }
 
 export function ratingOf(result: CardReviewResult) {
@@ -52,10 +51,15 @@ export function ratingOf(result: CardReviewResult) {
 }
 
 export function ratingSegments(results: CardReviewResult[]): RatingSegment[] {
-  return SEGMENTS.map((segment) => ({
-    ...segment,
-    count: results.filter((result) => ratingOf(result) === segment.rating).length
-  }))
+  return SEGMENTS.map((segment) => {
+    const members = results.filter((result) => ratingOf(result) === segment.rating)
+
+    return {
+      ...segment,
+      count: members.length,
+      passed: members.some((result) => result.passed)
+    }
+  })
 }
 
 export function buildAwards(earnings: PayoutEarnings | null): PayoutAward[] {

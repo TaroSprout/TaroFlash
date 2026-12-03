@@ -2,6 +2,7 @@ import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { step } from '@/views/study-session/session-machine'
 import { studyState } from '@tests/fixtures/study-session'
+import { emptySessionScore } from '@shared/rewards'
 import { displaySideOf, flipOn, flipStep, startingSideOf } from '@/views/study-session/card-flip'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
@@ -26,7 +27,7 @@ function live(
     queue,
     phase,
     entries,
-    answers: [],
+    score: emptySessionScore(),
     sides
   }
   const by_id = new Map(cards.map((card) => [card.id, card]))
@@ -198,7 +199,7 @@ describe('flipOn', () => {
   })
 
   test('keeps the flip while no card is served', () => {
-    expect(flipOn(FLIP, { facts: [{ kind: 'award-hot-streak', recover: false }] })).toBe(FLIP)
+    expect(flipOn(FLIP, { facts: [{ kind: 'bank-score', clips: 1, recover: false }] })).toBe(FLIP)
   })
 })
 

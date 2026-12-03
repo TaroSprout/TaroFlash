@@ -1,7 +1,7 @@
 import type { Grade, RecordLog } from 'ts-fsrs'
+import { bankedClips, type SessionScore } from '@shared/rewards'
 import type { PayoutTally } from '@/components/rewards'
 import type { CardReviewResult } from '@type/study-session'
-import { currentAnnouncement, type AwardAnnouncement } from './award-announcement'
 import { displaySideOf } from './card-flip'
 import { indexDecks } from './deck-index'
 import { previewGrades } from './session-grading'
@@ -34,8 +34,7 @@ import {
 import type { Handoff } from './session-handoff'
 import type { StudyState } from './session-state'
 import type { PreviewAt } from './rating-preview'
-import { heldAwardsOf } from './session-rewards'
-import type { FaceSide, StudyAwards } from './session-record-types'
+import type { FaceSide } from './session-record-types'
 import { aggregateSession, type SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './session-types'
 
@@ -50,7 +49,8 @@ export type SessionFacet = {
   loading: boolean
   saving: boolean
   payout_tally: PayoutTally
-  held_awards: StudyAwards | null
+  session_score: SessionScore | null
+  session_clips: number | null
 }
 
 export type UiFacet = CategorySelection &
@@ -63,7 +63,6 @@ export type UiFacet = CategorySelection &
     handing_off: boolean
     preview_card: StudyCard | undefined
     preview_side: CardSide
-    announcement: AwardAnnouncement | null
     display_side: CardSide
     primed: Grade | null
     departing: Departing | null
@@ -111,7 +110,8 @@ export function sessionViewOf(session: StudySession): SessionFacet {
     loading: session.status === 'loading',
     saving: session.status === 'live' && session.saving,
     payout_tally: payoutTallyOf(results, decks),
-    held_awards: record ? heldAwardsOf(record) : null
+    session_score: record ? record.score : null,
+    session_clips: record ? bankedClips(record.score) : null
   }
 }
 
@@ -133,7 +133,6 @@ export function uiFacetOf(state: StudyState): UiFacet {
     handing_off,
     preview_card: handoff.phase !== 'idle' ? activeCardOf(state.session) : nextCardOf(state),
     preview_side: handoff.phase === 'flipping-in' ? handoff.side : 'cover',
-    announcement: handoff.phase === 'flinging' ? null : currentAnnouncement(state.ui.announcements),
     display_side: departing?.side ?? displaySideOf(state.session, state.ui.flip),
     primed: state.ui.primed,
     departing

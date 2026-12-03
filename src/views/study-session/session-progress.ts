@@ -82,10 +82,6 @@ export function resultsOf(record: SessionRecord): CardReviewResult[] {
   return record.entries.map((entry) => entry.result)
 }
 
-export function passesOf(record: SessionRecord): ReviewEntry[] {
-  return record.entries.filter((entry) => entry.result.passed)
-}
-
 export function cardsOf(session: StudySession): StudyCard[] {
   if (session.status !== 'live') return []
 

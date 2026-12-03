@@ -58,16 +58,16 @@ const mountPayout = mountFactory(
 )
 
 const EARNINGS = {
-  awards: { 'study.pass_clip': 2, 'study.close_call': 2, 'study.hot_streak': 1 },
+  awards: { 'study.session_score': 5 },
   balance: 50,
   settled: true
 }
 const NO_EARNINGS = {
-  awards: { 'study.pass_clip': 0, 'study.close_call': 0, 'study.hot_streak': 0 },
+  awards: { 'study.session_score': 0 },
   balance: 50,
   settled: true
 }
-const ONE_KIND = { ...NO_EARNINGS, awards: { ...NO_EARNINGS.awards, 'study.pass_clip': 2 } }
+const ONE_KIND = { ...NO_EARNINGS, awards: { 'study.session_score': 2 } }
 
 let handles
 let revealMotion
@@ -166,16 +166,16 @@ describe('SessionPayout (index.vue)', () => {
     expect(testidEl(wrapper, 'session-payout__bar-good').element.style.flexGrow).toBe('0')
   })
 
-  test('shows one card per earned kind and the cash-out button when earnings are live', () => {
+  test('shows the session score card and the cash-out button when earnings are live', () => {
     const wrapper = mountPayout({ earnings: EARNINGS })
 
-    expect(awardKeys(wrapper)).toEqual(['study.pass_clip', 'study.close_call', 'study.hot_streak'])
+    expect(awardKeys(wrapper)).toEqual(['study.session_score'])
     expect(wrapper.find('[data-testid="session-payout__award-base"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="session-payout__cash-out"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="session-payout__close"]').exists()).toBe(false)
   })
 
-  test('the cash-out total and balance line add up the pass clips, close calls, and hot streaks', () => {
+  test('the cash-out total and balance line add up the banked session score', () => {
     const wrapper = mountPayout({ earnings: EARNINGS })
 
     const total = wrapper
@@ -197,30 +197,16 @@ describe('SessionPayout (index.vue)', () => {
     expect(wrapper.find('[data-testid="session-payout__cash-out"]').exists()).toBe(true)
   })
 
-  test('shows only the card for the one kind earned, with its count', () => {
+  test('the session score card shows its label and count', () => {
     const wrapper = mountPayout({
-      earnings: {
-        ...NO_EARNINGS,
-        awards: { ...NO_EARNINGS.awards, 'study.close_call': 3 }
-      }
+      earnings: { ...NO_EARNINGS, awards: { 'study.session_score': 3 } }
     })
 
-    expect(awardKeys(wrapper)).toEqual(['study.close_call'])
+    expect(awardKeys(wrapper)).toEqual(['study.session_score'])
     expect(testidEl(wrapper, 'session-payout__award-card').attributes('aria-label')).toBe(
-      'Close Call'
+      'Paperclips Paid Out'
     )
     expect(testidEl(wrapper, 'payout-card-paperclips__amount').text()).toBe('3')
-  })
-
-  test('shows no card for a kind that was not earned', () => {
-    const wrapper = mountPayout({
-      earnings: {
-        ...EARNINGS,
-        awards: { ...EARNINGS.awards, 'study.close_call': 0 }
-      }
-    })
-
-    expect(awardKeys(wrapper)).toEqual(['study.pass_clip', 'study.hot_streak'])
   })
 
   test('shows no awards and a close button when earnings is null', () => {
@@ -288,12 +274,12 @@ describe('SessionPayout (index.vue)', () => {
       expect(dealAward.mock.calls[0][1]).toEqual({ count: 1, peek: 0, stage: 380 })
     })
 
-    test('deals one card per earned kind', async () => {
+    test('deals the one session score card', async () => {
       mountPayout({ earnings: EARNINGS })
       await flushPromises()
 
-      expect(dealAward.mock.calls.map((call) => call[0])).toEqual([0, 1, 2])
-      expect(dealAward.mock.calls.every((call) => call[1].count === 3)).toBe(true)
+      expect(dealAward.mock.calls.map((call) => call[0])).toEqual([0])
+      expect(dealAward.mock.calls.every((call) => call[1].count === 1)).toBe(true)
     })
 
     test('plays deal-1 as the card appears', async () => {

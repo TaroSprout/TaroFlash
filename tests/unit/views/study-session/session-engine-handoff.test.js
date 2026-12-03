@@ -85,18 +85,12 @@ function phaseOf(engine) {
 }
 
 describe('a grade through the real engine', () => {
-  test('announces an earned award, then flips the incoming card in, then settles idle', async () => {
+  test('flips the incoming card in, then settles idle', async () => {
     const { engine, ports } = await studying([card(1, FORGOTTEN), card(2)])
 
     fling(engine)
 
     expect(entriesOf(engine)).toEqual([1])
-    expect(phaseOf(engine)).toBe('announcing')
-    expect(viewOf(engine.getState()).announcement).toMatchObject({ key: 'close-call-1' })
-    expect(ports.sfx).not.toHaveBeenCalled()
-
-    engine.dispatch({ type: 'announcement-settled' })
-
     expect(engine.getState().ui.handoff).toEqual({
       phase: 'flipping-in',
       incoming_id: 2,
@@ -155,20 +149,8 @@ describe('leaving mid-fling', () => {
   })
 })
 
-describe('mid-announcement', () => {
-  test('opening settings in the ending hold skips the announcement for good', async () => {
-    const pending = () => new Promise(() => {})
-    const { engine } = await studying([card(1, FORGOTTEN)], { save: pending })
-    fling(engine)
-    expect(viewOf(engine.getState()).announcement).not.toBeNull()
-
-    engine.dispatch({ type: 'intent', intent: { kind: 'open-settings' } })
-    engine.dispatch({ type: 'intent', intent: { kind: 'back' } })
-
-    expect(viewOf(engine.getState()).announcement).toBeNull()
-  })
-
-  test('settings stay shut while the handoff is announcing', async () => {
+describe('mid-handoff', () => {
+  test('settings stay shut while the handoff runs', async () => {
     const { engine } = await studying([card(1, FORGOTTEN), card(2)])
     fling(engine)
 

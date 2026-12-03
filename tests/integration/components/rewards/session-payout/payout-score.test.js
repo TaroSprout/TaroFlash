@@ -38,10 +38,10 @@ vi.mock('@/utils/animations/payout-score', async (importOriginal) => ({
 const POSE = { y: 270, x: -14, scale_x: 1.2 }
 
 const SEGMENTS = [
-  { key: 'again', rating: 1, count: 2 },
-  { key: 'hard', rating: 2, count: 1 },
-  { key: 'good', rating: 3, count: 4 },
-  { key: 'easy', rating: 4, count: 0 }
+  { key: 'again', rating: 1, count: 2, passed: false },
+  { key: 'hard', rating: 2, count: 1, passed: true },
+  { key: 'good', rating: 3, count: 4, passed: true },
+  { key: 'easy', rating: 4, count: 0, passed: true }
 ]
 
 let exposed
@@ -184,7 +184,7 @@ describe('payout-score', () => {
       expect(emitSfx).toHaveBeenCalledWith('gesture.tick')
     })
 
-    test('the hero counts every passed rating, tough included, but never again', async () => {
+    test('the hero climbs toward correct by one per passing crossing, tough included', async () => {
       const wrapper = mountScore()
       const cross = crossOf()
 
@@ -194,6 +194,38 @@ describe('payout-score', () => {
       await flushPromises()
 
       expect(heading(wrapper)).toBe('session-payout.score-heading:{"correct":2,"total":7}')
+    })
+
+    test('crossings on again leave the hero at zero', async () => {
+      const wrapper = mountScore()
+      const cross = crossOf()
+
+      cross(0)
+      cross(0)
+      await flushPromises()
+
+      expect(heading(wrapper)).toBe('session-payout.score-heading:{"correct":0,"total":7}')
+    })
+
+    test('dealing every crossing lands the hero exactly on correct', async () => {
+      const wrapper = mountScore()
+      const cross = crossOf()
+
+      scoreCrossings([2, 1, 4, 0]).forEach(({ segment }) => cross(segment))
+      await flushPromises()
+
+      expect(heading(wrapper)).toBe('session-payout.score-heading:{"correct":5,"total":7}')
+    })
+
+    test('cancelling mid-fill snaps the hero to the correct prop', async () => {
+      const wrapper = mountScore({ correct: 6 })
+      const cross = crossOf()
+      cross(2)
+
+      score().cancel()
+      await flushPromises()
+
+      expect(heading(wrapper)).toBe('session-payout.score-heading:{"correct":6,"total":7}')
     })
 
     test('a second tick on the same count restarts its pop', () => {
@@ -304,6 +336,12 @@ describe('payout-score', () => {
       const wrapper = mountScore({ stage: 'rest', has_awards: false })
 
       expect(heading(wrapper)).toBe('session-payout.score-heading:{"correct":5,"total":7}')
+    })
+
+    test('the hero shows the correct prop even when the segment counts disagree', () => {
+      const wrapper = mountScore({ stage: 'rest', has_awards: false, correct: 6 })
+
+      expect(heading(wrapper)).toBe('session-payout.score-heading:{"correct":6,"total":7}')
     })
 
     test('the legend stays at rest inside the stats button, showing the final counts', () => {

@@ -1,3 +1,4 @@
+import type { SessionScore } from '@shared/rewards'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { CardReviewResult } from '@type/study-session'
 import type { SessionFact } from './session-facts'
@@ -19,27 +20,15 @@ export type ReviewEntry = {
   retrievability?: number
 }
 
-export type Answer = {
-  card_id: number
-  passed: boolean
-}
-
-export type StudyAwards = {
-  pass_clips: number[]
-  close_calls: number
-  hot_streak: boolean
-}
-
 export type SessionRecord = {
   session_id: string
   deck_ids: number[]
   queue: number[]
   phase: SessionPhase
   entries: ReviewEntry[]
-  answers: Answer[]
+  score: SessionScore
   sides: RolledSides
   closed: boolean
-  awarded?: StudyAwards
 }
 
 export type SessionEffect =
@@ -69,6 +58,5 @@ export type RestoreInput = SeedInput & {
   closed: boolean
   completed: boolean
   rolls: number[]
-  awarded?: StudyAwards
-  answers?: Answer[]
+  score?: SessionScore
 }

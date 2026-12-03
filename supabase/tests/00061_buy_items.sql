@@ -8,8 +8,8 @@ SELECT tests.create_user('61616161-6161-6161-6161-616161616101'::uuid, 'shop_mem
 SELECT tests.create_user('61616161-6161-6161-6161-616161616102'::uuid, 'shop_member_bob');
 
 INSERT INTO public.paperclip_ledger (member_id, amount, rule_key, occasion)
-VALUES ('61616161-6161-6161-6161-616161616101'::uuid, 10, 'study.pass_clip', 'session:s1:passes:5'),
-       ('61616161-6161-6161-6161-616161616102'::uuid, 5, 'study.pass_clip', 'session:s1:passes:5'),
+VALUES ('61616161-6161-6161-6161-616161616101'::uuid, 10, 'study.session_score', 'session:6161aaaa-6161-6161-6161-616161616101:score'),
+       ('61616161-6161-6161-6161-616161616102'::uuid, 5, 'study.session_score', 'session:6161aaaa-6161-6161-6161-616161616101:score'),
        ('61616161-6161-6161-6161-616161616102'::uuid, -2, 'shop.ascendant', 'bob-purchase-1');
 
 INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
@@ -63,7 +63,7 @@ SELECT is(
 );
 
 SELECT is(
-  (public.buy_items('[{"key":"study.pass_clip","occasion":"x1","cost":1},{"key":"shop.reprieve","occasion":"x2","cost":1},{"key":"","occasion":"x3","cost":1},{"key":"Reprieve","occasion":"x4","cost":1}]'::jsonb) ->> 'balance')::bigint,
+  (public.buy_items('[{"key":"study.session_score","occasion":"x1","cost":1},{"key":"shop.reprieve","occasion":"x2","cost":1},{"key":"","occasion":"x3","cost":1},{"key":"Reprieve","occasion":"x4","cost":1}]'::jsonb) ->> 'balance')::bigint,
   6::bigint,
   'a key that is not a plain item key is skipped'
 );

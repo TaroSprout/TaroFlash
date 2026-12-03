@@ -74,11 +74,15 @@ const labelled_segments = computed(() =>
   }))
 )
 
-const passed = computed(() =>
-  labelled_segments.value
-    .filter(({ key }) => key !== 'again')
-    .reduce((sum, { count }) => sum + count, 0)
+const undealt = computed(() =>
+  segments.reduce(
+    (sum, segment, index) =>
+      segment.passed ? sum + segment.count - (ticks.value[index] ?? segment.count) : sum,
+    0
+  )
 )
+
+const shown_correct = computed(() => Math.max(0, correct - undealt.value))
 
 onBeforeUnmount(cancel)
 
@@ -180,7 +184,7 @@ function cancel() {
           :class="has_awards ? '-mb-5' : 'mb-2.5'"
         >
           <span data-testid="session-payout__passed" class="text-8xl text-ink">
-            {{ t('session-payout.score-heading', { correct: passed, total }) }}
+            {{ t('session-payout.score-heading', { correct: shown_correct, total }) }}
           </span>
           <span class="text-2xl text-ink-muted">{{ t('session-payout.passed-label') }}</span>
         </div>

@@ -1,15 +1,8 @@
-export type AwardFact =
-  | { kind: 'award-pass-clip'; count: number; recover: boolean }
-  | { kind: 'award-close-call'; ordinal: number; recover: boolean }
-  | { kind: 'award-hot-streak'; recover: boolean }
+export type AwardFact = { kind: 'bank-score'; clips: number; recover: boolean }
 
 export type SessionFact = { kind: 'card-served'; card_id: number } | AwardFact
 
-const AWARD_KINDS: readonly string[] = [
-  'award-pass-clip',
-  'award-close-call',
-  'award-hot-streak'
-] satisfies readonly AwardFact['kind'][]
+const AWARD_KINDS: readonly string[] = ['bank-score'] satisfies readonly AwardFact['kind'][]
 
 export function isAwardFact<T extends { kind: string }>(
   item: T

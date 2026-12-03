@@ -7,6 +7,7 @@ import { previewGrades } from '@/views/study-session/session-grading'
 import { indexDecks } from '@/views/study-session/deck-index'
 import { createStudySession } from '@/views/study-session/session-engine'
 import { activeCardOf } from '@/views/study-session/session-progress'
+import { emptySessionScore, scoreAnswer } from '@shared/rewards'
 import { liveSession, studyEntry, studyResult, studyState } from '@tests/fixtures/study-session'
 
 const ACTIVATED = new Date('2026-03-01T12:00:00Z')
@@ -15,25 +16,15 @@ const LATER = new Date('2026-03-04T12:00:00Z')
 
 const DECKS = [{ id: 1, title: 'Deck', starting_side: 'front' }]
 
-const FORGOTTEN = {
-  state: 'Review',
-  stability: 1,
-  difficulty: 5,
-  due: '2025-01-02T00:00:00Z',
-  last_review: '2025-01-01T00:00:00Z',
-  reps: 3,
-  lapses: 0,
-  scheduled_days: 1,
-  elapsed_days: 0,
-  learning_steps: 0
-}
-
 const FIXED_SCHEDULER = new FSRS(generatorParameters({ enable_fuzz: false }))
 
 function live({ queue = [1, 2], served = [] } = {}) {
   const entries = served.map((card_id) => studyEntry(card_id))
-  const answers = served.map((card_id) => ({ card_id, passed: true }))
-  const session = liveSession({ queue, entries, answers, decks: DECKS })
+  const score = served.reduce(
+    (running, card_id) => scoreAnswer(running, { card_id, passed: true, weight: 1 }),
+    emptySessionScore()
+  )
+  const session = liveSession({ queue, entries, score, decks: DECKS })
   const cards = new Map(queue.map((id) => [id, { id, deck_id: 1, review: null }]))
 
   return { ...session, cards }
@@ -171,22 +162,6 @@ describe('while the graded card is in flight', () => {
     expect(viewOf(flying()).rating_preview).toEqual(expectedPreview(1, ACTIVATED))
   })
 
-  test('holds back the earned announcement until the card lands', () => {
-    const session = live()
-    const cards = new Map(session.cards)
-    cards.set(1, { id: 1, deck_id: 1, review: FORGOTTEN })
-    const initial = studyState({ ...session, cards }, {}, ACTIVATED)
-
-    const graded = step(
-      initial,
-      { type: 'intent', intent: { kind: 'grade', grade: Rating.Good } },
-      { at: LATER, rewarding: true }
-    ).state
-
-    expect(graded.ui.announcements.queue).not.toHaveLength(0)
-    expect(viewOf(graded).announcement).toBeNull()
-  })
-
   test('drops the departing card once it lands', () => {
     const view = viewOf(send(flying(), { type: 'fling-landed' }, LATER))
 
@@ -256,23 +231,30 @@ describe('session reads', () => {
     ]
     const entries = results.map((result) => ({ ...studyEntry(result.card_id), result }))
 
-    const record = { ...session.record, entries, answers: [] }
+    const record = { ...session.record, entries, score: emptySessionScore() }
 
     const view = sessionViewOf({ ...session, record })
 
     expect(view.payout_tally).toEqual({ correct: 2, total: 3, new_count: 1 })
   })
 
-  test('held awards are absent before the session is live', () => {
+  test('the session score is absent before the session is live', () => {
     const view = sessionViewOf({ status: 'loading', deck_ids: [1], attempt: 1, decks: [] })
 
-    expect(view.held_awards).toBeNull()
+    expect(view.session_score).toBeNull()
+    expect(view.session_clips).toBeNull()
   })
 
-  test('held awards read what the live record has earned', () => {
+  test('the session score reads what the live record has earned', () => {
     const view = sessionViewOf(live({ queue: [1, 2, 3, 4, 5, 6], served: [1, 2, 3, 4, 5] }))
 
-    expect(view.held_awards).toEqual({ pass_clips: [5], close_calls: 0, hot_streak: false })
+    expect(view.session_score).toEqual({ base: 1, fortune: 1, scored: [1, 2, 3, 4, 5] })
+  })
+
+  test('the session clips are the banked figure of the live score', () => {
+    const view = sessionViewOf(live({ queue: [1, 2, 3, 4, 5, 6, 7], served: [1, 2, 3, 4, 5, 6] }))
+
+    expect(view.session_clips).toBe(1)
   })
 
   test('the study view carries the session reads and the rating preview', () => {
@@ -340,7 +322,7 @@ describe('through the real engine', () => {
     const card = { id: 1, deck_id: 1, review: landed }
     const engine = await opened([card], {
       stored: {
-        version: 2,
+        version: 3,
         session_id: 's1',
         deck_ids: [1],
         queue: [1],

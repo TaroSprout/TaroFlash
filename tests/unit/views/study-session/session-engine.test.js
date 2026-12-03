@@ -35,7 +35,7 @@ function card(id, overrides = {}) {
 
 function snapshot(overrides = {}) {
   return {
-    version: 2,
+    version: 3,
     session_id: 'sess-1',
     deck_ids: [1],
     queue: [],
@@ -139,10 +139,6 @@ function fling(engine, rating = Rating.Good) {
 function grade(engine, rating = Rating.Good) {
   fling(engine, rating)
   engine.dispatch({ type: 'fling-landed' })
-
-  while (engine.getState().ui.announcements.queue.length > 0) {
-    engine.dispatch({ type: 'announcement-settled' })
-  }
 
   engine.dispatch({ type: 'flip-in-done' })
 }
@@ -669,26 +665,24 @@ describe('dispose', () => {
 })
 
 describe('awards', () => {
-  test('hand an earned award to the rewards port and announce it', async () => {
+  test('bank the session score through the rewards port once it ends', async () => {
     const cards = Array.from({ length: 12 }, (_, i) => card(i + 1))
     const { engine, ports } = await studyingEngine({ cards })
-    const announced = []
-    engine.subscribe((state) => announced.push(...state.ui.announcements.queue))
 
     for (const _ of cards) {
       grade(engine)
       await flushPromises()
     }
 
-    expect(ports.rewards.award).toHaveBeenCalled()
-    expect(announced.length).toBeGreaterThan(0)
+    expect(recordOf(engine).phase).toBe('summary')
+    expect(ports.rewards.award).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ kind: 'bank-score', clips: 2, recover: false })
+    )
   })
 
-  test('neither award nor announce while rewards are off, though the record still counts them', async () => {
+  test('bank nothing while rewards are off, though the record still marks every card as paid', async () => {
     const cards = Array.from({ length: 12 }, (_, i) => card(i + 1))
     const { engine, ports } = await studyingEngine({ cards, rewarding: false })
-    const announced = []
-    engine.subscribe((state) => announced.push(...state.ui.announcements.queue))
 
     for (const _ of cards) {
       grade(engine)
@@ -696,9 +690,8 @@ describe('awards', () => {
     }
 
     expect(ports.rewards.award).not.toHaveBeenCalled()
-    expect(announced).toEqual([])
     expect(recordOf(engine).entries).toHaveLength(12)
-    expect(recordOf(engine).awarded.pass_clips.length).toBeGreaterThan(0)
+    expect(recordOf(engine).score.scored).toHaveLength(12)
   })
 })
 

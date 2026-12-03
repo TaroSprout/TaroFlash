@@ -64,7 +64,7 @@ function reveal(entrance_sfx: SfxRole) {
     >
       <ui-paperclips :amount="balance_before" />
       <span aria-hidden="true">→</span>
-      <span data-testid="session-payout__balance-after">{{ balance_after }}</span>
+      <ui-paperclips data-testid="session-payout__balance-after" :amount="balance_after" iconless />
     </div>
 
     <ui-button

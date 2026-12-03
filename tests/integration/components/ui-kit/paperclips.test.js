@@ -76,6 +76,12 @@ describe('ui-kit/paperclips', () => {
     expect(wrapper.find('[data-testid="ui-kit-paperclips__icon"]').exists()).toBe(true)
   })
 
+  test('iconless drops the icon and keeps the amount', () => {
+    const wrapper = shallowMount(UiPaperclips, { props: { amount: 1200, iconless: true } })
+    expect(wrapper.find('[data-testid="ui-kit-paperclips__icon"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="ui-kit-paperclips__amount"]').text()).toBe('1,200')
+  })
+
   test('a zero amount is not loading', () => {
     const wrapper = shallowMount(UiPaperclips, { props: { amount: 0 } })
 

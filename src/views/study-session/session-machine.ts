@@ -48,9 +48,9 @@ function gateRewards(reduced: SessionTransition, rewarding: boolean): GatedRewar
 }
 
 function settleUi(ui: StudyUi, input: SliceInput): Step<StudyUi, SfxEffect> {
-  const { handoff, announcements } = ui
+  const { handoff } = ui
   const position = positionOn(ui.position, input, handoff)
-  const stage = stageOn({ handoff, announcements }, input)
+  const stage = stageOn({ handoff }, input)
   const flip = flipOn(ui.flip, input)
   const preview_at = previewOn(ui.preview_at, input)
 

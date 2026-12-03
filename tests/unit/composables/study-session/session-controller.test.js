@@ -2,8 +2,8 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { createApp, h, nextTick } from 'vue'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
-import { enqueueAwards } from '@/views/study-session/award-announcement'
 import { studyState } from '@tests/fixtures/study-session'
+import { emptySessionScore } from '@shared/rewards'
 
 const { state, results, active_card } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
@@ -51,8 +51,14 @@ function sessionFor(lifecycle, card) {
     prior: {},
     save: 'saved'
   }))
-  const answers = entries.map(({ card_id, result }) => ({ card_id, passed: result.passed }))
-  const record = { session_id: 's1', deck_ids: [1], queue, phase: lifecycle, entries, answers }
+  const record = {
+    session_id: 's1',
+    deck_ids: [1],
+    queue,
+    phase: lifecycle,
+    entries,
+    score: emptySessionScore()
+  }
   const session_cards = new Map(card ? [[card.id, card]] : [])
 
   return { status: 'live', record, cards: session_cards, decks: [], saving: mockSaving.value }
@@ -67,14 +73,6 @@ function setLifecycle(next) {
   const session = currentSession()
 
   fakeEngine.current.publish(() => studyState(session))
-}
-
-function publishAwards(awards) {
-  fakeEngine.current.publish((current) => {
-    const announcements = enqueueAwards(current.ui.announcements, awards)
-
-    return { ...current, ui: { ...current.ui, announcements } }
-  })
 }
 
 function ranEffects() {
@@ -202,8 +200,8 @@ const studyRewards = await vi.hoisted(async () => {
 
 vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
   useStudyRewardsPort: () => ({ enabled: studyRewards.enabled, award: studyRewards.award }),
-  useSessionEarnings: (held_awards, rewarding) => {
-    studyRewards.earnings_args.current = { held_awards, rewarding }
+  useSessionEarnings: (clips, rewarding) => {
+    studyRewards.earnings_args.current = { clips, rewarding }
     return studyRewards.earnings
   }
 }))
@@ -268,7 +266,7 @@ describe('session-controller', () => {
     mockPrefsAreDefault.value = true
     capturedConnect.current = null
     capturedPortsDeps.current = null
-    sessionStorage.clear()
+    localStorage.clear()
   })
 
   afterEach(() => {
@@ -325,7 +323,7 @@ describe('session-controller', () => {
       expect(controller.session_earnings.value).toBeNull()
 
       const earnings = {
-        awards: { 'study.pass_clip': 2, 'study.close_call': 1, 'study.hot_streak': 0 },
+        awards: { 'study.session_score': 2 },
         balance: 10,
         settled: true
       }
@@ -346,23 +344,19 @@ describe('session-controller', () => {
       expect(context.view.payout_tally.value).toEqual({ correct: 2, total: 3, new_count: 1 })
     })
 
-    test('reads the held awards from the study view live', () => {
+    test('reads the session clips from the study view live', () => {
       state.value = 'loading'
       makeController()
 
-      expect(studyRewards.earnings_args.current.held_awards()).toBeNull()
+      expect(studyRewards.earnings_args.current.clips()).toBeNull()
 
       setLifecycle('summary')
 
-      expect(studyRewards.earnings_args.current.held_awards()).toEqual({
-        pass_clips: [],
-        close_calls: 0,
-        hot_streak: false
-      })
+      expect(studyRewards.earnings_args.current.clips()).toBe(0)
     })
 
     test('hands the study rewards port to the session ports', () => {
-      const earned = { kind: 'award-hot-streak', recover: false }
+      const earned = { kind: 'bank-score', clips: 1, recover: false }
       makeController()
 
       capturedPortsDeps.current.rewards.award(earned)
@@ -376,51 +370,6 @@ describe('session-controller', () => {
       studyRewards.enabled.mockReturnValueOnce(false)
 
       expect(studyRewards.earnings_args.current.rewarding()).toBe(false)
-    })
-  })
-
-  describe('award announcements', () => {
-    const earned = { kind: 'award-close-call', ordinal: 1, recover: false }
-
-    test('an earned award becomes the current announcement', () => {
-      const { context } = makeController()
-
-      publishAwards([earned])
-
-      expect(context.view.announcement.value).toMatchObject({ reward: 'study.close_call' })
-    })
-
-    test('a restored award is never announced', () => {
-      const { context } = makeController()
-
-      publishAwards([{ ...earned, recover: true }])
-
-      expect(context.view.announcement.value).toBeNull()
-    })
-
-    test('the rewards port no longer feeds the announcement', () => {
-      const { context } = makeController()
-
-      capturedPortsDeps.current.rewards.award(earned)
-
-      expect(context.view.announcement.value).toBeNull()
-    })
-
-    test('a settled announcement leaves the stage', () => {
-      const { context } = makeController()
-      publishAwards([earned])
-
-      context.dispatch({ type: 'announcement-settled' })
-
-      expect(context.view.announcement.value).toBeNull()
-    })
-
-    test('the announcement carries the key the preview is covered by', () => {
-      const { context } = makeController()
-
-      publishAwards([earned])
-
-      expect(context.view.announcement.value.key).toBe('close-call-1')
     })
   })
 

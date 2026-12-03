@@ -34,7 +34,7 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 ## The machine
 
 - **Hold every piece of session state in one `StudyState { session, ui }` (`session-state.ts`),
-  changed only by `step` in `session-machine.ts`** — position, handoff, award queue, flip, primed
+  changed only by `step` in `session-machine.ts`** — position, handoff, flip, primed
   grade, and rating-preview instant live in `StudyUi`, never in a ref or a second reducer.
 - **Never import `vue` into `session-machine.ts`, `session-engine.ts`, `session-runner.ts`, or any
   module they import.**
@@ -77,7 +77,7 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - **Commit a domain transition at its intent, never on an animation's completion** — the handoff
   holds only the departing card's visual.
 - **End an animation-gated phase or a prompt by dispatching its completion** (`fling-landed`,
-  `announcement-settled`, `flip-in-done`, `delete-confirmed`, `cards-moved`), never by awaiting a
+  `flip-in-done`, `delete-confirmed`, `cards-moved`), never by awaiting a
   promise or holding a resolver in `step`.
 - **Write a card edit or delete only through a `SessionRequest` whose effect runs through the `api`
   port** — a move alone writes inside the move-target prompt, whose answer returns as `cards-moved`.

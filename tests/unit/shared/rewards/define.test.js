@@ -3,9 +3,15 @@ import { defineReward, occasion } from '@shared/rewards'
 
 describe('defineReward', () => {
   test('returns the reward it was given', () => {
-    const reward = { key: 'study.example', amount: 2, cap: 5 }
+    const reward = { key: 'study.example' }
 
     expect(defineReward(reward)).toBe(reward)
+  })
+
+  test("keeps the reward's own fields", () => {
+    const reward = { key: 'study.example', clips_per_pass: 0.5 }
+
+    expect(defineReward(reward)).toEqual({ key: 'study.example', clips_per_pass: 0.5 })
   })
 })
 

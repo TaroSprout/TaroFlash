@@ -19,6 +19,7 @@ import {
   pageFor,
   toolbarVariantFor
 } from '@/views/study-session/session-chrome'
+import { emptySessionScore } from '@shared/rewards'
 
 const SETTINGS = { kind: 'settings' }
 const BROWSING = { kind: 'browsing' }
@@ -41,7 +42,7 @@ const SUMMARY_SESSION = {
     queue: [1],
     phase: 'summary',
     entries: [{ card_id: 1, result: NEW_RESULT, review: {}, prior: {}, save: 'saved' }],
-    answers: [],
+    score: emptySessionScore(),
     sides: {}
   },
   cards: new Map([[1, { id: 1, deck_id: 1 }]]),

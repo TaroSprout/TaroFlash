@@ -24,7 +24,7 @@ BEGIN
   v_study_live := public.capability_is_live_for('session_rewards', v_member);
 
   INSERT INTO public.paperclip_ledger (member_id, amount, rule_key, occasion)
-  SELECT v_member, least(a.amount, r.cap), r.rule_key, a.occasion
+  SELECT v_member, a.amount, r.rule_key, a.occasion
     FROM (
       SELECT e.value ->> 'key' AS rule_key,
              nullif(e.value ->> 'occasion', '') AS occasion,
@@ -33,10 +33,8 @@ BEGIN
         FROM jsonb_array_elements(p_awards) WITH ORDINALITY AS e(value, ord)
     ) a
     JOIN (
-      VALUES ('study.pass_clip', 1::bigint),
-             ('study.close_call', 1::bigint),
-             ('study.hot_streak', 1::bigint)
-    ) AS r(rule_key, cap) ON r.rule_key = a.rule_key
+      VALUES ('study.session_score')
+    ) AS r(rule_key) ON r.rule_key = a.rule_key
    WHERE a.occasion IS NOT NULL
      AND a.amount > 0
      AND (v_study_live OR r.rule_key NOT LIKE 'study.%')

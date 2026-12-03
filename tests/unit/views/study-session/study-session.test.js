@@ -4,6 +4,7 @@ import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { UNOPENED } from '@/views/study-session/session-boot'
 import { reduce } from '@/views/study-session/study-session'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
+import { emptySessionScore } from '@shared/rewards'
 
 const AT = new Date('2026-03-01T12:00:00Z')
 
@@ -14,7 +15,14 @@ function card(id, overrides = {}) {
 }
 
 function live(queue, cards = queue.map((id) => card(id)), phase = 'studying') {
-  const record = { ...SESSION, queue, phase, entries: [], answers: [], closed: false }
+  const record = {
+    ...SESSION,
+    queue,
+    phase,
+    entries: [],
+    score: emptySessionScore(),
+    closed: false
+  }
   const content = new Map(cards.map((c) => [c.id, c]))
 
   return { status: 'live', record, cards: content, decks: DECKS, saving: false }
@@ -30,7 +38,7 @@ function entry(card_id, save = 'saved') {
 
 function snapshot(overrides = {}) {
   return {
-    version: 2,
+    version: 3,
     session_id: 'restored',
     deck_ids: [1],
     queue: [1, 2],
@@ -131,13 +139,13 @@ describe('graded', () => {
     expect(facts).toEqual([served(2)])
   })
 
-  test("a grade's award leaves the reducer only as a fact", () => {
+  test('a grade banks nothing mid-session', () => {
     const passed = [1, 2, 3, 4]
     const before = live([1, 2, 3, 4, 5, 6])
     const record = {
       ...before.record,
       entries: passed.map((card_id) => entry(card_id)),
-      answers: passed.map((card_id) => ({ card_id, passed: true }))
+      score: { base: 0.8, fortune: 1, scored: passed }
     }
 
     const { effects, facts } = reduce(
@@ -145,9 +153,8 @@ describe('graded', () => {
       { type: 'graded', scheduled: scheduledFor(5) }
     )
 
-    expect(effects.some((effect) => effect.kind.startsWith('award-'))).toBe(false)
     expect(effects[0].kind).toBe('save')
-    expect(facts).toEqual([{ kind: 'award-pass-clip', count: 5, recover: false }, served(6)])
+    expect(facts).toEqual([served(6)])
   })
 })
 
@@ -163,6 +170,21 @@ describe('left', () => {
 
     expect(state.record.phase).toBe('summary')
     expect(effects).toEqual(ended(state))
+  })
+
+  test('banks the session score only as a fact when it ends', () => {
+    const passed = [1, 2, 3, 4, 5]
+    const before = live([1, 2, 3, 4, 5, 6])
+    const record = {
+      ...before.record,
+      entries: passed.map((card_id) => entry(card_id)),
+      score: { base: 1, fortune: 1, scored: passed }
+    }
+
+    const { effects, facts } = reduce({ ...before, record }, { type: 'left' })
+
+    expect(effects.some((effect) => effect.kind === 'bank-score')).toBe(false)
+    expect(facts).toEqual([{ kind: 'bank-score', clips: 1, recover: false }])
   })
 
   test('releases a studying session with nothing reviewed', () => {

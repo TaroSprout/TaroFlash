@@ -146,7 +146,7 @@ beforeEach(() => {
   bootstrap.restored = []
   mockFlushDeckReviews.mockClear()
   sessionDecks.value = []
-  sessionStorage.clear()
+  localStorage.clear()
 })
 
 afterEach(() => {

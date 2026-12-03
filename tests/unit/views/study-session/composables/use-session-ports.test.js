@@ -77,7 +77,7 @@ beforeEach(() => {
   sessionBootstrapQueryMock.mockReset()
   saveCardMutate.mockReset().mockResolvedValue(undefined)
   deleteCardsMutate.mockReset().mockResolvedValue(undefined)
-  sessionStorage.clear()
+  localStorage.clear()
 })
 
 afterEach(() => {
@@ -209,7 +209,7 @@ describe('api — card writes', () => {
 
 describe('storage', () => {
   test('read returns the stored snapshot', () => {
-    sessionStorage.setItem('study-session', '{"version":2}')
+    localStorage.setItem('study-session', '{"version":2}')
     const { ports } = makePorts()
 
     expect(ports.storage.read()).toEqual({ version: 2 })
@@ -224,12 +224,12 @@ describe('storage', () => {
   })
 
   test('clear removes the stored snapshot', () => {
-    sessionStorage.setItem('study-session', '{}')
+    localStorage.setItem('study-session', '{}')
     const { ports } = makePorts()
 
     ports.storage.clear()
 
-    expect(sessionStorage.getItem('study-session')).toBeNull()
+    expect(localStorage.getItem('study-session')).toBeNull()
   })
 })
 

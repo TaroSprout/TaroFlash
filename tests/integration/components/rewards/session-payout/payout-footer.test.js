@@ -58,6 +58,13 @@ describe('payout-footer with awards', () => {
     expect(after.text()).toBe('50')
     expect(after.find('[data-testid="ui-kit-paperclips__icon"]').exists()).toBe(false)
   })
+
+  test('the after balance groups thousands like the before balance', () => {
+    const wrapper = mountFooter({ balance_before: 97723, balance_after: 97727 })
+
+    const after = wrapper.find('[data-testid="session-payout__balance-after"]')
+    expect(after.text()).toBe('97,727')
+  })
 })
 
 describe('payout-footer balance settling', () => {

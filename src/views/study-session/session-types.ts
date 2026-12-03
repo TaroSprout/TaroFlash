@@ -1,15 +1,9 @@
 import type { ReviewLog } from 'ts-fsrs'
+import type { SessionScore } from '@shared/rewards'
 import type { CardReviewResult } from '@type/study-session'
 import type { SNAPSHOT_VERSION } from '@/composables/study-session'
 import type { AwardFact, SessionFact } from './session-facts'
-import type {
-  Answer,
-  RolledSides,
-  SaveStatus,
-  SessionEffect,
-  SessionRecord,
-  StudyAwards
-} from './session-record-types'
+import type { RolledSides, SaveStatus, SessionEffect, SessionRecord } from './session-record-types'
 
 export type ScheduledGrade = {
   result: CardReviewResult
@@ -17,6 +11,7 @@ export type ScheduledGrade = {
   prior: Review
   log: ReviewLog
   retrievability?: number
+  weight: number
 }
 
 export type QueueSeed = { session_id: string; cards: Card[]; sides: RolledSides }
@@ -27,8 +22,7 @@ export type PersistedSession = Pick<
 > & {
   version: typeof SNAPSHOT_VERSION
   completed: boolean
-  awarded?: StudyAwards
-  answers?: Answer[]
+  score?: SessionScore
 }
 
 type Boot = {
