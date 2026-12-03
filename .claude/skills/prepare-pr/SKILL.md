@@ -13,9 +13,9 @@ arguments:
   - name: --ticket <ID>
     description: 'Prefix the PR title with the ticket key `TARO-<ID>` (e.g. `TARO-207: …`). Omit for no prefix.'
   - name: --ticket-url <URL>
-    description: Notion ticket URL. When given alongside `--ticket`, the PR body opens with a `[TARO-<ID>](<URL>)` link line. Omit to render just `TARO-<ID>` text (or nothing if `--ticket` is also absent).
+    description: Notion build record URL. When given alongside `--ticket`, the PR body opens with a `[TARO-<ID>](<URL>)` link line. Omit to render just `TARO-<ID>` text (or nothing if `--ticket` is also absent).
   - name: --acceptance <path>
-    description: File holding the ticket's acceptance criteria, one per line. The PR body answers every one of them (Step 8).
+    description: File holding the build record's `Done when` criteria, one per line. The PR body answers every one of them (Step 8).
 lastUpdated: 2026-11-13T00:00:00Z
 ---
 
@@ -23,10 +23,10 @@ lastUpdated: 2026-11-13T00:00:00Z
 
 - **`--branch <name>`** (optional) — the branch the PR is opened for. Defaults to the checked-out branch. **The working tree never moves**: every inspection reads refs (`<base>..<branch>`), and `gh pr create --head <branch>` opens the PR with nothing checked out. A caller orchestrating several branches gets one PR each without a human's tree being dragged around.
 - **`--base <ref>`** (optional, default `master`) — the base branch. It is the diff range's left side, the `--base` of `gh pr create`, and the ref every "is this already on the base" judgement is made against. Pass a peer branch to stack this PR on it.
-- **`--acceptance <path>`** (optional) — a file of the ticket's acceptance criteria, one per line. The body answers each (Step 8).
+- **`--acceptance <path>`** (optional) — a file of the build record's `Done when` criteria, one per line. The body answers each (Step 8).
 - **`--no-watch`** (optional) — skip the post-create CI watch (Step 10). Default behaviour blocks on CI after opening the PR until every check settles, fixing failures as they surface.
-- **`--ticket <ID>`** (optional) — the Notion Task Board ticket ID this PR resolves. When given, the PR **title** is prefixed with `TARO-<ID>: ` and the PR **body** opens with a ticket-link line (Step 8). This affects the PR title and body only — commit subjects stay clean (ticket refs still belong in a commit-body `Refs:` trailer, per Notes). Omit to open a PR with no ticket prefix or link.
-- **`--ticket-url <URL>`** (optional) — the Notion page URL for the ticket. When given with `--ticket`, the body's top line renders as a markdown link `[TARO-<ID>](<URL>)`. Without it, the top line falls back to plain `TARO-<ID>` text. Ignored when `--ticket` is absent.
+- **`--ticket <ID>`** (optional) — the Notion Task Board build record ID this PR resolves. When given, the PR **title** is prefixed with `TARO-<ID>: ` and the PR **body** opens with a ticket-link line (Step 8). This affects the PR title and body only — commit subjects stay clean (ticket refs still belong in a commit-body `Refs:` trailer, per Notes). Omit to open a PR with no ticket prefix or link.
+- **`--ticket-url <URL>`** (optional) — the Notion page URL for the build record. When given with `--ticket`, the body's top line renders as a markdown link `[TARO-<ID>](<URL>)`. Without it, the top line falls back to plain `TARO-<ID>` text. Ignored when `--ticket` is absent.
 
 ## Fully autonomous — no approval gates
 
