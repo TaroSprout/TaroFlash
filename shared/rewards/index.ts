@@ -1,7 +1,15 @@
 import { STUDY_REWARDS } from './study.ts'
 
 export { defineReward, occasion, type Reward } from './define.ts'
-export { bankedClips, sessionScore, sessionScoreOccasion } from './study.ts'
+export {
+  bankedClips,
+  emptySessionScore,
+  scoreAnswer,
+  sessionScore,
+  sessionScoreOccasion,
+  type ScoredAnswer,
+  type SessionScore
+} from './study.ts'
 
 export const REWARDS = [...STUDY_REWARDS] as const
 

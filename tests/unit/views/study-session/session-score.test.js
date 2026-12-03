@@ -1,15 +1,15 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { EMPTY_SCORE, scoreOn } from '@/views/study-session/session-score'
+import { emptySessionScore, scoreAnswer } from '@shared/rewards'
 
 function answer(card_id, passed = true, weight = 1) {
   return { card_id, passed, weight }
 }
 
 function scoreOf(answers) {
-  return answers.reduce(scoreOn, EMPTY_SCORE)
+  return answers.reduce(scoreAnswer, emptySessionScore())
 }
 
-describe('scoreOn', () => {
+describe('scoreAnswer', () => {
   test('is 0 with no answers', () => {
     expect(scoreOf([]).base).toBe(0)
   })

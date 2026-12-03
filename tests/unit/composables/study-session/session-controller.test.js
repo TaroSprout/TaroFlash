@@ -3,7 +3,7 @@ import { createApp, h, nextTick } from 'vue'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 import { studyState } from '@tests/fixtures/study-session'
-import { EMPTY_SCORE } from '@/views/study-session/session-score'
+import { emptySessionScore } from '@shared/rewards'
 
 const { state, results, active_card } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
@@ -57,7 +57,7 @@ function sessionFor(lifecycle, card) {
     queue,
     phase: lifecycle,
     entries,
-    score: EMPTY_SCORE
+    score: emptySessionScore()
   }
   const session_cards = new Map(card ? [[card.id, card]] : [])
 

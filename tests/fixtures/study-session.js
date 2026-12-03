@@ -1,7 +1,7 @@
 import { START_POSITION, positionOn } from '@/views/study-session/session-position'
 import { previewOn } from '@/views/study-session/rating-preview'
 import { INITIAL } from '@/views/study-session/session-state'
-import { EMPTY_SCORE } from '@/views/study-session/session-score'
+import { emptySessionScore } from '@shared/rewards'
 
 export function studyResult(card_id, overrides = {}) {
   return {
@@ -24,7 +24,7 @@ export function liveSession({
   phase = 'studying',
   queue = [1, 2],
   entries = [],
-  score = EMPTY_SCORE,
+  score = emptySessionScore(),
   sides = {},
   decks = [],
   deckOf = () => 1

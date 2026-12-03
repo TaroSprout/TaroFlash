@@ -7,10 +7,10 @@ import {
   type Grade,
   type RecordLog
 } from 'ts-fsrs'
+import { scoreAnswer } from '@shared/rewards'
 import type { CardReviewResult } from '@type/study-session'
 import { activeId, entryOf, isServing } from './session-progress'
 import { advance, noChange, reserve, settleEnding } from './session-record'
-import { scoreOn } from './session-score'
 import type {
   ReviewEntry,
   SaveStatus,
@@ -70,7 +70,7 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
   }
   const others = record.entries.filter((existing) => existing.card_id !== card_id)
   const answer = { card_id, passed: scheduled.result.passed, weight: scheduled.weight }
-  const score = scoreOn(record.score, answer)
+  const score = scoreAnswer(record.score, answer)
   const graded: SessionRecord = { ...record, entries: [...others, entry], score }
 
   const save = saveEffects(graded, scheduled)

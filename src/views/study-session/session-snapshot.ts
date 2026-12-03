@@ -1,15 +1,14 @@
 import { createEmptyCard } from 'ts-fsrs'
+import type { ScoredAnswer, SessionScore } from '@shared/rewards'
 import { SNAPSHOT_VERSION } from '@/composables/study-session'
 import { isServing } from './session-progress'
 import type {
-  Answer,
   FaceSide,
   RestoreInput,
   ReviewEntry,
   RolledSides,
   SaveStatus,
-  SessionRecord,
-  SessionScore
+  SessionRecord
 } from './session-record-types'
 import type { PersistedSession } from './session-types'
 
@@ -133,7 +132,7 @@ function isEntry(value: unknown): value is ReviewEntry {
   )
 }
 
-function isAnswer(value: unknown): value is Pick<Answer, 'card_id' | 'passed'> {
+function isAnswer(value: unknown): value is Pick<ScoredAnswer, 'card_id' | 'passed'> {
   return isObject(value) && Number.isInteger(value.card_id) && typeof value.passed === 'boolean'
 }
 

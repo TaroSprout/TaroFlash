@@ -1,3 +1,4 @@
+import type { SessionScore } from '@shared/rewards'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { CardReviewResult } from '@type/study-session'
 import type { SessionFact } from './session-facts'
@@ -17,18 +18,6 @@ export type ReviewEntry = {
   prior: Review
   save: SaveStatus
   retrievability?: number
-}
-
-export type Answer = {
-  card_id: number
-  passed: boolean
-  weight: number
-}
-
-export type SessionScore = {
-  base: number
-  fortune: number
-  scored: readonly number[]
 }
 
 export type SessionRecord = {

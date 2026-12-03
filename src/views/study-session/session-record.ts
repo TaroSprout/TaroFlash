@@ -1,6 +1,5 @@
-import { bankedClips } from '@shared/rewards'
+import { bankedClips, emptySessionScore } from '@shared/rewards'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
-import { EMPTY_SCORE } from './session-score'
 import type { SessionFact } from './session-facts'
 import type {
   RestoreInput,
@@ -22,7 +21,7 @@ export function seed({ session_id, deck_ids, queue, sides }: SeedInput): Transit
     queue,
     phase: 'cover',
     entries: [],
-    score: EMPTY_SCORE,
+    score: emptySessionScore(),
     sides,
     closed: false
   }
@@ -38,7 +37,7 @@ export function restore({ entries, score, completed, rolls, ...seeded }: Restore
     ...seeded,
     phase: 'cover',
     entries: settled,
-    score: score ?? EMPTY_SCORE
+    score: score ?? emptySessionScore()
   }
 
   if (completed || activeId(record) === null) return enterSummary(record, true)

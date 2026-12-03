@@ -7,7 +7,7 @@ import { previewGrades } from '@/views/study-session/session-grading'
 import { indexDecks } from '@/views/study-session/deck-index'
 import { createStudySession } from '@/views/study-session/session-engine'
 import { activeCardOf } from '@/views/study-session/session-progress'
-import { EMPTY_SCORE, scoreOn } from '@/views/study-session/session-score'
+import { emptySessionScore, scoreAnswer } from '@shared/rewards'
 import { liveSession, studyEntry, studyResult, studyState } from '@tests/fixtures/study-session'
 
 const ACTIVATED = new Date('2026-03-01T12:00:00Z')
@@ -21,8 +21,8 @@ const FIXED_SCHEDULER = new FSRS(generatorParameters({ enable_fuzz: false }))
 function live({ queue = [1, 2], served = [] } = {}) {
   const entries = served.map((card_id) => studyEntry(card_id))
   const score = served.reduce(
-    (running, card_id) => scoreOn(running, { card_id, passed: true, weight: 1 }),
-    EMPTY_SCORE
+    (running, card_id) => scoreAnswer(running, { card_id, passed: true, weight: 1 }),
+    emptySessionScore()
   )
   const session = liveSession({ queue, entries, score, decks: DECKS })
   const cards = new Map(queue.map((id) => [id, { id, deck_id: 1, review: null }]))
@@ -231,7 +231,7 @@ describe('session reads', () => {
     ]
     const entries = results.map((result) => ({ ...studyEntry(result.card_id), result }))
 
-    const record = { ...session.record, entries, score: EMPTY_SCORE }
+    const record = { ...session.record, entries, score: emptySessionScore() }
 
     const view = sessionViewOf({ ...session, record })
 

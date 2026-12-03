@@ -10,7 +10,7 @@ import {
 } from '@/views/study-session/session-grading'
 import { studyCardOf } from '@/views/study-session/session-progress'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
-import { EMPTY_SCORE, scoreOn } from '@/views/study-session/session-score'
+import { emptySessionScore, scoreAnswer } from '@shared/rewards'
 
 const SESSION = { session_id: 's1', deck_ids: [1] }
 const NOW = new Date('2026-01-01T00:00:00Z')
@@ -29,8 +29,8 @@ function entry(card_id, save = 'saved', passed = true) {
 function record(phase, queue, entries = []) {
   const score = entries.reduce(
     (running, { card_id, result }) =>
-      scoreOn(running, { card_id, passed: result.passed, weight: 1 }),
-    EMPTY_SCORE
+      scoreAnswer(running, { card_id, passed: result.passed, weight: 1 }),
+    emptySessionScore()
   )
 
   return { ...SESSION, queue, phase, entries, score }

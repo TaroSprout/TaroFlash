@@ -9,7 +9,7 @@ import {
   stop,
   SUMMARY_HOLD_MS
 } from '@/views/study-session/session-record'
-import { EMPTY_SCORE, scoreOn } from '@/views/study-session/session-score'
+import { emptySessionScore, scoreAnswer } from '@shared/rewards'
 
 const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false }
 
@@ -24,8 +24,8 @@ function entry(card_id, save = 'saved', { passed = true, difficulty = 1 } = {}) 
 function scoreFrom(entries) {
   return entries.reduce(
     (running, { card_id, result }) =>
-      scoreOn(running, { card_id, passed: result.passed, weight: 1 }),
-    EMPTY_SCORE
+      scoreAnswer(running, { card_id, passed: result.passed, weight: 1 }),
+    emptySessionScore()
   )
 }
 
@@ -184,7 +184,7 @@ describe('restore', () => {
 
     const restored = restore(input)
 
-    expect(restored.record.score).toEqual(EMPTY_SCORE)
+    expect(restored.record.score).toEqual(emptySessionScore())
     expect(restored.facts).toEqual([])
   })
 
