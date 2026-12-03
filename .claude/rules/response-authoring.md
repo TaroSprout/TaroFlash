@@ -4,7 +4,7 @@ lastUpdated: 2026-08-08T00:00:00Z
 
 # Response authoring
 
-**Owns how you reply to the user in chat, and nothing else** — not files, tickets, commits, or
+**Owns how you reply to the user in chat, and nothing else** — not files, epics, commits, or
 comments. Always in context; a reply has no path to trigger on. Shared: [`authoring`](./authoring.md).
 
 - **Be extremely concise; sacrifice grammar for it.** Fragments are fine.

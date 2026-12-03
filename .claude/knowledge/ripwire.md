@@ -18,7 +18,7 @@ so the skills and agents that call it link here by name. Shared principles:
 
 ## Lookups
 
-- **Start a build with `ripwire . --pack-task="<the ticket's goal, in words>"`** before opening files
+- **Start a build with `ripwire . --pack-task="<the build's goal, in words>"`** before opening files
   — it names the touch points, their signatures, and the tests that reach them.
 - **Answer a "where is X" or "what does X do" question with `ripwire . --for="<question>"`** before a
   `grep` plus whole-file reads.
@@ -26,7 +26,7 @@ so the skills and agents that call it link here by name. Shared principles:
   `--impact=SYM`**; one body comes from `--expand=SYM`, not a whole-file read.
 - **Search `.claude/` docs with `ripwire .claude --recall="<question>"`** — a root of `.` skips
   dot-directories, so `ripwire . --recall` never sees the rules, skills, or agents.
-- **A ripwire answer is a lookup, not a verification** — a fact that lands in a ticket, a decision, or
+- **A ripwire answer is a lookup, not a verification** — a fact that lands in an epic, a decision, or
   a finding is confirmed by opening the file it points at
   (→ [`CLAUDE.md`](../../CLAUDE.md)'s cheaper-proxy rule).
 

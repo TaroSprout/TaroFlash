@@ -12,7 +12,8 @@ on.
    `gh pr view --json state,mergedAt` or `git log master..HEAD`). If merged, branch fresh off `master`.
 3. **Don't open PRs automatically.** Open or push a PR only when explicitly asked. Committing locally
    is fine; surfacing ad-hoc work as a PR is the user's call. Exempt: a flow whose own invocation
-   _is_ the ask — `prepare-pr` (see its own skill).
+   _is_ the ask — `prepare-pr` (see its own skill), and the Review step of
+   [`plan-build`](../skills/plan-build/core.md) that `/refactor` and `/build` end in.
 4. **Check the PR isn't already merged before pushing follow-ups.** `gh pr view <num> --json state,mergedAt`
    first — pushing to a merged branch strands the commit where it will never reach `master`.
 5. **Force-push only your own feature branch**, and only with `--force-with-lease`. Never `master`.
@@ -63,5 +64,5 @@ on.
   - Bad: `fix/deck-due-count`
   - Good: `fix-deck-due-count`
 - **A slash only prefixes a group that holds several live branches at once** — `REL/<epic>` for an
-  epic's release branch, `<epic>/<slug>` for a ticket branch built off it.
+  epic's release branch, `<epic>/<slug>` for a build branch cut off it.
 - **A bot-created branch (`dependabot/…`) keeps the name its bot gave it.**
