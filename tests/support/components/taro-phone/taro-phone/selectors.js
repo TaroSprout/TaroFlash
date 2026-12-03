@@ -3,8 +3,3 @@ export const TARO_PHONE = {
   rootless: true,
   elements: []
 }
-
-export const PHONE_STAGE = {
-  block: 'phone-stage',
-  elements: []
-}

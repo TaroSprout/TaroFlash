@@ -1,4 +1,6 @@
 import BulkActionsBarComponent from '@/views/study-session/session-summary/bulk-actions-bar.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
+import UiTag from '@/components/ui-kit/tag.vue'
 import { Section } from '@tests/support/vtu/section'
 import { Tooltip } from '@tests/support/components/ui-kit/tooltip/tooltip.js'
 import { BULK_ACTIONS_BAR } from './selectors.js'
@@ -23,12 +25,12 @@ export class BulkActionsBar extends Section {
     return this.el('bulk-actions-delete')
   }
 
-  get retired_cancel() {
-    return this.root.find('[data-testid="session-summary__bulk-actions-cancel"]')
+  get buttons() {
+    return this.children(UiButton)
   }
 
-  get retired_count() {
-    return this.root.find('[data-testid="session-summary__bulk-actions-count"]')
+  get tags() {
+    return this.children(UiTag)
   }
 
   get tooltip() {

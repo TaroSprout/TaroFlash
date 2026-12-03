@@ -28,8 +28,10 @@ describe('PerfOverlay', () => {
 
     expect(wrapper.framerate.exists()).toBe(true)
     expect(wrapper.elements.exists()).toBe(true)
-    expect(wrapper.retired_frame.exists()).toBe(false)
-    expect(wrapper.retired_standing_effects.exists()).toBe(false)
+    expect(wrapper.rows.map((row) => row.element)).toEqual([
+      wrapper.framerate.element,
+      wrapper.elements.element
+    ])
     wrapper.unmount()
   })
 

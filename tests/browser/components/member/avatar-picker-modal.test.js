@@ -133,8 +133,8 @@ describe('AvatarPickerModal', () => {
     const wrapper = mountModal()
 
     const option = wrapper.option_section('panda')
-    expect(option.skeleton.exists()).toBe(false)
     expect(option.avatar_image.exists()).toBe(true)
+    expect(option.contents.map((node) => node.element)).toEqual([option.avatar_image.element])
   })
 
   test("passes each tile's own avatar key through to avatar-image, unresolved or not", () => {

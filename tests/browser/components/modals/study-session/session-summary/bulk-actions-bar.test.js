@@ -59,8 +59,12 @@ describe('BulkActionsBar (session-summary/bulk-actions-bar.vue)', () => {
   test('does not render a cancel button or a count tag', () => {
     const { wrapper } = mountBar()
 
-    expect(wrapper.retired_cancel.exists()).toBe(false)
-    expect(wrapper.retired_count.exists()).toBe(false)
+    expect(wrapper.buttons.map((button) => button.element)).toEqual([
+      wrapper.select_all.element,
+      wrapper.move.element,
+      wrapper.delete.element
+    ])
+    expect(wrapper.tags).toHaveLength(0)
   })
 
   // ── Select all / deselect all ────────────────────────────────────────────

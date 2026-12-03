@@ -26,11 +26,7 @@ export class PerfOverlay extends Section {
     return this.el('elements')
   }
 
-  get retired_frame() {
-    return this.find_in_root(`${this.block}__frame`)
-  }
-
-  get retired_standing_effects() {
-    return this.find_in_root(`${this.block}__standing-effects`)
+  get rows() {
+    return this.panel.findAll(':scope > div')
   }
 }

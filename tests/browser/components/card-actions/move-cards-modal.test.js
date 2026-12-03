@@ -160,7 +160,7 @@ const DialogCardBodyStub = defineComponent({
 
 const UiOptionsPanelStub = defineComponent({
   name: 'UiOptionsPanel',
-  props: ['entries', 'scrollable', 'sfx'],
+  props: { entries: null, scrollable: Boolean, sfx: null },
   emits: ['select'],
   inheritAttrs: false,
   setup(props, { slots, emit, attrs }) {
@@ -532,7 +532,7 @@ describe('MoveCardsModal', () => {
   test('no longer wraps the deck list in a dialog-card-body — the panel owns its own scroll handle', () => {
     const cards = [makeCard()]
     const { wrapper } = mountModal({ cards })
-    expect(wrapper.deck_list_wrap.exists()).toBe(false)
+    expect(wrapper.deck_list_panel.props('scrollable')).toBe(true)
     expect(wrapper.dialog_card_body.exists()).toBe(false)
     expect(wrapper.deck_list.exists()).toBe(true)
   })

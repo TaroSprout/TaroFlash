@@ -9,8 +9,8 @@ import { AVATAR_PICKER_MODAL, AVATAR_PICKER_OPTION } from './selectors.js'
 export class AvatarPickerOption extends Section {
   static map = AVATAR_PICKER_OPTION
 
-  get skeleton() {
-    return this.root.find('[data-testid="avatar-picker-modal__skeleton"]')
+  get contents() {
+    return this.root.findAll(':scope > *')
   }
 
   get avatar_image() {

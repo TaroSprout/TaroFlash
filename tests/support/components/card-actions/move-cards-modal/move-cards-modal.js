@@ -1,27 +1,10 @@
 import MoveCardsModalComponent from '@/components/card-actions/move-cards-modal.vue'
 import { Section } from '@tests/support/vtu/section'
 import { CardCover } from '@tests/support/components/card/card-cover/card-cover.js'
-import { DIALOG_CARD } from '@tests/support/components/layout-kit/dialog-card/selectors.js'
-import { DIALOG_CARD_HEADER } from '@tests/support/components/layout-kit/dialog-card/dialog-card-header/selectors.js'
-import { DIALOG_CARD_BODY } from '@tests/support/components/layout-kit/dialog-card/dialog-card-body/selectors.js'
-import { OPTIONS_PANEL } from '@tests/support/components/ui-kit/options-panel/selectors.js'
+import { DialogCard } from '@tests/support/components/layout-kit/dialog-card/dialog-card.js'
+import { DialogCardHeader } from '@tests/support/components/layout-kit/dialog-card/dialog-card-header/dialog-card-header.js'
+import { OptionsPanel } from '@tests/support/components/ui-kit/options-panel/options-panel.js'
 import { MOVE_CARDS, MOVE_CARDS_PARTS } from './selectors.js'
-
-class DialogCardParts extends Section {
-  static map = { ...DIALOG_CARD, rootless: true }
-}
-
-class DialogCardHeaderParts extends Section {
-  static map = { ...DIALOG_CARD_HEADER, rootless: true }
-}
-
-class DialogCardBodyRoot extends Section {
-  static map = DIALOG_CARD_BODY
-}
-
-class OptionsPanelParts extends Section {
-  static map = { ...OPTIONS_PANEL, rootless: true }
-}
 
 class MoveCardsRoot extends Section {
   static map = MOVE_CARDS
@@ -60,15 +43,15 @@ export class MoveCardsModal extends Section {
   }
 
   get title() {
-    return new DialogCardHeaderParts(this).el('title')
+    return new DialogCardHeader(this, { rootless: true }).title
   }
 
   get content() {
-    return new DialogCardParts(this).el('content')
+    return new DialogCard(this, { rootless: true }).content
   }
 
   get dialog_card_body() {
-    return new DialogCardBodyRoot(this).root
+    return this.root.findComponent({ name: 'DialogCardBody' })
   }
 
   get card_cover() {
@@ -111,8 +94,8 @@ export class MoveCardsModal extends Section {
     return this.el('deck-list')
   }
 
-  get deck_list_wrap() {
-    return this.root.find('[data-testid="move-cards__deck-list-wrap"]')
+  get deck_list_panel() {
+    return this.root.findComponent({ name: 'UiOptionsPanel' })
   }
 
   get actions() {
@@ -124,7 +107,7 @@ export class MoveCardsModal extends Section {
   }
 
   get deck_rows() {
-    return new OptionsPanelParts(this).all('card')
+    return new OptionsPanel(this, { rootless: true }).cards
   }
 
   deck_row(index) {

@@ -117,11 +117,10 @@ afterEach(() => {
 })
 
 describe('TaroPhoneIndex — anchored popover', () => {
-  test.each(['bottom-dock', 'side-dock'])('%s renders no small phone or stage', async (mode) => {
+  test.each(['bottom-dock', 'side-dock'])('%s renders no small phone', async (mode) => {
     await mountPhone(mode)
 
     expect(phone.small.home_button.exists()).toBe(false)
-    expect(phone.stage.exists()).toBe(false)
   })
 
   test('closing from the phone close button plays phone.close', async () => {
