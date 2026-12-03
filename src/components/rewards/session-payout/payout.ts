@@ -7,6 +7,7 @@ export type RatingSegment = {
   key: 'again' | 'hard' | 'good' | 'easy'
   rating: number
   count: number
+  passed: boolean
 }
 
 export type PayoutAward = {
@@ -50,10 +51,15 @@ export function ratingOf(result: CardReviewResult) {
 }
 
 export function ratingSegments(results: CardReviewResult[]): RatingSegment[] {
-  return SEGMENTS.map((segment) => ({
-    ...segment,
-    count: results.filter((result) => ratingOf(result) === segment.rating).length
-  }))
+  return SEGMENTS.map((segment) => {
+    const members = results.filter((result) => ratingOf(result) === segment.rating)
+
+    return {
+      ...segment,
+      count: members.length,
+      passed: members.some((result) => result.passed)
+    }
+  })
 }
 
 export function buildAwards(earnings: PayoutEarnings | null): PayoutAward[] {
