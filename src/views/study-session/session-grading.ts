@@ -105,7 +105,9 @@ export function passWeight(recall: number | undefined, target: number): number {
 
   if (!(allowance > 0)) return 1
 
-  return Math.min(1, forgetChance(recall) / allowance)
+  const forget = forgetChance(recall)
+
+  return Math.min(1, forget / allowance)
 }
 
 function forgetChance(recall: number | undefined): number {
@@ -125,7 +127,8 @@ function recallAt(card: Card, scheduler: FSRS, now: Date): number | undefined {
   if (!review.last_review || !(review.stability > 0)) return undefined
 
   const last_review = new Date(review.last_review).getTime()
-  const elapsed_days = Math.max(0, (now.getTime() - last_review) / DAY_MS)
+  const now_ms = now.getTime()
+  const elapsed_days = Math.max(0, (now_ms - last_review) / DAY_MS)
   const recall = scheduler.forgetting_curve(elapsed_days, review.stability)
 
   return Number.isFinite(recall) ? recall : undefined
