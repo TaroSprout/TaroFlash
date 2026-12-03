@@ -1,6 +1,6 @@
 ---
 name: build
-description: Plan, build, and open a PR for a change that is already agreed — either settled in this conversation, or the next bite of a Notion epic, which this skill scopes first to one reviewable PR (≤600 lines with tests). Stops for sign-off after the scope (epic only), the plan, and the build. Trigger on `/build`, "build what we discussed", "build that", "next bite of <epic>", "what's next on <epic>". `/refactor` wins when the refactor itself still has to be found; `/architect` wins for an ideal-shape audit or greenfield design. User-invoked only.
+description: Plan, build, and open a PR for a change that is already agreed — either settled in this conversation, or the next bite of a Notion epic, which this skill scopes first to one reviewable PR (≤600 lines with tests) and keeps in sync through the build. Stops for sign-off after the scope (epic only), the plan, and the build. Trigger on `/build`, "build what we discussed", "build that", "next bite of <epic>", "what's next on <epic>". `/refactor` wins when the refactor itself still has to be found; `/architect` wins for an ideal-shape audit or greenfield design. User-invoked only.
 disable-model-invocation: true
 argument-hint: '[--epic <epic>] [--w [--m | --b <branch>]]'
 arguments:
@@ -36,14 +36,28 @@ Write the agreed change up as `<proposal>` in the conversation's own terms, then
    [`task-board-schema`](../../rules/task-board-schema.md).
 2. **Scope.** Dispatch one subagent with `scope.md` verbatim, filling only `<epic-url>` and `<base>`
    — the build's base branch, resolved per [`plan-build`](../plan-build/core.md#where) — and never
-   mention a later step to it. Present its summary unedited and stop for sign-off. Send any question
-   about the scope to that same subagent.
+   mention a later step to it. Present your own summary of its scope per
+   [`response-authoring`](../../rules/response-authoring.md) and stop for sign-off. Answer questions
+   about the scope yourself, asking that same subagent for whatever its summary doesn't hold.
 3. **Record.** On sign-off, ask the scope subagent for the build as one line in product terms and its
    product-observable `Done when` criteria, one pass/fail line each, then create the build record per
    [`epic-authoring`](../../rules/epic-authoring.md#build-records) and read it back.
 4. **Hand over** the signed-off scope as `<proposal>` and the record as `<record>`.
 
+## Keep the epic in sync
+
+With `--epic`, you own the epic from the first step through the last follow-up. Whenever a scope,
+plan, build, sign-off, or feedback settles something, write it to the epic per
+[`epic-authoring`](../../rules/epic-authoring.md) before the next step:
+
+- **A decision** → an unchecked `Decided` item, even when the user stated it.
+- **A change to how the feature hangs together** → `Shape`.
+- **Work ruled past the epic's goal** → `Graveyard`.
+- **A cleared patch of fog** → delete its `Not specified` bullet.
+
+Write without asking, then name each edit in one line in your next report.
+
 ## Then
 
 Read [`plan-build/core.md`](../plan-build/core.md) and run it with `<proposal>`, `<record>`, and this
-invocation's where-flags.
+invocation's where-flags, keeping the epic in sync through every step it runs.

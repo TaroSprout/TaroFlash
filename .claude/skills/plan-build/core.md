@@ -30,7 +30,8 @@ framing of your own, and never mention a later step to a subagent.
 ## Step 1 — Plan
 
 Dispatch one subagent with [`plan.md`](./plan.md), filling `<proposal>` and `<plan-path>` with a new
-file path outside the repo. Present its summary unedited.
+file path outside the repo. Read its summary and the plan file, then present your own summary of
+the plan per [`response-authoring`](../../rules/response-authoring.md).
 
 Then list every new or changed user-facing string the plan needs and ask for each one's wording per
 [`CLAUDE.md`](../../../CLAUDE.md). Stop for sign-off on the plan and the copy together.
