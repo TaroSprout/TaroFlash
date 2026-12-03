@@ -8,6 +8,7 @@ import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { keySlot } from '@tests/helpers/dock-slots'
+import { attachHost } from '@tests/helpers/mount-in-host'
 import { SideDock } from '@tests/support/components/dock/side-dock/side-dock'
 
 const { answer } = vi.hoisted(() => ({ answer: { value: { layout_mode: 'side-dock' } } }))
@@ -65,6 +66,14 @@ function mountDock(props = {}, slots = {}) {
   })
 
   return wrapper
+}
+
+function mountFramed(host_style, props) {
+  const frame = attachHost({ host_style })
+  mountDock(props)
+  frame.appendChild(wrapper.root.element)
+
+  return frame
 }
 
 const labelsIn = (group) => group.keys.map((key) => key.button.attributes('aria-label'))
@@ -152,12 +161,10 @@ describe('SideDock — groups', () => {
   })
 
   test('puts the top group above the foot group', () => {
-    const frame = document.createElement('div')
-    frame.style.cssText =
-      'position:relative;height:600px;width:300px;--dock-box-top:0px;--dock-box-bottom:0px;--dock-box-end:0px;--dock-lane-width:100px;--dock-axis:50px'
-    document.body.appendChild(frame)
-    mountDock({ top: [keySlot('a')], foot: [keySlot('b')] })
-    frame.appendChild(wrapper.root.element)
+    mountFramed(
+      'position:relative;height:600px;width:300px;--dock-box-top:0px;--dock-box-bottom:0px;--dock-box-end:0px;--dock-lane-width:100px;--dock-axis:50px',
+      { top: [keySlot('a')], foot: [keySlot('b')] }
+    )
 
     const top = wrapper.top.element.getBoundingClientRect()
     const foot = wrapper.foot.element.getBoundingClientRect()
@@ -168,12 +175,10 @@ describe('SideDock — groups', () => {
 
 describe('SideDock — leaving width', () => {
   function mountInFrame() {
-    const frame = document.createElement('div')
-    frame.style.cssText =
-      'position:relative;height:600px;width:300px;--dock-box-top:0px;--dock-box-bottom:0px;--dock-box-end:0px;--dock-lane-width:100px;--dock-prev-lane-width:60px;--dock-axis:50px'
-    document.body.appendChild(frame)
-    mountDock({ top: [keySlot('a')] })
-    frame.appendChild(wrapper.root.element)
+    mountFramed(
+      'position:relative;height:600px;width:300px;--dock-box-top:0px;--dock-box-bottom:0px;--dock-box-end:0px;--dock-lane-width:100px;--dock-prev-lane-width:60px;--dock-axis:50px',
+      { top: [keySlot('a')] }
+    )
   }
 
   test('takes the current lane width by default', () => {
@@ -297,13 +302,7 @@ describe('SideDock — placement', () => {
     '--dock-box-top:20px;--dock-box-bottom:30px;--dock-box-end:12px;--dock-lane-width:80px;--dock-axis:40px;--dock-move:0.3s;--frame-gutter:0px'
 
   function mountInFrame() {
-    const frame = document.createElement('div')
-    frame.style.cssText = `position:relative;height:400px;width:300px;${FRAME_VARS}`
-    document.body.appendChild(frame)
-    mountDock()
-    frame.appendChild(wrapper.root.element)
-
-    return frame
+    return mountFramed(`position:relative;height:400px;width:300px;${FRAME_VARS}`)
   }
 
   test('is absolutely positioned between the frame box top and bottom', () => {
@@ -367,12 +366,10 @@ describe('SideDock — placement', () => {
 
 describe('SideDock — foot padding while leaving', () => {
   function mountWithSafeBottoms() {
-    const frame = document.createElement('div')
-    frame.style.cssText =
-      'position:relative;height:400px;width:300px;--dock-safe-bottom:7px;--dock-prev-safe-bottom:31px'
-    document.body.appendChild(frame)
-    mountDock({ foot: [keySlot('a')] })
-    frame.appendChild(wrapper.root.element)
+    mountFramed(
+      'position:relative;height:400px;width:300px;--dock-safe-bottom:7px;--dock-prev-safe-bottom:31px',
+      { foot: [keySlot('a')] }
+    )
   }
 
   test('pads the rail foot with the current safe bottom while unpinned', () => {

@@ -7,6 +7,7 @@ import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { keySlot } from '@tests/helpers/dock-slots'
+import { attachHost } from '@tests/helpers/mount-in-host'
 import { BottomDock } from '@tests/support/components/dock/bottom-dock/bottom-dock'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
@@ -53,6 +54,12 @@ function mountDock(dock_slots) {
   })
 
   return wrapper
+}
+
+function mountFramed(host_style, dock_slots) {
+  const frame = attachHost({ host_style })
+  mountDock(dock_slots)
+  frame.appendChild(wrapper.root.element)
 }
 
 function rowOrder() {
@@ -124,11 +131,7 @@ describe('BottomDock — row order', () => {
 
 describe('BottomDock — main key width', () => {
   function mountSized(dock_slots) {
-    const container = document.createElement('div')
-    container.style.cssText = 'display:flex;width:400px'
-    document.body.appendChild(container)
-    mountDock(dock_slots)
-    container.appendChild(wrapper.root.element)
+    mountFramed('display:flex;width:400px', dock_slots)
   }
 
   const widths = () =>
@@ -153,11 +156,7 @@ describe('BottomDock — placement', () => {
     '--dock-box-bottom:10px;--dock-box-start:0px;--dock-box-end:0px;--dock-prev-box-bottom:90px;--dock-prev-box-start:0px;--dock-prev-box-end:0px;--bottom-dock-height:60px;--bottom-dock-prev-height:75px'
 
   function mountInFrame() {
-    const frame = document.createElement('div')
-    frame.style.cssText = `position:relative;height:400px;width:300px;${FRAME_VARS}`
-    document.body.appendChild(frame)
-    mountDock([keySlot('a')])
-    frame.appendChild(wrapper.root.element)
+    mountFramed(`position:relative;height:400px;width:300px;${FRAME_VARS}`, [keySlot('a')])
   }
 
   test('is absolutely positioned and sits at the frame box bottom', () => {
