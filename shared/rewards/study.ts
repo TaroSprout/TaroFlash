@@ -1,3 +1,4 @@
+import { addFortune, type Loadout, type PowerUp, type PowerUpKey } from '@shared/powerups'
 import { defineReward, occasion } from './define.ts'
 
 const ROUNDING_SLACK = 1e-9
@@ -6,12 +7,15 @@ export type ScoredAnswer = {
   card_id: number
   passed: boolean
   weight: number
+  is_new: boolean
+  before_interval: number
 }
 
 export type SessionScore = {
   base: number
   fortune: number
   scored: readonly number[]
+  fired: readonly PowerUpKey[]
 }
 
 export const sessionScore = defineReward({
@@ -27,24 +31,41 @@ export function sessionScoreOccasion(session_id: string): string {
 }
 
 export function emptySessionScore(): SessionScore {
-  return { base: 0, fortune: sessionScore.base_fortune, scored: [] }
+  return { base: 0, fortune: sessionScore.base_fortune, scored: [], fired: [] }
 }
 
 export function scoreAnswer(
   score: SessionScore,
-  { card_id, passed, weight }: ScoredAnswer
+  answer: ScoredAnswer,
+  loadout: Loadout
 ): SessionScore {
+  const { card_id, passed, weight } = answer
+
   if (!passed || score.scored.includes(card_id)) return score
 
-  return {
+  const scored: SessionScore = {
+    ...score,
     base: score.base + weight * sessionScore.clips_per_pass,
-    fortune: score.fortune,
     scored: [...score.scored, card_id]
   }
+
+  return loadout.reduce((next, powerUp) => applyPowerUp(next, powerUp, answer), scored)
 }
 
 export function bankedClips({ base, fortune }: Pick<SessionScore, 'base' | 'fortune'>): number {
   const earned = base * fortune + ROUNDING_SLACK
 
   return Math.floor(earned)
+}
+
+function applyPowerUp(
+  score: SessionScore,
+  powerUp: PowerUp<PowerUpKey>,
+  answer: ScoredAnswer
+): SessionScore {
+  if (powerUp.play !== 'slotted' || !powerUp.fires(answer)) return score
+
+  const fired = score.fired.includes(powerUp.key) ? score.fired : [...score.fired, powerUp.key]
+
+  return { ...score, fortune: addFortune(score.fortune, powerUp.fortune), fired }
 }

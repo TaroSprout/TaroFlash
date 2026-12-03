@@ -24,7 +24,7 @@ function entry(card_id, save = 'saved', { passed = true, difficulty = 1 } = {}) 
 function scoreFrom(entries) {
   return entries.reduce(
     (running, { card_id, result }) =>
-      scoreAnswer(running, { card_id, passed: result.passed, weight: 1 }),
+      scoreAnswer(running, { card_id, passed: result.passed, weight: 1 }, []),
     emptySessionScore()
   )
 }
@@ -165,14 +165,14 @@ describe('restore', () => {
   })
 
   test('re-banks from the score it is given', () => {
-    const score = { base: 1, fortune: 1, scored: [1, 2, 3, 4, 5] }
+    const score = { base: 1, fortune: 1, scored: [1, 2, 3, 4, 5], fired: [] }
     const input = { ...SESSION, queue: [1], entries: [], score, completed: true, rolls: [] }
 
     expect(restore(input).facts).toEqual([bank(1, true)])
   })
 
   test('keeps the score it is given', () => {
-    const score = { base: 0.1, fortune: 1, scored: [1] }
+    const score = { base: 0.1, fortune: 1, scored: [1], fired: [] }
     const input = { ...SESSION, queue: [1, 2], entries: [entry(1)], completed: false, rolls: [] }
 
     expect(restore({ ...input, score }).record.score).toEqual(score)

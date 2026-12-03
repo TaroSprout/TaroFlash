@@ -1,4 +1,5 @@
 import { createEmptyCard } from 'ts-fsrs'
+import { isPowerUpKey, type PowerUpKey } from '@shared/powerups'
 import type { ScoredAnswer, SessionScore } from '@shared/rewards'
 import { SNAPSHOT_VERSION } from '@/composables/study-session'
 import { isServing } from './session-progress'
@@ -111,11 +112,18 @@ function parsedSides(sides: Record<string, unknown>): RolledSides {
 function parsedScore(score: unknown): SessionScore | undefined {
   if (!isObject(score)) return undefined
 
-  const { base, fortune, scored } = score
+  const { base, fortune, scored, fired = [] } = score
 
   if (!isFiniteNumber(base) || !isFiniteNumber(fortune) || !isIdList(scored)) return undefined
+  if (!Array.isArray(fired)) return undefined
 
-  return { base, fortune, scored }
+  return { base, fortune, scored, fired: firedKeys(fired) }
+}
+
+function firedKeys(fired: unknown[]): PowerUpKey[] {
+  const known = fired.filter(isPowerUpKey)
+
+  return [...new Set(known)]
 }
 
 function isEntry(value: unknown): value is ReviewEntry {

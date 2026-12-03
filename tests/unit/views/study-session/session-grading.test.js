@@ -29,7 +29,7 @@ function entry(card_id, save = 'saved', passed = true) {
 function record(phase, queue, entries = []) {
   const score = entries.reduce(
     (running, { card_id, result }) =>
-      scoreAnswer(running, { card_id, passed: result.passed, weight: 1 }),
+      scoreAnswer(running, { card_id, passed: result.passed, weight: 1 }, []),
     emptySessionScore()
   )
 

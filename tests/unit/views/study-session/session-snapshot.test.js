@@ -40,7 +40,7 @@ describe('snapshotOf', () => {
   const PHASES = { cover: false, studying: false, ending: true, summary: true }
 
   test('writes the running score', () => {
-    const score = { base: 0.3, fortune: 1, scored: [2, 1] }
+    const score = { base: 0.3, fortune: 1, scored: [2, 1], fired: [] }
 
     expect(snapshotOf(record({ score })).score).toEqual(score)
   })
@@ -78,7 +78,7 @@ describe('restoreInputOf', () => {
     }
   }
 
-  const SCORE = { base: 0.08, fortune: 1, scored: [1] }
+  const SCORE = { base: 0.08, fortune: 1, scored: [1], fired: [] }
 
   test('keeps the score', () => {
     expect(restoreInputOf(snapshot({ score: SCORE }), content, NOW).score).toEqual(SCORE)
@@ -186,7 +186,7 @@ describe('parseSnapshot', () => {
   })
 
   test('round-trips a live record through its snapshot and storage', () => {
-    const score = { base: 0.2, fortune: 1, scored: [1] }
+    const score = { base: 0.2, fortune: 1, scored: [1], fired: [] }
     const live = record({ entries: [entry(1, 'saved')], sides: { 2: 'back' }, score })
     const written = JSON.parse(JSON.stringify(snapshotOf(live)))
 
@@ -257,10 +257,34 @@ describe('parseSnapshot', () => {
     expect(parsed).not.toHaveProperty('awarded')
   })
 
-  const SCORE = { base: 0.08, fortune: 1, scored: [1] }
+  const SCORE = { base: 0.08, fortune: 1, scored: [1], fired: [] }
 
   test('keeps the score', () => {
     expect(parseSnapshot(stored({ score: SCORE })).score).toEqual(SCORE)
+  })
+
+  test('restores an older score without fired power-ups as none fired', () => {
+    const { fired: _fired, ...older } = SCORE
+
+    expect(parseSnapshot(stored({ score: older })).score).toEqual(SCORE)
+  })
+
+  test('keeps the fired power-ups', () => {
+    const score = { ...SCORE, fortune: 1.2, fired: ['new_card', 'long_held'] }
+
+    expect(parseSnapshot(stored({ score })).score).toEqual(score)
+  })
+
+  test('drops fired keys no power-up declares', () => {
+    const score = { ...SCORE, fired: ['retired', 'new_card', 7] }
+
+    expect(parseSnapshot(stored({ score })).score.fired).toEqual(['new_card'])
+  })
+
+  test('lists each fired power-up once', () => {
+    const score = { ...SCORE, fired: ['new_card', 'new_card'] }
+
+    expect(parseSnapshot(stored({ score })).score.fired).toEqual(['new_card'])
   })
 
   test('ignores stored answers from an older build, keeping the snapshot', () => {
@@ -279,7 +303,8 @@ describe('parseSnapshot', () => {
     ['a score whose fortune is not a number', { base: 0, fortune: '1', scored: [] }],
     ['a score whose fortune is not finite', { base: 0, fortune: NaN, scored: [] }],
     ['a score whose scored list is missing', { base: 0, fortune: 1 }],
-    ['a score whose scored ids are not integers', { base: 0, fortune: 1, scored: [1.5] }]
+    ['a score whose scored ids are not integers', { base: 0, fortune: 1, scored: [1.5] }],
+    ['a score whose fired list is not a list', { base: 0, fortune: 1, scored: [], fired: 'x' }]
   ])('drops a score that is %s, keeping the snapshot', (_name, score) => {
     const parsed = parseSnapshot(stored({ score }))
 
