@@ -1,8 +1,8 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 
-import LessonCard from '@/views/audio-reader/lesson-card.vue'
+import { LessonCard } from '@tests/support/views/audio-reader/sections/lesson-card/lesson-card'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // ── Stubs ──────────────────────────────────────────────────────────────────────
 
@@ -49,50 +49,43 @@ const processing = { ...BASE, status: 'processing', phase: 'transcribing' }
 const failed = { ...BASE, status: 'failed', error_code: 'timeout' }
 
 function mountCard(lesson) {
-  return shallowMount(LessonCard, {
+  return LessonCard.mount({
+    shallow: true,
     props: { lesson },
     global: { stubs: { UiButton: UiButtonStub, UiIcon: UiIconStub } }
   })
 }
 
-const open = (w) => w.find('[data-testid="lesson-card__open"]')
-const icon = (w) => w.find('[data-testid="lesson-card__icon"] [data-testid="ui-icon"]')
+const open = (w) => w.open
+const icon = (w) => SlotProbe.in(w.icon, 'ui-icon')
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('LessonCard', () => {
   test('exposes the status on the root via data-status', () => {
-    expect(
-      mountCard(processing).find('[data-testid="lesson-card"]').attributes('data-status')
-    ).toBe('processing')
+    expect(mountCard(processing).attr('data-status')).toBe('processing')
   })
 
   test('stamps the constant data-station="panel"', () => {
-    expect(mountCard(ready).find('[data-testid="lesson-card"]').attributes('data-station')).toBe(
-      'panel'
-    )
+    expect(mountCard(ready).attr('data-station')).toBe('panel')
   })
 
   test('the icon carries no data-palette when the lesson is not failed', () => {
-    expect(
-      mountCard(ready).find('[data-testid="lesson-card__icon"]').attributes('data-palette')
-    ).toBeUndefined()
+    expect(mountCard(ready).icon.attributes('data-palette')).toBeUndefined()
   })
 
   test('the icon carries data-palette="danger" when the lesson has failed', () => {
-    expect(
-      mountCard(failed).find('[data-testid="lesson-card__icon"]').attributes('data-palette')
-    ).toBe('danger')
+    expect(mountCard(failed).icon.attributes('data-palette')).toBe('danger')
   })
 
   describe('ready', () => {
     test('shows the date and a music-note icon, and the open button is enabled', () => {
       const w = mountCard(ready)
-      expect(w.find('[data-testid="lesson-card__date"]').exists()).toBe(true)
-      expect(w.find('[data-testid="lesson-card__status"]').exists()).toBe(false)
-      expect(w.find('[data-testid="lesson-card__retry"]').exists()).toBe(false)
+      expect(w.date.exists()).toBe(true)
+      expect(w.status.exists()).toBe(false)
+      expect(w.retry.exists()).toBe(false)
       expect(open(w).attributes('disabled')).toBeUndefined()
-      expect(icon(w).attributes('data-src')).toBe('music-note')
+      expect(icon(w).attr('data-src')).toBe('music-note')
     })
 
     test('emits open when the card is clicked', async () => {
@@ -105,11 +98,11 @@ describe('LessonCard', () => {
   describe('processing', () => {
     test('shows a status line + loading icon and disables opening', () => {
       const w = mountCard(processing)
-      expect(w.find('[data-testid="lesson-card__status"]').exists()).toBe(true)
-      expect(w.find('[data-testid="lesson-card__date"]').exists()).toBe(false)
-      expect(w.find('[data-testid="lesson-card__retry"]').exists()).toBe(false)
+      expect(w.status.exists()).toBe(true)
+      expect(w.date.exists()).toBe(false)
+      expect(w.retry.exists()).toBe(false)
       expect(open(w).attributes('disabled')).toBeDefined()
-      expect(icon(w).attributes('data-src')).toBe('loading-dots')
+      expect(icon(w).attr('data-src')).toBe('loading-dots')
     })
   })
 
@@ -119,23 +112,19 @@ describe('LessonCard', () => {
     test('opens, keeps the phase status, and hints that translations are still coming', async () => {
       const w = mountCard(translating)
       expect(open(w).attributes('disabled')).toBeUndefined()
-      expect(w.find('[data-testid="lesson-card__status"]').exists()).toBe(true)
-      expect(w.find('[data-testid="lesson-card__readable-hint"]').exists()).toBe(true)
+      expect(w.status.exists()).toBe(true)
+      expect(w.readable_hint.exists()).toBe(true)
 
       await open(w).trigger('click')
       expect(w.emitted('open')).toHaveLength(1)
     })
 
     test('a lesson still transcribing shows no hint', () => {
-      expect(
-        mountCard(processing).find('[data-testid="lesson-card__readable-hint"]').exists()
-      ).toBe(false)
+      expect(mountCard(processing).readable_hint.exists()).toBe(false)
     })
 
     test('a ready lesson shows no hint', () => {
-      expect(mountCard(ready).find('[data-testid="lesson-card__readable-hint"]').exists()).toBe(
-        false
-      )
+      expect(mountCard(ready).readable_hint.exists()).toBe(false)
     })
   })
 
@@ -143,30 +132,30 @@ describe('LessonCard', () => {
     test('still opens, alongside the error and retry', () => {
       const w = mountCard({ ...failed, phase: 'translating' })
       expect(open(w).attributes('disabled')).toBeUndefined()
-      expect(w.find('[data-testid="lesson-card__retry"]').exists()).toBe(true)
-      expect(w.find('[data-testid="lesson-card__readable-hint"]').exists()).toBe(false)
+      expect(w.retry.exists()).toBe(true)
+      expect(w.readable_hint.exists()).toBe(false)
     })
   })
 
   describe('failed', () => {
     test('shows a status line, an error icon, and a retry button', () => {
       const w = mountCard(failed)
-      expect(w.find('[data-testid="lesson-card__status"]').exists()).toBe(true)
-      expect(w.find('[data-testid="lesson-card__retry"]').exists()).toBe(true)
+      expect(w.status.exists()).toBe(true)
+      expect(w.retry.exists()).toBe(true)
       expect(open(w).attributes('disabled')).toBeDefined()
-      expect(icon(w).attributes('data-src')).toBe('close')
+      expect(icon(w).attr('data-src')).toBe('close')
     })
 
     test('emits retry when the retry button is clicked', async () => {
       const w = mountCard(failed)
-      await w.find('[data-testid="lesson-card__retry"]').trigger('click')
+      await w.retry.trigger('click')
       expect(w.emitted('retry')).toHaveLength(1)
     })
   })
 
   test('emits delete when the delete button is clicked', async () => {
     const w = mountCard(ready)
-    await w.find('[data-testid="lesson-card__delete"]').trigger('click')
+    await w.delete.trigger('click')
     expect(w.emitted('delete')).toHaveLength(1)
   })
 })

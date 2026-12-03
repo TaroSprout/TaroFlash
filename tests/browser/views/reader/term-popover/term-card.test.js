@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { h } from 'vue'
 import '@/styles/main.css' // loads Tailwind utilities so the shimmer ::after exists
 
@@ -93,7 +93,8 @@ const UiDividerStub = {
 }
 
 function mountCard(props = {}) {
-  return shallowMount(TermCard, {
+  return TermCard.mount({
+    shallow: true,
     props: {
       term: '',
       sentence: '',
@@ -113,7 +114,8 @@ function mountCard(props = {}) {
   })
 }
 
-import TermCard from '@/views/reader/term-popover/term-card.vue'
+import { TermCard } from '@tests/support/views/reader/sections/term-card/term-card'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { EdgeFunctionError } from '@/api/lessons'
 
 beforeEach(() => {
@@ -148,14 +150,14 @@ describe('TermCard', () => {
       // Never resolve — mutation stays pending
       mutateAsyncMock.mockReturnValueOnce(new Promise(() => {}))
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
-      expect(wrapper.find('[data-testid="term-card__loading"]').exists()).toBe(true)
+      expect(wrapper.loading.exists()).toBe(true)
     })
 
     test('hides term-card__loading after the mutation resolves', async () => {
       mutateAsyncMock.mockResolvedValueOnce(TRANSLATION_RESULT)
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
-      expect(wrapper.find('[data-testid="term-card__loading"]').exists()).toBe(false)
+      expect(wrapper.loading.exists()).toBe(false)
     })
   })
 
@@ -165,7 +167,7 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="term-card__translation"]').text()).toContain('cat')
+      expect(wrapper.translation.text()).toContain('cat')
     })
 
     test('renders term-card__reading with the reading text', async () => {
@@ -173,7 +175,7 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      const reading = wrapper.find('[data-testid="term-card__reading"]')
+      const reading = wrapper.reading
       expect(reading.exists()).toBe(true)
       expect(reading.text()).toContain('ねこ')
     })
@@ -183,7 +185,7 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      const desc = wrapper.find('[data-testid="term-card__description"]')
+      const desc = wrapper.description
       expect(desc.exists()).toBe(true)
       expect(desc.text()).toContain('A small domesticated carnivorous mammal.')
     })
@@ -193,7 +195,7 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="term-card__error"]').exists()).toBe(false)
+      expect(wrapper.error.exists()).toBe(false)
     })
   })
 
@@ -203,7 +205,7 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="term-card__error"]').exists()).toBe(true)
+      expect(wrapper.error.exists()).toBe(true)
     })
 
     test('shows a different error message for EdgeFunctionError code "output_truncated"', async () => {
@@ -213,14 +215,14 @@ describe('TermCard', () => {
 
       // The too-long error key renders a different message than the generic error key.
       // We assert both errors exist and are different from each other.
-      const tooLongText = wrapper.find('[data-testid="term-card__error"]').text()
+      const tooLongText = wrapper.error.text()
       expect(tooLongText).toBeTruthy()
 
       // Now verify generic error shows different text
       mutateAsyncMock.mockRejectedValueOnce(new EdgeFunctionError('file_too_large'))
       const wrapper2 = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
-      const genericText = wrapper2.find('[data-testid="term-card__error"]').text()
+      const genericText = wrapper2.error.text()
 
       expect(tooLongText).not.toBe(genericText)
     })
@@ -230,7 +232,7 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="term-card__translation"]').exists()).toBe(false)
+      expect(wrapper.translation.exists()).toBe(false)
     })
 
     test('does not show term-card__loading on error', async () => {
@@ -238,7 +240,7 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="term-card__loading"]').exists()).toBe(false)
+      expect(wrapper.loading.exists()).toBe(false)
     })
   })
 
@@ -247,40 +249,32 @@ describe('TermCard', () => {
       mutateAsyncMock.mockReturnValueOnce(new Promise(() => {}))
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
 
-      expect(wrapper.find('[data-testid="term-card__skeleton-reading"]').classes()).toContain(
-        'shimmer'
-      )
+      expect(wrapper.skeleton_reading.classes()).toContain('shimmer')
     })
 
     test('each body skeleton line carries the shared shimmer class', () => {
       mutateAsyncMock.mockReturnValueOnce(new Promise(() => {}))
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
 
-      expect(wrapper.find('[data-testid="term-card__skeleton-line-1"]').classes()).toContain(
-        'shimmer'
-      )
-      expect(wrapper.find('[data-testid="term-card__skeleton-line-2"]').classes()).toContain(
-        'shimmer'
-      )
-      expect(wrapper.find('[data-testid="term-card__skeleton-line-3"]').classes()).toContain(
-        'shimmer'
-      )
+      expect(wrapper.skeleton_line_1.classes()).toContain('shimmer')
+      expect(wrapper.skeleton_line_2.classes()).toContain('shimmer')
+      expect(wrapper.skeleton_line_3.classes()).toContain('shimmer')
     })
 
     test('the second and third body lines stagger their sweep with an animation-delay', () => {
       mutateAsyncMock.mockReturnValueOnce(new Promise(() => {}))
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
-      document.body.append(wrapper.element) // ::after styles only resolve once attached to the document
+      document.body.append(wrapper.root.element) // ::after styles only resolve once attached to the document
 
-      const line1 = wrapper.find('[data-testid="term-card__skeleton-line-1"]').element
-      const line2 = wrapper.find('[data-testid="term-card__skeleton-line-2"]').element
-      const line3 = wrapper.find('[data-testid="term-card__skeleton-line-3"]').element
+      const line1 = wrapper.skeleton_line_1.element
+      const line2 = wrapper.skeleton_line_2.element
+      const line3 = wrapper.skeleton_line_3.element
 
       expect(getComputedStyle(line1, '::after').animationDelay).toBe('0s')
       expect(getComputedStyle(line2, '::after').animationDelay).toBe('0.1s')
       expect(getComputedStyle(line3, '::after').animationDelay).toBe('0.2s')
 
-      wrapper.element.remove()
+      wrapper.root.element.remove()
     })
   })
 
@@ -290,7 +284,7 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="term-card__header"]').text()).toContain('猫')
+      expect(wrapper.header.text()).toContain('猫')
     })
 
     // The compact card has no close button: the popover closes on an outside click.
@@ -299,7 +293,7 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="term-card__close"]').exists()).toBe(false)
+      expect(SlotProbe.in(wrapper, 'term-card__close').exists).toBe(false)
     })
 
     test('close button is hidden once a translation loads (show_back=false)', async () => {
@@ -307,7 +301,7 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test', show_back: false })
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="term-card__close"]').exists()).toBe(false)
+      expect(SlotProbe.in(wrapper, 'term-card__close').exists).toBe(false)
     })
   })
 
@@ -317,7 +311,7 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test', show_back: false })
       await flushPromises()
 
-      expect(wrapper.findComponent(AddCardControlStub).exists()).toBe(true)
+      expect(wrapper.add_card_control.exists()).toBe(true)
     })
 
     test('add-card-control is rendered in the show_back controls row', () => {
@@ -325,15 +319,15 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test', show_back: true })
 
       // Controls row always present when show_back=true
-      expect(wrapper.find('[data-testid="term-card__controls"]').exists()).toBe(true)
-      expect(wrapper.findComponent(AddCardControlStub).exists()).toBe(true)
+      expect(wrapper.controls.exists()).toBe(true)
+      expect(wrapper.add_card_control.exists()).toBe(true)
     })
 
     test('add-card-control in show_back row is disabled while result is null (loading)', () => {
       mutateAsyncMock.mockReturnValueOnce(new Promise(() => {}))
       const wrapper = mountCard({ term: '猫', sentence: 'test', show_back: true })
 
-      expect(wrapper.findComponent(AddCardControlStub).props('disabled')).toBe(true)
+      expect(wrapper.add_card_control.props('disabled')).toBe(true)
     })
 
     test('add-card-control in show_back row is enabled after translation loads', async () => {
@@ -341,7 +335,7 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test', show_back: true })
       await flushPromises()
 
-      expect(wrapper.findComponent(AddCardControlStub).props('disabled')).toBe(false)
+      expect(wrapper.add_card_control.props('disabled')).toBe(false)
     })
   })
 
@@ -351,12 +345,12 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      wrapper.findComponent(AddCardControlStub).vm.$emit('add', 7)
+      wrapper.add_card_control.vm.$emit('add', 7)
       await flushPromises()
 
       // Panel is now shown, face is gone
-      expect(wrapper.find('[data-testid="add-card-panel-stub"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="term-card__face"]').exists()).toBe(false)
+      expect(SlotProbe.in(wrapper, 'add-card-panel-stub').exists).toBe(true)
+      expect(wrapper.face.exists()).toBe(false)
     })
 
     test('add-card-panel back is translation + "\\n\\n" + reading when reading is present', async () => {
@@ -364,12 +358,12 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      wrapper.findComponent(AddCardControlStub).vm.$emit('add', 7)
+      wrapper.add_card_control.vm.$emit('add', 7)
       await flushPromises()
 
-      const panel = wrapper.find('[data-testid="add-card-panel-stub"]')
-      expect(panel.attributes('data-front')).toBe('猫')
-      expect(panel.attributes('data-back')).toBe('cat\n\nねこ')
+      const panel = SlotProbe.in(wrapper, 'add-card-panel-stub')
+      expect(panel.attr('data-front')).toBe('猫')
+      expect(panel.attr('data-back')).toBe('cat\n\nねこ')
     })
 
     test('add-card-panel back is just translation (no trailing blank lines) when reading is absent', async () => {
@@ -378,11 +372,11 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      wrapper.findComponent(AddCardControlStub).vm.$emit('add', 7)
+      wrapper.add_card_control.vm.$emit('add', 7)
       await flushPromises()
 
-      const panel = wrapper.find('[data-testid="add-card-panel-stub"]')
-      expect(panel.attributes('data-back')).toBe('cat')
+      const panel = SlotProbe.in(wrapper, 'add-card-panel-stub')
+      expect(panel.attr('data-back')).toBe('cat')
     })
 
     test('panel saved emits close and does NOT slide back to the term face', async () => {
@@ -390,15 +384,15 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      wrapper.findComponent(AddCardControlStub).vm.$emit('add', 7)
+      wrapper.add_card_control.vm.$emit('add', 7)
       await flushPromises()
-      wrapper.findComponent(AddCardPanelStub).vm.$emit('saved')
+      wrapper.add_card_panel.vm.$emit('saved')
       await flushPromises()
 
       // Saved closes the whole popover instead of reversing the push — the
       // panel is NOT swapped back for the term face.
       expect(wrapper.emitted('close')).toHaveLength(1)
-      expect(wrapper.find('[data-testid="term-card__face"]').exists()).toBe(false)
+      expect(wrapper.face.exists()).toBe(false)
     })
 
     test('panel cancel slides back to term card and does NOT emit close', async () => {
@@ -406,13 +400,13 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      wrapper.findComponent(AddCardControlStub).vm.$emit('add', 7)
+      wrapper.add_card_control.vm.$emit('add', 7)
       await flushPromises()
-      wrapper.findComponent(AddCardPanelStub).vm.$emit('cancel')
+      wrapper.add_card_panel.vm.$emit('cancel')
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="add-card-panel-stub"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="term-card__face"]').exists()).toBe(true)
+      expect(SlotProbe.in(wrapper, 'add-card-panel-stub').exists).toBe(false)
+      expect(wrapper.face.exists()).toBe(true)
       expect(wrapper.emitted('close')).toBeFalsy()
     })
 
@@ -421,16 +415,16 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      wrapper.findComponent(AddCardControlStub).vm.$emit('add', 7)
+      wrapper.add_card_control.vm.$emit('add', 7)
       await flushPromises()
-      expect(wrapper.find('[data-testid="add-card-panel-stub"]').exists()).toBe(true)
+      expect(SlotProbe.in(wrapper, 'add-card-panel-stub').exists).toBe(true)
 
-      wrapper.findComponent(AddCardPanelStub).vm.$emit('cancel')
+      wrapper.add_card_panel.vm.$emit('cancel')
       await flushPromises()
 
       // Face is restored; panel is gone (same returnToTermCard behaviour as saved)
-      expect(wrapper.find('[data-testid="add-card-panel-stub"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="term-card__face"]').exists()).toBe(true)
+      expect(SlotProbe.in(wrapper, 'add-card-panel-stub').exists).toBe(false)
+      expect(wrapper.face.exists()).toBe(true)
     })
 
     test('add-card-panel receives description as note from the translation result', async () => {
@@ -438,11 +432,11 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      wrapper.findComponent(AddCardControlStub).vm.$emit('add', 7)
+      wrapper.add_card_control.vm.$emit('add', 7)
       await flushPromises()
 
-      const panel = wrapper.find('[data-testid="add-card-panel-stub"]')
-      expect(panel.attributes('data-note')).toBe(TRANSLATION_RESULT.description)
+      const panel = SlotProbe.in(wrapper, 'add-card-panel-stub')
+      expect(panel.attr('data-note')).toBe(TRANSLATION_RESULT.description)
     })
 
     test('onAddCard does nothing when result is null (no translation yet)', async () => {
@@ -451,11 +445,11 @@ describe('TermCard', () => {
       mutateAsyncMock.mockReturnValueOnce(new Promise(() => {}))
       const wrapper = mountCard({ term: '猫', sentence: 'test', show_back: true })
 
-      wrapper.findComponent(AddCardControlStub).vm.$emit('add', 7)
+      wrapper.add_card_control.vm.$emit('add', 7)
       await flushPromises()
 
       // Panel should NOT appear — guard bails when result is null
-      expect(wrapper.find('[data-testid="add-card-panel-stub"]').exists()).toBe(false)
+      expect(SlotProbe.in(wrapper, 'add-card-panel-stub').exists).toBe(false)
     })
 
     test('term-card does NOT emit close immediately on add-card event', async () => {
@@ -463,7 +457,7 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      wrapper.findComponent(AddCardControlStub).vm.$emit('add', 7)
+      wrapper.add_card_control.vm.$emit('add', 7)
       await flushPromises()
 
       // close is NOT emitted until panel fires saved
@@ -477,7 +471,7 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test', show_back: true })
       await flushPromises()
 
-      await wrapper.find('[data-testid="term-card__back"]').trigger('click')
+      await wrapper.back.trigger('click')
 
       expect(wrapper.emitted('back')).toBeTruthy()
     })
@@ -489,7 +483,7 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test', show_back: false })
       await flushPromises()
 
-      await wrapper.find('[data-testid="term-card__play-from-here"]').trigger('click')
+      await wrapper.play_from_here.trigger('click')
 
       expect(wrapper.emitted('play-from-here')).toBeTruthy()
     })
@@ -501,7 +495,7 @@ describe('TermCard', () => {
         const wrapper = mountCard({ term: '猫', sentence: 'test', show_back })
         await flushPromises()
 
-        expect(wrapper.find('[data-testid="term-card__play-word"]').exists()).toBe(false)
+        expect(SlotProbe.in(wrapper, 'term-card__play-word').exists).toBe(false)
       }
     )
   })
@@ -518,7 +512,7 @@ describe('TermCard', () => {
     test('ui-tag is NOT rendered when result is null (no translation yet)', () => {
       mutateAsyncMock.mockReturnValueOnce(new Promise(() => {}))
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
-      expect(wrapper.findComponent(UiTagStub).exists()).toBe(false)
+      expect(wrapper.tag.exists()).toBe(false)
     })
 
     test('ui-tag is NOT rendered when result has no difficulty field', async () => {
@@ -530,20 +524,20 @@ describe('TermCard', () => {
       })
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
-      expect(wrapper.findComponent(UiTagStub).exists()).toBe(false)
+      expect(wrapper.tag.exists()).toBe(false)
     })
 
     test('ui-tag is NOT rendered when difficulty is null', async () => {
       mutateAsyncMock.mockResolvedValueOnce({ ...TRANSLATION_RESULT, difficulty: null })
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
-      expect(wrapper.findComponent(UiTagStub).exists()).toBe(false)
+      expect(wrapper.tag.exists()).toBe(false)
     })
 
     // Exact tier boundary: score 2 → beginner (max: 2)
     test('score 2 → beginner tier — data-palette green', async () => {
       const wrapper = await mountWithDifficulty(2)
-      const tag = wrapper.findComponent(UiTagStub)
+      const tag = wrapper.tag
       expect(tag.exists()).toBe(true)
       expect(tag.attributes('data-palette')).toBe('green')
     })
@@ -551,7 +545,7 @@ describe('TermCard', () => {
     // Score 3 → elementary (max: 4)
     test('score 3 → elementary tier — data-palette green', async () => {
       const wrapper = await mountWithDifficulty(3)
-      const tag = wrapper.findComponent(UiTagStub)
+      const tag = wrapper.tag
       expect(tag.exists()).toBe(true)
       expect(tag.attributes('data-palette')).toBe('green')
     })
@@ -559,20 +553,20 @@ describe('TermCard', () => {
     // Score 1 and score 4 share green palette
     test('score 1 → data-palette green (same as score 4)', async () => {
       const wrapper = await mountWithDifficulty(1)
-      const tag = wrapper.findComponent(UiTagStub)
+      const tag = wrapper.tag
       expect(tag.attributes('data-palette')).toBe('green')
     })
 
     test('score 4 → data-palette green (same as score 1)', async () => {
       const wrapper = await mountWithDifficulty(4)
-      const tag = wrapper.findComponent(UiTagStub)
+      const tag = wrapper.tag
       expect(tag.attributes('data-palette')).toBe('green')
     })
 
     // Score 6 → intermediate (max: 6)
     test('score 6 → intermediate tier — data-palette yellow', async () => {
       const wrapper = await mountWithDifficulty(6)
-      const tag = wrapper.findComponent(UiTagStub)
+      const tag = wrapper.tag
       expect(tag.exists()).toBe(true)
       expect(tag.attributes('data-palette')).toBe('yellow')
     })
@@ -580,7 +574,7 @@ describe('TermCard', () => {
     // Score 8 → advanced (max: 8)
     test('score 8 → advanced tier — data-palette red', async () => {
       const wrapper = await mountWithDifficulty(8)
-      const tag = wrapper.findComponent(UiTagStub)
+      const tag = wrapper.tag
       expect(tag.exists()).toBe(true)
       expect(tag.attributes('data-palette')).toBe('red')
     })
@@ -588,7 +582,7 @@ describe('TermCard', () => {
     // Score 9 → expert (max: 10)
     test('score 9 → expert tier — data-palette red', async () => {
       const wrapper = await mountWithDifficulty(9)
-      const tag = wrapper.findComponent(UiTagStub)
+      const tag = wrapper.tag
       expect(tag.exists()).toBe(true)
       expect(tag.attributes('data-palette')).toBe('red')
     })
@@ -597,15 +591,13 @@ describe('TermCard', () => {
     test('score 8 and score 9 both produce data-palette red', async () => {
       const w8 = await mountWithDifficulty(8)
       const w9 = await mountWithDifficulty(9)
-      expect(w8.findComponent(UiTagStub).attributes('data-palette')).toBe(
-        w9.findComponent(UiTagStub).attributes('data-palette')
-      )
+      expect(w8.tag.attributes('data-palette')).toBe(w9.tag.attributes('data-palette'))
     })
 
     // Score 10 → expert (max: 10)
     test('score 10 → expert tier — data-palette red', async () => {
       const wrapper = await mountWithDifficulty(10)
-      const tag = wrapper.findComponent(UiTagStub)
+      const tag = wrapper.tag
       expect(tag.exists()).toBe(true)
       expect(tag.attributes('data-palette')).toBe('red')
     })
@@ -613,7 +605,7 @@ describe('TermCard', () => {
     // Fallback to last tier (expert) for scores > 10
     test('score > 10 falls back to expert tier via DIFFICULTY_TIERS.at(-1)', async () => {
       const wrapper = await mountWithDifficulty(15)
-      const tag = wrapper.findComponent(UiTagStub)
+      const tag = wrapper.tag
       expect(tag.exists()).toBe(true)
       expect(tag.attributes('data-palette')).toBe('red')
     })
@@ -621,7 +613,7 @@ describe('TermCard', () => {
     // POS tag removed — difficulty_tier renders the difficulty label, not result.pos
     test('renders the translated difficulty label in the tag, not a raw pos string', async () => {
       const wrapper = await mountWithDifficulty(3)
-      const tag = wrapper.findComponent(UiTagStub)
+      const tag = wrapper.tag
       // Real i18n is active in browser mode; score 3 → elementary tier → "Elementary".
       expect(tag.text()).toBe('Elementary')
     })

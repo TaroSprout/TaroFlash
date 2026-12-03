@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { flushPromises } from '@vue/test-utils'
+import { defineComponent, h, nextTick } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 
@@ -128,7 +128,7 @@ const UiDropdownButtonStub = defineComponent({
 
 // ── Component import (must come after mocks) ──────────────────────────────────
 
-import AddCardPanel from '@/views/reader/term-popover/add-card-panel.vue'
+import { AddCardPanel } from '@tests/support/views/reader/sections/add-card-panel/add-card-panel'
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -138,7 +138,7 @@ const TEST_DECKS = [
 ]
 
 function mountPanel(props = {}) {
-  return mount(AddCardPanel, {
+  return AddCardPanel.mount({
     props: { front: 'Hello', back: 'こんにちは', ...props },
     global: {
       stubs: {
@@ -152,19 +152,19 @@ function mountPanel(props = {}) {
 }
 
 function faceField(wrapper, side) {
-  return wrapper.findAllComponents(CardFaceFieldStub).find((f) => f.props('side') === side)
+  return wrapper.face_fields.find((f) => f.props('side') === side)
 }
 
 function saveButton(wrapper) {
   // The save button is the last button in the actions row
-  const buttons = wrapper.findAll('[data-testid="add-card-panel__actions"] button')
+  const buttons = wrapper.action_buttons
   return buttons[buttons.length - 1]
 }
 
 // Simulate selecting a deck via the dropdown stub's emitted select event.
 function selectDeck(wrapper, id) {
-  wrapper.findComponent(UiDropdownButtonStub).vm.$emit('select', { value: id, label: `Deck ${id}` })
-  return wrapper.vm.$nextTick()
+  wrapper.dropdown.vm.$emit('select', { value: id, label: `Deck ${id}` })
+  return nextTick()
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -187,14 +187,14 @@ describe('AddCardPanel', () => {
   describe('rendering', () => {
     test('renders the actions-row, preview, and actions sections', () => {
       const wrapper = mountPanel()
-      expect(wrapper.find('[data-testid="add-card-panel__actions-row"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="add-card-panel__preview"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="add-card-panel__actions"]').exists()).toBe(true)
+      expect(wrapper.actions_row.exists()).toBe(true)
+      expect(wrapper.preview.exists()).toBe(true)
+      expect(wrapper.actions.exists()).toBe(true)
     })
 
     test('shows the front side first', () => {
       const wrapper = mountPanel()
-      expect(wrapper.findComponent(CardFaceFieldStub).props('side')).toBe('front')
+      expect(wrapper.face_field.props('side')).toBe('front')
     })
 
     test('seeds front face with the front prop', () => {
@@ -206,19 +206,19 @@ describe('AddCardPanel', () => {
   describe('flip', () => {
     test('clicking flip-button switches to the back side', async () => {
       const wrapper = mountPanel()
-      expect(wrapper.findComponent(CardFaceFieldStub).props('side')).toBe('front')
+      expect(wrapper.face_field.props('side')).toBe('front')
 
-      await wrapper.find('[data-testid="add-card-panel__flip-button"]').trigger('click')
+      await wrapper.flip_button.trigger('click')
 
-      expect(wrapper.findComponent(CardFaceFieldStub).props('side')).toBe('back')
+      expect(wrapper.face_field.props('side')).toBe('back')
     })
 
     test('clicking flip-button again returns to front', async () => {
       const wrapper = mountPanel()
-      await wrapper.find('[data-testid="add-card-panel__flip-button"]').trigger('click')
-      await wrapper.find('[data-testid="add-card-panel__flip-button"]').trigger('click')
+      await wrapper.flip_button.trigger('click')
+      await wrapper.flip_button.trigger('click')
 
-      expect(wrapper.findComponent(CardFaceFieldStub).props('side')).toBe('front')
+      expect(wrapper.face_field.props('side')).toBe('front')
     })
 
     test('flipping to back emits card.flip-away', async () => {
@@ -226,7 +226,7 @@ describe('AddCardPanel', () => {
       emitSfxMock.mockClear()
 
       // Start on front; flip to back
-      await wrapper.find('[data-testid="add-card-panel__flip-button"]').trigger('click')
+      await wrapper.flip_button.trigger('click')
 
       expect(emitSfxMock).toHaveBeenCalledWith('card.flip-away')
     })
@@ -235,9 +235,9 @@ describe('AddCardPanel', () => {
       const wrapper = mountPanel()
 
       // Flip to back first, then back to front
-      await wrapper.find('[data-testid="add-card-panel__flip-button"]').trigger('click')
+      await wrapper.flip_button.trigger('click')
       emitSfxMock.mockClear()
-      await wrapper.find('[data-testid="add-card-panel__flip-button"]').trigger('click')
+      await wrapper.flip_button.trigger('click')
 
       expect(emitSfxMock).toHaveBeenCalledWith('card.flip-back')
     })
@@ -248,14 +248,14 @@ describe('AddCardPanel', () => {
       const wrapper = mountPanel()
       emitSfxMock.mockClear()
 
-      const preview = wrapper.find('[data-testid="add-card-panel__preview"]').element
+      const preview = wrapper.preview.element
       const editable = document.createElement('div')
       editable.contentEditable = 'true'
       preview.appendChild(editable)
 
       // Dispatch on the editable itself so event.target === editable; it bubbles to preview.
       editable.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
-      await wrapper.vm.$nextTick()
+      await nextTick()
 
       expect(emitSfxMock).toHaveBeenCalledWith('nav.page-forward')
       editable.remove()
@@ -265,13 +265,13 @@ describe('AddCardPanel', () => {
       const wrapper = mountPanel()
       emitSfxMock.mockClear()
 
-      const preview = wrapper.find('[data-testid="add-card-panel__preview"]').element
+      const preview = wrapper.preview.element
       const button = document.createElement('button')
       preview.appendChild(button)
 
       // Dispatch on the button itself so event.target === button; it bubbles to preview.
       button.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
-      await wrapper.vm.$nextTick()
+      await nextTick()
 
       expect(emitSfxMock).not.toHaveBeenCalledWith('nav.page-forward')
       button.remove()
@@ -284,7 +284,7 @@ describe('AddCardPanel', () => {
       const wrapper = mountPanel({ deck_id: 1 })
       await flushPromises()
 
-      const dropdown = wrapper.findComponent(UiDropdownButtonStub)
+      const dropdown = wrapper.dropdown
       const options = dropdown.props('options')
       // deck 1 is selected → only deck 2 should appear
       expect(options).toHaveLength(1)
@@ -299,20 +299,20 @@ describe('AddCardPanel', () => {
       await selectDeck(wrapper, TEST_DECKS[0].id)
 
       // After selection, deck 1 is selected → options list excludes deck 1
-      const dropdown = wrapper.findComponent(UiDropdownButtonStub)
+      const dropdown = wrapper.dropdown
       const options = dropdown.props('options')
       expect(options.every((o) => o.value !== 1)).toBe(true)
     })
 
     test('deck dropdown opens centered below the trigger (position="bottom")', () => {
       const wrapper = mountPanel()
-      const dropdown = wrapper.findComponent(UiDropdownButtonStub)
+      const dropdown = wrapper.dropdown
       expect(dropdown.props('position')).toBe('bottom')
     })
 
     test('deck dropdown shows a caret-down trailing icon', () => {
       const wrapper = mountPanel()
-      const dropdown = wrapper.findComponent(UiDropdownButtonStub)
+      const dropdown = wrapper.dropdown
       expect(dropdown.props('iconRight')).toBe('carat-down')
     })
   })
@@ -436,8 +436,8 @@ describe('AddCardPanel', () => {
       await selectDeck(wrapper, TEST_DECKS[0].id)
 
       // Flip to back side and edit
-      await wrapper.find('[data-testid="add-card-panel__flip-button"]').trigger('click')
-      wrapper.findComponent(CardFaceFieldStub).vm.$emit('update:text', '犬 (inu)')
+      await wrapper.flip_button.trigger('click')
+      wrapper.face_field.vm.$emit('update:text', '犬 (inu)')
       await flushPromises()
 
       await saveButton(wrapper).trigger('click')
@@ -466,7 +466,7 @@ describe('AddCardPanel', () => {
   describe('cancel', () => {
     test('back button emits cancel', async () => {
       const wrapper = mountPanel()
-      await wrapper.find('[data-testid="add-card-panel__back"]').trigger('click')
+      await wrapper.back.trigger('click')
 
       expect(wrapper.emitted('cancel')).toBeTruthy()
     })

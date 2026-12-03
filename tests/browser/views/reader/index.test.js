@@ -1,18 +1,15 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { shallowMount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PHONE, resetViewport, setViewport } from '@tests/helpers/viewport'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
-import ReaderView from '@/views/reader/index.vue'
 import ReaderDock from '@/views/reader/dock.vue'
-import ReaderSettings from '@/views/reader/reader-settings.vue'
-import PageStrip from '@/views/reader/page-strip.vue'
 import BookMeasure from '@/views/reader/book-measure.vue'
-import ReaderSkeleton from '@/views/reader/skeleton.vue'
-import ReaderPage from '@/views/reader/page.vue'
-import TermSheet from '@/views/reader/term-popover/term-sheet.vue'
-import TranslationBand from '@/views/reader/translation-band.vue'
+import { ReaderView } from '@tests/support/views/reader/reader-view'
+import { SettingsSheet } from '@tests/support/views/reader/sections/settings-sheet/settings-sheet'
+import { OverlayLayer } from '@tests/support/overlay/layer/overlay-layer'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 const PageStripSlotStub = defineComponent({
   setup(_props, { slots }) {
@@ -216,7 +213,8 @@ function mountReader({
     }
   )
 
-  const wrapper = shallowMount(ReaderView, {
+  const wrapper = ReaderView.mount({
+    shallow: true,
     props: { collectionId: '1', lessonId: '2' },
     attachTo: document.body,
     global: {
@@ -237,7 +235,7 @@ function mountReader({
 }
 
 const mounted = []
-const settingsSheet = () => document.querySelector('[data-testid="settings-sheet__panel"]')
+const settingsSheet = () => new SettingsSheet().panel
 
 beforeEach(() => {
   layoutContext.answer = ref({ layout_mode: 'bottom-dock' })
@@ -264,39 +262,39 @@ describe('ReaderView', () => {
   test('keeps the full controls row in the page on a bottom-dock window', () => {
     const wrapper = mountReader()
 
-    expect(wrapper.findComponent(ReaderDock).props('controls')).toBe('full')
+    expect(wrapper.reader_dock.props('controls')).toBe('full')
   })
 
   test('leaves only the scrubber in the page on a side-dock window', () => {
     layoutContext.answer.value = { layout_mode: 'side-dock' }
     const wrapper = mountReader()
 
-    expect(wrapper.findComponent(ReaderDock).props('controls')).toBe('scrubber')
+    expect(wrapper.reader_dock.props('controls')).toBe('scrubber')
   })
 
   test('renders the reader root and viewport', () => {
     const wrapper = mountReader()
 
-    expect(wrapper.find('[data-testid="reader"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="reader__viewport"]').exists()).toBe(true)
+    expect(wrapper.exists).toBe(true)
+    expect(wrapper.viewport.exists()).toBe(true)
   })
 
   test('shows the skeleton while the lesson has not loaded', () => {
     const wrapper = mountReader({ reader: makeReader({ lesson: ref(null) }) })
 
-    expect(wrapper.findComponent(ReaderSkeleton).exists()).toBe(true)
+    expect(wrapper.skeleton.exists()).toBe(true)
   })
 
   test('shows the skeleton while progress has not been restored yet', () => {
     const wrapper = mountReader({ restored: false })
 
-    expect(wrapper.findComponent(ReaderSkeleton).exists()).toBe(true)
+    expect(wrapper.skeleton.exists()).toBe(true)
   })
 
   test('shows the skeleton while pagination has not produced any pages yet', () => {
     const wrapper = mountReader({ page_count: 0 })
 
-    expect(wrapper.findComponent(ReaderSkeleton).exists()).toBe(true)
+    expect(wrapper.skeleton.exists()).toBe(true)
   })
 
   test('hides the skeleton once the lesson is loaded, restored, and paginated', () => {
@@ -306,7 +304,7 @@ describe('ReaderView', () => {
       pages: [{ word_start_index: 0, word_end_index: 5, footprint: 0, empty: false }]
     })
 
-    expect(wrapper.findComponent(ReaderSkeleton).exists()).toBe(false)
+    expect(wrapper.skeleton.exists()).toBe(false)
   })
 
   test('keeps the skeleton while the resume page is still the last page measured', () => {
@@ -316,7 +314,7 @@ describe('ReaderView', () => {
       pages: [{ word_start_index: 0, word_end_index: 5, footprint: 0, empty: false }]
     })
 
-    expect(wrapper.findComponent(ReaderSkeleton).exists()).toBe(true)
+    expect(wrapper.skeleton.exists()).toBe(true)
   })
 
   test('a resize covers the re-layout with its snapshot, not the skeleton', async () => {
@@ -325,61 +323,59 @@ describe('ReaderView', () => {
       page_count: 0,
       resize: { viewport_width: ref(1000), viewport_height: ref(800), stage }
     })
-    expect(wrapper.findComponent(ReaderSkeleton).exists()).toBe(false)
+    expect(wrapper.skeleton.exists()).toBe(false)
 
     stage.value = 'committed'
     await nextTick()
-    expect(wrapper.findComponent(ReaderSkeleton).exists()).toBe(false)
+    expect(wrapper.skeleton.exists()).toBe(false)
   })
 
   test('binds the audio element src to the reader audio_url', () => {
     const reader = makeReader({ audio_url: ref('https://example.test/lesson.mp3') })
     const wrapper = mountReader({ reader })
 
-    expect(wrapper.find('[data-testid="reader__audio"]').attributes('src')).toBe(
-      'https://example.test/lesson.mp3'
-    )
+    expect(wrapper.audio.attributes('src')).toBe('https://example.test/lesson.mp3')
   })
 
   test('opening settings from the controls shows the settings sheet, closing it hides it', async () => {
     const wrapper = mountReader()
 
-    expect(settingsSheet()).toBeNull()
+    expect(settingsSheet().exists()).toBe(false)
 
-    await wrapper.find('[data-testid="dock-stub__open-settings"]').trigger('click')
+    await SlotProbe.in(wrapper, 'dock-stub__open-settings').trigger('click')
     await flushPromises()
-    expect(settingsSheet()).not.toBeNull()
+    expect(settingsSheet().exists()).toBe(true)
 
-    await wrapper.findComponent(ReaderSettings).vm.$emit('close')
+    await wrapper.reader_settings.vm.$emit('close')
     await flushPromises()
-    expect(settingsSheet()).toBeNull()
+    expect(settingsSheet().exists()).toBe(false)
   })
 
   test('on desktop the settings open in the controls, not the sheet', async () => {
     is_wide.value = true
     const wrapper = mountReader()
 
-    await wrapper.find('[data-testid="dock-stub__open-settings"]').trigger('click')
+    await SlotProbe.in(wrapper, 'dock-stub__open-settings').trigger('click')
 
-    expect(wrapper.findComponent(ReaderDock).props('settingsOpen')).toBe(true)
-    expect(settingsSheet()).toBeNull()
+    expect(wrapper.reader_dock.props('settingsOpen')).toBe(true)
+    expect(settingsSheet().exists()).toBe(false)
 
-    await wrapper.find('[data-testid="dock-stub__close-settings"]').trigger('click')
-    expect(wrapper.findComponent(ReaderDock).props('settingsOpen')).toBe(false)
+    await SlotProbe.in(wrapper, 'dock-stub__close-settings').trigger('click')
+    expect(wrapper.reader_dock.props('settingsOpen')).toBe(false)
   })
 
   test('forwards a page-strip turn to the onTurn handler by its spread key', async () => {
     const onTurn = vi.fn()
     const wrapper = mountReader({ onTurn })
 
-    await wrapper.findComponent(PageStrip).vm.$emit('turn', 24)
+    await wrapper.page_strip.vm.$emit('turn', 24)
 
     expect(onTurn).toHaveBeenCalledWith(24)
   })
 
   test('shows the strip at the reading position, its spreads keyed by their first word', async () => {
     const wrapper = mountReader()
-    const strip = wrapper.findComponent(PageStrip)
+    const strip = wrapper.page_strip
     expect(strip.props('position')).toBe(0)
 
     const { locate } = mockUsePageAudioSync.mock.calls.at(-1)[0]
@@ -394,7 +390,7 @@ describe('ReaderView', () => {
     const paragraphs = ref([{ index: 0, sentence: 'hi', start: 0, end: 1, words: [] }])
     const wrapper = mountReader({ reader: makeReader({ paragraphs }) })
 
-    expect(wrapper.findComponent(BookMeasure).props('paragraphs')).toEqual(paragraphs.value)
+    expect(wrapper.book_measure.props('paragraphs')).toEqual(paragraphs.value)
   })
 
   test('measures first around the paragraph the sync locates the reading position in', async () => {
@@ -403,13 +399,13 @@ describe('ReaderView', () => {
       { index: 1, sentence: 'b', start: 1, end: 2, words: [{ display: 'b', start: 1, index: 5 }] }
     ])
     const wrapper = mountReader({ reader: makeReader({ paragraphs }) })
-    expect(wrapper.findComponent(BookMeasure).props('anchorParagraph')).toBe(0)
+    expect(wrapper.book_measure.props('anchorParagraph')).toBe(0)
 
     const { locate } = mockUsePageAudioSync.mock.calls.at(-1)[0]
     locate(5)
     await nextTick()
 
-    expect(wrapper.findComponent(BookMeasure).props('anchorParagraph')).toBe(1)
+    expect(wrapper.book_measure.props('anchorParagraph')).toBe(1)
   })
 
   test('folds the pages from the located word when it lands off every laid-out page', async () => {
@@ -433,7 +429,7 @@ describe('ReaderView', () => {
   test('passes the pagination page_count through to page-strip', () => {
     const wrapper = mountReader({ page_count: 5 })
 
-    expect(wrapper.findComponent(PageStrip).props('pageCount')).toBe(5)
+    expect(wrapper.page_strip.props('pageCount')).toBe(5)
   })
 
   test('forwards the popover selection and open state to the term sheet', () => {
@@ -441,7 +437,7 @@ describe('ReaderView', () => {
     const reader = makeReader({ selection, popover_open: ref(true) })
     const wrapper = mountReader({ reader })
 
-    const sheet = wrapper.findComponent(TermSheet)
+    const sheet = wrapper.term_sheet
     expect(sheet.props('selection')).toEqual(selection.value)
     expect(sheet.props('open')).toBe(true)
   })
@@ -449,15 +445,15 @@ describe('ReaderView', () => {
   test('pressing the overlay surface outside the settings panel closes the sheet', async () => {
     const wrapper = mountReader()
 
-    await wrapper.find('[data-testid="dock-stub__open-settings"]').trigger('click')
+    await SlotProbe.in(wrapper, 'dock-stub__open-settings').trigger('click')
     await flushPromises()
-    expect(settingsSheet()).not.toBeNull()
+    expect(settingsSheet().exists()).toBe(true)
 
-    document.querySelector('[data-testid="overlay-layer"]').click()
+    new OverlayLayer().root.element.click()
     await flushPromises()
 
-    expect(settingsSheet()).toBeNull()
-    expect(wrapper.findComponent(ReaderDock).props('settingsOpen')).toBe(false)
+    expect(settingsSheet().exists()).toBe(false)
+    expect(wrapper.reader_dock.props('settingsOpen')).toBe(false)
   })
 
   test("hands the sync pagination's spread key lookup", () => {
@@ -481,11 +477,11 @@ describe('ReaderView', () => {
         onPointerCancel: vi.fn()
       }
     })
-    await wrapper.find('[data-testid="dock-stub__open-settings"]').trigger('click')
+    await SlotProbe.in(wrapper, 'dock-stub__open-settings').trigger('click')
 
-    await wrapper.find('[data-testid="reader__viewport"]').trigger('pointerdown')
+    await wrapper.viewport.trigger('pointerdown')
 
-    expect(wrapper.findComponent(ReaderDock).props('settingsOpen')).toBe(false)
+    expect(wrapper.reader_dock.props('settingsOpen')).toBe(false)
     expect(onPointerDown).not.toHaveBeenCalled()
   })
 
@@ -526,7 +522,7 @@ describe('ReaderView', () => {
         onPointerCancel
       }
     })
-    const viewport = wrapper.find('[data-testid="reader__viewport"]')
+    const viewport = wrapper.viewport
 
     await viewport.trigger('pointerdown')
     await viewport.trigger('pointermove')
@@ -545,19 +541,15 @@ describe('ReaderView', () => {
     // Every breakpoint query matches: below sm, a phone, which never splits.
     const wrapper = mountReader({ stubs: { PageStrip: PageStripSlotStub } })
 
-    const primary = wrapper.find('[data-testid="reader__primary-page"]').element.style
+    const primary = wrapper.primary_page.element.style
     expect(primary.paddingTop).toBe('32px')
     expect(primary.paddingLeft).toBe('20px')
     expect(primary.paddingRight).toBe('20px')
     expect(primary.paddingBottom).toBe(
       'calc(32px + calc(var(--reader-controls-h) + var(--reader-controls-foot) + var(--reader-feather) + 0px))'
     )
-    expect(wrapper.find('[data-testid="reader__dock"]').attributes('style')).toContain(
-      'width: 1000px'
-    )
-    expect(wrapper.find('[data-testid="reader"]').attributes('style')).toContain(
-      '--reader-feather: 20px'
-    )
+    expect(wrapper.dock.attributes('style')).toContain('width: 1000px')
+    expect(wrapper.attr('style')).toContain('--reader-feather: 20px')
   })
 
   test("measures at the layout's column width once the viewport size settles", async () => {
@@ -568,12 +560,12 @@ describe('ReaderView', () => {
     })
     await flushPromises()
     // Every breakpoint query matches: one phone page, less its 20px margins.
-    expect(wrapper.findComponent(BookMeasure).props('width')).toBe(960)
+    expect(wrapper.book_measure.props('width')).toBe(960)
 
     viewport_width.value = 1100
     await flushPromises()
 
-    expect(wrapper.findComponent(BookMeasure).props('width')).toBe(1060)
+    expect(wrapper.book_measure.props('width')).toBe(1060)
   })
 
   test("hands pagination the layout's page heights", async () => {
@@ -590,15 +582,15 @@ describe('ReaderView', () => {
     const wrapper = mountReader()
     await flushPromises()
 
-    const measure = wrapper.findComponent(BookMeasure)
+    const measure = wrapper.book_measure
     expect(measure.props('layoutKey')).toBe('960|text-3xl leading-[2.5]|text-sm|-mx-[0.1em]')
   })
 
   test('renders no hidden frame probes', () => {
     const wrapper = mountReader()
 
-    expect(wrapper.find('[data-testid="reader__frame-full"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="reader__frame-reduced"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'reader__frame-full').exists).toBe(false)
+    expect(SlotProbe.in(wrapper, 'reader__frame-reduced').exists).toBe(false)
   })
 
   test('slicesForPage returns no slices for an empty page', () => {
@@ -614,7 +606,7 @@ describe('ReaderView', () => {
       stubs: { PageStrip: PageStripSlotStub }
     })
 
-    const pages = wrapper.findAllComponents(ReaderPage)
+    const pages = wrapper.pages
     expect(pages[0].props('slices')).toEqual([])
   })
 
@@ -631,7 +623,7 @@ describe('ReaderView', () => {
       stubs: { PageStrip: PageStripSlotStub }
     })
 
-    const pages = wrapper.findAllComponents(ReaderPage)
+    const pages = wrapper.pages
     expect(pages[1].props('slices')).toEqual([
       {
         paragraph_index: 0,
@@ -662,7 +654,7 @@ describe('ReaderView', () => {
       })
     }
 
-    const pinnedBand = (wrapper) => wrapper.findComponent(ReaderDock).props('band')
+    const pinnedBand = (wrapper) => wrapper.reader_dock.props('band')
 
     test('translates the sentence the audio is on, even from a page that does not hold it', () => {
       expect(pinnedBand(mountOnPage(1)).translation).toBe('t0')
@@ -676,14 +668,14 @@ describe('ReaderView', () => {
       const wrapper = mountOnPage(-1)
 
       expect(pinnedBand(wrapper).height).toBe(80)
-      expect(wrapper.find('[data-testid="reader__dock"]').exists()).toBe(true)
-      expect(wrapper.findAllComponents(TranslationBand)).toHaveLength(0)
+      expect(wrapper.dock.exists()).toBe(true)
+      expect(wrapper.translation_bands).toHaveLength(0)
     })
 
     test('reserves the footprint under the primary page as bottom padding', () => {
       const wrapper = mountOnPage(-1)
 
-      const primary = wrapper.find('[data-testid="reader__primary-page"]').element.style
+      const primary = wrapper.primary_page.element.style
       expect(primary.paddingBottom).toBe(
         'calc(32px + calc(var(--reader-controls-h) + var(--reader-controls-foot) + var(--reader-feather) + 80px))'
       )

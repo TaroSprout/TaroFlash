@@ -1,6 +1,5 @@
 import '@/styles/main.css'
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 
 const { mockUseReaderDock } = vi.hoisted(() => ({ mockUseReaderDock: vi.fn() }))
@@ -10,7 +9,8 @@ vi.mock('@/views/reader/composables/reader-dock', () => ({
   useReaderDock: mockUseReaderDock
 }))
 
-import ReaderDock from '@/views/reader/dock.vue'
+import { ReaderDock } from '@tests/support/views/reader/sections/reader-dock/reader-dock'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { slotStub } from '@tests/helpers/slot-stub'
 
 const hosts = []
@@ -73,7 +73,7 @@ function mountDock(props = {}) {
   document.body.appendChild(host)
   hosts.push(host)
 
-  const wrapper = mount(ReaderDock, {
+  const wrapper = ReaderDock.mount({
     props: {
       player: makePlayer(),
       band: { height: 40, translation: 'hello', capped: true },
@@ -101,7 +101,7 @@ describe('ReaderDock', () => {
   test('hands the pinned band to the translation band', () => {
     const wrapper = mountDock()
 
-    expect(wrapper.findComponent(BandStub).props()).toMatchObject({
+    expect(wrapper.translation_band.props()).toMatchObject({
       height: 40,
       translation: 'hello',
       capped: true
@@ -112,7 +112,7 @@ describe('ReaderDock', () => {
     const player = makePlayer()
     const wrapper = mountDock({ player, scrubberLayout: 'stacked', settingsOpen: true })
 
-    expect(wrapper.findComponent(ControlsStub).props()).toMatchObject({
+    expect(wrapper.reader_controls.props()).toMatchObject({
       player,
       scrubberLayout: 'stacked',
       settingsOpen: true
@@ -122,8 +122,8 @@ describe('ReaderDock', () => {
   test('relays the controls open-settings and close-settings', async () => {
     const wrapper = mountDock()
 
-    await wrapper.find('[data-testid="controls-stub__open"]').trigger('click')
-    await wrapper.find('[data-testid="controls-stub__close"]').trigger('click')
+    await SlotProbe.in(wrapper, 'controls-stub__open').trigger('click')
+    await SlotProbe.in(wrapper, 'controls-stub__close').trigger('click')
 
     expect(wrapper.emitted('open-settings')).toHaveLength(1)
     expect(wrapper.emitted('close-settings')).toHaveLength(1)
@@ -132,7 +132,7 @@ describe('ReaderDock', () => {
   test('keeps the controls tappable inside a dock that lets swipes through', () => {
     const wrapper = mountDock()
 
-    const controls = wrapper.find('[data-testid="reader__controls"]').element
+    const controls = wrapper.controls.element
     expect(getComputedStyle(controls).pointerEvents).toBe('auto')
   })
 
@@ -146,25 +146,25 @@ describe('ReaderDock', () => {
   test('in side-dock mode it renders the scrubber alone, without the controls row', () => {
     const wrapper = mountDock({ controls: 'scrubber', scrubberLayout: 'stacked' })
 
-    expect(wrapper.findComponent(ScrubberStub).props('layout')).toBe('stacked')
-    expect(wrapper.find('[data-testid="controls-stub"]').exists()).toBe(false)
+    expect(wrapper.scrubber.props('layout')).toBe('stacked')
+    expect(SlotProbe.in(wrapper, 'controls-stub').exists).toBe(false)
   })
 
   test('with the full controls it renders no standalone scrubber', () => {
     const wrapper = mountDock({ controls: 'full' })
 
-    expect(wrapper.find('[data-testid="scrubber-stub"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="controls-stub"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'scrubber-stub').exists).toBe(false)
+    expect(SlotProbe.in(wrapper, 'controls-stub').exists).toBe(true)
   })
 
   test('hosts the display settings in the reader-settings portaled panel, without its header', () => {
     const player = makePlayer()
     const wrapper = mountDock({ player })
 
-    const panel = wrapper.find('[data-testid="panel-stub"]')
-    expect(panel.attributes('data-name')).toBe('reader-settings')
-    expect(panel.find('[data-testid="reader-dock__settings"]').exists()).toBe(true)
-    expect(wrapper.findComponent(SettingsStub).props()).toMatchObject({
+    const panel = SlotProbe.in(wrapper, 'panel-stub')
+    expect(panel.attr('data-name')).toBe('reader-settings')
+    expect(new ReaderDock(panel).settings.exists()).toBe(true)
+    expect(wrapper.reader_settings.props()).toMatchObject({
       player,
       show_header: false
     })
