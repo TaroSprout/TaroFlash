@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
 import { nextTick } from 'vue'
@@ -8,8 +7,7 @@ import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { keySlot } from '@tests/helpers/dock-slots'
-import { computedStyleOf } from '@tests/helpers/computed-style'
-import { testidNodes } from '@tests/helpers/testid-el'
+import { BottomDock } from '@tests/support/components/dock/bottom-dock/bottom-dock'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -43,14 +41,12 @@ vi.mock('@floating-ui/vue', () => ({
   size: vi.fn(() => ({}))
 }))
 
-import BottomDock from '@/components/dock/bottom-dock.vue'
-
 const { t } = createI18n({ locale: 'en-us', legacy: false, messages }).global
 
 let wrapper
 
 function mountDock(dock_slots) {
-  wrapper = mount(BottomDock, {
+  wrapper = BottomDock.mount({
     props: { dock_slots },
     global: { plugins: [createTestingPinia({ createSpy: vi.fn })] },
     attachTo: document.body
@@ -60,10 +56,10 @@ function mountDock(dock_slots) {
 }
 
 function rowOrder() {
-  return wrapper.findAll('[data-testid="bottom-dock__slot"]').map((cell) => {
-    if (cell.find('[data-testid="dock-key__more"]').exists()) return 'more'
+  return wrapper.keys.map((key) => {
+    if (key.more.exists()) return 'more'
 
-    return cell.get('[data-testid="dock-key"]').attributes('aria-label')
+    return key.button.attributes('aria-label')
   })
 }
 
@@ -110,19 +106,19 @@ describe('BottomDock — row order', () => {
   test('renders one cell per slot', () => {
     mountDock([keySlot('a'), keySlot('b'), keySlot('c')])
 
-    expect(wrapper.findAll('[data-testid="bottom-dock__slot"]')).toHaveLength(3)
+    expect(wrapper.slots).toHaveLength(3)
   })
 
   test('renders no cells for an empty list', () => {
     mountDock([])
 
-    expect(wrapper.findAll('[data-testid="bottom-dock__slot"]')).toHaveLength(0)
+    expect(wrapper.slots).toHaveLength(0)
   })
 
   test('shows the label only on the main key', () => {
     mountDock([keySlot('a'), keySlot('main', true)])
 
-    expect(wrapper.findAll('[data-testid="ui-kit-button__label"]')).toHaveLength(1)
+    expect(wrapper.button_labels).toHaveLength(1)
   })
 })
 
@@ -132,13 +128,13 @@ describe('BottomDock — main key width', () => {
     container.style.cssText = 'display:flex;width:400px'
     document.body.appendChild(container)
     mountDock(dock_slots)
-    container.appendChild(wrapper.element)
+    container.appendChild(wrapper.root.element)
   }
 
   const widths = () =>
-    wrapper.findAll('[data-testid="bottom-dock__slot"]').map((cell) => ({
-      cell: cell.element.getBoundingClientRect().width,
-      button: cell.get('[data-testid="dock-key"]').element.getBoundingClientRect().width
+    wrapper.keys.map((key, index) => ({
+      cell: wrapper.slots[index].element.getBoundingClientRect().width,
+      button: key.button.element.getBoundingClientRect().width
     }))
 
   test('the main key button fills its cell while the others hug their content', () => {
@@ -161,13 +157,13 @@ describe('BottomDock — placement', () => {
     frame.style.cssText = `position:relative;height:400px;width:300px;${FRAME_VARS}`
     document.body.appendChild(frame)
     mountDock([keySlot('a')])
-    frame.appendChild(wrapper.element)
+    frame.appendChild(wrapper.root.element)
   }
 
   test('is absolutely positioned and sits at the frame box bottom', () => {
     mountInFrame()
 
-    const style = computedStyleOf(wrapper, 'bottom-dock')
+    const style = getComputedStyle(wrapper.root.element)
 
     expect(style.position).toBe('absolute')
     expect(style.bottom).toBe('10px')
@@ -175,38 +171,38 @@ describe('BottomDock — placement', () => {
 
   test('keeps the bottom dock edge as a margin under the row', () => {
     mountInFrame()
-    wrapper.element.parentElement.style.setProperty('--bottom-dock-edge', '4px')
+    wrapper.root.element.parentElement.style.setProperty('--bottom-dock-edge', '4px')
 
-    expect(computedStyleOf(wrapper, 'bottom-dock').marginBottom).toBe('4px')
+    expect(getComputedStyle(wrapper.root.element).marginBottom).toBe('4px')
   })
 
   test('reads the previous box while marked as data-dock-box previous', async () => {
     mountInFrame()
 
-    wrapper.get('[data-testid="bottom-dock"]').element.setAttribute('data-dock-box', 'previous')
+    wrapper.root.element.setAttribute('data-dock-box', 'previous')
     await nextTick()
 
-    expect(computedStyleOf(wrapper, 'bottom-dock').bottom).toBe('90px')
+    expect(getComputedStyle(wrapper.root.element).bottom).toBe('90px')
   })
 
   test('keeps the current dock height until it is marked as data-dock-box previous', () => {
     mountInFrame()
 
-    expect(computedStyleOf(wrapper, 'bottom-dock').height).toBe('60px')
+    expect(getComputedStyle(wrapper.root.element).height).toBe('60px')
   })
 
   test('takes the previous dock height while marked as data-dock-box previous', async () => {
     mountInFrame()
 
-    wrapper.get('[data-testid="bottom-dock"]').element.setAttribute('data-dock-box', 'previous')
+    wrapper.root.element.setAttribute('data-dock-box', 'previous')
     await nextTick()
 
-    expect(computedStyleOf(wrapper, 'bottom-dock').height).toBe('75px')
+    expect(getComputedStyle(wrapper.root.element).height).toBe('75px')
   })
 })
 
 describe('BottomDock — key identity', () => {
-  const cellNodes = () => testidNodes(wrapper, 'bottom-dock__slot')
+  const cellNodes = () => wrapper.slots.map((cell) => cell.element)
 
   test('reordering keys moves their elements rather than recreating them', async () => {
     const a = keySlot('a')
@@ -265,7 +261,7 @@ describe('BottomDock — key identity', () => {
     await wrapper.setProps({ dock_slots: [after] })
 
     expect(cellNodes()).toEqual([node])
-    expect(wrapper.get('[data-testid="dock-key"]').attributes('aria-label')).toBe('two')
+    expect(wrapper.keys[0].button.attributes('aria-label')).toBe('two')
   })
 
   test('a press key without an id is recreated when its label changes', async () => {

@@ -1,8 +1,8 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { setKeyboardOpen } from '../../../helpers/keyboard-open-mock'
 import { keySlot } from '@tests/helpers/dock-slots'
+import { Dock } from '@tests/support/components/dock/dock/dock'
 
 const { answer, resolved, previous, leaves } = await vi.hoisted(async () => {
   const { shallowRef } = await import('vue')
@@ -47,10 +47,6 @@ vi.mock('@/utils/animations/fade', () => ({
   fadeLeave: leave
 }))
 
-import Dock from '@/components/dock/dock.vue'
-import BottomDock from '@/components/dock/bottom-dock.vue'
-import SideDock from '@/components/dock/side-dock.vue'
-
 let wrapper
 
 function dockOf(overrides = {}) {
@@ -65,14 +61,14 @@ function dockOf(overrides = {}) {
 async function mountDock(mode, dock) {
   answer.value = mode ? { layout_mode: mode } : null
   resolved.value = dock
-  wrapper = shallowMount(Dock, { global: { stubs: { transition: false } } })
+  wrapper = Dock.mount({ shallow: true, global: { stubs: { transition: false } } })
   await nextTick()
 
   return wrapper
 }
 
-const bottom = () => wrapper.findComponent(BottomDock)
-const side = () => wrapper.findComponent(SideDock)
+const bottom = () => wrapper.bottom_dock
+const side = () => wrapper.side_dock
 
 beforeEach(() => {
   setKeyboardOpen(false)
@@ -169,13 +165,14 @@ describe('Dock — side-dock mode', () => {
   test('forwards the side-phone slot into the side dock phone slot', async () => {
     answer.value = { layout_mode: 'side-dock' }
     resolved.value = dockOf({ side_dock: { top: [], foot: [], phone: true } })
-    wrapper = shallowMount(Dock, {
+    wrapper = Dock.mount({
+      shallow: true,
       global: { stubs: { transition: false, SideDock: false } },
       slots: { 'side-phone': '<span data-testid="phone-slot-content" />' }
     })
     await nextTick()
 
-    expect(wrapper.find('[data-testid="phone-slot-content"]').exists()).toBe(true)
+    expect(wrapper.side_phone_content.exists()).toBe(true)
   })
 
   test('hides the side dock when nothing is in it and there is no back key', async () => {
@@ -250,11 +247,11 @@ describe('Dock — leaving dock position', () => {
   })
 
   test.each([
-    ['bottom', 'bottom-dock', 'side-dock', BottomDock],
-    ['side', 'side-dock', 'bottom-dock', SideDock]
+    ['bottom', 'bottom-dock', 'side-dock', 'bottom_dock'],
+    ['side', 'side-dock', 'bottom-dock', 'side_dock']
   ])(
     'a %s dock re-entering during its held leave comes back unpinned',
-    async (_name, own_mode, other_mode, Component) => {
+    async (_name, own_mode, other_mode, dock_getter) => {
       previous.value = GEOMETRY
       leaves.held = true
       await mountDock(own_mode, dockOf({ back_key: true, bottom_dock: [keySlot('a')] }))
@@ -267,7 +264,7 @@ describe('Dock — leaving dock position', () => {
       answer.value = { layout_mode: own_mode }
       await nextTick()
 
-      const returned = wrapper.findComponent(Component).element
+      const returned = wrapper[dock_getter].element
       expect(returned).not.toBe(leaving.el)
       expect(returned.hasAttribute('data-dock-box')).toBe(false)
     }

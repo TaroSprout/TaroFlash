@@ -1,6 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -19,7 +18,7 @@ vi.mock('@/views/settings/account-access/use-email-actions', () => ({
   useEmailActions: () => mockEmailActions
 }))
 
-import EmailSection from '@/views/settings/account-access/email-section.vue'
+import { EmailSection } from '@tests/support/views/settings/sections/account-access/email-section/email-section'
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
 
@@ -33,7 +32,7 @@ const UiTooltipStub = defineComponent({
 })
 
 function makeWrapper() {
-  return mount(EmailSection, {
+  return EmailSection.mount({
     global: {
       stubs: { UiTooltip: UiTooltipStub }
     }
@@ -54,23 +53,23 @@ describe('EmailSection', () => {
 
   test('renders the email section container — a pure form, always', () => {
     const wrapper = makeWrapper()
-    expect(wrapper.find('[data-testid="account-access-modal__email-section"]').exists()).toBe(true)
+    expect(wrapper.section.exists()).toBe(true)
   })
 
   test('renders unchanged when pending flips true — no internal pending panel', async () => {
     const wrapper = makeWrapper()
     mockEmailActions.pending.value = true
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
-    expect(wrapper.find('[data-testid="account-access-modal__email-section"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="account-access-modal__email-pending"]').exists()).toBe(false)
+    expect(wrapper.section.exists()).toBe(true)
+    expect(wrapper.pending_panel.exists()).toBe(false)
   })
 
   // ── field wiring ──────────────────────────────────────────────────────────
 
   test('typing into the new-email input advances the composable email ref (not just the DOM value)', async () => {
     const wrapper = makeWrapper()
-    const input = wrapper.find('[data-testid="account-access-modal__email-input"] input')
+    const input = wrapper.email_field
 
     await input.setValue('new@example.com')
 
@@ -81,13 +80,13 @@ describe('EmailSection', () => {
 
   test('calls submit exactly once when the submit button is pressed', async () => {
     const wrapper = makeWrapper()
-    await wrapper.find('[data-testid="account-access-modal__email-submit"]').trigger('click')
+    await wrapper.submit.trigger('click')
     expect(mockEmailActions.submit).toHaveBeenCalledOnce()
   })
 
   test('calls submit exactly once when the form is submitted (Enter key)', async () => {
     const wrapper = makeWrapper()
-    await wrapper.find('form').trigger('submit')
+    await wrapper.form.trigger('submit')
     expect(mockEmailActions.submit).toHaveBeenCalledOnce()
   })
 
@@ -96,8 +95,7 @@ describe('EmailSection', () => {
   test('passes the composable error to the email input as tooltip text', () => {
     mockEmailActions.error.value = 'Taken'
     const wrapper = makeWrapper()
-    const input = wrapper.find('[data-testid="account-access-modal__email-input"]')
-    expect(input.findComponent(UiTooltipStub).props('text')).toBe('Taken')
+    expect(wrapper.email_tooltip.props('text')).toBe('Taken')
   })
 
   // ── emits 'pending' exactly once when pending flips true ──────
@@ -111,7 +109,7 @@ describe('EmailSection', () => {
     test('emits "pending" when pending flips to true', async () => {
       const wrapper = makeWrapper()
       mockEmailActions.pending.value = true
-      await wrapper.vm.$nextTick()
+      await nextTick()
 
       expect(wrapper.emitted('pending')).toHaveLength(1)
     })
@@ -119,9 +117,9 @@ describe('EmailSection', () => {
     test('does not re-emit when pending stays true across another update', async () => {
       const wrapper = makeWrapper()
       mockEmailActions.pending.value = true
-      await wrapper.vm.$nextTick()
+      await nextTick()
       mockEmailActions.email.value = 'x@example.com'
-      await wrapper.vm.$nextTick()
+      await nextTick()
 
       expect(wrapper.emitted('pending')).toHaveLength(1)
     })

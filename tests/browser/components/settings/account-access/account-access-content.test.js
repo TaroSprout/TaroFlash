@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
 import { settleFrames } from '@tests/helpers/settle'
 import { motionStoreStub } from '@tests/fixtures/motion'
@@ -37,9 +36,16 @@ vi.mock('@/stores/session', async (importOriginal) => ({
   useSessionStore: () => mockSession
 }))
 
-import AccountAccessContent from '@/views/settings/account-access/account-access-content.vue'
+import { AccountAccessContent } from '@tests/support/views/settings/sections/account-access/account-access-content/account-access-content'
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
+
+const stub_buttons = { navigate_email: null, go_pending: null, go_success: null }
+
+async function press(name) {
+  stub_buttons[name].click()
+  await nextTick()
+}
 
 const MenuStub = defineComponent({
   name: 'AccountAccessMenu',
@@ -49,7 +55,11 @@ const MenuStub = defineComponent({
       h('div', { 'data-testid': 'account-access-menu-stub' }, [
         h(
           'button',
-          { 'data-testid': 'navigate-to-email', onClick: () => emit('navigate', 'email') },
+          {
+            'data-testid': 'navigate-to-email',
+            ref: (el) => (stub_buttons.navigate_email = el),
+            onClick: () => emit('navigate', 'email')
+          },
           'go to email'
         ),
         h(
@@ -69,7 +79,11 @@ const EmailSectionStub = defineComponent({
       h('div', { 'data-testid': 'email-section-stub' }, [
         h(
           'button',
-          { 'data-testid': 'email-section-stub__go-pending', onClick: () => emit('pending') },
+          {
+            'data-testid': 'email-section-stub__go-pending',
+            ref: (el) => (stub_buttons.go_pending = el),
+            onClick: () => emit('pending')
+          },
           'go pending'
         )
       ])
@@ -84,7 +98,11 @@ const PasswordSectionStub = defineComponent({
       h('div', { 'data-testid': 'password-section-stub' }, [
         h(
           'button',
-          { 'data-testid': 'password-section-stub__go-success', onClick: () => emit('success') },
+          {
+            'data-testid': 'password-section-stub__go-success',
+            ref: (el) => (stub_buttons.go_success = el),
+            onClick: () => emit('success')
+          },
           'go success'
         )
       ])
@@ -92,7 +110,7 @@ const PasswordSectionStub = defineComponent({
 })
 
 function mountContent(page = 'menu', props = {}) {
-  return mount(AccountAccessContent, {
+  return AccountAccessContent.mount({
     props: { page, ...props },
     global: {
       stubs: {
@@ -111,48 +129,48 @@ beforeEach(() => {
 describe('AccountAccessContent — title computed', () => {
   test('title is the menu heading when page is "menu"', () => {
     const wrapper = mountContent('menu')
-    expect(wrapper.vm.title).toBe('Login Details')
+    expect(wrapper.wrapper.vm.title).toBe('Login Details')
   })
 
   test('title is the email heading when page is "email"', () => {
     const wrapper = mountContent('email')
-    expect(wrapper.vm.title).toBe('Update Email')
+    expect(wrapper.wrapper.vm.title).toBe('Update Email')
   })
 
   test('title is the email heading when page is "email-success"', () => {
     const wrapper = mountContent('email-success')
-    expect(wrapper.vm.title).toBe('Update Email')
+    expect(wrapper.wrapper.vm.title).toBe('Update Email')
   })
 
   test('title is the password "set" heading when page is "password" and the member has no password identity', () => {
     sessionState.hasPassword = false
     const wrapper = mountContent('password')
-    expect(wrapper.vm.title).toBe('Set a password')
+    expect(wrapper.wrapper.vm.title).toBe('Set a password')
   })
 
   test('title is the password "change" heading when page is "password" and the member already has a password identity', () => {
     sessionState.hasPassword = true
     const wrapper = mountContent('password')
-    expect(wrapper.vm.title).toBe('Change password')
+    expect(wrapper.wrapper.vm.title).toBe('Change password')
   })
 
   test('title is the password heading when page is "password-success"', () => {
     sessionState.hasPassword = true
     const wrapper = mountContent('password-success')
-    expect(wrapper.vm.title).toBe('Change password')
+    expect(wrapper.wrapper.vm.title).toBe('Change password')
   })
 })
 
 describe('AccountAccessContent — no local max-width/gap constraint', () => {
   test('the root carries no max-w class — width is sourced from an ancestor (dialog-card size, or the standalone tab layout)', () => {
     const wrapper = mountContent('menu')
-    const root = wrapper.find('[data-testid="account-access-content"]')
+    const root = wrapper.root
     expect(root.classes().some((c) => c.startsWith('max-w'))).toBe(false)
   })
 
   test('the root carries no gap-* class — the container only ever has one active child at a time via the pager', () => {
     const wrapper = mountContent('menu')
-    const root = wrapper.find('[data-testid="account-access-content"]')
+    const root = wrapper.root
     expect(root.classes().some((c) => c.startsWith('gap-'))).toBe(false)
   })
 })
@@ -160,46 +178,44 @@ describe('AccountAccessContent — no local max-width/gap constraint', () => {
 describe('AccountAccessContent — page routing (5 pages)', () => {
   test('renders the menu by default', () => {
     const wrapper = mountContent('menu')
-    expect(wrapper.find('[data-testid="account-access-menu-stub"]').exists()).toBe(true)
+    expect(wrapper.menu.exists()).toBe(true)
   })
 
   test('renders the email section when page is "email"', () => {
     const wrapper = mountContent('email')
-    expect(wrapper.find('[data-testid="email-section-stub"]').exists()).toBe(true)
+    expect(wrapper.email_section.exists()).toBe(true)
   })
 
   test('renders the email-success success panel when page is "email-success"', () => {
     const wrapper = mountContent('email-success')
-    expect(wrapper.find('[data-testid="account-access-modal__email-pending"]').exists()).toBe(true)
+    expect(wrapper.email_pending.exists()).toBe(true)
   })
 
   test('renders the password section when page is "password"', () => {
     const wrapper = mountContent('password')
-    expect(wrapper.find('[data-testid="password-section-stub"]').exists()).toBe(true)
+    expect(wrapper.password_section.exists()).toBe(true)
   })
 
   test('renders the password-success success panel when page is "password-success"', () => {
     const wrapper = mountContent('password-success')
-    expect(wrapper.find('[data-testid="account-access-modal__password-success"]').exists()).toBe(
-      true
-    )
+    expect(wrapper.password_success.exists()).toBe(true)
   })
 
   test('emits update:page with the navigated page when the menu navigates', async () => {
     const wrapper = mountContent('menu')
-    await wrapper.find('[data-testid="navigate-to-email"]').trigger('click')
+    await press('navigate_email')
     expect(wrapper.emitted('update:page')).toEqual([['email']])
   })
 
   test('email-section navigates to "email-success" when it emits pending', async () => {
     const wrapper = mountContent('email')
-    await wrapper.find('[data-testid="email-section-stub__go-pending"]').trigger('click')
+    await press('go_pending')
     expect(wrapper.emitted('update:page')).toEqual([['email-success']])
   })
 
   test('password-section navigates to "password-success" when it emits success', async () => {
     const wrapper = mountContent('password')
-    await wrapper.find('[data-testid="password-section-stub__go-success"]').trigger('click')
+    await press('go_success')
     expect(wrapper.emitted('update:page')).toEqual([['password-success']])
   })
 
@@ -208,7 +224,7 @@ describe('AccountAccessContent — page routing (5 pages)', () => {
     await wrapper.setProps({ page: 'email' })
     await nextTick()
     await settleFrames()
-    expect(wrapper.find('[data-testid="email-section-stub"]').exists()).toBe(true)
+    expect(wrapper.email_section.exists()).toBe(true)
   })
 })
 
@@ -216,22 +232,14 @@ describe('AccountAccessContent — onSuccessClose dual behavior', () => {
   describe('email-success page', () => {
     test('resets page back to "menu" when no close prop is passed', async () => {
       const wrapper = mountContent('email-success')
-      await wrapper
-        .find(
-          '[data-testid="account-access-modal__email-pending"] [data-testid="account-access-success-panel__close"]'
-        )
-        .trigger('click')
+      await wrapper.email_pending_panel.close.trigger('click')
       expect(wrapper.emitted('update:page')).toEqual([['menu']])
     })
 
     test('calls the close prop instead of resetting the page when one is passed', async () => {
       const close = vi.fn()
       const wrapper = mountContent('email-success', { close })
-      await wrapper
-        .find(
-          '[data-testid="account-access-modal__email-pending"] [data-testid="account-access-success-panel__close"]'
-        )
-        .trigger('click')
+      await wrapper.email_pending_panel.close.trigger('click')
       expect(close).toHaveBeenCalledOnce()
       expect(wrapper.emitted('update:page')).toBeUndefined()
     })
@@ -240,22 +248,14 @@ describe('AccountAccessContent — onSuccessClose dual behavior', () => {
   describe('password-success page', () => {
     test('resets page back to "menu" when no close prop is passed', async () => {
       const wrapper = mountContent('password-success')
-      await wrapper
-        .find(
-          '[data-testid="account-access-modal__password-success"] [data-testid="account-access-success-panel__close"]'
-        )
-        .trigger('click')
+      await wrapper.password_success_panel.close.trigger('click')
       expect(wrapper.emitted('update:page')).toEqual([['menu']])
     })
 
     test('calls the close prop instead of resetting the page when one is passed', async () => {
       const close = vi.fn()
       const wrapper = mountContent('password-success', { close })
-      await wrapper
-        .find(
-          '[data-testid="account-access-modal__password-success"] [data-testid="account-access-success-panel__close"]'
-        )
-        .trigger('click')
+      await wrapper.password_success_panel.close.trigger('click')
       expect(close).toHaveBeenCalledOnce()
       expect(wrapper.emitted('update:page')).toBeUndefined()
     })

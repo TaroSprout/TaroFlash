@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { BackKey } from '@tests/support/components/dock/back-key/back-key'
 
 const { mockGo, mockPush, mockHistoryState, mockEmitSfx } = vi.hoisted(() => ({
   mockGo: vi.fn(),
@@ -25,25 +25,23 @@ vi.mock('vue-router', () => ({
   })
 }))
 
-import BackKey from '@/components/dock/back-key.vue'
-
-let wrapper
+let key
 
 function mountKey(look) {
-  wrapper = mount(BackKey, { props: { look }, attachTo: document.body })
-  return wrapper
+  key = BackKey.mount({ props: { look }, attachTo: document.body })
+  return key
 }
 
-const button = () => wrapper.get('[data-testid="ui-kit-button"]')
-const label = () => wrapper.find('[data-testid="ui-kit-button__label"]')
+const button = () => key.button.root
+const label = () => key.button.label
 
 beforeEach(() => {
   mockHistoryState.back = '/previous'
 })
 
 afterEach(() => {
-  wrapper?.unmount()
-  wrapper = undefined
+  key?.unmount()
+  key = undefined
   document.body.innerHTML = ''
   vi.clearAllMocks()
 })

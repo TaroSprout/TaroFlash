@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, ref, useAttrs } from 'vue'
+import { PaymentMethodsSection } from '@tests/support/views/settings/sections/tab-subscription/payment-methods-section/payment-methods-section'
 
 const { onChangeCardClickMock, queryState } = vi.hoisted(() => ({
   onChangeCardClickMock: vi.fn(),
@@ -43,11 +43,8 @@ const UiButtonStub = defineComponent({
 })
 
 async function makePaymentMethodsSection() {
-  const PaymentMethodsSection = (
-    await import('@/views/settings/tab-subscription/payment-methods-section.vue')
-  ).default
-
-  return shallowMount(PaymentMethodsSection, {
+  return PaymentMethodsSection.mount({
+    shallow: true,
     global: {
       stubs: {
         LabeledSection: LabeledSectionStub,
@@ -73,9 +70,7 @@ describe('payment-methods-section — loading state', () => {
   test('shows the loading state while the query is pending', async () => {
     queryState.isLoading = true
     const wrapper = await makePaymentMethodsSection()
-    expect(wrapper.find('[data-testid="billing-settings__payment-methods-loading"]').exists()).toBe(
-      true
-    )
+    expect(wrapper.loading.exists()).toBe(true)
   })
 })
 
@@ -85,12 +80,8 @@ describe('payment-methods-section — empty state', () => {
   test('shows the empty state and add button when there is no default card', async () => {
     default_card_ref.value = null
     const wrapper = await makePaymentMethodsSection()
-    expect(wrapper.find('[data-testid="billing-settings__payment-methods-empty"]').exists()).toBe(
-      true
-    )
-    expect(wrapper.find('[data-testid="billing-settings__payment-methods-change"]').text()).toBe(
-      'Add card'
-    )
+    expect(wrapper.empty.exists()).toBe(true)
+    expect(wrapper.change.text()).toBe('Add card')
   })
 })
 
@@ -100,21 +91,17 @@ describe('payment-methods-section — card state', () => {
   test('shows the default card details when one is returned', async () => {
     default_card_ref.value = card('pm_1', 'visa', '4242')
     const wrapper = await makePaymentMethodsSection()
-    const cardEl = wrapper.find('[data-testid="billing-settings__payment-method-card"]')
+    const cardEl = wrapper.card
     expect(cardEl.exists()).toBe(true)
     expect(cardEl.text()).toContain('visa')
     expect(cardEl.text()).toContain('4242')
-    expect(wrapper.find('[data-testid="billing-settings__payment-methods-empty"]').exists()).toBe(
-      false
-    )
+    expect(wrapper.empty.exists()).toBe(false)
   })
 
   test('shows the change label on the button when a default card exists', async () => {
     default_card_ref.value = card('pm_1', 'visa', '4242')
     const wrapper = await makePaymentMethodsSection()
-    expect(wrapper.find('[data-testid="billing-settings__payment-methods-change"]').text()).toBe(
-      'Change card'
-    )
+    expect(wrapper.change.text()).toBe('Change card')
   })
 })
 
@@ -123,7 +110,7 @@ describe('payment-methods-section — card state', () => {
 describe('payment-methods-section — click forwarding', () => {
   test('forwards the button press to onChangeCardClick from useChangeCcClick', async () => {
     const wrapper = await makePaymentMethodsSection()
-    await wrapper.find('[data-testid="billing-settings__payment-methods-change"]').trigger('click')
+    await wrapper.change.trigger('click')
     expect(onChangeCardClickMock).toHaveBeenCalledOnce()
   })
 })

@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { h, nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
@@ -8,9 +7,8 @@ import { page } from 'vite-plus/test/browser/context'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
-import { computedStyleOf } from '@tests/helpers/computed-style'
 import { keySlot } from '@tests/helpers/dock-slots'
-import { testidAll, testidEl, testidNodes } from '@tests/helpers/testid-el'
+import { SideDock } from '@tests/support/components/dock/side-dock/side-dock'
 
 const { answer } = vi.hoisted(() => ({ answer: { value: { layout_mode: 'side-dock' } } }))
 vi.mock('@/layout-context/context', async (importOriginal) => ({
@@ -54,14 +52,12 @@ vi.mock('@floating-ui/vue', () => ({
   size: vi.fn(() => ({}))
 }))
 
-import SideDock from '@/components/dock/side-dock.vue'
-
 const { t } = createI18n({ locale: 'en-us', legacy: false, messages }).global
 
 let wrapper
 
 function mountDock(props = {}, slots = {}) {
-  wrapper = mount(SideDock, {
+  wrapper = SideDock.mount({
     props: { back_key: false, top: [], foot: [], phone: false, ...props },
     slots,
     global: { plugins: [createTestingPinia({ createSpy: vi.fn })] },
@@ -71,10 +67,7 @@ function mountDock(props = {}, slots = {}) {
   return wrapper
 }
 
-const inGroup = (group, child) => testidAll(testidEl(wrapper, group), child)
-
-const labelsIn = (group) =>
-  inGroup(group, 'dock-key').map((button) => button.attributes('aria-label'))
+const labelsIn = (group) => group.keys.map((key) => key.button.attributes('aria-label'))
 
 beforeEach(() => {
   answer.value = { layout_mode: 'side-dock' }
@@ -95,26 +88,21 @@ describe('SideDock — phone', () => {
   test('renders the phone slot content when phone is on', () => {
     mountDock({ phone: true }, phoneSlot)
 
-    expect(
-      wrapper
-        .get('[data-testid="side-dock__phone"]')
-        .find('[data-testid="phone-slot-content"]')
-        .exists()
-    ).toBe(true)
+    expect(wrapper.phone_slot_content.exists()).toBe(true)
   })
 
   test('renders no phone holder when phone is off', () => {
     mountDock({ phone: false }, phoneSlot)
 
-    expect(wrapper.find('[data-testid="side-dock__phone"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="phone-slot-content"]').exists()).toBe(false)
+    expect(wrapper.phone.exists()).toBe(false)
+    expect(wrapper.slot_content.exists()).toBe(false)
   })
 
   test('sits above the top pill as the topmost item of the rail', () => {
     mountDock({ phone: true, back_key: true }, phoneSlot)
 
-    const phone = testidEl(wrapper, 'side-dock__phone').element.getBoundingClientRect()
-    const pill = testidEl(wrapper, 'side-dock__top-pill').element.getBoundingClientRect()
+    const phone = wrapper.phone.element.getBoundingClientRect()
+    const pill = wrapper.top_pill.element.getBoundingClientRect()
 
     expect(phone.bottom).toBeLessThanOrEqual(pill.top)
   })
@@ -124,13 +112,13 @@ describe('SideDock — groups', () => {
   test('shows no back key when back_key is false', () => {
     mountDock({ top: [keySlot('a')] })
 
-    expect(wrapper.find('[data-testid="side-dock__back-key"]').exists()).toBe(false)
+    expect(wrapper.back_key.exists()).toBe(false)
   })
 
   test('puts the back key first in the top group, ahead of the top keys', () => {
     mountDock({ back_key: true, top: [keySlot('a'), keySlot('b')] })
 
-    const top = wrapper.get('[data-testid="side-dock__top"]')
+    const top = wrapper.top
     const children = Array.from(top.element.children).map((child) =>
       child.getAttribute('data-testid')
     )
@@ -141,7 +129,7 @@ describe('SideDock — groups', () => {
   test('renders the back key as a solid key that is neutral and icon-only', () => {
     mountDock({ back_key: true })
 
-    const back = wrapper.get('[data-testid="side-dock__back-key"] [data-testid="ui-kit-button"]')
+    const back = wrapper.back_key_button.root
 
     expect(back.classes()).toContain('ui-kit-btn--neutral')
     expect(back.classes()).toContain('ui-kit-btn--icon-only')
@@ -150,8 +138,8 @@ describe('SideDock — groups', () => {
   test('keeps top and foot keys in their own groups in order', () => {
     mountDock({ top: [keySlot('a'), keySlot('b')], foot: [keySlot('c')] })
 
-    expect(labelsIn('side-dock__top')).toEqual(['a', 'b'])
-    expect(labelsIn('side-dock__foot')).toEqual(['c'])
+    expect(labelsIn(wrapper.top_group)).toEqual(['a', 'b'])
+    expect(labelsIn(wrapper.foot_group)).toEqual(['c'])
   })
 
   test('renders TaroPhone and More slots in the foot group', () => {
@@ -159,10 +147,8 @@ describe('SideDock — groups', () => {
       foot: [{ kind: 'taro-phone' }, { kind: 'more', items: [] }]
     })
 
-    expect(labelsIn('side-dock__foot')).toEqual([t('phone.launcher.title')])
-    expect(
-      wrapper.get('[data-testid="side-dock__foot"]').find('[data-testid="dock-key__more"]').exists()
-    ).toBe(true)
+    expect(labelsIn(wrapper.foot_group)).toEqual([t('phone.launcher.title')])
+    expect(wrapper.foot_group.more.exists()).toBe(true)
   })
 
   test('puts the top group above the foot group', () => {
@@ -171,10 +157,10 @@ describe('SideDock — groups', () => {
       'position:relative;height:600px;width:300px;--dock-box-top:0px;--dock-box-bottom:0px;--dock-box-end:0px;--dock-lane-width:100px;--dock-axis:50px'
     document.body.appendChild(frame)
     mountDock({ top: [keySlot('a')], foot: [keySlot('b')] })
-    frame.appendChild(wrapper.element)
+    frame.appendChild(wrapper.root.element)
 
-    const top = wrapper.get('[data-testid="side-dock__top"]').element.getBoundingClientRect()
-    const foot = wrapper.get('[data-testid="side-dock__foot"]').element.getBoundingClientRect()
+    const top = wrapper.top.element.getBoundingClientRect()
+    const foot = wrapper.foot.element.getBoundingClientRect()
 
     expect(top.bottom).toBeLessThanOrEqual(foot.top)
   })
@@ -187,22 +173,22 @@ describe('SideDock — leaving width', () => {
       'position:relative;height:600px;width:300px;--dock-box-top:0px;--dock-box-bottom:0px;--dock-box-end:0px;--dock-lane-width:100px;--dock-prev-lane-width:60px;--dock-axis:50px'
     document.body.appendChild(frame)
     mountDock({ top: [keySlot('a')] })
-    frame.appendChild(wrapper.element)
+    frame.appendChild(wrapper.root.element)
   }
 
   test('takes the current lane width by default', () => {
     mountInFrame()
 
-    expect(getComputedStyle(wrapper.get('[data-testid="side-dock"]').element).width).toBe('100px')
+    expect(getComputedStyle(wrapper.root.element).width).toBe('100px')
   })
 
   test('takes the previous lane width while marked as data-dock-box previous', async () => {
     mountInFrame()
 
-    wrapper.get('[data-testid="side-dock"]').element.setAttribute('data-dock-box', 'previous')
+    wrapper.root.element.setAttribute('data-dock-box', 'previous')
     await nextTick()
 
-    expect(getComputedStyle(wrapper.get('[data-testid="side-dock"]').element).width).toBe('60px')
+    expect(getComputedStyle(wrapper.root.element).width).toBe('60px')
   })
 })
 
@@ -218,26 +204,24 @@ describe('SideDock — main keys', () => {
       ]
     })
 
-    expect(wrapper.get('[data-testid="dock-key"]').classes()).toContain('ui-kit-btn--vertical')
-    expect(
-      getComputedStyle(wrapper.get('[data-testid="ui-kit-button__content"]').element).flexDirection
-    ).toBe('column')
-    expect(wrapper.get('[data-testid="ui-kit-button__badge"]').text()).toBe('3')
+    expect(wrapper.keys[0].button.classes()).toContain('ui-kit-btn--vertical')
+    expect(getComputedStyle(wrapper.keys[0].face.content.element).flexDirection).toBe('column')
+    expect(wrapper.keys[0].face.badge.text()).toBe('3')
   })
 })
 
 describe('SideDock — key identity', () => {
-  const slotNodes = (group) => testidNodes(testidEl(wrapper, group), 'side-dock__slot')
+  const slotNodes = (group) => group.slots.map((slot) => slot.element)
 
   test('reordering the top keys moves their elements rather than recreating them', async () => {
     const a = keySlot('a')
     const b = keySlot('b')
     mountDock({ top: [a, b] })
-    const [node_a, node_b] = slotNodes('side-dock__top')
+    const [node_a, node_b] = slotNodes(wrapper.top_group)
 
     await wrapper.setProps({ top: [b, a] })
 
-    const [first, second] = slotNodes('side-dock__top')
+    const [first, second] = slotNodes(wrapper.top_group)
 
     expect(first).toBe(node_b)
     expect(second).toBe(node_a)
@@ -247,11 +231,11 @@ describe('SideDock — key identity', () => {
     const a = keySlot('a')
     const b = keySlot('b')
     mountDock({ foot: [a, b] })
-    const [node_a, node_b] = slotNodes('side-dock__foot')
+    const [node_a, node_b] = slotNodes(wrapper.foot_group)
 
     await wrapper.setProps({ foot: [b, a] })
 
-    const [first, second] = slotNodes('side-dock__foot')
+    const [first, second] = slotNodes(wrapper.foot_group)
 
     expect(first).toBe(node_b)
     expect(second).toBe(node_a)
@@ -267,28 +251,28 @@ describe('SideDock — key identity', () => {
       key: { id: 'select-all', icon: 'minus', label: 'Deselect all', onPress: () => {} }
     }
     mountDock({ top: [before] })
-    const [node] = slotNodes('side-dock__top')
+    const [node] = slotNodes(wrapper.top_group)
 
     await wrapper.setProps({ top: [after] })
 
-    const nodes = slotNodes('side-dock__top')
+    const nodes = slotNodes(wrapper.top_group)
     expect(nodes).toHaveLength(1)
     expect(nodes[0]).toBe(node)
   })
 
   test('a key without an id is recreated when its label changes', async () => {
     mountDock({ top: [keySlot('a')] })
-    const [node] = slotNodes('side-dock__top')
+    const [node] = slotNodes(wrapper.top_group)
 
     await wrapper.setProps({ top: [keySlot('b')] })
 
-    expect(slotNodes('side-dock__top')[0]).not.toBe(node)
+    expect(slotNodes(wrapper.top_group)[0]).not.toBe(node)
   })
 
   test('two identical keys in one group both render, each with its own element', () => {
     mountDock({ top: [keySlot('a'), keySlot('a')] })
 
-    const nodes = slotNodes('side-dock__top')
+    const nodes = slotNodes(wrapper.top_group)
 
     expect(nodes).toHaveLength(2)
     expect(nodes[0]).not.toBe(nodes[1])
@@ -297,11 +281,11 @@ describe('SideDock — key identity', () => {
   test('a duplicated key keeps the element of its first occurrence when a third is added', async () => {
     const dup = keySlot('a')
     mountDock({ top: [dup, dup] })
-    const [first, second] = slotNodes('side-dock__top')
+    const [first, second] = slotNodes(wrapper.top_group)
 
     await wrapper.setProps({ top: [dup, dup, keySlot('b')] })
 
-    const nodes = slotNodes('side-dock__top')
+    const nodes = slotNodes(wrapper.top_group)
     expect(nodes).toHaveLength(3)
     expect(nodes[0]).toBe(first)
     expect(nodes[1]).toBe(second)
@@ -317,7 +301,7 @@ describe('SideDock — placement', () => {
     frame.style.cssText = `position:relative;height:400px;width:300px;${FRAME_VARS}`
     document.body.appendChild(frame)
     mountDock()
-    frame.appendChild(wrapper.element)
+    frame.appendChild(wrapper.root.element)
 
     return frame
   }
@@ -325,7 +309,7 @@ describe('SideDock — placement', () => {
   test('is absolutely positioned between the frame box top and bottom', () => {
     mountInFrame()
 
-    const style = computedStyleOf(wrapper, 'side-dock')
+    const style = getComputedStyle(wrapper.root.element)
 
     expect(style.position).toBe('absolute')
     expect(style.top).toBe('20px')
@@ -335,7 +319,7 @@ describe('SideDock — placement', () => {
   test('sits at the frame box end with the lane width', () => {
     mountInFrame()
 
-    const style = computedStyleOf(wrapper, 'side-dock')
+    const style = getComputedStyle(wrapper.root.element)
 
     expect(style.right).toBe('12px')
     expect(style.width).toBe('80px')
@@ -345,25 +329,25 @@ describe('SideDock — placement', () => {
     const frame = mountInFrame()
     frame.style.setProperty('--frame-gutter', '24px')
 
-    expect(computedStyleOf(wrapper, 'side-dock').right).toBe('36px')
+    expect(getComputedStyle(wrapper.root.element).right).toBe('36px')
   })
 
   test('moves with the frame move time', () => {
     mountInFrame()
 
-    expect(computedStyleOf(wrapper, 'side-dock').transitionDuration).toBe('0.3s')
+    expect(getComputedStyle(wrapper.root.element).transitionDuration).toBe('0.3s')
   })
 
   test('puts the rail on the dock axis', () => {
     mountInFrame()
 
-    expect(computedStyleOf(wrapper, 'side-dock__rail').left).toBe('40px')
+    expect(getComputedStyle(wrapper.rail.element).left).toBe('40px')
   })
 
   test('starts the top pill 12px below the top of the rail', () => {
     mountInFrame()
 
-    expect(computedStyleOf(wrapper, 'side-dock__rail').paddingTop).toBe('12px')
+    expect(getComputedStyle(wrapper.rail.element).paddingTop).toBe('12px')
   })
 
   test.each([
@@ -374,9 +358,9 @@ describe('SideDock — placement', () => {
     frame.classList.add('layout-frame')
     frame.dataset.dockLane = lane
 
-    expect(computedStyleOf(wrapper, 'side-dock__rail').paddingTop).toBe(padding)
+    expect(getComputedStyle(wrapper.rail.element).paddingTop).toBe(padding)
     expect(
-      getComputedStyle(wrapper.element).getPropertyValue('--side-dock-phone-scale').trim()
+      getComputedStyle(wrapper.root.element).getPropertyValue('--side-dock-phone-scale').trim()
     ).toBe(String(scale))
   })
 })
@@ -388,20 +372,20 @@ describe('SideDock — foot padding while leaving', () => {
       'position:relative;height:400px;width:300px;--dock-safe-bottom:7px;--dock-prev-safe-bottom:31px'
     document.body.appendChild(frame)
     mountDock({ foot: [keySlot('a')] })
-    frame.appendChild(wrapper.element)
+    frame.appendChild(wrapper.root.element)
   }
 
   test('pads the rail foot with the current safe bottom while unpinned', () => {
     mountWithSafeBottoms()
 
-    expect(computedStyleOf(wrapper, 'side-dock__rail').paddingBottom).toBe('31px')
+    expect(getComputedStyle(wrapper.rail.element).paddingBottom).toBe('31px')
   })
 
   test('pads the rail foot with the previous safe bottom while marked as data-dock-box previous', async () => {
     mountWithSafeBottoms()
-    wrapper.element.setAttribute('data-dock-box', 'previous')
+    wrapper.root.element.setAttribute('data-dock-box', 'previous')
     await nextTick()
 
-    expect(computedStyleOf(wrapper, 'side-dock__rail').paddingBottom).toBe('55px')
+    expect(getComputedStyle(wrapper.rail.element).paddingBottom).toBe('55px')
   })
 })

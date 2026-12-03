@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
+import { InvoicesSection } from '@tests/support/views/settings/sections/tab-subscription/invoices-section/invoices-section'
 
 const { queryState } = vi.hoisted(() => ({
   queryState: { isLoading: false, data: null }
@@ -31,10 +31,8 @@ const LabeledSectionStub = defineComponent({
 })
 
 async function makeInvoicesSection() {
-  const InvoicesSection = (await import('@/views/settings/tab-subscription/invoices-section.vue'))
-    .default
-
-  return shallowMount(InvoicesSection, {
+  return InvoicesSection.mount({
+    shallow: true,
     global: { stubs: { LabeledSection: LabeledSectionStub } }
   })
 }
@@ -63,26 +61,26 @@ describe('invoices-section', () => {
   test('shows the loading state while the query is pending', async () => {
     queryState.isLoading = true
     const wrapper = await makeInvoicesSection()
-    expect(wrapper.find('[data-testid="billing-settings__invoices-loading"]').exists()).toBe(true)
+    expect(wrapper.loading.exists()).toBe(true)
   })
 
   test('shows the empty state when no invoices are returned', async () => {
     queryState.data = { invoices: [] }
     const wrapper = await makeInvoicesSection()
-    expect(wrapper.find('[data-testid="billing-settings__invoices-empty"]').exists()).toBe(true)
+    expect(wrapper.empty.exists()).toBe(true)
   })
 
   test('renders one list item per invoice', async () => {
     queryState.data = { invoices: [invoice('inv_1'), invoice('inv_2')] }
     const wrapper = await makeInvoicesSection()
-    expect(wrapper.find('[data-testid="billing-settings__invoice-inv_1"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="billing-settings__invoice-inv_2"]').exists()).toBe(true)
+    expect(wrapper.invoice('inv_1').exists()).toBe(true)
+    expect(wrapper.invoice('inv_2').exists()).toBe(true)
   })
 
   test('formats the amount as currency and shows the invoice number', async () => {
     queryState.data = { invoices: [invoice('inv_1', { amount_paid: 1234, currency: 'usd' })] }
     const wrapper = await makeInvoicesSection()
-    const row = wrapper.find('[data-testid="billing-settings__invoice-inv_1"]')
+    const row = wrapper.invoice('inv_1')
     expect(row.text()).toContain('INV-inv_1')
     expect(row.text()).toContain('12.34')
   })
@@ -92,14 +90,14 @@ describe('invoices-section', () => {
       invoices: [invoice('inv_1', { amount_paid: 0, amount_due: 999, currency: 'usd' })]
     }
     const wrapper = await makeInvoicesSection()
-    const row = wrapper.find('[data-testid="billing-settings__invoice-inv_1"]')
+    const row = wrapper.invoice('inv_1')
     expect(row.text()).toContain('9.99')
   })
 
   test('renders a link to the hosted invoice URL when present', async () => {
     queryState.data = { invoices: [invoice('inv_1')] }
     const wrapper = await makeInvoicesSection()
-    const link = wrapper.find('[data-testid="billing-settings__invoice-link-inv_1"]')
+    const link = wrapper.invoice_link('inv_1')
     expect(link.exists()).toBe(true)
     expect(link.attributes('href')).toBe('https://stripe/inv_1')
     expect(link.attributes('target')).toBe('_blank')
@@ -109,16 +107,12 @@ describe('invoices-section', () => {
   test('omits the link when hosted_invoice_url is null', async () => {
     queryState.data = { invoices: [invoice('inv_1', { hosted_invoice_url: null })] }
     const wrapper = await makeInvoicesSection()
-    expect(wrapper.find('[data-testid="billing-settings__invoice-link-inv_1"]').exists()).toBe(
-      false
-    )
+    expect(wrapper.invoice_link('inv_1').exists()).toBe(false)
   })
 
   test('falls back to the invoice id when number is null', async () => {
     queryState.data = { invoices: [invoice('inv_1', { number: null })] }
     const wrapper = await makeInvoicesSection()
-    expect(wrapper.find('[data-testid="billing-settings__invoice-inv_1"]').text()).toContain(
-      'inv_1'
-    )
+    expect(wrapper.invoice('inv_1').text()).toContain('inv_1')
   })
 })

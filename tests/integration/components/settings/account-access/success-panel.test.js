@@ -1,15 +1,14 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: vi.fn(), emitStudySfx: vi.fn() }))
 
-import SuccessPanel from '@/views/settings/account-access/success-panel.vue'
+import { SuccessPanel } from '@tests/support/views/settings/sections/account-access/success-panel/success-panel'
 
 function makeWrapper(props = {}) {
-  return mount(SuccessPanel, {
+  return SuccessPanel.mount({
     props: {
       icon: 'send',
       heading: 'Check your inbox',
@@ -37,7 +36,7 @@ describe('SuccessPanel', () => {
       message: 'Your password was updated.'
     })
 
-    expect(wrapper.find('[data-testid="ui-kit-icon"]').attributes('alt')).toBe('check')
+    expect(wrapper.icon.attributes('alt')).toBe('check')
     expect(wrapper.text()).toContain('All set')
     expect(wrapper.text()).toContain('Your password was updated.')
   })
@@ -46,7 +45,7 @@ describe('SuccessPanel', () => {
     const close = vi.fn()
     const wrapper = makeWrapper({ close })
 
-    await wrapper.find('[data-testid="account-access-success-panel__close"]').trigger('click')
+    await wrapper.close.trigger('click')
 
     expect(close).toHaveBeenCalledOnce()
   })

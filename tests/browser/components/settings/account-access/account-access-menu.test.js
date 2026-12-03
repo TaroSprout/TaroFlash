@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
@@ -29,7 +28,7 @@ vi.mock('@/views/settings/account-access/use-google-actions', () => ({
   useGoogleActions: () => mockGoogleActions
 }))
 
-import AccountAccessMenu from '@/views/settings/account-access/account-access-menu.vue'
+import { AccountAccessMenu } from '@tests/support/views/settings/sections/account-access/account-access-menu/account-access-menu'
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
 
@@ -70,7 +69,7 @@ const OptionsPanelStub = defineComponent({
 })
 
 function makeWrapper() {
-  return mount(AccountAccessMenu, {
+  return AccountAccessMenu.mount({
     global: {
       stubs: { UiTooltip: UiTooltipStub, UiOptionsPanel: OptionsPanelStub }
     }
@@ -88,28 +87,24 @@ beforeEach(() => {
 describe('AccountAccessMenu', () => {
   test('renders the description paragraph', () => {
     const wrapper = makeWrapper()
-    expect(wrapper.find('[data-testid="account-access-modal__description"]').text()).toBe(
-      'Update your email, password, and connected accounts.'
-    )
+    expect(wrapper.description.text()).toBe('Update your email, password, and connected accounts.')
   })
 
   test('renders the nav list with email and password entries', () => {
     const wrapper = makeWrapper()
-    const cards = wrapper.findAll('[data-testid="options-panel__card"]')
+    const cards = wrapper.options.cards
     expect(cards.map((c) => c.attributes('data-value'))).toEqual(['email', 'password'])
   })
 
   test('emits navigate with the tapped entry value', async () => {
     const wrapper = makeWrapper()
-    await wrapper
-      .find('[data-testid="options-panel__card"][data-value="password"]')
-      .trigger('click')
+    await wrapper.options.card('password').trigger('click')
     expect(wrapper.emitted('navigate')).toEqual([['password']])
   })
 
   test('calls onConnect when the google button is pressed and no google identity exists', async () => {
     const wrapper = makeWrapper()
-    await wrapper.find('[data-testid="account-access-modal__google-button"]').trigger('click')
+    await wrapper.google_button.trigger('click')
     expect(mockGoogleActions.onConnect).toHaveBeenCalledOnce()
     expect(mockGoogleActions.onDisconnect).not.toHaveBeenCalled()
   })
@@ -117,7 +112,7 @@ describe('AccountAccessMenu', () => {
   test('calls onDisconnect when the google button is pressed and a google identity exists', async () => {
     mockGoogleActions.hasGoogleIdentity.value = true
     const wrapper = makeWrapper()
-    await wrapper.find('[data-testid="account-access-modal__google-button"]').trigger('click')
+    await wrapper.google_button.trigger('click')
     expect(mockGoogleActions.onDisconnect).toHaveBeenCalledOnce()
     expect(mockGoogleActions.onConnect).not.toHaveBeenCalled()
   })
@@ -126,7 +121,7 @@ describe('AccountAccessMenu', () => {
     mockGoogleActions.hasGoogleIdentity.value = true
     mockGoogleActions.hasPasswordIdentity.value = false
     const wrapper = makeWrapper()
-    const button = wrapper.find('[data-testid="account-access-modal__google-button"]')
+    const button = wrapper.google_button
 
     expect(button.attributes('aria-disabled')).toBe('true')
 
@@ -138,24 +133,19 @@ describe('AccountAccessMenu', () => {
 
   test('shows the connect label when there is no google identity', () => {
     const wrapper = makeWrapper()
-    expect(wrapper.find('[data-testid="account-access-modal__google-button"]').text()).toContain(
-      'Connect Google Account'
-    )
+    expect(wrapper.google_button.text()).toContain('Connect Google Account')
   })
 
   test('shows the disconnect label when a google identity exists', () => {
     mockGoogleActions.hasGoogleIdentity.value = true
     const wrapper = makeWrapper()
-    expect(wrapper.find('[data-testid="account-access-modal__google-button"]').text()).toContain(
-      'Disconnect Google Account'
-    )
+    expect(wrapper.google_button.text()).toContain('Disconnect Google Account')
   })
 
   test('forwards the composable loading state to the google button (renders the loading-dots icon)', () => {
     mockGoogleActions.loading.value = true
     const wrapper = makeWrapper()
-    const button = wrapper.find('[data-testid="account-access-modal__google-button"]')
-    const icons = button.findAll('[data-testid="ui-kit-icon"]')
+    const icons = wrapper.google_button_icons
     expect(icons.some((icon) => icon.attributes('alt') === 'loading-dots')).toBe(true)
   })
 })

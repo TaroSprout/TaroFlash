@@ -1,6 +1,5 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -15,9 +14,16 @@ vi.mock('gsap', () => ({
   }
 }))
 
-import TabAccountAccess from '@/views/settings/tab-account-access/index.vue'
+import { TabAccountAccess } from '@tests/support/views/settings/sections/tab-account-access/tab-account-access'
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
+
+const stub_buttons = { navigate_email: null }
+
+async function press(name) {
+  stub_buttons[name].click()
+  await nextTick()
+}
 
 const AccountAccessContentStub = defineComponent({
   name: 'AccountAccessContent',
@@ -30,6 +36,7 @@ const AccountAccessContentStub = defineComponent({
           'button',
           {
             'data-testid': 'content-navigate-email',
+            ref: (el) => (stub_buttons.navigate_email = el),
             onClick: () => emit('update:page', 'email')
           },
           'go to email'
@@ -39,7 +46,7 @@ const AccountAccessContentStub = defineComponent({
 })
 
 function makeWrapper() {
-  return mount(TabAccountAccess, {
+  return TabAccountAccess.mount({
     global: { stubs: { AccountAccessContent: AccountAccessContentStub } }
   })
 }
@@ -47,42 +54,34 @@ function makeWrapper() {
 describe('TabAccountAccess', () => {
   test('renders the account-access content starting on the menu page', () => {
     const wrapper = makeWrapper()
-    expect(
-      wrapper.find('[data-testid="account-access-content-stub"]').attributes('data-page')
-    ).toBe('menu')
+    expect(wrapper.content.attributes('data-page')).toBe('menu')
   })
 
   test('navigating updates the forwarded page', async () => {
     const wrapper = makeWrapper()
-    await wrapper.find('[data-testid="content-navigate-email"]').trigger('click')
-    expect(
-      wrapper.find('[data-testid="account-access-content-stub"]').attributes('data-page')
-    ).toBe('email')
+    await press('navigate_email')
+    expect(wrapper.content.attributes('data-page')).toBe('email')
   })
 })
 
 describe('TabAccountAccess — onChromeBack()', () => {
   test('returns false and leaves page untouched when already on the menu page', () => {
     const wrapper = makeWrapper()
-    const result = wrapper.vm.onChromeBack()
+    const result = wrapper.wrapper.vm.onChromeBack()
 
     expect(result).toBe(false)
-    expect(
-      wrapper.find('[data-testid="account-access-content-stub"]').attributes('data-page')
-    ).toBe('menu')
+    expect(wrapper.content.attributes('data-page')).toBe('menu')
   })
 
   test('returns true and resets page to "menu" when on a sub-page', async () => {
     const wrapper = makeWrapper()
-    await wrapper.find('[data-testid="content-navigate-email"]').trigger('click')
+    await press('navigate_email')
 
-    const result = wrapper.vm.onChromeBack()
-    await wrapper.vm.$nextTick()
+    const result = wrapper.wrapper.vm.onChromeBack()
+    await nextTick()
 
     expect(result).toBe(true)
-    expect(
-      wrapper.find('[data-testid="account-access-content-stub"]').attributes('data-page')
-    ).toBe('menu')
+    expect(wrapper.content.attributes('data-page')).toBe('menu')
   })
 })
 

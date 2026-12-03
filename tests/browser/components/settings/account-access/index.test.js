@@ -1,6 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import { computed, defineComponent, h } from 'vue'
+import { computed, defineComponent, h, nextTick } from 'vue'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -15,7 +14,7 @@ vi.mock('gsap', () => ({
   }
 }))
 
-import AccountAccessModal from '@/views/settings/account-access/index.vue'
+import { AccountAccessModal } from '@tests/support/views/settings/sections/account-access/account-access-modal'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
@@ -24,6 +23,13 @@ import { makeOverlayContext } from '@tests/fixtures/overlay'
 // Mirrors account-access-content's own page/title contract — the modal only
 // depends on the exposed `title` and the v-model:page it forwards, so this
 // stub keeps the modal's own header/back/close wiring under direct test.
+const stub_buttons = { navigate_email: null }
+
+async function press(name) {
+  stub_buttons[name].click()
+  await nextTick()
+}
+
 const AccountAccessContentStub = defineComponent({
   name: 'AccountAccessContent',
   props: { page: { type: String, required: true } },
@@ -41,6 +47,7 @@ const AccountAccessContentStub = defineComponent({
           'button',
           {
             'data-testid': 'content-navigate-email',
+            ref: (el) => (stub_buttons.navigate_email = el),
             onClick: () => emit('update:page', 'email')
           },
           'go to email'
@@ -64,7 +71,7 @@ const UiButtonStub = defineComponent({
 function makeWrapper() {
   const close = vi.fn()
   const dismiss = vi.fn()
-  const wrapper = mount(AccountAccessModal, {
+  const wrapper = AccountAccessModal.mount({
     global: {
       stubs: { AccountAccessContent: AccountAccessContentStub, UiButton: UiButtonStub },
       provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ close, dismiss }) }
@@ -78,36 +85,36 @@ beforeEach(() => mockEmitSfx.mockClear())
 describe('AccountAccessModal — chrome (close/back)', () => {
   test('renders the close button (not back) while on the menu page', () => {
     const { wrapper } = makeWrapper()
-    const close_button = wrapper.find('[data-testid="dialog-card__close"]')
+    const close_button = wrapper.close
     expect(close_button.exists()).toBe(true)
     expect(close_button.text()).toContain('Close')
-    expect(wrapper.find('[data-testid="account-access-modal__back"]').exists()).toBe(false)
+    expect(wrapper.back.exists()).toBe(false)
   })
 
   test('pressing close on the menu page calls dismiss', async () => {
     const { wrapper, dismiss } = makeWrapper()
-    await wrapper.find('[data-testid="dialog-card__close"]').trigger('click')
+    await wrapper.close.trigger('click')
     expect(dismiss).toHaveBeenCalledOnce()
   })
 
   test('renders the back button (not close) once navigated to a sub-page', async () => {
     const { wrapper } = makeWrapper()
-    await wrapper.find('[data-testid="content-navigate-email"]').trigger('click')
+    await press('navigate_email')
 
-    const back_button = wrapper.find('[data-testid="account-access-modal__back"]')
+    const back_button = wrapper.back
     expect(back_button.exists()).toBe(true)
     expect(back_button.text()).toContain('Back')
-    expect(wrapper.find('[data-testid="dialog-card__close"]').exists()).toBe(false)
+    expect(wrapper.close.exists()).toBe(false)
   })
 
   test('pressing back resets page to "menu" instead of exiting the modal', async () => {
     const { wrapper, close } = makeWrapper()
-    await wrapper.find('[data-testid="content-navigate-email"]').trigger('click')
-    expect(wrapper.vm.page).toBe('email')
+    await press('navigate_email')
+    expect(wrapper.wrapper.vm.page).toBe('email')
 
-    await wrapper.find('[data-testid="account-access-modal__back"]').trigger('click')
+    await wrapper.back.trigger('click')
 
-    expect(wrapper.vm.page).toBe('menu')
+    expect(wrapper.wrapper.vm.page).toBe('menu')
     expect(close).not.toHaveBeenCalled()
   })
 })
@@ -118,13 +125,13 @@ describe('AccountAccessModal — header title reflects content.title', () => {
     // The header title reads content.title through a template ref, which is
     // only populated after the initial render commits — an extra tick is
     // needed before the ref-driven re-render lands.
-    await wrapper.vm.$nextTick()
-    expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe('Login Details')
+    await nextTick()
+    expect(wrapper.header.title.text()).toBe('Login Details')
   })
 
   test('shows the exposed content title after navigating to a sub-page', async () => {
     const { wrapper } = makeWrapper()
-    await wrapper.find('[data-testid="content-navigate-email"]').trigger('click')
-    expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe('Update Email')
+    await press('navigate_email')
+    expect(wrapper.header.title.text()).toBe('Update Email')
   })
 })

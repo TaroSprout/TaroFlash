@@ -1,11 +1,11 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { h } from 'vue'
-import PlanPill from '@/views/settings/tab-subscription/plan-pill.vue'
+import { PlanPill } from '@tests/support/views/settings/sections/tab-subscription/plan-pill/plan-pill'
 import { slotStub } from '@tests/helpers/slot-stub'
 
 function makePlanPill(props = {}, slots = {}) {
-  return shallowMount(PlanPill, {
+  return PlanPill.mount({
+    shallow: true,
     props,
     slots
   })
@@ -16,39 +16,39 @@ function makePlanPill(props = {}, slots = {}) {
 describe('plan-pill — loaded state', () => {
   test('renders the plan name', () => {
     const wrapper = makePlanPill({ name: 'Builder' })
-    expect(wrapper.find('[data-testid="plan-pill__name"]').text()).toBe('Builder')
+    expect(wrapper.name.text()).toBe('Builder')
   })
 
   test('renders the cost when cost prop is set', () => {
     const wrapper = makePlanPill({ name: 'Builder', cost: '$10.00 / month' })
-    expect(wrapper.find('[data-testid="plan-pill__cost-value"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="plan-pill__cost-value"]').text()).toBe('$10.00 / month')
+    expect(wrapper.cost_value.exists()).toBe(true)
+    expect(wrapper.cost_value.text()).toBe('$10.00 / month')
   })
 
   test('omits cost section when cost is null', () => {
     const wrapper = makePlanPill({ name: 'Builder', cost: null })
-    expect(wrapper.find('[data-testid="plan-pill__cost"]').exists()).toBe(false)
+    expect(wrapper.cost.exists()).toBe(false)
   })
 
   test('renders status badge as a separate element when status prop is set', () => {
     const wrapper = makePlanPill({ name: 'Builder', status: 'Active' })
-    expect(wrapper.find('[data-testid="plan-pill__status"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="plan-pill__status"]').text()).toBe('Active')
+    expect(wrapper.status.exists()).toBe(true)
+    expect(wrapper.status.text()).toBe('Active')
   })
 
   test('omits status badge when status is null', () => {
     const wrapper = makePlanPill({ name: 'Builder', status: null })
-    expect(wrapper.find('[data-testid="plan-pill__status"]').exists()).toBe(false)
+    expect(wrapper.status.exists()).toBe(false)
   })
 
   test('renders description when description prop is set', () => {
     const wrapper = makePlanPill({ name: 'Builder', description: 'Renews Jan 1' })
-    expect(wrapper.find('[data-testid="plan-pill__description"]').text()).toBe('Renews Jan 1')
+    expect(wrapper.description.text()).toBe('Renews Jan 1')
   })
 
   test('omits description when description is null', () => {
     const wrapper = makePlanPill({ name: 'Builder', description: null })
-    expect(wrapper.find('[data-testid="plan-pill__description"]').exists()).toBe(false)
+    expect(wrapper.description.exists()).toBe(false)
   })
 
   test('renders the actions slot when not loading', () => {
@@ -56,8 +56,8 @@ describe('plan-pill — loaded state', () => {
       { name: 'Builder', loading: false },
       { actions: slotStub('actions-slot-content', 'Cancel', 'button') }
     )
-    expect(wrapper.find('[data-testid="plan-pill__actions"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="actions-slot-content"]').exists()).toBe(true)
+    expect(wrapper.actions.exists()).toBe(true)
+    expect(wrapper.actions_slot_content.exists()).toBe(true)
   })
 })
 
@@ -66,12 +66,12 @@ describe('plan-pill — loaded state', () => {
 describe('plan-pill — loading state', () => {
   test('body has data-loading=true when loading=true', () => {
     const wrapper = makePlanPill({ loading: true })
-    expect(wrapper.find('[data-testid="plan-pill__body"]').attributes('data-loading')).toBe('true')
+    expect(wrapper.body.attributes('data-loading')).toBe('true')
   })
 
   test('body has data-loading=false when loading=false', () => {
     const wrapper = makePlanPill({ loading: false })
-    expect(wrapper.find('[data-testid="plan-pill__body"]').attributes('data-loading')).toBe('false')
+    expect(wrapper.body.attributes('data-loading')).toBe('false')
   })
 
   test('suppresses the actions slot when loading=true', () => {
@@ -79,12 +79,12 @@ describe('plan-pill — loading state', () => {
       { name: 'Builder', loading: true },
       { actions: slotStub('actions-slot-content', 'Cancel', 'button') }
     )
-    expect(wrapper.find('[data-testid="plan-pill__actions"]').exists()).toBe(false)
+    expect(wrapper.actions.exists()).toBe(false)
   })
 
   test('shows plan-pill__skeleton (no primary content) when loading=true', () => {
     const wrapper = makePlanPill({ loading: true })
-    expect(wrapper.find('[data-testid="plan-pill__primary"]').exists()).toBe(false)
+    expect(wrapper.primary.exists()).toBe(false)
   })
 
   // shimmer and bgx-diagonal-stripes must coexist on the loading body — the
@@ -92,7 +92,7 @@ describe('plan-pill — loading state', () => {
   // of the two being mutually exclusive.
   test('keeps the shimmer variant alongside the bgx-diagonal-stripes pattern variant while loading', () => {
     const wrapper = makePlanPill({ loading: true })
-    const classes = wrapper.find('[data-testid="plan-pill__body"]').classes()
+    const classes = wrapper.body.classes()
     expect(classes).toContain('data-[loading=true]:shimmer')
     expect(classes).toContain('data-[loading=true]:bgx-diagonal-stripes')
   })

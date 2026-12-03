@@ -1,7 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import { defineComponent, h, ref, useAttrs } from 'vue'
-import TabDangerZone from '@/views/settings/tab-danger-zone/index.vue'
+import { defineComponent, h, nextTick, ref, useAttrs } from 'vue'
+import { TabDangerZone } from '@tests/support/views/settings/sections/tab-danger-zone/tab-danger-zone'
 import { memberDangerActionsKey } from '@/composables/member/danger-actions'
 
 const ButtonStub = defineComponent({
@@ -30,7 +29,7 @@ function makeTab({ deleting = false } = {}) {
   const onDeleteAccount = vi.fn()
   const deleting_account = ref(deleting)
   const danger = { onDeleteAccount, deleting_account }
-  const wrapper = mount(TabDangerZone, {
+  const wrapper = TabDangerZone.mount({
     global: {
       provide: { [memberDangerActionsKey]: danger },
       stubs: { UiButton: ButtonStub },
@@ -43,22 +42,22 @@ function makeTab({ deleting = false } = {}) {
 describe('TabDangerZone', () => {
   test('renders the danger-zone container with the delete-account button', () => {
     const { wrapper } = makeTab()
-    expect(wrapper.find('[data-testid="tab-danger-zone"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="danger-delete-account-button"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
+    expect(wrapper.delete_account_button.root.exists()).toBe(true)
   })
 
   test('invokes onDeleteAccount when the delete-account button is clicked', async () => {
     const { wrapper, onDeleteAccount } = makeTab()
-    await wrapper.find('[data-testid="danger-delete-account-button"]').trigger('click')
+    await wrapper.delete_account_button.root.trigger('click')
     expect(onDeleteAccount).toHaveBeenCalledTimes(1)
   })
 
   test('reflects deleting_account ref on the button', async () => {
     const { wrapper, deleting_account } = makeTab()
-    const btn = wrapper.find('[data-testid="danger-delete-account-button"]')
+    const btn = wrapper.delete_account_button.root
     expect(btn.attributes('data-loading')).toBe('false')
     deleting_account.value = true
-    await wrapper.vm.$nextTick()
+    await nextTick()
     expect(btn.attributes('data-loading')).toBe('true')
   })
 })

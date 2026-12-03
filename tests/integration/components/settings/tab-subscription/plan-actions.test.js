@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -36,12 +35,13 @@ const UiButtonStub = defineComponent({
   }
 })
 
-import PlanActions from '@/views/settings/tab-subscription/plan-actions.vue'
+import { PlanActions } from '@tests/support/views/settings/sections/tab-subscription/plan-actions/plan-actions'
 
 // ── Factory ───────────────────────────────────────────────────────────────────
 
 function makePlanActions(subscription = null) {
-  return shallowMount(PlanActions, {
+  return PlanActions.mount({
+    shallow: true,
     props: { subscription },
     global: { stubs: { UiButton: UiButtonStub } }
   })
@@ -72,23 +72,23 @@ beforeEach(() => {
 describe('plan-actions — subscription routing', () => {
   test('shows upgrade button when subscription is null (free member)', () => {
     const wrapper = makePlanActions(null)
-    expect(wrapper.find('[data-testid="tab-subscription__upgrade"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="billing-settings__plan-cancel"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="billing-settings__plan-resume"]').exists()).toBe(false)
+    expect(wrapper.upgrade.exists()).toBe(true)
+    expect(wrapper.cancel.exists()).toBe(false)
+    expect(wrapper.resume.exists()).toBe(false)
   })
 
   test('shows cancel button when sub present and !cancelAtPeriodEnd', () => {
     const wrapper = makePlanActions(activeSub)
-    expect(wrapper.find('[data-testid="billing-settings__plan-cancel"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="tab-subscription__upgrade"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="billing-settings__plan-resume"]').exists()).toBe(false)
+    expect(wrapper.cancel.exists()).toBe(true)
+    expect(wrapper.upgrade.exists()).toBe(false)
+    expect(wrapper.resume.exists()).toBe(false)
   })
 
   test('shows resume button when sub present and cancelAtPeriodEnd=true', () => {
     const wrapper = makePlanActions({ ...activeSub, cancelAtPeriodEnd: true })
-    expect(wrapper.find('[data-testid="billing-settings__plan-resume"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="tab-subscription__upgrade"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="billing-settings__plan-cancel"]').exists()).toBe(false)
+    expect(wrapper.resume.exists()).toBe(true)
+    expect(wrapper.upgrade.exists()).toBe(false)
+    expect(wrapper.cancel.exists()).toBe(false)
   })
 })
 
@@ -97,19 +97,19 @@ describe('plan-actions — subscription routing', () => {
 describe('plan-actions — handlers', () => {
   test('pressing upgrade calls onUpgrade', async () => {
     const wrapper = makePlanActions(null)
-    await wrapper.find('[data-testid="tab-subscription__upgrade"]').trigger('click')
+    await wrapper.upgrade.trigger('click')
     expect(onUpgradeMock).toHaveBeenCalledOnce()
   })
 
   test('pressing cancel calls onCancel', async () => {
     const wrapper = makePlanActions(activeSub)
-    await wrapper.find('[data-testid="billing-settings__plan-cancel"]').trigger('click')
+    await wrapper.cancel.trigger('click')
     expect(onCancelMock).toHaveBeenCalledOnce()
   })
 
   test('pressing resume calls onResume', async () => {
     const wrapper = makePlanActions({ ...activeSub, cancelAtPeriodEnd: true })
-    await wrapper.find('[data-testid="billing-settings__plan-resume"]').trigger('click')
+    await wrapper.resume.trigger('click')
     expect(onResumeMock).toHaveBeenCalledOnce()
   })
 })

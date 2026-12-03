@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, ref, useAttrs } from 'vue'
-import SettingsSaveButton from '@/views/settings/settings-save-button.vue'
+import { SettingsSaveButton } from '@tests/support/views/settings/sections/settings-save-button/settings-save-button'
 import { memberEditorKey } from '@/composables/member/editor'
 import { settingsCloseKey } from '@/views/settings/layout'
 
@@ -55,7 +55,7 @@ function makeWrapper({ is_dirty = true, save_result = 'success', has_name = true
     resetChanges
   }
 
-  const wrapper = mount(SettingsSaveButton, {
+  const wrapper = SettingsSaveButton.mount({
     global: {
       provide: {
         [memberEditorKey]: editor,
@@ -77,30 +77,22 @@ beforeEach(() => {
 describe('settings-save-button — disabled state', () => {
   test('button is disabled when is_dirty is false', () => {
     const { wrapper } = makeWrapper({ is_dirty: false })
-    expect(wrapper.find('[data-testid="settings__save-button"]').attributes('data-disabled')).toBe(
-      'true'
-    )
+    expect(wrapper.save_button.attributes('data-disabled')).toBe('true')
   })
 
   test('button is not disabled when is_dirty is true', () => {
     const { wrapper } = makeWrapper({ is_dirty: true })
-    expect(wrapper.find('[data-testid="settings__save-button"]').attributes('data-disabled')).toBe(
-      'false'
-    )
+    expect(wrapper.save_button.attributes('data-disabled')).toBe('false')
   })
 
   test('button has click-when-disabled prop when is_dirty is false', () => {
     const { wrapper } = makeWrapper({ is_dirty: false })
-    expect(
-      wrapper.find('[data-testid="settings__save-button"]').attributes('data-click-when-disabled')
-    ).toBe('true')
+    expect(wrapper.save_button.attributes('data-click-when-disabled')).toBe('true')
   })
 
   test('button is disabled when has_name is false, even if dirty', () => {
     const { wrapper } = makeWrapper({ is_dirty: true, has_name: false })
-    expect(wrapper.find('[data-testid="settings__save-button"]').attributes('data-disabled')).toBe(
-      'true'
-    )
+    expect(wrapper.save_button.attributes('data-disabled')).toBe('true')
   })
 })
 
@@ -109,19 +101,19 @@ describe('settings-save-button — disabled state', () => {
 describe('settings-save-button — blank-name save guard', () => {
   test('sets name_error to the required-name copy when has_name is false', async () => {
     const { wrapper, editor } = makeWrapper({ is_dirty: true, has_name: false })
-    await wrapper.find('[data-testid="settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
     expect(editor.name_error.value).toBe('Give your profile a name')
   })
 
   test('does not call saveMember when has_name is false', async () => {
     const { wrapper, saveMember } = makeWrapper({ is_dirty: true, has_name: false })
-    await wrapper.find('[data-testid="settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
     expect(saveMember).not.toHaveBeenCalled()
   })
 
   test('does NOT show notice.error when has_name is false (regression: blank name used to fall through to saveMember)', async () => {
     const { wrapper } = makeWrapper({ is_dirty: true, has_name: false })
-    await wrapper.find('[data-testid="settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
     await flushPromises()
     expect(mockNotice.error).not.toHaveBeenCalled()
   })
@@ -132,55 +124,55 @@ describe('settings-save-button — blank-name save guard', () => {
 describe('settings-save-button — save behaviour', () => {
   test('clicking save calls saveMember', async () => {
     const { wrapper, saveMember } = makeWrapper({ is_dirty: true })
-    await wrapper.find('[data-testid="settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
     expect(saveMember).toHaveBeenCalledOnce()
   })
 
   test('calls close() after saveMember resolves "success"', async () => {
     const { wrapper, close } = makeWrapper({ is_dirty: true, save_result: 'success' })
-    await wrapper.find('[data-testid="settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
     await flushPromises()
     expect(close).toHaveBeenCalledOnce()
   })
 
   test('does NOT call close() when saveMember resolves "error"', async () => {
     const { wrapper, close } = makeWrapper({ is_dirty: true, save_result: 'error' })
-    await wrapper.find('[data-testid="settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
     await flushPromises()
     expect(close).not.toHaveBeenCalled()
   })
 
   test('shows settings.save-error notice when saveMember resolves "error"', async () => {
     const { wrapper } = makeWrapper({ is_dirty: true, save_result: 'error' })
-    await wrapper.find('[data-testid="settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
     await flushPromises()
     expect(mockNotice.error).toHaveBeenCalledWith('settings.save-error')
   })
 
   test('does NOT show an error notice when saveMember resolves "success"', async () => {
     const { wrapper } = makeWrapper({ is_dirty: true, save_result: 'success' })
-    await wrapper.find('[data-testid="settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
     await flushPromises()
     expect(mockNotice.error).not.toHaveBeenCalled()
   })
 
   test('does NOT call close() when saveMember resolves "duplicate-name"', async () => {
     const { wrapper, close } = makeWrapper({ is_dirty: true, save_result: 'duplicate-name' })
-    await wrapper.find('[data-testid="settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
     await flushPromises()
     expect(close).not.toHaveBeenCalled()
   })
 
   test('does NOT show the generic error notice when saveMember resolves "duplicate-name"', async () => {
     const { wrapper } = makeWrapper({ is_dirty: true, save_result: 'duplicate-name' })
-    await wrapper.find('[data-testid="settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
     await flushPromises()
     expect(mockNotice.error).not.toHaveBeenCalled()
   })
 
   test('sets name_error to the duplicate-name copy when saveMember resolves "duplicate-name"', async () => {
     const { wrapper, editor } = makeWrapper({ is_dirty: true, save_result: 'duplicate-name' })
-    await wrapper.find('[data-testid="settings__save-button"]').trigger('click')
+    await wrapper.save_button.trigger('click')
     await flushPromises()
     expect(editor.name_error.value).toBe('Username taken')
   })
@@ -189,7 +181,7 @@ describe('settings-save-button — save behaviour', () => {
     let resolve
     const saveMember = vi.fn().mockReturnValue(new Promise((r) => (resolve = r)))
     const close = vi.fn()
-    const wrapper = mount(SettingsSaveButton, {
+    const wrapper = SettingsSaveButton.mount({
       global: {
         provide: {
           [memberEditorKey]: {
@@ -205,16 +197,12 @@ describe('settings-save-button — save behaviour', () => {
       }
     })
 
-    await wrapper.find('[data-testid="settings__save-button"]').trigger('click')
-    expect(wrapper.find('[data-testid="settings__save-button"]').attributes('data-loading')).toBe(
-      'true'
-    )
+    await wrapper.save_button.trigger('click')
+    expect(wrapper.save_button.attributes('data-loading')).toBe('true')
 
     resolve('success')
     await flushPromises()
-    expect(wrapper.find('[data-testid="settings__save-button"]').attributes('data-loading')).toBe(
-      'false'
-    )
+    expect(wrapper.save_button.attributes('data-loading')).toBe('false')
   })
 })
 
@@ -223,22 +211,18 @@ describe('settings-save-button — save behaviour', () => {
 describe('settings-save-button — reset button', () => {
   test('is disabled when is_dirty is false', () => {
     const { wrapper } = makeWrapper({ is_dirty: false })
-    expect(wrapper.find('[data-testid="settings__reset-button"]').attributes('data-disabled')).toBe(
-      'true'
-    )
+    expect(wrapper.reset_button.attributes('data-disabled')).toBe('true')
   })
 
   test('is not disabled when is_dirty is true', () => {
     const { wrapper } = makeWrapper({ is_dirty: true })
-    expect(wrapper.find('[data-testid="settings__reset-button"]').attributes('data-disabled')).toBe(
-      'false'
-    )
+    expect(wrapper.reset_button.attributes('data-disabled')).toBe('false')
   })
 
   test('pressing it while disabled does NOT call resetChanges, only plays digi_powerdown', async () => {
     const { wrapper, resetChanges } = makeWrapper({ is_dirty: false })
 
-    await wrapper.find('[data-testid="settings__reset-button"]').trigger('click')
+    await wrapper.reset_button.trigger('click')
 
     expect(resetChanges).not.toHaveBeenCalled()
   })
@@ -246,7 +230,7 @@ describe('settings-save-button — reset button', () => {
   test('pressing it while enabled calls resetChanges', async () => {
     const { wrapper, resetChanges } = makeWrapper({ is_dirty: true })
 
-    await wrapper.find('[data-testid="settings__reset-button"]').trigger('click')
+    await wrapper.reset_button.trigger('click')
 
     expect(resetChanges).toHaveBeenCalledTimes(1)
   })

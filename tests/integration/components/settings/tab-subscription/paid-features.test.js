@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
 import { PLANS } from '@/config/plans'
 
@@ -45,12 +44,13 @@ const UiButtonStub = defineComponent({
 
 // ── Import ────────────────────────────────────────────────────────────────────
 
-import PaidFeatures from '@/views/settings/tab-subscription/paid-features.vue'
+import { PaidFeatures } from '@tests/support/views/settings/sections/tab-subscription/paid-features/paid-features'
 
 // ── Factory ───────────────────────────────────────────────────────────────────
 
 function mountPaidFeatures() {
-  return shallowMount(PaidFeatures, {
+  return PaidFeatures.mount({
+    shallow: true,
     global: {
       stubs: {
         UiTappable: UiTappableStub,
@@ -71,29 +71,29 @@ beforeEach(() => {
 describe('paid-features — structure', () => {
   test('renders the paid-features root element', () => {
     const wrapper = mountPaidFeatures()
-    expect(wrapper.find('[data-testid="paid-features"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   test('renders the tappable body', () => {
     const wrapper = mountPaidFeatures()
-    expect(wrapper.find('[data-testid="paid-features__body"]').exists()).toBe(true)
+    expect(wrapper.body.exists()).toBe(true)
   })
 
   test('renders the header with heading and price', () => {
     const wrapper = mountPaidFeatures()
-    expect(wrapper.find('[data-testid="paid-features__heading"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="paid-features__price"]').exists()).toBe(true)
+    expect(wrapper.heading.exists()).toBe(true)
+    expect(wrapper.price.exists()).toBe(true)
   })
 
   test('price element shows the paid plan monthly price', () => {
     const wrapper = mountPaidFeatures()
-    const price = wrapper.find('[data-testid="paid-features__price"]').text()
+    const price = wrapper.price.text()
     expect(price).toContain(`$${PLANS.paid.monthlyPriceUsd}`)
   })
 
   test('renders the feature list', () => {
     const wrapper = mountPaidFeatures()
-    expect(wrapper.find('[data-testid="paid-features__list"]').exists()).toBe(true)
+    expect(wrapper.list.exists()).toBe(true)
   })
 })
 
@@ -102,43 +102,43 @@ describe('paid-features — structure', () => {
 describe('paid-features — upgradeHighlight filtering', () => {
   test('renders exactly 4 feature items (one per upgradeHighlight feature)', () => {
     const wrapper = mountPaidFeatures()
-    const items = wrapper.findAll('[data-testid="paid-features__item"]')
+    const items = wrapper.items
     expect(items).toHaveLength(4)
   })
 
   test('deck-images feature (not upgradeHighlight) does NOT appear in the list', () => {
     const wrapper = mountPaidFeatures()
-    const listText = wrapper.find('[data-testid="paid-features__list"]').text()
+    const listText = wrapper.list.text()
     expect(listText).not.toContain('Upload images to decks')
   })
 
   test('cancel-anytime feature (not upgradeHighlight) does NOT appear in the list', () => {
     const wrapper = mountPaidFeatures()
-    const listText = wrapper.find('[data-testid="paid-features__list"]').text()
+    const listText = wrapper.list.text()
     expect(listText).not.toContain('Cancel anytime')
   })
 
   test('no-deck-limit feature (upgradeHighlight) appears in the list', () => {
     const wrapper = mountPaidFeatures()
-    const listText = wrapper.find('[data-testid="paid-features__list"]').text()
+    const listText = wrapper.list.text()
     expect(listText).toContain('No deck limit')
   })
 
   test('no-card-limit feature (upgradeHighlight) appears in the list', () => {
     const wrapper = mountPaidFeatures()
-    const listText = wrapper.find('[data-testid="paid-features__list"]').text()
+    const listText = wrapper.list.text()
     expect(listText).toContain('No card limit per Deck')
   })
 
   test('card-images feature (upgradeHighlight) appears in the list', () => {
     const wrapper = mountPaidFeatures()
-    const listText = wrapper.find('[data-testid="paid-features__list"]').text()
+    const listText = wrapper.list.text()
     expect(listText).toContain('Add images to your Cards')
   })
 
   test('review-history feature (upgradeHighlight) appears in the list', () => {
     const wrapper = mountPaidFeatures()
-    const listText = wrapper.find('[data-testid="paid-features__list"]').text()
+    const listText = wrapper.list.text()
     expect(listText).toContain('Unlimited review history')
   })
 })
@@ -148,26 +148,26 @@ describe('paid-features — upgradeHighlight filtering', () => {
 describe('paid-features — upgrade actions', () => {
   test('tapping the tappable body (UiTappable @tap) calls onUpgrade', async () => {
     const wrapper = mountPaidFeatures()
-    await wrapper.findComponent({ name: 'UiTappable' }).vm.$emit('tap')
+    await wrapper.tappable.vm.$emit('tap')
     expect(mockOnUpgrade).toHaveBeenCalledOnce()
   })
 
   test('the nested upgrade pill has no click/press handler of its own — it is inert', async () => {
     const wrapper = mountPaidFeatures()
-    await wrapper.find('[data-testid="upgrade-button"]').trigger('click')
+    await wrapper.upgrade_button.trigger('click')
     expect(mockOnUpgrade).not.toHaveBeenCalled()
   })
 
   test('the nested upgrade pill is marked inert (tabindex -1, aria-hidden)', () => {
     const wrapper = mountPaidFeatures()
-    const pill = wrapper.find('[data-testid="upgrade-button"]')
+    const pill = wrapper.upgrade_button
     expect(pill.attributes('tabindex')).toBe('-1')
     expect(pill.attributes('aria-hidden')).toBe('true')
   })
 
   test('tapping the card body calls onUpgrade exactly once, not twice via the nested pill', async () => {
     const wrapper = mountPaidFeatures()
-    await wrapper.findComponent({ name: 'UiTappable' }).vm.$emit('tap')
+    await wrapper.tappable.vm.$emit('tap')
     expect(mockOnUpgrade).toHaveBeenCalledTimes(1)
   })
 })
