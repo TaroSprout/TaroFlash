@@ -1,4 +1,5 @@
 import type { Grade } from 'ts-fsrs'
+import type { PowerUpKey } from '@shared/powerups'
 import {
   categoryStepFrom,
   categoryViewOf,
@@ -25,7 +26,7 @@ import { scheduleGrade } from './session-grading'
 import { indexDecks } from './deck-index'
 import { activeCardOf } from './session-progress'
 import type { RunnerEffect } from './session-runner'
-import type { StudyState, StudyUi } from './session-state'
+import type { StudyContext, StudyState, StudyUi } from './session-state'
 import type { SessionEvent, SessionRequest, SessionSettlement, StudySession } from './session-types'
 
 export type SessionIntent =
@@ -55,14 +56,13 @@ const NO_REQUESTS: readonly SessionEvent[] = []
 
 const FLIP_EDITOR: CategoryAction = { kind: 'flip-editor' }
 
-const STARTED: SessionRequest = { type: 'started' }
 const LEFT: SessionRequest = { type: 'left' }
 const EXITED: SessionRequest = { type: 'exited' }
 
-export function inputStep(state: StudyState, event: StudyEvent, at: Date): InputStep {
+export function inputStep(state: StudyState, event: StudyEvent, ctx: StudyContext): InputStep {
   const { session, ui } = state
 
-  if (event.type === 'intent') return intentStep(state, event.intent, at)
+  if (event.type === 'intent') return intentStep(state, event.intent, ctx)
   if (event.type === 'fling-landed') return landingStep(state)
   if (event.type === 'grade-primed') return stepped(ui, { primed: event.grade })
   if (event.type === 'flip-in-done') return flipInDoneStep(ui)
@@ -80,13 +80,13 @@ function flipInDoneStep(ui: StudyUi): InputStep {
   return stepped(ui, step.state, step.effects)
 }
 
-function intentStep(state: StudyState, intent: SessionIntent, at: Date): InputStep {
+function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext): InputStep {
   const { session, ui } = state
 
-  if (intent.kind === 'grade') return gradeIntentStep(state, intent.grade, at)
+  if (intent.kind === 'grade') return gradeIntentStep(state, intent.grade, ctx.at)
   if (isCategoryIntent(intent)) return categoryIntentStep(state, intent)
   if (intent.kind === 'flip') return flipIntentStep(state)
-  if (intent.kind === 'start') return startIntentStep(ui)
+  if (intent.kind === 'start') return startIntentStep(ui, ctx.loadout)
   if (intent.kind === 'edit-face') {
     const requests = editFaceStep(session, ui.position, intent)
 
@@ -102,11 +102,11 @@ function intentStep(state: StudyState, intent: SessionIntent, at: Date): InputSt
   return navStep(state, step)
 }
 
-function startIntentStep(ui: StudyUi): InputStep {
+function startIntentStep(ui: StudyUi, loadout: readonly PowerUpKey[]): InputStep {
   const step = startStep()
   const started = stepped(ui, { flip: step.state }, step.effects)
 
-  return { ...started, requests: [STARTED] }
+  return { ...started, requests: [{ type: 'started', loadout }] }
 }
 
 function promptIntentStep({ session, ui }: StudyState, intent: PromptIntent): InputStep {

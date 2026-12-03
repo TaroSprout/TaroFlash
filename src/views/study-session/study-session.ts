@@ -41,7 +41,7 @@ function route(state: StudySession, event: SessionEvent): SessionTransition {
   if (event.type === 'left') return leave(state)
   if (event.type === 'opened') return open(state, event.deck_ids, event.stored)
   if (event.type === 'retried') return retry(state)
-  if (event.type === 'started') return stepLive(state, start)
+  if (event.type === 'started') return stepLive(state, (record) => start(record, event.loadout))
   if (event.type === 'graded') return stepLive(state, (record) => grade(record, event.scheduled))
   if (event.type === 'card-removed') return stepLive(state, (record) => drop(record, event.card_id))
   if (event.type === 'save-settled') return stepLive(state, (record) => settleSave(record, event))

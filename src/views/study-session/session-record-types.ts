@@ -1,3 +1,4 @@
+import type { PowerUpKey } from '@shared/powerups'
 import type { SessionScore } from '@shared/rewards'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { CardReviewResult } from '@type/study-session'
@@ -29,6 +30,7 @@ export type SessionRecord = {
   score: SessionScore
   sides: RolledSides
   closed: boolean
+  loadout: readonly PowerUpKey[]
 }
 
 export type SessionEffect =
@@ -59,4 +61,5 @@ export type RestoreInput = SeedInput & {
   completed: boolean
   rolls: number[]
   score?: SessionScore
+  loadout?: PowerUpKey[]
 }

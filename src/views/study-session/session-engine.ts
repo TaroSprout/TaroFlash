@@ -51,7 +51,13 @@ export function createStudySession(
   }
 
   function contextOf(): StudyContext {
-    return { at: ports.clock.now(), rewarding: ports.rewards.enabled() }
+    const rewarding = ports.rewards.enabled()
+
+    return {
+      at: ports.clock.now(),
+      rewarding,
+      loadout: rewarding ? ports.rewards.loadout() : []
+    }
   }
 
   function open() {

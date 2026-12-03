@@ -1,4 +1,5 @@
 import type { Grade } from 'ts-fsrs'
+import type { PowerUpKey } from '@shared/powerups'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SfxRole } from '@/sfx/roles'
 import type { SessionPrompts } from './session-prompts'
@@ -21,7 +22,11 @@ export type SessionPorts = {
   clock: { now(): Date; after(ms: number, fn: () => void): () => void }
   random: { next(): number; uuid(): string }
   prefs: { ordering(): MultiDeckOrdering }
-  rewards: { enabled(): boolean; award(effect: AwardEffect): void }
+  rewards: {
+    enabled(): boolean
+    loadout(): readonly PowerUpKey[]
+    award(effect: AwardEffect): void
+  }
   notices: {
     saveFailed(): void
     loadFailed(retry: () => void): void

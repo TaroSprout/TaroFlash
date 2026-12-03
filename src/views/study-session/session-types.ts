@@ -1,4 +1,5 @@
 import type { ReviewLog } from 'ts-fsrs'
+import type { PowerUpKey } from '@shared/powerups'
 import type { SessionScore } from '@shared/rewards'
 import type { CardReviewResult } from '@type/study-session'
 import type { SNAPSHOT_VERSION } from '@/composables/study-session'
@@ -23,6 +24,7 @@ export type PersistedSession = Pick<
   version: typeof SNAPSHOT_VERSION
   completed: boolean
   score?: SessionScore
+  loadout?: PowerUpKey[]
 }
 
 type Boot = {
@@ -68,7 +70,7 @@ type DomainSettlement =
   | { type: 'delete-settled'; card_ids: number[]; ok: boolean }
 
 export type SessionRequest =
-  | { type: 'started' }
+  | { type: 'started'; loadout: readonly PowerUpKey[] }
   | { type: 'graded'; scheduled: ScheduledGrade }
   | { type: 'left' }
   | { type: 'exited' }

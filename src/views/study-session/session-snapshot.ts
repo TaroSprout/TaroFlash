@@ -1,5 +1,5 @@
 import { createEmptyCard } from 'ts-fsrs'
-import { isPowerUpKey, type PowerUpKey } from '@shared/powerups'
+import { isPowerUpKey, LOADOUT_SLOTS, type PowerUpKey } from '@shared/powerups'
 import type { ScoredAnswer, SessionScore } from '@shared/rewards'
 import { SNAPSHOT_VERSION } from '@/composables/study-session'
 import { isServing } from './session-progress'
@@ -25,7 +25,8 @@ export function snapshotOf(record: SessionRecord): PersistedSession {
     sides: record.sides,
     closed: record.closed,
     completed: !isServing(record),
-    score: record.score
+    score: record.score,
+    loadout: [...record.loadout]
   }
 }
 
@@ -53,6 +54,8 @@ export function parseSnapshot(value: unknown): PersistedSession | undefined {
   const score = parsedScore(value.score)
 
   if (score) snapshot.score = score
+  if (Array.isArray(value.loadout))
+    snapshot.loadout = knownKeys(value.loadout).slice(0, LOADOUT_SLOTS)
 
   return snapshot
 }
@@ -73,7 +76,8 @@ export function restoreInputOf(
     sides: snapshot.sides,
     closed: snapshot.closed,
     completed: snapshot.completed,
-    score: snapshot.score
+    score: snapshot.score,
+    loadout: snapshot.loadout
   }
 }
 
@@ -117,11 +121,11 @@ function parsedScore(score: unknown): SessionScore | undefined {
   if (!isFiniteNumber(base) || !isFiniteNumber(fortune) || !isIdList(scored)) return undefined
   if (!Array.isArray(fired)) return undefined
 
-  return { base, fortune, scored, fired: firedKeys(fired) }
+  return { base, fortune, scored, fired: knownKeys(fired) }
 }
 
-function firedKeys(fired: unknown[]): PowerUpKey[] {
-  const known = fired.filter(isPowerUpKey)
+function knownKeys(keys: unknown[]): PowerUpKey[] {
+  const known = keys.filter(isPowerUpKey)
 
   return [...new Set(known)]
 }

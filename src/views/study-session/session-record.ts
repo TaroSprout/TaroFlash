@@ -1,3 +1,4 @@
+import type { PowerUpKey } from '@shared/powerups'
 import { bankedClips, emptySessionScore } from '@shared/rewards'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
 import type { SessionFact } from './session-facts'
@@ -23,7 +24,8 @@ export function seed({ session_id, deck_ids, queue, sides }: SeedInput): Transit
     entries: [],
     score: emptySessionScore(),
     sides,
-    closed: false
+    closed: false,
+    loadout: []
   }
 
   if (activeId(record) !== null) return served(record, [])
@@ -31,13 +33,21 @@ export function seed({ session_id, deck_ids, queue, sides }: SeedInput): Transit
   return enterSummary(record)
 }
 
-export function restore({ entries, score, completed, rolls, ...seeded }: RestoreInput): Transition {
+export function restore({
+  entries,
+  score,
+  loadout,
+  completed,
+  rolls,
+  ...seeded
+}: RestoreInput): Transition {
   const settled = entries.map(failIfPending)
   const record: SessionRecord = {
     ...seeded,
     phase: 'cover',
     entries: settled,
-    score: score ?? emptySessionScore()
+    score: score ?? emptySessionScore(),
+    loadout: loadout ?? []
   }
 
   if (completed || activeId(record) === null) return enterSummary(record, true)
@@ -47,10 +57,10 @@ export function restore({ entries, score, completed, rolls, ...seeded }: Restore
   return served(reserved, [])
 }
 
-export function start(record: SessionRecord): Transition {
+export function start(record: SessionRecord, loadout: readonly PowerUpKey[]): Transition {
   if (record.phase !== 'cover') return noChange(record)
 
-  return noChange({ ...record, phase: 'studying' })
+  return noChange({ ...record, phase: 'studying', loadout: [...loadout] })
 }
 
 export function stop(record: SessionRecord): Transition {

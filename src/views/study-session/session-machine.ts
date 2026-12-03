@@ -14,7 +14,7 @@ import type { AwardEffect, SessionTransition } from './session-types'
 export type StudyStep = Step<StudyState, RunnerEffect>
 
 export function step(state: StudyState, event: StudyEvent, ctx: StudyContext): StudyStep {
-  const input = inputStep(state, event, ctx.at)
+  const input = inputStep(state, event, ctx)
 
   if (input.requests.length === 0) return { state: withUi(state, input.ui), effects: input.effects }
 
