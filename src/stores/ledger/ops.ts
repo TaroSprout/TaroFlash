@@ -1,11 +1,10 @@
 import { isItemKey, type ChargeSpend, type OwnedItems } from '@/api/inventory'
+import type { LedgerRequest, LedgerState } from '@/api/ledger'
 import type { PaperclipAward } from '@/api/rewards'
 import type { ShopPurchase } from '@/api/shop'
 import type { ItemKey } from '@shared/items'
 import { isPowerUpKey, type PowerUpKey } from '@shared/powerups'
 import { REWARDS, type RewardKey } from '@shared/rewards'
-
-export type LedgerState = { balance: number; owned: OwnedItems; loadout: PowerUpKey[] }
 
 export type AwardOp = { kind: 'award'; id: string } & PaperclipAward
 
@@ -23,6 +22,10 @@ type StoredOp = Record<string, unknown>
 
 type OpParser = (stored: StoredOp) => LedgerOp | undefined
 
+type OpOfKind<Kind extends LedgerKind> = Extract<LedgerOp, { kind: Kind }>
+
+type RequestBuilder = (run: readonly LedgerOp[]) => LedgerRequest
+
 export const MAX_BATCH = 100
 
 const PARSERS: Record<LedgerKind, OpParser> = {
@@ -30,6 +33,13 @@ const PARSERS: Record<LedgerKind, OpParser> = {
   buy: parseBuy,
   spend: parseSpend,
   equip: parseEquip
+}
+
+const REQUESTS: Record<LedgerKind, RequestBuilder> = {
+  award: (run) => ({ kind: 'award', awards: ofKind(run, 'award').map(awardPayload) }),
+  buy: (run) => ({ kind: 'buy', purchases: ofKind(run, 'buy').map(buyPayload) }),
+  spend: (run) => ({ kind: 'spend', spends: ofKind(run, 'spend').map(spendPayload) }),
+  equip: (run) => ({ kind: 'equip', keys: ofKind(run, 'equip').at(-1)?.keys ?? [] })
 }
 
 export function awardOp({ key, occasion, amount }: PaperclipAward): AwardOp {
@@ -87,6 +97,30 @@ export function nextRun(ops: readonly LedgerOp[]): LedgerOp[] {
   const run = end === -1 ? ops : ops.slice(0, end)
 
   return run.slice(0, MAX_BATCH)
+}
+
+export function requestOf(run: readonly LedgerOp[]): LedgerRequest | undefined {
+  const kind = run[0]?.kind
+
+  if (kind === undefined) return undefined
+
+  return REQUESTS[kind](run)
+}
+
+function ofKind<Kind extends LedgerKind>(run: readonly LedgerOp[], kind: Kind): OpOfKind<Kind>[] {
+  return run.filter((op): op is OpOfKind<Kind> => op.kind === kind)
+}
+
+function awardPayload({ key, occasion, amount }: AwardOp): PaperclipAward {
+  return { key, occasion, amount }
+}
+
+function buyPayload({ key, occasion, cost }: BuyOp): ShopPurchase {
+  return { key, occasion, cost }
+}
+
+function spendPayload({ key, occasion }: SpendOp): ChargeSpend {
+  return { key, occasion }
 }
 
 export function parseOp(data: unknown): LedgerOp | undefined {
