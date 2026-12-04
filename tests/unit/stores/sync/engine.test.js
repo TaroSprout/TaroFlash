@@ -1,7 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { reactive } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import { flushPromises } from '@vue/test-utils'
 
 const { shared } = vi.hoisted(() => ({ shared: {} }))
 
@@ -19,6 +18,8 @@ vi.mock('@/stores/session', async () => {
 })
 
 import { useSyncEngine } from '@/stores/sync'
+import { webStorage } from '@/stores/sync/device-storage'
+import { clearDeviceStorage, trackDeviceStorage } from '@tests/helpers/device-storage'
 
 function parse(stored) {
   return typeof stored?.id === 'string' ? { id: stored.id } : undefined
@@ -37,11 +38,7 @@ function fakeDomain(name) {
 }
 
 function persist(name, op) {
-  localStorage.setItem(`${name}-outbox:m1:${op.id}`, JSON.stringify({ version: 1, seq: 1, op }))
-}
-
-function storageEvent(key) {
-  window.dispatchEvent(new StorageEvent('storage', { key }))
+  return webStorage.set(`${name}-outbox:m1:${op.id}`, JSON.stringify({ version: 1, seq: 1, op }))
 }
 
 describe('useSyncEngine', () => {
@@ -50,6 +47,7 @@ describe('useSyncEngine', () => {
   let beta
   let alpha_lane
   let beta_lane
+  let storage
 
   function start() {
     setActivePinia(createPinia())
@@ -60,21 +58,24 @@ describe('useSyncEngine', () => {
     beta_lane = engine.register(beta)
   }
 
-  async function settle() {
-    for (let round = 0; round < 5; round++) await flushPromises()
+  function settle() {
+    return storage.settled()
   }
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-    localStorage.clear()
+    await clearDeviceStorage()
+    storage = trackDeviceStorage()
     shared.session.user = { id: 'm1' }
     shared.session.ensureResolved = async () => true
   })
 
-  afterEach(() => {
+  afterEach(async () => {
+    await storage.settled()
     engine?.$dispose()
     engine = undefined
     vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   test('a failing lane never blocks the other lane from sending', async () => {
@@ -121,15 +122,15 @@ describe('useSyncEngine', () => {
     beta_lane.save({ id: 'b1' })
     await settle()
 
-    localStorage.removeItem('alpha-outbox:m1:a1')
-    storageEvent('alpha-outbox:m1:a1')
+    await webStorage.remove('alpha-outbox:m1:a1')
+    storage.otherTabWrote('alpha-outbox:m1:a1')
     await settle()
 
     expect(alpha_resynced).toHaveBeenCalledOnce()
     expect(beta_resynced).not.toHaveBeenCalled()
 
-    localStorage.clear()
-    storageEvent(null)
+    await clearDeviceStorage()
+    storage.otherTabWrote(null)
     await settle()
 
     expect(beta_resynced).toHaveBeenCalledOnce()
@@ -175,8 +176,8 @@ describe('useSyncEngine', () => {
     start()
     await settle()
 
-    persist('alpha', { id: 'a1' })
-    persist('beta', { id: 'b1' })
+    await persist('alpha', { id: 'a1' })
+    await persist('beta', { id: 'b1' })
     shared.session.user = { id: 'm1' }
     shared.events.signedIn.emit()
     await settle()

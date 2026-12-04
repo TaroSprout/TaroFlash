@@ -2,7 +2,6 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { createApp, reactive, watch } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada } from '@pinia/colada'
-import { flushPromises } from '@vue/test-utils'
 
 const { shared, sendMock, fetchBalanceMock, fetchOwnedMock, fetchLoadoutMock } = vi.hoisted(() => ({
   shared: {},
@@ -43,23 +42,25 @@ import { parseOp } from '@/stores/ledger/ops'
 import { useSyncEngine } from '@/stores/sync'
 import { webStorage } from '@/stores/sync/device-storage'
 import { createOutbox } from '@/stores/sync/outbox'
+import { clearDeviceStorage, trackDeviceStorage } from '@tests/helpers/device-storage'
 
 const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amount: 5 })
 const buy = buyOp({ key: 'reprieve', occasion: 'u1', cost: 4 })
 const spend = spendOp({ key: 'new_card', occasion: 'session:s1:spend' })
 
-function memberKeys(member_id) {
-  return Object.keys(localStorage).filter((key) => key.startsWith(`ledger-outbox:${member_id}:`))
-}
+async function persist(member_id, ops) {
+  const stale = await webStorage.keys(`ledger-outbox:${member_id}:`)
 
-function persist(member_id, ops) {
-  memberKeys(member_id).forEach((key) => localStorage.removeItem(key))
-  ops.forEach((op, seq) =>
-    localStorage.setItem(
+  for (const key of stale) await webStorage.remove(key)
+  for (const [seq, op] of ops.entries())
+    await webStorage.set(
       `ledger-outbox:${member_id}:${op.id}`,
       JSON.stringify({ version: 1, seq, op })
     )
-  )
+}
+
+function blocked() {
+  throw new Error('blocked')
 }
 
 function persisted(member_id) {
@@ -70,6 +71,7 @@ describe('useLedgerStore', () => {
   let app
   let ledger
   let engine
+  let storage
 
   function start() {
     const pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
@@ -81,14 +83,18 @@ describe('useLedgerStore', () => {
     engine = app.runWithContext(() => useSyncEngine())
   }
 
-  async function settle() {
-    await flushPromises()
-    await flushPromises()
+  function settle() {
+    return storage.settled()
   }
 
-  beforeEach(() => {
+  function otherTabWrote(op) {
+    return storage.otherTabWrote(`ledger-outbox:m1:${op.id}`)
+  }
+
+  beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-    localStorage.clear()
+    await clearDeviceStorage()
+    storage = trackDeviceStorage()
     shared.session.user = { id: 'm1' }
     shared.session.ensureResolved = async () => true
     fetchBalanceMock.mockReset().mockResolvedValue(10)
@@ -97,7 +103,8 @@ describe('useLedgerStore', () => {
     sendMock.mockReset().mockResolvedValue({})
   })
 
-  afterEach(() => {
+  afterEach(async () => {
+    await storage.settled()
     ledger?.$dispose()
     engine?.$dispose()
     app?.unmount()
@@ -133,7 +140,7 @@ describe('useLedgerStore', () => {
   })
 
   test('hydrates the persisted outbox for the member and ships it at boot', async () => {
-    persist('m1', [award])
+    await persist('m1', [award])
     start()
     await settle()
 
@@ -257,8 +264,8 @@ describe('useLedgerStore', () => {
     await settle()
     sendMock.mockClear()
 
-    persist('m1', [])
-    window.dispatchEvent(new StorageEvent('storage', { key: `ledger-outbox:m1:${stale.id}` }))
+    await persist('m1', [])
+    await otherTabWrote(stale)
     window.dispatchEvent(new Event('focus'))
     await settle()
 
@@ -271,15 +278,15 @@ describe('useLedgerStore', () => {
     await settle()
     fetchBalanceMock.mockClear()
 
-    persist('m1', [award, spend])
-    window.dispatchEvent(new StorageEvent('storage', { key: `ledger-outbox:m1:${award.id}` }))
+    await persist('m1', [award, spend])
+    otherTabWrote(award)
     await settle()
 
     expect(ledger.ops).toEqual([award, spend])
     expect(fetchBalanceMock).not.toHaveBeenCalled()
 
-    persist('m1', [spend])
-    window.dispatchEvent(new StorageEvent('storage', { key: `ledger-outbox:m1:${award.id}` }))
+    await persist('m1', [spend])
+    otherTabWrote(award)
     await settle()
 
     expect(ledger.ops).toEqual([spend])
@@ -301,7 +308,7 @@ describe('useLedgerStore', () => {
 
   test('signing in hydrates the new member outbox and flushes it', async () => {
     shared.session.user = undefined
-    persist('m2', [buy])
+    await persist('m2', [buy])
     start()
     await settle()
     expect(sendMock).not.toHaveBeenCalled()
@@ -318,7 +325,7 @@ describe('useLedgerStore', () => {
 
   test('signing in flushes the outbox once the member resolves after the sign-in event', async () => {
     shared.session.user = undefined
-    persist('m2', [buy])
+    await persist('m2', [buy])
     start()
     await settle()
     shared.session.ensureResolved = async () => {
@@ -336,12 +343,8 @@ describe('useLedgerStore', () => {
   })
 
   test('works in memory when storage is blocked', async () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
+    vi.spyOn(webStorage, 'get').mockImplementation(blocked)
+    vi.spyOn(webStorage, 'set').mockImplementation(blocked)
     sendMock.mockReturnValueOnce(Promise.withResolvers().promise)
     start()
 

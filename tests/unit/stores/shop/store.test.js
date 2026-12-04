@@ -2,7 +2,6 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { createApp, reactive } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada } from '@pinia/colada'
-import { flushPromises } from '@vue/test-utils'
 import { ascendantListing, reprieveListing } from '@shared/shop'
 
 const { shared, fetchPaperclipBalanceMock, fetchOwnedItemsMock, buyItemsMock, emitSfxMock } =
@@ -50,6 +49,7 @@ import { useInventoryStore } from '@/stores/inventory'
 import { useLedgerStore } from '@/stores/ledger'
 import { usePaperclipStore } from '@/stores/paperclips'
 import { shopEvents, useShopStore } from '@/stores/shop'
+import { clearDeviceStorage, trackDeviceStorage } from '@tests/helpers/device-storage'
 
 function priced({ item, cost }) {
   return { ...item, cost }
@@ -90,9 +90,10 @@ describe('useShopStore', () => {
     ledger = app.runWithContext(() => useLedgerStore())
   }
 
-  async function settle() {
-    await flushPromises()
-    await flushPromises()
+  let storage
+
+  function settle() {
+    return storage.settled()
   }
 
   async function open(options) {
@@ -100,16 +101,18 @@ describe('useShopStore', () => {
     await settle()
   }
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-    localStorage.clear()
+    await clearDeviceStorage()
+    storage = trackDeviceStorage()
     shared.session.user = { id: 'm1' }
     fetchPaperclipBalanceMock.mockReset()
     fetchOwnedItemsMock.mockReset().mockResolvedValue({ reprieve: 1 })
     buyItemsMock.mockReset().mockResolvedValue({ balance: ASCENDANT.cost, owned: { reprieve: 2 } })
   })
 
-  afterEach(() => {
+  afterEach(async () => {
+    await storage.settled()
     store?.$dispose()
     paperclips?.$dispose()
     inventory?.$dispose()
@@ -121,6 +124,7 @@ describe('useShopStore', () => {
     ledger = undefined
     app = undefined
     vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   describe('buy', () => {
