@@ -39,19 +39,28 @@ vi.mock('@/stores/session', async () => {
 })
 
 import { awardOp, buyOp, equipOp, spendOp, useLedgerStore } from '@/stores/ledger'
+import { readOutbox } from '@/stores/ledger/storage'
 
 const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amount: 5 })
 const buy = buyOp({ key: 'reprieve', occasion: 'u1', cost: 4 })
 const spend = spendOp({ key: 'new_card', occasion: 'session:s1:spend' })
 
+function memberKeys(member_id) {
+  return Object.keys(localStorage).filter((key) => key.startsWith(`ledger-outbox:${member_id}:`))
+}
+
 function persist(member_id, ops) {
-  localStorage.setItem(`ledger-outbox:${member_id}`, JSON.stringify({ version: 1, ops }))
+  memberKeys(member_id).forEach((key) => localStorage.removeItem(key))
+  ops.forEach((op, seq) =>
+    localStorage.setItem(
+      `ledger-outbox:${member_id}:${op.id}`,
+      JSON.stringify({ version: 1, seq, op })
+    )
+  )
 }
 
 function persisted(member_id) {
-  const stored = localStorage.getItem(`ledger-outbox:${member_id}`)
-
-  return stored === null ? [] : JSON.parse(stored).ops
+  return readOutbox(member_id)
 }
 
 describe('useLedgerStore', () => {
@@ -237,14 +246,14 @@ describe('useLedgerStore', () => {
     fetchBalanceMock.mockClear()
 
     persist('m1', [award, spend])
-    window.dispatchEvent(new StorageEvent('storage', { key: 'ledger-outbox:m1' }))
+    window.dispatchEvent(new StorageEvent('storage', { key: `ledger-outbox:m1:${award.id}` }))
     await settle()
 
     expect(ledger.ops).toEqual([award, spend])
     expect(fetchBalanceMock).not.toHaveBeenCalled()
 
     persist('m1', [spend])
-    window.dispatchEvent(new StorageEvent('storage', { key: 'ledger-outbox:m1' }))
+    window.dispatchEvent(new StorageEvent('storage', { key: `ledger-outbox:m1:${award.id}` }))
     await settle()
 
     expect(ledger.ops).toEqual([spend])

@@ -6,12 +6,20 @@ const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amou
 const buy = buyOp({ key: 'reprieve', occasion: 'u1', cost: 4 })
 const spend = spendOp({ key: 'new_card', occasion: 'session:s1:spend' })
 
-function stored(member_id) {
-  return JSON.parse(localStorage.getItem(`ledger-outbox:${member_id}`))
+function keyOf(member_id, op) {
+  return `ledger-outbox:${member_id}:${op.id}`
 }
 
-function store(member_id, value) {
-  localStorage.setItem(`ledger-outbox:${member_id}`, JSON.stringify(value))
+function storeEntry(member_id, op, value) {
+  localStorage.setItem(keyOf(member_id, op), JSON.stringify(value))
+}
+
+function store(member_id, ops) {
+  ops.forEach((op, seq) => storeEntry(member_id, op, { version: 1, seq, op }))
+}
+
+function storedKeys() {
+  return Object.keys(localStorage).sort()
 }
 
 beforeEach(() => {
@@ -27,31 +35,31 @@ describe('readOutbox', () => {
     expect(readOutbox('m1')).toEqual([])
   })
 
-  test('reads the ops stored for the member', () => {
-    store('m1', { version: 1, ops: [award, buy] })
+  test('reads the ops stored for the member, in the order they were stored', () => {
+    store('m1', [spend, award, buy])
+    store('m10', [buy])
 
-    expect(readOutbox('m1')).toEqual([award, buy])
+    expect(readOutbox('m1')).toEqual([spend, award, buy])
     expect(readOutbox('m2')).toEqual([])
   })
 
-  test('drops malformed ops and keeps the rest', () => {
-    store('m1', { version: 1, ops: [award, { kind: 'gift' }, 'junk', spend] })
+  test('drops malformed entries and keeps the rest', () => {
+    store('m1', [award, spend])
+    localStorage.setItem(
+      'ledger-outbox:m1:gift',
+      JSON.stringify({ version: 1, seq: 5, op: { kind: 'gift' } })
+    )
+    localStorage.setItem('ledger-outbox:m1:junk', '{')
 
     expect(readOutbox('m1')).toEqual([award, spend])
   })
 
   test.each([
-    ['another version', { version: 2, ops: [award] }],
-    ['no ops list', { version: 1, ops: 'award' }],
-    ['a bare list', [award]]
-  ])('ignores an outbox with %s', (_, value) => {
-    store('m1', value)
-
-    expect(readOutbox('m1')).toEqual([])
-  })
-
-  test('ignores unparseable json', () => {
-    localStorage.setItem('ledger-outbox:m1', '{')
+    ['another version', { version: 2, seq: 0, op: award }],
+    ['no sequence', { version: 1, op: award }],
+    ['a bare op', award]
+  ])('ignores an entry with %s', (_, value) => {
+    storeEntry('m1', award, value)
 
     expect(readOutbox('m1')).toEqual([])
   })
@@ -66,27 +74,30 @@ describe('readOutbox', () => {
 })
 
 describe('addToOutbox', () => {
-  test('appends the op under a versioned envelope', () => {
+  test('stores each op under its own key, in enqueue order', () => {
     addToOutbox('m1', award)
     addToOutbox('m1', buy)
 
-    expect(stored('m1')).toEqual({ version: 1, ops: [award, buy] })
+    expect(storedKeys()).toEqual([keyOf('m1', award), keyOf('m1', buy)].sort())
+    expect(readOutbox('m1')).toEqual([award, buy])
   })
 
   test('skips an op whose id is already stored', () => {
     addToOutbox('m1', award)
-    addToOutbox('m1', { ...award })
+    addToOutbox('m1', { ...award, amount: 9 })
 
-    expect(stored('m1').ops).toEqual([award])
+    expect(readOutbox('m1')).toEqual([award])
   })
 
-  test('merges with what another tab stored instead of overwriting it', () => {
-    addToOutbox('m1', award)
-    store('m1', { version: 1, ops: [award, spend] })
+  test('writes only its own key, so it never rewrites an op another tab stored', () => {
+    store('m1', [award])
+    const setItem = vi.spyOn(Storage.prototype, 'setItem')
+    const removeItem = vi.spyOn(Storage.prototype, 'removeItem')
 
     addToOutbox('m1', buy)
 
-    expect(stored('m1').ops).toEqual([award, spend, buy])
+    expect(setItem.mock.calls.map(([key]) => key)).toEqual([keyOf('m1', buy)])
+    expect(removeItem).not.toHaveBeenCalled()
   })
 
   test('does not throw when storage is blocked', () => {
@@ -100,25 +111,25 @@ describe('addToOutbox', () => {
 
 describe('removeFromOutbox', () => {
   test('removes only the given ids', () => {
-    store('m1', { version: 1, ops: [award, buy, spend] })
+    store('m1', [award, buy, spend])
 
     removeFromOutbox('m1', new Set([award.id, spend.id]))
 
-    expect(stored('m1').ops).toEqual([buy])
+    expect(storedKeys()).toEqual([keyOf('m1', buy)])
   })
 
-  test('clears the key once the outbox is empty', () => {
-    store('m1', { version: 1, ops: [award] })
+  test('removes only its own keys, so it never drops an op another tab added meanwhile', () => {
+    store('m1', [award, buy])
+    const setItem = vi.spyOn(Storage.prototype, 'setItem')
+    const removeItem = vi.spyOn(Storage.prototype, 'removeItem')
 
     removeFromOutbox('m1', new Set([award.id]))
 
-    expect(localStorage.getItem('ledger-outbox:m1')).toBeNull()
+    expect(removeItem.mock.calls.map(([key]) => key)).toEqual([keyOf('m1', award)])
+    expect(setItem).not.toHaveBeenCalled()
   })
 
   test('does not throw when storage is blocked', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
     vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
       throw new Error('blocked')
     })
@@ -135,12 +146,12 @@ describe('onOutboxChange', () => {
     window.dispatchEvent(new StorageEvent('storage', { key: 'theme' }))
     expect(handler).not.toHaveBeenCalled()
 
-    window.dispatchEvent(new StorageEvent('storage', { key: 'ledger-outbox:m1' }))
+    window.dispatchEvent(new StorageEvent('storage', { key: keyOf('m1', award) }))
     window.dispatchEvent(new StorageEvent('storage', { key: null }))
     expect(handler).toHaveBeenCalledTimes(2)
 
     stop()
-    window.dispatchEvent(new StorageEvent('storage', { key: 'ledger-outbox:m1' }))
+    window.dispatchEvent(new StorageEvent('storage', { key: keyOf('m1', award) }))
     expect(handler).toHaveBeenCalledTimes(2)
   })
 })

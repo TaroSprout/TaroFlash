@@ -1,74 +1,108 @@
+import { isFiniteNumber, isPlainObject } from '@shared/guards'
 import { parseOp, type LedgerOp } from './ops'
 
-type OutboxChange = (stored: LedgerOp[]) => LedgerOp[]
+type StoredEntry = { seq: number; op: LedgerOp }
 
 const VERSION = 1
 
 const KEY_PREFIX = 'ledger-outbox:'
 
-function outboxKey(member_id: string): string {
-  return `${KEY_PREFIX}${member_id}`
+let last_seq = 0
+
+function memberPrefix(member_id: string): string {
+  return `${KEY_PREFIX}${member_id}:`
 }
 
-function isRecord(data: unknown): data is Record<string, unknown> {
-  return typeof data === 'object' && data !== null && !Array.isArray(data)
+function opKey(member_id: string, id: string): string {
+  return `${memberPrefix(member_id)}${id}`
 }
 
-function isOp(op: LedgerOp | undefined): op is LedgerOp {
-  return op !== undefined
+function nextSeq(): number {
+  const now = Date.now()
+
+  last_seq = Math.max(now, last_seq + 1)
+
+  return last_seq
 }
 
-function parseOutbox(stored: string | null): LedgerOp[] {
-  if (stored === null) return []
+function memberKeys(member_id: string): string[] {
+  const prefix = memberPrefix(member_id)
+  const keys: string[] = []
 
-  const data: unknown = JSON.parse(stored)
+  for (let index = 0; index < localStorage.length; index++) {
+    const key = localStorage.key(index)
 
-  if (!isRecord(data) || data.version !== VERSION || !Array.isArray(data.ops)) return []
+    if (key?.startsWith(prefix)) keys.push(key)
+  }
 
-  return data.ops.map(parseOp).filter(isOp)
+  return keys
 }
 
-function writeOutbox(member_id: string, ops: readonly LedgerOp[]): void {
-  const key = outboxKey(member_id)
+function parseEntry(stored: string | null): StoredEntry | undefined {
+  if (stored === null) return undefined
 
-  if (ops.length === 0) return localStorage.removeItem(key)
-
-  const serialized = JSON.stringify({ version: VERSION, ops })
-
-  localStorage.setItem(key, serialized)
-}
-
-function updateOutbox(member_id: string, change: OutboxChange): void {
   try {
-    const stored = readOutbox(member_id)
-    const next = change(stored)
+    const data: unknown = JSON.parse(stored)
 
-    writeOutbox(member_id, next)
+    if (!isPlainObject(data) || data.version !== VERSION || !isFiniteNumber(data.seq))
+      return undefined
+
+    const op = parseOp(data.op)
+
+    return op && { seq: data.seq, op }
   } catch {
-    return
+    return undefined
   }
 }
 
+function readEntry(key: string): StoredEntry | undefined {
+  const stored = localStorage.getItem(key)
+
+  return parseEntry(stored)
+}
+
+function isEntry(entry: StoredEntry | undefined): entry is StoredEntry {
+  return entry !== undefined
+}
+
+function bySeq(a: StoredEntry, b: StoredEntry): number {
+  return a.seq - b.seq || a.op.id.localeCompare(b.op.id)
+}
+
 export function readOutbox(member_id: string): LedgerOp[] {
-  const key = outboxKey(member_id)
-
   try {
-    const stored = localStorage.getItem(key)
+    const keys = memberKeys(member_id)
+    const entries = keys.map(readEntry).filter(isEntry)
 
-    return parseOutbox(stored)
+    return entries.sort(bySeq).map(({ op }) => op)
   } catch {
     return []
   }
 }
 
 export function addToOutbox(member_id: string, op: LedgerOp): void {
-  updateOutbox(member_id, (stored) =>
-    stored.some(({ id }) => id === op.id) ? stored : [...stored, op]
-  )
+  const key = opKey(member_id, op.id)
+
+  try {
+    if (localStorage.getItem(key) !== null) return
+
+    const seq = nextSeq()
+    const serialized = JSON.stringify({ version: VERSION, seq, op })
+
+    localStorage.setItem(key, serialized)
+  } catch {
+    return
+  }
 }
 
 export function removeFromOutbox(member_id: string, ids: ReadonlySet<string>): void {
-  updateOutbox(member_id, (stored) => stored.filter(({ id }) => !ids.has(id)))
+  try {
+    const keys = [...ids].map((id) => opKey(member_id, id))
+
+    for (const key of keys) localStorage.removeItem(key)
+  } catch {
+    return
+  }
 }
 
 export function onOutboxChange(handler: () => void): () => void {
