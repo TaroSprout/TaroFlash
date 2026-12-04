@@ -72,7 +72,13 @@ BEGIN
        );
   END IF;
 
-  RETURN public.get_owned_items();
+  RETURN jsonb_build_object(
+    'owned', public.get_owned_items(),
+    'loadout', COALESCE(
+      (SELECT to_jsonb(l.keys) FROM public.loadouts l WHERE l.member_id = v_member),
+      '[]'::jsonb
+    )
+  );
 END;
 $$;
 
