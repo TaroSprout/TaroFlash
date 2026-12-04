@@ -40,7 +40,7 @@ vi.mock('@/stores/session', async () => {
 
 import { awardOp, useLedgerStore } from '@/stores/ledger'
 import { useRewardStore } from '@/stores/rewards'
-import { clearDeviceStorage } from '@tests/helpers/device-storage'
+import { clearDeviceStorage, trackDeviceStorage } from '@tests/helpers/device-storage'
 
 const PASS = 'session:s1:passes:5'
 
@@ -48,6 +48,7 @@ describe('useRewardStore', () => {
   let app
   let store
   let ledger
+  let storage
 
   function start() {
     const pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
@@ -62,16 +63,19 @@ describe('useRewardStore', () => {
   beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     await clearDeviceStorage()
+    storage = trackDeviceStorage()
     shared.session.user = { id: 'm1' }
     sendMock.mockReset().mockReturnValue(new Promise(() => {}))
     start()
   })
 
-  afterEach(() => {
+  afterEach(async () => {
+    await storage.settled()
     store.$dispose()
     ledger.$dispose()
     app.unmount()
     vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   describe('award', () => {
