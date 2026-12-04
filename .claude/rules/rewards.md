@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-02T00:00:00Z
+lastUpdated: 2026-12-04T00:00:00Z
 paths:
   - 'shared/rewards/**'
   - 'src/stores/rewards/**'
@@ -21,8 +21,8 @@ declaration, the reward or paperclips store, or a feature's `use-<feature>-rewar
 - **Key a reward's `<reward>Occasion()` builder on the ids that make the moment unique** — the same
   reward key and occasion pays once, so an occasion that repeats across moments silently drops a
   payout.
-- **Add every new reward key to `award_paperclips`'s `VALUES` key list** — the function drops any
-  key it doesn't list, so an unlisted reward never banks.
+- **Add every new reward key to `award_paperclips`'s `VALUES` key list** — the `server-key-lists`
+  guard fails until you do.
 
 ## Awarding
 

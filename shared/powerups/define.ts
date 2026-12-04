@@ -1,3 +1,5 @@
+import type { ItemDeclaration, ItemKey } from '@shared/items'
+
 export type PowerUpPlay = 'slotted' | 'hand'
 
 export type PassFacts = {
@@ -5,14 +7,14 @@ export type PassFacts = {
   before_interval: number
 }
 
-export type PowerUp<Key extends string = string> = {
-  key: Key
+export type PowerUp<Key extends ItemKey = ItemKey> = {
+  item: ItemDeclaration<Key>
   play: PowerUpPlay
   fires: (pass: PassFacts) => boolean
   fortune: number
 }
 
-export function definePowerUp<const Key extends string>(powerUp: PowerUp<Key>): PowerUp<Key> {
+export function definePowerUp<const Key extends ItemKey>(powerUp: PowerUp<Key>): PowerUp<Key> {
   return powerUp
 }
 
