@@ -60,7 +60,7 @@ describe('createSessionRunner', () => {
 
   test('routes a charge spend to the spend port, not the award port', () => {
     const { ports, runner } = rewardsRunner()
-    const effect = { kind: 'spend-charges', keys: ['new_card'], recover: false, session_id: 's1' }
+    const effect = { kind: 'spend-charges', keys: ['new_card'], session_id: 's1' }
 
     runner.run([effect])
 
@@ -70,7 +70,7 @@ describe('createSessionRunner', () => {
 
   test('routes a banked score to the award port', () => {
     const { ports, runner } = rewardsRunner()
-    const effect = { kind: 'bank-score', clips: 2, recover: false, session_id: 's1' }
+    const effect = { kind: 'bank-score', clips: 2, session_id: 's1' }
 
     runner.run([effect])
 

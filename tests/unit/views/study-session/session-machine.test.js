@@ -182,9 +182,7 @@ describe('reward gating', () => {
     const kinds = effects.map((effect) => effect.kind)
 
     expect(state.session.record.phase).toBe('summary')
-    expect(awardsOf(effects)).toEqual([
-      { kind: 'bank-score', clips: 1, recover: false, session_id: 's1' }
-    ])
+    expect(awardsOf(effects)).toEqual([{ kind: 'bank-score', clips: 1, session_id: 's1' }])
     expect(kinds.indexOf('bank-score')).toBeLessThan(kinds.indexOf('flush'))
     expect(kinds.at(-1)).toBe('persist')
   })
@@ -202,7 +200,6 @@ describe('reward gating', () => {
     expect(effects).toContainEqual({
       kind: 'spend-charges',
       keys: ['new_card'],
-      recover: false,
       session_id: 's1'
     })
     expect(kinds.indexOf('spend-charges')).toBe(kinds.lastIndexOf('spend-charges'))

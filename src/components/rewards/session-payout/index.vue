@@ -7,7 +7,6 @@ import { usePayoutFlow } from './use-payout-flow'
 import {
   balanceAfter,
   balanceBefore,
-  balanceSettled,
   buildAwards,
   ratingSegments,
   dealSfx,
@@ -43,7 +42,6 @@ const awards = computed(() => buildAwards(earnings))
 const total_earned = computed(() => totalEarned(awards.value))
 const balance_after = computed(() => balanceAfter(earnings))
 const balance_before = computed(() => balanceBefore(earnings, awards.value))
-const balance_settled = computed(() => balanceSettled(earnings))
 const has_awards = computed(() => awards.value.length > 0)
 
 const { stage, is_dealt, start, cashOut } = usePayoutFlow({
@@ -103,7 +101,6 @@ onMounted(() => {
       :total_earned="total_earned"
       :balance_before="balance_before"
       :balance_after="balance_after"
-      :balance_settled="balance_settled"
       @cash-out="cashOut"
       @close="emit('close')"
     />

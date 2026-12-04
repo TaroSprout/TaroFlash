@@ -677,7 +677,7 @@ describe('leave', () => {
 
     expect(store.state.value).toBe('summary')
     expect(mockCloseSessionMutate).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
-    expect(award.mock.calls.filter(([effect]) => !effect.recover)).toEqual([])
+    expect(award).not.toHaveBeenCalled()
   })
 
   test('ignores reviews while holding for pending saves', async () => {
@@ -904,7 +904,6 @@ describe('awards', () => {
     expect(award).toHaveBeenCalledExactlyOnceWith({
       kind: 'bank-score',
       clips: 1,
-      recover: false,
       session_id: 's1'
     })
   })

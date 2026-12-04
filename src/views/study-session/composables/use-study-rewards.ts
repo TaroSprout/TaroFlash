@@ -9,11 +9,7 @@ import type { AwardEffect, BankEffect, SpendEffect } from '../session-types'
 import type { PayoutEarnings } from '@/components/rewards'
 import type { SessionPorts } from '../session-ports'
 
-type SessionWrite<Effect> = (
-  effect: Effect,
-  occasion: string,
-  options: { recover: boolean }
-) => void
+type SessionWrite<Effect> = (effect: Effect, occasion: string) => void
 
 function perSession<Effect extends AwardEffect>(
   occasionOf: (session_id: string) => string,
@@ -22,7 +18,7 @@ function perSession<Effect extends AwardEffect>(
   return (effect) => {
     const occasion = occasionOf(effect.session_id)
 
-    write(effect, occasion, { recover: effect.recover })
+    write(effect, occasion)
   }
 }
 
@@ -43,12 +39,12 @@ export function useStudyRewardsPort(): SessionPorts['rewards'] {
     return inventory.loadoutReady()
   }
 
-  const award = perSession(sessionScoreOccasion, (effect: BankEffect, occasion, options) => {
-    rewards.award(sessionScore, occasion, effect.clips, options)
+  const award = perSession(sessionScoreOccasion, (effect: BankEffect, occasion) => {
+    rewards.award(sessionScore, occasion, effect.clips)
   })
 
-  const spend = perSession(sessionSpendOccasion, (effect: SpendEffect, occasion, options) => {
-    inventory.spendCharges(effect.keys, occasion, options)
+  const spend = perSession(sessionSpendOccasion, (effect: SpendEffect, occasion) => {
+    inventory.spendCharges(effect.keys, occasion)
   })
 
   return { enabled, loadout, loadoutSettled, award, spend }
@@ -58,7 +54,6 @@ export function useSessionEarnings(
   clips: () => number | null,
   rewarding: () => boolean
 ): ComputedRef<PayoutEarnings | null> {
-  const rewards = useRewardStore()
   const paperclips = usePaperclipStore()
 
   return computed(() => {
@@ -68,8 +63,7 @@ export function useSessionEarnings(
 
     return {
       awards: { [sessionScore.key]: clips() ?? 0 },
-      balance,
-      settled: rewards.settled
+      balance
     }
   })
 }

@@ -185,7 +185,7 @@ describe('left', () => {
     const { effects, facts } = reduce({ ...before, record }, { type: 'left' })
 
     expect(effects.some((effect) => effect.kind === 'bank-score')).toBe(false)
-    expect(facts).toEqual([{ kind: 'bank-score', clips: 1, recover: false }])
+    expect(facts).toEqual([{ kind: 'bank-score', clips: 1 }])
   })
 
   test('releases a studying session with nothing reviewed', () => {

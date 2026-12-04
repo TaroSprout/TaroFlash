@@ -153,21 +153,21 @@ function finish(record: SessionRecord): Transition {
   return enterSummary(ending)
 }
 
-function enterSummary(record: SessionRecord, recover = false): Transition {
+function enterSummary(record: SessionRecord, restoring = false): Transition {
   const summary: SessionRecord = { ...record, phase: 'summary' }
 
   return {
     record: summary,
     effects: [{ kind: 'flush', deck_ids: summary.deck_ids }, ...closeEffects(summary)],
-    facts: bankFacts(summary, recover)
+    facts: restoring ? [] : bankFacts(summary)
   }
 }
 
-function bankFacts(record: SessionRecord, recover: boolean): SessionFact[] {
+function bankFacts(record: SessionRecord): SessionFact[] {
   const clips = bankedClips(record.score)
   const keys = [...record.score.fired]
-  const banked: SessionFact[] = clips > 0 ? [{ kind: 'bank-score', clips, recover }] : []
-  const spent: SessionFact[] = keys.length > 0 ? [{ kind: 'spend-charges', keys, recover }] : []
+  const banked: SessionFact[] = clips > 0 ? [{ kind: 'bank-score', clips }] : []
+  const spent: SessionFact[] = keys.length > 0 ? [{ kind: 'spend-charges', keys }] : []
 
   return [...banked, ...spent]
 }

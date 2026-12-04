@@ -696,7 +696,7 @@ describe('awards', () => {
 
     expect(recordOf(engine).phase).toBe('summary')
     expect(ports.rewards.award).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ kind: 'bank-score', clips: 2, recover: false })
+      expect.objectContaining({ kind: 'bank-score', clips: 2 })
     )
   })
 
