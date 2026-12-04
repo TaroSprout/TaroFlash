@@ -14,7 +14,10 @@ export const useInventoryStore = defineStore('inventory', () => {
   const session = useSessionStore()
   const sources = shallowRef<readonly InventorySource[]>([])
   const confirmed = useOwnedItemsQuery(() => session.user?.id, paused)
-  const loadout = useLoadout(ownedCountOf)
+  const loadout = useLoadout(ownedCountOf, {
+    status: () => confirmed.status.value,
+    refresh: () => confirmed.refresh()
+  })
 
   function ownedCountOf(key: ItemKey): number {
     const settled = confirmed.data.value?.[key] ?? 0

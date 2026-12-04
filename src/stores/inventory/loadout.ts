@@ -1,4 +1,5 @@
 import { computed } from 'vue'
+import type { DataStateStatus } from '@pinia/colada'
 import {
   useLoadoutQuery,
   useSetLoadoutMutation,
@@ -12,7 +13,9 @@ import { LOADOUT_SLOTS, type PowerUpKey } from '@shared/powerups'
 
 type OwnedCount = (key: PowerUpKey) => number
 
-export function useLoadout(ownedCountOf: OwnedCount) {
+type OwnedQuery = { status: () => DataStateStatus; refresh: () => Promise<unknown> }
+
+export function useLoadout(ownedCountOf: OwnedCount, owned: OwnedQuery) {
   const session = useSessionStore()
   const lane = useLedgerLane()
   const queue = useSyncQueue<LoadoutEntry, SetLoadoutVars>({
@@ -27,6 +30,24 @@ export function useLoadout(ownedCountOf: OwnedCount) {
   )
 
   const effectiveLoadout = computed(() => equipped.value.filter((key) => ownedCountOf(key) > 0))
+
+  const statuses = computed(() => [owned.status(), confirmed.status.value])
+
+  const loadoutSettled = computed(() => !statuses.value.includes('pending'))
+
+  const startingLoadout = computed<readonly PowerUpKey[] | null>(() => {
+    if (!loadoutSettled.value) return null
+    if (statuses.value.includes('error')) return []
+
+    return effectiveLoadout.value
+  })
+
+  async function loadoutReady(): Promise<void> {
+    const owned_read = owned.refresh()
+    const loadout_read = confirmed.refresh()
+
+    await Promise.allSettled([owned_read, loadout_read])
+  }
 
   function canEquip(key: PowerUpKey): boolean {
     const loadout = effectiveLoadout.value
@@ -54,7 +75,16 @@ export function useLoadout(ownedCountOf: OwnedCount) {
     return true
   }
 
-  return { equipped, effectiveLoadout, canEquip, equip, unequip }
+  return {
+    equipped,
+    effectiveLoadout,
+    loadoutSettled,
+    startingLoadout,
+    loadoutReady,
+    canEquip,
+    equip,
+    unequip
+  }
 }
 
 function newestKeys(batch: readonly LoadoutEntry[]): PowerUpKey[] {

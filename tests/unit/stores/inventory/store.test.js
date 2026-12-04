@@ -393,4 +393,106 @@ describe('useInventoryStore', () => {
       expect(store.equipped).toEqual(['long_held'])
     })
   })
+
+  describe('loadoutSettled', () => {
+    function restart() {
+      store.$dispose()
+      app.unmount()
+      start()
+    }
+
+    test('is false, with no starting loadout, while the owned items load', async () => {
+      fetchOwnedItemsMock.mockReset().mockReturnValue(deferred().promise)
+      restart()
+      await settle()
+
+      expect(store.loadoutSettled).toBe(false)
+      expect(store.startingLoadout).toBeNull()
+    })
+
+    test('is false, with no starting loadout, while the loadout loads', async () => {
+      fetchLoadoutMock.mockReset().mockReturnValue(deferred().promise)
+      restart()
+      await settle()
+
+      expect(store.loadoutSettled).toBe(false)
+      expect(store.startingLoadout).toBeNull()
+    })
+
+    test('turns true with the equipped loadout once both reads land', async () => {
+      fetchOwnedItemsMock.mockResolvedValue({ new_card: 1 })
+      shared.stored = ['new_card']
+      restart()
+
+      expect(store.loadoutSettled).toBe(false)
+
+      await settle()
+
+      expect(store.loadoutSettled).toBe(true)
+      expect(store.startingLoadout).toEqual(['new_card'])
+    })
+
+    test.each([
+      ['owned items', fetchOwnedItemsMock],
+      ['loadout', fetchLoadoutMock]
+    ])('settles with an empty starting loadout when the %s read fails', async (_, fetch) => {
+      fetchOwnedItemsMock.mockResolvedValue({ new_card: 1 })
+      shared.stored = ['new_card']
+      fetch.mockReset().mockRejectedValue(new Error('offline'))
+      restart()
+      await settle()
+
+      expect(store.loadoutSettled).toBe(true)
+      expect(store.startingLoadout).toEqual([])
+    })
+  })
+
+  describe('loadoutReady', () => {
+    function restart() {
+      store.$dispose()
+      app.unmount()
+      start()
+    }
+
+    test('waits for both reads in flight, then leaves the loadout settled', async () => {
+      const owned = deferred()
+      const loadout = deferred()
+      fetchOwnedItemsMock.mockReset().mockReturnValue(owned.promise)
+      fetchLoadoutMock.mockReset().mockReturnValue(loadout.promise)
+      restart()
+      const resolved = vi.fn()
+      store.loadoutReady().then(resolved)
+
+      owned.resolve({ new_card: 1 })
+      await settle()
+
+      expect(resolved).not.toHaveBeenCalled()
+
+      loadout.resolve(['new_card'])
+      await settle()
+
+      expect(resolved).toHaveBeenCalledOnce()
+      expect(store.loadoutSettled).toBe(true)
+      expect(store.startingLoadout).toEqual(['new_card'])
+    })
+
+    test('joins the reads in flight rather than fetching again', async () => {
+      fetchOwnedItemsMock.mockClear()
+      fetchLoadoutMock.mockClear()
+      restart()
+      await store.loadoutReady()
+
+      expect(fetchOwnedItemsMock).toHaveBeenCalledOnce()
+      expect(fetchLoadoutMock).toHaveBeenCalledOnce()
+    })
+
+    test('resolves, with an empty starting loadout, when a read fails', async () => {
+      fetchLoadoutMock.mockReset().mockRejectedValue(new Error('offline'))
+      restart()
+
+      await expect(store.loadoutReady()).resolves.toBeUndefined()
+      expect(store.loadoutSettled).toBe(true)
+      expect(store.startingLoadout).toEqual([])
+    })
+  })
 })
