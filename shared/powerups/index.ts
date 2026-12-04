@@ -1,14 +1,17 @@
 import { longHeldItem, newCardItem, reshuffleItem } from '@shared/items'
-import { definePowerUp, type SlottedPowerUp } from './define.ts'
+import { definePowerUp, raiseFortune, type SlottedPowerUp } from './define.ts'
 
 export {
   addFortune,
+  applyChange,
   definePowerUp,
+  raiseFortune,
   spendFortune,
+  type AnswerFacts,
   type HandPowerUp,
-  type PassFacts,
   type PlayCost,
   type PowerUp,
+  type PowerUpChange,
   type PowerUpPlay,
   type SlottedPowerUp
 } from './define.ts'
@@ -21,18 +24,22 @@ export const LOADOUT_SLOTS = 3
 
 export const RESHUFFLE_COST = { fortune: 0.2, charges: 1 } as const
 
+const NEW_CARD_RAISE = raiseFortune(POWER_UP_FORTUNE.new_card)
+
+const LONG_HELD_RAISE = raiseFortune(POWER_UP_FORTUNE.long_held)
+
 export const newCard = definePowerUp({
   item: newCardItem,
   play: 'slotted',
-  fires: ({ is_new }) => is_new,
-  fortune: POWER_UP_FORTUNE.new_card
+  fires: ({ passed, is_new }) => passed && is_new,
+  changes: [NEW_CARD_RAISE]
 })
 
 export const longHeld = definePowerUp({
   item: longHeldItem,
   play: 'slotted',
-  fires: ({ before_interval }) => before_interval >= LONG_HELD_DAYS,
-  fortune: POWER_UP_FORTUNE.long_held
+  fires: ({ passed, before_interval }) => passed && before_interval >= LONG_HELD_DAYS,
+  changes: [LONG_HELD_RAISE]
 })
 
 export const reshuffle = definePowerUp({

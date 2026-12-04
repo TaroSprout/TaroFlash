@@ -1,21 +1,29 @@
-import { addFortune, type Loadout, type SlottedKey, type SlottedPowerUp } from '@shared/powerups'
+import {
+  applyChange,
+  type AnswerFacts,
+  type Loadout,
+  type SlottedKey,
+  type SlottedPowerUp
+} from '@shared/powerups'
 import { defineReward, occasion } from './define.ts'
 
 const ROUNDING_SLACK = 1e-9
 
-export type ScoredAnswer = {
+export type ScoredAnswer = AnswerFacts & {
   card_id: number
-  passed: boolean
   weight: number
-  is_new: boolean
-  before_interval: number
+}
+
+export type Firing = {
+  card_id: number
+  key: SlottedKey
 }
 
 export type SessionScore = {
   base: number
   fortune: number
   scored: readonly number[]
-  fired: readonly SlottedKey[]
+  firings: readonly Firing[]
 }
 
 export const sessionScore = defineReward({
@@ -43,7 +51,7 @@ export function sessionPlayOccasion(
 }
 
 export function emptySessionScore(): SessionScore {
-  return { base: 0, fortune: sessionScore.base_fortune, scored: [], fired: [] }
+  return { base: 0, fortune: sessionScore.base_fortune, scored: [], firings: [] }
 }
 
 export function scoreAnswer(
@@ -51,17 +59,17 @@ export function scoreAnswer(
   answer: ScoredAnswer,
   loadout: Loadout
 ): SessionScore {
-  const { card_id, passed, weight } = answer
+  if (score.scored.includes(answer.card_id)) return score
 
-  if (!passed || score.scored.includes(card_id)) return score
-
-  const scored: SessionScore = {
-    ...score,
-    base: score.base + weight * sessionScore.clips_per_pass,
-    scored: [...score.scored, card_id]
-  }
+  const scored = answer.passed ? scorePass(score, answer) : score
 
   return loadout.reduce((next, powerUp) => applyPowerUp(next, powerUp, answer), scored)
+}
+
+export function firedKeys({ firings }: Pick<SessionScore, 'firings'>): SlottedKey[] {
+  const keys = firings.map(({ key }) => key)
+
+  return [...new Set(keys)]
 }
 
 export function bankedClips({ base, fortune }: Pick<SessionScore, 'base' | 'fortune'>): number {
@@ -70,16 +78,28 @@ export function bankedClips({ base, fortune }: Pick<SessionScore, 'base' | 'fort
   return Math.floor(earned)
 }
 
+function scorePass(score: SessionScore, { card_id, weight }: ScoredAnswer): SessionScore {
+  return {
+    ...score,
+    base: score.base + weight * sessionScore.clips_per_pass,
+    scored: [...score.scored, card_id]
+  }
+}
+
 function applyPowerUp(
   score: SessionScore,
   powerUp: SlottedPowerUp<SlottedKey>,
   answer: ScoredAnswer
 ): SessionScore {
-  if (!powerUp.fires(answer)) return score
+  const firing: Firing = { card_id: answer.card_id, key: powerUp.item.key }
 
-  const fired = score.fired.includes(powerUp.item.key)
-    ? score.fired
-    : [...score.fired, powerUp.item.key]
+  if (!powerUp.fires(answer) || hasFired(score, firing)) return score
 
-  return { ...score, fortune: addFortune(score.fortune, powerUp.fortune), fired }
+  const fortune = powerUp.changes.reduce(applyChange, score.fortune)
+
+  return { ...score, fortune, firings: [...score.firings, firing] }
+}
+
+function hasFired({ firings }: SessionScore, { card_id, key }: Firing): boolean {
+  return firings.some((firing) => firing.card_id === card_id && firing.key === key)
 }
