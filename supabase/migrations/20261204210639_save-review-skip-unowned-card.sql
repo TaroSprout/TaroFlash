@@ -9,20 +9,16 @@ DECLARE
   v_uid uuid := public.active_member_id();
   v_log_id bigint;
   v_log_review timestamptz;
-  v_owner uuid;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Not authenticated';
   END IF;
 
-  SELECT member_id INTO v_owner FROM public.cards WHERE id = p_card_id;
-
-  IF NOT FOUND THEN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.cards
+    WHERE id = p_card_id AND member_id = v_uid
+  ) THEN
     RETURN;
-  END IF;
-
-  IF v_owner <> v_uid THEN
-    RAISE EXCEPTION 'Card not found or not owned by user';
   END IF;
 
   IF p_session_id IS NOT NULL THEN
