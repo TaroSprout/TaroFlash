@@ -15,8 +15,6 @@ export const LONG_HELD_DAYS = 21
 
 export const LOADOUT_SLOTS = 3
 
-export const STARTER_CHARGES = 1
-
 export const newCard = definePowerUp({
   item: newCardItem,
   play: 'slotted',
