@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(17);
+SELECT plan(18);
 
 UPDATE public.capabilities SET state = 'on' WHERE key = 'session_rewards';
 
@@ -144,6 +144,28 @@ SELECT is(
    has_function_privilege('anon', 'public.spend_charges(jsonb)', 'EXECUTE'))::text,
   '(t,f)',
   'authenticated can execute spend_charges and anon cannot'
+);
+
+SELECT tests.create_user('63636363-6363-6363-6363-636363636303'::uuid, 'spend_member_carol');
+SELECT tests.set_claims('63636363-6363-6363-6363-636363636303'::uuid);
+SET LOCAL role = 'authenticated';
+
+SELECT public.set_loadout('["new_card"]'::jsonb);
+
+SET LOCAL role = 'postgres';
+
+SELECT is(
+  (SELECT count(*)::int
+     FROM pg_locks l
+    CROSS JOIN LATERAL (SELECT hashtext('63636363-6363-6363-6363-636363636303')::bigint AS k) h
+    WHERE l.locktype = 'advisory'
+      AND l.pid = pg_backend_pid()
+      AND l.granted
+      AND l.objsubid = 1
+      AND l.classid = ((h.k >> 32) & 4294967295)::oid
+      AND l.objid = (h.k & 4294967295)::oid),
+  1,
+  'set_loadout takes the same per-member lock as spend_charges before it writes'
 );
 
 SELECT * FROM finish();
