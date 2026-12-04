@@ -9,6 +9,7 @@ import {
 import { parseBalance, type PaperclipAward } from '@/api/rewards'
 import type { ShopPurchase } from '@/api/shop'
 import logger from '@/utils/logger'
+import { isPlainObject } from '@shared/guards'
 
 export type LedgerState = { balance: number; owned: OwnedItems; loadout: LoadoutKeys }
 
@@ -29,12 +30,8 @@ function fail(message: string): never {
   throw new Error(message)
 }
 
-function isRecord(data: unknown): data is Record<string, unknown> {
-  return typeof data === 'object' && data !== null && !Array.isArray(data)
-}
-
 function parsePurchased(data: unknown, source: string): Purchased {
-  if (!isRecord(data)) fail(`${source} returned a malformed result`)
+  if (!isPlainObject(data)) fail(`${source} returned a malformed result`)
 
   return { balance: parseBalance(data.balance, source), owned: parseOwned(data.owned, source) }
 }
