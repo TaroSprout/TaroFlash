@@ -7,6 +7,8 @@ export type OwnedItems = Partial<Record<ItemKey, number>>
 
 export type LoadoutKeys = PowerUpKey[]
 
+export type ChargeSpend = { key: PowerUpKey; occasion: string }
+
 const ITEM_KEY_LIST: readonly string[] = ITEMS.map(({ key }) => key)
 
 const ITEM_KEYS: ReadonlySet<string> = new Set(ITEM_KEY_LIST)
@@ -70,4 +72,12 @@ export async function setLoadout(keys: LoadoutKeys): Promise<LoadoutKeys> {
   if (error) fail(`set_loadout failed: ${error.message}`)
 
   return parseLoadout(data, 'set_loadout')
+}
+
+export async function spendCharges(spends: ChargeSpend[]): Promise<OwnedItems> {
+  const { data, error } = await supabase.rpc('spend_charges', { p_spends: spends })
+
+  if (error) fail(`spend_charges failed: ${error.message}`)
+
+  return parseOwned(data, 'spend_charges')
 }
