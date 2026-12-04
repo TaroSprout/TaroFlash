@@ -101,13 +101,16 @@ export function fold(base: LedgerState, ops: readonly LedgerOp[]): LedgerState {
   return ops.reduce(apply, base)
 }
 
-export function foldLoaded(base: LedgerBase, ops: readonly LedgerOp[]): LedgerBase {
+export function foldLoaded(
+  base: LedgerBase,
+  foldOps: (state: LedgerState) => LedgerState
+): LedgerBase {
   const filled = {
     balance: base.balance ?? 0,
     owned: base.owned ?? {},
     loadout: base.loadout ?? []
   }
-  const folded = fold(filled, ops)
+  const folded = foldOps(filled)
 
   return {
     balance: base.balance === undefined ? undefined : folded.balance,

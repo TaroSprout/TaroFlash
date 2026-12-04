@@ -1,5 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { effectScope, reactive } from 'vue'
+import { reactive } from 'vue'
+import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises } from '@vue/test-utils'
 import { buildList } from '@tests/helpers/pluck'
 
@@ -24,8 +25,12 @@ vi.mock('@/stores/session', async () => {
 })
 
 import { awardOp } from '@/stores/ledger'
-import { useLedgerQueue } from '@/stores/ledger/queue'
-import { addToOutbox, readOutbox } from '@/stores/ledger/storage'
+import { ledgerDomain } from '@/stores/ledger/domain'
+import { parseOp } from '@/stores/ledger/ops'
+import { useSyncEngine } from '@/stores/sync'
+import { createOutbox } from '@/stores/sync/storage'
+
+const { add: addToOutbox, read: readOutbox } = createOutbox('ledger', parseOp)
 
 function award(n) {
   return awardOp({ key: 'study.session_score', occasion: `e${n}`, amount: 1 })
@@ -51,7 +56,7 @@ function failOnce() {
   sendMock.mockRejectedValueOnce(new Error('offline'))
 }
 
-describe('useLedgerQueue', () => {
+describe('ledger lane', () => {
   let scope
   let queue
   let adopt
@@ -60,8 +65,12 @@ describe('useLedgerQueue', () => {
   function start() {
     adopt = vi.fn()
     refetch = vi.fn()
-    scope = effectScope()
-    queue = scope.run(() => useLedgerQueue({ adopt, refetch }))
+    setActivePinia(createPinia())
+    const engine = useSyncEngine()
+    const lane = engine.register(ledgerDomain(adopt))
+    lane.resynced.on(refetch)
+    scope = { stop: () => engine.$dispose() }
+    queue = { enqueue: lane.save, in_flight: lane.in_flight }
   }
 
   async function settle() {
