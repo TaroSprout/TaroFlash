@@ -1,12 +1,22 @@
 BEGIN;
 
-SELECT plan(18);
+SELECT plan(21);
 
 SELECT tests.create_user('62626262-6262-6262-6262-626262626201'::uuid, 'loadout_member_alice');
 SELECT tests.create_user('62626262-6262-6262-6262-626262626202'::uuid, 'loadout_member_bob');
 
 INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
 VALUES ('62626262-6262-6262-6262-626262626201'::uuid, 'reprieve', 1, 'alice-purchase-1');
+
+SELECT is(
+  (SELECT count(*)::int FROM public.item_ledger
+    WHERE member_id = '62626262-6262-6262-6262-626262626201'::uuid AND occasion = 'starter'),
+  2,
+  'the new-member trigger grants one starter charge of each power-up'
+);
+
+CREATE TEMP TABLE starter_before AS
+SELECT count(*)::int AS n FROM public.item_ledger WHERE occasion = 'starter';
 
 INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
 SELECT m.id, k.item_key, 1, 'starter'
@@ -16,7 +26,7 @@ ON CONFLICT (member_id, item_key, occasion) DO NOTHING;
 
 SELECT is(
   (SELECT count(*)::int FROM public.item_ledger WHERE occasion = 'starter'),
-  (SELECT count(*)::int * 2 FROM public.members),
+  (SELECT n FROM starter_before),
   'rerunning the starter backfill adds no rows'
 );
 
@@ -101,7 +111,20 @@ SELECT throws_ok(
   'a member cannot insert a loadout row directly'
 );
 
-UPDATE public.loadouts SET keys = '{}' WHERE member_id = '62626262-6262-6262-6262-626262626201'::uuid;
+SELECT throws_ok(
+  $$ UPDATE public.loadouts SET keys = '{}'
+     WHERE member_id = '62626262-6262-6262-6262-626262626201'::uuid $$,
+  '42501',
+  NULL,
+  'a member cannot update a loadout row directly'
+);
+
+SELECT throws_ok(
+  $$ TRUNCATE public.loadouts $$,
+  '42501',
+  NULL,
+  'a member cannot truncate loadouts'
+);
 
 SELECT tests.set_claims('62626262-6262-6262-6262-626262626202'::uuid);
 SET LOCAL role = 'authenticated';
@@ -129,7 +152,7 @@ SET LOCAL role = 'postgres';
 SELECT is(
   (SELECT keys FROM public.loadouts WHERE member_id = '62626262-6262-6262-6262-626262626201'::uuid),
   ARRAY['new_card'],
-  'a member cannot update a loadout row directly'
+  'a direct update leaves the stored loadout unchanged'
 );
 
 SELECT is(
