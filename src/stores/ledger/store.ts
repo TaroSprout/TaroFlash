@@ -49,13 +49,14 @@ export const useLedgerStore = defineStore('ledger', () => {
   }
 
   async function send(member_id: string, run: LedgerOp[]): Promise<void> {
-    const request = requestOf(run)
+    const queued = run.filter(outbox.has)
+    const request = requestOf(queued)
 
     if (!request) return
 
     const patch = await sendLedgerRun(request)
 
-    adopt(member_id, run, patch, request.kind)
+    adopt(member_id, queued, patch, request.kind)
   }
 
   function adopt(member_id: string, run: LedgerOp[], patch: LedgerPatch, kind: LedgerKind): void {

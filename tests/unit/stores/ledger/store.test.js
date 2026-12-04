@@ -240,6 +240,24 @@ describe('useLedgerStore', () => {
     expect(ledger.in_flight()).toBe(true)
   })
 
+  test('a retry skips an op another tab already sent, so a stale equip never resends', async () => {
+    const stale = equipOp(['new_card'])
+    start()
+    await settle()
+    sendMock.mockRejectedValueOnce(new Error('down'))
+    ledger.enqueue(stale)
+    await settle()
+    sendMock.mockClear()
+
+    persist('m1', [])
+    window.dispatchEvent(new StorageEvent('storage', { key: `ledger-outbox:m1:${stale.id}` }))
+    window.dispatchEvent(new Event('focus'))
+    await settle()
+
+    expect(sendMock).not.toHaveBeenCalled()
+    expect(ledger.in_flight()).toBe(false)
+  })
+
   test('adopts a newer list another tab wrote and refreshes once its ops are gone', async () => {
     start()
     await settle()
