@@ -76,10 +76,19 @@ export function apply(state: LedgerState, op: LedgerOp): LedgerState {
     case 'buy':
       return { ...state, balance: state.balance - op.cost, owned: adjust(state.owned, op.key, 1) }
     case 'spend':
-      return { ...state, owned: adjust(state.owned, op.key, -1) }
+      return spend(state, op)
     case 'equip':
       return { ...state, loadout: [...op.keys] }
   }
+}
+
+function spend(state: LedgerState, op: SpendOp): LedgerState {
+  const owned = adjust(state.owned, op.key, -1)
+  const spentOut = (state.owned[op.key] ?? 0) > 0 && owned[op.key] === 0
+
+  if (!spentOut) return { ...state, owned }
+
+  return { ...state, owned, loadout: state.loadout.filter((key) => key !== op.key) }
 }
 
 function adjust(owned: OwnedItems, key: ItemKey, by: number): OwnedItems {

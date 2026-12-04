@@ -102,7 +102,7 @@ describe('useLedgerSnapshot', () => {
     loaded()
     const { adopt } = useLedgerSnapshot('m1', false)
 
-    adopt('m1', { balance: 3, owned: { reprieve: 1 } }, 'buy')
+    adopt('m1', { balance: 3, owned: { reprieve: 1 } })
 
     expect(cache.cancelQueries).toHaveBeenCalledWith({
       key: ['paperclip-balance', 'm1'],
@@ -115,19 +115,20 @@ describe('useLedgerSnapshot', () => {
     expect(cache.invalidateQueries).not.toHaveBeenCalled()
   })
 
-  test('adopting a spend invalidates the loadout the server may have rewritten', () => {
+  test('adopting a spend writes owned and loadout, invalidates nothing', () => {
     const { adopt } = useLedgerSnapshot('m1', false)
 
-    adopt('m1', { owned: { new_card: 0 } }, 'spend')
+    adopt('m1', { owned: { new_card: 0 }, loadout: [] })
 
     expect(cache.setQueryData).toHaveBeenCalledWith(['owned-items', 'm1'], { new_card: 0 })
-    expect(cache.invalidateQueries).toHaveBeenCalledWith({ key: ['loadout', 'm1'] })
+    expect(cache.setQueryData).toHaveBeenCalledWith(['loadout', 'm1'], [])
+    expect(cache.invalidateQueries).not.toHaveBeenCalled()
   })
 
   test('adopt skips a field the patch leaves undefined', () => {
     const { adopt } = useLedgerSnapshot('m1', false)
 
-    adopt('m1', { balance: undefined, loadout: ['long_held'] }, 'equip')
+    adopt('m1', { balance: undefined, loadout: ['long_held'] })
 
     expect(cache.setQueryData).toHaveBeenCalledOnce()
     expect(cache.setQueryData).toHaveBeenCalledWith(['loadout', 'm1'], ['long_held'])

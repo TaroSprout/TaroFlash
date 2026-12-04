@@ -1,12 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, onScopeDispose } from 'vue'
-import {
-  sendLedgerRun,
-  useLedgerSnapshot,
-  type LedgerBase,
-  type LedgerKind,
-  type LedgerPatch
-} from '@/api/ledger'
+import { sendLedgerRun, useLedgerSnapshot, type LedgerBase, type LedgerPatch } from '@/api/ledger'
 import { useSyncQueue } from '@/stores/outbox'
 import { sessionEvents, useSessionStore } from '@/stores/session'
 import { useMemberOps } from './member-ops'
@@ -56,14 +50,14 @@ export const useLedgerStore = defineStore('ledger', () => {
 
     const patch = await sendLedgerRun(request)
 
-    adopt(member_id, queued, patch, request.kind)
+    adopt(member_id, queued, patch)
   }
 
-  function adopt(member_id: string, run: LedgerOp[], patch: LedgerPatch, kind: LedgerKind): void {
+  function adopt(member_id: string, run: LedgerOp[], patch: LedgerPatch): void {
     const ids = run.map(({ id }) => id)
     const sent = new Set(ids)
 
-    snapshot.adopt(member_id, patch, kind)
+    snapshot.adopt(member_id, patch)
     outbox.remove(member_id, sent)
   }
 

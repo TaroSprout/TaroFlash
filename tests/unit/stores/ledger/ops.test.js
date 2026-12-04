@@ -50,13 +50,37 @@ describe('apply', () => {
   })
 
   test('a spend takes one owned charge', () => {
-    expect(apply(base, spend)).toEqual({ ...base, owned: { new_card: 0 } })
+    const two = { ...base, owned: { new_card: 2 } }
+
+    expect(apply(two, spend)).toEqual({ ...base, owned: { new_card: 1 } })
+  })
+
+  test('a spend of the last charge removes the key from the loadout', () => {
+    const equipped = { ...base, loadout: ['long_held', 'new_card'] }
+
+    expect(apply(equipped, spend)).toEqual({
+      ...base,
+      owned: { new_card: 0 },
+      loadout: ['long_held']
+    })
   })
 
   test('a spend never takes the owned count below zero', () => {
     const spent = apply(base, spend)
 
     expect(apply(spent, spend).owned).toEqual({ new_card: 0 })
+  })
+
+  test('a spend at zero charges leaves the loadout alone', () => {
+    const empty = { ...base, owned: { new_card: 0 } }
+
+    expect(apply(empty, spend).loadout).toEqual(['new_card'])
+  })
+
+  test('a spend of a key never owned leaves the loadout alone', () => {
+    const unowned = { ...base, owned: {} }
+
+    expect(apply(unowned, spend).loadout).toEqual(['new_card'])
   })
 
   test('an equip replaces the loadout', () => {
@@ -104,6 +128,16 @@ describe('foldLoaded', () => {
       balance: 11,
       owned: undefined,
       loadout: undefined
+    })
+  })
+
+  test('keeps the loadout while the owned read has no data', () => {
+    const partial = { balance: 10, owned: undefined, loadout: ['new_card'] }
+
+    expect(foldLoaded(partial, [spend])).toEqual({
+      balance: 10,
+      owned: undefined,
+      loadout: ['new_card']
     })
   })
 

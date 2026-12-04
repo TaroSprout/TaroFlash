@@ -21,9 +21,9 @@ export type LedgerRequest =
   | { kind: 'spend'; spends: ChargeSpend[] }
   | { kind: 'equip'; keys: LoadoutKeys }
 
-export type LedgerKind = LedgerRequest['kind']
-
 type Purchased = Required<Pick<LedgerState, 'balance' | 'owned'>>
+
+type Spent = Required<Pick<LedgerState, 'owned' | 'loadout'>>
 
 function fail(message: string): never {
   logger.error(message)
@@ -36,6 +36,12 @@ function parsePurchased(data: unknown, source: string): Purchased {
   return { balance: parseBalance(data.balance, source), owned: parseOwned(data.owned, source) }
 }
 
+function parseSpent(data: unknown, source: string): Spent {
+  if (!isPlainObject(data)) fail(`${source} returned a malformed result`)
+
+  return { owned: parseOwned(data.owned, source), loadout: parseLoadout(data.loadout, source) }
+}
+
 async function sendAwards(awards: PaperclipAward[]): Promise<LedgerPatch> {
   const balance = await callRpc('award_paperclips', { p_awards: awards }, parseBalance)
 
@@ -46,10 +52,8 @@ function sendPurchases(purchases: ShopPurchase[]): Promise<LedgerPatch> {
   return callRpc('buy_items', { p_purchases: purchases }, parsePurchased)
 }
 
-async function sendSpends(spends: ChargeSpend[]): Promise<LedgerPatch> {
-  const owned = await callRpc('spend_charges', { p_spends: spends }, parseOwned)
-
-  return { owned }
+function sendSpends(spends: ChargeSpend[]): Promise<LedgerPatch> {
+  return callRpc('spend_charges', { p_spends: spends }, parseSpent)
 }
 
 async function sendLoadout(keys: LoadoutKeys): Promise<LedgerPatch> {
