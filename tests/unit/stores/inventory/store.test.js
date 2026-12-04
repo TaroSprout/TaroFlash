@@ -17,7 +17,7 @@ const { shared, fetchOwnedItemsMock, fetchLoadoutMock, setLoadoutMock, spendChar
 vi.mock('@/api/ledger/db', () => ({
   sendLedgerRun: async (request) => {
     if (request.kind === 'equip') return { loadout: await setLoadoutMock(request.keys) }
-    if (request.kind === 'spend') return { owned: await spendChargesMock(request.spends) }
+    if (request.kind === 'spend') return spendChargesMock(request.spends)
 
     return new Promise(() => {})
   }
@@ -407,6 +407,7 @@ describe('useInventoryStore', () => {
       expect(spendChargesMock).toHaveBeenCalledExactlyOnceWith([
         { key: 'new_card', occasion: 'session:s1:spend' }
       ])
+      expect(setLoadoutMock).not.toHaveBeenCalled()
     })
 
     test('spending one of two charges keeps the key equipped', async () => {
@@ -438,6 +439,10 @@ describe('useInventoryStore', () => {
 
       expect(store.equipped).toEqual(['long_held'])
       expect(store.effectiveLoadout).toEqual(['long_held'])
+
+      await settle()
+
+      expect(setLoadoutMock).not.toHaveBeenCalled()
     })
 
     test('spending one of two charges leaves the equipped list alone', async () => {
@@ -480,7 +485,7 @@ describe('useInventoryStore', () => {
 
     test('a synced spend clears its pending count and adopts the server count', async () => {
       await owning({ new_card: 2 })
-      spendChargesMock.mockResolvedValueOnce({ new_card: 1 })
+      spendChargesMock.mockResolvedValueOnce({ owned: { new_card: 1 }, loadout: [] })
 
       store.spendCharges(['new_card'], 'session:s1:spend')
       await settle()
