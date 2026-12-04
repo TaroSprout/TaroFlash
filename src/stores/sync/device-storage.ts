@@ -32,6 +32,7 @@ async function connect(): Promise<IDBDatabase> {
   const opened = await openDatabase()
 
   opened.onversionchange = () => forget(opened)
+  opened.onclose = () => forget(opened)
 
   return opened
 }
