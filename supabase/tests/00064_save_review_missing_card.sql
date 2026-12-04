@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(6);
+SELECT plan(10);
 
 SELECT tests.create_user('55555555-5555-5555-5555-555555555555'::uuid, 'erin_missing_card');
 
@@ -66,6 +66,38 @@ SELECT is(
   (SELECT count(*) FROM public.review_logs WHERE card_id = 5000)::int,
   1,
   'the real card save lands its review log'
+);
+
+INSERT INTO public.cards (id, deck_id, front_text, back_text, rank) VALUES
+  (5001, 500, 'Q2', 'A2', 'b0');
+UPDATE public.cards SET member_id = NULL WHERE id = 5001;
+
+SELECT tests.set_claims('55555555-5555-5555-5555-555555555555'::uuid);
+SET LOCAL role = 'authenticated';
+
+SELECT lives_ok(
+  $$ SELECT pg_temp.save(5001, 'eeeeeeee-0000-0000-0000-000000000002') $$,
+  'a save for a card with no owner does not error'
+);
+
+SET LOCAL role = 'postgres';
+
+SELECT is(
+  (SELECT count(*) FROM public.reviews WHERE card_id = 5001)::int,
+  0,
+  'a save for a card with no owner writes no reviews row'
+);
+
+SELECT is(
+  (SELECT count(*) FROM public.review_logs WHERE card_id = 5001)::int,
+  0,
+  'a save for a card with no owner writes no review log'
+);
+
+SELECT is(
+  (SELECT count(*) FROM public.study_sessions WHERE id = 'eeeeeeee-0000-0000-0000-000000000002')::int,
+  0,
+  'a save for a card with no owner opens no study session'
 );
 
 SELECT * FROM finish();

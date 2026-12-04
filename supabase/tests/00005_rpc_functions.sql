@@ -10,7 +10,7 @@
 
 BEGIN;
 
-SELECT plan(7);
+SELECT plan(10);
 
 -- ── Setup ─────────────────────────────────────────────────────────────────────
 
@@ -78,7 +78,7 @@ SELECT is(
 SELECT tests.set_claims('11111111-1111-1111-1111-111111111111'::uuid);
 SET LOCAL role = 'authenticated';
 
-SELECT throws_ok(
+SELECT lives_ok(
   $$
     SELECT public.save_review(
       p_card_id := 2000,
@@ -90,12 +90,35 @@ SELECT throws_ok(
       p_log := ROW(
         3::smallint, 0::smallint, now(),
         0.0, 0.0, 0::smallint, now()
-      )::public.review_log_entry
+      )::public.review_log_entry,
+      p_session_id := 'aaaaaaaa-0000-0000-0000-000000002000'
     )
   $$,
-  'Card not found or not owned by user',
-  'Alice cannot save a review for Bob''s card'
+  'a save for Bob''s card returns as quietly as one for a missing card'
 );
+
+SET LOCAL role = 'postgres';
+
+SELECT is(
+  (SELECT count(*) FROM public.reviews WHERE card_id = 2000)::int,
+  0,
+  'a save for Bob''s card writes no reviews row'
+);
+
+SELECT is(
+  (SELECT count(*) FROM public.review_logs WHERE card_id = 2000)::int,
+  0,
+  'a save for Bob''s card writes no review log'
+);
+
+SELECT is(
+  (SELECT count(*) FROM public.study_sessions WHERE id = 'aaaaaaaa-0000-0000-0000-000000002000')::int,
+  0,
+  'a save for Bob''s card opens no study session'
+);
+
+SELECT tests.set_claims('11111111-1111-1111-1111-111111111111'::uuid);
+SET LOCAL role = 'authenticated';
 
 
 -- ── delete_cards_in_deck ──────────────────────────────────────────────────────
