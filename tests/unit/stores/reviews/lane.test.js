@@ -83,7 +83,7 @@ describe('reviews lane', () => {
     setActivePinia(createPinia())
     engine = useSyncEngine()
     reviews = useReviewsStore()
-    lane = engine.register(reviewsDomain(() => {}))
+    lane = engine.register({ ...reviewsDomain, adopt: () => {} })
   }
 
   function settle() {

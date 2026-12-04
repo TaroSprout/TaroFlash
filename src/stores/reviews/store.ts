@@ -7,8 +7,7 @@ import { reviewOp, type ReviewOp } from './ops'
 export const useReviewsStore = defineStore('reviews', () => {
   const engine = useSyncEngine()
   const flushDeckReviews = useFlushDeckReviews()
-  const domain = reviewsDomain(adopt)
-  const lane = engine.register(domain)
+  const lane = engine.register({ ...reviewsDomain, adopt })
   const delivered_deck_ids = new Set<number>()
 
   function save(vars: SaveReviewVars): Promise<void> {

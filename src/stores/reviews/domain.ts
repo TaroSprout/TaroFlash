@@ -13,12 +13,9 @@ async function sendRating(pending: readonly ReviewOp[]): Promise<SyncSent<Review
   return { run: [op], reply: op }
 }
 
-export function reviewsDomain(adopt: ReviewsDomain['adopt']): ReviewsDomain {
-  return {
-    name: 'reviews',
-    parse: parseOp,
-    apply: (state) => state,
-    send: sendRating,
-    adopt
-  }
-}
+export const reviewsDomain = {
+  name: 'reviews',
+  parse: parseOp,
+  apply: (state: void) => state,
+  send: sendRating
+} satisfies Omit<ReviewsDomain, 'adopt'>
