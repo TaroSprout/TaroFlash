@@ -1,11 +1,11 @@
 import { computed, type ComputedRef } from 'vue'
 import type { PowerUpKey } from '@shared/powerups'
-import { sessionScore, sessionScoreOccasion } from '@shared/rewards'
+import { sessionScore, sessionScoreOccasion, sessionSpendOccasion } from '@shared/rewards'
 import { useCapabilities } from '@/api/capabilities'
 import { usePaperclipStore } from '@/stores/paperclips'
 import { useInventoryStore } from '@/stores/inventory'
 import { useRewardStore } from '@/stores/rewards'
-import type { AwardEffect } from '../session-types'
+import type { BankEffect, SpendEffect } from '../session-types'
 import type { PayoutEarnings } from '@/components/rewards'
 import type { SessionPorts } from '../session-ports'
 
@@ -26,13 +26,19 @@ export function useStudyRewardsPort(): SessionPorts['rewards'] {
     return inventory.loadoutReady()
   }
 
-  function award(effect: AwardEffect): void {
+  function award(effect: BankEffect): void {
     const id = sessionScoreOccasion(effect.session_id)
 
     rewards.award(sessionScore, id, effect.clips, { recover: effect.recover })
   }
 
-  return { enabled, loadout, loadoutSettled, award }
+  function spend(effect: SpendEffect): void {
+    const id = sessionSpendOccasion(effect.session_id)
+
+    inventory.spendCharges(effect.keys, id, { recover: effect.recover })
+  }
+
+  return { enabled, loadout, loadoutSettled, award, spend }
 }
 
 export function useSessionEarnings(

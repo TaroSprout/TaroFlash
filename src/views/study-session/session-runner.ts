@@ -52,7 +52,7 @@ export function createSessionRunner(
   }
 
   function runEffect(effect: RunnerEffect) {
-    if (isAwardFact(effect)) return ports.rewards.award(effect)
+    if (isAwardFact(effect)) return payOut(ports, effect)
     if (isInteractionEffect(effect)) return interactions.run(effect)
     if (effect.kind === 'fetch-bootstrap') return loads.fetchBootstrap(effect)
     if (effect.kind === 'fetch-cards') return loads.fetchCards(effect)
@@ -101,6 +101,12 @@ export function createSessionRunner(
   }
 
   return { run, dispose }
+}
+
+function payOut(ports: SessionPorts, effect: AwardEffect) {
+  if (effect.kind === 'spend-charges') return ports.rewards.spend(effect)
+
+  ports.rewards.award(effect)
 }
 
 function isInteractionEffect(effect: RunnerEffect): effect is InteractionEffect {

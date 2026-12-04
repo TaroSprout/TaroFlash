@@ -30,6 +30,10 @@ export function sessionScoreOccasion(session_id: string): string {
   return occasion('session', session_id, 'score')
 }
 
+export function sessionSpendOccasion(session_id: string): string {
+  return occasion('session', session_id, 'spend')
+}
+
 export function emptySessionScore(): SessionScore {
   return { base: 0, fortune: sessionScore.base_fortune, scored: [], fired: [] }
 }
