@@ -1,5 +1,5 @@
 import type { Grade } from 'ts-fsrs'
-import type { PowerUpKey } from '@shared/powerups'
+import type { SlottedKey } from '@shared/powerups'
 import type { Flip } from './card-flip'
 import type { PreviewAt } from './rating-preview'
 import { UNOPENED } from './session-boot'
@@ -18,7 +18,7 @@ export type StudyUi = {
 
 export type StudyState = { session: StudySession; ui: StudyUi }
 
-export type StudyContext = { at: Date; rewarding: boolean; loadout: readonly PowerUpKey[] | null }
+export type StudyContext = { at: Date; rewarding: boolean; loadout: readonly SlottedKey[] | null }
 
 export const INITIAL: StudyState = {
   session: UNOPENED,

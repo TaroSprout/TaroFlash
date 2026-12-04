@@ -6,6 +6,7 @@ const SCHEMA_DIR = 'supabase/schemas/85_rewards'
 
 type PowerUpsModule = {
   POWER_UPS: readonly { item: { key: string } }[]
+  SLOTTED_POWER_UPS: readonly { item: { key: string } }[]
   LOADOUT_SLOTS: number
 }
 
@@ -102,7 +103,8 @@ function siteViolations({ file, what, pattern, count, mismatch }: Site): Violati
 }
 
 async function sites(): Promise<Site[]> {
-  const { POWER_UPS, LOADOUT_SLOTS } = await importShared<PowerUpsModule>('powerups')
+  const { POWER_UPS, SLOTTED_POWER_UPS, LOADOUT_SLOTS } =
+    await importShared<PowerUpsModule>('powerups')
   const { REWARDS } = await importShared<RewardsModule>('rewards')
 
   return [
@@ -112,6 +114,13 @@ async function sites(): Promise<Site[]> {
       /ARRAY\[([^\]]*)\]/g,
       'POWER_UPS',
       POWER_UPS.map(({ item }) => item.key)
+    ),
+    keyListSite(
+      'slotted_power_up_keys.sql',
+      'slotted_power_up_keys() array',
+      /ARRAY\[([^\]]*)\]/g,
+      'SLOTTED_POWER_UPS',
+      SLOTTED_POWER_UPS.map(({ item }) => item.key)
     ),
     numberSite(
       'set_loadout.sql',
@@ -141,8 +150,9 @@ async function sites(): Promise<Site[]> {
 
 const check: GuardCheck = {
   id: 'server-key-lists',
-  description: 'Power-up keys, loadout size, and reward keys in the rewards SQL match shared/',
-  why: 'Power-up keys, loadout size, and reward keys are declared once in shared/, and SQL that drifts from them silently drops keys or enforces the wrong limit.',
+  description:
+    'Power-up keys, slotted power-up keys, loadout size, and reward keys in the rewards SQL match shared/',
+  why: 'Power-up keys, slotted power-up keys, loadout size, and reward keys are declared once in shared/, and SQL that drifts from them silently drops keys or enforces the wrong limit.',
   fix: "Change the SQL in supabase/schemas/85_rewards/ to match the shared constant, never the constant to match the SQL, then generate a migration with `supabase db diff -f <name>`; if the SQL was restructured, update this check's pattern rather than dropping the site.",
   run: async () => (await sites()).flatMap(siteViolations)
 }

@@ -1,5 +1,5 @@
 import { createEmptyCard } from 'ts-fsrs'
-import { isPowerUpKey, LOADOUT_SLOTS, type PowerUpKey } from '@shared/powerups'
+import { isSlottedKey, LOADOUT_SLOTS, type SlottedKey } from '@shared/powerups'
 import type { ScoredAnswer, SessionScore } from '@shared/rewards'
 import { SNAPSHOT_VERSION } from '@/composables/study-session'
 import { isServing } from './session-progress'
@@ -124,8 +124,8 @@ function parsedScore(score: unknown): SessionScore | undefined {
   return { base, fortune, scored, fired: knownKeys(fired) }
 }
 
-function knownKeys(keys: unknown[]): PowerUpKey[] {
-  const known = keys.filter(isPowerUpKey)
+function knownKeys(keys: unknown[]): SlottedKey[] {
+  const known = keys.filter(isSlottedKey)
 
   return [...new Set(known)]
 }

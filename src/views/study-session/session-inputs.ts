@@ -1,5 +1,5 @@
 import type { Grade } from 'ts-fsrs'
-import type { PowerUpKey } from '@shared/powerups'
+import type { SlottedKey } from '@shared/powerups'
 import {
   categoryStepFrom,
   categoryViewOf,
@@ -111,7 +111,7 @@ function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext)
   return navStep(state, step)
 }
 
-function startIntentStep(ui: StudyUi, loadout: readonly PowerUpKey[] | null): InputStep {
+function startIntentStep(ui: StudyUi, loadout: readonly SlottedKey[] | null): InputStep {
   if (loadout === null) return holdStartStep(ui)
 
   const step = startStep()
@@ -126,7 +126,7 @@ function holdStartStep(ui: StudyUi): InputStep {
   return stepped(ui, { start_held: true }, [AWAIT_LOADOUT])
 }
 
-function loadoutSettledStep(ui: StudyUi, loadout: readonly PowerUpKey[] | null): InputStep {
+function loadoutSettledStep(ui: StudyUi, loadout: readonly SlottedKey[] | null): InputStep {
   if (!ui.start_held) return stepped(ui, {})
 
   const released = { ...ui, start_held: false }

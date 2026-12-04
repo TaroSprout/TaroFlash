@@ -1,13 +1,13 @@
 import { computed } from 'vue'
 import { equipOp, useLedgerStore } from '@/stores/ledger'
-import { LOADOUT_SLOTS, type PowerUpKey } from '@shared/powerups'
+import { isSlottedKey, LOADOUT_SLOTS, type SlottedKey } from '@shared/powerups'
 
-type OwnedCount = (key: PowerUpKey) => number
+type OwnedCount = (key: SlottedKey) => number
 
 export function useLoadout(ownedCountOf: OwnedCount) {
   const ledger = useLedgerStore()
 
-  const equipped = computed<readonly PowerUpKey[]>(() => ledger.visible.loadout ?? [])
+  const equipped = computed<readonly SlottedKey[]>(() => ledger.visible.loadout ?? [])
 
   const effectiveLoadout = computed(() => equipped.value.filter((key) => ownedCountOf(key) > 0))
 
@@ -15,7 +15,7 @@ export function useLoadout(ownedCountOf: OwnedCount) {
 
   const loadoutSettled = computed(() => !statuses.value.includes('pending'))
 
-  const startingLoadout = computed<readonly PowerUpKey[] | null>(() => {
+  const startingLoadout = computed<readonly SlottedKey[] | null>(() => {
     if (!loadoutSettled.value) return null
     if (statuses.value.includes('error')) return []
 
@@ -26,13 +26,18 @@ export function useLoadout(ownedCountOf: OwnedCount) {
     return ledger.refresh()
   }
 
-  function canEquip(key: PowerUpKey): boolean {
+  function canEquip(key: SlottedKey): boolean {
     const loadout = effectiveLoadout.value
 
-    return !loadout.includes(key) && ownedCountOf(key) > 0 && loadout.length < LOADOUT_SLOTS
+    return (
+      isSlottedKey(key) &&
+      !loadout.includes(key) &&
+      ownedCountOf(key) > 0 &&
+      loadout.length < LOADOUT_SLOTS
+    )
   }
 
-  function equip(key: PowerUpKey): boolean {
+  function equip(key: SlottedKey): boolean {
     if (!canEquip(key)) return false
 
     const op = equipOp([...effectiveLoadout.value, key])
@@ -42,7 +47,7 @@ export function useLoadout(ownedCountOf: OwnedCount) {
     return true
   }
 
-  function unequip(key: PowerUpKey): boolean {
+  function unequip(key: SlottedKey): boolean {
     const loadout = effectiveLoadout.value
 
     if (!loadout.includes(key)) return false

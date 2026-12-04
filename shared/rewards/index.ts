@@ -5,6 +5,7 @@ export {
   bankedClips,
   emptySessionScore,
   scoreAnswer,
+  sessionPlayOccasion,
   sessionScore,
   sessionScoreOccasion,
   sessionSpendOccasion,

@@ -1,11 +1,11 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
 import { ITEMS, type ItemKey } from '@shared/items'
-import { isPowerUpKey, LOADOUT_SLOTS, type PowerUpKey } from '@shared/powerups'
+import { isSlottedKey, LOADOUT_SLOTS, type PowerUpKey, type SlottedKey } from '@shared/powerups'
 
 export type OwnedItems = Partial<Record<ItemKey, number>>
 
-export type LoadoutKeys = PowerUpKey[]
+export type LoadoutKeys = SlottedKey[]
 
 export type ChargeSpend = { key: PowerUpKey; occasion: string }
 
@@ -53,7 +53,7 @@ export async function fetchOwnedItems(): Promise<OwnedItems> {
 export function parseLoadout(data: unknown, source: string): LoadoutKeys {
   if (!Array.isArray(data)) fail(`${source} returned a malformed loadout`)
 
-  const keys = data.filter(isPowerUpKey)
+  const keys = data.filter(isSlottedKey)
 
   return [...new Set(keys)].slice(0, LOADOUT_SLOTS)
 }

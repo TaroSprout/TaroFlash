@@ -10,6 +10,8 @@ export const newCardItem = defineItem({ key: 'new_card', max: 10 })
 
 export const longHeldItem = defineItem({ key: 'long_held', max: 10 })
 
-export const ITEMS = [reprieve, ascendant, newCardItem, longHeldItem] as const
+export const reshuffleItem = defineItem({ key: 'reshuffle', max: 10 })
+
+export const ITEMS = [reprieve, ascendant, newCardItem, longHeldItem, reshuffleItem] as const
 
 export type ItemKey = (typeof ITEMS)[number]['key']
