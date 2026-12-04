@@ -39,9 +39,16 @@ export function useSetLoadoutMutation(synced: Synced) {
     synced(batch)
   }
 
+  function refresh(_result: unknown, _error: unknown, { member_id }: SetLoadoutVars): void {
+    const loadout_key = loadoutKey(member_id)
+
+    queryCache.invalidateQueries({ key: loadout_key })
+  }
+
   return useMutation({
     mutation: send,
     onMutate: dropRefresh,
-    onSuccess: adoptResult
+    onSuccess: adoptResult,
+    onSettled: refresh
   })
 }

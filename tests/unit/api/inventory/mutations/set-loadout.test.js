@@ -3,7 +3,7 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 const { useMutationSpy, setLoadoutMock, cache } = vi.hoisted(() => ({
   useMutationSpy: vi.fn((cfg) => cfg),
   setLoadoutMock: vi.fn(),
-  cache: { cancelQueries: vi.fn(), setQueryData: vi.fn() }
+  cache: { cancelQueries: vi.fn(), setQueryData: vi.fn(), invalidateQueries: vi.fn() }
 }))
 
 vi.mock('@pinia/colada', () => ({
@@ -32,6 +32,7 @@ beforeEach(() => {
   setLoadoutMock.mockReset()
   cache.cancelQueries.mockClear()
   cache.setQueryData.mockClear()
+  cache.invalidateQueries.mockClear()
   synced.mockClear()
 })
 
@@ -56,5 +57,11 @@ describe('useSetLoadoutMutation', () => {
     expect(cache.setQueryData.mock.invocationCallOrder[0]).toBeLessThan(
       synced.mock.invocationCallOrder[0]
     )
+  })
+
+  test("onSettled invalidates the member's loadout", () => {
+    config().onSettled(undefined, new Error('offline'), vars, target)
+
+    expect(cache.invalidateQueries).toHaveBeenCalledWith({ key: ['loadout', 'm1'] })
   })
 })

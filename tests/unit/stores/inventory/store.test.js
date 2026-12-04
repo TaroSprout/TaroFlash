@@ -78,8 +78,9 @@ describe('useInventoryStore', () => {
     shared.session.user = { id: 'm1' }
     shared.slots = 3
     fetchOwnedItemsMock.mockReset().mockResolvedValue({ reprieve: 2 })
-    fetchLoadoutMock.mockReset().mockResolvedValue([])
-    setLoadoutMock.mockReset().mockImplementation(async (keys) => keys)
+    shared.stored = []
+    fetchLoadoutMock.mockReset().mockImplementation(async () => shared.stored)
+    setLoadoutMock.mockReset().mockImplementation(async (keys) => (shared.stored = keys))
     start()
   })
 
@@ -265,7 +266,7 @@ describe('useInventoryStore', () => {
   describe('loadout', () => {
     async function owning(owned, loadout = []) {
       fetchOwnedItemsMock.mockResolvedValue(owned)
-      fetchLoadoutMock.mockResolvedValue(loadout)
+      shared.stored = loadout
       store.$dispose()
       app.unmount()
       start()
@@ -355,7 +356,7 @@ describe('useInventoryStore', () => {
 
     test('adopts the loadout the server returns', async () => {
       await owning({ new_card: 1, long_held: 1 })
-      setLoadoutMock.mockResolvedValueOnce(['long_held'])
+      setLoadoutMock.mockImplementationOnce(async () => (shared.stored = ['long_held']))
 
       store.equip('new_card')
       await settle()
