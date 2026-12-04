@@ -57,7 +57,8 @@ function sessionFor(lifecycle, card) {
     queue,
     phase: lifecycle,
     entries,
-    score: emptySessionScore()
+    score: emptySessionScore(),
+    loadout: []
   }
   const session_cards = new Map(card ? [[card.id, card]] : [])
 
@@ -106,7 +107,8 @@ vi.mock('@/views/study-session/session-engine', async () => {
           mockDispatch(event)
           const next = step(current, event, {
             at: new Date('2026-03-01T12:00:00Z'),
-            rewarding: true
+            rewarding: true,
+            loadout: []
           })
           engine.ran.push(...next.effects)
           if (next.state !== current) publish(() => next.state)

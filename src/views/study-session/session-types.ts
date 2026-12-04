@@ -1,4 +1,5 @@
 import type { ReviewLog } from 'ts-fsrs'
+import type { PowerUpKey } from '@shared/powerups'
 import type { SessionScore } from '@shared/rewards'
 import type { CardReviewResult } from '@type/study-session'
 import type { SNAPSHOT_VERSION } from '@/composables/study-session'
@@ -23,6 +24,7 @@ export type PersistedSession = Pick<
   version: typeof SNAPSHOT_VERSION
   completed: boolean
   score?: SessionScore
+  loadout?: PowerUpKey[]
 }
 
 type Boot = {
@@ -68,8 +70,8 @@ type DomainSettlement =
   | { type: 'delete-settled'; card_ids: number[]; ok: boolean }
 
 export type SessionRequest =
-  | { type: 'started' }
-  | { type: 'graded'; scheduled: ScheduledGrade }
+  | { type: 'started'; loadout: readonly PowerUpKey[] }
+  | { type: 'graded'; scheduled: ScheduledGrade; rewarding: boolean }
   | { type: 'left' }
   | { type: 'exited' }
   | { type: 'card-save-requested'; card_id: number; values: Partial<Card> }
@@ -82,9 +84,13 @@ export type PromptAnswer =
   | { type: 'delete-confirmed'; card_ids: number[] }
   | { type: 'cards-moved'; card_ids: number[]; deck_id: number }
 
-export type SessionSettlement = DomainSettlement | PromptAnswer
+export type LoadoutSettled = { type: 'loadout-settled' }
+
+export type SessionSettlement = DomainSettlement | PromptAnswer | LoadoutSettled
 
 export type AwardEffect = AwardFact & { session_id: string }
+
+export type LoadoutWaitEffect = { kind: 'await-loadout' }
 
 export type BootEffect =
   | { kind: 'fetch-bootstrap'; attempt: number; deck_ids: number[] }

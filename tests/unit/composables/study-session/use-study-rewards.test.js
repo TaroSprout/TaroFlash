@@ -1,12 +1,13 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowRef } from 'vue'
 
-const { rewardStore, paperclipStore, isLiveMock } = await vi.hoisted(async () => {
+const { rewardStore, paperclipStore, inventoryStore, isLiveMock } = await vi.hoisted(async () => {
   const { reactive } = await import('vue')
 
   return {
     rewardStore: reactive({ settled: true, award: () => 0 }),
     paperclipStore: reactive({ balance: 10 }),
+    inventoryStore: reactive({ startingLoadout: [], loadoutReady: () => Promise.resolve() }),
     isLiveMock: vi.fn()
   }
 })
@@ -14,6 +15,8 @@ const { rewardStore, paperclipStore, isLiveMock } = await vi.hoisted(async () =>
 vi.mock('@/stores/rewards', () => ({ useRewardStore: () => rewardStore }))
 
 vi.mock('@/stores/paperclips', () => ({ usePaperclipStore: () => paperclipStore }))
+
+vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => inventoryStore }))
 
 vi.mock('@/api/capabilities', () => ({ useCapabilities: () => ({ isLive: isLiveMock }) }))
 
@@ -38,6 +41,7 @@ beforeEach(() => {
   paperclipStore.balance = 10
   rewardStore.settled = true
   isLiveMock.mockReset().mockReturnValue(true)
+  inventoryStore.startingLoadout = []
   clips = shallowRef(0)
 })
 
@@ -54,6 +58,39 @@ describe('useStudyRewardsPort', () => {
 
       expect(rewards.enabled()).toBe(live)
       expect(isLiveMock).toHaveBeenCalledWith('session_rewards', false)
+    })
+  })
+
+  describe('loadout', () => {
+    test('reads the starting loadout from the inventory', () => {
+      inventoryStore.startingLoadout = ['new_card', 'long_held']
+
+      expect(rewards.loadout()).toEqual(['new_card', 'long_held'])
+    })
+
+    test('is null while the inventory is still loading', () => {
+      inventoryStore.startingLoadout = null
+
+      expect(rewards.loadout()).toBeNull()
+    })
+
+    test('follows the inventory as it changes', () => {
+      inventoryStore.startingLoadout = []
+      const first = rewards.loadout()
+      inventoryStore.startingLoadout = ['long_held']
+
+      expect(first).toEqual([])
+      expect(rewards.loadout()).toEqual(['long_held'])
+    })
+  })
+
+  describe('loadoutSettled', () => {
+    test("hands back the inventory's own wait for its reads", () => {
+      const ready = Promise.resolve()
+      inventoryStore.loadoutReady = vi.fn(() => ready)
+
+      expect(rewards.loadoutSettled()).toBe(ready)
+      expect(inventoryStore.loadoutReady).toHaveBeenCalledOnce()
     })
   })
 

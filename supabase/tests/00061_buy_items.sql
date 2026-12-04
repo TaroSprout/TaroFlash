@@ -7,6 +7,10 @@ UPDATE public.capabilities SET state = 'on' WHERE key = 'session_rewards';
 SELECT tests.create_user('61616161-6161-6161-6161-616161616101'::uuid, 'shop_member_alice');
 SELECT tests.create_user('61616161-6161-6161-6161-616161616102'::uuid, 'shop_member_bob');
 
+DELETE FROM public.item_ledger
+ WHERE member_id IN ('61616161-6161-6161-6161-616161616101'::uuid, '61616161-6161-6161-6161-616161616102'::uuid)
+   AND occasion = 'starter';
+
 INSERT INTO public.paperclip_ledger (member_id, amount, rule_key, occasion)
 VALUES ('61616161-6161-6161-6161-616161616101'::uuid, 10, 'study.session_score', 'session:6161aaaa-6161-6161-6161-616161616101:score'),
        ('61616161-6161-6161-6161-616161616102'::uuid, 5, 'study.session_score', 'session:6161aaaa-6161-6161-6161-616161616101:score'),

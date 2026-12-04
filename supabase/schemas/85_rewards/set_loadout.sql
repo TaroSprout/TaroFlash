@@ -1,0 +1,64 @@
+SET check_function_bodies = false;
+
+CREATE FUNCTION public.set_loadout(p_keys jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_member uuid := public.active_member_id();
+  v_length integer;
+  v_valid integer;
+  v_keys text[];
+BEGIN
+  IF v_member IS NULL THEN
+    RAISE EXCEPTION 'Not authenticated';
+  END IF;
+
+  IF jsonb_typeof(p_keys) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'Loadout must be a JSON array' USING errcode = 'invalid_parameter_value';
+  END IF;
+
+  v_length := jsonb_array_length(p_keys);
+
+  IF v_length <= 3 THEN
+    SELECT count(DISTINCT w.item_key)::integer
+      INTO v_valid
+      FROM jsonb_array_elements(p_keys) AS e(value)
+      JOIN unnest(public.power_up_keys()) AS w(item_key) ON jsonb_typeof(e.value) = 'string' AND w.item_key = e.value #>> '{}'
+     WHERE (
+       SELECT COALESCE(sum(il.delta), 0)
+         FROM public.item_ledger il
+        WHERE il.member_id = v_member
+          AND il.item_key = w.item_key
+     ) > 0;
+  END IF;
+
+  IF v_length <= 3 AND v_valid = v_length THEN
+    SELECT COALESCE(array_agg(e.value #>> '{}' ORDER BY e.ord), '{}'::text[])
+      INTO v_keys
+      FROM jsonb_array_elements(p_keys) WITH ORDINALITY AS e(value, ord);
+
+    INSERT INTO public.loadouts (member_id, keys)
+    VALUES (v_member, v_keys)
+    ON CONFLICT (member_id) DO UPDATE SET keys = EXCLUDED.keys, updated_at = now();
+
+    RETURN to_jsonb(v_keys);
+  END IF;
+
+  SELECT l.keys
+    INTO v_keys
+    FROM public.loadouts l
+   WHERE l.member_id = v_member;
+
+  RETURN COALESCE(to_jsonb(v_keys), '[]'::jsonb);
+END;
+$$;
+
+
+ALTER FUNCTION public.set_loadout(p_keys jsonb) OWNER TO postgres;
+
+
+REVOKE ALL ON FUNCTION public.set_loadout(p_keys jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.set_loadout(p_keys jsonb) FROM anon;
+GRANT EXECUTE ON FUNCTION public.set_loadout(p_keys jsonb) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.set_loadout(p_keys jsonb) TO service_role;

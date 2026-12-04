@@ -109,3 +109,26 @@ GRANT ALL ON TABLE public.item_ledger TO service_role;
 GRANT ALL ON SEQUENCE public.item_ledger_id_seq TO anon;
 GRANT ALL ON SEQUENCE public.item_ledger_id_seq TO authenticated;
 GRANT ALL ON SEQUENCE public.item_ledger_id_seq TO service_role;
+
+
+CREATE TABLE public.loadouts (
+    member_id uuid PRIMARY KEY REFERENCES public.members(id) ON DELETE CASCADE,
+    keys text[] DEFAULT '{}'::text[] NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT loadouts_keys_check CHECK (cardinality(keys) <= 3)
+);
+
+
+ALTER TABLE public.loadouts OWNER TO postgres;
+
+
+ALTER TABLE public.loadouts ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "members can view their own loadout" ON public.loadouts FOR SELECT TO authenticated USING ((( SELECT public.active_member_id() AS active_member_id) = member_id));
+
+
+REVOKE ALL ON TABLE public.loadouts FROM anon;
+REVOKE ALL ON TABLE public.loadouts FROM authenticated;
+GRANT SELECT ON TABLE public.loadouts TO authenticated;
+GRANT ALL ON TABLE public.loadouts TO service_role;

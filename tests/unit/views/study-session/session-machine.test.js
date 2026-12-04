@@ -8,8 +8,8 @@ import { liveSession, studyEntry, studyState } from '@tests/fixtures/study-sessi
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
-const REWARDING = { at: NOW, rewarding: true }
-const UNREWARDED = { at: NOW, rewarding: false }
+const REWARDING = { at: NOW, rewarding: true, loadout: [] }
+const UNREWARDED = { at: NOW, rewarding: false, loadout: [] }
 
 const FORGOTTEN = {
   state: 'Review',
@@ -62,7 +62,8 @@ describe('INITIAL', () => {
       handoff: { phase: 'idle' },
       flip: null,
       primed: null,
-      preview_at: null
+      preview_at: null,
+      start_held: false
     })
   })
 
@@ -266,5 +267,27 @@ describe('an input that changes nothing', () => {
 
     expect(step(at, { type: 'flip-in-done' }, REWARDING)).toEqual({ state: at, effects: [] })
     expect(step(at, { type: 'retried' }, REWARDING).state).toBe(at)
+  })
+})
+
+describe('a held start', () => {
+  const PENDING = { ...REWARDING, loadout: null }
+
+  test('a start with the loadout still loading holds and waits for it', () => {
+    const cover = studyState(live({ phase: 'cover' }))
+    const { state, effects } = intend(cover, { kind: 'start' }, PENDING)
+
+    expect(state.ui.start_held).toBe(true)
+    expect(state.session).toBe(cover.session)
+    expect(effects).toEqual([{ kind: 'await-loadout' }])
+  })
+
+  test('the loadout settling with no start held changes nothing', () => {
+    const cover = studyState(live({ phase: 'cover' }))
+
+    expect(step(cover, { type: 'loadout-settled' }, REWARDING)).toEqual({
+      state: cover,
+      effects: []
+    })
   })
 })

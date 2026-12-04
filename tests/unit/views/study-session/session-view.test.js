@@ -38,7 +38,7 @@ function withEntries(queue, entries, phase = 'studying') {
 }
 
 function send(state, event, at) {
-  return step(state, event, { at, rewarding: false }).state
+  return step(state, event, { at, rewarding: false, loadout: [] }).state
 }
 
 function graded(state, at) {
@@ -288,7 +288,12 @@ function enginePorts(cards, { save, stored, random = 0.25 } = {}) {
     clock: { now: () => ACTIVATED, after: vi.fn(() => () => undefined) },
     random: { next: () => random, uuid: () => 's1' },
     prefs: { ordering: () => 'sequential' },
-    rewards: { enabled: () => false, award: vi.fn() },
+    rewards: {
+      enabled: () => false,
+      loadout: () => [],
+      loadoutSettled: () => Promise.resolve(),
+      award: vi.fn()
+    },
     notices: { saveFailed: vi.fn(), loadFailed: vi.fn() },
     host: { exit: vi.fn() }
   }

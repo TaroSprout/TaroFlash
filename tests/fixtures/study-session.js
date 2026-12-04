@@ -26,11 +26,12 @@ export function liveSession({
   entries = [],
   score = emptySessionScore(),
   sides = {},
+  loadout = [],
   decks = [],
   deckOf = () => 1
 } = {}) {
   const cards = new Map(queue.map((id) => [id, { id, deck_id: deckOf(id) }]))
-  const record = { session_id: 's1', deck_ids: [1], queue, phase, entries, score, sides }
+  const record = { session_id: 's1', deck_ids: [1], queue, phase, entries, score, sides, loadout }
 
   return { status: 'live', record, cards, decks }
 }

@@ -7,6 +7,7 @@ import {
   type Grade,
   type RecordLog
 } from 'ts-fsrs'
+import { loadoutOf } from '@shared/powerups'
 import { scoreAnswer } from '@shared/rewards'
 import type { CardReviewResult } from '@type/study-session'
 import { activeId, entryOf, isServing } from './session-progress'
@@ -55,7 +56,11 @@ export function previewGrades(card: Card, scheduler: FSRS, now: Date): RecordLog
   return scheduler.repeat(prior, now)
 }
 
-export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transition {
+export function grade(
+  record: SessionRecord,
+  scheduled: ScheduledGrade,
+  rewarding: boolean
+): Transition {
   const { card_id } = scheduled.result
 
   if (!canGrade(record, card_id)) return noChange(record)
@@ -71,7 +76,8 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
   const others = record.entries.filter((existing) => existing.card_id !== card_id)
   const { passed, is_new, before_interval } = scheduled.result
   const answer = { card_id, passed, weight: scheduled.weight, is_new, before_interval }
-  const score = scoreAnswer(record.score, answer, [])
+  const loadout = rewarding ? loadoutOf(record.loadout) : []
+  const score = scoreAnswer(record.score, answer, loadout)
   const graded: SessionRecord = { ...record, entries: [...others, entry], score }
 
   const save = saveEffects(graded, scheduled)

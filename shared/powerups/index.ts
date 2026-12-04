@@ -12,6 +12,10 @@ export const POWER_UP_FORTUNE = { new_card: 0.1, long_held: 0.1 } as const
 
 export const LONG_HELD_DAYS = 21
 
+export const LOADOUT_SLOTS = 3
+
+export const STARTER_CHARGES = 1
+
 export const newCard = definePowerUp({
   key: 'new_card',
   play: 'slotted',
@@ -34,4 +38,13 @@ export type Loadout = readonly PowerUp<PowerUpKey>[]
 
 export function isPowerUpKey(value: unknown): value is PowerUpKey {
   return POWER_UPS.some(({ key }) => key === value)
+}
+
+export const POWER_UP_BY_KEY: Readonly<Record<PowerUpKey, PowerUp<PowerUpKey>>> = {
+  [newCard.key]: newCard,
+  [longHeld.key]: longHeld
+}
+
+export function loadoutOf(keys: readonly PowerUpKey[]): Loadout {
+  return keys.map((key) => POWER_UP_BY_KEY[key])
 }

@@ -1,34 +1,55 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { createApp, reactive, ref } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
-import { PiniaColada } from '@pinia/colada'
+import { PiniaColada, useQueryCache } from '@pinia/colada'
 import { flushPromises } from '@vue/test-utils'
 import { reprieve } from '@shared/items'
 
-const { shared, fetchOwnedItemsMock } = vi.hoisted(() => ({
-  shared: {},
-  fetchOwnedItemsMock: vi.fn()
+const { shared, fetchOwnedItemsMock, fetchLoadoutMock, setLoadoutMock } = vi.hoisted(() => ({
+  shared: { slots: 3 },
+  fetchOwnedItemsMock: vi.fn(),
+  fetchLoadoutMock: vi.fn(),
+  setLoadoutMock: vi.fn()
 }))
 
 vi.mock('@/api/inventory/db', () => ({
   fetchOwnedItems: fetchOwnedItemsMock,
-  parseOwned: vi.fn()
+  fetchLoadout: fetchLoadoutMock,
+  setLoadout: setLoadoutMock,
+  parseOwned: vi.fn(),
+  parseLoadout: vi.fn()
 }))
 
-vi.mock('@/stores/session', () => {
+vi.mock('@shared/powerups', async (importOriginal) => ({
+  ...(await importOriginal()),
+  get LOADOUT_SLOTS() {
+    return shared.slots
+  }
+}))
+
+vi.mock('@/stores/session', async () => {
+  const { createEventHook } = await import('@/utils/event-hook')
+  shared.events = {
+    signedIn: createEventHook(),
+    signingOut: createEventHook(),
+    reset: createEventHook(),
+    newAccount: createEventHook()
+  }
   shared.session = reactive({ user: undefined })
 
-  return { useSessionStore: () => shared.session }
+  return { sessionEvents: shared.events, useSessionStore: () => shared.session }
 })
 
 import { useInventoryStore } from '@/stores/inventory'
 
 function deferred() {
   let resolve
-  const promise = new Promise((res) => {
+  let reject
+  const promise = new Promise((res, rej) => {
     resolve = res
+    reject = rej
   })
-  return { promise, resolve }
+  return { promise, resolve, reject }
 }
 
 function source({ pending = {}, in_flight = false } = {}) {
@@ -55,7 +76,11 @@ describe('useInventoryStore', () => {
 
   beforeEach(() => {
     shared.session.user = { id: 'm1' }
+    shared.slots = 3
     fetchOwnedItemsMock.mockReset().mockResolvedValue({ reprieve: 2 })
+    shared.stored = []
+    fetchLoadoutMock.mockReset().mockImplementation(async () => shared.stored)
+    setLoadoutMock.mockReset().mockImplementation(async (keys) => (shared.stored = keys))
     start()
   })
 
@@ -236,6 +261,238 @@ describe('useInventoryStore', () => {
       await settle()
 
       expect(fetchOwnedItemsMock).toHaveBeenCalledTimes(2)
+    })
+  })
+  describe('loadout', () => {
+    async function owning(owned, loadout = []) {
+      fetchOwnedItemsMock.mockResolvedValue(owned)
+      shared.stored = loadout
+      store.$dispose()
+      app.unmount()
+      start()
+      await settle()
+    }
+
+    test('equipping both power-ups shows both in the loadout', async () => {
+      await owning({ new_card: 1, long_held: 1 })
+
+      expect(store.equip('new_card')).toBe(true)
+      expect(store.equip('long_held')).toBe(true)
+      await settle()
+
+      expect(store.effectiveLoadout).toEqual(['new_card', 'long_held'])
+      expect(store.equipped).toEqual(['new_card', 'long_held'])
+    })
+
+    test('refuses a power-up once every slot is filled', async () => {
+      shared.slots = 1
+      await owning({ new_card: 1, long_held: 1 }, ['new_card'])
+
+      expect(store.canEquip('long_held')).toBe(false)
+      expect(store.equip('long_held')).toBe(false)
+      expect(setLoadoutMock).not.toHaveBeenCalled()
+    })
+
+    test('refuses a power-up that is already equipped', async () => {
+      await owning({ new_card: 1 }, ['new_card'])
+
+      expect(store.equip('new_card')).toBe(false)
+      expect(setLoadoutMock).not.toHaveBeenCalled()
+    })
+
+    test('refuses a power-up with no charge', async () => {
+      await owning({ new_card: 1 })
+
+      expect(store.canEquip('long_held')).toBe(false)
+      expect(store.equip('long_held')).toBe(false)
+      expect(setLoadoutMock).not.toHaveBeenCalled()
+    })
+
+    test('an equipped key with no charge holds no slot and is pruned from the next write', async () => {
+      shared.slots = 1
+      await owning({ new_card: 1 }, ['long_held'])
+
+      expect(store.effectiveLoadout).toEqual([])
+      expect(store.equip('new_card')).toBe(true)
+      await settle()
+
+      expect(setLoadoutMock).toHaveBeenCalledWith(['new_card'])
+    })
+
+    test('unequipping sends the loadout without the key', async () => {
+      await owning({ new_card: 1, long_held: 1 }, ['new_card', 'long_held'])
+
+      expect(store.unequip('new_card')).toBe(true)
+      await settle()
+
+      expect(setLoadoutMock).toHaveBeenCalledWith(['long_held'])
+      expect(store.equipped).toEqual(['long_held'])
+    })
+
+    test('refuses to unequip a key that is not equipped', async () => {
+      await owning({ new_card: 1 })
+
+      expect(store.unequip('new_card')).toBe(false)
+      expect(setLoadoutMock).not.toHaveBeenCalled()
+    })
+
+    test('an equip made offline shows at once and sends on reconnect', async () => {
+      await owning({ new_card: 1 })
+      setLoadoutMock.mockRejectedValueOnce(new Error('offline'))
+
+      store.equip('new_card')
+      await settle()
+
+      expect(store.equipped).toEqual(['new_card'])
+      expect(setLoadoutMock).toHaveBeenCalledOnce()
+
+      window.dispatchEvent(new Event('online'))
+      await settle()
+
+      expect(setLoadoutMock).toHaveBeenCalledTimes(2)
+      expect(setLoadoutMock).toHaveBeenLastCalledWith(['new_card'])
+      expect(store.equipped).toEqual(['new_card'])
+    })
+
+    test('adopts the loadout the server returns', async () => {
+      await owning({ new_card: 1, long_held: 1 })
+      setLoadoutMock.mockImplementationOnce(async () => (shared.stored = ['long_held']))
+
+      store.equip('new_card')
+      await settle()
+
+      expect(store.equipped).toEqual(['long_held'])
+    })
+
+    test("a refetch with another device's loadout updates what is equipped", async () => {
+      await owning({ new_card: 1, long_held: 1 }, ['new_card'])
+      fetchLoadoutMock.mockResolvedValue(['long_held'])
+
+      await app.runWithContext(() =>
+        useQueryCache().invalidateQueries({ key: ['loadout', 'm1'], exact: true })
+      )
+      await settle()
+
+      expect(store.equipped).toEqual(['long_held'])
+    })
+
+    test('sends only the newest of two queued writes', async () => {
+      await owning({ new_card: 1, long_held: 1 })
+      const first = deferred()
+      setLoadoutMock.mockReturnValueOnce(first.promise)
+
+      store.equip('new_card')
+      await settle()
+      store.equip('long_held')
+      store.unequip('new_card')
+      first.resolve(['new_card'])
+      await settle()
+
+      expect(setLoadoutMock).toHaveBeenCalledTimes(2)
+      expect(setLoadoutMock).toHaveBeenLastCalledWith(['long_held'])
+      expect(store.equipped).toEqual(['long_held'])
+    })
+  })
+
+  describe('loadoutSettled', () => {
+    function restart() {
+      store.$dispose()
+      app.unmount()
+      start()
+    }
+
+    test('is false, with no starting loadout, while the owned items load', async () => {
+      fetchOwnedItemsMock.mockReset().mockReturnValue(deferred().promise)
+      restart()
+      await settle()
+
+      expect(store.loadoutSettled).toBe(false)
+      expect(store.startingLoadout).toBeNull()
+    })
+
+    test('is false, with no starting loadout, while the loadout loads', async () => {
+      fetchLoadoutMock.mockReset().mockReturnValue(deferred().promise)
+      restart()
+      await settle()
+
+      expect(store.loadoutSettled).toBe(false)
+      expect(store.startingLoadout).toBeNull()
+    })
+
+    test('turns true with the equipped loadout once both reads land', async () => {
+      fetchOwnedItemsMock.mockResolvedValue({ new_card: 1 })
+      shared.stored = ['new_card']
+      restart()
+
+      expect(store.loadoutSettled).toBe(false)
+
+      await settle()
+
+      expect(store.loadoutSettled).toBe(true)
+      expect(store.startingLoadout).toEqual(['new_card'])
+    })
+
+    test.each([
+      ['owned items', fetchOwnedItemsMock],
+      ['loadout', fetchLoadoutMock]
+    ])('settles with an empty starting loadout when the %s read fails', async (_, fetch) => {
+      fetchOwnedItemsMock.mockResolvedValue({ new_card: 1 })
+      shared.stored = ['new_card']
+      fetch.mockReset().mockRejectedValue(new Error('offline'))
+      restart()
+      await settle()
+
+      expect(store.loadoutSettled).toBe(true)
+      expect(store.startingLoadout).toEqual([])
+    })
+  })
+
+  describe('loadoutReady', () => {
+    function restart() {
+      store.$dispose()
+      app.unmount()
+      start()
+    }
+
+    test('waits for both reads in flight, then leaves the loadout settled', async () => {
+      const owned = deferred()
+      const loadout = deferred()
+      fetchOwnedItemsMock.mockReset().mockReturnValue(owned.promise)
+      fetchLoadoutMock.mockReset().mockReturnValue(loadout.promise)
+      restart()
+      const resolved = vi.fn()
+      store.loadoutReady().then(resolved)
+
+      owned.resolve({ new_card: 1 })
+      await settle()
+
+      expect(resolved).not.toHaveBeenCalled()
+
+      loadout.resolve(['new_card'])
+      await settle()
+
+      expect(resolved).toHaveBeenCalledOnce()
+      expect(store.loadoutSettled).toBe(true)
+      expect(store.startingLoadout).toEqual(['new_card'])
+    })
+
+    test('joins the reads in flight rather than fetching again', async () => {
+      fetchOwnedItemsMock.mockClear()
+      fetchLoadoutMock.mockClear()
+      restart()
+      await store.loadoutReady()
+
+      expect(fetchOwnedItemsMock).toHaveBeenCalledOnce()
+      expect(fetchLoadoutMock).toHaveBeenCalledOnce()
+    })
+
+    test('resolves, with an empty starting loadout, when a read fails', async () => {
+      fetchLoadoutMock.mockReset().mockRejectedValue(new Error('offline'))
+      restart()
+
+      await expect(store.loadoutReady()).resolves.toBeUndefined()
+      expect(store.loadoutSettled).toBe(true)
+      expect(store.startingLoadout).toEqual([])
     })
   })
 })

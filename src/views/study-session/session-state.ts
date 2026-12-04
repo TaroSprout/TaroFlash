@@ -1,4 +1,5 @@
 import type { Grade } from 'ts-fsrs'
+import type { PowerUpKey } from '@shared/powerups'
 import type { Flip } from './card-flip'
 import type { PreviewAt } from './rating-preview'
 import { UNOPENED } from './session-boot'
@@ -12,11 +13,12 @@ export type StudyUi = {
   flip: Flip | null
   primed: Grade | null
   preview_at: PreviewAt | null
+  start_held: boolean
 }
 
 export type StudyState = { session: StudySession; ui: StudyUi }
 
-export type StudyContext = { at: Date; rewarding: boolean }
+export type StudyContext = { at: Date; rewarding: boolean; loadout: readonly PowerUpKey[] | null }
 
 export const INITIAL: StudyState = {
   session: UNOPENED,
@@ -25,6 +27,7 @@ export const INITIAL: StudyState = {
     handoff: IDLE,
     flip: null,
     primed: null,
-    preview_at: null
+    preview_at: null,
+    start_held: false
   }
 }
