@@ -195,10 +195,6 @@ describe('reviews lane', () => {
   })
 
   describe('refreshing deck queries', () => {
-    function refreshedKeys() {
-      return invalidateMock.mock.calls.map(([filters]) => filters)
-    }
-
     function refreshOf(deck_ids) {
       return [
         ...deck_ids.flatMap((deck_id) => [{ key: ['deck', deck_id] }, { key: ['cards', deck_id] }]),
@@ -216,7 +212,7 @@ describe('reviews lane', () => {
       await settle()
 
       expect(saveMock).toHaveBeenCalledTimes(3)
-      expect(refreshedKeys()).toEqual(refreshOf([3, 4]))
+      expect(pluck(invalidateMock.mock.calls, 0)).toEqual(refreshOf([3, 4]))
     })
 
     test('does not refresh while a rating is still waiting to send', async () => {
@@ -232,7 +228,7 @@ describe('reviews lane', () => {
       await vi.advanceTimersByTimeAsync(2_000)
       await settle()
 
-      expect(refreshedKeys()).toEqual(refreshOf([3]))
+      expect(pluck(invalidateMock.mock.calls, 0)).toEqual(refreshOf([3]))
     })
 
     test('refreshes only the decks whose ratings were sent since the last refresh', async () => {
@@ -245,7 +241,7 @@ describe('reviews lane', () => {
       void reviews.save(rating(2, 4))
       await settle()
 
-      expect(refreshedKeys()).toEqual(refreshOf([4]))
+      expect(pluck(invalidateMock.mock.calls, 0)).toEqual(refreshOf([4]))
     })
 
     test('ratings stored in an earlier page-life refresh their decks once sent', async () => {
@@ -255,7 +251,7 @@ describe('reviews lane', () => {
       await settle()
 
       expect(pluck(saveMock.mock.calls, 0)).toEqual([1, 2])
-      expect(refreshedKeys()).toEqual(refreshOf([3, 5]))
+      expect(pluck(invalidateMock.mock.calls, 0)).toEqual(refreshOf([3, 5]))
     })
   })
 })
