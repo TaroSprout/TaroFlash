@@ -28,9 +28,10 @@ import { awardOp } from '@/stores/ledger'
 import { ledgerDomain } from '@/stores/ledger/domain'
 import { parseOp } from '@/stores/ledger/ops'
 import { useSyncEngine } from '@/stores/sync'
-import { createOutbox } from '@/stores/sync/storage'
+import { webStorage } from '@/stores/sync/device-storage'
+import { createOutbox } from '@/stores/sync/outbox'
 
-const { add: addToOutbox, read: readOutbox } = createOutbox('ledger', parseOp)
+const { add: addToOutbox, read: readOutbox } = createOutbox('ledger', parseOp, webStorage)
 
 function award(n) {
   return awardOp({ key: 'study.session_score', occasion: `e${n}`, amount: 1 })
@@ -44,8 +45,8 @@ function sentOccasions() {
   return sendMock.mock.calls.map(([request]) => request.awards.map(({ occasion }) => occasion))
 }
 
-function persist(member_id, ops) {
-  ops.forEach((op) => addToOutbox(member_id, op))
+async function persist(member_id, ops) {
+  for (const op of ops) await addToOutbox(member_id, op)
 }
 
 function otherTabWrote(member_id) {
@@ -70,7 +71,7 @@ describe('ledger lane', () => {
     const lane = engine.register(ledgerDomain(adopt))
     lane.resynced.on(refetch)
     scope = { stop: () => engine.$dispose() }
-    queue = { enqueue: lane.save, in_flight: lane.in_flight }
+    queue = { enqueue: lane.save, in_flight: lane.in_flight, ops: lane.ops }
   }
 
   async function settle() {
@@ -92,18 +93,19 @@ describe('ledger lane', () => {
   })
 
   test('sends at most 100 awards, then the rest in the next send', async () => {
-    persist('m1', awards(250))
+    await persist('m1', awards(250))
     start()
     await settle()
 
     expect(sentOccasions().map((sent) => sent.length)).toEqual([100, 100, 50])
-    expect(readOutbox('m1')).toEqual([])
+    expect(await readOutbox('m1')).toEqual([])
   })
 
   test('awards enqueued during a send go out in the next one', async () => {
     const first = Promise.withResolvers()
     sendMock.mockReturnValueOnce(first.promise)
     start()
+    await settle()
 
     queue.enqueue(award(0))
     queue.enqueue(award(1))
@@ -113,9 +115,19 @@ describe('ledger lane', () => {
     expect(sentOccasions()).toEqual([['e0'], ['e1']])
   })
 
+  test('an award enqueued while the stored queue loads ships with it in one send', async () => {
+    await persist('m1', [award(0)])
+    start()
+
+    queue.enqueue(award(1))
+    await settle()
+
+    expect(sentOccasions()).toEqual([['e0', 'e1']])
+  })
+
   test('shares one send between concurrent flushes', async () => {
     sendMock.mockReturnValue(Promise.withResolvers().promise)
-    persist('m1', awards(1))
+    await persist('m1', awards(1))
     start()
 
     shared.events.signedIn.emit()
@@ -137,7 +149,7 @@ describe('ledger lane', () => {
     queue.enqueue(award(0))
     await settle()
 
-    persist('m1', awards(1, 1))
+    await persist('m1', awards(1, 1))
     otherTabWrote('m1')
     await vi.advanceTimersByTimeAsync(2_000)
     await settle()
@@ -252,9 +264,11 @@ describe('ledger lane', () => {
   })
 
   describe('in_flight after a failure', () => {
-    test('is false before any send', () => {
+    test('is true while the stored queue loads, false once it has', async () => {
       start()
+      expect(queue.in_flight()).toBe(true)
 
+      await settle()
       expect(queue.in_flight()).toBe(false)
     })
 
@@ -286,6 +300,7 @@ describe('ledger lane', () => {
       queue.enqueue(award(0))
       await settle()
 
+      shared.session.user = undefined
       shared.events.reset.emit()
 
       expect(queue.in_flight()).toBe(false)
@@ -299,10 +314,26 @@ describe('ledger lane', () => {
 
       localStorage.clear()
       otherTabWrote('m1')
+      await settle()
 
       expect(queue.in_flight()).toBe(false)
       expect(refetch).toHaveBeenCalledOnce()
     })
+  })
+
+  test('an award enqueued while another tab change is read stays queued', async () => {
+    sendMock.mockReturnValue(Promise.withResolvers().promise)
+    start()
+    await settle()
+    const read = Promise.withResolvers()
+    vi.spyOn(webStorage, 'keys').mockReturnValueOnce(read.promise)
+
+    otherTabWrote('m1')
+    queue.enqueue(award(0))
+    read.resolve([])
+    await settle()
+
+    expect(queue.ops.value).toEqual([award(0)])
   })
 
   describe('drain on sign-out', () => {
@@ -318,18 +349,18 @@ describe('ledger lane', () => {
     })
 
     test('resolves once every queued award has been sent', async () => {
-      persist('m1', awards(150))
+      await persist('m1', awards(150))
       shared.session.ensureResolved = () => new Promise(() => {})
       start()
 
       await shared.events.signingOut.emit()
 
-      expect(readOutbox('m1')).toEqual([])
+      expect(await readOutbox('m1')).toEqual([])
       expect(sendMock).toHaveBeenCalledTimes(2)
     })
 
     test('resolves when a send fails, leaving the retry scheduled', async () => {
-      persist('m1', awards(1))
+      await persist('m1', awards(1))
       sendMock.mockRejectedValue(new Error('offline'))
       shared.session.ensureResolved = () => new Promise(() => {})
       start()
@@ -387,7 +418,7 @@ describe('ledger lane', () => {
       await settle()
 
       expect(adopt).toHaveBeenCalledWith('m1', { balance: 1 })
-      expect(readOutbox('m1')).toEqual([])
+      expect(await readOutbox('m1')).toEqual([])
       expect(sendMock).toHaveBeenCalledOnce()
     })
 
@@ -407,7 +438,7 @@ describe('ledger lane', () => {
 
     test('lets a fresh send start after a reset mid-send', async () => {
       sendMock.mockReturnValueOnce(Promise.withResolvers().promise)
-      persist('m2', [award(7)])
+      await persist('m2', [award(7)])
       start()
       queue.enqueue(award(0))
       await settle()

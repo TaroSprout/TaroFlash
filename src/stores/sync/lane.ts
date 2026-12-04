@@ -1,17 +1,16 @@
 import { computed, onScopeDispose, shallowRef } from 'vue'
-import { useSessionStore } from '@/stores/session'
 import { createEventHook } from '@/utils/event-hook'
 import { createRetryTimer } from '@/utils/retry/backoff'
+import type { DeviceStorage } from './device-storage'
 import type { SyncDomain, SyncLane, SyncOp, SyncSent } from './domain'
-import { createOutbox, type Outbox } from './storage'
-
-type MemberOps<Op extends SyncOp> = { member_id: string; ops: Op[] }
+import { useQueue, useOutboxReads, type Queue } from './queue'
+import { createOutbox } from './outbox'
 
 type Deliver<Op extends SyncOp> = (member_id: string, pending: readonly Op[]) => Promise<boolean>
 
 type Send<Op extends SyncOp, Reply> = SyncDomain<Op, unknown, Reply>['send']
 
-type HeldOps<Op extends SyncOp> = ReturnType<typeof useHeldOps<Op>>
+type Ready = () => Promise<unknown> | undefined
 
 export type LaneControls = Omit<ReturnType<typeof createLane<SyncOp, unknown, unknown>>, 'lane'>
 
@@ -45,61 +44,6 @@ function createWaiters() {
   return { wait, release }
 }
 
-function useHeldOps<Op extends SyncOp>(outbox: Outbox<Op>) {
-  const session = useSessionStore()
-  const held = shallowRef<MemberOps<Op> | undefined>()
-
-  const member_id = computed(() => session.user?.id)
-
-  const ops = computed<Op[]>(() => {
-    const member = member_id.value
-
-    if (!member) return []
-    if (held.value?.member_id === member) return held.value.ops
-
-    return outbox.read(member)
-  })
-
-  function has(op: Op): boolean {
-    return ops.value.some(({ id }) => id === op.id)
-  }
-
-  function add(member: string, op: Op): void {
-    outbox.add(member, op)
-    held.value = { member_id: member, ops: [...ops.value, op] }
-  }
-
-  function remove(member: string, run: readonly Op[]): void {
-    const ids = run.map(({ id }) => id)
-    const sent = new Set(ids)
-
-    outbox.remove(member, sent)
-
-    if (member_id.value !== member) return
-
-    held.value = { member_id: member, ops: ops.value.filter(({ id }) => !sent.has(id)) }
-  }
-
-  function forget(): void {
-    held.value = undefined
-  }
-
-  function resync(): boolean {
-    const member = member_id.value
-
-    if (!member) return false
-
-    const before = ops.value
-    const stored = outbox.read(member)
-
-    held.value = { member_id: member, ops: stored }
-
-    return before.some((op) => !stored.some(({ id }) => id === op.id))
-  }
-
-  return { member_id, ops, has, add, remove, forget, resync }
-}
-
 function useRetryPolicy(retry: () => void) {
   const timer = createRetryTimer(retry)
   const failed = shallowRef(false)
@@ -129,7 +73,7 @@ function useRetryPolicy(retry: () => void) {
   return { failed, fail, clear, cancel: timer.cancel }
 }
 
-function useSendLoop<Op extends SyncOp>(held: HeldOps<Op>, deliver: Deliver<Op>) {
+function useSendLoop<Op extends SyncOp>(queue: Queue<Op>, ready: Ready, deliver: Deliver<Op>) {
   const retry = useRetryPolicy(flush)
   const waiters = createWaiters()
   const sending = shallowRef(false)
@@ -137,19 +81,22 @@ function useSendLoop<Op extends SyncOp>(held: HeldOps<Op>, deliver: Deliver<Op>)
   let generation = 0
   let in_flight_send: Promise<void> | null = null
 
-  const in_doubt = computed(() => retry.failed.value && held.ops.value.length > 0)
+  const in_doubt = computed(() => retry.failed.value && queue.ops.value.length > 0)
 
   function in_flight(): boolean {
-    return sending.value || in_doubt.value
+    return sending.value || in_doubt.value || queue.hydrating.value
   }
 
   function flush(): Promise<void> {
     retry.cancel()
 
+    const reading = ready()
+
+    if (reading) return reading.then(flush)
     if (in_flight_send) return in_flight_send
 
-    const member_id = held.member_id.value
-    const pending = held.ops.value
+    const member_id = queue.member_id.value
+    const pending = queue.ops.value
 
     if (!member_id || pending.length === 0) return idle()
 
@@ -190,7 +137,10 @@ function useSendLoop<Op extends SyncOp>(held: HeldOps<Op>, deliver: Deliver<Op>)
   }
 
   function drain(): Promise<void> {
-    if (held.ops.value.length === 0) return Promise.resolve()
+    const reading = ready()
+
+    if (reading) return reading.then(drain)
+    if (queue.ops.value.length === 0) return Promise.resolve()
 
     const drained = waiters.wait()
     void flush()
@@ -209,15 +159,19 @@ function useSendLoop<Op extends SyncOp>(held: HeldOps<Op>, deliver: Deliver<Op>)
   return { in_flight, flush, drain, reset }
 }
 
-export function createLane<Op extends SyncOp, State, Reply>(domain: SyncDomain<Op, State, Reply>) {
-  const outbox = createOutbox(domain.name, domain.parse)
-  const held = useHeldOps(outbox)
-  const loop = useSendLoop(held, deliver)
+export function createLane<Op extends SyncOp, State, Reply>(
+  domain: SyncDomain<Op, State, Reply>,
+  device: DeviceStorage
+) {
+  const outbox = createOutbox(domain.name, domain.parse, device)
+  const queue = useQueue(outbox)
+  const reads = useOutboxReads(queue, outbox)
+  const loop = useSendLoop(queue, reads.ready, deliver)
   const resynced = createEventHook()
 
   const lane: SyncLane<Op, State> = {
-    member_id: held.member_id,
-    ops: held.ops,
+    member_id: queue.member_id,
+    ops: queue.ops,
     in_flight: loop.in_flight,
     save,
     fold,
@@ -225,11 +179,11 @@ export function createLane<Op extends SyncOp, State, Reply>(domain: SyncDomain<O
   }
 
   function save(op: Op): void {
-    const member_id = held.member_id.value
+    const member_id = queue.member_id.value
 
-    if (!member_id || held.has(op)) return
+    if (!member_id || queue.has(op)) return
 
-    held.add(member_id, op)
+    queue.add(member_id, op)
     void loop.flush()
   }
 
@@ -239,22 +193,25 @@ export function createLane<Op extends SyncOp, State, Reply>(domain: SyncDomain<O
     if (!sent) return false
 
     domain.adopt(member_id, sent.reply)
-    held.remove(member_id, sent.run)
+    queue.remove(member_id, sent.run)
 
     return true
   }
 
   function fold(base: State): State {
-    return held.ops.value.reduce(domain.apply, base)
+    return queue.ops.value.reduce(domain.apply, base)
   }
 
   function reset(): void {
-    held.forget()
+    queue.forget()
+    reads.clear()
     loop.reset()
   }
 
-  function resync(): void {
-    if (held.resync()) void resynced.emit()
+  async function resync(): Promise<void> {
+    const dropped = await reads.resync()
+
+    if (dropped) await resynced.emit()
   }
 
   return { lane, owns: outbox.owns, flush: loop.flush, drain: loop.drain, reset, resync }

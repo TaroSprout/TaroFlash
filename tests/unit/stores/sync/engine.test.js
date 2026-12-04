@@ -119,15 +119,18 @@ describe('useSyncEngine', () => {
     beta_lane.resynced.on(beta_resynced)
     alpha_lane.save({ id: 'a1' })
     beta_lane.save({ id: 'b1' })
+    await settle()
 
     localStorage.removeItem('alpha-outbox:m1:a1')
     storageEvent('alpha-outbox:m1:a1')
+    await settle()
 
     expect(alpha_resynced).toHaveBeenCalledOnce()
     expect(beta_resynced).not.toHaveBeenCalled()
 
     localStorage.clear()
     storageEvent(null)
+    await settle()
 
     expect(beta_resynced).toHaveBeenCalledOnce()
   })
@@ -160,6 +163,7 @@ describe('useSyncEngine', () => {
     beta_lane.save({ id: 'b1' })
     await settle()
 
+    shared.session.user = undefined
     shared.events.reset.emit()
 
     expect(alpha_lane.in_flight()).toBe(false)
