@@ -44,16 +44,6 @@ const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amou
 const buy = buyOp({ key: 'reprieve', occasion: 'u1', cost: 4 })
 const spend = spendOp({ key: 'new_card', occasion: 'session:s1:spend' })
 
-function deferred() {
-  let resolve
-  let reject
-  const promise = new Promise((res, rej) => {
-    resolve = res
-    reject = rej
-  })
-  return { promise, resolve, reject }
-}
-
 function persist(member_id, ops) {
   localStorage.setItem(`ledger-outbox:${member_id}`, JSON.stringify({ version: 1, ops }))
 }
@@ -102,7 +92,7 @@ describe('useLedgerStore', () => {
   })
 
   test('visible leaves each field undefined until its read loads, then folds the outbox over it', async () => {
-    sendMock.mockReturnValue(deferred().promise)
+    sendMock.mockReturnValue(Promise.withResolvers().promise)
     start()
 
     expect(ledger.visible).toEqual({ balance: undefined, owned: undefined, loadout: undefined })
@@ -114,7 +104,7 @@ describe('useLedgerStore', () => {
   })
 
   test('a failed loadout read still shows the balance with the outbox folded in', async () => {
-    sendMock.mockReturnValue(deferred().promise)
+    sendMock.mockReturnValue(Promise.withResolvers().promise)
     fetchLoadoutMock.mockRejectedValue(new Error('down'))
     start()
 
@@ -137,7 +127,7 @@ describe('useLedgerStore', () => {
   })
 
   test('enqueue persists the op before sending it', () => {
-    sendMock.mockReturnValue(deferred().promise)
+    sendMock.mockReturnValue(Promise.withResolvers().promise)
     start()
 
     ledger.enqueue(buy)
@@ -147,7 +137,7 @@ describe('useLedgerStore', () => {
   })
 
   test('enqueue skips an op already in the outbox', async () => {
-    sendMock.mockReturnValue(deferred().promise)
+    sendMock.mockReturnValue(Promise.withResolvers().promise)
     start()
 
     ledger.enqueue(award)
@@ -179,7 +169,7 @@ describe('useLedgerStore', () => {
   })
 
   test('a run of equips sends only the newest loadout', async () => {
-    const send = deferred()
+    const send = Promise.withResolvers()
     sendMock.mockReturnValueOnce(send.promise)
     start()
 
@@ -208,7 +198,7 @@ describe('useLedgerStore', () => {
   test('the balance never double-counts between the cache write and the drop', async () => {
     start()
     await settle()
-    const send = deferred()
+    const send = Promise.withResolvers()
     sendMock.mockReturnValueOnce(send.promise)
     ledger.enqueue(award)
     await settle()
@@ -261,7 +251,7 @@ describe('useLedgerStore', () => {
   })
 
   test('reset clears memory but keeps the member outbox in storage', async () => {
-    sendMock.mockReturnValue(deferred().promise)
+    sendMock.mockReturnValue(Promise.withResolvers().promise)
     start()
     ledger.enqueue(award)
 
@@ -296,7 +286,7 @@ describe('useLedgerStore', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked')
     })
-    sendMock.mockReturnValueOnce(deferred().promise)
+    sendMock.mockReturnValueOnce(Promise.withResolvers().promise)
     start()
 
     ledger.enqueue(award)

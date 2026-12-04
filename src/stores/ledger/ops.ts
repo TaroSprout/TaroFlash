@@ -2,6 +2,7 @@ import { isItemKey, type ChargeSpend, type OwnedItems } from '@/api/inventory'
 import type { LedgerBase, LedgerRequest, LedgerState } from '@/api/ledger'
 import type { PaperclipAward } from '@/api/rewards'
 import type { ShopPurchase } from '@/api/shop'
+import { isFiniteNumber, isPlainObject, isString } from '@shared/guards'
 import type { ItemKey } from '@shared/items'
 import { isPowerUpKey, type PowerUpKey } from '@shared/powerups'
 import { REWARDS, type RewardKey } from '@shared/rewards'
@@ -139,17 +140,13 @@ function spendPayload({ key, occasion }: SpendOp): ChargeSpend {
 }
 
 export function parseOp(data: unknown): LedgerOp | undefined {
-  if (!isStoredOp(data) || !isLedgerKind(data.kind)) return undefined
+  if (!isPlainObject(data) || !isLedgerKind(data.kind)) return undefined
 
   return PARSERS[data.kind](data)
 }
 
-function isStoredOp(data: unknown): data is StoredOp {
-  return typeof data === 'object' && data !== null && !Array.isArray(data)
-}
-
 function isLedgerKind(kind: unknown): kind is LedgerKind {
-  return typeof kind === 'string' && Object.hasOwn(PARSERS, kind)
+  return isString(kind) && Object.hasOwn(PARSERS, kind)
 }
 
 function isRewardKey(key: unknown): key is RewardKey {
@@ -157,7 +154,7 @@ function isRewardKey(key: unknown): key is RewardKey {
 }
 
 function isCount(value: unknown, min: number): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= min
+  return isFiniteNumber(value) && Number.isInteger(value) && value >= min
 }
 
 function parseAward({ key, occasion, amount }: StoredOp): AwardOp | undefined {
