@@ -18,7 +18,6 @@ function portsWith(prompts = {}) {
   return {
     card: { fling: vi.fn() },
     sfx: vi.fn(),
-    rewards: { award: vi.fn(), spend: vi.fn() },
     prompts: {
       confirmDelete: vi.fn().mockResolvedValue(false),
       pickMoveTarget: vi.fn().mockResolvedValue(undefined),
@@ -33,6 +32,14 @@ function makeRunner(prompts) {
   const runner = createSessionRunner(ports, report)
 
   return { ports, report, runner }
+}
+
+function rewardsRunner() {
+  const made = makeRunner()
+
+  made.ports.rewards = { award: vi.fn(), spend: vi.fn() }
+
+  return made
 }
 
 function deferred() {
@@ -52,7 +59,7 @@ describe('createSessionRunner', () => {
   })
 
   test('routes a charge spend to the spend port, not the award port', () => {
-    const { ports, runner } = makeRunner()
+    const { ports, runner } = rewardsRunner()
     const effect = { kind: 'spend-charges', keys: ['new_card'], recover: false, session_id: 's1' }
 
     runner.run([effect])
@@ -62,7 +69,7 @@ describe('createSessionRunner', () => {
   })
 
   test('routes a banked score to the award port', () => {
-    const { ports, runner } = makeRunner()
+    const { ports, runner } = rewardsRunner()
     const effect = { kind: 'bank-score', clips: 2, recover: false, session_id: 's1' }
 
     runner.run([effect])

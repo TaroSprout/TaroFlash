@@ -195,22 +195,24 @@ describe('reward gating', () => {
     expect(awardsOf(effects)).toEqual([])
   })
 
-  function spendsOf(effects) {
-    return effects.filter((effect) => effect.kind === 'spend-charges')
-  }
-
   test('with rewards on, ending the session spends the fired power-ups once', () => {
     const { effects } = intend(passed(['new_card']), { kind: 'leave' }, REWARDING)
+    const kinds = effects.map((effect) => effect.kind)
 
-    expect(spendsOf(effects)).toEqual([
-      { kind: 'spend-charges', keys: ['new_card'], recover: false, session_id: 's1' }
-    ])
+    expect(effects).toContainEqual({
+      kind: 'spend-charges',
+      keys: ['new_card'],
+      recover: false,
+      session_id: 's1'
+    })
+    expect(kinds.indexOf('spend-charges')).toBe(kinds.lastIndexOf('spend-charges'))
   })
 
   test('with rewards off, ending the session spends nothing', () => {
     const { effects } = intend(passed(['new_card']), { kind: 'leave' }, UNREWARDED)
+    const kinds = effects.map((effect) => effect.kind)
 
-    expect(spendsOf(effects)).toEqual([])
+    expect(kinds).not.toContain('spend-charges')
   })
 })
 
