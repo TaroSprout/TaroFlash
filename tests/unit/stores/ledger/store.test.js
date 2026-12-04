@@ -41,7 +41,8 @@ vi.mock('@/stores/session', async () => {
 import { awardOp, buyOp, equipOp, spendOp, useLedgerStore } from '@/stores/ledger'
 import { parseOp } from '@/stores/ledger/ops'
 import { useSyncEngine } from '@/stores/sync'
-import { createOutbox } from '@/stores/sync/storage'
+import { webStorage } from '@/stores/sync/device-storage'
+import { createOutbox } from '@/stores/sync/outbox'
 
 const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amount: 5 })
 const buy = buyOp({ key: 'reprieve', occasion: 'u1', cost: 4 })
@@ -62,7 +63,7 @@ function persist(member_id, ops) {
 }
 
 function persisted(member_id) {
-  return createOutbox('ledger', parseOp).read(member_id)
+  return createOutbox('ledger', parseOp, webStorage).read(member_id)
 }
 
 describe('useLedgerStore', () => {
@@ -142,13 +143,14 @@ describe('useLedgerStore', () => {
     })
   })
 
-  test('enqueue persists the op before sending it', () => {
+  test('enqueue persists the op before sending it', async () => {
     sendMock.mockReturnValue(Promise.withResolvers().promise)
     start()
 
     ledger.enqueue(buy)
+    await settle()
 
-    expect(persisted('m1')).toEqual([buy])
+    expect(await persisted('m1')).toEqual([buy])
     expect(ledger.ops).toEqual([buy])
   })
 
@@ -164,14 +166,14 @@ describe('useLedgerStore', () => {
     expect(sendMock).toHaveBeenCalledOnce()
   })
 
-  test('enqueue does nothing without a member', () => {
+  test('enqueue does nothing without a member', async () => {
     shared.session.user = undefined
     start()
 
     ledger.enqueue(award)
 
     expect(ledger.ops).toEqual([])
-    expect(persisted('m1')).toEqual([])
+    expect(await persisted('m1')).toEqual([])
   })
 
   test('sends one kind-run per request, in enqueue order', async () => {
@@ -207,7 +209,7 @@ describe('useLedgerStore', () => {
     await settle()
 
     expect(ledger.ops).toEqual([])
-    expect(persisted('m1')).toEqual([])
+    expect(await persisted('m1')).toEqual([])
     expect(ledger.visible.balance).toBe(15)
   })
 
@@ -242,7 +244,7 @@ describe('useLedgerStore', () => {
     await settle()
 
     expect(ledger.ops).toEqual([buy])
-    expect(persisted('m1')).toEqual([buy])
+    expect(await persisted('m1')).toEqual([buy])
     expect(ledger.in_flight()).toBe(true)
   })
 
@@ -288,12 +290,13 @@ describe('useLedgerStore', () => {
     sendMock.mockReturnValue(Promise.withResolvers().promise)
     start()
     ledger.enqueue(award)
+    await settle()
 
     shared.session.user = undefined
     shared.events.reset.emit()
 
     expect(ledger.ops).toEqual([])
-    expect(persisted('m1')).toEqual([award])
+    expect(await persisted('m1')).toEqual([award])
   })
 
   test('signing in hydrates the new member outbox and flushes it', async () => {

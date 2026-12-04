@@ -1,13 +1,14 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { awardOp, buyOp, parseOp, spendOp } from '@/stores/ledger/ops'
-import { createOutbox, onOutboxChange } from '@/stores/sync/storage'
+import { webStorage } from '@/stores/sync/device-storage'
+import { createOutbox } from '@/stores/sync/outbox'
 
 const {
   add: addToOutbox,
   read: readOutbox,
   remove: removeFromOutbox,
   owns
-} = createOutbox('ledger', parseOp)
+} = createOutbox('ledger', parseOp, webStorage)
 
 const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amount: 5 })
 const buy = buyOp({ key: 'reprieve', occasion: 'u1', cost: 4 })
@@ -38,19 +39,19 @@ afterEach(() => {
 })
 
 describe('readOutbox', () => {
-  test('is empty when nothing is stored', () => {
-    expect(readOutbox('m1')).toEqual([])
+  test('is empty when nothing is stored', async () => {
+    expect(await readOutbox('m1')).toEqual([])
   })
 
-  test('reads the ops stored for the member, in the order they were stored', () => {
+  test('reads the ops stored for the member, in the order they were stored', async () => {
     store('m1', [spend, award, buy])
     store('m10', [buy])
 
-    expect(readOutbox('m1')).toEqual([spend, award, buy])
-    expect(readOutbox('m2')).toEqual([])
+    expect(await readOutbox('m1')).toEqual([spend, award, buy])
+    expect(await readOutbox('m2')).toEqual([])
   })
 
-  test('drops malformed entries and keeps the rest', () => {
+  test('drops malformed entries and keeps the rest', async () => {
     store('m1', [award, spend])
     localStorage.setItem(
       'ledger-outbox:m1:gift',
@@ -58,97 +59,97 @@ describe('readOutbox', () => {
     )
     localStorage.setItem('ledger-outbox:m1:junk', '{')
 
-    expect(readOutbox('m1')).toEqual([award, spend])
+    expect(await readOutbox('m1')).toEqual([award, spend])
   })
 
   test.each([
     ['another version', { version: 2, seq: 0, op: award }],
     ['no sequence', { version: 1, op: award }],
     ['a bare op', award]
-  ])('ignores an entry with %s', (_, value) => {
+  ])('ignores an entry with %s', async (_, value) => {
     storeEntry('m1', award, value)
 
-    expect(readOutbox('m1')).toEqual([])
+    expect(await readOutbox('m1')).toEqual([])
   })
 
-  test('is empty when storage is blocked', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+  test('is empty when storage is blocked', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(async () => {
       throw new Error('blocked')
     })
 
-    expect(readOutbox('m1')).toEqual([])
+    expect(await readOutbox('m1')).toEqual([])
   })
 })
 
 describe('addToOutbox', () => {
-  test('stores each op under its own key, in enqueue order', () => {
-    addToOutbox('m1', award)
-    addToOutbox('m1', buy)
+  test('stores each op under its own key, in enqueue order', async () => {
+    await addToOutbox('m1', award)
+    await addToOutbox('m1', buy)
 
     expect(storedKeys()).toEqual([keyOf('m1', award), keyOf('m1', buy)].sort())
-    expect(readOutbox('m1')).toEqual([award, buy])
+    expect(await readOutbox('m1')).toEqual([award, buy])
   })
 
-  test('skips an op whose id is already stored', () => {
-    addToOutbox('m1', award)
-    addToOutbox('m1', { ...award, amount: 9 })
+  test('skips an op whose id is already stored', async () => {
+    await addToOutbox('m1', award)
+    await addToOutbox('m1', { ...award, amount: 9 })
 
-    expect(readOutbox('m1')).toEqual([award])
+    expect(await readOutbox('m1')).toEqual([award])
   })
 
-  test('writes only its own key, so it never rewrites an op another tab stored', () => {
+  test('writes only its own key, so it never rewrites an op another tab stored', async () => {
     store('m1', [award])
     const setItem = vi.spyOn(Storage.prototype, 'setItem')
     const removeItem = vi.spyOn(Storage.prototype, 'removeItem')
 
-    addToOutbox('m1', buy)
+    await addToOutbox('m1', buy)
 
     expect(setItem.mock.calls.map(([key]) => key)).toEqual([keyOf('m1', buy)])
     expect(removeItem).not.toHaveBeenCalled()
   })
 
-  test('does not throw when storage is blocked', () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+  test('does not throw when storage is blocked', async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(async () => {
       throw new Error('blocked')
     })
 
-    expect(() => addToOutbox('m1', award)).not.toThrow()
+    await expect(addToOutbox('m1', award)).resolves.toBeUndefined()
   })
 })
 
 describe('removeFromOutbox', () => {
-  test('removes only the given ids', () => {
+  test('removes only the given ids', async () => {
     store('m1', [award, buy, spend])
 
-    removeFromOutbox('m1', new Set([award.id, spend.id]))
+    await removeFromOutbox('m1', new Set([award.id, spend.id]))
 
     expect(storedKeys()).toEqual([keyOf('m1', buy)])
   })
 
-  test('removes only its own keys, so it never drops an op another tab added meanwhile', () => {
+  test('removes only its own keys, so it never drops an op another tab added meanwhile', async () => {
     store('m1', [award, buy])
     const setItem = vi.spyOn(Storage.prototype, 'setItem')
     const removeItem = vi.spyOn(Storage.prototype, 'removeItem')
 
-    removeFromOutbox('m1', new Set([award.id]))
+    await removeFromOutbox('m1', new Set([award.id]))
 
     expect(removeItem.mock.calls.map(([key]) => key)).toEqual([keyOf('m1', award)])
     expect(setItem).not.toHaveBeenCalled()
   })
 
-  test('does not throw when storage is blocked', () => {
-    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+  test('does not throw when storage is blocked', async () => {
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(async () => {
       throw new Error('blocked')
     })
 
-    expect(() => removeFromOutbox('m1', new Set([award.id]))).not.toThrow()
+    await expect(removeFromOutbox('m1', new Set([award.id]))).resolves.toBeUndefined()
   })
 })
 
-describe('onOutboxChange', () => {
-  test('passes each changed key through, null for a cleared storage', () => {
+describe('webStorage.watch', () => {
+  test('passes each changed key through, null for a cleared storage', async () => {
     const handler = vi.fn()
-    const stop = onOutboxChange(handler)
+    const stop = webStorage.watch(handler)
 
     window.dispatchEvent(new StorageEvent('storage', { key: keyOf('m1', award) }))
     window.dispatchEvent(new StorageEvent('storage', { key: null }))
@@ -161,22 +162,22 @@ describe('onOutboxChange', () => {
 })
 
 describe('namespaces', () => {
-  test('reads an entry written before the sync engine, under the same key', () => {
+  test('reads an entry written before the sync engine, under the same key', async () => {
     localStorage.setItem(
       'ledger-outbox:m1:legacy',
       JSON.stringify({ version: 1, seq: 1, op: award })
     )
 
-    expect(readOutbox('m1')).toEqual([award])
+    expect(await readOutbox('m1')).toEqual([award])
   })
 
-  test('never reads or claims another namespace', () => {
-    const other = createOutbox('reviews', (op) => op)
-    other.add('m1', { id: 'r1' })
-    addToOutbox('m1', award)
+  test('never reads or claims another namespace', async () => {
+    const other = createOutbox('reviews', (op) => op, webStorage)
+    await other.add('m1', { id: 'r1' })
+    await addToOutbox('m1', award)
 
-    expect(readOutbox('m1')).toEqual([award])
-    expect(other.read('m1')).toEqual([{ id: 'r1' }])
+    expect(await readOutbox('m1')).toEqual([award])
+    expect(await other.read('m1')).toEqual([{ id: 'r1' }])
     expect(owns('reviews-outbox:m1:r1')).toBe(false)
     expect(other.owns(keyOf('m1', award))).toBe(false)
   })

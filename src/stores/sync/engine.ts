@@ -1,9 +1,9 @@
 import { defineStore } from 'pinia'
 import { effectScope, onScopeDispose } from 'vue'
 import { sessionEvents, useSessionStore } from '@/stores/session'
+import { webStorage } from './device-storage'
 import type { SyncDomain, SyncLane, SyncOp } from './domain'
 import { createLane, type LaneControls } from './lane'
-import { onOutboxChange } from './storage'
 
 type Registered = { controls: LaneControls; lane: unknown }
 
@@ -11,11 +11,12 @@ export const useSyncEngine = defineStore('sync', () => {
   const session = useSessionStore()
   const lane_scope = effectScope()
   const lanes = new Map<string, Registered>()
+  const device = webStorage
 
   const removeSignedInHandler = sessionEvents.signedIn.on(flushAllOnceResolved)
   const removeResetHandler = sessionEvents.reset.on(resetAll)
   const removeSigningOutHandler = sessionEvents.signingOut.on(drainAll)
-  const stopWatchingOutbox = onOutboxChange(resync)
+  const stopWatchingOutbox = device.watch(resync)
 
   onScopeDispose(removeSignedInHandler)
   onScopeDispose(removeResetHandler)
@@ -29,7 +30,7 @@ export const useSyncEngine = defineStore('sync', () => {
 
     if (existing) return existing.lane as SyncLane<Op, State>
 
-    const created = lane_scope.run(() => createLane(domain))
+    const created = lane_scope.run(() => createLane(domain, device))
 
     if (!created) throw new Error(`sync engine disposed before registering ${domain.name}`)
 
@@ -59,7 +60,7 @@ export const useSyncEngine = defineStore('sync', () => {
 
   function resync(key: string | null): void {
     for (const { controls } of lanes.values()) {
-      if (key === null || controls.owns(key)) controls.resync()
+      if (key === null || controls.owns(key)) void controls.resync()
     }
   }
 
