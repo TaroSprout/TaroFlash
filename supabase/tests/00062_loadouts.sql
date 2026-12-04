@@ -1,34 +1,21 @@
 BEGIN;
 
-SELECT plan(21);
+SELECT plan(20);
 
 SELECT tests.create_user('62626262-6262-6262-6262-626262626201'::uuid, 'loadout_member_alice');
 SELECT tests.create_user('62626262-6262-6262-6262-626262626202'::uuid, 'loadout_member_bob');
 
-INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
-VALUES ('62626262-6262-6262-6262-626262626201'::uuid, 'reprieve', 1, 'alice-purchase-1');
-
 SELECT is(
   (SELECT count(*)::int FROM public.item_ledger
-    WHERE member_id = '62626262-6262-6262-6262-626262626201'::uuid AND occasion = 'starter'),
-  2,
-  'the new-member trigger grants one starter charge of each power-up'
+    WHERE member_id IN ('62626262-6262-6262-6262-626262626201'::uuid, '62626262-6262-6262-6262-626262626202'::uuid)),
+  0,
+  'a new member starts with no charges'
 );
-
-CREATE TEMP TABLE starter_before AS
-SELECT count(*)::int AS n FROM public.item_ledger WHERE occasion = 'starter';
 
 INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
-SELECT m.id, k.item_key, 1, 'starter'
-  FROM public.members m
- CROSS JOIN (VALUES ('new_card'), ('long_held')) AS k(item_key)
-ON CONFLICT (member_id, item_key, occasion) DO NOTHING;
-
-SELECT is(
-  (SELECT count(*)::int FROM public.item_ledger WHERE occasion = 'starter'),
-  (SELECT n FROM starter_before),
-  'rerunning the starter backfill adds no rows'
-);
+VALUES ('62626262-6262-6262-6262-626262626201'::uuid, 'reprieve', 1, 'alice-purchase-1'),
+       ('62626262-6262-6262-6262-626262626201'::uuid, 'new_card', 1, 'alice-purchase-2'),
+       ('62626262-6262-6262-6262-626262626201'::uuid, 'long_held', 1, 'alice-purchase-3');
 
 SELECT tests.set_claims('62626262-6262-6262-6262-626262626201'::uuid);
 SET LOCAL role = 'authenticated';
@@ -36,7 +23,7 @@ SET LOCAL role = 'authenticated';
 SELECT is(
   public.get_owned_items(),
   '{"reprieve":1,"new_card":1,"long_held":1}'::jsonb,
-  'a new member owns one starter charge of each power-up'
+  'alice owns one of each seeded item'
 );
 
 SELECT is(
@@ -162,11 +149,10 @@ SELECT is(
   'authenticated can execute set_loadout and anon cannot'
 );
 
-SELECT is(
-  (has_function_privilege('authenticated', 'public.grant_starter_items()', 'EXECUTE'),
-   has_function_privilege('anon', 'public.grant_starter_items()', 'EXECUTE'))::text,
-  '(f,f)',
-  'neither client role can execute grant_starter_items'
+SELECT hasnt_function(
+  'public',
+  'grant_starter_items',
+  'the starter grant is gone'
 );
 
 SELECT * FROM finish();

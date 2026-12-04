@@ -7,13 +7,18 @@ UPDATE public.capabilities SET state = 'on' WHERE key = 'session_rewards';
 SELECT tests.create_user('63636363-6363-6363-6363-636363636301'::uuid, 'spend_member_alice');
 SELECT tests.create_user('63636363-6363-6363-6363-636363636302'::uuid, 'spend_member_bob');
 
+INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
+SELECT m.member_id, k.item_key, 1, 'seed'
+  FROM (VALUES ('63636363-6363-6363-6363-636363636301'::uuid), ('63636363-6363-6363-6363-636363636302'::uuid)) AS m(member_id)
+ CROSS JOIN (VALUES ('new_card'), ('long_held')) AS k(item_key);
+
 SELECT tests.set_claims('63636363-6363-6363-6363-636363636301'::uuid);
 SET LOCAL role = 'authenticated';
 
 SELECT is(
   public.set_loadout('["new_card","long_held"]'::jsonb),
   '["new_card","long_held"]'::jsonb,
-  'both starter power-ups are equipped before spending'
+  'both seeded power-ups are equipped before spending'
 );
 
 SELECT is(
@@ -114,6 +119,11 @@ SELECT is(
 SET LOCAL role = 'postgres';
 
 SELECT tests.create_user('63636363-6363-6363-6363-636363636304'::uuid, 'spend_member_dave');
+
+INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
+VALUES ('63636363-6363-6363-6363-636363636304'::uuid, 'new_card', 1, 'seed'),
+       ('63636363-6363-6363-6363-636363636304'::uuid, 'long_held', 1, 'seed');
+
 SELECT tests.set_claims('63636363-6363-6363-6363-636363636304'::uuid);
 SET LOCAL role = 'authenticated';
 
@@ -159,6 +169,10 @@ SELECT is(
 );
 
 SELECT tests.create_user('63636363-6363-6363-6363-636363636303'::uuid, 'spend_member_carol');
+
+INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
+VALUES ('63636363-6363-6363-6363-636363636303'::uuid, 'new_card', 1, 'seed');
+
 SELECT tests.set_claims('63636363-6363-6363-6363-636363636303'::uuid);
 SET LOCAL role = 'authenticated';
 
