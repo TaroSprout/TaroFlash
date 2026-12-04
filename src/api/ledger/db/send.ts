@@ -21,56 +21,49 @@ export type LedgerRequest =
   | { kind: 'spend'; spends: ChargeSpend[] }
   | { kind: 'equip'; keys: LoadoutKeys }
 
-type Purchased = Required<Pick<LedgerState, 'balance' | 'owned'>>
+type LedgerField = keyof LedgerState
 
-type Spent = Required<Pick<LedgerState, 'owned' | 'loadout'>>
+type Parse<Result> = (data: unknown, source: string) => Result
+
+const FIELD_PARSERS: { [Field in LedgerField]: Parse<LedgerState[Field]> } = {
+  balance: parseBalance,
+  owned: parseOwned,
+  loadout: parseLoadout
+}
+
+const parseAwarded = parseField('balance')
+const parsePurchased = parseFields('balance', 'owned')
+const parseSpent = parseFields('owned', 'loadout')
+const parseEquipped = parseField('loadout')
 
 function fail(message: string): never {
   logger.error(message)
   throw new Error(message)
 }
 
-function parsePurchased(data: unknown, source: string): Purchased {
-  if (!isPlainObject(data)) fail(`${source} returned a malformed result`)
-
-  return { balance: parseBalance(data.balance, source), owned: parseOwned(data.owned, source) }
+function parseField(field: LedgerField): Parse<LedgerPatch> {
+  return (data, source) => ({ [field]: FIELD_PARSERS[field](data, source) })
 }
 
-function parseSpent(data: unknown, source: string): Spent {
-  if (!isPlainObject(data)) fail(`${source} returned a malformed result`)
+function parseFields(...fields: LedgerField[]): Parse<LedgerPatch> {
+  return (data, source) => {
+    if (!isPlainObject(data)) fail(`${source} returned a malformed result`)
 
-  return { owned: parseOwned(data.owned, source), loadout: parseLoadout(data.loadout, source) }
-}
+    const entries = fields.map((field) => [field, FIELD_PARSERS[field](data[field], source)])
 
-async function sendAwards(awards: PaperclipAward[]): Promise<LedgerPatch> {
-  const balance = await callRpc('award_paperclips', { p_awards: awards }, parseBalance)
-
-  return { balance }
-}
-
-function sendPurchases(purchases: ShopPurchase[]): Promise<LedgerPatch> {
-  return callRpc('buy_items', { p_purchases: purchases }, parsePurchased)
-}
-
-function sendSpends(spends: ChargeSpend[]): Promise<LedgerPatch> {
-  return callRpc('spend_charges', { p_spends: spends }, parseSpent)
-}
-
-async function sendLoadout(keys: LoadoutKeys): Promise<LedgerPatch> {
-  const loadout = await callRpc('set_loadout', { p_keys: keys }, parseLoadout)
-
-  return { loadout }
+    return Object.fromEntries(entries)
+  }
 }
 
 export function sendLedgerRun(request: LedgerRequest): Promise<LedgerPatch> {
   switch (request.kind) {
     case 'award':
-      return sendAwards(request.awards)
+      return callRpc('award_paperclips', { p_awards: request.awards }, parseAwarded)
     case 'buy':
-      return sendPurchases(request.purchases)
+      return callRpc('buy_items', { p_purchases: request.purchases }, parsePurchased)
     case 'spend':
-      return sendSpends(request.spends)
+      return callRpc('spend_charges', { p_spends: request.spends }, parseSpent)
     case 'equip':
-      return sendLoadout(request.keys)
+      return callRpc('set_loadout', { p_keys: request.keys }, parseEquipped)
   }
 }
