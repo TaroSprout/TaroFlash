@@ -94,6 +94,15 @@ describe('scoreAnswer with a loadout', () => {
     expect(score.firings).toEqual([])
   })
 
+  test('a power-up that fires on a fail applies its change and records the firing', () => {
+    const onFail = { ...newCard, fires: ({ passed }) => !passed }
+    const score = scoreOf([answer(1, false)], [onFail])
+
+    expect(score.base).toBe(0)
+    expect(score.fortune).toBe(1.1)
+    expect(score.firings).toEqual([{ card_id: 1, key: 'new_card' }])
+  })
+
   test('a fail then a pass of a new card fires once, on the pass', () => {
     const score = scoreOf([answer(1, false, 1, NEW), answer(1, true, 1, NEW)], [newCard])
 
