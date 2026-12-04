@@ -1,14 +1,21 @@
 import { defineStore } from 'pinia'
-import { computed } from 'vue'
+import { computed, onScopeDispose } from 'vue'
 import { useLedgerSnapshot, type LedgerBase, type LedgerPatch } from '@/api/ledger'
+import { useSyncEngine } from '@/stores/sync'
+import { ledgerDomain } from './domain'
 import { foldLoaded } from './ops'
-import { useLedgerQueue } from './queue'
 
 export const useLedgerStore = defineStore('ledger', () => {
-  const queue = useLedgerQueue({ adopt, refetch })
-  const snapshot = useLedgerSnapshot(queue.member_id, queue.in_flight)
+  const engine = useSyncEngine()
+  const domain = ledgerDomain(adopt)
+  const lane = engine.register(domain)
+  const snapshot = useLedgerSnapshot(lane.member_id, lane.in_flight)
 
-  const visible = computed<LedgerBase>(() => foldLoaded(snapshot.base.value, queue.ops.value))
+  const visible = computed<LedgerBase>(() => foldLoaded(snapshot.base.value, lane.fold))
+
+  const removeResyncedHandler = lane.resynced.on(refetch)
+
+  onScopeDispose(removeResyncedHandler)
 
   function adopt(member_id: string, patch: LedgerPatch): void {
     snapshot.adopt(member_id, patch)
@@ -19,11 +26,11 @@ export const useLedgerStore = defineStore('ledger', () => {
   }
 
   return {
-    ops: queue.ops,
+    ops: lane.ops,
     visible,
     statuses: snapshot.statuses,
-    in_flight: queue.in_flight,
+    in_flight: lane.in_flight,
     refresh: snapshot.refresh,
-    enqueue: queue.enqueue
+    enqueue: lane.save
   }
 })

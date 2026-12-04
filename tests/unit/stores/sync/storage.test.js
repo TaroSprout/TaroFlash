@@ -1,6 +1,13 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { awardOp, buyOp, spendOp } from '@/stores/ledger/ops'
-import { addToOutbox, onOutboxChange, readOutbox, removeFromOutbox } from '@/stores/ledger/storage'
+import { awardOp, buyOp, parseOp, spendOp } from '@/stores/ledger/ops'
+import { createOutbox, onOutboxChange } from '@/stores/sync/storage'
+
+const {
+  add: addToOutbox,
+  read: readOutbox,
+  remove: removeFromOutbox,
+  owns
+} = createOutbox('ledger', parseOp)
 
 const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amount: 5 })
 const buy = buyOp({ key: 'reprieve', occasion: 'u1', cost: 4 })
@@ -139,19 +146,38 @@ describe('removeFromOutbox', () => {
 })
 
 describe('onOutboxChange', () => {
-  test('fires for an outbox key or a cleared storage, not for other keys', () => {
+  test('passes each changed key through, null for a cleared storage', () => {
     const handler = vi.fn()
     const stop = onOutboxChange(handler)
 
-    window.dispatchEvent(new StorageEvent('storage', { key: 'theme' }))
-    expect(handler).not.toHaveBeenCalled()
-
     window.dispatchEvent(new StorageEvent('storage', { key: keyOf('m1', award) }))
     window.dispatchEvent(new StorageEvent('storage', { key: null }))
-    expect(handler).toHaveBeenCalledTimes(2)
+    expect(handler.mock.calls).toEqual([[keyOf('m1', award)], [null]])
 
     stop()
     window.dispatchEvent(new StorageEvent('storage', { key: keyOf('m1', award) }))
     expect(handler).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('namespaces', () => {
+  test('reads an entry written before the sync engine, under the same key', () => {
+    localStorage.setItem(
+      'ledger-outbox:m1:legacy',
+      JSON.stringify({ version: 1, seq: 1, op: award })
+    )
+
+    expect(readOutbox('m1')).toEqual([award])
+  })
+
+  test('never reads or claims another namespace', () => {
+    const other = createOutbox('reviews', (op) => op)
+    other.add('m1', { id: 'r1' })
+    addToOutbox('m1', award)
+
+    expect(readOutbox('m1')).toEqual([award])
+    expect(other.read('m1')).toEqual([{ id: 'r1' }])
+    expect(owns('reviews-outbox:m1:r1')).toBe(false)
+    expect(other.owns(keyOf('m1', award))).toBe(false)
   })
 })

@@ -39,7 +39,9 @@ vi.mock('@/stores/session', async () => {
 })
 
 import { awardOp, buyOp, equipOp, spendOp, useLedgerStore } from '@/stores/ledger'
-import { readOutbox } from '@/stores/ledger/storage'
+import { parseOp } from '@/stores/ledger/ops'
+import { useSyncEngine } from '@/stores/sync'
+import { createOutbox } from '@/stores/sync/storage'
 
 const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amount: 5 })
 const buy = buyOp({ key: 'reprieve', occasion: 'u1', cost: 4 })
@@ -60,12 +62,13 @@ function persist(member_id, ops) {
 }
 
 function persisted(member_id) {
-  return readOutbox(member_id)
+  return createOutbox('ledger', parseOp).read(member_id)
 }
 
 describe('useLedgerStore', () => {
   let app
   let ledger
+  let engine
 
   function start() {
     const pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
@@ -74,6 +77,7 @@ describe('useLedgerStore', () => {
     app.use(PiniaColada)
     app.mount(document.createElement('div'))
     ledger = app.runWithContext(() => useLedgerStore())
+    engine = app.runWithContext(() => useSyncEngine())
   }
 
   async function settle() {
@@ -94,9 +98,11 @@ describe('useLedgerStore', () => {
 
   afterEach(() => {
     ledger?.$dispose()
+    engine?.$dispose()
     app?.unmount()
     app = undefined
     ledger = undefined
+    engine = undefined
     vi.useRealTimers()
     vi.restoreAllMocks()
   })

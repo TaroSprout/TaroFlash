@@ -1,25 +1,28 @@
 import { computed, onScopeDispose, shallowRef } from 'vue'
-import { sendLedgerRun, type LedgerPatch, type LedgerRequest } from '@/api/ledger'
-import { sessionEvents, useSessionStore } from '@/stores/session'
+import { useSessionStore } from '@/stores/session'
+import { createEventHook } from '@/utils/event-hook'
 import { createRetryTimer } from '@/utils/retry/backoff'
-import { nextRun, requestOf, type LedgerOp } from './ops'
-import { addToOutbox, onOutboxChange, readOutbox, removeFromOutbox } from './storage'
+import type { SyncDomain, SyncLane, SyncOp, SyncSent } from './domain'
+import { createOutbox, type Outbox } from './storage'
 
-type MemberOps = { member_id: string; ops: LedgerOp[] }
+type MemberOps<Op extends SyncOp> = { member_id: string; ops: Op[] }
 
-type Adopt = (member_id: string, patch: LedgerPatch) => void
+type Deliver<Op extends SyncOp> = (member_id: string, pending: readonly Op[]) => Promise<boolean>
 
-type Commit = (member_id: string, run: LedgerOp[], patch: LedgerPatch) => void
+type Send<Op extends SyncOp, Reply> = SyncDomain<Op, unknown, Reply>['send']
 
-type LedgerQueueOptions = { adopt: Adopt; refetch: () => void }
+type HeldOps<Op extends SyncOp> = ReturnType<typeof useHeldOps<Op>>
 
-type HeldOps = ReturnType<typeof useHeldOps>
+export type LaneControls = Omit<ReturnType<typeof createLane<SyncOp, unknown, unknown>>, 'lane'>
 
 const RETRY_TRIGGERS = ['online', 'focus'] as const
 
-async function post(request: LedgerRequest): Promise<LedgerPatch | undefined> {
+async function post<Op extends SyncOp, Reply>(
+  send: Send<Op, Reply>,
+  pending: readonly Op[]
+): Promise<SyncSent<Op, Reply> | undefined> {
   try {
-    return await sendLedgerRun(request)
+    return await send(pending)
   } catch {
     return undefined
   }
@@ -42,35 +45,35 @@ function createWaiters() {
   return { wait, release }
 }
 
-function useHeldOps() {
+function useHeldOps<Op extends SyncOp>(outbox: Outbox<Op>) {
   const session = useSessionStore()
-  const held = shallowRef<MemberOps | undefined>()
+  const held = shallowRef<MemberOps<Op> | undefined>()
 
   const member_id = computed(() => session.user?.id)
 
-  const ops = computed<LedgerOp[]>(() => {
+  const ops = computed<Op[]>(() => {
     const member = member_id.value
 
     if (!member) return []
     if (held.value?.member_id === member) return held.value.ops
 
-    return readOutbox(member)
+    return outbox.read(member)
   })
 
-  function has(op: LedgerOp): boolean {
+  function has(op: Op): boolean {
     return ops.value.some(({ id }) => id === op.id)
   }
 
-  function add(member: string, op: LedgerOp): void {
-    addToOutbox(member, op)
+  function add(member: string, op: Op): void {
+    outbox.add(member, op)
     held.value = { member_id: member, ops: [...ops.value, op] }
   }
 
-  function remove(member: string, run: LedgerOp[]): void {
+  function remove(member: string, run: readonly Op[]): void {
     const ids = run.map(({ id }) => id)
     const sent = new Set(ids)
 
-    removeFromOutbox(member, sent)
+    outbox.remove(member, sent)
 
     if (member_id.value !== member) return
 
@@ -87,7 +90,7 @@ function useHeldOps() {
     if (!member) return false
 
     const before = ops.value
-    const stored = readOutbox(member)
+    const stored = outbox.read(member)
 
     held.value = { member_id: member, ops: stored }
 
@@ -126,7 +129,7 @@ function useRetryPolicy(retry: () => void) {
   return { failed, fail, clear, cancel: timer.cancel }
 }
 
-function useSendLoop(held: HeldOps, commit: Commit) {
+function useSendLoop<Op extends SyncOp>(held: HeldOps<Op>, deliver: Deliver<Op>) {
   const retry = useRetryPolicy(flush)
   const waiters = createWaiters()
   const sending = shallowRef(false)
@@ -146,29 +149,26 @@ function useSendLoop(held: HeldOps, commit: Commit) {
     if (in_flight_send) return in_flight_send
 
     const member_id = held.member_id.value
-    const run = nextRun(held.ops.value)
-    const request = requestOf(run)
+    const pending = held.ops.value
 
-    if (!member_id || !request) return idle()
+    if (!member_id || pending.length === 0) return idle()
 
-    in_flight_send = sendRun(member_id, run, request)
+    in_flight_send = sendRun(member_id, pending)
 
     return in_flight_send
   }
 
-  async function sendRun(member_id: string, run: LedgerOp[], request: LedgerRequest) {
+  async function sendRun(member_id: string, pending: readonly Op[]) {
     const sent_in = generation
     sending.value = true
 
-    const patch = await post(request)
-
-    if (patch) commit(member_id, run, patch)
+    const delivered = await deliver(member_id, pending)
 
     if (sent_in !== generation) return
 
     sending.value = false
     in_flight_send = null
-    settle(patch !== undefined)
+    settle(delivered)
   }
 
   function settle(sent: boolean): void {
@@ -190,7 +190,7 @@ function useSendLoop(held: HeldOps, commit: Commit) {
   }
 
   function drain(): Promise<void> {
-    if (nextRun(held.ops.value).length === 0) return Promise.resolve()
+    if (held.ops.value.length === 0) return Promise.resolve()
 
     const drained = waiters.wait()
     void flush()
@@ -209,28 +209,22 @@ function useSendLoop(held: HeldOps, commit: Commit) {
   return { in_flight, flush, drain, reset }
 }
 
-export function useLedgerQueue({ adopt, refetch }: LedgerQueueOptions) {
-  const session = useSessionStore()
-  const held = useHeldOps()
-  const loop = useSendLoop(held, commit)
+export function createLane<Op extends SyncOp, State, Reply>(domain: SyncDomain<Op, State, Reply>) {
+  const outbox = createOutbox(domain.name, domain.parse)
+  const held = useHeldOps(outbox)
+  const loop = useSendLoop(held, deliver)
+  const resynced = createEventHook()
 
-  const removeSignedInHandler = sessionEvents.signedIn.on(flushOnceResolved)
-  const removeResetHandler = sessionEvents.reset.on(reset)
-  const removeSigningOutHandler = sessionEvents.signingOut.on(loop.drain)
-  const stopWatchingOutbox = onOutboxChange(resync)
-
-  onScopeDispose(removeSignedInHandler)
-  onScopeDispose(removeResetHandler)
-  onScopeDispose(removeSigningOutHandler)
-  onScopeDispose(stopWatchingOutbox)
-
-  flushOnceResolved()
-
-  function flushOnceResolved(): void {
-    void session.ensureResolved().then(loop.flush)
+  const lane: SyncLane<Op, State> = {
+    member_id: held.member_id,
+    ops: held.ops,
+    in_flight: loop.in_flight,
+    save,
+    fold,
+    resynced
   }
 
-  function enqueue(op: LedgerOp): void {
+  function save(op: Op): void {
     const member_id = held.member_id.value
 
     if (!member_id || held.has(op)) return
@@ -239,9 +233,19 @@ export function useLedgerQueue({ adopt, refetch }: LedgerQueueOptions) {
     void loop.flush()
   }
 
-  function commit(member_id: string, run: LedgerOp[], patch: LedgerPatch): void {
-    adopt(member_id, patch)
-    held.remove(member_id, run)
+  async function deliver(member_id: string, pending: readonly Op[]): Promise<boolean> {
+    const sent = await post(domain.send, pending)
+
+    if (!sent) return false
+
+    domain.adopt(member_id, sent.reply)
+    held.remove(member_id, sent.run)
+
+    return true
+  }
+
+  function fold(base: State): State {
+    return held.ops.value.reduce(domain.apply, base)
   }
 
   function reset(): void {
@@ -250,8 +254,8 @@ export function useLedgerQueue({ adopt, refetch }: LedgerQueueOptions) {
   }
 
   function resync(): void {
-    if (held.resync()) refetch()
+    if (held.resync()) void resynced.emit()
   }
 
-  return { member_id: held.member_id, ops: held.ops, in_flight: loop.in_flight, enqueue }
+  return { lane, owns: outbox.owns, flush: loop.flush, drain: loop.drain, reset, resync }
 }
