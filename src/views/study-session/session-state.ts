@@ -13,11 +13,12 @@ export type StudyUi = {
   flip: Flip | null
   primed: Grade | null
   preview_at: PreviewAt | null
+  start_held: boolean
 }
 
 export type StudyState = { session: StudySession; ui: StudyUi }
 
-export type StudyContext = { at: Date; rewarding: boolean; loadout: readonly PowerUpKey[] }
+export type StudyContext = { at: Date; rewarding: boolean; loadout: readonly PowerUpKey[] | null }
 
 export const INITIAL: StudyState = {
   session: UNOPENED,
@@ -26,6 +27,7 @@ export const INITIAL: StudyState = {
     handoff: IDLE,
     flip: null,
     primed: null,
-    preview_at: null
+    preview_at: null,
+    start_held: false
   }
 }

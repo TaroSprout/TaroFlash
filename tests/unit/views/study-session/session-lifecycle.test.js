@@ -105,7 +105,12 @@ function makeSession({ draft = (cards) => cards, loadout = [] } = {}) {
     mounted = mountSession({
       deck_ids: IDENTITY.deck_ids,
       presented,
-      rewards: { enabled: () => true, loadout: () => loadout, award },
+      rewards: {
+        enabled: () => true,
+        loadout: () => loadout,
+        loadoutSettled: () => Promise.resolve(),
+        award
+      },
       adapt: adaptPorts(sources)
     })
     apps.push(mounted.app)

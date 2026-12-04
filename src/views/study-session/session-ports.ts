@@ -24,7 +24,8 @@ export type SessionPorts = {
   prefs: { ordering(): MultiDeckOrdering }
   rewards: {
     enabled(): boolean
-    loadout(): readonly PowerUpKey[]
+    loadout(): readonly PowerUpKey[] | null
+    loadoutSettled(): Promise<void>
     award(effect: AwardEffect): void
   }
   notices: {

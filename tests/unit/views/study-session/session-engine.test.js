@@ -47,8 +47,21 @@ function snapshot(overrides = {}) {
   }
 }
 
-function fakePorts({ cards = [card(1), card(2)], stored, rewarding = true, loadout = [] } = {}) {
+function fakePorts({
+  cards = [card(1), card(2)],
+  stored,
+  rewarding = true,
+  loadout = [],
+  pending = false
+} = {}) {
   const timers = []
+  const inventory = { loadout: pending ? null : loadout }
+  const settled = new Promise((resolve) => {
+    inventory.settle = (next) => {
+      inventory.loadout = next
+      resolve()
+    }
+  })
   const prompts = {
     confirmDelete: vi.fn().mockResolvedValue(true),
     pickMoveTarget: vi.fn().mockResolvedValue({ deck_id: 9 })
@@ -56,6 +69,7 @@ function fakePorts({ cards = [card(1), card(2)], stored, rewarding = true, loado
 
   return {
     timers,
+    settleLoadout: inventory.settle,
     ports: {
       api: {
         fetchBootstrap: vi.fn().mockResolvedValue({ decks: DECKS, cards, top_up: [] }),
@@ -78,7 +92,12 @@ function fakePorts({ cards = [card(1), card(2)], stored, rewarding = true, loado
       },
       random: { next: vi.fn(() => 0.25), uuid: vi.fn(() => SESSION_ID) },
       prefs: { ordering: vi.fn(() => 'sequential') },
-      rewards: { enabled: vi.fn(() => rewarding), loadout: vi.fn(() => loadout), award: vi.fn() },
+      rewards: {
+        enabled: vi.fn(() => rewarding),
+        loadout: vi.fn(() => inventory.loadout),
+        loadoutSettled: vi.fn(() => (pending ? settled : Promise.resolve())),
+        award: vi.fn()
+      },
       notices: {
         saveFailed: vi.fn(),
         loadFailed: vi.fn(),
@@ -94,10 +113,10 @@ function fakePorts({ cards = [card(1), card(2)], stored, rewarding = true, loado
 }
 
 function makeEngine({ deck_ids = [1], ...options } = {}) {
-  const { ports, timers } = fakePorts(options)
+  const { ports, timers, settleLoadout } = fakePorts(options)
   const engine = createStudySession({ deck_ids }, ports)
 
-  return { engine, ports, timers }
+  return { engine, ports, timers, settleLoadout }
 }
 
 async function openEngine(made) {
@@ -743,6 +762,98 @@ describe('the loadout', () => {
     expect(recordOf(engine).loadout).toEqual([])
     expect(recordOf(engine).score.fortune).toBe(1)
     expect(ports.rewards.award).not.toHaveBeenCalled()
+  })
+})
+
+describe('a start before the inventory loads', () => {
+  function introsOf(ports) {
+    return ports.sfx.mock.calls.filter(([id]) => id === 'session.intro')
+  }
+
+  test('holds on the cover, then starts with the loadout once it loads', async () => {
+    const { engine, ports, settleLoadout } = await openedEngine({ pending: true })
+
+    intend(engine, { kind: 'start' })
+
+    expect(engine.getState().ui.start_held).toBe(true)
+    expect(recordOf(engine).phase).toBe('cover')
+    expect(introsOf(ports)).toHaveLength(0)
+
+    settleLoadout(['new_card'])
+    await flushPromises()
+
+    expect(engine.getState().ui.start_held).toBe(false)
+    expect(recordOf(engine).phase).toBe('studying')
+    expect(recordOf(engine).loadout).toEqual(['new_card'])
+    expect(introsOf(ports)).toHaveLength(1)
+  })
+
+  test('starts with no power-ups when the inventory read failed', async () => {
+    const { engine, settleLoadout } = await openedEngine({ pending: true })
+
+    intend(engine, { kind: 'start' })
+    settleLoadout([])
+    await flushPromises()
+
+    expect(recordOf(engine).phase).toBe('studying')
+    expect(recordOf(engine).loadout).toEqual([])
+  })
+
+  test('with rewards off, starts at once without waiting', async () => {
+    const { engine, ports } = await openedEngine({ pending: true, rewarding: false })
+
+    intend(engine, { kind: 'start' })
+
+    expect(engine.getState().ui.start_held).toBe(false)
+    expect(recordOf(engine).phase).toBe('studying')
+    expect(recordOf(engine).loadout).toEqual([])
+    expect(ports.rewards.loadoutSettled).not.toHaveBeenCalled()
+  })
+
+  test('a second tap while held waits once and starts once', async () => {
+    const { engine, ports, settleLoadout } = await openedEngine({ pending: true })
+
+    intend(engine, { kind: 'start' })
+    const held = engine.getState()
+    intend(engine, { kind: 'start' })
+
+    expect(engine.getState()).toBe(held)
+    expect(ports.rewards.loadoutSettled).toHaveBeenCalledOnce()
+
+    settleLoadout(['new_card'])
+    await flushPromises()
+
+    expect(recordOf(engine).loadout).toEqual(['new_card'])
+    expect(introsOf(ports)).toHaveLength(1)
+  })
+
+  test('leaving while held never starts the session', async () => {
+    const { engine, ports, settleLoadout } = await openedEngine({ pending: true })
+
+    intend(engine, { kind: 'start' })
+    intend(engine, { kind: 'leave' })
+
+    expect(engine.getState().ui.start_held).toBe(false)
+
+    const left = engine.getState()
+    settleLoadout(['new_card'])
+    await flushPromises()
+
+    expect(engine.getState()).toBe(left)
+    expect(introsOf(ports)).toHaveLength(0)
+  })
+
+  test('disposing while held never starts the session', async () => {
+    const { engine, ports, settleLoadout } = await openedEngine({ pending: true })
+
+    intend(engine, { kind: 'start' })
+    const held = engine.getState()
+    engine.dispose()
+    settleLoadout(['new_card'])
+    await flushPromises()
+
+    expect(engine.getState()).toBe(held)
+    expect(introsOf(ports)).toHaveLength(0)
   })
 })
 

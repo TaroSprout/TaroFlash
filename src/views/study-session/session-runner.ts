@@ -2,13 +2,19 @@ import { isAwardFact } from './session-facts'
 import { draftQueue, indexDecks } from './deck-index'
 import { answerOf, type PromptEffect } from './session-prompts'
 import type { FlingEffect, SfxEffect } from './session-effects'
-import type { AwardEffect, PromptAnswer, SessionSettlement, StudyEffect } from './session-types'
+import type {
+  AwardEffect,
+  LoadoutWaitEffect,
+  PromptAnswer,
+  SessionSettlement,
+  StudyEffect
+} from './session-types'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SessionBootstrap, SessionPorts, StudyPorts } from './session-ports'
 
 type InteractionEffect = FlingEffect | SfxEffect | PromptEffect
 
-export type RunnerEffect = StudyEffect | AwardEffect | InteractionEffect
+export type RunnerEffect = StudyEffect | AwardEffect | InteractionEffect | LoadoutWaitEffect
 
 export type RunnerReport = SessionSettlement
 
@@ -61,6 +67,11 @@ export function createSessionRunner(
     if (effect.kind === 'exit') return ports.host.exit()
     if (effect.kind === 'save-card') return writes.saveCard(effect)
     if (effect.kind === 'delete-cards') return writes.deleteCards(effect.cards)
+    if (effect.kind === 'await-loadout') return awaitLoadout()
+  }
+
+  function awaitLoadout() {
+    void ports.rewards.loadoutSettled().then(() => report({ type: 'loadout-settled' }))
   }
 
   function retry() {

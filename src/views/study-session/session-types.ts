@@ -84,9 +84,13 @@ export type PromptAnswer =
   | { type: 'delete-confirmed'; card_ids: number[] }
   | { type: 'cards-moved'; card_ids: number[]; deck_id: number }
 
-export type SessionSettlement = DomainSettlement | PromptAnswer
+export type LoadoutSettled = { type: 'loadout-settled' }
+
+export type SessionSettlement = DomainSettlement | PromptAnswer | LoadoutSettled
 
 export type AwardEffect = AwardFact & { session_id: string }
+
+export type LoadoutWaitEffect = { kind: 'await-loadout' }
 
 export type BootEffect =
   | { kind: 'fetch-bootstrap'; attempt: number; deck_ids: number[] }

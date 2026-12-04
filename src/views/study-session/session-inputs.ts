@@ -27,7 +27,13 @@ import { indexDecks } from './deck-index'
 import { activeCardOf } from './session-progress'
 import type { RunnerEffect } from './session-runner'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
-import type { SessionEvent, SessionRequest, SessionSettlement, StudySession } from './session-types'
+import type {
+  LoadoutWaitEffect,
+  SessionEvent,
+  SessionRequest,
+  SessionSettlement,
+  StudySession
+} from './session-types'
 
 export type SessionIntent =
   | { kind: 'start' }
@@ -56,6 +62,8 @@ const NO_REQUESTS: readonly SessionEvent[] = []
 
 const FLIP_EDITOR: CategoryAction = { kind: 'flip-editor' }
 
+const AWAIT_LOADOUT: LoadoutWaitEffect = { kind: 'await-loadout' }
+
 const LEFT: SessionRequest = { type: 'left' }
 const EXITED: SessionRequest = { type: 'exited' }
 
@@ -66,6 +74,7 @@ export function inputStep(state: StudyState, event: StudyEvent, ctx: StudyContex
   if (event.type === 'fling-landed') return landingStep(state)
   if (event.type === 'grade-primed') return stepped(ui, { primed: event.grade })
   if (event.type === 'flip-in-done') return flipInDoneStep(ui)
+  if (event.type === 'loadout-settled') return loadoutSettledStep(ui, ctx.loadout)
   if (!isPromptAnswer(event)) return requesting(ui, [event])
 
   const requests = answerRequests(session, event)
@@ -102,11 +111,27 @@ function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext)
   return navStep(state, step)
 }
 
-function startIntentStep(ui: StudyUi, loadout: readonly PowerUpKey[]): InputStep {
+function startIntentStep(ui: StudyUi, loadout: readonly PowerUpKey[] | null): InputStep {
+  if (loadout === null) return holdStartStep(ui)
+
   const step = startStep()
   const started = stepped(ui, { flip: step.state }, step.effects)
 
   return { ...started, requests: [{ type: 'started', loadout }] }
+}
+
+function holdStartStep(ui: StudyUi): InputStep {
+  if (ui.start_held) return stepped(ui, {})
+
+  return stepped(ui, { start_held: true }, [AWAIT_LOADOUT])
+}
+
+function loadoutSettledStep(ui: StudyUi, loadout: readonly PowerUpKey[] | null): InputStep {
+  if (!ui.start_held) return stepped(ui, {})
+
+  const released = { ...ui, start_held: false }
+
+  return startIntentStep(released, loadout ?? [])
 }
 
 function promptIntentStep({ session, ui }: StudyState, intent: PromptIntent): InputStep {
@@ -160,12 +185,18 @@ function navStep(state: StudyState, step: NavStep | null): InputStep {
   const { ui } = state
 
   if (!step) return stepped(ui, {})
-  if ('leave' in step) return requesting(ui, [LEFT])
-  if ('exit' in step) return requesting(ui, [EXITED])
+  if ('leave' in step) return leavingStep(ui, LEFT)
+  if ('exit' in step) return leavingStep(ui, EXITED)
 
   const position = positionAfter(ui.position, step)
 
   return stepped(ui, { position })
+}
+
+function leavingStep(ui: StudyUi, request: SessionRequest): InputStep {
+  const released = stepped(ui, { start_held: false })
+
+  return { ...released, requests: [request] }
 }
 
 function gradedRequests(session: StudySession, grade: Grade, ctx: StudyContext): SessionRequest[] {

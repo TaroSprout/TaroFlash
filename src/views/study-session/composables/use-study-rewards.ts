@@ -18,8 +18,12 @@ export function useStudyRewardsPort(): SessionPorts['rewards'] {
     return isLive('session_rewards', false)
   }
 
-  function loadout(): readonly PowerUpKey[] {
-    return inventory.effectiveLoadout
+  function loadout(): readonly PowerUpKey[] | null {
+    return inventory.startingLoadout
+  }
+
+  function loadoutSettled(): Promise<void> {
+    return inventory.loadoutReady()
   }
 
   function award(effect: AwardEffect): void {
@@ -28,7 +32,7 @@ export function useStudyRewardsPort(): SessionPorts['rewards'] {
     rewards.award(sessionScore, id, effect.clips, { recover: effect.recover })
   }
 
-  return { enabled, loadout, award }
+  return { enabled, loadout, loadoutSettled, award }
 }
 
 export function useSessionEarnings(

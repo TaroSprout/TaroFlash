@@ -7,7 +7,7 @@ const { rewardStore, paperclipStore, inventoryStore, isLiveMock } = await vi.hoi
   return {
     rewardStore: reactive({ settled: true, award: () => 0 }),
     paperclipStore: reactive({ balance: 10 }),
-    inventoryStore: reactive({ effectiveLoadout: [] }),
+    inventoryStore: reactive({ startingLoadout: [], loadoutReady: () => Promise.resolve() }),
     isLiveMock: vi.fn()
   }
 })
@@ -41,6 +41,7 @@ beforeEach(() => {
   paperclipStore.balance = 10
   rewardStore.settled = true
   isLiveMock.mockReset().mockReturnValue(true)
+  inventoryStore.startingLoadout = []
   clips = shallowRef(0)
 })
 
@@ -61,19 +62,35 @@ describe('useStudyRewardsPort', () => {
   })
 
   describe('loadout', () => {
-    test('reads the effective loadout from the inventory', () => {
-      inventoryStore.effectiveLoadout = ['new_card', 'long_held']
+    test('reads the starting loadout from the inventory', () => {
+      inventoryStore.startingLoadout = ['new_card', 'long_held']
 
       expect(rewards.loadout()).toEqual(['new_card', 'long_held'])
     })
 
+    test('is null while the inventory is still loading', () => {
+      inventoryStore.startingLoadout = null
+
+      expect(rewards.loadout()).toBeNull()
+    })
+
     test('follows the inventory as it changes', () => {
-      inventoryStore.effectiveLoadout = []
+      inventoryStore.startingLoadout = []
       const first = rewards.loadout()
-      inventoryStore.effectiveLoadout = ['long_held']
+      inventoryStore.startingLoadout = ['long_held']
 
       expect(first).toEqual([])
       expect(rewards.loadout()).toEqual(['long_held'])
+    })
+  })
+
+  describe('loadoutSettled', () => {
+    test("hands back the inventory's own wait for its reads", () => {
+      const ready = Promise.resolve()
+      inventoryStore.loadoutReady = vi.fn(() => ready)
+
+      expect(rewards.loadoutSettled()).toBe(ready)
+      expect(inventoryStore.loadoutReady).toHaveBeenCalledOnce()
     })
   })
 
