@@ -178,13 +178,16 @@ export function createLane<Op extends SyncOp, State, Reply>(
     resynced
   }
 
-  function save(op: Op): void {
+  function save(op: Op): Promise<void> {
     const member_id = queue.member_id.value
 
-    if (!member_id || queue.has(op)) return
+    if (!member_id || queue.has(op)) return Promise.resolve()
 
-    queue.add(member_id, op)
+    const stored = queue.add(member_id, op)
+
     void loop.flush()
+
+    return stored
   }
 
   async function deliver(member_id: string, pending: readonly Op[]): Promise<boolean> {

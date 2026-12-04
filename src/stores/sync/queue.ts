@@ -80,9 +80,12 @@ export function useQueue<Op extends SyncOp>(outbox: Outbox<Op>) {
     return ops.value.some(({ id }) => id === op.id)
   }
 
-  function add(member: string, op: Op): void {
-    void outbox.add(member, op)
+  function add(member: string, op: Op): Promise<void> {
+    const stored = outbox.add(member, op)
+
     hold(member, [...ops.value, op])
+
+    return stored
   }
 
   function remove(member: string, run: readonly Op[]): void {

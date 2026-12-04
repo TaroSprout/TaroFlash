@@ -17,7 +17,7 @@ export type SyncLane<Op extends SyncOp, State> = {
   member_id: ComputedRef<string | undefined>
   ops: ComputedRef<Op[]>
   in_flight: () => boolean
-  save: (op: Op) => void
+  save: (op: Op) => Promise<void>
   fold: (base: State) => State
   resynced: EventHook
 }
