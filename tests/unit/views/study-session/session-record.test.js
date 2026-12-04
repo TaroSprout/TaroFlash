@@ -277,10 +277,10 @@ describe('stop', () => {
     expect(stopped.facts).toEqual([])
   })
 
-  test('holding for a pending save banks nothing yet', () => {
+  test('holding for a pending save banks the score on entering the hold', () => {
     const entries = [...passingEntries(4), entry(5, 'pending')]
 
-    expect(stop(record('studying', [1, 2, 3, 4, 5, 6], entries)).facts).toEqual([])
+    expect(stop(record('studying', [1, 2, 3, 4, 5, 6], entries)).facts).toEqual([bank(1)])
   })
 
   test('with a save pending holds in the ending phase', () => {
@@ -355,10 +355,10 @@ describe('holdExpired', () => {
     ])
   })
 
-  test('banks the session score, counting passes whose save failed', () => {
+  test('banks nothing again, the hold having banked on entry', () => {
     const entries = [...passingEntries(4), entry(5, 'pending')]
 
-    expect(holdExpired(record('ending', [1, 2, 3, 4, 5], entries)).facts).toEqual([bank(1)])
+    expect(holdExpired(record('ending', [1, 2, 3, 4, 5], entries)).facts).toEqual([])
   })
 
   test.each(['cover', 'studying', 'summary'])('is a no-op from %s', (phase) => {

@@ -187,6 +187,17 @@ describe('reward gating', () => {
     expect(kinds.at(-1)).toBe('persist')
   })
 
+  test('ending with a save still pending banks before persisting the completed snapshot', () => {
+    const { state, effects } = graded(passed(), Rating.Good, REWARDING)
+    const kinds = effects.map((effect) => effect.kind)
+    const [persist] = persistsOf(effects)
+
+    expect(state.session.record.phase).toBe('ending')
+    expect(persist.snapshot.completed).toBe(true)
+    expect(awardsOf(effects)).toHaveLength(1)
+    expect(kinds.indexOf('bank-score')).toBeLessThan(kinds.indexOf('persist'))
+  })
+
   test('with rewards off, ending the session banks nothing', () => {
     const { effects } = intend(passed(), { kind: 'leave' }, UNREWARDED)
 
