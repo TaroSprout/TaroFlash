@@ -1,3 +1,4 @@
+import { callRpc } from '@/api/rpc'
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
 import { ITEMS, type ItemKey } from '@shared/items'
@@ -66,18 +67,10 @@ export async function fetchLoadout(): Promise<LoadoutKeys> {
   return parseLoadout(data?.keys ?? [], 'loadouts')
 }
 
-export async function setLoadout(keys: LoadoutKeys): Promise<LoadoutKeys> {
-  const { data, error } = await supabase.rpc('set_loadout', { p_keys: keys })
-
-  if (error) fail(`set_loadout failed: ${error.message}`)
-
-  return parseLoadout(data, 'set_loadout')
+export function setLoadout(keys: LoadoutKeys): Promise<LoadoutKeys> {
+  return callRpc('set_loadout', { p_keys: keys }, parseLoadout)
 }
 
-export async function spendCharges(spends: ChargeSpend[]): Promise<OwnedItems> {
-  const { data, error } = await supabase.rpc('spend_charges', { p_spends: spends })
-
-  if (error) fail(`spend_charges failed: ${error.message}`)
-
-  return parseOwned(data, 'spend_charges')
+export function spendCharges(spends: ChargeSpend[]): Promise<OwnedItems> {
+  return callRpc('spend_charges', { p_spends: spends }, parseOwned)
 }

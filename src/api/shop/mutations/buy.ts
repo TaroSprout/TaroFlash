@@ -1,6 +1,6 @@
-import { useMutation, useQueryCache } from '@pinia/colada'
 import { ownedItemsKey } from '@/api/inventory'
 import { paperclipBalanceKey } from '@/api/rewards'
+import { useSyncedMutation, type SyncedWrite } from '@/api/synced-mutation'
 import { buyItems, type PurchaseResult, type ShopPurchase } from '../db'
 
 export type BuyItemsVars = {
@@ -8,45 +8,24 @@ export type BuyItemsVars = {
   purchases: ShopPurchase[]
 }
 
-type Synced = (purchases: ShopPurchase[]) => void
-
 type PurchaseTargets = {
   balance_key: string[]
   owned_key: string[]
 }
 
-export function useBuyItemsMutation(synced: Synced) {
-  const queryCache = useQueryCache()
+const BUY_ITEMS: SyncedWrite<BuyItemsVars, PurchaseResult, ShopPurchase, PurchaseTargets> = {
+  send: ({ purchases }) => buyItems(purchases),
+  targets: (member_id) => ({
+    balance_key: paperclipBalanceKey(member_id),
+    owned_key: ownedItemsKey(member_id)
+  }),
+  adopt: ({ balance, owned }, { balance_key, owned_key }) => [
+    [balance_key, balance],
+    [owned_key, owned]
+  ],
+  batch: ({ purchases }) => purchases
+}
 
-  function send({ purchases }: BuyItemsVars): Promise<PurchaseResult> {
-    return buyItems(purchases)
-  }
-
-  function dropRefresh({ member_id }: BuyItemsVars): PurchaseTargets {
-    const targets = {
-      balance_key: paperclipBalanceKey(member_id),
-      owned_key: ownedItemsKey(member_id)
-    }
-
-    queryCache.cancelQueries({ key: targets.balance_key, exact: true })
-    queryCache.cancelQueries({ key: targets.owned_key, exact: true })
-
-    return targets
-  }
-
-  function adoptResult(
-    { balance, owned }: PurchaseResult,
-    { purchases }: BuyItemsVars,
-    { balance_key, owned_key }: PurchaseTargets
-  ): void {
-    queryCache.setQueryData(balance_key, balance)
-    queryCache.setQueryData(owned_key, owned)
-    synced(purchases)
-  }
-
-  return useMutation({
-    mutation: send,
-    onMutate: dropRefresh,
-    onSuccess: adoptResult
-  })
+export function useBuyItemsMutation(synced: (purchases: ShopPurchase[]) => void) {
+  return useSyncedMutation(BUY_ITEMS, synced)
 }
