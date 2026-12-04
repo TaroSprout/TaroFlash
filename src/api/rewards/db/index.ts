@@ -1,4 +1,3 @@
-import { callRpc } from '@/api/rpc'
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
 import type { RewardKey } from '@shared/rewards'
@@ -26,8 +25,4 @@ export async function fetchPaperclipBalance(): Promise<number> {
   if (error) fail(error.message)
 
   return parseBalance(data, 'get_paperclip_balance')
-}
-
-export function awardPaperclips(awards: PaperclipAward[]): Promise<number> {
-  return callRpc('award_paperclips', { p_awards: awards }, parseBalance)
 }

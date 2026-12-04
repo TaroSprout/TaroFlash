@@ -1,4 +1,3 @@
-import { callRpc } from '@/api/rpc'
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
 import { ITEMS, type ItemKey } from '@shared/items'
@@ -65,12 +64,4 @@ export async function fetchLoadout(): Promise<LoadoutKeys> {
   if (error) fail(error.message)
 
   return parseLoadout(data?.keys ?? [], 'loadouts')
-}
-
-export function setLoadout(keys: LoadoutKeys): Promise<LoadoutKeys> {
-  return callRpc('set_loadout', { p_keys: keys }, parseLoadout)
-}
-
-export function spendCharges(spends: ChargeSpend[]): Promise<OwnedItems> {
-  return callRpc('spend_charges', { p_spends: spends }, parseOwned)
 }
