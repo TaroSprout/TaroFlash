@@ -200,6 +200,31 @@ describe('useSyncEngine', () => {
     expect(() => disposed.register(fakeDomain('gamma'))).toThrow('gamma')
   })
 
+  test('save resolves only once the op is in device storage', async () => {
+    start()
+    alpha.send.mockReturnValue(Promise.withResolvers().promise)
+    const write = Promise.withResolvers()
+    const set = webStorage.set
+    vi.spyOn(webStorage, 'set').mockImplementationOnce(async (...args) => {
+      await write.promise
+
+      return set(...args)
+    })
+    const saved = vi.fn()
+
+    alpha_lane.save({ id: 'a1' }).then(saved)
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(saved).not.toHaveBeenCalled()
+    expect(await webStorage.get('alpha-outbox:m1:a1')).toBeNull()
+
+    write.resolve()
+    await settle()
+
+    expect(saved).toHaveBeenCalledOnce()
+    expect(await webStorage.get('alpha-outbox:m1:a1')).not.toBeNull()
+  })
+
   test('fold applies the lane ops over a base', () => {
     start()
     alpha.send.mockReturnValue(Promise.withResolvers().promise)
