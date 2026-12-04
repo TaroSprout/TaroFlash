@@ -27,6 +27,7 @@ function fakeQuery() {
     data: ref(undefined),
     status: ref('pending'),
     refresh: vi.fn(async () => undefined),
+    refetch: vi.fn(async () => undefined),
     use: vi.fn(() => query)
   }
   return query
@@ -85,6 +86,14 @@ describe('useLedgerSnapshot', () => {
 
     await expect(refresh()).resolves.toBeUndefined()
     for (const query of Object.values(queries)) expect(query.refresh).toHaveBeenCalledOnce()
+  })
+
+  test('refetch forces every query to read again', async () => {
+    const { refetch } = useLedgerSnapshot('m1', false)
+
+    await refetch()
+
+    for (const query of Object.values(queries)) expect(query.refetch).toHaveBeenCalledOnce()
   })
 
   test('adopt cancels and writes each patched field for the member', () => {

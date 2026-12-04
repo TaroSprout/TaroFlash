@@ -54,6 +54,12 @@ export function useLedgerSnapshot(
     await Promise.allSettled(reads)
   }
 
+  async function refetch(): Promise<void> {
+    const reads = [balance.refetch(), owned.refetch(), loadout.refetch()]
+
+    await Promise.allSettled(reads)
+  }
+
   function adopt(patch_member_id: string, patch: LedgerPatch, kind: LedgerKind): void {
     const fields = Object.keys(patch)
       .filter(isLedgerField)
@@ -76,5 +82,5 @@ export function useLedgerSnapshot(
     queryCache.invalidateQueries({ key })
   }
 
-  return { base, statuses, refresh, adopt }
+  return { base, statuses, refresh, refetch, adopt }
 }
