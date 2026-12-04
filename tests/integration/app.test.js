@@ -45,8 +45,8 @@ vi.mock('@/stores/member', () => ({
   useMemberStore: () => mockMember
 }))
 
-vi.mock('@/stores/rewards', () => ({
-  useRewardStore: () => ({})
+vi.mock('@/stores/ledger', () => ({
+  useLedgerStore: () => ({})
 }))
 
 vi.mock('@/sfx/player', () => ({
