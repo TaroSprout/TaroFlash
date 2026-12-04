@@ -18,6 +18,8 @@ BEGIN
     RAISE EXCEPTION 'Loadout must be a JSON array' USING errcode = 'invalid_parameter_value';
   END IF;
 
+  PERFORM pg_advisory_xact_lock(hashtext(v_member::text));
+
   v_length := jsonb_array_length(p_keys);
 
   IF v_length <= 3 THEN
