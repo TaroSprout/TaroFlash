@@ -73,7 +73,7 @@ describe('readOutbox', () => {
   })
 
   test('is empty when storage is blocked', async () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked')
     })
 
@@ -109,7 +109,7 @@ describe('addToOutbox', () => {
   })
 
   test('does not throw when storage is blocked', async () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked')
     })
 
@@ -138,7 +138,7 @@ describe('removeFromOutbox', () => {
   })
 
   test('does not throw when storage is blocked', async () => {
-    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(async () => {
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
       throw new Error('blocked')
     })
 
