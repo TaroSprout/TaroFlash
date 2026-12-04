@@ -1,1 +1,1 @@
-export { usePaperclipStore, type PaperclipSource } from './store'
+export { usePaperclipStore } from './store'
