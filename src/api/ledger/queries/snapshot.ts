@@ -8,6 +8,8 @@ type LedgerField = keyof LedgerState
 
 type LedgerStatuses = Record<LedgerField, DataStateStatus>
 
+export type LedgerBase = { [Field in LedgerField]: LedgerState[Field] | undefined }
+
 const FIELD_KEYS: Record<LedgerField, (member_id: string) => string[]> = {
   balance: paperclipBalanceKey,
   owned: ownedItemsKey,
@@ -31,16 +33,11 @@ export function useLedgerSnapshot(
   const owned = useOwnedItemsQuery(member_id, paused)
   const loadout = useLoadoutQuery(member_id, paused)
 
-  const base = computed<LedgerState | undefined>(() => {
-    const confirmed_balance = balance.data.value
-    const confirmed_owned = owned.data.value
-    const confirmed_loadout = loadout.data.value
-
-    if (confirmed_balance === undefined) return undefined
-    if (confirmed_owned === undefined || confirmed_loadout === undefined) return undefined
-
-    return { balance: confirmed_balance, owned: confirmed_owned, loadout: confirmed_loadout }
-  })
+  const base = computed<LedgerBase>(() => ({
+    balance: balance.data.value,
+    owned: owned.data.value,
+    loadout: loadout.data.value
+  }))
 
   const statuses = computed<LedgerStatuses>(() => ({
     balance: balance.status.value,

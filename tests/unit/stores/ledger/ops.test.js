@@ -6,6 +6,7 @@ import {
   buyOp,
   equipOp,
   fold,
+  foldLoaded,
   nextRun,
   parseOp,
   spendOp
@@ -84,6 +85,36 @@ describe('fold', () => {
 
   test('returns the base when no ops are pending', () => {
     expect(fold(base, [])).toBe(base)
+  })
+})
+
+describe('foldLoaded', () => {
+  test('folds the ops over every loaded field', () => {
+    expect(foldLoaded(base, [award, buy])).toEqual({
+      balance: 11,
+      owned: { new_card: 1, reprieve: 1 },
+      loadout: ['new_card']
+    })
+  })
+
+  test('folds each loaded field even when the others are still missing', () => {
+    const partial = { balance: 10, owned: undefined, loadout: undefined }
+
+    expect(foldLoaded(partial, [award, buy, spend])).toEqual({
+      balance: 11,
+      owned: undefined,
+      loadout: undefined
+    })
+  })
+
+  test('leaves the balance missing while its read has no data', () => {
+    const partial = { balance: undefined, owned: { new_card: 1 }, loadout: ['new_card'] }
+
+    expect(foldLoaded(partial, [award, buy])).toEqual({
+      balance: undefined,
+      owned: { new_card: 1, reprieve: 1 },
+      loadout: ['new_card']
+    })
   })
 })
 

@@ -60,13 +60,15 @@ describe('useLedgerSnapshot', () => {
     }
   })
 
-  test('base is undefined until all three queries have data', () => {
+  test('base carries each field as soon as its own query has data', () => {
     const { base } = useLedgerSnapshot('m1', false)
 
-    queries.balance.data.value = 10
-    queries.owned.data.value = {}
-    expect(base.value).toBeUndefined()
+    expect(base.value).toEqual({ balance: undefined, owned: undefined, loadout: undefined })
 
+    queries.balance.data.value = 10
+    expect(base.value).toEqual({ balance: 10, owned: undefined, loadout: undefined })
+
+    queries.owned.data.value = {}
     queries.loadout.data.value = []
     expect(base.value).toEqual({ balance: 10, owned: {}, loadout: [] })
   })

@@ -3,14 +3,14 @@ import { computed, onScopeDispose } from 'vue'
 import {
   sendLedgerRun,
   useLedgerSnapshot,
+  type LedgerBase,
   type LedgerKind,
-  type LedgerPatch,
-  type LedgerState
+  type LedgerPatch
 } from '@/api/ledger'
 import { useSyncQueue } from '@/stores/outbox'
 import { sessionEvents, useSessionStore } from '@/stores/session'
 import { useMemberOps } from './member-ops'
-import { fold, nextRun, requestOf, type LedgerOp } from './ops'
+import { foldLoaded, nextRun, requestOf, type LedgerOp } from './ops'
 import { onOutboxChange } from './storage'
 
 export const useLedgerStore = defineStore('ledger', () => {
@@ -19,11 +19,7 @@ export const useLedgerStore = defineStore('ledger', () => {
   const queue = useSyncQueue({ entries: unsent, send })
   const snapshot = useLedgerSnapshot(() => session.user?.id, queue.in_flight)
 
-  const visible = computed<LedgerState | undefined>(() => {
-    const base = snapshot.base.value
-
-    return base && fold(base, outbox.ops.value)
-  })
+  const visible = computed<LedgerBase>(() => foldLoaded(snapshot.base.value, outbox.ops.value))
 
   const removeSignedInHandler = sessionEvents.signedIn.on(queue.flush)
   const removeResetHandler = sessionEvents.reset.on(outbox.forget)

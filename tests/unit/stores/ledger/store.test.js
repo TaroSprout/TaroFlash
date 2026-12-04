@@ -101,16 +101,28 @@ describe('useLedgerStore', () => {
     vi.restoreAllMocks()
   })
 
-  test('visible is undefined until the snapshot loads, then folds the outbox over it', async () => {
+  test('visible leaves each field undefined until its read loads, then folds the outbox over it', async () => {
     sendMock.mockReturnValue(deferred().promise)
     start()
 
-    expect(ledger.visible).toBeUndefined()
+    expect(ledger.visible).toEqual({ balance: undefined, owned: undefined, loadout: undefined })
 
     ledger.enqueue(award)
     await settle()
 
     expect(ledger.visible).toEqual({ balance: 15, owned: { new_card: 1 }, loadout: ['new_card'] })
+  })
+
+  test('a failed loadout read still shows the balance with the outbox folded in', async () => {
+    sendMock.mockReturnValue(deferred().promise)
+    fetchLoadoutMock.mockRejectedValue(new Error('down'))
+    start()
+
+    ledger.enqueue(award)
+    await settle()
+
+    expect(ledger.statuses.loadout).toBe('error')
+    expect(ledger.visible).toEqual({ balance: 15, owned: { new_card: 1 }, loadout: undefined })
   })
 
   test('hydrates the persisted outbox for the member and ships it at boot', async () => {
@@ -202,7 +214,7 @@ describe('useLedgerStore', () => {
     await settle()
     const seen = []
     const stop = watch(
-      () => ledger.visible?.balance,
+      () => ledger.visible.balance,
       (balance) => seen.push(balance)
     )
 

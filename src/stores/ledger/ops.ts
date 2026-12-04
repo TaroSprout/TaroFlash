@@ -1,5 +1,5 @@
 import { isItemKey, type ChargeSpend, type OwnedItems } from '@/api/inventory'
-import type { LedgerRequest, LedgerState } from '@/api/ledger'
+import type { LedgerBase, LedgerRequest, LedgerState } from '@/api/ledger'
 import type { PaperclipAward } from '@/api/rewards'
 import type { ShopPurchase } from '@/api/shop'
 import type { ItemKey } from '@shared/items'
@@ -89,6 +89,21 @@ function adjust(owned: OwnedItems, key: ItemKey, by: number): OwnedItems {
 
 export function fold(base: LedgerState, ops: readonly LedgerOp[]): LedgerState {
   return ops.reduce(apply, base)
+}
+
+export function foldLoaded(base: LedgerBase, ops: readonly LedgerOp[]): LedgerBase {
+  const filled = {
+    balance: base.balance ?? 0,
+    owned: base.owned ?? {},
+    loadout: base.loadout ?? []
+  }
+  const folded = fold(filled, ops)
+
+  return {
+    balance: base.balance === undefined ? undefined : folded.balance,
+    owned: base.owned === undefined ? undefined : folded.owned,
+    loadout: base.loadout === undefined ? undefined : folded.loadout
+  }
 }
 
 export function nextRun(ops: readonly LedgerOp[]): LedgerOp[] {
