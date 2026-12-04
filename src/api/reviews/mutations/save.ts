@@ -1,6 +1,5 @@
-import { useMutation, useQueryCache } from '@pinia/colada'
+import { useQueryCache } from '@pinia/colada'
 import type { ReviewLog } from 'ts-fsrs'
-import { saveReview } from '../db'
 
 export type SaveReviewVars = {
   card_id: number
@@ -8,14 +7,6 @@ export type SaveReviewVars = {
   card: Review
   log: ReviewLog
   session_id: string
-}
-
-// A missed invalidation fails silently — nothing errors, the data just goes stale.
-export function useSaveReviewMutation() {
-  return useMutation({
-    mutation: (vars: SaveReviewVars) =>
-      saveReview(vars.card_id, vars.card, vars.log, vars.session_id)
-  })
 }
 
 /**
