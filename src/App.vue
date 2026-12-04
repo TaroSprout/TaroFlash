@@ -15,6 +15,7 @@ import { useThemeStore } from '@/stores/theme'
 import { useMemberStore } from '@/stores/member'
 import { useQueryErrorNotice } from '@/composables/query-error-notice'
 import { useLedgerStore } from '@/stores/ledger'
+import { useReviewsStore } from '@/stores/reviews'
 import { withMemberPreferencesDefaults } from '@/utils/member/preferences'
 
 const notice = useNoticeStore()
@@ -22,6 +23,7 @@ const session = useSessionStore()
 const theme = useThemeStore()
 const member = useMemberStore()
 useLedgerStore()
+useReviewsStore()
 useQueryErrorNotice(() => member.error, 'member.load-error', {
   subMessage: 'member.load-error-sub',
   variant: 'panel',
