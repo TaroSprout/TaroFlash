@@ -2,7 +2,6 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { createApp, reactive } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada } from '@pinia/colada'
-import { flushPromises } from '@vue/test-utils'
 
 const { shared, sendMock, fetchBalanceMock, fetchLoadoutMock } = vi.hoisted(() => ({
   shared: {},
@@ -41,6 +40,7 @@ vi.mock('@/stores/session', async () => {
 
 import { awardOp, buyOp, useLedgerStore } from '@/stores/ledger'
 import { usePaperclipStore } from '@/stores/paperclips'
+import { clearDeviceStorage, trackDeviceStorage } from '@tests/helpers/device-storage'
 
 const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amount: 3 })
 const buy = buyOp({ key: 'reprieve', occasion: 'u1', cost: 2 })
@@ -60,21 +60,24 @@ describe('usePaperclipStore', () => {
     ledger = app.runWithContext(() => useLedgerStore())
   }
 
-  async function settle() {
-    await flushPromises()
-    await flushPromises()
+  let storage
+
+  function settle() {
+    return storage.settled()
   }
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-    localStorage.clear()
+    await clearDeviceStorage()
+    storage = trackDeviceStorage()
     shared.session.user = { id: 'm1' }
     fetchBalanceMock.mockReset().mockResolvedValue(4)
     fetchLoadoutMock.mockReset().mockResolvedValue([])
     sendMock.mockReset().mockReturnValue(new Promise(() => {}))
   })
 
-  afterEach(() => {
+  afterEach(async () => {
+    await storage.settled()
     store?.$dispose()
     ledger?.$dispose()
     app?.unmount()
@@ -82,6 +85,7 @@ describe('usePaperclipStore', () => {
     ledger = undefined
     app = undefined
     vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   describe('balance', () => {

@@ -1,7 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { reactive } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import { flushPromises } from '@vue/test-utils'
 import { buildList } from '@tests/helpers/pluck'
 
 const { shared, sendMock } = vi.hoisted(() => ({
@@ -30,6 +29,7 @@ import { parseOp } from '@/stores/ledger/ops'
 import { useSyncEngine } from '@/stores/sync'
 import { webStorage } from '@/stores/sync/device-storage'
 import { createOutbox } from '@/stores/sync/outbox'
+import { clearDeviceStorage, trackDeviceStorage } from '@tests/helpers/device-storage'
 
 const { add: addToOutbox, read: readOutbox } = createOutbox('ledger', parseOp, webStorage)
 
@@ -49,10 +49,6 @@ async function persist(member_id, ops) {
   for (const op of ops) await addToOutbox(member_id, op)
 }
 
-function otherTabWrote(member_id) {
-  window.dispatchEvent(new StorageEvent('storage', { key: `ledger-outbox:${member_id}:x` }))
-}
-
 function failOnce() {
   sendMock.mockRejectedValueOnce(new Error('offline'))
 }
@@ -62,6 +58,7 @@ describe('ledger lane', () => {
   let queue
   let adopt
   let refetch
+  let storage
 
   function start() {
     adopt = vi.fn()
@@ -74,22 +71,29 @@ describe('ledger lane', () => {
     queue = { enqueue: lane.save, in_flight: lane.in_flight, ops: lane.ops }
   }
 
-  async function settle() {
-    for (let round = 0; round < 5; round++) await flushPromises()
+  function settle() {
+    return storage.settled()
   }
 
-  beforeEach(() => {
+  function otherTabWrote(member_id) {
+    return storage.otherTabWrote(`ledger-outbox:${member_id}:x`)
+  }
+
+  beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-    localStorage.clear()
+    await clearDeviceStorage()
+    storage = trackDeviceStorage()
     shared.session.user = { id: 'm1' }
     shared.session.ensureResolved = async () => true
     sendMock.mockReset().mockResolvedValue({})
   })
 
-  afterEach(() => {
+  afterEach(async () => {
+    await storage.settled()
     scope?.stop()
     scope = undefined
     vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   test('sends at most 100 awards, then the rest in the next send', async () => {
@@ -312,7 +316,7 @@ describe('ledger lane', () => {
       queue.enqueue(award(0))
       await settle()
 
-      localStorage.clear()
+      await clearDeviceStorage()
       otherTabWrote('m1')
       await settle()
 
@@ -328,7 +332,7 @@ describe('ledger lane', () => {
     const read = Promise.withResolvers()
     vi.spyOn(webStorage, 'keys').mockReturnValueOnce(read.promise)
 
-    otherTabWrote('m1')
+    await otherTabWrote('m1')
     queue.enqueue(award(0))
     read.resolve([])
     await settle()

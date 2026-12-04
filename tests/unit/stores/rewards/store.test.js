@@ -40,6 +40,7 @@ vi.mock('@/stores/session', async () => {
 
 import { awardOp, useLedgerStore } from '@/stores/ledger'
 import { useRewardStore } from '@/stores/rewards'
+import { clearDeviceStorage } from '@tests/helpers/device-storage'
 
 const PASS = 'session:s1:passes:5'
 
@@ -58,9 +59,9 @@ describe('useRewardStore', () => {
     ledger = app.runWithContext(() => useLedgerStore())
   }
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-    localStorage.clear()
+    await clearDeviceStorage()
     shared.session.user = { id: 'm1' }
     sendMock.mockReset().mockReturnValue(new Promise(() => {}))
     start()

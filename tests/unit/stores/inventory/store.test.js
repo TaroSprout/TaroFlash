@@ -2,7 +2,6 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { createApp, reactive } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada, useQueryCache } from '@pinia/colada'
-import { flushPromises } from '@vue/test-utils'
 import { reprieve } from '@shared/items'
 
 const { shared, fetchOwnedItemsMock, fetchLoadoutMock, setLoadoutMock, spendChargesMock } =
@@ -58,6 +57,7 @@ vi.mock('@/stores/session', async () => {
 
 import { useInventoryStore } from '@/stores/inventory'
 import { buyOp, spendOp, useLedgerStore } from '@/stores/ledger'
+import { clearDeviceStorage, trackDeviceStorage } from '@tests/helpers/device-storage'
 
 function deferred() {
   let resolve
@@ -94,9 +94,10 @@ describe('useInventoryStore', () => {
     app.unmount()
   }
 
-  async function settle() {
-    await flushPromises()
-    await flushPromises()
+  let storage
+
+  function settle() {
+    return storage.settled()
   }
 
   async function owning(owned, loadout = []) {
@@ -108,9 +109,10 @@ describe('useInventoryStore', () => {
     await settle()
   }
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-    localStorage.clear()
+    await clearDeviceStorage()
+    storage = trackDeviceStorage()
     shared.session.user = { id: 'm1' }
     shared.slots = 3
     fetchOwnedItemsMock.mockReset().mockResolvedValue({ reprieve: 2 })
@@ -121,9 +123,11 @@ describe('useInventoryStore', () => {
     start()
   })
 
-  afterEach(() => {
+  afterEach(async () => {
+    await storage.settled()
     stop()
     vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   describe('ownedCountOf', () => {

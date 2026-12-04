@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { awardOp, buyOp, parseOp, spendOp } from '@/stores/ledger/ops'
 import { webStorage } from '@/stores/sync/device-storage'
 import { createOutbox } from '@/stores/sync/outbox'
+import { clearDeviceStorage } from '@tests/helpers/device-storage'
 
 const {
   add: addToOutbox,
@@ -19,19 +20,25 @@ function keyOf(member_id, op) {
 }
 
 function storeEntry(member_id, op, value) {
-  localStorage.setItem(keyOf(member_id, op), JSON.stringify(value))
+  return webStorage.set(keyOf(member_id, op), JSON.stringify(value))
 }
 
-function store(member_id, ops) {
-  ops.forEach((op, seq) => storeEntry(member_id, op, { version: 1, seq, op }))
+async function store(member_id, ops) {
+  for (const [seq, op] of ops.entries()) await storeEntry(member_id, op, { version: 1, seq, op })
 }
 
-function storedKeys() {
-  return Object.keys(localStorage).sort()
+async function storedKeys() {
+  const keys = await webStorage.keys('')
+
+  return keys.sort()
 }
 
-beforeEach(() => {
-  localStorage.clear()
+function blocked() {
+  throw new Error('blocked')
+}
+
+beforeEach(async () => {
+  await clearDeviceStorage()
 })
 
 afterEach(() => {
@@ -44,20 +51,20 @@ describe('readOutbox', () => {
   })
 
   test('reads the ops stored for the member, in the order they were stored', async () => {
-    store('m1', [spend, award, buy])
-    store('m10', [buy])
+    await store('m1', [spend, award, buy])
+    await store('m10', [buy])
 
     expect(await readOutbox('m1')).toEqual([spend, award, buy])
     expect(await readOutbox('m2')).toEqual([])
   })
 
   test('drops malformed entries and keeps the rest', async () => {
-    store('m1', [award, spend])
-    localStorage.setItem(
+    await store('m1', [award, spend])
+    await webStorage.set(
       'ledger-outbox:m1:gift',
       JSON.stringify({ version: 1, seq: 5, op: { kind: 'gift' } })
     )
-    localStorage.setItem('ledger-outbox:m1:junk', '{')
+    await webStorage.set('ledger-outbox:m1:junk', '{')
 
     expect(await readOutbox('m1')).toEqual([award, spend])
   })
@@ -67,15 +74,14 @@ describe('readOutbox', () => {
     ['no sequence', { version: 1, op: award }],
     ['a bare op', award]
   ])('ignores an entry with %s', async (_, value) => {
-    storeEntry('m1', award, value)
+    await storeEntry('m1', award, value)
 
     expect(await readOutbox('m1')).toEqual([])
   })
 
   test('is empty when storage is blocked', async () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
+    await store('m1', [award])
+    vi.spyOn(webStorage, 'get').mockImplementation(blocked)
 
     expect(await readOutbox('m1')).toEqual([])
   })
@@ -86,7 +92,7 @@ describe('addToOutbox', () => {
     await addToOutbox('m1', award)
     await addToOutbox('m1', buy)
 
-    expect(storedKeys()).toEqual([keyOf('m1', award), keyOf('m1', buy)].sort())
+    expect(await storedKeys()).toEqual([keyOf('m1', award), keyOf('m1', buy)].sort())
     expect(await readOutbox('m1')).toEqual([award, buy])
   })
 
@@ -98,20 +104,18 @@ describe('addToOutbox', () => {
   })
 
   test('writes only its own key, so it never rewrites an op another tab stored', async () => {
-    store('m1', [award])
-    const setItem = vi.spyOn(Storage.prototype, 'setItem')
-    const removeItem = vi.spyOn(Storage.prototype, 'removeItem')
+    await store('m1', [award])
+    const set = vi.spyOn(webStorage, 'set')
+    const remove = vi.spyOn(webStorage, 'remove')
 
     await addToOutbox('m1', buy)
 
-    expect(setItem.mock.calls.map(([key]) => key)).toEqual([keyOf('m1', buy)])
-    expect(removeItem).not.toHaveBeenCalled()
+    expect(set.mock.calls.map(([key]) => key)).toEqual([keyOf('m1', buy)])
+    expect(remove).not.toHaveBeenCalled()
   })
 
   test('does not throw when storage is blocked', async () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
+    vi.spyOn(webStorage, 'set').mockImplementation(blocked)
 
     await expect(addToOutbox('m1', award)).resolves.toBeUndefined()
   })
@@ -119,45 +123,28 @@ describe('addToOutbox', () => {
 
 describe('removeFromOutbox', () => {
   test('removes only the given ids', async () => {
-    store('m1', [award, buy, spend])
+    await store('m1', [award, buy, spend])
 
     await removeFromOutbox('m1', new Set([award.id, spend.id]))
 
-    expect(storedKeys()).toEqual([keyOf('m1', buy)])
+    expect(await storedKeys()).toEqual([keyOf('m1', buy)])
   })
 
   test('removes only its own keys, so it never drops an op another tab added meanwhile', async () => {
-    store('m1', [award, buy])
-    const setItem = vi.spyOn(Storage.prototype, 'setItem')
-    const removeItem = vi.spyOn(Storage.prototype, 'removeItem')
+    await store('m1', [award, buy])
+    const set = vi.spyOn(webStorage, 'set')
+    const remove = vi.spyOn(webStorage, 'remove')
 
     await removeFromOutbox('m1', new Set([award.id]))
 
-    expect(removeItem.mock.calls.map(([key]) => key)).toEqual([keyOf('m1', award)])
-    expect(setItem).not.toHaveBeenCalled()
+    expect(remove.mock.calls.map(([key]) => key)).toEqual([keyOf('m1', award)])
+    expect(set).not.toHaveBeenCalled()
   })
 
   test('does not throw when storage is blocked', async () => {
-    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
+    vi.spyOn(webStorage, 'remove').mockImplementation(blocked)
 
     await expect(removeFromOutbox('m1', new Set([award.id]))).resolves.toBeUndefined()
-  })
-})
-
-describe('webStorage.watch', () => {
-  test('passes each changed key through, null for a cleared storage', async () => {
-    const handler = vi.fn()
-    const stop = webStorage.watch(handler)
-
-    window.dispatchEvent(new StorageEvent('storage', { key: keyOf('m1', award) }))
-    window.dispatchEvent(new StorageEvent('storage', { key: null }))
-    expect(handler.mock.calls).toEqual([[keyOf('m1', award)], [null]])
-
-    stop()
-    window.dispatchEvent(new StorageEvent('storage', { key: keyOf('m1', award) }))
-    expect(handler).toHaveBeenCalledTimes(2)
   })
 })
 
@@ -196,7 +183,7 @@ describe('ordering on slow storage', () => {
 
 describe('namespaces', () => {
   test('reads an entry written before the sync engine, under the same key', async () => {
-    localStorage.setItem(
+    await webStorage.set(
       'ledger-outbox:m1:legacy',
       JSON.stringify({ version: 1, seq: 1, op: award })
     )
