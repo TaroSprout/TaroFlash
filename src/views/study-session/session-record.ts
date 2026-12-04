@@ -165,8 +165,11 @@ function enterSummary(record: SessionRecord, recover = false): Transition {
 
 function bankFacts(record: SessionRecord, recover: boolean): SessionFact[] {
   const clips = bankedClips(record.score)
+  const keys = [...record.score.fired]
+  const banked: SessionFact[] = clips > 0 ? [{ kind: 'bank-score', clips, recover }] : []
+  const spent: SessionFact[] = keys.length > 0 ? [{ kind: 'spend-charges', keys, recover }] : []
 
-  return clips > 0 ? [{ kind: 'bank-score', clips, recover }] : []
+  return [...banked, ...spent]
 }
 
 function closeEffects(record: SessionRecord): SessionEffect[] {

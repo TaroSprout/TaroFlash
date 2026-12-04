@@ -39,6 +39,13 @@ function passingEntries(count) {
 
 const bank = (clips, recover) => ({ kind: 'bank-score', clips, recover })
 const served = (card_id) => ({ kind: 'card-served', card_id })
+const spend = (keys, recover) => ({ kind: 'spend-charges', keys, recover })
+
+function firedRecord(phase, fired, base = 0) {
+  const score = { ...emptySessionScore(), base, fired }
+
+  return { ...record(phase, [1, 2], [entry(1)]), score, loadout: ['new_card', 'long_held'] }
+}
 
 describe('seed', () => {
   test('a queue with cards lands on the cover with no effects, serving the first card', () => {
@@ -294,6 +301,48 @@ describe('stop', () => {
     const from = record(phase, [1, 2], [entry(1, 'pending')])
 
     expect(stop(from)).toEqual({ record: from, effects: [], facts: [] })
+  })
+})
+
+describe('spending charges on reaching the summary', () => {
+  test('spends the fired power-ups even with no whole clip banked', () => {
+    expect(stop(firedRecord('studying', ['new_card'])).facts).toEqual([spend(['new_card'], false)])
+  })
+
+  test('banks the score and spends the fired power-ups side by side', () => {
+    expect(stop(firedRecord('studying', ['new_card'], 1)).facts).toEqual([
+      bank(1, false),
+      spend(['new_card'], false)
+    ])
+  })
+
+  test('spends nothing when no power-up fired', () => {
+    expect(stop(firedRecord('studying', [], 1)).facts).toEqual([bank(1, false)])
+  })
+
+  test('with both equipped, spends only the one that fired', () => {
+    const facts = stop(firedRecord('studying', ['new_card'])).facts
+
+    expect(facts.find((fact) => fact.kind === 'spend-charges').keys).toEqual(['new_card'])
+  })
+
+  test('a completed restore re-spends as a recovery', () => {
+    const { score, loadout } = firedRecord('summary', ['new_card'])
+    const input = { ...SESSION, queue: [1], entries: [], score, loadout, completed: true }
+
+    expect(restore({ ...input, rolls: [] }).facts).toEqual([spend(['new_card'], true)])
+  })
+
+  test('a mid-session restore spends once, live, when it finishes', () => {
+    const { score, loadout } = firedRecord('cover', ['new_card'])
+    const input = { ...SESSION, queue: [1, 2], entries: [entry(1)], score, loadout }
+
+    const restored = restore({ ...input, completed: false, rolls: [] })
+    const started = start(restored.record, loadout)
+    const stopped = stop(started.record)
+
+    expect(restored.facts).toEqual([served(2)])
+    expect(stopped.facts).toEqual([spend(['new_card'], false)])
   })
 })
 

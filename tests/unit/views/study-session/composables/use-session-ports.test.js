@@ -58,7 +58,7 @@ vi.mock('@/api/reviews', () => ({
 const VARS = { card_id: 1, deck_id: 1, card: {}, log: {}, session_id: 's' }
 
 function makePorts() {
-  const rewards = { enabled: vi.fn(() => true), award: vi.fn() }
+  const rewards = { enabled: vi.fn(() => true), award: vi.fn(), spend: vi.fn() }
   const exit = vi.fn()
   const ordering = vi.fn(() => 'even_spread')
   const ports = useSessionPorts({ deck_ids: [1, 2], ordering, rewards, exit })

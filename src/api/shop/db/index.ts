@@ -1,4 +1,4 @@
-import { supabase } from '@/supabase-client'
+import { callRpc } from '@/api/rpc'
 import logger from '@/utils/logger'
 import { parseOwned, type OwnedItems } from '@/api/inventory'
 import type { ItemKey } from '@shared/items'
@@ -35,10 +35,6 @@ function parsePurchaseResult(data: unknown, source: string): PurchaseResult {
   return { balance: parseBalance(data.balance, source), owned: parseOwned(data.owned, source) }
 }
 
-export async function buyItems(purchases: ShopPurchase[]): Promise<PurchaseResult> {
-  const { data, error } = await supabase.rpc('buy_items', { p_purchases: purchases })
-
-  if (error) fail(`buy_items failed: ${error.message}`)
-
-  return parsePurchaseResult(data, 'buy_items')
+export function buyItems(purchases: ShopPurchase[]): Promise<PurchaseResult> {
+  return callRpc('buy_items', { p_purchases: purchases }, parsePurchaseResult)
 }

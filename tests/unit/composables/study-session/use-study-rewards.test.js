@@ -123,6 +123,22 @@ describe('useStudyRewardsPort', () => {
       expect(rewards).not.toHaveProperty('finish')
     })
   })
+
+  describe('spend', () => {
+    test.each([false, true])(
+      'spends the fired keys under the session spend occasion with recover %s',
+      (recover) => {
+        const spendCharges = vi.fn()
+        inventoryStore.spendCharges = spendCharges
+
+        rewards.spend({ kind: 'spend-charges', keys: ['new_card'], recover, session_id: 's1' })
+
+        expect(spendCharges).toHaveBeenCalledExactlyOnceWith(['new_card'], 'session:s1:spend', {
+          recover
+        })
+      }
+    )
+  })
 })
 
 describe('useSessionEarnings', () => {

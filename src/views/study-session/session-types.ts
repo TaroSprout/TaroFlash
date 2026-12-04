@@ -90,6 +90,10 @@ export type SessionSettlement = DomainSettlement | PromptAnswer | LoadoutSettled
 
 export type AwardEffect = AwardFact & { session_id: string }
 
+export type BankEffect = Extract<AwardEffect, { kind: 'bank-score' }>
+
+export type SpendEffect = Extract<AwardEffect, { kind: 'spend-charges' }>
+
 export type LoadoutWaitEffect = { kind: 'await-loadout' }
 
 export type BootEffect =

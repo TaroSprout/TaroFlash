@@ -5,17 +5,20 @@ import { PiniaColada, useQueryCache } from '@pinia/colada'
 import { flushPromises } from '@vue/test-utils'
 import { reprieve } from '@shared/items'
 
-const { shared, fetchOwnedItemsMock, fetchLoadoutMock, setLoadoutMock } = vi.hoisted(() => ({
-  shared: { slots: 3 },
-  fetchOwnedItemsMock: vi.fn(),
-  fetchLoadoutMock: vi.fn(),
-  setLoadoutMock: vi.fn()
-}))
+const { shared, fetchOwnedItemsMock, fetchLoadoutMock, setLoadoutMock, spendChargesMock } =
+  vi.hoisted(() => ({
+    shared: { slots: 3 },
+    fetchOwnedItemsMock: vi.fn(),
+    fetchLoadoutMock: vi.fn(),
+    setLoadoutMock: vi.fn(),
+    spendChargesMock: vi.fn()
+  }))
 
 vi.mock('@/api/inventory/db', () => ({
   fetchOwnedItems: fetchOwnedItemsMock,
   fetchLoadout: fetchLoadoutMock,
   setLoadout: setLoadoutMock,
+  spendCharges: spendChargesMock,
   parseOwned: vi.fn(),
   parseLoadout: vi.fn()
 }))
@@ -81,6 +84,7 @@ describe('useInventoryStore', () => {
     shared.stored = []
     fetchLoadoutMock.mockReset().mockImplementation(async () => shared.stored)
     setLoadoutMock.mockReset().mockImplementation(async (keys) => (shared.stored = keys))
+    spendChargesMock.mockReset().mockReturnValue(deferred().promise)
     start()
   })
 
@@ -391,6 +395,137 @@ describe('useInventoryStore', () => {
       expect(setLoadoutMock).toHaveBeenCalledTimes(2)
       expect(setLoadoutMock).toHaveBeenLastCalledWith(['long_held'])
       expect(store.equipped).toEqual(['long_held'])
+    })
+  })
+
+  describe('spendCharges', () => {
+    async function owning(owned, loadout = []) {
+      fetchOwnedItemsMock.mockResolvedValue(owned)
+      shared.stored = loadout
+      store.$dispose()
+      app.unmount()
+      start()
+      await settle()
+    }
+
+    test('spending the last charge shows at once and drops the key from the loadout', async () => {
+      await owning({ new_card: 1, long_held: 1 }, ['new_card', 'long_held'])
+
+      store.spendCharges(['new_card'], 'session:s1:spend')
+
+      expect(store.ownedCountOf('new_card')).toBe(0)
+      expect(store.effectiveLoadout).toEqual(['long_held'])
+      expect(store.startingLoadout).toEqual(['long_held'])
+      expect(store.equip('new_card')).toBe(false)
+
+      await settle()
+
+      expect(spendChargesMock).toHaveBeenCalledExactlyOnceWith([
+        { key: 'new_card', occasion: 'session:s1:spend' }
+      ])
+    })
+
+    test('spending one of two charges keeps the key equipped', async () => {
+      await owning({ new_card: 2 }, ['new_card'])
+
+      store.spendCharges(['new_card'], 'session:s1:spend')
+
+      expect(store.ownedCountOf('new_card')).toBe(1)
+      expect(store.effectiveLoadout).toEqual(['new_card'])
+      expect(store.startingLoadout).toEqual(['new_card'])
+    })
+
+    test('the same occasion spends once', async () => {
+      await owning({ new_card: 2 })
+
+      store.spendCharges(['new_card'], 'session:s1:spend')
+      store.spendCharges(['new_card'], 'session:s1:spend')
+      await settle()
+
+      expect(store.ownedCountOf('new_card')).toBe(1)
+      expect(spendChargesMock).toHaveBeenCalledOnce()
+    })
+
+    test('a recovered spend is sent but not counted down again', async () => {
+      await owning({ new_card: 1 })
+
+      store.spendCharges(['new_card'], 'session:s1:spend', { recover: true })
+      await settle()
+
+      expect(spendChargesMock).toHaveBeenCalledOnce()
+      expect(store.ownedCountOf('new_card')).toBe(1)
+    })
+
+    test('a recovered spend is sent before the owned items have loaded', async () => {
+      store.$dispose()
+      app.unmount()
+      fetchOwnedItemsMock.mockReset().mockReturnValue(deferred().promise)
+      start()
+
+      store.spendCharges(['new_card'], 'session:s1:spend', { recover: true })
+      await settle()
+
+      expect(spendChargesMock).toHaveBeenCalledExactlyOnceWith([
+        { key: 'new_card', occasion: 'session:s1:spend' }
+      ])
+    })
+
+    test('spending the last charge unequips it, so a charge bought offline is not re-equipped', async () => {
+      await owning({ new_card: 1, long_held: 1 }, ['new_card', 'long_held'])
+
+      store.spendCharges(['new_card'], 'session:s1:spend')
+      store.contribute(source({ pending: { new_card: 1 } }))
+
+      expect(store.equipped).toEqual(['long_held'])
+      expect(store.effectiveLoadout).toEqual(['long_held'])
+    })
+
+    test('spending one of two charges leaves the equipped list alone', async () => {
+      await owning({ new_card: 2 }, ['new_card'])
+
+      store.spendCharges(['new_card'], 'session:s1:spend')
+      await settle()
+
+      expect(store.equipped).toEqual(['new_card'])
+      expect(setLoadoutMock).not.toHaveBeenCalled()
+    })
+
+    test('a key with no charge left is not sent', async () => {
+      await owning({ long_held: 1 })
+
+      store.spendCharges(['new_card'], 'session:s1:spend')
+      await settle()
+
+      expect(spendChargesMock).not.toHaveBeenCalled()
+    })
+
+    test('no keys sends nothing', async () => {
+      await owning({ new_card: 1 })
+
+      store.spendCharges([], 'session:s1:spend')
+      await settle()
+
+      expect(spendChargesMock).not.toHaveBeenCalled()
+    })
+
+    test('sends nothing while signed out', async () => {
+      await owning({ new_card: 1 })
+      shared.session.user = undefined
+
+      store.spendCharges(['new_card'], 'session:s1:spend')
+      await settle()
+
+      expect(spendChargesMock).not.toHaveBeenCalled()
+    })
+
+    test('a synced spend clears its pending count and adopts the server count', async () => {
+      await owning({ new_card: 2 })
+      spendChargesMock.mockResolvedValueOnce({ new_card: 1 })
+
+      store.spendCharges(['new_card'], 'session:s1:spend')
+      await settle()
+
+      expect(store.ownedCountOf('new_card')).toBe(1)
     })
   })
 

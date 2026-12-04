@@ -1,5 +1,11 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { bankedClips, REWARDS, sessionScore, sessionScoreOccasion } from '@shared/rewards'
+import {
+  bankedClips,
+  REWARDS,
+  sessionScore,
+  sessionScoreOccasion,
+  sessionSpendOccasion
+} from '@shared/rewards'
 
 describe('study rewards', () => {
   test('a session score pays a fifth of a clip per pass at a base fortune of one', () => {
@@ -24,6 +30,13 @@ describe('study rewards', () => {
 describe('sessionScoreOccasion', () => {
   test('names the session it scores', () => {
     expect(sessionScoreOccasion('s1')).toBe('session:s1:score')
+  })
+})
+
+describe('sessionSpendOccasion', () => {
+  test('names the session it spends in, apart from its score', () => {
+    expect(sessionSpendOccasion('s1')).toBe('session:s1:spend')
+    expect(sessionSpendOccasion('s1')).not.toBe(sessionScoreOccasion('s1'))
   })
 })
 

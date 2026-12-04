@@ -7,6 +7,7 @@ export {
   scoreAnswer,
   sessionScore,
   sessionScoreOccasion,
+  sessionSpendOccasion,
   type ScoredAnswer,
   type SessionScore
 } from './study.ts'

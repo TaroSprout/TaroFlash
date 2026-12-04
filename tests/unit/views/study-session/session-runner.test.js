@@ -34,6 +34,14 @@ function makeRunner(prompts) {
   return { ports, report, runner }
 }
 
+function rewardsRunner() {
+  const made = makeRunner()
+
+  made.ports.rewards = { award: vi.fn(), spend: vi.fn() }
+
+  return made
+}
+
 function deferred() {
   let resolve
   const promise = new Promise((settle) => (resolve = settle))
@@ -48,6 +56,26 @@ describe('createSessionRunner', () => {
     runner.run([{ kind: 'fling', grade: Rating.Hard }])
 
     expect(ports.card.fling).toHaveBeenCalledExactlyOnceWith(Rating.Hard)
+  })
+
+  test('routes a charge spend to the spend port, not the award port', () => {
+    const { ports, runner } = rewardsRunner()
+    const effect = { kind: 'spend-charges', keys: ['new_card'], recover: false, session_id: 's1' }
+
+    runner.run([effect])
+
+    expect(ports.rewards.spend).toHaveBeenCalledExactlyOnceWith(effect)
+    expect(ports.rewards.award).not.toHaveBeenCalled()
+  })
+
+  test('routes a banked score to the award port', () => {
+    const { ports, runner } = rewardsRunner()
+    const effect = { kind: 'bank-score', clips: 2, recover: false, session_id: 's1' }
+
+    runner.run([effect])
+
+    expect(ports.rewards.award).toHaveBeenCalledExactlyOnceWith(effect)
+    expect(ports.rewards.spend).not.toHaveBeenCalled()
   })
 
   test('plays a sound effect through the sfx port', () => {

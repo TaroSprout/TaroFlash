@@ -109,7 +109,8 @@ function makeSession({ draft = (cards) => cards, loadout = [] } = {}) {
         enabled: () => true,
         loadout: () => loadout,
         loadoutSettled: () => Promise.resolve(),
-        award
+        award,
+        spend: vi.fn()
       },
       adapt: adaptPorts(sources)
     })

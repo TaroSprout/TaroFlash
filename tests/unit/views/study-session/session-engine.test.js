@@ -96,7 +96,8 @@ function fakePorts({
         enabled: vi.fn(() => rewarding),
         loadout: vi.fn(() => inventory.loadout),
         loadoutSettled: vi.fn(() => (pending ? settled : Promise.resolve())),
-        award: vi.fn()
+        award: vi.fn(),
+        spend: vi.fn()
       },
       notices: {
         saveFailed: vi.fn(),
