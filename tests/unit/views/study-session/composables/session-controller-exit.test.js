@@ -51,8 +51,11 @@ const { mockFlushDeckReviews, mockSaveReview } = vi.hoisted(() => ({
 
 vi.mock('@/api/reviews', () => ({
   useFlushDeckReviews: () => mockFlushDeckReviews,
-  useSaveReviewMutation: () => ({ mutate: vi.fn(), mutateAsync: mockSaveReview }),
   useCloseStudySessionMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) })
+}))
+
+vi.mock('@/stores/reviews', () => ({
+  useReviewsStore: () => ({ save: mockSaveReview })
 }))
 
 vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
