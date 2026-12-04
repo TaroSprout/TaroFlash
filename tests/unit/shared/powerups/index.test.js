@@ -23,12 +23,12 @@ describe('power-ups', () => {
   })
 
   test('every power-up has a unique key', () => {
-    const keys = POWER_UPS.map(({ key }) => key)
+    const keys = POWER_UPS.map(({ item }) => item.key)
 
     expect(new Set(keys).size).toBe(keys.length)
   })
 
-  test.each(POWER_UPS.map((powerUp) => [powerUp.key, powerUp]))(
+  test.each(POWER_UPS.map((powerUp) => [powerUp.item.key, powerUp]))(
     '%s pays a whole number of tenths',
     (_, powerUp) => {
       expect(addFortune(0, powerUp.fortune)).toBe(powerUp.fortune)
@@ -82,10 +82,12 @@ describe('loadout constants', () => {
 
 describe('POWER_UP_BY_KEY', () => {
   test('maps every power-up by its key', () => {
-    expect(Object.keys(POWER_UP_BY_KEY).sort()).toEqual(POWER_UPS.map(({ key }) => key).sort())
+    expect(Object.keys(POWER_UP_BY_KEY).sort()).toEqual(
+      POWER_UPS.map(({ item }) => item.key).sort()
+    )
   })
 
-  test.each(POWER_UPS.map((powerUp) => [powerUp.key, powerUp]))(
+  test.each(POWER_UPS.map((powerUp) => [powerUp.item.key, powerUp]))(
     '%s maps to itself',
     (key, powerUp) => {
       expect(POWER_UP_BY_KEY[key]).toBe(powerUp)
@@ -104,7 +106,7 @@ describe('loadoutOf', () => {
 })
 
 describe('power-ups as items', () => {
-  test.each(POWER_UPS.map(({ key }) => [key]))('%s is an item', (key) => {
+  test.each(POWER_UPS.map(({ item }) => [item.key]))('%s is an item', (key) => {
     expect(ITEMS.map((item) => item.key)).toContain(key)
   })
 })
@@ -115,7 +117,7 @@ describe('power-up keys on the server', () => {
     const array = sql.match(/ARRAY\[([^\]]*)\]/)
 
     const server_keys = [...array[1].matchAll(/'([^']+)'/g)].map((match) => match[1])
-    const client_keys = POWER_UPS.map(({ key }) => key)
+    const client_keys = POWER_UPS.map(({ item }) => item.key)
 
     expect(new Set(server_keys)).toEqual(new Set(client_keys))
   })

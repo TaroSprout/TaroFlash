@@ -69,7 +69,9 @@ function applyPowerUp(
 ): SessionScore {
   if (powerUp.play !== 'slotted' || !powerUp.fires(answer)) return score
 
-  const fired = score.fired.includes(powerUp.key) ? score.fired : [...score.fired, powerUp.key]
+  const fired = score.fired.includes(powerUp.item.key)
+    ? score.fired
+    : [...score.fired, powerUp.item.key]
 
   return { ...score, fortune: addFortune(score.fortune, powerUp.fortune), fired }
 }

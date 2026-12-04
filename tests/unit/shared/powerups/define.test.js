@@ -3,7 +3,12 @@ import { addFortune, definePowerUp } from '@shared/powerups'
 
 describe('definePowerUp', () => {
   test('returns the power-up it was given', () => {
-    const powerUp = { key: 'example', play: 'slotted', fires: () => true, fortune: 0.1 }
+    const powerUp = {
+      item: { key: 'new_card', max: 10 },
+      play: 'slotted',
+      fires: () => true,
+      fortune: 0.1
+    }
 
     expect(definePowerUp(powerUp)).toBe(powerUp)
   })
