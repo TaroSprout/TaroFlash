@@ -21,7 +21,7 @@ export const useLedgerStore = defineStore('ledger', () => {
 
   const visible = computed<LedgerBase>(() => foldLoaded(snapshot.base.value, outbox.ops.value))
 
-  const removeSignedInHandler = sessionEvents.signedIn.on(queue.flush)
+  const removeSignedInHandler = sessionEvents.signedIn.on(flushOnceResolved)
   const removeResetHandler = sessionEvents.reset.on(outbox.forget)
   const stopWatchingOutbox = onOutboxChange(resync)
 
@@ -29,7 +29,11 @@ export const useLedgerStore = defineStore('ledger', () => {
   onScopeDispose(removeResetHandler)
   onScopeDispose(stopWatchingOutbox)
 
-  void session.ensureResolved().then(queue.flush)
+  flushOnceResolved()
+
+  function flushOnceResolved(): void {
+    void session.ensureResolved().then(queue.flush)
+  }
 
   function unsent(): LedgerOp[] {
     return nextRun(outbox.ops.value)

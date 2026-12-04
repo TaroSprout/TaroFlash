@@ -76,6 +76,7 @@ describe('useLedgerStore', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     localStorage.clear()
     shared.session.user = { id: 'm1' }
+    shared.session.ensureResolved = async () => true
     fetchBalanceMock.mockReset().mockResolvedValue(10)
     fetchOwnedMock.mockReset().mockResolvedValue({ new_card: 1 })
     fetchLoadoutMock.mockReset().mockResolvedValue(['new_card'])
@@ -270,6 +271,25 @@ describe('useLedgerStore', () => {
     expect(sendMock).not.toHaveBeenCalled()
 
     shared.session.user = { id: 'm2' }
+    shared.events.signedIn.emit()
+    await settle()
+
+    expect(sendMock).toHaveBeenCalledWith({
+      kind: 'buy',
+      purchases: [{ key: 'reprieve', occasion: 'u1', cost: 4 }]
+    })
+  })
+
+  test('signing in flushes the outbox once the member resolves after the sign-in event', async () => {
+    shared.session.user = undefined
+    persist('m2', [buy])
+    start()
+    await settle()
+    shared.session.ensureResolved = async () => {
+      shared.session.user = { id: 'm2' }
+      return true
+    }
+
     shared.events.signedIn.emit()
     await settle()
 
