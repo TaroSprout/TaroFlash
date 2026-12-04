@@ -16,8 +16,7 @@ const FOOTER_PROPS = {
   is_dealt: true,
   total_earned: 5,
   balance_before: 45,
-  balance_after: 50,
-  balance_settled: true
+  balance_after: 50
 }
 
 function mountFooter(props = {}) {
@@ -68,18 +67,17 @@ describe('payout-footer with awards', () => {
   })
 })
 
-describe('payout-footer balance settling', () => {
-  test('hides the balance line while the balance is unsettled', () => {
-    const footer = mountFooter({ balance_settled: false })
-
-    expect(footer.balance.exists()).toBe(false)
-    expect(footer.cash_out.exists()).toBe(true)
-  })
-
-  test('shows the balance line once the balance is settled', () => {
-    const footer = mountFooter({ balance_settled: true })
+describe('payout-footer balance line', () => {
+  test('shows the balance line whenever there are awards', () => {
+    const footer = mountFooter()
 
     expect(footer.balance.exists()).toBe(true)
+  })
+
+  test('hides the balance line without awards', () => {
+    const footer = mountFooter({ has_awards: false })
+
+    expect(footer.balance.exists()).toBe(false)
   })
 
   test('the close button uses the payout close key', () => {

@@ -326,8 +326,7 @@ describe('session-controller', () => {
 
       const earnings = {
         awards: { 'study.session_score': 2 },
-        balance: 10,
-        settled: true
+        balance: 10
       }
       studyRewards.earnings.value = earnings
       await nextTick()
@@ -358,7 +357,7 @@ describe('session-controller', () => {
     })
 
     test('hands the study rewards port to the session ports', () => {
-      const earned = { kind: 'bank-score', clips: 1, recover: false }
+      const earned = { kind: 'bank-score', clips: 1 }
       makeController()
 
       capturedPortsDeps.current.rewards.award(earned)

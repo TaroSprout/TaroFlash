@@ -37,9 +37,9 @@ function passingEntries(count) {
   return Array.from({ length: count }, (_, index) => entry(index + 1))
 }
 
-const bank = (clips, recover) => ({ kind: 'bank-score', clips, recover })
+const bank = (clips) => ({ kind: 'bank-score', clips })
 const served = (card_id) => ({ kind: 'card-served', card_id })
-const spend = (keys, recover) => ({ kind: 'spend-charges', keys, recover })
+const spend = (keys) => ({ kind: 'spend-charges', keys })
 
 function firedRecord(phase, fired, base = 0) {
   const score = { ...emptySessionScore(), base, fired }
@@ -79,7 +79,7 @@ describe('restore', () => {
       effects: [],
       facts: [served(6)]
     },
-    'completed lands on the summary, re-banking the score as a recovery, then flushes and closes': {
+    'completed lands on the summary without re-banking the score, then flushes and closes': {
       input: {
         queue: [1, 2, 3, 4, 5, 6],
         entries: passingEntries(5),
@@ -88,9 +88,9 @@ describe('restore', () => {
       },
       phase: 'summary',
       effects: [FLUSH, CLOSE],
-      facts: [bank(1, true)]
+      facts: []
     },
-    'completed and confirmed closed re-banks and flushes without closing again': {
+    'completed and confirmed closed banks nothing and flushes without closing again': {
       input: {
         queue: [1],
         entries: passingEntries(5),
@@ -100,7 +100,7 @@ describe('restore', () => {
       },
       phase: 'summary',
       effects: [FLUSH],
-      facts: [bank(1, true)]
+      facts: []
     },
     'completed below one whole clip banks nothing': {
       input: {
@@ -119,7 +119,7 @@ describe('restore', () => {
       effects: [FLUSH, CLOSE],
       facts: []
     },
-    'completed with no passes recovers no awards': {
+    'completed with no passes banks nothing': {
       input: { queue: [1], entries: [], completed: true },
       phase: 'summary',
       effects: [FLUSH, CLOSE],
@@ -158,7 +158,7 @@ describe('restore', () => {
     expect(restored.facts).toEqual([served(1)])
   })
 
-  test('a completed restore keeps unconfirmed entries in place and counts their passes', () => {
+  test('a completed restore keeps unconfirmed entries in place', () => {
     const entries = [...passingEntries(4), entry(5, 'pending')]
     const score = scoreFrom(entries)
     const input = { ...SESSION, queue: [1, 2, 3, 4, 5], entries, score, completed: true, rolls: [] }
@@ -168,14 +168,7 @@ describe('restore', () => {
     expect(restored.record.queue).toEqual([1, 2, 3, 4, 5])
     expect(restored.record.entries.at(-1).save).toBe('failed')
     expect(restored.effects).toEqual([FLUSH, CLOSE])
-    expect(restored.facts).toEqual([bank(1, true)])
-  })
-
-  test('re-banks from the score it is given', () => {
-    const score = { base: 1, fortune: 1, scored: [1, 2, 3, 4, 5], fired: [] }
-    const input = { ...SESSION, queue: [1], entries: [], score, completed: true, rolls: [] }
-
-    expect(restore(input).facts).toEqual([bank(1, true)])
+    expect(restored.facts).toEqual([])
   })
 
   test('keeps the score it is given', () => {
@@ -207,7 +200,7 @@ describe('restore', () => {
     expect(restored.facts).toEqual([])
   })
 
-  test('counts the passes of reviewed cards no longer in the queue', () => {
+  test('keeps reviewed cards no longer in the queue', () => {
     const entries = [...passingEntries(4), entry(5, 'saved')]
     const score = scoreFrom(entries)
     const input = { ...SESSION, queue: [1, 2], entries, score, completed: true, rolls: [] }
@@ -216,7 +209,7 @@ describe('restore', () => {
 
     expect(restored.record.entries).toHaveLength(5)
     expect(restored.effects).toEqual([FLUSH, CLOSE])
-    expect(restored.facts).toEqual([bank(1, true)])
+    expect(restored.facts).toEqual([])
   })
 })
 
@@ -275,7 +268,7 @@ describe('stop', () => {
   test('banks the session score once on reaching the summary', () => {
     const stopped = stop(record('studying', [1, 2, 3, 4, 5, 6], passingEntries(5)))
 
-    expect(stopped.facts).toEqual([bank(1, false)])
+    expect(stopped.facts).toEqual([bank(1)])
   })
 
   test('banks nothing below one whole clip', () => {
@@ -284,10 +277,10 @@ describe('stop', () => {
     expect(stopped.facts).toEqual([])
   })
 
-  test('holding for a pending save banks nothing yet', () => {
+  test('holding for a pending save banks the score on entering the hold', () => {
     const entries = [...passingEntries(4), entry(5, 'pending')]
 
-    expect(stop(record('studying', [1, 2, 3, 4, 5, 6], entries)).facts).toEqual([])
+    expect(stop(record('studying', [1, 2, 3, 4, 5, 6], entries)).facts).toEqual([bank(1)])
   })
 
   test('with a save pending holds in the ending phase', () => {
@@ -306,18 +299,18 @@ describe('stop', () => {
 
 describe('spending charges on reaching the summary', () => {
   test('spends the fired power-ups even with no whole clip banked', () => {
-    expect(stop(firedRecord('studying', ['new_card'])).facts).toEqual([spend(['new_card'], false)])
+    expect(stop(firedRecord('studying', ['new_card'])).facts).toEqual([spend(['new_card'])])
   })
 
   test('banks the score and spends the fired power-ups side by side', () => {
     expect(stop(firedRecord('studying', ['new_card'], 1)).facts).toEqual([
-      bank(1, false),
-      spend(['new_card'], false)
+      bank(1),
+      spend(['new_card'])
     ])
   })
 
   test('spends nothing when no power-up fired', () => {
-    expect(stop(firedRecord('studying', [], 1)).facts).toEqual([bank(1, false)])
+    expect(stop(firedRecord('studying', [], 1)).facts).toEqual([bank(1)])
   })
 
   test('with both equipped, spends only the one that fired', () => {
@@ -326,11 +319,11 @@ describe('spending charges on reaching the summary', () => {
     expect(facts.find((fact) => fact.kind === 'spend-charges').keys).toEqual(['new_card'])
   })
 
-  test('a completed restore re-spends as a recovery', () => {
-    const { score, loadout } = firedRecord('summary', ['new_card'])
+  test('a restored summary emits no bank or spend facts', () => {
+    const { score, loadout } = firedRecord('summary', ['new_card'], 1)
     const input = { ...SESSION, queue: [1], entries: [], score, loadout, completed: true }
 
-    expect(restore({ ...input, rolls: [] }).facts).toEqual([spend(['new_card'], true)])
+    expect(restore({ ...input, rolls: [] }).facts).toEqual([])
   })
 
   test('a mid-session restore spends once, live, when it finishes', () => {
@@ -342,7 +335,7 @@ describe('spending charges on reaching the summary', () => {
     const stopped = stop(started.record)
 
     expect(restored.facts).toEqual([served(2)])
-    expect(stopped.facts).toEqual([spend(['new_card'], false)])
+    expect(stopped.facts).toEqual([spend(['new_card'])])
   })
 })
 
@@ -362,10 +355,10 @@ describe('holdExpired', () => {
     ])
   })
 
-  test('banks the session score, counting passes whose save failed', () => {
+  test('banks nothing again, the hold having banked on entry', () => {
     const entries = [...passingEntries(4), entry(5, 'pending')]
 
-    expect(holdExpired(record('ending', [1, 2, 3, 4, 5], entries)).facts).toEqual([bank(1, false)])
+    expect(holdExpired(record('ending', [1, 2, 3, 4, 5], entries)).facts).toEqual([])
   })
 
   test.each(['cover', 'studying', 'summary'])('is a no-op from %s', (phase) => {

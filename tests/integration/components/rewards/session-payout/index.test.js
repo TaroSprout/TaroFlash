@@ -60,13 +60,11 @@ function mountPayout(props = {}) {
 
 const EARNINGS = {
   awards: { 'study.session_score': 5 },
-  balance: 50,
-  settled: true
+  balance: 50
 }
 const NO_EARNINGS = {
   awards: { 'study.session_score': 0 },
-  balance: 50,
-  settled: true
+  balance: 50
 }
 const ONE_KIND = { ...NO_EARNINGS, awards: { 'study.session_score': 2 } }
 
@@ -184,13 +182,6 @@ describe('SessionPayout (index.vue)', () => {
     const before = wrapper.footer.balance_paperclips.amount
     expect(before.text()).toBe('45')
     expect(wrapper.footer.balance_after.text()).toBe('50')
-  })
-
-  test('hides the balance line while the earnings are unsettled', () => {
-    const wrapper = mountPayout({ earnings: { ...EARNINGS, settled: false } })
-
-    expect(wrapper.footer.balance.exists()).toBe(false)
-    expect(wrapper.footer.cash_out.exists()).toBe(true)
   })
 
   test('the session score card shows its label and count', () => {

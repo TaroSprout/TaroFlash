@@ -1,1 +1,1 @@
-export { useInventoryStore, type InventorySource } from './store'
+export { useInventoryStore } from './store'

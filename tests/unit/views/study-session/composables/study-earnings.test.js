@@ -19,7 +19,7 @@ const { saveMock, rewardStore, paperclipStore, inventoryStore } = await vi.hoist
 
   return {
     saveMock: vi.fn(),
-    rewardStore: reactive({ settled: true, award: () => 0 }),
+    rewardStore: reactive({ award: () => 0 }),
     paperclipStore: reactive({ balance: 10 }),
     inventoryStore: reactive({ startingLoadout: [], loadoutReady: () => Promise.resolve() })
   }
@@ -144,12 +144,10 @@ describe('a first pass stays in the score', () => {
 
     expect(viewOf(presented.value).active_card).toBeUndefined()
     expect(rewards.earnings.value.awards['study.session_score']).toBe(1)
-    expect(rewardStore.award).toHaveBeenCalledExactlyOnceWith(sessionScore, 'session:s1:score', 1, {
-      recover: false
-    })
+    expect(rewardStore.award).toHaveBeenCalledExactlyOnceWith(sessionScore, 'session:s1:score', 1)
   })
 
-  test('a refresh after the session ends re-banks the same score as a recovery', async () => {
+  test('a refresh after the session ends shows the same score without banking it again', async () => {
     const live = await passThenRegradeAgain()
     const snapshot = JSON.parse(JSON.stringify(snapshotOf(recordOf(live.presented.value.session))))
     rewardStore.award.mockClear()
@@ -158,9 +156,7 @@ describe('a first pass stays in the score', () => {
     await resume(snapshot)
 
     expect(rewards.earnings.value.awards['study.session_score']).toBe(1)
-    expect(rewardStore.award).toHaveBeenCalledExactlyOnceWith(sessionScore, 'session:s1:score', 1, {
-      recover: true
-    })
+    expect(rewardStore.award).not.toHaveBeenCalled()
   })
 })
 

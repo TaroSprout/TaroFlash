@@ -1,8 +1,8 @@
 import type { PowerUpKey } from '@shared/powerups'
 
 export type AwardFact =
-  | { kind: 'bank-score'; clips: number; recover: boolean }
-  | { kind: 'spend-charges'; keys: readonly PowerUpKey[]; recover: boolean }
+  | { kind: 'bank-score'; clips: number }
+  | { kind: 'spend-charges'; keys: readonly PowerUpKey[] }
 
 export type SessionFact = { kind: 'card-served'; card_id: number } | AwardFact
 

@@ -14,24 +14,24 @@ const { shared, fetchPaperclipBalanceMock, fetchOwnedItemsMock, buyItemsMock, em
     buyItemsMock: vi.fn()
   }))
 
-vi.mock('@/api/rewards/db', () => ({
-  fetchPaperclipBalance: fetchPaperclipBalanceMock,
-  awardPaperclips: vi.fn()
+vi.mock('@/api/ledger/db', () => ({
+  sendLedgerRun: (request) => buyItemsMock(request.purchases)
+}))
+
+vi.mock('@/api/rewards/db', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchPaperclipBalance: fetchPaperclipBalanceMock
 }))
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
 
-vi.mock('@/api/inventory/db', () => ({
+vi.mock('@/api/inventory/db', async (importOriginal) => ({
+  ...(await importOriginal()),
   fetchOwnedItems: fetchOwnedItemsMock,
-  fetchLoadout: vi.fn(async () => []),
-  setLoadout: vi.fn(),
-  parseOwned: vi.fn(),
-  parseLoadout: vi.fn()
+  fetchLoadout: vi.fn(async () => [])
 }))
 
-vi.mock('@/api/shop/db', () => ({
-  buyItems: buyItemsMock
-}))
+vi.mock('@/utils/logger', () => ({ default: { warn: vi.fn(), error: vi.fn() } }))
 
 vi.mock('@/stores/session', async () => {
   const { createEventHook } = await import('@/utils/event-hook')
@@ -41,12 +41,13 @@ vi.mock('@/stores/session', async () => {
     reset: createEventHook(),
     newAccount: createEventHook()
   }
-  shared.session = reactive({ user: undefined })
+  shared.session = reactive({ user: undefined, ensureResolved: async () => true })
 
   return { sessionEvents: shared.events, useSessionStore: () => shared.session }
 })
 
 import { useInventoryStore } from '@/stores/inventory'
+import { useLedgerStore } from '@/stores/ledger'
 import { usePaperclipStore } from '@/stores/paperclips'
 import { shopEvents, useShopStore } from '@/stores/shop'
 
@@ -74,6 +75,7 @@ describe('useShopStore', () => {
   let store
   let paperclips
   let inventory
+  let ledger
 
   function start({ balance = START_BALANCE } = {}) {
     fetchPaperclipBalanceMock.mockResolvedValue(balance)
@@ -82,9 +84,10 @@ describe('useShopStore', () => {
     app.use(pinia)
     app.use(PiniaColada)
     app.mount(document.createElement('div'))
-    store = useShopStore()
-    paperclips = usePaperclipStore()
-    inventory = useInventoryStore()
+    store = app.runWithContext(() => useShopStore())
+    paperclips = app.runWithContext(() => usePaperclipStore())
+    inventory = app.runWithContext(() => useInventoryStore())
+    ledger = app.runWithContext(() => useLedgerStore())
   }
 
   async function settle() {
@@ -99,6 +102,7 @@ describe('useShopStore', () => {
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    localStorage.clear()
     shared.session.user = { id: 'm1' }
     fetchPaperclipBalanceMock.mockReset()
     fetchOwnedItemsMock.mockReset().mockResolvedValue({ reprieve: 1 })
@@ -109,10 +113,12 @@ describe('useShopStore', () => {
     store?.$dispose()
     paperclips?.$dispose()
     inventory?.$dispose()
+    ledger?.$dispose()
     app?.unmount()
     store = undefined
     paperclips = undefined
     inventory = undefined
+    ledger = undefined
     app = undefined
     vi.useRealTimers()
   })
@@ -369,19 +375,6 @@ describe('useShopStore', () => {
       await settle()
 
       expect(fetchOwnedItemsMock).toHaveBeenCalledTimes(2)
-    })
-  })
-
-  describe('reset', () => {
-    test('drops unsynced purchases from the balance and owned count', async () => {
-      await open()
-      buyItemsMock.mockReturnValue(deferred().promise)
-      store.buy(REPRIEVE)
-
-      shared.events.reset.emit()
-
-      expect(paperclips.balance).toBe(START_BALANCE)
-      expect(inventory.ownedCountOf('reprieve')).toBe(1)
     })
   })
 })

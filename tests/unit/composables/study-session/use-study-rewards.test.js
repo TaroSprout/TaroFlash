@@ -5,7 +5,7 @@ const { rewardStore, paperclipStore, inventoryStore, isLiveMock } = await vi.hoi
   const { reactive } = await import('vue')
 
   return {
-    rewardStore: reactive({ settled: true, award: () => 0 }),
+    rewardStore: reactive({ award: () => 0 }),
     paperclipStore: reactive({ balance: 10 }),
     inventoryStore: reactive({ startingLoadout: [], loadoutReady: () => Promise.resolve() }),
     isLiveMock: vi.fn()
@@ -28,8 +28,7 @@ import {
 
 const ZERO = {
   awards: { 'study.session_score': 0 },
-  balance: 10,
-  settled: true
+  balance: 10
 }
 
 let award
@@ -39,7 +38,6 @@ beforeEach(() => {
   award = vi.fn()
   rewardStore.award = award
   paperclipStore.balance = 10
-  rewardStore.settled = true
   isLiveMock.mockReset().mockReturnValue(true)
   inventoryStore.startingLoadout = []
   clips = shallowRef(0)
@@ -95,25 +93,20 @@ describe('useStudyRewardsPort', () => {
   })
 
   describe('award', () => {
-    test.each([false, true])(
-      'banks the session score under the session score occasion with recover %s',
-      (recover) => {
-        rewards.award({ kind: 'bank-score', clips: 3, recover, session_id: 's1' })
+    test('banks the session score under the session score occasion', () => {
+      rewards.award({ kind: 'bank-score', clips: 3, session_id: 's1' })
 
-        expect(award).toHaveBeenCalledExactlyOnceWith(sessionScore, 'session:s1:score', 3, {
-          recover
-        })
-      }
-    )
+      expect(award).toHaveBeenCalledExactlyOnceWith(sessionScore, 'session:s1:score', 3)
+    })
 
     test('reads the session id from the award effect', () => {
-      rewards.award({ kind: 'bank-score', clips: 1, recover: false, session_id: 's2' })
+      rewards.award({ kind: 'bank-score', clips: 1, session_id: 's2' })
 
-      expect(award).toHaveBeenCalledWith(sessionScore, 'session:s2:score', 1, { recover: false })
+      expect(award).toHaveBeenCalledWith(sessionScore, 'session:s2:score', 1)
     })
 
     test('pays without checking the capability itself', () => {
-      rewards.award({ kind: 'bank-score', clips: 1, recover: false, session_id: 's1' })
+      rewards.award({ kind: 'bank-score', clips: 1, session_id: 's1' })
 
       expect(isLiveMock).not.toHaveBeenCalled()
       expect(award).toHaveBeenCalledOnce()
@@ -125,19 +118,14 @@ describe('useStudyRewardsPort', () => {
   })
 
   describe('spend', () => {
-    test.each([false, true])(
-      'spends the fired keys under the session spend occasion with recover %s',
-      (recover) => {
-        const spendCharges = vi.fn()
-        inventoryStore.spendCharges = spendCharges
+    test('spends the fired keys under the session spend occasion', () => {
+      const spendCharges = vi.fn()
+      inventoryStore.spendCharges = spendCharges
 
-        rewards.spend({ kind: 'spend-charges', keys: ['new_card'], recover, session_id: 's1' })
+      rewards.spend({ kind: 'spend-charges', keys: ['new_card'], session_id: 's1' })
 
-        expect(spendCharges).toHaveBeenCalledExactlyOnceWith(['new_card'], 'session:s1:spend', {
-          recover
-        })
-      }
-    )
+      expect(spendCharges).toHaveBeenCalledExactlyOnceWith(['new_card'], 'session:s1:spend')
+    })
   })
 })
 
@@ -177,8 +165,7 @@ describe('useSessionEarnings', () => {
 
       expect(rewards.earnings.value).toEqual({
         awards: { 'study.session_score': 3 },
-        balance: 10,
-        settled: true
+        balance: 10
       })
     })
 
@@ -198,12 +185,6 @@ describe('useSessionEarnings', () => {
       clips.value = 0
 
       expect(rewards.earnings.value).toEqual(ZERO)
-    })
-
-    test.each([true, false])('passes the store settled flag through when it is %s', (settled) => {
-      rewardStore.settled = settled
-
-      expect(rewards.earnings.value.settled).toBe(settled)
     })
 
     test('follows the shown balance', () => {

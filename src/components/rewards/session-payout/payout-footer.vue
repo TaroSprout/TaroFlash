@@ -15,10 +15,9 @@ type PayoutFooterProps = {
   total_earned: number
   balance_before: number
   balance_after: number
-  balance_settled: boolean
 }
 
-const { has_awards, is_dealt, total_earned, balance_before, balance_after, balance_settled } =
+const { has_awards, is_dealt, total_earned, balance_before, balance_after } =
   defineProps<PayoutFooterProps>()
 
 defineExpose({ reveal })
@@ -58,7 +57,7 @@ function reveal(entrance_sfx: SfxRole) {
     class="mx-auto flex w-full max-w-95 flex-col items-center gap-3"
   >
     <div
-      v-if="has_awards && balance_settled"
+      v-if="has_awards"
       data-testid="session-payout__balance"
       class="flex items-center gap-2 text-lg text-ink"
     >

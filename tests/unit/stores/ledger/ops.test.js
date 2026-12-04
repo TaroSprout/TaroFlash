@@ -1,0 +1,177 @@
+import { describe, test, expect } from 'vite-plus/test'
+import {
+  MAX_BATCH,
+  apply,
+  awardOp,
+  buyOp,
+  equipOp,
+  fold,
+  foldLoaded,
+  nextRun,
+  parseOp,
+  spendOp
+} from '@/stores/ledger/ops'
+
+const base = { balance: 10, owned: { new_card: 1 }, loadout: ['new_card'] }
+
+const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amount: 5 })
+const buy = buyOp({ key: 'reprieve', occasion: 'u1', cost: 4 })
+const spend = spendOp({ key: 'new_card', occasion: 'session:s1:spend' })
+
+describe('op ids', () => {
+  test('an award id is its kind, key and occasion', () => {
+    expect(award.id).toBe('award:["study.session_score","session:s1"]')
+  })
+
+  test('a buy id is its occasion', () => {
+    expect(buy.id).toBe('buy:u1')
+  })
+
+  test('a spend id is its kind, key and occasion', () => {
+    expect(spend.id).toBe('spend:["new_card","session:s1:spend"]')
+  })
+
+  test('each equip gets a fresh id', () => {
+    const first = equipOp(['new_card'])
+    const second = equipOp(['new_card'])
+
+    expect(first.id).toMatch(/^equip:/)
+    expect(first.id).not.toBe(second.id)
+  })
+})
+
+describe('apply', () => {
+  test('an award adds its amount to the balance', () => {
+    expect(apply(base, award)).toEqual({ ...base, balance: 15 })
+  })
+
+  test('a buy takes its cost from the balance and adds one owned item', () => {
+    expect(apply(base, buy)).toEqual({ ...base, balance: 6, owned: { new_card: 1, reprieve: 1 } })
+  })
+
+  test('a spend takes one owned charge', () => {
+    expect(apply(base, spend)).toEqual({ ...base, owned: { new_card: 0 } })
+  })
+
+  test('a spend never takes the owned count below zero', () => {
+    const spent = apply(base, spend)
+
+    expect(apply(spent, spend).owned).toEqual({ new_card: 0 })
+  })
+
+  test('an equip replaces the loadout', () => {
+    const equip = equipOp(['long_held', 'new_card'])
+
+    expect(apply(base, equip)).toEqual({ ...base, loadout: ['long_held', 'new_card'] })
+  })
+
+  test('leaves the given state untouched', () => {
+    apply(base, buy)
+
+    expect(base).toEqual({ balance: 10, owned: { new_card: 1 }, loadout: ['new_card'] })
+  })
+})
+
+describe('fold', () => {
+  test('applies every op in order over the base', () => {
+    const equip = equipOp([])
+
+    expect(fold(base, [award, buy, spend, equip])).toEqual({
+      balance: 11,
+      owned: { new_card: 0, reprieve: 1 },
+      loadout: []
+    })
+  })
+
+  test('returns the base when no ops are pending', () => {
+    expect(fold(base, [])).toBe(base)
+  })
+})
+
+describe('foldLoaded', () => {
+  test('folds the ops over every loaded field', () => {
+    expect(foldLoaded(base, [award, buy])).toEqual({
+      balance: 11,
+      owned: { new_card: 1, reprieve: 1 },
+      loadout: ['new_card']
+    })
+  })
+
+  test('folds each loaded field even when the others are still missing', () => {
+    const partial = { balance: 10, owned: undefined, loadout: undefined }
+
+    expect(foldLoaded(partial, [award, buy, spend])).toEqual({
+      balance: 11,
+      owned: undefined,
+      loadout: undefined
+    })
+  })
+
+  test('leaves the balance missing while its read has no data', () => {
+    const partial = { balance: undefined, owned: { new_card: 1 }, loadout: ['new_card'] }
+
+    expect(foldLoaded(partial, [award, buy])).toEqual({
+      balance: undefined,
+      owned: { new_card: 1, reprieve: 1 },
+      loadout: ['new_card']
+    })
+  })
+})
+
+describe('nextRun', () => {
+  test('takes the leading run of one kind', () => {
+    const second = awardOp({ key: 'study.session_score', occasion: 'session:s2', amount: 1 })
+
+    expect(nextRun([award, second, buy, award])).toEqual([award, second])
+  })
+
+  test('caps a run at the batch limit', () => {
+    const awards = Array.from({ length: MAX_BATCH + 5 }, (_, index) =>
+      awardOp({ key: 'study.session_score', occasion: `session:${index}`, amount: 1 })
+    )
+
+    expect(nextRun(awards)).toHaveLength(MAX_BATCH)
+  })
+
+  test('is empty with no ops', () => {
+    expect(nextRun([])).toEqual([])
+  })
+})
+
+describe('parseOp', () => {
+  test.each([
+    ['award', award],
+    ['buy', buy],
+    ['spend', spend],
+    ['equip', equipOp(['new_card'])]
+  ])('round-trips a stored %s op', (_, op) => {
+    const stored = JSON.parse(JSON.stringify(op))
+
+    expect(parseOp(stored)).toEqual(op)
+  })
+
+  test('rebuilds the id of a keyed op from its payload', () => {
+    expect(parseOp({ ...buy, id: 'forged' })).toEqual(buy)
+  })
+
+  test('drops fields an op does not carry', () => {
+    expect(parseOp({ ...spend, extra: true })).toEqual(spend)
+  })
+
+  test.each([
+    ['a non-object', 'award'],
+    ['null', null],
+    ['an unknown kind', { kind: 'gift', id: 'g1' }],
+    ['an award with an unknown key', { ...award, key: 'nope' }],
+    ['an award with no amount', { ...award, amount: 0 }],
+    ['an award with a fractional amount', { ...award, amount: 1.5 }],
+    ['a buy with an unknown item', { ...buy, key: 'nope' }],
+    ['a buy with a negative cost', { ...buy, cost: -1 }],
+    ['a spend with an unknown power-up', { ...spend, key: 'reprieve' }],
+    ['a spend with no occasion', { ...spend, occasion: undefined }],
+    ['an equip with no id', { kind: 'equip', keys: [] }],
+    ['an equip with an unknown key', { kind: 'equip', id: 'equip:1', keys: ['nope'] }]
+  ])('drops %s', (_, stored) => {
+    expect(parseOp(stored)).toBeUndefined()
+  })
+})

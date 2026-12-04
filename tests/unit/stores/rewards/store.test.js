@@ -8,15 +8,19 @@ import { defineReward } from '@shared/rewards'
 const passClip = defineReward({ key: 'test.pass_clip' })
 const multiClip = defineReward({ key: 'test.multi_clip' })
 
-const { shared, fetchPaperclipBalanceMock, awardPaperclipsMock } = vi.hoisted(() => ({
-  shared: {},
-  fetchPaperclipBalanceMock: vi.fn(),
-  awardPaperclipsMock: vi.fn()
+const { shared, sendMock } = vi.hoisted(() => ({ shared: {}, sendMock: vi.fn() }))
+
+vi.mock('@/api/ledger/db', () => ({ sendLedgerRun: sendMock }))
+
+vi.mock('@/api/rewards/db', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchPaperclipBalance: vi.fn().mockResolvedValue(4)
 }))
 
-vi.mock('@/api/rewards/db', () => ({
-  fetchPaperclipBalance: fetchPaperclipBalanceMock,
-  awardPaperclips: awardPaperclipsMock
+vi.mock('@/api/inventory/db', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchOwnedItems: vi.fn().mockResolvedValue({}),
+  fetchLoadout: vi.fn().mockResolvedValue([])
 }))
 
 vi.mock('@/utils/logger', () => ({ default: { warn: vi.fn(), error: vi.fn() } }))
@@ -29,31 +33,20 @@ vi.mock('@/stores/session', async () => {
     reset: createEventHook(),
     newAccount: createEventHook()
   }
-  shared.session = reactive({ user: undefined })
+  shared.session = reactive({ user: undefined, ensureResolved: async () => true })
 
   return { sessionEvents: shared.events, useSessionStore: () => shared.session }
 })
 
-import { usePaperclipStore } from '@/stores/paperclips'
+import { awardOp, useLedgerStore } from '@/stores/ledger'
 import { useRewardStore } from '@/stores/rewards'
 
 const PASS = 'session:s1:passes:5'
 
-function deferred() {
-  let resolve
-  let reject
-  const promise = new Promise((res, rej) => {
-    resolve = res
-    reject = rej
-  })
-  return { promise, resolve, reject }
-}
-
 describe('useRewardStore', () => {
   let app
   let store
-  let paperclips
-  let earned
+  let ledger
 
   function start() {
     const pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
@@ -61,229 +54,72 @@ describe('useRewardStore', () => {
     app.use(pinia)
     app.use(PiniaColada)
     app.mount(document.createElement('div'))
-    store = useRewardStore()
-    paperclips = usePaperclipStore()
-    earned = vi.fn()
-    store.earned.on(earned)
-  }
-
-  async function settle() {
-    await flushPromises()
-    await flushPromises()
+    store = app.runWithContext(() => useRewardStore())
+    ledger = app.runWithContext(() => useLedgerStore())
   }
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    localStorage.clear()
     shared.session.user = { id: 'm1' }
-    fetchPaperclipBalanceMock.mockReset().mockResolvedValue(4)
-    awardPaperclipsMock.mockReset().mockResolvedValue(5)
+    sendMock.mockReset().mockReturnValue(new Promise(() => {}))
     start()
   })
 
   afterEach(() => {
     store.$dispose()
-    paperclips.$dispose()
+    ledger.$dispose()
     app.unmount()
     vi.useRealTimers()
   })
 
-  describe('balance', () => {
-    test('adds awards not yet synced to the shown balance', async () => {
-      await settle()
-      awardPaperclipsMock.mockReturnValue(deferred().promise)
-
-      store.award(passClip, PASS, 1)
-
-      expect(paperclips.balance).toBe(5)
-    })
-
-    test('adopts the server balance once the award syncs', async () => {
-      await settle()
-      awardPaperclipsMock.mockResolvedValue(9)
-
-      store.award(passClip, PASS, 1)
-      await settle()
-
-      expect(paperclips.balance).toBe(9)
-    })
-  })
-
-  describe('settled', () => {
-    test('is true with nothing awaiting sync', async () => {
-      await settle()
-
-      expect(store.settled).toBe(true)
-    })
-
-    test('is false while a recovered award is unsynced', async () => {
-      await settle()
-      awardPaperclipsMock.mockReturnValue(deferred().promise)
-
-      store.award(passClip, PASS, 1, { recover: true })
-
-      expect(store.settled).toBe(false)
-    })
-
-    test('turns true once the recovered award syncs', async () => {
-      await settle()
-      const send = deferred()
-      awardPaperclipsMock.mockReturnValueOnce(send.promise)
-      store.award(passClip, PASS, 1, { recover: true })
-
-      send.resolve(5)
-      await settle()
-
-      expect(store.settled).toBe(true)
-    })
-
-    test('stays true while a normal award is unsynced', async () => {
-      await settle()
-      awardPaperclipsMock.mockReturnValue(deferred().promise)
-
-      store.award(passClip, PASS, 1)
-
-      expect(store.settled).toBe(true)
-    })
-  })
-
   describe('award', () => {
-    test('returns the awarded amount, signals it, and sends it', async () => {
-      await settle()
+    test('enqueues an award op on the ledger', () => {
+      store.award(passClip, PASS, 1)
 
-      const amount = store.award(passClip, PASS, 1)
-      await settle()
-
-      expect(amount).toBe(1)
-      expect(earned).toHaveBeenCalledExactlyOnceWith({
-        key: 'test.pass_clip',
-        occasion: PASS,
-        amount: 1
-      })
-      expect(awardPaperclipsMock).toHaveBeenCalledExactlyOnceWith([
-        { key: 'test.pass_clip', occasion: PASS, amount: 1 }
-      ])
+      expect(ledger.ops).toEqual([awardOp({ key: 'test.pass_clip', occasion: PASS, amount: 1 })])
     })
 
-    test('does nothing when signed out', async () => {
+    test('does nothing when signed out', () => {
       shared.session.user = undefined
 
-      expect(store.award(passClip, PASS, 1)).toBe(0)
-      await settle()
+      store.award(passClip, PASS, 1)
 
-      expect(earned).not.toHaveBeenCalled()
-      expect(awardPaperclipsMock).not.toHaveBeenCalled()
+      expect(ledger.ops).toEqual([])
     })
 
-    test('passes a large amount through in full', async () => {
-      await settle()
+    test('passes a large amount through in full', () => {
+      store.award(multiClip, 'session:s1', 250)
 
-      expect(store.award(multiClip, 'session:s1', 250)).toBe(250)
+      expect(ledger.ops.map(({ amount }) => amount)).toEqual([250])
     })
 
-    test('floors a fractional amount to whole clips', async () => {
-      await settle()
+    test('floors a fractional amount to whole clips', () => {
+      store.award(multiClip, 'session:s1', 2.9)
 
-      expect(store.award(multiClip, 'session:s1', 2.9)).toBe(2)
+      expect(ledger.ops.map(({ amount }) => amount)).toEqual([2])
     })
 
     test.each([0, -3, 0.4])('ignores an amount of %s', async (amount) => {
-      await settle()
+      store.award(multiClip, 'session:s1', amount)
+      await flushPromises()
 
-      expect(store.award(multiClip, 'session:s1', amount)).toBe(0)
-      await settle()
-
-      expect(earned).not.toHaveBeenCalled()
-      expect(awardPaperclipsMock).not.toHaveBeenCalled()
+      expect(ledger.ops).toEqual([])
+      expect(sendMock).not.toHaveBeenCalled()
     })
 
-    test('ignores a repeat of the same reward and occasion, even after it synced', async () => {
-      await settle()
-
+    test('enqueues a repeat of the same reward and occasion only once', () => {
       store.award(passClip, PASS, 1)
-      await settle()
-      const again = store.award(passClip, PASS, 1)
-      await settle()
+      store.award(passClip, PASS, 1)
 
-      expect(again).toBe(0)
-      expect(earned).toHaveBeenCalledOnce()
-      expect(awardPaperclipsMock).toHaveBeenCalledOnce()
+      expect(ledger.ops).toHaveLength(1)
     })
 
-    test('accepts the same reward on a different occasion', async () => {
-      await settle()
-
+    test('accepts the same reward on a different occasion', () => {
       store.award(passClip, 'session:s1:passes:5', 1)
       store.award(passClip, 'session:s1:passes:10', 1)
 
-      expect(earned).toHaveBeenCalledTimes(2)
-    })
-
-    test('sends an award made during a send in the next one', async () => {
-      await settle()
-      const first = deferred()
-      awardPaperclipsMock.mockReturnValueOnce(first.promise)
-
-      store.award(passClip, 'session:s1:passes:5', 1)
-      store.award(passClip, 'session:s1:passes:10', 1)
-      first.resolve(5)
-      await settle()
-
-      expect(awardPaperclipsMock.mock.calls.map(([batch]) => batch.map((a) => a.occasion))).toEqual(
-        [['session:s1:passes:5'], ['session:s1:passes:10']]
-      )
-    })
-  })
-
-  describe('recover', () => {
-    test('sends the award without signalling it', async () => {
-      await settle()
-
-      const amount = store.award(passClip, PASS, 1, { recover: true })
-      await settle()
-
-      expect(amount).toBe(1)
-      expect(earned).not.toHaveBeenCalled()
-      expect(awardPaperclipsMock).toHaveBeenCalledOnce()
-    })
-
-    test('is left out of the shown balance while unsynced', async () => {
-      await settle()
-      awardPaperclipsMock.mockReturnValue(deferred().promise)
-
-      store.award(passClip, PASS, 1, { recover: true })
-
-      expect(paperclips.balance).toBe(4)
-    })
-
-    test('still dedupes against a later normal award', async () => {
-      await settle()
-
-      store.award(passClip, PASS, 1, { recover: true })
-
-      expect(store.award(passClip, PASS, 1)).toBe(0)
-      expect(earned).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('reset', () => {
-    test('drops unsynced awards from the shown balance', async () => {
-      await settle()
-      awardPaperclipsMock.mockReturnValue(deferred().promise)
-      store.award(passClip, PASS, 1)
-
-      shared.events.reset.emit()
-
-      expect(paperclips.balance).toBe(4)
-    })
-
-    test('forgets what was awarded so the next member can earn the same occasion', async () => {
-      await settle()
-      store.award(passClip, PASS, 1)
-      await settle()
-
-      shared.events.reset.emit()
-
-      expect(store.award(passClip, PASS, 1)).toBe(1)
+      expect(ledger.ops).toHaveLength(2)
     })
   })
 })

@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-04-17T01:31:17Z
+lastUpdated: 2026-12-04T06:00:35Z
 paths:
   - 'src/api/**/*'
   - 'src/composables/**'
@@ -27,6 +27,10 @@ src/api/<domain>/
 
 - **`src/api/session.ts` is the one exception — it stays flat.** Auth identity lives in
   `useSessionStore`.
+- **Ledger writes skip `mutations/`.** A balance, inventory, or loadout write enqueues an op on
+  `useLedgerStore`, never calls a mutation hook.
+- **The ledger snapshot's `adopt` owns its writes' cache.** It is the one place in
+  `src/api/ledger/` that sets query data or invalidates after a ledger write.
 
 ## Rules
 

@@ -200,7 +200,7 @@ describe('flipOn', () => {
   })
 
   test('keeps the flip while no card is served', () => {
-    expect(flipOn(FLIP, { facts: [{ kind: 'bank-score', clips: 1, recover: false }] })).toBe(FLIP)
+    expect(flipOn(FLIP, { facts: [{ kind: 'bank-score', clips: 1 }] })).toBe(FLIP)
   })
 })
 

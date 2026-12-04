@@ -50,7 +50,7 @@ export function restore({
     loadout: loadout ?? []
   }
 
-  if (completed || activeId(record) === null) return enterSummary(record, true)
+  if (completed || activeId(record) === null) return enterSummary(record)
 
   const reserved = reserveFailed(record, rolls)
 
@@ -147,27 +147,30 @@ function served(record: SessionRecord, facts: SessionFact[]): Transition {
 
 function finish(record: SessionRecord): Transition {
   const ending: SessionRecord = { ...record, phase: 'ending' }
+  const banked = bankFacts(ending)
 
-  if (hasPendingSaves(ending)) return { record: ending, effects: [HOLD], facts: [] }
+  if (hasPendingSaves(ending)) return { record: ending, effects: [HOLD], facts: banked }
 
-  return enterSummary(ending)
+  const summary = enterSummary(ending)
+
+  return { ...summary, facts: banked }
 }
 
-function enterSummary(record: SessionRecord, recover = false): Transition {
+function enterSummary(record: SessionRecord): Transition {
   const summary: SessionRecord = { ...record, phase: 'summary' }
 
   return {
     record: summary,
     effects: [{ kind: 'flush', deck_ids: summary.deck_ids }, ...closeEffects(summary)],
-    facts: bankFacts(summary, recover)
+    facts: []
   }
 }
 
-function bankFacts(record: SessionRecord, recover: boolean): SessionFact[] {
+function bankFacts(record: SessionRecord): SessionFact[] {
   const clips = bankedClips(record.score)
   const keys = [...record.score.fired]
-  const banked: SessionFact[] = clips > 0 ? [{ kind: 'bank-score', clips, recover }] : []
-  const spent: SessionFact[] = keys.length > 0 ? [{ kind: 'spend-charges', keys, recover }] : []
+  const banked: SessionFact[] = clips > 0 ? [{ kind: 'bank-score', clips }] : []
+  const spent: SessionFact[] = keys.length > 0 ? [{ kind: 'spend-charges', keys }] : []
 
   return [...banked, ...spent]
 }

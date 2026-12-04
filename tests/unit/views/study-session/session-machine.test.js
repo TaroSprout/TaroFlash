@@ -182,11 +182,20 @@ describe('reward gating', () => {
     const kinds = effects.map((effect) => effect.kind)
 
     expect(state.session.record.phase).toBe('summary')
-    expect(awardsOf(effects)).toEqual([
-      { kind: 'bank-score', clips: 1, recover: false, session_id: 's1' }
-    ])
+    expect(awardsOf(effects)).toEqual([{ kind: 'bank-score', clips: 1, session_id: 's1' }])
     expect(kinds.indexOf('bank-score')).toBeLessThan(kinds.indexOf('flush'))
     expect(kinds.at(-1)).toBe('persist')
+  })
+
+  test('ending with a save still pending banks before persisting the completed snapshot', () => {
+    const { state, effects } = graded(passed(), Rating.Good, REWARDING)
+    const kinds = effects.map((effect) => effect.kind)
+    const [persist] = persistsOf(effects)
+
+    expect(state.session.record.phase).toBe('ending')
+    expect(persist.snapshot.completed).toBe(true)
+    expect(awardsOf(effects)).toHaveLength(1)
+    expect(kinds.indexOf('bank-score')).toBeLessThan(kinds.indexOf('persist'))
   })
 
   test('with rewards off, ending the session banks nothing', () => {
@@ -202,7 +211,6 @@ describe('reward gating', () => {
     expect(effects).toContainEqual({
       kind: 'spend-charges',
       keys: ['new_card'],
-      recover: false,
       session_id: 's1'
     })
     expect(kinds.indexOf('spend-charges')).toBe(kinds.lastIndexOf('spend-charges'))

@@ -1,42 +1,54 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { createApp, reactive, ref } from 'vue'
+import { createApp, reactive } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada } from '@pinia/colada'
 import { flushPromises } from '@vue/test-utils'
 
-const { shared, fetchPaperclipBalanceMock } = vi.hoisted(() => ({
+const { shared, sendMock, fetchBalanceMock, fetchLoadoutMock } = vi.hoisted(() => ({
   shared: {},
-  fetchPaperclipBalanceMock: vi.fn()
+  sendMock: vi.fn(),
+  fetchBalanceMock: vi.fn(),
+  fetchLoadoutMock: vi.fn()
 }))
 
-vi.mock('@/api/rewards/db', () => ({
-  fetchPaperclipBalance: fetchPaperclipBalanceMock,
-  awardPaperclips: vi.fn()
+vi.mock('@/api/ledger/db', () => ({ sendLedgerRun: sendMock }))
+
+vi.mock('@/api/rewards/db', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchPaperclipBalance: fetchBalanceMock
 }))
 
-vi.mock('@/stores/session', () => {
-  shared.session = reactive({ user: undefined })
+vi.mock('@/api/inventory/db', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchOwnedItems: vi.fn().mockResolvedValue({}),
+  fetchLoadout: fetchLoadoutMock
+}))
 
-  return { useSessionStore: () => shared.session }
+vi.mock('@/utils/logger', () => ({ default: { warn: vi.fn(), error: vi.fn() } }))
+
+vi.mock('@/stores/session', async () => {
+  const { createEventHook } = await import('@/utils/event-hook')
+  shared.events = {
+    signedIn: createEventHook(),
+    signingOut: createEventHook(),
+    reset: createEventHook(),
+    newAccount: createEventHook()
+  }
+  shared.session = reactive({ user: undefined, ensureResolved: async () => true })
+
+  return { sessionEvents: shared.events, useSessionStore: () => shared.session }
 })
 
+import { awardOp, buyOp, useLedgerStore } from '@/stores/ledger'
 import { usePaperclipStore } from '@/stores/paperclips'
 
-function deferred() {
-  let resolve
-  const promise = new Promise((res) => {
-    resolve = res
-  })
-  return { promise, resolve }
-}
-
-function source({ pending = 0, in_flight = false } = {}) {
-  return { pending: ref(pending), in_flight: ref(in_flight) }
-}
+const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amount: 3 })
+const buy = buyOp({ key: 'reprieve', occasion: 'u1', cost: 2 })
 
 describe('usePaperclipStore', () => {
   let app
   let store
+  let ledger
 
   function start() {
     const pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
@@ -44,7 +56,8 @@ describe('usePaperclipStore', () => {
     app.use(pinia)
     app.use(PiniaColada)
     app.mount(document.createElement('div'))
-    store = usePaperclipStore()
+    store = app.runWithContext(() => usePaperclipStore())
+    ledger = app.runWithContext(() => useLedgerStore())
   }
 
   async function settle() {
@@ -53,118 +66,75 @@ describe('usePaperclipStore', () => {
   }
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    localStorage.clear()
     shared.session.user = { id: 'm1' }
-    fetchPaperclipBalanceMock.mockReset().mockResolvedValue(4)
-    start()
+    fetchBalanceMock.mockReset().mockResolvedValue(4)
+    fetchLoadoutMock.mockReset().mockResolvedValue([])
+    sendMock.mockReset().mockReturnValue(new Promise(() => {}))
   })
 
   afterEach(() => {
-    store.$dispose()
-    app.unmount()
+    store?.$dispose()
+    ledger?.$dispose()
+    app?.unmount()
+    store = undefined
+    ledger = undefined
+    app = undefined
+    vi.useRealTimers()
   })
 
   describe('balance', () => {
     test('is undefined until the server balance arrives', () => {
-      store.$dispose()
-      app.unmount()
-      fetchPaperclipBalanceMock.mockReset().mockReturnValue(deferred().promise)
+      fetchBalanceMock.mockReturnValue(new Promise(() => {}))
       start()
 
       expect(store.balance).toBeUndefined()
     })
 
-    test('stays undefined while the server balance is unknown, whatever is pending', () => {
-      store.$dispose()
-      app.unmount()
-      fetchPaperclipBalanceMock.mockReset().mockReturnValue(deferred().promise)
+    test('stays undefined while the server balance is unknown, whatever is queued', () => {
+      fetchBalanceMock.mockReturnValue(new Promise(() => {}))
       start()
 
-      store.contribute(source({ pending: 3 }))
+      ledger.enqueue(award)
 
       expect(store.balance).toBeUndefined()
     })
 
     test('shows the server balance once it arrives', async () => {
+      start()
       await settle()
 
       expect(store.balance).toBe(4)
     })
 
-    test('adds every source pending amount to the server balance', async () => {
+    test('folds every unsynced award and purchase into the server balance', async () => {
+      start()
       await settle()
 
-      store.contribute(source({ pending: 3 }))
-      store.contribute(source({ pending: -2 }))
+      ledger.enqueue(award)
+      ledger.enqueue(buy)
 
       expect(store.balance).toBe(5)
     })
 
-    test('follows a source pending amount as it changes', async () => {
-      await settle()
-      const rewards = source({ pending: 1 })
-      store.contribute(rewards)
-
-      rewards.pending.value = 6
-
-      expect(store.balance).toBe(10)
-    })
-
-    test('drops a source pending amount once it stops contributing', async () => {
-      await settle()
-
-      const stop = store.contribute(source({ pending: 3 }))
-      stop()
-
-      expect(store.balance).toBe(4)
-    })
-
-    test('is not fetched while signed out', async () => {
-      store.$dispose()
-      app.unmount()
-      shared.session.user = undefined
-      fetchPaperclipBalanceMock.mockClear()
+    test('shows the balance even when the loadout read fails', async () => {
+      fetchLoadoutMock.mockRejectedValue(new Error('down'))
       start()
       await settle()
 
-      expect(fetchPaperclipBalanceMock).not.toHaveBeenCalled()
-    })
-  })
+      ledger.enqueue(award)
 
-  describe('refresh', () => {
-    test('holds while any source is in flight', async () => {
-      await settle()
-      store.contribute(source())
-      store.contribute(source({ in_flight: true }))
-
-      shared.session.user = { id: 'm2' }
-      await settle()
-
-      expect(fetchPaperclipBalanceMock).toHaveBeenCalledOnce()
+      expect(store.balance).toBe(7)
     })
 
-    test('resumes once no source is in flight', async () => {
-      await settle()
-      const purchase = source({ in_flight: true })
-      store.contribute(purchase)
-      shared.session.user = { id: 'm2' }
+    test('is not fetched while signed out', async () => {
+      shared.session.user = undefined
+      start()
       await settle()
 
-      purchase.in_flight.value = false
-      await settle()
-
-      expect(fetchPaperclipBalanceMock).toHaveBeenCalledTimes(2)
-    })
-
-    test('resumes once the in-flight source stops contributing', async () => {
-      await settle()
-      const stop = store.contribute(source({ in_flight: true }))
-      shared.session.user = { id: 'm2' }
-      await settle()
-
-      stop()
-      await settle()
-
-      expect(fetchPaperclipBalanceMock).toHaveBeenCalledTimes(2)
+      expect(fetchBalanceMock).not.toHaveBeenCalled()
+      expect(store.balance).toBeUndefined()
     })
   })
 })

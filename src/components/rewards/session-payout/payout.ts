@@ -24,7 +24,6 @@ export type PayoutTally = {
 export type PayoutEarnings = {
   awards: Record<RewardKey, number>
   balance: number
-  settled: boolean
 }
 
 const SEGMENTS = [
@@ -83,10 +82,6 @@ export function totalEarned(awards: PayoutAward[]) {
 
 export function balanceAfter(earnings: PayoutEarnings | null) {
   return earnings?.balance ?? 0
-}
-
-export function balanceSettled(earnings: PayoutEarnings | null) {
-  return earnings?.settled ?? false
 }
 
 export function balanceBefore(earnings: PayoutEarnings | null, awards: PayoutAward[]) {

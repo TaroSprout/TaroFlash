@@ -1,41 +1,25 @@
-import { onScopeDispose, shallowRef, type Ref, type ShallowRef } from 'vue'
+import { onScopeDispose, shallowRef } from 'vue'
 import { sessionEvents, useSessionStore } from '@/stores/session'
 import { useOutbox } from './outbox'
 import { createSessionToken } from './session-token'
 
-type SyncMutation<Entry, Vars> = (synced: (batch: Entry[]) => void) => {
-  isLoading: Ref<boolean>
-  mutateAsync: (vars: Vars) => Promise<unknown>
+export type SyncQueueOptions<Entry> = {
+  entries: () => Entry[]
+  send: (member_id: string, batch: Entry[]) => Promise<void>
 }
 
-type Runner = <Result>(task: () => Promise<Result>) => Promise<Result>
-
-export type SyncQueueOptions<Entry, Vars> = {
-  mutation: SyncMutation<Entry, Vars>
-  vars: (member_id: string, batch: Entry[]) => Vars
-  run?: Runner
-  onReset?: () => void
-}
-
-export type SyncQueue<Entry> = {
-  unsynced: Readonly<ShallowRef<readonly Entry[]>>
+export type SyncQueue = {
   in_flight: () => boolean
-  enqueue: (entry: Entry) => void
+  flush: () => void
 }
 
 const SIGNED_OUT = new Error('signed_out')
 
-const runNow: Runner = (task) => task()
-
-export function useSyncQueue<Entry, Vars>(
-  options: SyncQueueOptions<Entry, Vars>
-): SyncQueue<Entry> {
+export function useSyncQueue<Entry>(options: SyncQueueOptions<Entry>): SyncQueue {
   const session = useSessionStore()
-  const run = options.run ?? runNow
   const token = createSessionToken()
-  const unsynced = shallowRef<Entry[]>([])
-  const mutation = options.mutation(synced)
-  const outbox = useOutbox({ unsent: () => unsynced.value, send, session: token.signal })
+  const sending = shallowRef(false)
+  const outbox = useOutbox({ unsent: options.entries, send, session: token.signal })
 
   const removeResetHandler = sessionEvents.reset.on(reset)
   const removeSigningOutHandler = sessionEvents.signingOut.on(outbox.drain)
@@ -44,36 +28,35 @@ export function useSyncQueue<Entry, Vars>(
   onScopeDispose(removeSigningOutHandler)
 
   function in_flight(): boolean {
-    return mutation.isLoading.value || outbox.in_doubt.value
+    return sending.value || outbox.in_doubt.value
   }
 
-  function enqueue(entry: Entry): void {
-    unsynced.value = [...unsynced.value, entry]
+  function flush(): void {
     void outbox.flush()
   }
 
-  function synced(batch: Entry[]): void {
-    const sent = new Set(batch)
-
-    unsynced.value = unsynced.value.filter((entry) => !sent.has(entry))
-  }
-
-  async function send(batch: Entry[]): Promise<void> {
+  function send(batch: Entry[]): Promise<void> {
     const member_id = session.user?.id
 
     if (!member_id) throw SIGNED_OUT
 
-    const payload = options.vars(member_id, batch)
+    return sendAs(member_id, batch)
+  }
 
-    await run(() => mutation.mutateAsync(payload))
+  async function sendAs(member_id: string, batch: Entry[]): Promise<void> {
+    sending.value = true
+
+    try {
+      await options.send(member_id, batch)
+    } finally {
+      sending.value = false
+    }
   }
 
   function reset(): void {
     token.renew()
-    unsynced.value = []
-    options.onReset?.()
     outbox.reset()
   }
 
-  return { unsynced, in_flight, enqueue }
+  return { in_flight, flush }
 }

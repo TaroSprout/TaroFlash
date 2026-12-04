@@ -10,13 +10,7 @@ vi.mock('@/utils/logger', () => ({ default: { error: vi.fn() } }))
 
 vi.mock('@shared/shop', () => ({ SHOP_LISTINGS: [] }))
 
-import {
-  fetchLoadout,
-  fetchOwnedItems,
-  parseLoadout,
-  setLoadout,
-  spendCharges
-} from '@/api/inventory/db'
+import { fetchLoadout, fetchOwnedItems, parseLoadout } from '@/api/inventory/db'
 import logger from '@/utils/logger'
 
 beforeEach(() => {
@@ -124,46 +118,5 @@ describe('fetchLoadout', () => {
 
     await expect(fetchLoadout()).rejects.toThrow('down')
     expect(logger.error).toHaveBeenCalledWith('down')
-  })
-})
-
-describe('setLoadout', () => {
-  test('sends the keys to set_loadout and resolves with the stored loadout', async () => {
-    mocks.rpc.mockResolvedValueOnce({ data: ['new_card'], error: null })
-
-    await expect(setLoadout(['new_card', 'long_held'])).resolves.toEqual(['new_card'])
-    expect(mocks.rpc).toHaveBeenCalledWith('set_loadout', { p_keys: ['new_card', 'long_held'] })
-  })
-
-  test('logs and throws when the RPC errors', async () => {
-    mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: 'down' } })
-
-    await expect(setLoadout([])).rejects.toThrow('set_loadout failed: down')
-  })
-})
-
-describe('spendCharges', () => {
-  const spends = [{ key: 'new_card', occasion: 'session:s1:spend' }]
-
-  test('sends the spends to spend_charges and resolves with the owned items', async () => {
-    mocks.rpc.mockResolvedValueOnce({ data: { long_held: 1 }, error: null })
-
-    await expect(spendCharges(spends)).resolves.toEqual({ long_held: 1 })
-    expect(mocks.rpc).toHaveBeenCalledWith('spend_charges', { p_spends: spends })
-  })
-
-  test('throws when the owned items are malformed', async () => {
-    mocks.rpc.mockResolvedValueOnce({ data: [], error: null })
-
-    await expect(spendCharges(spends)).rejects.toThrow(
-      'spend_charges returned malformed owned items'
-    )
-  })
-
-  test('logs and throws when the RPC errors', async () => {
-    mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: 'down' } })
-
-    await expect(spendCharges(spends)).rejects.toThrow('spend_charges failed: down')
-    expect(logger.error).toHaveBeenCalledWith('spend_charges failed: down')
   })
 })
