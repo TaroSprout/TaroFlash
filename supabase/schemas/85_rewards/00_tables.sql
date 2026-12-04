@@ -128,6 +128,7 @@ ALTER TABLE public.loadouts ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "members can view their own loadout" ON public.loadouts FOR SELECT TO authenticated USING ((( SELECT public.active_member_id() AS active_member_id) = member_id));
 
 
-GRANT ALL ON TABLE public.loadouts TO anon;
-GRANT ALL ON TABLE public.loadouts TO authenticated;
+REVOKE ALL ON TABLE public.loadouts FROM anon;
+REVOKE ALL ON TABLE public.loadouts FROM authenticated;
+GRANT SELECT ON TABLE public.loadouts TO authenticated;
 GRANT ALL ON TABLE public.loadouts TO service_role;
