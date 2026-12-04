@@ -1,6 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { newCardItem } from '@shared/items'
-import { definePowerUp, longHeld, newCard } from '@shared/powerups'
+import { longHeld, newCard } from '@shared/powerups'
 import { bankedClips, emptySessionScore, scoreAnswer } from '@shared/rewards'
 
 function answer(card_id, passed = true, weight = 1, facts = {}) {
@@ -107,14 +106,6 @@ describe('scoreAnswer with a loadout', () => {
 
     expect(score.fortune).toBe(1.2)
     expect(score.fired).toEqual(['new_card', 'long_held'])
-  })
-
-  test('a hand power-up never fires from a pass', () => {
-    const hand = definePowerUp({ item: newCardItem, play: 'hand', fires: () => true, fortune: 0.1 })
-    const score = scoreOf([answer(1, true, 1, NEW)], [hand])
-
-    expect(score.fortune).toBe(1)
-    expect(score.fired).toEqual([])
   })
 })
 

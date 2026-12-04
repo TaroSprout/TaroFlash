@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(20);
+SELECT plan(22);
 
 SELECT tests.create_user('62626262-6262-6262-6262-626262626201'::uuid, 'loadout_member_alice');
 SELECT tests.create_user('62626262-6262-6262-6262-626262626202'::uuid, 'loadout_member_bob');
@@ -15,15 +15,22 @@ SELECT is(
 INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
 VALUES ('62626262-6262-6262-6262-626262626201'::uuid, 'reprieve', 1, 'alice-purchase-1'),
        ('62626262-6262-6262-6262-626262626201'::uuid, 'new_card', 1, 'alice-purchase-2'),
-       ('62626262-6262-6262-6262-626262626201'::uuid, 'long_held', 1, 'alice-purchase-3');
+       ('62626262-6262-6262-6262-626262626201'::uuid, 'long_held', 1, 'alice-purchase-3'),
+       ('62626262-6262-6262-6262-626262626201'::uuid, 'reshuffle', 1, 'alice-purchase-4');
 
 SELECT tests.set_claims('62626262-6262-6262-6262-626262626201'::uuid);
 SET LOCAL role = 'authenticated';
 
 SELECT is(
   public.get_owned_items(),
-  '{"reprieve":1,"new_card":1,"long_held":1}'::jsonb,
+  '{"reprieve":1,"new_card":1,"long_held":1,"reshuffle":1}'::jsonb,
   'alice owns one of each seeded item'
+);
+
+SELECT is(
+  public.set_loadout('["reshuffle"]'::jsonb),
+  '[]'::jsonb,
+  'an owned hand power-up cannot be slotted'
 );
 
 SELECT is(
@@ -153,6 +160,13 @@ SELECT hasnt_function(
   'public',
   'grant_starter_items',
   'the starter grant is gone'
+);
+
+SELECT is(
+  (has_function_privilege('authenticated', 'public.slotted_power_up_keys()', 'EXECUTE'),
+   has_function_privilege('anon', 'public.slotted_power_up_keys()', 'EXECUTE'))::text,
+  '(f,f)',
+  'neither client role can execute slotted_power_up_keys'
 );
 
 SELECT * FROM finish();

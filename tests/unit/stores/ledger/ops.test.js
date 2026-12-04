@@ -177,7 +177,8 @@ describe('parseOp', () => {
     ['award', award],
     ['buy', buy],
     ['spend', spend],
-    ['equip', equipOp(['new_card'])]
+    ['equip', equipOp(['new_card'])],
+    ['hand power-up spend', spendOp({ key: 'reshuffle', occasion: 'session:s1:play:0:0' })]
   ])('round-trips a stored %s op', (_, op) => {
     const stored = JSON.parse(JSON.stringify(op))
 
@@ -204,7 +205,8 @@ describe('parseOp', () => {
     ['a spend with an unknown power-up', { ...spend, key: 'reprieve' }],
     ['a spend with no occasion', { ...spend, occasion: undefined }],
     ['an equip with no id', { kind: 'equip', keys: [] }],
-    ['an equip with an unknown key', { kind: 'equip', id: 'equip:1', keys: ['nope'] }]
+    ['an equip with an unknown key', { kind: 'equip', id: 'equip:1', keys: ['nope'] }],
+    ['an equip with a hand power-up', { kind: 'equip', id: 'equip:1', keys: ['reshuffle'] }]
   ])('drops %s', (_, stored) => {
     expect(parseOp(stored)).toBeUndefined()
   })

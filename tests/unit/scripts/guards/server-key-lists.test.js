@@ -10,7 +10,8 @@ const SHARED = {
   'shared/powerups/index.ts': lines(
     "import { newCardItem } from '@shared/items'",
     'export const LOADOUT_SLOTS = 3',
-    "export const POWER_UPS = [{ item: newCardItem }, { item: { key: 'long_held' } }]"
+    "export const SLOTTED_POWER_UPS = [{ item: newCardItem }, { item: { key: 'long_held' } }]",
+    "export const POWER_UPS = [...SLOTTED_POWER_UPS, { item: { key: 'reshuffle' } }]"
   ),
   'shared/rewards/study.ts': lines(
     "import { LOADOUT_SLOTS } from '@shared/powerups'",
@@ -23,12 +24,14 @@ const SHARED = {
 }
 
 const sql = ({
-  keys = "'new_card', 'long_held'",
+  keys = "'new_card', 'long_held', 'reshuffle'",
+  slotted = "'new_card', 'long_held'",
   limits = [3, 3],
   table = 3,
   rewards = "('study.session_score'), ('study.streak')"
 } = {}) => ({
   [`${DIR}/power_up_keys.sql`]: `  SELECT ARRAY[${keys}]::text[];`,
+  [`${DIR}/slotted_power_up_keys.sql`]: `  SELECT ARRAY[${slotted}]::text[];`,
   [`${DIR}/set_loadout.sql`]: limits.map((limit) => `  IF v_length <= ${limit} THEN`).join('\n'),
   [`${DIR}/00_tables.sql`]: `    CONSTRAINT loadouts_keys_check CHECK (cardinality(keys) <= ${table})`,
   [`${DIR}/award_paperclips.sql`]: lines(
@@ -50,12 +53,23 @@ describe('server-key-lists', () => {
   })
 
   it('flags a power-up key missing from power_up_keys()', () => {
-    expect(check({ keys: "'new_card', 'reprieve'" })).toEqual([
+    expect(check({ keys: "'new_card', 'reshuffle', 'reprieve'" })).toEqual([
       {
         file: `${DIR}/power_up_keys.sql`,
         line: 1,
         message:
           'power_up_keys() array is out of sync with POWER_UPS: missing long_held; extra reprieve'
+      }
+    ])
+  })
+
+  it('flags a hand power-up listed in slotted_power_up_keys()', () => {
+    expect(check({ slotted: "'new_card', 'long_held', 'reshuffle'" })).toEqual([
+      {
+        file: `${DIR}/slotted_power_up_keys.sql`,
+        line: 1,
+        message:
+          'slotted_power_up_keys() array is out of sync with SLOTTED_POWER_UPS: extra reshuffle'
       }
     ])
   })

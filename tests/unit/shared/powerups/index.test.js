@@ -1,12 +1,19 @@
 import { describe, test, expect } from 'vite-plus/test'
+import { reshuffleItem } from '@shared/items'
 import {
+  HAND_POWER_UPS,
   POWER_UPS,
   POWER_UP_BY_KEY,
+  RESHUFFLE_COST,
+  SLOTTED_POWER_UPS,
   addFortune,
+  isHandKey,
   isPowerUpKey,
+  isSlottedKey,
   loadoutOf,
   longHeld,
-  newCard
+  newCard,
+  reshuffle
 } from '@shared/powerups'
 
 function pass(facts = {}) {
@@ -15,7 +22,15 @@ function pass(facts = {}) {
 
 describe('power-ups', () => {
   test('POWER_UPS lists every power-up', () => {
-    expect(POWER_UPS).toEqual([newCard, longHeld])
+    expect(POWER_UPS).toEqual([newCard, longHeld, reshuffle])
+  })
+
+  test('SLOTTED_POWER_UPS lists only the slotted power-ups', () => {
+    expect(SLOTTED_POWER_UPS).toEqual([newCard, longHeld])
+  })
+
+  test('HAND_POWER_UPS lists only the hand power-ups', () => {
+    expect(HAND_POWER_UPS).toEqual([reshuffle])
   })
 
   test('every power-up has a unique key', () => {
@@ -24,7 +39,7 @@ describe('power-ups', () => {
     expect(new Set(keys).size).toBe(keys.length)
   })
 
-  test.each(POWER_UPS.map((powerUp) => [powerUp.item.key, powerUp]))(
+  test.each(SLOTTED_POWER_UPS.map((powerUp) => [powerUp.item.key, powerUp]))(
     '%s pays a whole number of tenths',
     (_, powerUp) => {
       expect(addFortune(0, powerUp.fortune)).toBe(powerUp.fortune)
@@ -56,8 +71,18 @@ describe('longHeld', () => {
   })
 })
 
+describe('reshuffle', () => {
+  test('is played from the hand at its named cost', () => {
+    expect(reshuffle).toEqual({ item: reshuffleItem, play: 'hand', cost: RESHUFFLE_COST })
+  })
+
+  test('costs two tenths of Fortune and one charge', () => {
+    expect(RESHUFFLE_COST).toEqual({ fortune: 0.2, charges: 1 })
+  })
+})
+
 describe('isPowerUpKey', () => {
-  test.each(['new_card', 'long_held'])('accepts %s', (key) => {
+  test.each(['new_card', 'long_held', 'reshuffle'])('accepts %s', (key) => {
     expect(isPowerUpKey(key)).toBe(true)
   })
 
@@ -66,14 +91,34 @@ describe('isPowerUpKey', () => {
   })
 })
 
+describe('isSlottedKey', () => {
+  test.each(['new_card', 'long_held'])('accepts %s', (key) => {
+    expect(isSlottedKey(key)).toBe(true)
+  })
+
+  test.each(['reshuffle', 'reprieve', '', undefined])('rejects %s', (value) => {
+    expect(isSlottedKey(value)).toBe(false)
+  })
+})
+
+describe('isHandKey', () => {
+  test('accepts reshuffle', () => {
+    expect(isHandKey('reshuffle')).toBe(true)
+  })
+
+  test.each(['new_card', 'long_held', 'reprieve', undefined])('rejects %s', (value) => {
+    expect(isHandKey(value)).toBe(false)
+  })
+})
+
 describe('POWER_UP_BY_KEY', () => {
-  test('maps every power-up by its key', () => {
+  test('maps every slotted power-up by its key', () => {
     expect(Object.keys(POWER_UP_BY_KEY).sort()).toEqual(
-      POWER_UPS.map(({ item }) => item.key).sort()
+      SLOTTED_POWER_UPS.map(({ item }) => item.key).sort()
     )
   })
 
-  test.each(POWER_UPS.map((powerUp) => [powerUp.item.key, powerUp]))(
+  test.each(SLOTTED_POWER_UPS.map((powerUp) => [powerUp.item.key, powerUp]))(
     '%s maps to itself',
     (key, powerUp) => {
       expect(POWER_UP_BY_KEY[key]).toBe(powerUp)

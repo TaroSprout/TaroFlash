@@ -63,7 +63,7 @@ describe('Shop', () => {
   })
 
   test('lists one row per catalog item', () => {
-    expect(mountShop().rows).toHaveLength(2)
+    expect(mountShop().rows).toHaveLength(3)
   })
 
   test('closes the list with seven locked rows hidden from assistive tech', () => {
@@ -76,7 +76,7 @@ describe('Shop', () => {
   test('selects the first item by default', () => {
     const shop = mountShop()
 
-    expect(shop.rows.map((row) => row.attr('data-active'))).toEqual(['true', 'false'])
+    expect(shop.rows.map((row) => row.attr('data-active'))).toEqual(['true', 'false', 'false'])
     expect(shop.detail.name.text()).toBe('Reprieve')
   })
 
@@ -85,7 +85,7 @@ describe('Shop', () => {
 
     await shop.rows[1].trigger('click')
 
-    expect(shop.rows.map((row) => row.attr('data-active'))).toEqual(['false', 'true'])
+    expect(shop.rows.map((row) => row.attr('data-active'))).toEqual(['false', 'true', 'false'])
     expect(shop.detail.name.text()).toBe('Ascendant')
     expect(shop.detail.card.attributes('data-palette')).toBe('pink')
   })
@@ -100,12 +100,20 @@ describe('Shop', () => {
     const shop = mountShop({ two_column: false })
 
     expect(shop.detail.exists).toBe(false)
-    expect(shop.rows.map((row) => row.attr('data-expanded'))).toEqual(['true', undefined])
+    expect(shop.rows.map((row) => row.attr('data-expanded'))).toEqual([
+      'true',
+      undefined,
+      undefined
+    ])
     expect(shop.item_list.inline_details).toHaveLength(1)
 
     await shop.rows[1].trigger('click')
 
-    expect(shop.rows.map((row) => row.attr('data-expanded'))).toEqual([undefined, 'true'])
+    expect(shop.rows.map((row) => row.attr('data-expanded'))).toEqual([
+      undefined,
+      'true',
+      undefined
+    ])
     expect(shop.item_list.inline_detail.description.text()).toBe(
       translate('shop.item.ascendant.description')
     )

@@ -87,6 +87,10 @@ describe('parseLoadout', () => {
     expect(parseLoadout(['reprieve', 'new_card', 1, null], 'src')).toEqual(['new_card'])
   })
 
+  test('drops a hand power-up key', () => {
+    expect(parseLoadout(['reshuffle', 'new_card'], 'src')).toEqual(['new_card'])
+  })
+
   test('drops a duplicate key', () => {
     expect(parseLoadout(['new_card', 'new_card', 'long_held'], 'src')).toEqual([
       'new_card',
