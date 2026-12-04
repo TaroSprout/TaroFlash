@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { createApp, reactive, ref } from 'vue'
+import { createApp, reactive } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada, useQueryCache } from '@pinia/colada'
 import { flushPromises } from '@vue/test-utils'
@@ -14,14 +14,27 @@ const { shared, fetchOwnedItemsMock, fetchLoadoutMock, setLoadoutMock, spendChar
     spendChargesMock: vi.fn()
   }))
 
-vi.mock('@/api/inventory/db', () => ({
-  fetchOwnedItems: fetchOwnedItemsMock,
-  fetchLoadout: fetchLoadoutMock,
-  setLoadout: setLoadoutMock,
-  spendCharges: spendChargesMock,
-  parseOwned: vi.fn(),
-  parseLoadout: vi.fn()
+vi.mock('@/api/ledger/db', () => ({
+  sendLedgerRun: async (request) => {
+    if (request.kind === 'equip') return { loadout: await setLoadoutMock(request.keys) }
+    if (request.kind === 'spend') return { owned: await spendChargesMock(request.spends) }
+
+    return new Promise(() => {})
+  }
 }))
+
+vi.mock('@/api/rewards/db', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchPaperclipBalance: vi.fn().mockResolvedValue(0)
+}))
+
+vi.mock('@/api/inventory/db', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchOwnedItems: fetchOwnedItemsMock,
+  fetchLoadout: fetchLoadoutMock
+}))
+
+vi.mock('@/utils/logger', () => ({ default: { warn: vi.fn(), error: vi.fn() } }))
 
 vi.mock('@shared/powerups', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -38,12 +51,13 @@ vi.mock('@/stores/session', async () => {
     reset: createEventHook(),
     newAccount: createEventHook()
   }
-  shared.session = reactive({ user: undefined })
+  shared.session = reactive({ user: undefined, ensureResolved: async () => true })
 
   return { sessionEvents: shared.events, useSessionStore: () => shared.session }
 })
 
 import { useInventoryStore } from '@/stores/inventory'
+import { buyOp, spendOp, useLedgerStore } from '@/stores/ledger'
 
 function deferred() {
   let resolve
@@ -55,13 +69,14 @@ function deferred() {
   return { promise, resolve, reject }
 }
 
-function source({ pending = {}, in_flight = false } = {}) {
-  return { pending: ref(pending), in_flight: ref(in_flight) }
+function bought(key, occasion = 'u1') {
+  return buyOp({ key, occasion, cost: 0 })
 }
 
 describe('useInventoryStore', () => {
   let app
   let store
+  let ledger
 
   function start() {
     const pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
@@ -69,7 +84,14 @@ describe('useInventoryStore', () => {
     app.use(pinia)
     app.use(PiniaColada)
     app.mount(document.createElement('div'))
-    store = useInventoryStore()
+    store = app.runWithContext(() => useInventoryStore())
+    ledger = app.runWithContext(() => useLedgerStore())
+  }
+
+  function stop() {
+    store.$dispose()
+    ledger.$dispose()
+    app.unmount()
   }
 
   async function settle() {
@@ -77,7 +99,18 @@ describe('useInventoryStore', () => {
     await flushPromises()
   }
 
+  async function owning(owned, loadout = []) {
+    fetchOwnedItemsMock.mockResolvedValue(owned)
+    fetchOwnedItemsMock.mockClear()
+    shared.stored = loadout
+    stop()
+    start()
+    await settle()
+  }
+
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    localStorage.clear()
     shared.session.user = { id: 'm1' }
     shared.slots = 3
     fetchOwnedItemsMock.mockReset().mockResolvedValue({ reprieve: 2 })
@@ -89,14 +122,13 @@ describe('useInventoryStore', () => {
   })
 
   afterEach(() => {
-    store.$dispose()
-    app.unmount()
+    stop()
+    vi.useRealTimers()
   })
 
   describe('ownedCountOf', () => {
     test('is 0 until the owned items arrive', () => {
-      store.$dispose()
-      app.unmount()
+      stop()
       fetchOwnedItemsMock.mockReset().mockReturnValue(deferred().promise)
       start()
 
@@ -115,53 +147,34 @@ describe('useInventoryStore', () => {
       expect(store.ownedCountOf('ascendant')).toBe(0)
     })
 
-    test('adds a source pending count to the server count', async () => {
+    test('adds unsynced purchases to the server count', async () => {
       await settle()
 
-      store.contribute(source({ pending: { reprieve: 3 } }))
-
-      expect(store.ownedCountOf('reprieve')).toBe(5)
-    })
-
-    test('sums opposite-signed pending counts from every source', async () => {
-      await settle()
-
-      store.contribute(source({ pending: { reprieve: 3 } }))
-      store.contribute(source({ pending: { reprieve: -1 } }))
+      ledger.enqueue(bought('reprieve', 'u1'))
+      ledger.enqueue(bought('reprieve', 'u2'))
 
       expect(store.ownedCountOf('reprieve')).toBe(4)
     })
 
-    test('counts a source that does not list the item as 0', async () => {
-      await settle()
+    test('nets unsynced purchases against unsynced spends', async () => {
+      await owning({ new_card: 1 })
 
-      store.contribute(source({ pending: { ascendant: 4 } }))
+      ledger.enqueue(bought('new_card'))
+      ledger.enqueue(spendOp({ key: 'new_card', occasion: 'session:s1:spend' }))
 
-      expect(store.ownedCountOf('reprieve')).toBe(2)
+      expect(store.ownedCountOf('new_card')).toBe(1)
     })
 
-    test('follows a source pending count as it changes', async () => {
-      await settle()
-      const purchases = source({ pending: { reprieve: 1 } })
-      store.contribute(purchases)
-
-      purchases.pending.value = { reprieve: 6 }
-
-      expect(store.ownedCountOf('reprieve')).toBe(8)
-    })
-
-    test('drops a source pending count once it stops contributing', async () => {
+    test('leaves the count of an item no op touches alone', async () => {
       await settle()
 
-      const stop = store.contribute(source({ pending: { reprieve: 3 } }))
-      stop()
+      ledger.enqueue(bought('ascendant'))
 
       expect(store.ownedCountOf('reprieve')).toBe(2)
     })
 
     test('is not fetched while signed out', async () => {
-      store.$dispose()
-      app.unmount()
+      stop()
       shared.session.user = undefined
       fetchOwnedItemsMock.mockClear()
       start()
@@ -173,8 +186,7 @@ describe('useInventoryStore', () => {
 
   describe('roomFor', () => {
     test('is 0 until the owned items arrive', () => {
-      store.$dispose()
-      app.unmount()
+      stop()
       fetchOwnedItemsMock.mockReset().mockReturnValue(deferred().promise)
       start()
 
@@ -184,8 +196,7 @@ describe('useInventoryStore', () => {
 
     test('is the whole cap while nothing is owned', async () => {
       fetchOwnedItemsMock.mockResolvedValue({})
-      store.$dispose()
-      app.unmount()
+      stop()
       start()
       await settle()
 
@@ -202,8 +213,7 @@ describe('useInventoryStore', () => {
 
     test('is 0 once the cap is reached', async () => {
       fetchOwnedItemsMock.mockResolvedValue({ reprieve: reprieve.max })
-      store.$dispose()
-      app.unmount()
+      stop()
       start()
       await settle()
 
@@ -211,10 +221,11 @@ describe('useInventoryStore', () => {
       expect(store.isFull(reprieve)).toBe(true)
     })
 
-    test('counts pending contributions toward the cap', async () => {
+    test('counts unsynced purchases toward the cap', async () => {
       await settle()
 
-      store.contribute(source({ pending: { reprieve: reprieve.max - 2 } }))
+      for (let index = 2; index < reprieve.max; index++)
+        ledger.enqueue(bought('reprieve', `u${index}`))
 
       expect(store.roomFor(reprieve)).toBe(0)
       expect(store.isFull(reprieve)).toBe(true)
@@ -223,7 +234,8 @@ describe('useInventoryStore', () => {
     test('never drops below 0 past the cap', async () => {
       await settle()
 
-      store.contribute(source({ pending: { reprieve: reprieve.max } }))
+      for (let index = 0; index < reprieve.max; index++)
+        ledger.enqueue(bought('reprieve', `u${index}`))
 
       expect(store.roomFor(reprieve)).toBe(0)
       expect(store.isFull(reprieve)).toBe(true)
@@ -231,10 +243,11 @@ describe('useInventoryStore', () => {
   })
 
   describe('refresh', () => {
-    test('holds while any source is in flight', async () => {
-      await settle()
-      store.contribute(source())
-      store.contribute(source({ in_flight: true }))
+    test('holds while a ledger send is in flight', async () => {
+      await owning({ new_card: 1 })
+      const send = deferred()
+      setLoadoutMock.mockReturnValueOnce(send.promise)
+      store.equip('new_card')
 
       shared.session.user = { id: 'm2' }
       await settle()
@@ -242,41 +255,21 @@ describe('useInventoryStore', () => {
       expect(fetchOwnedItemsMock).toHaveBeenCalledOnce()
     })
 
-    test('resumes once no source is in flight', async () => {
-      await settle()
-      const purchase = source({ in_flight: true })
-      store.contribute(purchase)
+    test('resumes once the send settles', async () => {
+      await owning({ new_card: 1 })
+      const send = deferred()
+      setLoadoutMock.mockReturnValueOnce(send.promise)
+      store.equip('new_card')
       shared.session.user = { id: 'm2' }
       await settle()
 
-      purchase.in_flight.value = false
-      await settle()
-
-      expect(fetchOwnedItemsMock).toHaveBeenCalledTimes(2)
-    })
-
-    test('resumes once the in-flight source stops contributing', async () => {
-      await settle()
-      const stop = store.contribute(source({ in_flight: true }))
-      shared.session.user = { id: 'm2' }
-      await settle()
-
-      stop()
+      send.resolve(['new_card'])
       await settle()
 
       expect(fetchOwnedItemsMock).toHaveBeenCalledTimes(2)
     })
   })
   describe('loadout', () => {
-    async function owning(owned, loadout = []) {
-      fetchOwnedItemsMock.mockResolvedValue(owned)
-      shared.stored = loadout
-      store.$dispose()
-      app.unmount()
-      start()
-      await settle()
-    }
-
     test('equipping both power-ups shows both in the loadout', async () => {
       await owning({ new_card: 1, long_held: 1 })
 
@@ -399,15 +392,6 @@ describe('useInventoryStore', () => {
   })
 
   describe('spendCharges', () => {
-    async function owning(owned, loadout = []) {
-      fetchOwnedItemsMock.mockResolvedValue(owned)
-      shared.stored = loadout
-      store.$dispose()
-      app.unmount()
-      start()
-      await settle()
-    }
-
     test('spending the last charge shows at once and drops the key from the loadout', async () => {
       await owning({ new_card: 1, long_held: 1 }, ['new_card', 'long_held'])
 
@@ -446,35 +430,11 @@ describe('useInventoryStore', () => {
       expect(spendChargesMock).toHaveBeenCalledOnce()
     })
 
-    test('a recovered spend is sent but not counted down again', async () => {
-      await owning({ new_card: 1 })
-
-      store.spendCharges(['new_card'], 'session:s1:spend', { recover: true })
-      await settle()
-
-      expect(spendChargesMock).toHaveBeenCalledOnce()
-      expect(store.ownedCountOf('new_card')).toBe(1)
-    })
-
-    test('a recovered spend is sent before the owned items have loaded', async () => {
-      store.$dispose()
-      app.unmount()
-      fetchOwnedItemsMock.mockReset().mockReturnValue(deferred().promise)
-      start()
-
-      store.spendCharges(['new_card'], 'session:s1:spend', { recover: true })
-      await settle()
-
-      expect(spendChargesMock).toHaveBeenCalledExactlyOnceWith([
-        { key: 'new_card', occasion: 'session:s1:spend' }
-      ])
-    })
-
     test('spending the last charge unequips it, so a charge bought offline is not re-equipped', async () => {
       await owning({ new_card: 1, long_held: 1 }, ['new_card', 'long_held'])
 
       store.spendCharges(['new_card'], 'session:s1:spend')
-      store.contribute(source({ pending: { new_card: 1 } }))
+      ledger.enqueue(bought('new_card'))
 
       expect(store.equipped).toEqual(['long_held'])
       expect(store.effectiveLoadout).toEqual(['long_held'])
@@ -531,8 +491,7 @@ describe('useInventoryStore', () => {
 
   describe('loadoutSettled', () => {
     function restart() {
-      store.$dispose()
-      app.unmount()
+      stop()
       start()
     }
 
@@ -584,8 +543,7 @@ describe('useInventoryStore', () => {
 
   describe('loadoutReady', () => {
     function restart() {
-      store.$dispose()
-      app.unmount()
+      stop()
       start()
     }
 

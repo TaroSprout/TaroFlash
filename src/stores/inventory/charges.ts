@@ -1,7 +1,4 @@
-import { computed } from 'vue'
-import { useSpendChargesMutation, type ChargeSpend, type OwnedItems } from '@/api/inventory'
-import { useLedgerLane } from '@/stores/ledger'
-import { useMutationQueue } from '@/stores/outbox'
+import { spendOp, useLedgerStore } from '@/stores/ledger'
 import { useSessionStore } from '@/stores/session'
 import type { PowerUpKey } from '@shared/powerups'
 
@@ -9,62 +6,26 @@ type OwnedCount = (key: PowerUpKey) => number
 
 type SpentOut = (key: PowerUpKey) => void
 
-type SpendOptions = { recover?: boolean }
-
-function spendId({ key, occasion }: ChargeSpend): string {
-  return JSON.stringify([key, occasion])
-}
-
 export function useCharges(ownedCountOf: OwnedCount, spentOut: SpentOut) {
   const session = useSessionStore()
-  const lane = useLedgerLane()
+  const ledger = useLedgerStore()
 
-  let spent = new Set<string>()
-  let recovering = new WeakSet<ChargeSpend>()
-
-  const queue = useMutationQueue({
-    mutation: useSpendChargesMutation,
-    vars: (member_id, spends) => ({ member_id, spends }),
-    run: lane.run,
-    onReset: forget
-  })
-
-  const pending = computed(() => tally(queue.unsynced.value))
-
-  function tally(spends: readonly ChargeSpend[]): OwnedItems {
-    return spends.reduce<OwnedItems>(
-      (counts, entry) =>
-        recovering.has(entry) ? counts : { ...counts, [entry.key]: (counts[entry.key] ?? 0) - 1 },
-      {}
-    )
-  }
-
-  function forget(): void {
-    spent = new Set()
-    recovering = new WeakSet()
-  }
-
-  function spendCharges(
-    keys: readonly PowerUpKey[],
-    occasion: string,
-    { recover = false }: SpendOptions = {}
-  ): void {
+  function spendCharges(keys: readonly PowerUpKey[], occasion: string): void {
     if (!session.user?.id) return
 
-    for (const key of keys) spendOne({ key, occasion }, recover)
+    for (const key of keys) spendOne(key, occasion)
   }
 
-  function spendOne(entry: ChargeSpend, recover: boolean): void {
-    const id = spendId(entry)
-    const left = recover ? Infinity : ownedCountOf(entry.key)
+  function spendOne(key: PowerUpKey, occasion: string): void {
+    const op = spendOp({ key, occasion })
+    const queued = ledger.ops.some(({ id }) => id === op.id)
+    const left = ownedCountOf(op.key)
 
-    if (spent.has(id) || left <= 0) return
+    if (queued || left <= 0) return
 
-    spent.add(id)
-    if (recover) recovering.add(entry)
-    if (left === 1) spentOut(entry.key)
-    queue.enqueue(entry)
+    if (left === 1) spentOut(op.key)
+    ledger.enqueue(op)
   }
 
-  return { source: { pending, in_flight: queue.in_flight }, spendCharges }
+  return { spendCharges }
 }
