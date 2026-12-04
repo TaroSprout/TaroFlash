@@ -56,26 +56,12 @@ export function useCharges(ownedCountOf: OwnedCount, spentOut: SpentOut) {
 
   function spendOne(entry: ChargeSpend, recover: boolean): void {
     const id = spendId(entry)
+    const left = recover ? Infinity : ownedCountOf(entry.key)
 
-    if (spent.has(id)) return
-
-    if (recover) return recoverOne(id, entry)
-
-    spendLive(id, entry)
-  }
-
-  function recoverOne(id: string, entry: ChargeSpend): void {
-    spent.add(id)
-    recovering.add(entry)
-    queue.enqueue(entry)
-  }
-
-  function spendLive(id: string, entry: ChargeSpend): void {
-    const left = ownedCountOf(entry.key)
-
-    if (left <= 0) return
+    if (spent.has(id) || left <= 0) return
 
     spent.add(id)
+    if (recover) recovering.add(entry)
     if (left === 1) spentOut(entry.key)
     queue.enqueue(entry)
   }
