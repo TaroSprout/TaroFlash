@@ -1,39 +1,16 @@
 import { defineStore } from 'pinia'
-import { computed, onScopeDispose } from 'vue'
 import { emitSfx } from '@/sfx/bus'
-import type { OwnedItems } from '@/api/inventory'
-import { useBuyItemsMutation, type ShopPurchase } from '@/api/shop'
 import { useInventoryStore } from '@/stores/inventory'
-import { useLedgerQueue } from '@/stores/ledger'
+import { buyOp, useLedgerStore } from '@/stores/ledger'
 import { usePaperclipStore } from '@/stores/paperclips'
 import { useSessionStore } from '@/stores/session'
 import { shopEvents, type PricedItem } from './events'
-
-function total(purchases: readonly ShopPurchase[]): number {
-  return purchases.reduce((sum, { cost }) => sum + cost, 0)
-}
-
-function tally(purchases: readonly ShopPurchase[]): OwnedItems {
-  return purchases.reduce<OwnedItems>(
-    (counts, { key }) => ({ ...counts, [key]: (counts[key] ?? 0) + 1 }),
-    {}
-  )
-}
 
 export const useShopStore = defineStore('shop', () => {
   const session = useSessionStore()
   const paperclips = usePaperclipStore()
   const inventory = useInventoryStore()
-  const queue = useLedgerQueue({
-    mutation: useBuyItemsMutation,
-    vars: (member_id, purchases) => ({ member_id, purchases }),
-    pending: (purchases) => -total(purchases)
-  })
-  const bought = computed(() => tally(queue.unsynced.value))
-
-  const removeContribution = inventory.contribute({ pending: bought, in_flight: queue.in_flight })
-
-  onScopeDispose(removeContribution)
+  const ledger = useLedgerStore()
 
   function canAfford(item: PricedItem): boolean {
     const balance = paperclips.balance
@@ -51,9 +28,10 @@ export const useShopStore = defineStore('shop', () => {
     if (!session.user?.id || balance === undefined || !canBuy(item)) return false
 
     const owned = inventory.ownedCountOf(item.key)
-    const entry = { key: item.key, occasion: crypto.randomUUID(), cost: item.cost }
+    const occasion = crypto.randomUUID()
+    const op = buyOp({ key: item.key, occasion, cost: item.cost })
 
-    queue.enqueue(entry)
+    ledger.enqueue(op)
     emitSfx('shop.purchase')
 
     const now_owned = inventory.ownedCountOf(item.key)
