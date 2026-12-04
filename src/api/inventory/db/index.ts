@@ -23,7 +23,7 @@ function isRecord(data: unknown): data is Record<string, unknown> {
   return typeof data === 'object' && data !== null && !Array.isArray(data)
 }
 
-function isItemKey(key: string): key is ItemKey {
+export function isItemKey(key: string): key is ItemKey {
   return ITEM_KEYS.has(key)
 }
 
