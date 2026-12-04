@@ -1,6 +1,6 @@
 ---
 name: build
-description: Plan, build, and open a PR for a change that is already agreed — either settled in this conversation, or the next bite of a Notion epic, which this skill scopes first to one reviewable PR (≤600 lines with tests) and keeps in sync through the build. Stops for sign-off after the scope (epic only), the plan, and the build. Trigger on `/build`, "build what we discussed", "build that", "next bite of <epic>", "what's next on <epic>". `/refactor` wins when the refactor itself still has to be found; `/architect` wins for an ideal-shape audit or greenfield design. User-invoked only.
+description: Plan, build, and open a PR for a change that is already agreed — either settled in this conversation, or the next bite of a Notion epic, which this skill scopes first to one reviewable PR (≤600 lines with tests) and keeps in sync through the build. When the epic's next piece waits on undecided or unspecified items, it settles them with the user first, one at a time, measured against the epic's `Shape`. Stops for sign-off after the scope (epic only), the plan, and the build. Trigger on `/build`, "build what we discussed", "build that", "next bite of <epic>", "what's next on <epic>". `/refactor` wins when the refactor itself still has to be found; `/architect` wins for an ideal-shape audit or greenfield design. User-invoked only.
 disable-model-invocation: true
 argument-hint: '[--epic <epic>] [--w [--m | --b <branch>]]'
 arguments:
@@ -12,7 +12,7 @@ arguments:
     description: Cut a new branch from `master` and build on it — in the user's checkout, or in a fresh worktree with `--w`.
   - name: --b
     description: Check out `<branch>` in the user's checkout and build on it; with `--w`, cut a new branch from it in a fresh worktree.
-lastUpdated: 2026-12-03T00:00:00Z
+lastUpdated: 2026-12-04T00:00:00Z
 ---
 
 ## Args
@@ -36,13 +36,27 @@ Write the agreed change up as `<proposal>` in the conversation's own terms, then
    [`task-board-schema`](../../rules/task-board-schema.md).
 2. **Scope.** Dispatch one subagent with `scope.md` verbatim, filling only `<epic-url>` and `<base>`
    — the build's base branch, resolved per [`plan-build`](../plan-build/core.md#where) — and never
-   mention a later step to it. Present your own summary of its scope per
+   mention a later step to it. When it reports fog instead of a build, go to Settle. Otherwise
+   present your own summary of its scope per
    [`response-authoring`](../../rules/response-authoring.md) and stop for sign-off. Answer questions
    about the scope yourself, asking that same subagent for whatever its summary doesn't hold.
-3. **Record.** On sign-off, ask the scope subagent for the build as one line in product terms and its
+3. **Settle** — only when Scope reported fog. Talk it through with the user yourself, one fog item
+   per message, in the order Scope ranked them:
+   - **Each message holds** what is undecided and why the next build needs it, the options with how
+     each moves the feature toward `Shape`, and your recommendation set apart from the options. Fog
+     about copy follows the copy rule in [`CLAUDE.md`](../../../CLAUDE.md).
+   - **An unchecked `Decided` item comes up only when it is in the blocking fog.**
+   - **Write each answer to the epic** per [Keep the epic in sync](#keep-the-epic-in-sync) before
+     the next item.
+   - **Stop settling** once every blocking item has an answer. Ask the user to check the new
+     `Decided` items, then send the scope subagent back to re-read the epic and scope again — it may
+     report fog again, which Settles again.
+   - **The user may end the run at any item.** Report what was settled and what still blocks; no
+     record, no build.
+4. **Record.** On sign-off, ask the scope subagent for the build as one line in product terms and its
    product-observable `Done when` criteria, one pass/fail line each, then create the build record per
    [`epic-authoring`](../../rules/epic-authoring.md#build-records) and read it back.
-4. **Hand over** the signed-off scope as `<proposal>` and the record as `<record>`.
+5. **Hand over** the signed-off scope as `<proposal>` and the record as `<record>`.
 
 ## Keep the epic in sync
 

@@ -7,12 +7,17 @@ access and field meanings: `.claude/rules/task-board-schema.md`.
 
 - **Buildable** means described by `Shape`, `Mock`, or a checked `Decided` item, and not yet on `<base>`. An unchecked `Decided` item, a `Not specified` bullet, and anything in `Graveyard` are not
   buildable.
-- **Pick the piece that has to land before the most other remaining work**, breaking ties toward
-  foundations over polish.
-- **Cap it at 600 changed lines including tests**, excluding generated files and the lockfile;
+- **Fog** is an unchecked `Decided` item, a `Not specified` bullet, a place where `Shape` and the
+  code on `<base>` disagree, or two epic items that contradict each other.
+- **Pick the piece that has to land before the most other remaining work**, fog-blocked work
+  included, breaking ties toward foundations over polish.
+- **When that piece waits on fog, scope no build.** List the fog it waits on, most remaining work
+  blocked first. For each item: what is undecided and why the piece needs it, 2–3 options that each
+  say how they move the feature toward `Shape`, and your recommendation set apart from the options.
+- **Cap a build at 600 changed lines including tests**, excluding generated files and the lockfile;
   smaller is better. When the top piece is bigger, propose the largest slice of it that ships on its
   own and name what it leaves.
 - **Estimate the size by naming the files touched and a line count per file**, marked as an
   estimate.
 
-Summarize the build you chose. Write nothing to Notion or the repo.
+Summarize the build you chose, or the fog that blocks it. Write nothing to Notion or the repo.
