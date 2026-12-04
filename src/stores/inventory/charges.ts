@@ -4,9 +4,7 @@ import type { PowerUpKey } from '@shared/powerups'
 
 type OwnedCount = (key: PowerUpKey) => number
 
-type SpentOut = (key: PowerUpKey) => void
-
-export function useCharges(ownedCountOf: OwnedCount, spentOut: SpentOut) {
+export function useCharges(ownedCountOf: OwnedCount) {
   const session = useSessionStore()
   const ledger = useLedgerStore()
 
@@ -19,11 +17,9 @@ export function useCharges(ownedCountOf: OwnedCount, spentOut: SpentOut) {
   function spendOne(key: PowerUpKey, occasion: string): void {
     const op = spendOp({ key, occasion })
     const queued = ledger.ops.some(({ id }) => id === op.id)
-    const left = ownedCountOf(op.key)
 
-    if (queued || left <= 0) return
+    if (queued || ownedCountOf(op.key) <= 0) return
 
-    if (left === 1) spentOut(op.key)
     ledger.enqueue(op)
   }
 

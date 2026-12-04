@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(18);
+SELECT plan(19);
 
 UPDATE public.capabilities SET state = 'on' WHERE key = 'session_rewards';
 
@@ -18,7 +18,7 @@ SELECT is(
 
 SELECT is(
   public.spend_charges('[{"key":"new_card","occasion":"session:s1:spend"}]'::jsonb),
-  '{"long_held":1}'::jsonb,
+  '{"owned":{"long_held":1},"loadout":["long_held"]}'::jsonb,
   'spending the only new_card charge drops it from the owned map and leaves long_held'
 );
 
@@ -36,13 +36,13 @@ SELECT is(
 
 SELECT is(
   public.spend_charges('[{"key":"new_card","occasion":"session:s1:spend"}]'::jsonb),
-  '{"long_held":1}'::jsonb,
+  '{"owned":{"long_held":1},"loadout":["long_held"]}'::jsonb,
   'replaying the same occasion changes nothing'
 );
 
 SELECT is(
   public.spend_charges('[{"key":"new_card","occasion":"session:s2:spend"}]'::jsonb),
-  '{"long_held":1}'::jsonb,
+  '{"owned":{"long_held":1},"loadout":["long_held"]}'::jsonb,
   'spending at zero charges changes nothing'
 );
 
@@ -60,7 +60,7 @@ SELECT is(
     jsonb_build_object('key', 'long_held', 'occasion', ''),
     jsonb_build_object('key', 'long_held', 'occasion', repeat('o', 129))
   )),
-  '{"long_held":1}'::jsonb,
+  '{"owned":{"long_held":1},"loadout":["long_held"]}'::jsonb,
   'a non-power-up key, an unknown key and an empty or over-long occasion are ignored'
 );
 
@@ -77,7 +77,7 @@ SELECT is(
     jsonb_build_object('key', 'long_held', 'occasion', 'session:s4:spend'),
     jsonb_build_object('key', 'long_held', 'occasion', 'session:s5:spend')
   )),
-  '{}'::jsonb,
+  '{"owned":{},"loadout":[]}'::jsonb,
   'two charges spent by two sessions in one batch leave none'
 );
 
@@ -100,7 +100,7 @@ SELECT is(
     jsonb_build_object('key', 'new_card', 'occasion', 'session:b1:spend'),
     jsonb_build_object('key', 'new_card', 'occasion', 'session:b2:spend')
   )),
-  '{"long_held":1}'::jsonb,
+  '{"owned":{"long_held":1},"loadout":[]}'::jsonb,
   'two sessions spending a single charge in one batch spend it once'
 );
 
@@ -112,6 +112,18 @@ SELECT is(
 );
 
 SET LOCAL role = 'postgres';
+
+SELECT tests.create_user('63636363-6363-6363-6363-636363636304'::uuid, 'spend_member_dave');
+SELECT tests.set_claims('63636363-6363-6363-6363-636363636304'::uuid);
+SET LOCAL role = 'authenticated';
+
+SELECT is(
+  public.spend_charges('[{"key":"new_card","occasion":"session:d1:spend"}]'::jsonb),
+  '{"owned":{"long_held":1},"loadout":[]}'::jsonb,
+  'a member with no saved loadout gets an empty loadout back'
+);
+
+SET LOCAL role = 'postgres';
 UPDATE public.capabilities SET state = 'off' WHERE key = 'session_rewards';
 
 SELECT tests.set_claims('63636363-6363-6363-6363-636363636302'::uuid);
@@ -119,7 +131,7 @@ SET LOCAL role = 'authenticated';
 
 SELECT is(
   public.spend_charges('[{"key":"long_held","occasion":"session:b3:spend"}]'::jsonb),
-  '{"long_held":1}'::jsonb,
+  '{"owned":{"long_held":1},"loadout":[]}'::jsonb,
   'spends are skipped while session_rewards is not live for the member'
 );
 

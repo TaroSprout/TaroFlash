@@ -32,12 +32,16 @@ describe('sendLedgerRun', () => {
     expect(mocks.rpc).toHaveBeenCalledWith('buy_items', { p_purchases: purchases })
   })
 
-  test('sends spends and patches the owned items', async () => {
+  test('sends spends and patches the owned items and loadout', async () => {
     const spends = [{ key: 'new_card', occasion: 'session:s1:spend' }]
-    mocks.rpc.mockResolvedValueOnce({ data: { new_card: 0 }, error: null })
+    mocks.rpc.mockResolvedValueOnce({
+      data: { owned: { long_held: 1 }, loadout: ['long_held'] },
+      error: null
+    })
 
     await expect(sendLedgerRun({ kind: 'spend', spends })).resolves.toEqual({
-      owned: { new_card: 0 }
+      owned: { long_held: 1 },
+      loadout: ['long_held']
     })
     expect(mocks.rpc).toHaveBeenCalledWith('spend_charges', { p_spends: spends })
   })
@@ -62,6 +66,14 @@ describe('sendLedgerRun', () => {
 
     await expect(sendLedgerRun({ kind: 'buy', purchases: [] })).rejects.toThrow(
       'buy_items returned a malformed result'
+    )
+  })
+
+  test('rejects a malformed spend result', async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: ['long_held'], error: null })
+
+    await expect(sendLedgerRun({ kind: 'spend', spends: [] })).rejects.toThrow(
+      'spend_charges returned a malformed result'
     )
   })
 })

@@ -2,7 +2,7 @@ import { useQueryCache, type DataStateStatus } from '@pinia/colada'
 import { computed, type MaybeRefOrGetter } from 'vue'
 import { loadoutKey, ownedItemsKey, useLoadoutQuery, useOwnedItemsQuery } from '@/api/inventory'
 import { paperclipBalanceKey, usePaperclipBalanceQuery } from '@/api/rewards'
-import type { LedgerKind, LedgerPatch, LedgerState } from '../db'
+import type { LedgerPatch, LedgerState } from '../db'
 
 type LedgerField = keyof LedgerState
 
@@ -14,10 +14,6 @@ const FIELD_KEYS: Record<LedgerField, (member_id: string) => string[]> = {
   balance: paperclipBalanceKey,
   owned: ownedItemsKey,
   loadout: loadoutKey
-}
-
-const LEFT_STALE: Partial<Record<LedgerKind, LedgerField[]>> = {
-  spend: ['loadout']
 }
 
 function isLedgerField(field: string): field is LedgerField {
@@ -57,13 +53,12 @@ export function useLedgerSnapshot(
     await Promise.allSettled(reads)
   }
 
-  function adopt(patch_member_id: string, patch: LedgerPatch, kind: LedgerKind): void {
+  function adopt(patch_member_id: string, patch: LedgerPatch): void {
     const fields = Object.keys(patch)
       .filter(isLedgerField)
       .filter((field) => patch[field] !== undefined)
 
     for (const field of fields) write(patch_member_id, field, patch[field])
-    for (const field of LEFT_STALE[kind] ?? []) invalidate(patch_member_id, field)
   }
 
   function write(patch_member_id: string, field: LedgerField, data: unknown): void {
@@ -71,12 +66,6 @@ export function useLedgerSnapshot(
 
     queryCache.cancelQueries({ key, exact: true })
     queryCache.setQueryData(key, data)
-  }
-
-  function invalidate(patch_member_id: string, field: LedgerField): void {
-    const key = FIELD_KEYS[field](patch_member_id)
-
-    queryCache.invalidateQueries({ key })
   }
 
   return { base, statuses, refresh, refetch, adopt }
