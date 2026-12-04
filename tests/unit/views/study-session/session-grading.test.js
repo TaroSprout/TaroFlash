@@ -410,7 +410,7 @@ describe('grade', () => {
 })
 
 describe('grade with a loadout', () => {
-  const BANKED = { base: 10, fortune: 1, scored: [], fired: [] }
+  const BANKED = { base: 10, fortune: 1, scored: [], firings: [] }
 
   function graded(loadout, facts, rewarding = true) {
     const from = { ...record('studying', [1, 2]), score: BANKED, loadout }
@@ -422,7 +422,7 @@ describe('grade with a loadout', () => {
     const score = graded(['new_card'], { is_new: true })
 
     expect(score.fortune).toBe(1.1)
-    expect(score.fired).toEqual(['new_card'])
+    expect(score.firings).toEqual([{ card_id: 1, key: 'new_card' }])
     expect(bankedClips(score)).toBe(Math.floor(10.2 * 1.1))
   })
 
@@ -434,11 +434,32 @@ describe('grade with a loadout', () => {
     expect(graded(['long_held'], { before_interval: 20 }).fortune).toBe(1)
   })
 
+  test('both equipped, a new long-held pass lifts Fortune to 1.2', () => {
+    const score = graded(['new_card', 'long_held'], { is_new: true, before_interval: 21 })
+
+    expect(score.fortune).toBe(1.2)
+    expect(bankedClips(score)).toBe(Math.floor(10.2 * 1.2))
+  })
+
+  test('a failed new card leaves Fortune alone', () => {
+    const score = graded(['new_card'], { passed: false, is_new: true })
+
+    expect(score.fortune).toBe(1)
+    expect(score.firings).toEqual([])
+  })
+
+  test('a failed long-held card leaves Fortune alone', () => {
+    const score = graded(['long_held'], { passed: false, before_interval: 90 })
+
+    expect(score.fortune).toBe(1)
+    expect(score.firings).toEqual([])
+  })
+
   test('with rewards off, a saved loadout raises no Fortune', () => {
     const score = graded(['new_card'], { is_new: true }, false)
 
     expect(score.fortune).toBe(1)
-    expect(score.fired).toEqual([])
+    expect(score.firings).toEqual([])
   })
 
   test('an empty loadout keeps Fortune at 1 and banks the whole base', () => {

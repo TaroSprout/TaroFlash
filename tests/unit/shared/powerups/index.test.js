@@ -4,6 +4,7 @@ import {
   HAND_POWER_UPS,
   POWER_UPS,
   POWER_UP_BY_KEY,
+  POWER_UP_FORTUNE,
   RESHUFFLE_COST,
   SLOTTED_POWER_UPS,
   addFortune,
@@ -13,11 +14,12 @@ import {
   loadoutOf,
   longHeld,
   newCard,
+  raiseFortune,
   reshuffle
 } from '@shared/powerups'
 
 function pass(facts = {}) {
-  return { is_new: false, before_interval: 0, ...facts }
+  return { passed: true, is_new: false, before_interval: 0, ...facts }
 }
 
 describe('power-ups', () => {
@@ -42,7 +44,7 @@ describe('power-ups', () => {
   test.each(SLOTTED_POWER_UPS.map((powerUp) => [powerUp.item.key, powerUp]))(
     '%s pays a whole number of tenths',
     (_, powerUp) => {
-      expect(addFortune(0, powerUp.fortune)).toBe(powerUp.fortune)
+      for (const change of powerUp.changes) expect(addFortune(0, change.by)).toBe(change.by)
     }
   )
 })
@@ -54,6 +56,14 @@ describe('newCard', () => {
 
   test('does not fire on a seen card', () => {
     expect(newCard.fires(pass({ is_new: false }))).toBe(false)
+  })
+
+  test('does not fire on a failed new card', () => {
+    expect(newCard.fires(pass({ passed: false, is_new: true }))).toBe(false)
+  })
+
+  test('raises fortune by its payoff', () => {
+    expect(newCard.changes).toEqual([raiseFortune(POWER_UP_FORTUNE.new_card)])
   })
 })
 
@@ -68,6 +78,14 @@ describe('longHeld', () => {
 
   test('fires above 21 days', () => {
     expect(longHeld.fires(pass({ before_interval: 90 }))).toBe(true)
+  })
+
+  test('does not fire on a failed long-held card', () => {
+    expect(longHeld.fires(pass({ passed: false, before_interval: 90 }))).toBe(false)
+  })
+
+  test('raises fortune by its payoff', () => {
+    expect(longHeld.changes).toEqual([raiseFortune(POWER_UP_FORTUNE.long_held)])
   })
 })
 

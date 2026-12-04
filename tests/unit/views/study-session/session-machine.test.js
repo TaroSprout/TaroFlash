@@ -158,10 +158,10 @@ describe('a landed fling', () => {
 })
 
 describe('reward gating', () => {
-  function passed(fired = []) {
+  function passed(firings = []) {
     const queue = [1, 2, 3, 4, 5, 6]
     const entries = [1, 2, 3, 4, 5].map((card_id) => studyEntry(card_id))
-    const score = { base: 1, fortune: 1, scored: [1, 2, 3, 4, 5], fired }
+    const score = { base: 1, fortune: 1, scored: [1, 2, 3, 4, 5], firings }
     const session = liveSession({ queue, entries, score, decks: DECKS })
 
     return studyState(session)
@@ -205,7 +205,11 @@ describe('reward gating', () => {
   })
 
   test('with rewards on, ending the session spends the fired power-ups once', () => {
-    const { effects } = intend(passed(['new_card']), { kind: 'leave' }, REWARDING)
+    const { effects } = intend(
+      passed([{ card_id: 1, key: 'new_card' }]),
+      { kind: 'leave' },
+      REWARDING
+    )
     const kinds = effects.map((effect) => effect.kind)
 
     expect(effects).toContainEqual({
@@ -217,7 +221,11 @@ describe('reward gating', () => {
   })
 
   test('with rewards off, ending the session spends nothing', () => {
-    const { effects } = intend(passed(['new_card']), { kind: 'leave' }, UNREWARDED)
+    const { effects } = intend(
+      passed([{ card_id: 1, key: 'new_card' }]),
+      { kind: 'leave' },
+      UNREWARDED
+    )
     const kinds = effects.map((effect) => effect.kind)
 
     expect(kinds).not.toContain('spend-charges')

@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { longHeld, newCard } from '@shared/powerups'
-import { bankedClips, emptySessionScore, scoreAnswer } from '@shared/rewards'
+import { bankedClips, emptySessionScore, firedKeys, scoreAnswer } from '@shared/rewards'
 
 function answer(card_id, passed = true, weight = 1, facts = {}) {
   return { card_id, passed, weight, is_new: false, before_interval: 0, ...facts }
@@ -62,50 +62,107 @@ describe('scoreAnswer with a loadout', () => {
     const score = scoreOf([answer(1, true, 1, NEW)])
 
     expect(score.fortune).toBe(1)
-    expect(score.fired).toEqual([])
+    expect(score.firings).toEqual([])
   })
 
   test('a slotted power-up whose condition a pass meets raises fortune by its payoff', () => {
     const score = scoreOf([answer(1, true, 1, NEW)], [newCard])
 
     expect(score.fortune).toBe(1.1)
-    expect(score.fired).toEqual(['new_card'])
+    expect(score.firings).toEqual([{ card_id: 1, key: 'new_card' }])
   })
 
   test('a pass that misses the condition leaves fortune alone', () => {
     const score = scoreOf([answer(1)], [newCard])
 
     expect(score.fortune).toBe(1)
-    expect(score.fired).toEqual([])
+    expect(score.firings).toEqual([])
   })
 
-  test('a failed answer that meets the condition fires nothing', () => {
+  test('a failed new card fires nothing', () => {
     const score = scoreOf([answer(1, false, 1, NEW)], [newCard])
 
     expect(score.fortune).toBe(1)
-    expect(score.fired).toEqual([])
+    expect(score.firings).toEqual([])
+  })
+
+  test('a failed long-held card fires nothing', () => {
+    const score = scoreOf([answer(1, false, 1, LONG_HELD)], [longHeld])
+
+    expect(score.fortune).toBe(1)
+    expect(score.firings).toEqual([])
+  })
+
+  test('a fail then a pass of a new card fires once, on the pass', () => {
+    const score = scoreOf([answer(1, false, 1, NEW), answer(1, true, 1, NEW)], [newCard])
+
+    expect(score.fortune).toBe(1.1)
+    expect(score.firings).toEqual([{ card_id: 1, key: 'new_card' }])
   })
 
   test('a re-pass of a scored card pays no second boost', () => {
     const score = scoreOf([answer(1, true, 1, NEW), answer(1, true, 1, NEW)], [newCard])
 
     expect(score.fortune).toBe(1.1)
+    expect(score.firings).toEqual([{ card_id: 1, key: 'new_card' }])
   })
 
-  test('a power-up firing on several cards accumulates fortune and lists its key once', () => {
+  test('a fail after the pass of a new card pays no second boost', () => {
+    const score = scoreOf([answer(1, true, 1, NEW), answer(1, false, 1, NEW)], [newCard])
+
+    expect(score.fortune).toBe(1.1)
+  })
+
+  test('a power-up firing on several cards records a firing per card', () => {
     const answers = [1, 2, 3].map((id) => answer(id, true, 1, NEW))
     const score = scoreOf(answers, [newCard])
 
     expect(score.fortune).toBe(1.3)
-    expect(score.fired).toEqual(['new_card'])
+    expect(score.firings).toEqual([
+      { card_id: 1, key: 'new_card' },
+      { card_id: 2, key: 'new_card' },
+      { card_id: 3, key: 'new_card' }
+    ])
   })
 
-  test('both power-ups firing on different cards each pay and are both listed', () => {
+  test('both power-ups firing on different cards each pay and are both recorded', () => {
     const answers = [answer(1, true, 1, NEW), answer(2, true, 1, LONG_HELD)]
     const score = scoreOf(answers, [newCard, longHeld])
 
     expect(score.fortune).toBe(1.2)
-    expect(score.fired).toEqual(['new_card', 'long_held'])
+    expect(score.firings).toEqual([
+      { card_id: 1, key: 'new_card' },
+      { card_id: 2, key: 'long_held' }
+    ])
+  })
+
+  test('both power-ups firing on one new long-held pass raise fortune to 1.2', () => {
+    const score = scoreOf([answer(1, true, 1, { ...NEW, ...LONG_HELD })], [newCard, longHeld])
+
+    expect(score.fortune).toBe(1.2)
+    expect(firedKeys(score)).toEqual(['new_card', 'long_held'])
+  })
+})
+
+describe('firedKeys', () => {
+  test('is empty when nothing fired', () => {
+    expect(firedKeys(emptySessionScore())).toEqual([])
+  })
+
+  test('lists a power-up that fired on several cards once', () => {
+    const answers = [1, 2, 3].map((id) => answer(id, true, 1, NEW))
+
+    expect(firedKeys(scoreOf(answers, [newCard]))).toEqual(['new_card'])
+  })
+
+  test('lists keys in the order they first fired', () => {
+    const answers = [
+      answer(1, true, 1, LONG_HELD),
+      answer(2, true, 1, NEW),
+      answer(3, true, 1, LONG_HELD)
+    ]
+
+    expect(firedKeys(scoreOf(answers, [newCard, longHeld]))).toEqual(['long_held', 'new_card'])
   })
 })
 

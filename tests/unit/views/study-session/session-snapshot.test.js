@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { parseSnapshot, restoreInputOf, snapshotOf } from '@/views/study-session/session-snapshot'
-import { restore } from '@/views/study-session/session-record'
+import { grade } from '@/views/study-session/session-grading'
+import { restore, start, stop } from '@/views/study-session/session-record'
 
 const NOW = new Date('2026-01-01T00:00:00Z')
 
@@ -46,7 +47,7 @@ describe('snapshotOf', () => {
   const PHASES = { cover: false, studying: false, ending: true, summary: true }
 
   test('writes the running score', () => {
-    const score = { base: 0.3, fortune: 1, scored: [2, 1], fired: [] }
+    const score = { base: 0.3, fortune: 1, scored: [2, 1], firings: [] }
 
     expect(snapshotOf(record({ score })).score).toEqual(score)
   })
@@ -84,7 +85,7 @@ describe('restoreInputOf', () => {
     }
   }
 
-  const SCORE = { base: 0.08, fortune: 1, scored: [1], fired: [] }
+  const SCORE = { base: 0.08, fortune: 1, scored: [1], firings: [] }
 
   test('keeps the score', () => {
     expect(restoreInputOf(snapshot({ score: SCORE }), content, NOW).score).toEqual(SCORE)
@@ -200,7 +201,7 @@ describe('parseSnapshot', () => {
   })
 
   test('round-trips a live record through its snapshot and storage', () => {
-    const score = { base: 0.2, fortune: 1, scored: [1], fired: [] }
+    const score = { base: 0.2, fortune: 1, scored: [1], firings: [] }
     const live = record({ entries: [entry(1, 'saved')], sides: { 2: 'back' }, score })
     const written = JSON.parse(JSON.stringify(snapshotOf(live)))
 
@@ -271,7 +272,7 @@ describe('parseSnapshot', () => {
     expect(parsed).not.toHaveProperty('awarded')
   })
 
-  const SCORE = { base: 0.08, fortune: 1, scored: [1], fired: [] }
+  const SCORE = { base: 0.08, fortune: 1, scored: [1], firings: [] }
 
   test('keeps the score', () => {
     expect(parseSnapshot(stored({ score: SCORE })).score).toEqual(SCORE)
@@ -302,28 +303,58 @@ describe('parseSnapshot', () => {
     expect(parseSnapshot(stored({ loadout: 'new_card' }))).not.toHaveProperty('loadout')
   })
 
-  test('restores an older score without fired power-ups as none fired', () => {
-    const { fired: _fired, ...older } = SCORE
+  test('restores an older score without firings as none fired', () => {
+    const { firings: _firings, ...older } = SCORE
 
     expect(parseSnapshot(stored({ score: older })).score).toEqual(SCORE)
   })
 
-  test('keeps the fired power-ups', () => {
-    const score = { ...SCORE, fortune: 1.2, fired: ['new_card', 'long_held'] }
+  test('restores an older score that recorded fired keys with an empty firing record', () => {
+    const { firings: _firings, ...older } = SCORE
+    const score = { ...older, fortune: 1.1, fired: ['new_card'] }
+
+    expect(parseSnapshot(stored({ score })).score).toEqual({ ...SCORE, fortune: 1.1 })
+  })
+
+  test('keeps the firings', () => {
+    const firings = [
+      { card_id: 1, key: 'new_card' },
+      { card_id: 1, key: 'long_held' }
+    ]
+    const score = { ...SCORE, fortune: 1.2, firings }
 
     expect(parseSnapshot(stored({ score })).score).toEqual(score)
   })
 
-  test('drops fired keys no power-up declares', () => {
-    const score = { ...SCORE, fired: ['retired', 'new_card', 7] }
+  test('drops firings no power-up declares or that name no card', () => {
+    const firings = [
+      { card_id: 1, key: 'retired' },
+      { card_id: 1, key: 'reshuffle' },
+      { card_id: '1', key: 'new_card' },
+      { key: 'new_card' },
+      'new_card',
+      null,
+      { card_id: 2, key: 'new_card' }
+    ]
+    const score = { ...SCORE, firings }
 
-    expect(parseSnapshot(stored({ score })).score.fired).toEqual(['new_card'])
+    expect(parseSnapshot(stored({ score })).score.firings).toEqual([
+      { card_id: 2, key: 'new_card' }
+    ])
   })
 
-  test('lists each fired power-up once', () => {
-    const score = { ...SCORE, fired: ['new_card', 'new_card'] }
+  test('keeps each card and power-up firing once', () => {
+    const firings = [
+      { card_id: 1, key: 'new_card' },
+      { card_id: 2, key: 'new_card' },
+      { card_id: 1, key: 'new_card' }
+    ]
+    const score = { ...SCORE, firings }
 
-    expect(parseSnapshot(stored({ score })).score.fired).toEqual(['new_card'])
+    expect(parseSnapshot(stored({ score })).score.firings).toEqual([
+      { card_id: 1, key: 'new_card' },
+      { card_id: 2, key: 'new_card' }
+    ])
   })
 
   test('ignores stored answers from an older build, keeping the snapshot', () => {
@@ -343,11 +374,58 @@ describe('parseSnapshot', () => {
     ['a score whose fortune is not finite', { base: 0, fortune: NaN, scored: [] }],
     ['a score whose scored list is missing', { base: 0, fortune: 1 }],
     ['a score whose scored ids are not integers', { base: 0, fortune: 1, scored: [1.5] }],
-    ['a score whose fired list is not a list', { base: 0, fortune: 1, scored: [], fired: 'x' }]
+    ['a score whose firings are not a list', { base: 0, fortune: 1, scored: [], firings: 'x' }]
   ])('drops a score that is %s, keeping the snapshot', (_name, score) => {
     const parsed = parseSnapshot(stored({ score }))
 
     expect(parsed).toBeDefined()
     expect(parsed).not.toHaveProperty('score')
+  })
+})
+
+describe('a mid-session restore', () => {
+  function newPass(card_id) {
+    return {
+      result: { card_id, deck_id: 1, passed: true, is_new: true, before_interval: 0 },
+      review: { difficulty: 1 },
+      prior: { difficulty: 0 },
+      log: { rating: 3 },
+      weight: 1
+    }
+  }
+
+  function finished(from) {
+    const started = start(from, from.loadout)
+    const graded = grade(started.record, newPass(2), true)
+
+    return stop(graded.record)
+  }
+
+  test('keeps Fortune and the firings, and spends each fired power-up once on finishing', () => {
+    const score = { base: 4, fortune: 1.1, scored: [1], firings: [{ card_id: 1, key: 'new_card' }] }
+    const live = {
+      session_id: 's1',
+      deck_ids: [1],
+      queue: [1, 2, 3],
+      phase: 'studying',
+      entries: [entry(1, 'saved')],
+      sides: {},
+      closed: false,
+      score,
+      loadout: ['new_card']
+    }
+    const content = new Map([1, 2, 3].map((id) => [id, { id, review: null }]))
+
+    const written = JSON.parse(JSON.stringify(snapshotOf(live)))
+    const input = restoreInputOf(parseSnapshot(written), content, NOW)
+    const restored = restore({ ...input, rolls: [] })
+    const stopped = finished(restored.record)
+
+    expect(restored.record.score).toEqual(score)
+    expect(stopped.record.score.fortune).toBe(1.2)
+    expect(stopped.facts).toEqual([
+      { kind: 'bank-score', clips: 5 },
+      { kind: 'spend-charges', keys: ['new_card'] }
+    ])
   })
 })
