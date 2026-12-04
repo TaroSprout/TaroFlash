@@ -49,6 +49,10 @@ vi.mock('@/stores/ledger', () => ({
   useLedgerStore: () => ({})
 }))
 
+vi.mock('@/stores/reviews', () => ({
+  useReviewsStore: () => ({})
+}))
+
 vi.mock('@/sfx/player', () => ({
   default: { setup: mockSetup, setVolumeConfig: vi.fn() }
 }))
