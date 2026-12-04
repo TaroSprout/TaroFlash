@@ -3,12 +3,18 @@ import { reactive } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { pluck } from '@tests/helpers/pluck'
 
-const { shared, saveMock } = vi.hoisted(() => ({
+const { shared, saveMock, invalidateMock } = vi.hoisted(() => ({
   shared: {},
-  saveMock: vi.fn()
+  saveMock: vi.fn(),
+  invalidateMock: vi.fn()
 }))
 
 vi.mock('@/api/reviews/db', () => ({ saveReview: saveMock }))
+
+vi.mock('@pinia/colada', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useQueryCache: () => ({ invalidateQueries: invalidateMock })
+}))
 
 vi.mock('@/stores/session', async () => {
   const { createEventHook } = await import('@/utils/event-hook')
@@ -33,12 +39,12 @@ import { clearDeviceStorage, trackDeviceStorage } from '@tests/helpers/device-st
 
 const { add: addToOutbox, read: readOutbox } = createOutbox('reviews', parseOp, webStorage)
 
-function rating(card_id) {
+function rating(card_id, deck_id = 3) {
   const review = new Date(Date.UTC(2026, 0, 1, 10, card_id))
 
   return {
     card_id,
-    deck_id: 3,
+    deck_id,
     session_id: 's1',
     card: {
       due: new Date(Date.UTC(2026, 0, 2)),
@@ -77,7 +83,7 @@ describe('reviews lane', () => {
     setActivePinia(createPinia())
     engine = useSyncEngine()
     reviews = useReviewsStore()
-    lane = engine.register(reviewsDomain())
+    lane = engine.register(reviewsDomain(() => {}))
   }
 
   function settle() {
@@ -91,6 +97,7 @@ describe('reviews lane', () => {
     shared.session.user = { id: 'm1' }
     shared.session.ensureResolved = async () => true
     saveMock.mockReset().mockResolvedValue(undefined)
+    invalidateMock.mockReset()
   })
 
   afterEach(async () => {
@@ -185,5 +192,70 @@ describe('reviews lane', () => {
     expect(lane.ops.value).toEqual([])
     expect(saveMock).not.toHaveBeenCalled()
     expect(await readOutbox('m1')).toEqual([reviewOp(rating(1))])
+  })
+
+  describe('refreshing deck queries', () => {
+    function refreshedKeys() {
+      return invalidateMock.mock.calls.map(([filters]) => filters)
+    }
+
+    function refreshOf(deck_ids) {
+      return [
+        ...deck_ids.flatMap((deck_id) => [{ key: ['deck', deck_id] }, { key: ['cards', deck_id] }]),
+        { key: ['decks'], exact: true }
+      ]
+    }
+
+    test('refreshes once when the queued ratings have all been sent, not once per rating', async () => {
+      start()
+      await settle()
+
+      void reviews.save(rating(1, 3))
+      void reviews.save(rating(2, 3))
+      void reviews.save(rating(3, 4))
+      await settle()
+
+      expect(saveMock).toHaveBeenCalledTimes(3)
+      expect(refreshedKeys()).toEqual(refreshOf([3, 4]))
+    })
+
+    test('does not refresh while a rating is still waiting to send', async () => {
+      saveMock.mockRejectedValueOnce(new Error('offline'))
+      start()
+      await settle()
+
+      void reviews.save(rating(1, 3))
+      await settle()
+
+      expect(invalidateMock).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(2_000)
+      await settle()
+
+      expect(refreshedKeys()).toEqual(refreshOf([3]))
+    })
+
+    test('refreshes only the decks whose ratings were sent since the last refresh', async () => {
+      start()
+      await settle()
+      void reviews.save(rating(1, 3))
+      await settle()
+      invalidateMock.mockReset()
+
+      void reviews.save(rating(2, 4))
+      await settle()
+
+      expect(refreshedKeys()).toEqual(refreshOf([4]))
+    })
+
+    test('ratings stored in an earlier page-life refresh their decks once sent', async () => {
+      await addToOutbox('m1', reviewOp(rating(1, 3)))
+      await addToOutbox('m1', reviewOp(rating(2, 5)))
+      start()
+      await settle()
+
+      expect(pluck(saveMock.mock.calls, 0)).toEqual([1, 2])
+      expect(refreshedKeys()).toEqual(refreshOf([3, 5]))
+    })
   })
 })
