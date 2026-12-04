@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { longHeld, newCard } from '@shared/powerups'
-import { bankedClips, emptySessionScore, firedKeys, scoreAnswer } from '@shared/rewards'
+import { bankedClips } from '@shared/rewards'
+import { emptySessionScore, firedKeys, scoreAnswer } from '@/views/study-session/session-powerups'
 
 function answer(card_id, passed = true, weight = 1, facts = {}) {
   return { card_id, passed, weight, is_new: false, before_interval: 0, ...facts }

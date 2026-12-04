@@ -1,5 +1,6 @@
 import type { SlottedKey } from '@shared/powerups'
-import { bankedClips, emptySessionScore, firedKeys } from '@shared/rewards'
+import { bankedClips } from '@shared/rewards'
+import { emptySessionScore, firedKeys } from './session-powerups'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
 import type { SessionFact } from './session-facts'
 import type {

@@ -7,7 +7,7 @@ import { previewGrades } from '@/views/study-session/session-grading'
 import { indexDecks } from '@/views/study-session/deck-index'
 import { createStudySession } from '@/views/study-session/session-engine'
 import { activeCardOf } from '@/views/study-session/session-progress'
-import { emptySessionScore, scoreAnswer } from '@shared/rewards'
+import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
 import { liveSession, studyEntry, studyResult, studyState } from '@tests/fixtures/study-session'
 
 const ACTIVATED = new Date('2026-03-01T12:00:00Z')

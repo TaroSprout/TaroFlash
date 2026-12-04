@@ -10,7 +10,8 @@ import {
 } from '@/views/study-session/session-grading'
 import { studyCardOf } from '@/views/study-session/session-progress'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
-import { bankedClips, emptySessionScore, scoreAnswer } from '@shared/rewards'
+import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
+import { bankedClips } from '@shared/rewards'
 
 const SESSION = { session_id: 's1', deck_ids: [1] }
 const NOW = new Date('2026-01-01T00:00:00Z')

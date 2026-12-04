@@ -1,15 +1,17 @@
 import { createEmptyCard } from 'ts-fsrs'
 import { isSlottedKey, LOADOUT_SLOTS, type SlottedKey } from '@shared/powerups'
-import type { Firing, ScoredAnswer, SessionScore } from '@shared/rewards'
 import { SNAPSHOT_VERSION } from '@/composables/study-session'
 import { isServing } from './session-progress'
 import type {
   FaceSide,
+  Firing,
   RestoreInput,
   ReviewEntry,
   RolledSides,
   SaveStatus,
-  SessionRecord
+  ScoredAnswer,
+  SessionRecord,
+  SessionScore
 } from './session-record-types'
 import type { PersistedSession } from './session-types'
 

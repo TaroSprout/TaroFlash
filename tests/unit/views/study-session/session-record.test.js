@@ -10,7 +10,7 @@ import {
   SUMMARY_HOLD_MS
 } from '@/views/study-session/session-record'
 import { newCard } from '@shared/powerups'
-import { emptySessionScore, scoreAnswer } from '@shared/rewards'
+import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
 
 const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false }
 

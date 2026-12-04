@@ -3,7 +3,7 @@ import { createApp, h, nextTick } from 'vue'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 import { studyState } from '@tests/fixtures/study-session'
-import { emptySessionScore } from '@shared/rewards'
+import { emptySessionScore } from '@/views/study-session/session-powerups'
 
 const { state, results, active_card } = await vi.hoisted(async () => {
   const { ref } = await import('vue')

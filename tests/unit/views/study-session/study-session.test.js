@@ -4,7 +4,7 @@ import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { UNOPENED } from '@/views/study-session/session-boot'
 import { reduce } from '@/views/study-session/study-session'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
-import { emptySessionScore } from '@shared/rewards'
+import { emptySessionScore } from '@/views/study-session/session-powerups'
 
 const AT = new Date('2026-03-01T12:00:00Z')
 

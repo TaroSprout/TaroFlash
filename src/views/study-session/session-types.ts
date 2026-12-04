@@ -1,10 +1,15 @@
 import type { ReviewLog } from 'ts-fsrs'
 import type { SlottedKey } from '@shared/powerups'
-import type { SessionScore } from '@shared/rewards'
 import type { CardReviewResult } from '@type/study-session'
 import type { SNAPSHOT_VERSION } from '@/composables/study-session'
 import type { AwardFact, SessionFact } from './session-facts'
-import type { RolledSides, SaveStatus, SessionEffect, SessionRecord } from './session-record-types'
+import type {
+  RolledSides,
+  SaveStatus,
+  SessionEffect,
+  SessionRecord,
+  SessionScore
+} from './session-record-types'
 
 export type ScheduledGrade = {
   result: CardReviewResult
