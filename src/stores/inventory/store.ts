@@ -19,7 +19,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     status: () => confirmed.status.value,
     refresh: () => confirmed.refresh()
   })
-  const charges = useCharges(ownedCountOf)
+  const charges = useCharges(ownedCountOf, loadout.unequip)
 
   contribute(charges.source)
 

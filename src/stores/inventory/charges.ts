@@ -7,13 +7,15 @@ import type { PowerUpKey } from '@shared/powerups'
 
 type OwnedCount = (key: PowerUpKey) => number
 
+type SpentOut = (key: PowerUpKey) => void
+
 type SpendOptions = { recover?: boolean }
 
 function spendId({ key, occasion }: ChargeSpend): string {
   return JSON.stringify([key, occasion])
 }
 
-export function useCharges(ownedCountOf: OwnedCount) {
+export function useCharges(ownedCountOf: OwnedCount, spentOut: SpentOut) {
   const session = useSessionStore()
   const lane = useLedgerLane()
 
@@ -74,6 +76,7 @@ export function useCharges(ownedCountOf: OwnedCount) {
     if (left <= 0) return
 
     spent.add(id)
+    if (left === 1) spentOut(entry.key)
     queue.enqueue(entry)
   }
 
