@@ -1,7 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { createApp, effectScope, reactive } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
-import { PiniaColada, useMutation } from '@pinia/colada'
 import { flushPromises } from '@vue/test-utils'
 
 const { shared, sendMock } = vi.hoisted(() => ({
@@ -32,34 +31,33 @@ function deferred() {
   return { promise, resolve }
 }
 
-function fakeMutation(synced) {
-  return useMutation({ mutation: sendMock, onSuccess: (_, { batch }) => synced(batch) })
-}
-
 describe('useSyncQueue', () => {
   let app
   let scope
   let queue
-  let onReset
+  let entries
 
-  function start(options = {}) {
+  function start() {
     const pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
     app = createApp({ setup: () => () => null })
     app.use(pinia)
-    app.use(PiniaColada)
     app.mount(document.createElement('div'))
-    onReset = vi.fn()
+    entries = []
     scope = effectScope()
     queue = app.runWithContext(() =>
-      scope.run(() =>
-        useSyncQueue({
-          mutation: fakeMutation,
-          vars: (member_id, batch) => ({ member_id, batch }),
-          onReset,
-          ...options
-        })
-      )
+      scope.run(() => useSyncQueue({ entries: () => entries, send: sendMock }))
     )
+  }
+
+  function enqueue(entry) {
+    entries = [...entries, entry]
+    queue.flush()
+  }
+
+  function dropOnSend() {
+    sendMock.mockImplementation(async (_, batch) => {
+      entries = entries.filter((entry) => !batch.includes(entry))
+    })
   }
 
   async function settle() {
@@ -81,38 +79,67 @@ describe('useSyncQueue', () => {
     vi.useRealTimers()
   })
 
-  test('sends the entry with the member id and clears it once synced', async () => {
+  test('sends the entries with the member id', async () => {
     start()
+    dropOnSend()
     const entry = { keys: ['new_card'] }
 
-    queue.enqueue(entry)
+    enqueue(entry)
     await settle()
 
-    expect(sendMock.mock.calls[0][0]).toEqual({ member_id: 'm1', batch: [entry] })
-    expect(queue.unsynced.value).toEqual([])
-  })
-
-  test('sends through the given run', async () => {
-    const run = vi.fn((task) => task())
-    start({ run })
-
-    queue.enqueue({ keys: [] })
-    await settle()
-
-    expect(run).toHaveBeenCalledOnce()
     expect(sendMock).toHaveBeenCalledOnce()
+    expect(sendMock).toHaveBeenCalledWith('m1', [entry])
   })
 
-  test('with no member, keeps the entry queued and in doubt', async () => {
+  test('keeps sending while the accessor still has entries', async () => {
+    start()
+    const first = { keys: [] }
+    const second = { keys: ['long_held'] }
+    sendMock.mockImplementation(async (_, batch) => {
+      entries = entries.filter((entry) => entry !== batch[0])
+    })
+    entries = [first, second]
+
+    queue.flush()
+    await settle()
+
+    expect(sendMock.mock.calls.map(([, batch]) => batch[0])).toEqual([first, second])
+  })
+
+  test('is in flight while a send is loading', async () => {
+    start()
+    const send = deferred()
+    sendMock.mockReturnValueOnce(send.promise)
+
+    enqueue({ keys: [] })
+    await settle()
+    expect(queue.in_flight()).toBe(true)
+
+    entries = []
+    send.resolve()
+    await settle()
+
+    expect(queue.in_flight()).toBe(false)
+  })
+
+  test('with no member, sends nothing and stays in doubt', async () => {
     start()
     shared.session.user = undefined
-    const entry = { keys: [] }
 
-    queue.enqueue(entry)
+    enqueue({ keys: [] })
     await settle()
 
     expect(sendMock).not.toHaveBeenCalled()
-    expect(queue.unsynced.value).toEqual([entry])
+    expect(queue.in_flight()).toBe(true)
+  })
+
+  test('a failed send leaves the queue in doubt', async () => {
+    start()
+    sendMock.mockRejectedValueOnce(new Error('down'))
+
+    enqueue({ keys: [] })
+    await settle()
+
     expect(queue.in_flight()).toBe(true)
   })
 
@@ -120,27 +147,28 @@ describe('useSyncQueue', () => {
     start()
     const send = deferred()
     sendMock.mockReturnValueOnce(send.promise)
-    queue.enqueue({ keys: [] })
+    enqueue({ keys: [] })
     const done = vi.fn()
 
     shared.events.signingOut.emit().then(done)
     await settle()
     expect(done).not.toHaveBeenCalled()
 
+    entries = []
     send.resolve()
     await settle()
 
     expect(done).toHaveBeenCalledOnce()
   })
 
-  test('reset drops unsynced entries and runs onReset', async () => {
+  test('reset clears the doubt a failed send left', async () => {
     start()
-    sendMock.mockReturnValue(deferred().promise)
-    queue.enqueue({ keys: [] })
+    sendMock.mockRejectedValueOnce(new Error('down'))
+    enqueue({ keys: [] })
+    await settle()
 
     shared.events.reset.emit()
 
-    expect(queue.unsynced.value).toEqual([])
-    expect(onReset).toHaveBeenCalledOnce()
+    expect(queue.in_flight()).toBe(false)
   })
 })

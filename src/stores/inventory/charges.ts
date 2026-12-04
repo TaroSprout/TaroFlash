@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 import { useSpendChargesMutation, type ChargeSpend, type OwnedItems } from '@/api/inventory'
 import { useLedgerLane } from '@/stores/ledger'
-import { useSyncQueue } from '@/stores/outbox'
+import { useMutationQueue } from '@/stores/outbox'
 import { useSessionStore } from '@/stores/session'
 import type { PowerUpKey } from '@shared/powerups'
 
@@ -22,7 +22,7 @@ export function useCharges(ownedCountOf: OwnedCount, spentOut: SpentOut) {
   let spent = new Set<string>()
   let recovering = new WeakSet<ChargeSpend>()
 
-  const queue = useSyncQueue({
+  const queue = useMutationQueue({
     mutation: useSpendChargesMutation,
     vars: (member_id, spends) => ({ member_id, spends }),
     run: lane.run,

@@ -7,7 +7,7 @@ import {
   type SetLoadoutVars
 } from '@/api/inventory'
 import { useLedgerLane } from '@/stores/ledger'
-import { useSyncQueue } from '@/stores/outbox'
+import { useMutationQueue } from '@/stores/outbox'
 import { useSessionStore } from '@/stores/session'
 import { LOADOUT_SLOTS, type PowerUpKey } from '@shared/powerups'
 
@@ -18,7 +18,7 @@ type OwnedQuery = { status: () => DataStateStatus; refresh: () => Promise<unknow
 export function useLoadout(ownedCountOf: OwnedCount, owned: OwnedQuery) {
   const session = useSessionStore()
   const lane = useLedgerLane()
-  const queue = useSyncQueue<LoadoutEntry, SetLoadoutVars>({
+  const queue = useMutationQueue<LoadoutEntry, SetLoadoutVars>({
     mutation: useSetLoadoutMutation,
     vars: (member_id, batch) => ({ member_id, keys: newestKeys(batch), batch }),
     run: lane.run
