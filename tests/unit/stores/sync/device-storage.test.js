@@ -60,6 +60,33 @@ describe('webStorage.watch', () => {
     stop()
   })
 
+  test('tells other tabs about a set once its value is readable', async () => {
+    const reads = []
+    const listener = vi.fn(({ data }) => reads.push(webStorage.get(data)))
+    otherTab().addEventListener('message', listener)
+
+    await webStorage.set('ledger-outbox:m1:a', 'value')
+    await heard(listener, 1)
+
+    expect(listener.mock.calls[0][0].data).toBe('ledger-outbox:m1:a')
+    expect(await reads[0]).toBe('value')
+    otherTab().removeEventListener('message', listener)
+  })
+
+  test('tells other tabs about a remove once the key is gone', async () => {
+    await webStorage.set('ledger-outbox:m1:a', 'value')
+    const reads = []
+    const listener = vi.fn(({ data }) => reads.push(webStorage.get(data)))
+    otherTab().addEventListener('message', listener)
+
+    await webStorage.remove('ledger-outbox:m1:a')
+    await heard(listener, 1)
+
+    expect(listener.mock.calls[0][0].data).toBe('ledger-outbox:m1:a')
+    expect(await reads[0]).toBeNull()
+    otherTab().removeEventListener('message', listener)
+  })
+
   test('stays quiet for a change this tab made', async () => {
     const handler = vi.fn()
     const stop = webStorage.watch(handler)
