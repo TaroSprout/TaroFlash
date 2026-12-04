@@ -83,7 +83,7 @@ function flipInDoneStep(ui: StudyUi): InputStep {
 function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext): InputStep {
   const { session, ui } = state
 
-  if (intent.kind === 'grade') return gradeIntentStep(state, intent.grade, ctx.at)
+  if (intent.kind === 'grade') return gradeIntentStep(state, intent.grade, ctx)
   if (isCategoryIntent(intent)) return categoryIntentStep(state, intent)
   if (intent.kind === 'flip') return flipIntentStep(state)
   if (intent.kind === 'start') return startIntentStep(ui, ctx.loadout)
@@ -135,7 +135,7 @@ function flipIntentStep({ session, ui }: StudyState): InputStep {
   return stepped(ui, { flip: step.state }, step.effects)
 }
 
-function gradeIntentStep({ session, ui }: StudyState, grade: Grade, at: Date): InputStep {
+function gradeIntentStep({ session, ui }: StudyState, grade: Grade, ctx: StudyContext): InputStep {
   const outgoing = activeCardOf(session)
   const idle = ui.handoff.phase === 'idle' && isBareStudying(ui.position)
 
@@ -145,7 +145,7 @@ function gradeIntentStep({ session, ui }: StudyState, grade: Grade, at: Date): I
   const handoff: Handoff = { phase: 'flinging', outgoing, side, preview_at: ui.preview_at }
   const flinging = stepped(ui, { handoff, primed: null, flip: null }, [{ kind: 'fling', grade }])
 
-  return { ...flinging, requests: gradedRequests(session, grade, at) }
+  return { ...flinging, requests: gradedRequests(session, grade, ctx) }
 }
 
 function landingStep({ session, ui }: StudyState): InputStep {
@@ -168,15 +168,15 @@ function navStep(state: StudyState, step: NavStep | null): InputStep {
   return stepped(ui, { position })
 }
 
-function gradedRequests(session: StudySession, grade: Grade, at: Date): SessionRequest[] {
+function gradedRequests(session: StudySession, grade: Grade, ctx: StudyContext): SessionRequest[] {
   const card = activeCardOf(session)
 
   if (!card || session.status !== 'live') return []
 
   const scheduler = indexDecks(session.decks).schedulerFor(card.deck_id)
-  const scheduled = scheduleGrade(card, scheduler, grade, at)
+  const scheduled = scheduleGrade(card, scheduler, grade, ctx.at)
 
-  return [{ type: 'graded', scheduled }]
+  return [{ type: 'graded', scheduled, rewarding: ctx.rewarding }]
 }
 
 function stageOf({ handoff }: StudyUi): Stage {

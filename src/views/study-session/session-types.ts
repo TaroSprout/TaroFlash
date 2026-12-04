@@ -71,7 +71,7 @@ type DomainSettlement =
 
 export type SessionRequest =
   | { type: 'started'; loadout: readonly PowerUpKey[] }
-  | { type: 'graded'; scheduled: ScheduledGrade }
+  | { type: 'graded'; scheduled: ScheduledGrade; rewarding: boolean }
   | { type: 'left' }
   | { type: 'exited' }
   | { type: 'card-save-requested'; card_id: number; values: Partial<Card> }

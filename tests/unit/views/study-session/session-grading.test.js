@@ -412,10 +412,10 @@ describe('grade', () => {
 describe('grade with a loadout', () => {
   const BANKED = { base: 10, fortune: 1, scored: [], fired: [] }
 
-  function graded(loadout, facts) {
+  function graded(loadout, facts, rewarding = true) {
     const from = { ...record('studying', [1, 2]), score: BANKED, loadout }
 
-    return grade(from, scheduled(1, facts)).record.score
+    return grade(from, scheduled(1, facts), rewarding).record.score
   }
 
   test('New card on a new pass lifts Fortune to 1.1 and the banked clips with it', () => {
@@ -432,6 +432,13 @@ describe('grade with a loadout', () => {
 
   test('Long-held does not fire on a pass held 20 days', () => {
     expect(graded(['long_held'], { before_interval: 20 }).fortune).toBe(1)
+  })
+
+  test('with rewards off, a saved loadout raises no Fortune', () => {
+    const score = graded(['new_card'], { is_new: true }, false)
+
+    expect(score.fortune).toBe(1)
+    expect(score.fired).toEqual([])
   })
 
   test('an empty loadout keeps Fortune at 1 and banks the whole base', () => {
