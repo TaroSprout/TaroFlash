@@ -3,6 +3,7 @@ import {
   bankedClips,
   REWARDS,
   sessionScore,
+  sessionPlayOccasion,
   sessionScoreOccasion,
   sessionSpendOccasion
 } from '@shared/rewards'
@@ -49,5 +50,22 @@ describe('bankedClips', () => {
     [{ base: 0.6, fortune: 2 }, 1]
   ])('floors base × fortune for %o', (score, banked) => {
     expect(bankedClips(score)).toBe(banked)
+  })
+})
+
+describe('sessionPlayOccasion', () => {
+  test('names the session, the play and the charge', () => {
+    expect(sessionPlayOccasion('s1', 0, 0)).toBe('session:s1:play:0:0')
+  })
+
+  test('gives each play and each charge its own occasion', () => {
+    const occasions = [
+      sessionPlayOccasion('s1', 0, 0),
+      sessionPlayOccasion('s1', 0, 1),
+      sessionPlayOccasion('s1', 1, 0),
+      sessionSpendOccasion('s1')
+    ]
+
+    expect(new Set(occasions).size).toBe(occasions.length)
   })
 })

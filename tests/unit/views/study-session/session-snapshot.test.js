@@ -292,8 +292,8 @@ describe('parseSnapshot', () => {
     expect(restore({ ...input, rolls: [] }).record.loadout).toEqual([])
   })
 
-  test('drops loadout keys no power-up declares, listing each once', () => {
-    const loadout = ['retired', 'new_card', 7, 'new_card', 'reprieve']
+  test('drops loadout keys no slotted power-up declares, listing each once', () => {
+    const loadout = ['retired', 'new_card', 7, 'new_card', 'reprieve', 'reshuffle']
 
     expect(parseSnapshot(stored({ loadout })).loadout).toEqual(['new_card'])
   })

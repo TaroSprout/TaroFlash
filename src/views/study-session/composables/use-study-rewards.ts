@@ -1,5 +1,5 @@
 import { computed, type ComputedRef } from 'vue'
-import type { PowerUpKey } from '@shared/powerups'
+import type { SlottedKey } from '@shared/powerups'
 import { sessionScore, sessionScoreOccasion, sessionSpendOccasion } from '@shared/rewards'
 import { useCapabilities } from '@/api/capabilities'
 import { usePaperclipStore } from '@/stores/paperclips'
@@ -31,7 +31,7 @@ export function useStudyRewardsPort(): SessionPorts['rewards'] {
     return isLive('session_rewards', false)
   }
 
-  function loadout(): readonly PowerUpKey[] | null {
+  function loadout(): readonly SlottedKey[] | null {
     return inventory.startingLoadout
   }
 

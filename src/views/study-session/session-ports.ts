@@ -1,5 +1,5 @@
 import type { Grade } from 'ts-fsrs'
-import type { PowerUpKey } from '@shared/powerups'
+import type { SlottedKey } from '@shared/powerups'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SfxRole } from '@/sfx/roles'
 import type { SessionPrompts } from './session-prompts'
@@ -24,7 +24,7 @@ export type SessionPorts = {
   prefs: { ordering(): MultiDeckOrdering }
   rewards: {
     enabled(): boolean
-    loadout(): readonly PowerUpKey[] | null
+    loadout(): readonly SlottedKey[] | null
     loadoutSettled(): Promise<void>
     award(effect: BankEffect): void
     spend(effect: SpendEffect): void

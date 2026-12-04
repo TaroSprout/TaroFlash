@@ -1,12 +1,16 @@
-import { longHeldItem, newCardItem } from '@shared/items'
-import { definePowerUp, type PowerUp } from './define.ts'
+import { longHeldItem, newCardItem, reshuffleItem } from '@shared/items'
+import { definePowerUp, type SlottedPowerUp } from './define.ts'
 
 export {
   addFortune,
   definePowerUp,
+  spendFortune,
+  type HandPowerUp,
   type PassFacts,
+  type PlayCost,
   type PowerUp,
-  type PowerUpPlay
+  type PowerUpPlay,
+  type SlottedPowerUp
 } from './define.ts'
 
 export const POWER_UP_FORTUNE = { new_card: 0.1, long_held: 0.1 } as const
@@ -15,7 +19,7 @@ export const LONG_HELD_DAYS = 21
 
 export const LOADOUT_SLOTS = 3
 
-export const STARTER_CHARGES = 1
+export const RESHUFFLE_COST = { fortune: 0.2, charges: 1 } as const
 
 export const newCard = definePowerUp({
   item: newCardItem,
@@ -31,21 +35,50 @@ export const longHeld = definePowerUp({
   fortune: POWER_UP_FORTUNE.long_held
 })
 
-export const POWER_UPS = [newCard, longHeld] as const
+export const reshuffle = definePowerUp({
+  item: reshuffleItem,
+  play: 'hand',
+  cost: RESHUFFLE_COST
+})
+
+export const SLOTTED_POWER_UPS = [newCard, longHeld] as const
+
+export const HAND_POWER_UPS = [reshuffle] as const
+
+export const POWER_UPS = [...SLOTTED_POWER_UPS, ...HAND_POWER_UPS] as const
 
 export type PowerUpKey = (typeof POWER_UPS)[number]['item']['key']
 
-export type Loadout = readonly PowerUp<PowerUpKey>[]
+export type SlottedKey = (typeof SLOTTED_POWER_UPS)[number]['item']['key']
 
-export function isPowerUpKey(value: unknown): value is PowerUpKey {
-  return POWER_UPS.some(({ item }) => item.key === value)
+export type HandKey = (typeof HAND_POWER_UPS)[number]['item']['key']
+
+export type Loadout = readonly SlottedPowerUp<SlottedKey>[]
+
+function isKeyOf<Key extends string>(
+  powerUps: readonly { item: { key: Key } }[],
+  value: unknown
+): value is Key {
+  return powerUps.some(({ item }) => item.key === value)
 }
 
-export const POWER_UP_BY_KEY: Readonly<Record<PowerUpKey, PowerUp<PowerUpKey>>> = {
+export function isPowerUpKey(value: unknown): value is PowerUpKey {
+  return isKeyOf(POWER_UPS, value)
+}
+
+export function isSlottedKey(value: unknown): value is SlottedKey {
+  return isKeyOf(SLOTTED_POWER_UPS, value)
+}
+
+export function isHandKey(value: unknown): value is HandKey {
+  return isKeyOf(HAND_POWER_UPS, value)
+}
+
+export const POWER_UP_BY_KEY: Readonly<Record<SlottedKey, SlottedPowerUp<SlottedKey>>> = {
   [newCard.item.key]: newCard,
   [longHeld.item.key]: longHeld
 }
 
-export function loadoutOf(keys: readonly PowerUpKey[]): Loadout {
+export function loadoutOf(keys: readonly SlottedKey[]): Loadout {
   return keys.map((key) => POWER_UP_BY_KEY[key])
 }

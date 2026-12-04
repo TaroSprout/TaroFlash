@@ -1,4 +1,4 @@
-import type { PowerUpKey } from '@shared/powerups'
+import type { SlottedKey } from '@shared/powerups'
 import { bankedClips, emptySessionScore } from '@shared/rewards'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
 import type { SessionFact } from './session-facts'
@@ -57,7 +57,7 @@ export function restore({
   return served(reserved, [])
 }
 
-export function start(record: SessionRecord, loadout: readonly PowerUpKey[]): Transition {
+export function start(record: SessionRecord, loadout: readonly SlottedKey[]): Transition {
   if (record.phase !== 'cover') return noChange(record)
 
   return noChange({ ...record, phase: 'studying', loadout: [...loadout] })

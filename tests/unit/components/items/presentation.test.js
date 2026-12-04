@@ -17,7 +17,8 @@ describe('item presentations', () => {
 
   test.each([
     ['reprieve', { icon: 'stopwatch', palette: 'teal', finish: 'foil' }],
-    ['ascendant', { icon: 'flame', palette: 'pink', finish: 'foil' }]
+    ['ascendant', { icon: 'flame', palette: 'pink', finish: 'foil' }],
+    ['reshuffle', { icon: 'card-flip', palette: 'green', finish: 'foil' }]
   ])('%s carries its icon and appearance', (key, expected) => {
     const presentation = presentationOf(key)
 

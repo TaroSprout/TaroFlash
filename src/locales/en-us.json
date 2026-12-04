@@ -711,6 +711,8 @@
   "shop.item.reprieve.description": "Earn a clip for every card you barely remember. Up to 2.",
   "shop.item.ascendant.name": "Ascendant",
   "shop.item.ascendant.description": "Earn a clip for a long run of cards you know.",
+  "shop.item.reshuffle.name": "Reshuffle",
+  "shop.item.reshuffle.description": "Swap this card for one of 3 later cards in your hand.",
   "shop.item-row.owned-label": "×{count}",
   "shop.detail.buy-button": "Buy",
   "deck.description-placeholder": "Add a short description to your deck.",

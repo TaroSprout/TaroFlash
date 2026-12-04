@@ -7,17 +7,42 @@ export type PassFacts = {
   before_interval: number
 }
 
-export type PowerUp<Key extends ItemKey = ItemKey> = {
+export type PlayCost = {
+  fortune: number
+  charges: number
+}
+
+export type SlottedPowerUp<Key extends ItemKey = ItemKey> = {
   item: ItemDeclaration<Key>
-  play: PowerUpPlay
+  play: 'slotted'
   fires: (pass: PassFacts) => boolean
   fortune: number
 }
 
-export function definePowerUp<const Key extends ItemKey>(powerUp: PowerUp<Key>): PowerUp<Key> {
+export type HandPowerUp<Key extends ItemKey = ItemKey> = {
+  item: ItemDeclaration<Key>
+  play: 'hand'
+  cost: PlayCost
+}
+
+export type PowerUp<Key extends ItemKey = ItemKey> = SlottedPowerUp<Key> | HandPowerUp<Key>
+
+export function definePowerUp<const P extends PowerUp>(powerUp: P): P {
   return powerUp
 }
 
+const FORTUNE_FLOOR = 1
+
+function round1(value: number): number {
+  return Math.round(value * 10) / 10
+}
+
 export function addFortune(fortune: number, boost: number): number {
-  return Math.round((fortune + boost) * 10) / 10
+  return round1(fortune + boost)
+}
+
+export function spendFortune(fortune: number, cost: number): number | null {
+  if (round1(fortune) < round1(cost + FORTUNE_FLOOR)) return null
+
+  return round1(fortune - cost)
 }

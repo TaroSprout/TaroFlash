@@ -1,11 +1,16 @@
 BEGIN;
 
-SELECT plan(19);
+SELECT plan(22);
 
 UPDATE public.capabilities SET state = 'on' WHERE key = 'session_rewards';
 
 SELECT tests.create_user('63636363-6363-6363-6363-636363636301'::uuid, 'spend_member_alice');
 SELECT tests.create_user('63636363-6363-6363-6363-636363636302'::uuid, 'spend_member_bob');
+
+INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
+SELECT m.member_id, k.item_key, 1, 'seed'
+  FROM (VALUES ('63636363-6363-6363-6363-636363636301'::uuid), ('63636363-6363-6363-6363-636363636302'::uuid)) AS m(member_id)
+ CROSS JOIN (VALUES ('new_card'), ('long_held')) AS k(item_key);
 
 SELECT tests.set_claims('63636363-6363-6363-6363-636363636301'::uuid);
 SET LOCAL role = 'authenticated';
@@ -13,7 +18,7 @@ SET LOCAL role = 'authenticated';
 SELECT is(
   public.set_loadout('["new_card","long_held"]'::jsonb),
   '["new_card","long_held"]'::jsonb,
-  'both starter power-ups are equipped before spending'
+  'both seeded power-ups are equipped before spending'
 );
 
 SELECT is(
@@ -114,6 +119,11 @@ SELECT is(
 SET LOCAL role = 'postgres';
 
 SELECT tests.create_user('63636363-6363-6363-6363-636363636304'::uuid, 'spend_member_dave');
+
+INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
+VALUES ('63636363-6363-6363-6363-636363636304'::uuid, 'new_card', 1, 'seed'),
+       ('63636363-6363-6363-6363-636363636304'::uuid, 'long_held', 1, 'seed');
+
 SELECT tests.set_claims('63636363-6363-6363-6363-636363636304'::uuid);
 SET LOCAL role = 'authenticated';
 
@@ -159,6 +169,10 @@ SELECT is(
 );
 
 SELECT tests.create_user('63636363-6363-6363-6363-636363636303'::uuid, 'spend_member_carol');
+
+INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
+VALUES ('63636363-6363-6363-6363-636363636303'::uuid, 'new_card', 1, 'seed');
+
 SELECT tests.set_claims('63636363-6363-6363-6363-636363636303'::uuid);
 SET LOCAL role = 'authenticated';
 
@@ -178,6 +192,41 @@ SELECT is(
       AND l.objid = (h.k & 4294967295)::oid),
   1,
   'set_loadout takes the same per-member lock as spend_charges before it writes'
+);
+
+SELECT tests.create_user('63636363-6363-6363-6363-636363636305'::uuid, 'spend_member_erin');
+
+UPDATE public.capabilities SET state = 'on' WHERE key = 'session_rewards';
+
+INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
+VALUES ('63636363-6363-6363-6363-636363636305'::uuid, 'reshuffle', 1, 'seed'),
+       ('63636363-6363-6363-6363-636363636305'::uuid, 'reshuffle', 1, 'seed-2');
+
+SELECT tests.set_claims('63636363-6363-6363-6363-636363636305'::uuid);
+SET LOCAL role = 'authenticated';
+
+SELECT is(
+  public.spend_charges('[{"key":"reshuffle","occasion":"session:e1:play:0:0"}]'::jsonb),
+  '{"owned":{"reshuffle":1},"loadout":[]}'::jsonb,
+  'a reshuffle charge is spent'
+);
+
+SELECT is(
+  public.spend_charges(jsonb_build_array(
+    jsonb_build_object('key', 'reshuffle', 'occasion', 'session:e1:play:1:0'),
+    jsonb_build_object('key', 'reshuffle', 'occasion', 'session:e1:play:1:0')
+  )),
+  '{"owned":{},"loadout":[]}'::jsonb,
+  'two reshuffle spends on one occasion land once'
+);
+
+SET LOCAL role = 'postgres';
+
+SELECT is(
+  (SELECT count(*)::int FROM public.item_ledger
+    WHERE member_id = '63636363-6363-6363-6363-636363636305'::uuid AND item_key = 'reshuffle' AND delta = -1),
+  2,
+  'one spend row is written per reshuffle occasion'
 );
 
 SELECT * FROM finish();

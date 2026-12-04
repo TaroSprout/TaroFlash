@@ -301,6 +301,14 @@ describe('useInventoryStore', () => {
       expect(setLoadoutMock).not.toHaveBeenCalled()
     })
 
+    test('refuses an owned hand power-up', async () => {
+      await owning({ reshuffle: 1 })
+
+      expect(store.canEquip('reshuffle')).toBe(false)
+      expect(store.equip('reshuffle')).toBe(false)
+      expect(setLoadoutMock).not.toHaveBeenCalled()
+    })
+
     test('refuses a power-up with no charge', async () => {
       await owning({ new_card: 1 })
 

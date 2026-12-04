@@ -4,7 +4,7 @@ import type { PaperclipAward } from '@/api/rewards'
 import type { ShopPurchase } from '@/api/shop'
 import { isFiniteNumber, isPlainObject, isString } from '@shared/guards'
 import type { ItemKey } from '@shared/items'
-import { isPowerUpKey, type PowerUpKey } from '@shared/powerups'
+import { isPowerUpKey, isSlottedKey, type SlottedKey } from '@shared/powerups'
 import { REWARDS, type RewardKey } from '@shared/rewards'
 
 export type AwardOp = { kind: 'award'; id: string } & PaperclipAward
@@ -13,7 +13,7 @@ export type BuyOp = { kind: 'buy'; id: string } & ShopPurchase
 
 export type SpendOp = { kind: 'spend'; id: string } & ChargeSpend
 
-export type EquipOp = { kind: 'equip'; id: string; keys: PowerUpKey[] }
+export type EquipOp = { kind: 'equip'; id: string; keys: SlottedKey[] }
 
 export type LedgerOp = AwardOp | BuyOp | SpendOp | EquipOp
 
@@ -59,13 +59,13 @@ export function spendOp({ key, occasion }: ChargeSpend): SpendOp {
   return { kind: 'spend', id, key, occasion }
 }
 
-export function equipOp(keys: readonly PowerUpKey[]): EquipOp {
+export function equipOp(keys: readonly SlottedKey[]): EquipOp {
   const id = `equip:${crypto.randomUUID()}`
 
   return equipWith(id, keys)
 }
 
-function equipWith(id: string, keys: readonly PowerUpKey[]): EquipOp {
+function equipWith(id: string, keys: readonly SlottedKey[]): EquipOp {
   return { kind: 'equip', id, keys: [...keys] }
 }
 
@@ -189,7 +189,7 @@ function parseSpend({ key, occasion }: StoredOp): SpendOp | undefined {
 }
 
 function parseEquip({ id, keys }: StoredOp): EquipOp | undefined {
-  if (typeof id !== 'string' || !Array.isArray(keys) || !keys.every(isPowerUpKey)) return undefined
+  if (typeof id !== 'string' || !Array.isArray(keys) || !keys.every(isSlottedKey)) return undefined
 
   return equipWith(id, keys)
 }
