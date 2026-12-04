@@ -4,6 +4,7 @@ vi.mock('@/api/inventory/db', () => ({
   fetchOwnedItems: vi.fn(),
   fetchLoadout: vi.fn(),
   setLoadout: vi.fn(),
+  spendCharges: vi.fn(),
   parseOwned: vi.fn(),
   parseLoadout: vi.fn()
 }))
@@ -18,12 +19,13 @@ describe('@/api/inventory barrel', () => {
     'useLoadoutQuery',
     'loadoutKey',
     'useSetLoadoutMutation',
+    'useSpendChargesMutation',
     'parseLoadout'
   ])('exports %s', (name) => {
     expect(inventoryApi[name]).toBeTypeOf('function')
   })
 
-  test.each(['fetchOwnedItems', 'fetchLoadout', 'setLoadout'])(
+  test.each(['fetchOwnedItems', 'fetchLoadout', 'setLoadout', 'spendCharges'])(
     'does not export the raw db call %s',
     (name) => {
       expect(inventoryApi).not.toHaveProperty(name)
