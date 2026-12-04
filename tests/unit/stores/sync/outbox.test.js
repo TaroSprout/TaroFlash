@@ -161,6 +161,39 @@ describe('webStorage.watch', () => {
   })
 })
 
+describe('ordering on slow storage', () => {
+  function slowStorage() {
+    const entries = new Map()
+    const writes = Promise.withResolvers()
+
+    return {
+      keys: async (prefix) => [...entries.keys()].filter((key) => key.startsWith(prefix)),
+      get: async (key) => entries.get(key) ?? null,
+      set: async (key, value) => {
+        await writes.promise
+        entries.set(key, value)
+      },
+      remove: async (key) => {
+        entries.delete(key)
+      },
+      watch: () => () => {},
+      land: writes.resolve
+    }
+  }
+
+  test('a removal waits for the add before it, so a sent op never comes back', async () => {
+    const storage = slowStorage()
+    const slow = createOutbox('ledger', parseOp, storage)
+
+    const added = slow.add('m1', award)
+    const removed = slow.remove('m1', new Set([award.id]))
+    storage.land()
+    await Promise.all([added, removed])
+
+    expect(await slow.read('m1')).toEqual([])
+  })
+})
+
 describe('namespaces', () => {
   test('reads an entry written before the sync engine, under the same key', async () => {
     localStorage.setItem(

@@ -119,6 +119,7 @@ describe('useSyncEngine', () => {
     beta_lane.resynced.on(beta_resynced)
     alpha_lane.save({ id: 'a1' })
     beta_lane.save({ id: 'b1' })
+    await settle()
 
     localStorage.removeItem('alpha-outbox:m1:a1')
     storageEvent('alpha-outbox:m1:a1')

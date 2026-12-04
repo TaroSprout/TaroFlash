@@ -71,7 +71,7 @@ describe('ledger lane', () => {
     const lane = engine.register(ledgerDomain(adopt))
     lane.resynced.on(refetch)
     scope = { stop: () => engine.$dispose() }
-    queue = { enqueue: lane.save, in_flight: lane.in_flight }
+    queue = { enqueue: lane.save, in_flight: lane.in_flight, ops: lane.ops }
   }
 
   async function settle() {
@@ -319,6 +319,21 @@ describe('ledger lane', () => {
       expect(queue.in_flight()).toBe(false)
       expect(refetch).toHaveBeenCalledOnce()
     })
+  })
+
+  test('an award enqueued while another tab change is read stays queued', async () => {
+    sendMock.mockReturnValue(Promise.withResolvers().promise)
+    start()
+    await settle()
+    const read = Promise.withResolvers()
+    vi.spyOn(webStorage, 'keys').mockReturnValueOnce(read.promise)
+
+    otherTabWrote('m1')
+    queue.enqueue(award(0))
+    read.resolve([])
+    await settle()
+
+    expect(queue.ops.value).toEqual([award(0)])
   })
 
   describe('drain on sign-out', () => {

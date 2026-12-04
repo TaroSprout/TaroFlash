@@ -118,11 +118,21 @@ export function createOutbox<Op extends SyncOp>(
 ) {
   const space: Space<Op> = { prefix: `${name}-outbox:`, parse, device }
 
+  let writes: Promise<unknown> = Promise.resolve()
+
+  function inOrder<Result>(step: () => Promise<Result>): Promise<Result> {
+    const next = writes.then(step)
+
+    writes = next
+
+    return next
+  }
+
   return {
-    read: (member_id: string) => readOutbox(space, member_id),
-    add: (member_id: string, op: Op) => addToOutbox(space, member_id, op),
+    read: (member_id: string) => inOrder(() => readOutbox(space, member_id)),
+    add: (member_id: string, op: Op) => inOrder(() => addToOutbox(space, member_id, op)),
     remove: (member_id: string, ids: ReadonlySet<string>) =>
-      removeFromOutbox(space, member_id, ids),
+      inOrder(() => removeFromOutbox(space, member_id, ids)),
     owns: (key: string) => key.startsWith(space.prefix)
   }
 }

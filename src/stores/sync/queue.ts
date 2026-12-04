@@ -24,6 +24,21 @@ function union<Op extends SyncOp>(stored: readonly Op[], local: readonly Op[]): 
   return [...stored, ...local_only]
 }
 
+function reconcile<Op extends SyncOp>(
+  before: readonly Op[],
+  stored: readonly Op[],
+  current: readonly Op[]
+): Op[] {
+  const before_ids = idsOf(before)
+  const current_ids = idsOf(current)
+  const sent_meanwhile = withoutIds(before, current_ids)
+  const sent_ids = idsOf(sent_meanwhile)
+  const saved_meanwhile = withoutIds(current, before_ids)
+  const still_stored = withoutIds(stored, sent_ids)
+
+  return union(still_stored, saved_meanwhile)
+}
+
 function createReadGate() {
   let reading: Promise<unknown> | undefined
 
@@ -133,14 +148,16 @@ export function useOutboxReads<Op extends SyncOp>(queue: Queue<Op>, outbox: Outb
 
     if (!member) return false
 
+    const before = queue.ops.value
     const stored = await outbox.read(member)
 
     if (queue.member_id.value !== member) return false
 
     const stored_ids = idsOf(stored)
-    const dropped = queue.ops.value.some(({ id }) => !stored_ids.has(id))
+    const dropped = before.some(({ id }) => !stored_ids.has(id))
+    const reconciled = reconcile(before, stored, queue.ops.value)
 
-    queue.settle(member, stored)
+    queue.settle(member, reconciled)
 
     return dropped
   }
