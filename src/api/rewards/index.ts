@@ -1,4 +1,4 @@
 export * from './queries'
 export * from './mutations'
 
-export type { PaperclipAward } from './db'
+export { parseBalance, type PaperclipAward } from './db'

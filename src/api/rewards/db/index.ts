@@ -14,7 +14,7 @@ function fail(message: string): never {
   throw new Error(message)
 }
 
-function parseBalance(data: unknown, source: string): number {
+export function parseBalance(data: unknown, source: string): number {
   if (typeof data === 'number' && Number.isInteger(data)) return data
 
   fail(`${source} returned a malformed balance`)
