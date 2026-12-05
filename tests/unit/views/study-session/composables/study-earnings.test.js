@@ -21,7 +21,11 @@ const { saveMock, rewardStore, paperclipStore, inventoryStore } = await vi.hoist
     saveMock: vi.fn(),
     rewardStore: reactive({ award: () => 0 }),
     paperclipStore: reactive({ balance: 10 }),
-    inventoryStore: reactive({ startingLoadout: [], loadoutReady: () => Promise.resolve() })
+    inventoryStore: reactive({
+      startingLoadout: [],
+      loadoutReady: () => Promise.resolve(),
+      ownedCountOf: () => 0
+    })
   }
 })
 

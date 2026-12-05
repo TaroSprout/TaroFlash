@@ -8,8 +8,8 @@ import { liveSession, studyEntry, studyState } from '@tests/fixtures/study-sessi
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
-const REWARDING = { at: NOW, rewarding: true, loadout: [] }
-const UNREWARDED = { at: NOW, rewarding: false, loadout: [] }
+const REWARDING = { at: NOW, rewarding: true, loadout: [], charges: {} }
+const UNREWARDED = { at: NOW, rewarding: false, loadout: [], charges: {} }
 
 const FORGOTTEN = {
   state: 'Review',
@@ -324,6 +324,89 @@ describe('a held start', () => {
     expect(step(cover, { type: 'loadout-settled' }, REWARDING)).toEqual({
       state: cover,
       effects: []
+    })
+  })
+})
+
+describe('a hand play', () => {
+  const HAND = { charges: { reshuffle: 1 }, played: [], offer: null }
+
+  function handState(ui = {}) {
+    const session = live({ queue: [1, 2, 3, 4, 5] })
+    const score = { ...session.record.score, fortune: 1.2 }
+    const record = { ...session.record, score, hand: HAND }
+
+    return studyState({ ...session, record }, ui)
+  }
+
+  function offered(ctx = REWARDING) {
+    const played = intend(handState(), { kind: 'play-hand', key: 'reshuffle' }, ctx).state
+    const dealt = { type: 'offer-dealt', key: 'reshuffle', card_id: 1, rolls: [0, 0, 0] }
+
+    return step(played, dealt, ctx).state
+  }
+
+  test('asks for an offer on an unrevealed card', () => {
+    const { effects } = intend(handState(), { kind: 'play-hand', key: 'reshuffle' })
+
+    expect(effects).toEqual([{ kind: 'deal-offer', key: 'reshuffle', card_id: 1, count: 3 }])
+  })
+
+  test('is refused once the card has been flipped', () => {
+    const flipped = handState({ flip: { card_id: 1, side: 'back' } })
+    const { state, effects } = intend(flipped, { kind: 'play-hand', key: 'reshuffle' })
+
+    expect(state).toBe(flipped)
+    expect(effects).toEqual([])
+  })
+
+  test.each([
+    ['grade', { kind: 'grade', grade: Rating.Good }],
+    ['flip', { kind: 'flip' }]
+  ])('an open offer holds a %s', (_, intent) => {
+    const open = offered()
+
+    expect(intend(open, intent)).toEqual({ state: open, effects: [] })
+  })
+
+  test('cancelling the offer frees the flip again', () => {
+    const cancelled = intend(offered(), { kind: 'cancel-offer' }).state
+    const { state } = intend(cancelled, { kind: 'flip' })
+
+    expect(state.ui.flip).toEqual({ card_id: 1, side: 'back' })
+  })
+
+  test('a pick with rewards on pays for the play under the session id', () => {
+    const { state, effects } = intend(offered(), { kind: 'pick-offer', card_id: 3 })
+
+    expect(effects).toContainEqual({
+      kind: 'spend-play',
+      key: 'reshuffle',
+      play: 0,
+      session_id: 's1'
+    })
+    expect(state.session.record.queue).toEqual([3, 2, 1, 4, 5])
+  })
+
+  test('a pick with rewards off pays nothing and swaps nothing', () => {
+    const open = offered()
+    const { state, effects } = intend(open, { kind: 'pick-offer', card_id: 3 }, UNREWARDED)
+
+    expect(effects.some((effect) => effect.kind === 'spend-play')).toBe(false)
+    expect(state.session.record.queue).toEqual([1, 2, 3, 4, 5])
+  })
+})
+
+describe('a start', () => {
+  test('opens the hand with the charges owned at start', () => {
+    const cover = studyState(live({ phase: 'cover' }))
+    const ctx = { ...REWARDING, charges: { reshuffle: 2 } }
+    const { state } = intend(cover, { kind: 'start' }, ctx)
+
+    expect(state.session.record.hand).toEqual({
+      charges: { reshuffle: 2 },
+      played: [],
+      offer: null
     })
   })
 })

@@ -7,7 +7,11 @@ const { rewardStore, paperclipStore, inventoryStore, isLiveMock } = await vi.hoi
   return {
     rewardStore: reactive({ award: () => 0 }),
     paperclipStore: reactive({ balance: 10 }),
-    inventoryStore: reactive({ startingLoadout: [], loadoutReady: () => Promise.resolve() }),
+    inventoryStore: reactive({
+      startingLoadout: [],
+      loadoutReady: () => Promise.resolve(),
+      ownedCountOf: () => 0
+    }),
     isLiveMock: vi.fn()
   }
 })
@@ -125,6 +129,28 @@ describe('useStudyRewardsPort', () => {
       rewards.spend({ kind: 'spend-charges', keys: ['new_card'], session_id: 's1' })
 
       expect(spendCharges).toHaveBeenCalledExactlyOnceWith(['new_card'], 'session:s1:spend')
+    })
+  })
+
+  describe('charges', () => {
+    test('counts the owned charges of every hand power-up', () => {
+      inventoryStore.ownedCountOf = (key) => (key === 'reshuffle' ? 4 : 0)
+
+      expect(rewards.charges()).toEqual({ reshuffle: 4 })
+    })
+  })
+
+  describe('play', () => {
+    test.each([
+      [0, 'session:s1:play:0:0'],
+      [1, 'session:s1:play:1:0']
+    ])('spends play %i under its own play occasion', (play, occasion) => {
+      const spendCharges = vi.fn()
+      inventoryStore.spendCharges = spendCharges
+
+      rewards.play({ kind: 'spend-play', key: 'reshuffle', play, session_id: 's1' })
+
+      expect(spendCharges).toHaveBeenCalledExactlyOnceWith(['reshuffle'], occasion)
     })
   })
 })

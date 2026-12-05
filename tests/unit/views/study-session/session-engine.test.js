@@ -52,6 +52,7 @@ function fakePorts({
   stored,
   rewarding = true,
   loadout = [],
+  charges = {},
   pending = false
 } = {}) {
   const timers = []
@@ -97,7 +98,9 @@ function fakePorts({
         loadout: vi.fn(() => inventory.loadout),
         loadoutSettled: vi.fn(() => (pending ? settled : Promise.resolve())),
         award: vi.fn(),
-        spend: vi.fn()
+        spend: vi.fn(),
+        charges: vi.fn(() => charges),
+        play: vi.fn()
       },
       notices: {
         saveFailed: vi.fn(),
@@ -763,6 +766,56 @@ describe('the loadout', () => {
     expect(recordOf(engine).loadout).toEqual([])
     expect(recordOf(engine).score.fortune).toBe(1)
     expect(ports.rewards.award).not.toHaveBeenCalled()
+  })
+})
+
+describe('a hand play', () => {
+  const cards = Array.from({ length: 8 }, (_, i) => card(i + 1))
+
+  async function luckyEngine(charges = { reshuffle: 1 }) {
+    const made = await studyingEngine({ cards, loadout: ['new_card'], charges })
+
+    grade(made.engine)
+    grade(made.engine)
+    await flushPromises()
+
+    return made
+  }
+
+  function reshuffle(engine, card_id) {
+    intend(engine, { kind: 'play-hand', key: 'reshuffle' })
+    intend(engine, { kind: 'pick-offer', card_id })
+  }
+
+  test('rolls an offer, and a pick pays for the play through the rewards port once', async () => {
+    const { engine, ports } = await luckyEngine()
+
+    intend(engine, { kind: 'play-hand', key: 'reshuffle' })
+    const { offered } = recordOf(engine).hand.offer
+    intend(engine, { kind: 'pick-offer', card_id: offered[0] })
+
+    expect(offered).toHaveLength(3)
+    expect(ports.rewards.play).toHaveBeenCalledExactlyOnceWith({
+      kind: 'spend-play',
+      key: 'reshuffle',
+      play: 0,
+      session_id: SESSION_ID
+    })
+    expect(recordOf(engine).score.fortune).toBe(1)
+  })
+
+  test('charges raised mid-session allow no second play', async () => {
+    const { engine, ports } = await luckyEngine()
+    reshuffle(engine, 5)
+    ports.rewards.charges.mockReturnValue({ reshuffle: 5 })
+    grade(engine)
+    grade(engine)
+    await flushPromises()
+
+    intend(engine, { kind: 'play-hand', key: 'reshuffle' })
+
+    expect(recordOf(engine).hand.offer).toBeNull()
+    expect(ports.rewards.play).toHaveBeenCalledOnce()
   })
 })
 

@@ -64,6 +64,8 @@ function fakePorts() {
       enabled: () => false,
       loadout: () => [],
       loadoutSettled: () => Promise.resolve(),
+      charges: () => ({}),
+      play: vi.fn(),
       award: vi.fn(),
       spend: vi.fn()
     },
