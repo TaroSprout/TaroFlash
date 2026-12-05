@@ -22,11 +22,11 @@ const [REPRIEVE, ASCENDANT] = SHOP_CATALOG
 
 let mounted
 
-function buttonOffsetFor(item) {
+function layoutFor(item, height = 640) {
   mounted = ShopDetail.mount_within(
     {
       render: () =>
-        h('div', { style: 'display: flex; align-items: flex-start; height: 640px' }, [
+        h('div', { style: `display: flex; align-items: flex-start; height: ${height}px` }, [
           h(ShopDetailComponent, { item })
         ])
     },
@@ -38,8 +38,15 @@ function buttonOffsetFor(item) {
 
   const detail = mounted.root.element.getBoundingClientRect()
   const button = mounted.buy_button.root.element.getBoundingClientRect()
+  const card = mounted.card.element.getBoundingClientRect()
   mounted.unmount()
   mounted = undefined
+
+  return { detail, button, card }
+}
+
+function buttonOffsetFor(item) {
+  const { detail, button } = layoutFor(item)
 
   return { gap: detail.bottom - button.bottom, top: button.top }
 }
@@ -56,5 +63,14 @@ describe('shop-detail layout', () => {
 
   test('the buy button holds its place whatever the description length', () => {
     expect(buttonOffsetFor(ASCENDANT).top).toBe(buttonOffsetFor(REPRIEVE).top)
+  })
+
+  test('the card shrinks so the whole column fits a short frame', () => {
+    const tall = layoutFor(REPRIEVE)
+    const short = layoutFor(REPRIEVE, 420)
+
+    expect(short.button.bottom - short.detail.top).toBeLessThanOrEqual(420)
+    expect(short.card.height).toBeLessThan(tall.card.height)
+    expect(short.card.width / short.card.height).toBeCloseTo(7 / 8, 2)
   })
 })

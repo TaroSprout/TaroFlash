@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { DialogCard, DialogCardBody, DialogCardHeader } from '@/components/layout-kit/dialog-card'
+import { DialogCard, DialogCardHeader } from '@/components/layout-kit/dialog-card'
 import ShopBalance from './shop-balance.vue'
 import ShopBody from './shop-body.vue'
 
@@ -19,8 +19,6 @@ const { t } = useI18n()
       </template>
     </dialog-card-header>
 
-    <dialog-card-body>
-      <shop-body />
-    </dialog-card-body>
+    <shop-body />
   </dialog-card>
 </template>
