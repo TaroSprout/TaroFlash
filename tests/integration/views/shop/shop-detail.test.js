@@ -127,8 +127,19 @@ describe('ShopDetail', () => {
 
     expect(detail.name.text()).toBe('Redemption')
     expect(detail.description.text()).toBe(
-      "Raises Fortune by x0.1 each time you pass a card that's overdue or one you've forgotten before."
+      "Raises Fortune by +0.1 each time you pass a card that's overdue or one you've forgotten before."
     )
+  })
+
+  test('shows the Fortune an item raises in a pill with the Fortune icon', () => {
+    const detail = mountDetail()
+
+    expect(detail.fortune_amount.text()).toBe('+0.1')
+    expect(detail.fortune_icon.props('src')).toBe('fortune')
+  })
+
+  test('shows no Fortune pill for an item whose description names no amount', () => {
+    expect(mountDetail(ASCENDANT).fortune_amount.exists()).toBe(false)
   })
 
   test('shows how many of the item the member owns beside its name', () => {

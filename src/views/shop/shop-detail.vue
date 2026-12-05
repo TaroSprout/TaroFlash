@@ -5,6 +5,7 @@ import UiIcon from '@/components/ui-kit/icon.vue'
 import { PowerupCard } from '@/components/items'
 import { useCardTilt } from '@/composables/rewards'
 import ShopBuyButton from './shop-buy-button.vue'
+import ShopItemDescription from './shop-item-description.vue'
 import { useOwnedCount } from './composables/use-owned-count'
 import type { ShopItem } from './catalog'
 
@@ -77,9 +78,7 @@ function onPointer(event: PointerEvent) {
             </span>
           </span>
         </div>
-        <p data-testid="shop-detail__description" class="text-lg">
-          {{ t(`shop.item.${item.key}.description`) }}
-        </p>
+        <shop-item-description data-testid="shop-detail__description" :item class="text-lg" />
       </div>
     </div>
 

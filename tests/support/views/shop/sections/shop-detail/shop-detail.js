@@ -45,6 +45,14 @@ export class ShopDetail extends Section {
     return this.el('description')
   }
 
+  get fortune_amount() {
+    return this.description.find('[data-testid="fortune-pill__amount"]')
+  }
+
+  get fortune_icon() {
+    return this.description.find('[data-testid="fortune-pill"]').findComponent(UiIcon)
+  }
+
   get in_title() {
     return new ShopDetail(() => this.title, { rootless: true })
   }
