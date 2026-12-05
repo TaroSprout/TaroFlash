@@ -10,6 +10,7 @@ import { motionStoreStub } from '@tests/fixtures/motion'
 import { nextFrames } from '@tests/helpers/settle'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { slotStub } from '@tests/helpers/slot-stub'
+import { DropdownButton } from '@tests/support/components/ui-kit/dropdown-button/dropdown-button.js'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 // DialogCard claims the status bar text; stubbed so it doesn't need the theme store.
@@ -154,7 +155,9 @@ const {
         selected_count: selected_count_ref,
         all_selected: ref(false),
         summary_editing_card: summary_editing_card_ref,
-        payout_tally: payout_tally_ref
+        payout_tally: payout_tally_ref,
+        session_score: ref(null),
+        session_loadout: ref([])
       },
       dispatch: mockDispatch
     },
@@ -441,7 +444,7 @@ describe('StudySession (index.vue)', () => {
     expect(capturedControllerOptions.current.deck_ids).toEqual([4, 5])
   })
 
-  // ── nav_mode: close vs stop vs back ───────────────────────────
+  // ── nav_mode: close vs menu vs back ───────────────────────────
 
   describe('header-start nav_mode', () => {
     test('renders "close" on the cover', () => {
@@ -450,9 +453,12 @@ describe('StudySession (index.vue)', () => {
       expect(wrapper.header_nav.close.exists()).toBe(true)
     })
 
-    test('renders "stop" while studying', () => {
+    test('renders the ending menu and no nav button while studying', () => {
       const { wrapper } = makeWrapper()
-      expect(wrapper.header_nav.stop.exists()).toBe(true)
+
+      expect(wrapper.header_menu_component.props('ending')).toBe(true)
+      expect(wrapper.header_nav.close.exists()).toBe(false)
+      expect(wrapper.header_nav.back.exists()).toBe(false)
     })
 
     test('renders "back" on the stats page', async () => {
@@ -464,12 +470,12 @@ describe('StudySession (index.vue)', () => {
       expect(wrapper.header_nav.back.exists()).toBe(true)
     })
 
-    test('keeps the pre-payout "stop" nav while the payout hides the header', async () => {
+    test('keeps the pre-payout menu while the payout hides the header', async () => {
       const { wrapper } = makeWrapper()
 
       await finishSession([])
 
-      expect(wrapper.header_nav.stop.exists()).toBe(true)
+      expect(wrapper.header_menu_component.props('ending')).toBe(true)
       expect(wrapper.header_nav.close.exists()).toBe(false)
     })
 
@@ -495,9 +501,17 @@ describe('StudySession (index.vue)', () => {
 
   // ── header-end menu: only during studying, never on settings ──
 
-  test('header-end (menu) renders during the studying phase', () => {
+  test('the header menu renders during the studying phase', () => {
     const { wrapper } = makeWrapper()
     expect(wrapper.header_menu.exists()).toBe(true)
+  })
+
+  test('the header menu renders on the cover, without the end option', () => {
+    position_ref.value = studyAt('cover')
+    const { wrapper } = makeWrapper()
+
+    expect(wrapper.header_menu.exists()).toBe(true)
+    expect(wrapper.header_menu_component.props('ending')).toBe(false)
   })
 
   test('header-end (menu) is absent on the stats page', async () => {
@@ -515,8 +529,28 @@ describe('StudySession (index.vue)', () => {
 
   // ── header-end menu delegates to the controller ────────────────────────────
 
-  test('menu edit/move/delete/settings delegate to the controller', async () => {
+  test('the menu end calls back — never exits directly', async () => {
+    const { wrapper, close } = makeWrapper()
+
+    const dropdown = new DropdownButton(() => wrapper.header_menu, { rootless: true })
+    await dropdown.button.trigger('click')
+    await nextFrames()
+
+    const end_option = dropdown.popup.options.find((option) => option.text() === 'End session')
+    await end_option.trigger('click')
+
+    expect(mockBack).toHaveBeenCalledOnce()
+    expect(mockDismiss).not.toHaveBeenCalled()
+    expect(mockExit).not.toHaveBeenCalled()
+    expect(close).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ['studying', () => moveTo(studyAt('studying'))],
+    ['the cover', () => moveTo(studyAt('cover'))]
+  ])('on %s, menu edit/move/delete/settings delegate to the controller', async (_page, go) => {
     const { wrapper } = makeWrapper()
+    await go()
 
     const menu = wrapper.header_menu_component
     menu.vm.$emit('edit')
@@ -703,7 +737,6 @@ describe('StudySession (index.vue)', () => {
 
   describe('header nav button', () => {
     test.each([
-      ['studying', 'stop', () => moveTo(studyAt('studying'))],
       ['the cover', 'close', () => moveTo(studyAt('cover'))],
       ['settings', 'back', () => openSettingsPage()],
       ['the stats page', 'back', () => moveTo({ phase: 'summary', view: { kind: 'stats' } })],
@@ -940,8 +973,14 @@ describe('StudySession (index.vue)', () => {
     expect(title).not.toBe('My Deck')
   })
 
+  test('shows no title while studying', () => {
+    const { wrapper } = makeWrapper()
+    expect(wrapper.header.title.exists()).toBe(false)
+  })
+
   test('title equals sessionDecks[0].title when exactly one session deck is resolved', () => {
     session_decks_ref.value = [{ id: 1, title: 'My Deck' }]
+    position_ref.value = studyAt('cover')
     const { wrapper } = makeWrapper()
     expect(wrapper.header.title.text()).toBe('My Deck')
   })
@@ -951,6 +990,7 @@ describe('StudySession (index.vue)', () => {
       { id: 1, title: 'Deck One' },
       { id: 2, title: 'Deck Two' }
     ]
+    position_ref.value = studyAt('cover')
     const { wrapper } = makeWrapper({ deck_ids: [1, 2] })
 
     const title = wrapper.header.title.text()
@@ -961,6 +1001,7 @@ describe('StudySession (index.vue)', () => {
 
   test('falls back to the multiple-decks i18n key before any session deck has resolved', () => {
     session_decks_ref.value = []
+    position_ref.value = studyAt('cover')
     const { wrapper } = makeWrapper()
     expect(wrapper.header.title.text()).toBe('Multiple Decks')
   })
@@ -1170,6 +1211,7 @@ describe('StudySession (index.vue)', () => {
     }
 
     test('renders absolute inset-x-0 top-0, contributing zero flow height', () => {
+      position_ref.value = studyAt('cover')
       const wrapper = mountWithRealProgress()
       const classes = wrapper.progress.classes()
       expect(classes).toContain('absolute')
@@ -1177,9 +1219,15 @@ describe('StudySession (index.vue)', () => {
       expect(classes).toContain('top-0')
     })
 
-    test('is visible while on the studying page', () => {
+    test('is visible on the cover', () => {
+      position_ref.value = studyAt('cover')
       const wrapper = mountWithRealProgress()
       expect(progressVisibility(wrapper)).toBe('visible')
+    })
+
+    test('is absent while studying', () => {
+      const wrapper = mountWithRealProgress()
+      expect(wrapper.progress.exists()).toBe(false)
     })
 
     test('is invisible while the settings page is active', async () => {
@@ -1189,10 +1237,10 @@ describe('StudySession (index.vue)', () => {
       expect(progressVisibility(wrapper)).toBe('hidden')
     })
 
-    test('keeps its pre-payout state while the payout hides the header', async () => {
+    test('stays absent while the payout hides the header held from studying', async () => {
       const wrapper = mountWithRealProgress()
       await finishSession([])
-      expect(progressVisibility(wrapper)).toBe('visible')
+      expect(wrapper.progress.exists()).toBe(false)
     })
 
     test('is invisible on the stats page', async () => {

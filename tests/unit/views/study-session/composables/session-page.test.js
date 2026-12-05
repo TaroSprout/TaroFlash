@@ -28,8 +28,8 @@ function chromeOf(start = STUDYING, decks = [{ title: 'Deck A' }]) {
 
 describe('useSessionChrome / live values', () => {
   test.each([
-    ['studying', STUDYING, 'studying', 'stop', 'rating'],
-    ['editing', EDITING, 'studying', 'stop', 'edit'],
+    ['studying', STUDYING, 'studying', 'menu', 'rating'],
+    ['editing', EDITING, 'studying', 'menu', 'edit'],
     ['settings', SETTINGS, 'settings', 'back', 'settings-reset'],
     ['stats', STATS, 'stats', 'back', 'summary-close'],
     ['category', category({ kind: 'browsing' }), 'summary-category', 'back', 'category-close'],
@@ -93,7 +93,7 @@ describe('useSessionChrome / chrome_hidden', () => {
   test('header_page, nav_mode, title and toolbar keep their pre-payout values while on the payout', () => {
     const chrome = chromeOf(EDITING)
     expect(chrome.header_page.value).toBe('studying')
-    expect(chrome.nav_mode.value).toBe('stop')
+    expect(chrome.nav_mode.value).toBe('menu')
     expect(chrome.title.value).toBe('Deck A')
     expect(chrome.toolbar_variant.value).toBe('edit')
 
@@ -102,7 +102,7 @@ describe('useSessionChrome / chrome_hidden', () => {
 
     expect(chrome.current_page.value).toBe('payout')
     expect(chrome.header_page.value).toBe('studying')
-    expect(chrome.nav_mode.value).toBe('stop')
+    expect(chrome.nav_mode.value).toBe('menu')
     expect(chrome.title.value).toBe('Deck A')
     expect(chrome.toolbar_variant.value).toBe('edit')
   })

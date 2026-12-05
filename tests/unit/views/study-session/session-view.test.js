@@ -280,7 +280,7 @@ function failedEntry(card_id, prior, review) {
   return { ...studyEntry(card_id, { rating: Rating.Good }), review, prior, save: 'failed' }
 }
 
-function enginePorts(cards, { save, stored, random = 0.25 } = {}) {
+function enginePorts(cards, { save, stored, random = 0.25, loadout } = {}) {
   return {
     api: {
       fetchBootstrap: vi.fn().mockResolvedValue({ decks: DECKS, cards, top_up: [] }),
@@ -294,8 +294,8 @@ function enginePorts(cards, { save, stored, random = 0.25 } = {}) {
     random: { next: () => random, uuid: () => 's1' },
     prefs: { ordering: () => 'sequential' },
     rewards: {
-      enabled: () => false,
-      loadout: () => [],
+      enabled: () => loadout !== undefined,
+      loadout: () => loadout ?? [],
       loadoutSettled: () => Promise.resolve(),
       charges: () => ({}),
       play: vi.fn(),
@@ -371,5 +371,23 @@ describe('through the real engine', () => {
 
     expect(activeCardOf(engine.getState().session)?.id).toBe(1)
     expect(viewOf(engine.getState()).display_side).toBe('front')
+  })
+})
+
+describe('session loadout', () => {
+  test('is empty before the session starts', async () => {
+    const cards = [1, 2].map((id) => ({ id, deck_id: 1, review: null }))
+    const engine = await opened(cards, { loadout: ['new_card', 'long_held'] })
+
+    expect(viewOf(engine.getState()).session_loadout).toEqual([])
+  })
+
+  test('reads the loadout the session started with, in slot order', async () => {
+    const cards = [1, 2].map((id) => ({ id, deck_id: 1, review: null }))
+    const engine = await opened(cards, { loadout: ['new_card', 'long_held'] })
+
+    engine.dispatch({ type: 'intent', intent: { kind: 'start' } })
+
+    expect(viewOf(engine.getState()).session_loadout).toEqual(['new_card', 'long_held'])
   })
 })

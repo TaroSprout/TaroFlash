@@ -7,13 +7,20 @@ import { SessionHeaderMenu } from '@tests/support/views/study-session/sections/s
 // Captures the options prop passed to the dropdown so tests can inspect
 // disabled flags / labels without dealing with the real popover/floating-ui.
 let capturedOptions = []
+let capturedTrigger = {}
 
 const DropdownButtonStub = defineComponent({
   name: 'UiDropdownButton',
   emits: ['select'],
-  props: ['options'],
+  props: ['options', 'triggerIcon', 'triggerLabel', 'position', 'variant'],
   setup(props, { emit }) {
     capturedOptions = props.options ?? []
+    capturedTrigger = {
+      icon: props.triggerIcon,
+      label: props.triggerLabel,
+      position: props.position,
+      variant: props.variant
+    }
     return () =>
       h(
         'div',
@@ -104,5 +111,51 @@ describe('SessionHeaderMenu', () => {
     const wrapper = mountMenu()
     await wrapper.option('settings').trigger('click')
     expect(wrapper.emitted('settings')).toHaveLength(1)
+  })
+
+  // ── ending: the studying header's "more" menu ─────────────────
+
+  test('without ending, the trigger is the ghost hammer anchored at the end', () => {
+    mountMenu()
+    expect(capturedTrigger).toEqual({
+      icon: 'hammer',
+      label: undefined,
+      position: 'bottom-end',
+      variant: 'ghost'
+    })
+  })
+
+  test('with ending, the trigger is the solid "more" button anchored at the start', () => {
+    mountMenu({ ending: true })
+    expect(capturedTrigger).toEqual({
+      icon: 'more',
+      label: 'More',
+      position: 'bottom-start',
+      variant: undefined
+    })
+  })
+
+  test('with ending, the end option leads the four card options', () => {
+    mountMenu({ ending: true })
+    expect(capturedOptions.map((o) => o.value)).toEqual([
+      'end',
+      'edit',
+      'move',
+      'delete',
+      'settings'
+    ])
+  })
+
+  test('the end option carries the stop icon and is never disabled', () => {
+    mountMenu({ ending: true, can_edit: false })
+    const end_option = capturedOptions.find((o) => o.value === 'end')
+    expect(end_option).toMatchObject({ icon: 'stop', label: 'End session' })
+    expect(end_option.disabled).toBeUndefined()
+  })
+
+  test('selecting end emits "end"', async () => {
+    const wrapper = mountMenu({ ending: true })
+    await wrapper.option('end').trigger('click')
+    expect(wrapper.emitted('end')).toHaveLength(1)
   })
 })
