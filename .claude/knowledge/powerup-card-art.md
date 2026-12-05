@@ -40,6 +40,8 @@ before designing or restyling a power-up. Where an item's icon and palette are d
 - **Use yellow once per card, on one shape** — a disc, a sun, one chevron — never spread across the
   field.
 - **Ink the icon white on base or deep, and deep on yellow or a white badge.**
+- **Keep the same four inks in dark mode** — the palette theme roles swap base and deep there, which
+  inverts the art.
 
 ## Composition
 
@@ -56,8 +58,7 @@ before designing or restyling a power-up. Where an item's icon and palette are d
 
 - **No shadows.**
 - **No pips or charge counts in the art** — a count chip sits on top, outside this design.
-- **No radial gradients** — ⚠️ open: linear gradients across the whole card are undecided, so the
-  cards stay flat until decided.
+- **No gradients of any kind** — every shape is flat, the yellow included.
 - **No patterned border around a plain centre** — that is the paperclip reward card's layout.
 - **No foil finish** — foil is a gameplay mod in the Session Game epic, not a power-up marker.
 - **No sunburst rays and no multiply-blended overlaps** — both rejected as too loud for the loadout.
