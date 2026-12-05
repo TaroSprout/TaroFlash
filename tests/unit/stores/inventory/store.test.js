@@ -476,6 +476,19 @@ describe('useInventoryStore', () => {
       expect(spendChargesMock).not.toHaveBeenCalled()
     })
 
+    test('a spend made before the owned items arrive is still sent', async () => {
+      stop()
+      fetchOwnedItemsMock.mockReset().mockReturnValue(deferred().promise)
+      start()
+
+      store.spendCharges(['new_card'], 'session:s1:play:0:0')
+      await settle()
+
+      expect(spendChargesMock).toHaveBeenCalledExactlyOnceWith([
+        { key: 'new_card', occasion: 'session:s1:play:0:0' }
+      ])
+    })
+
     test('no keys sends nothing', async () => {
       await owning({ new_card: 1 })
 

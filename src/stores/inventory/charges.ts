@@ -17,8 +17,9 @@ export function useCharges(ownedCountOf: OwnedCount) {
   function spendOne(key: PowerUpKey, occasion: string): void {
     const op = spendOp({ key, occasion })
     const queued = ledger.ops.some(({ id }) => id === op.id)
+    const known = ledger.visible.owned !== undefined
 
-    if (queued || ownedCountOf(op.key) <= 0) return
+    if (queued || (known && ownedCountOf(op.key) <= 0)) return
 
     ledger.enqueue(op)
   }
