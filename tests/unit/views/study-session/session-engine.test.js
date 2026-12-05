@@ -35,7 +35,7 @@ function card(id, overrides = {}) {
 
 function snapshot(overrides = {}) {
   return {
-    version: 3,
+    version: 4,
     session_id: 'sess-1',
     deck_ids: [1],
     queue: [],

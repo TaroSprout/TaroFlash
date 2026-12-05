@@ -44,8 +44,8 @@ const spend = (keys) => ({ kind: 'spend-charges', keys })
 
 const NEW_CARD_ON_1 = { card_id: 1, key: 'new_card' }
 
-function firedRecord(phase, firings, base = 0) {
-  const score = { ...emptySessionScore(), base, firings }
+function firedRecord(phase, firings, points = 0) {
+  const score = { ...emptySessionScore(), points, firings }
 
   return { ...record(phase, [1, 2], [entry(1)]), score, loadout: ['new_card', 'long_held'] }
 }
@@ -175,7 +175,7 @@ describe('restore', () => {
   })
 
   test('keeps the score it is given', () => {
-    const score = { base: 0.1, fortune: 1, scored: [1], firings: [] }
+    const score = { points: 10, fortune: 1, scored: [1], firings: [] }
     const input = { ...SESSION, queue: [1, 2], entries: [entry(1)], completed: false, rolls: [] }
 
     expect(restore({ ...input, score }).record.score).toEqual(score)
@@ -323,14 +323,14 @@ describe('spending charges on reaching the summary', () => {
   })
 
   test('banks the score and spends the fired power-ups side by side', () => {
-    expect(stop(firedRecord('studying', [NEW_CARD_ON_1], 1)).facts).toEqual([
+    expect(stop(firedRecord('studying', [NEW_CARD_ON_1], 100)).facts).toEqual([
       bank(1),
       spend(['new_card'])
     ])
   })
 
   test('spends nothing when no power-up fired', () => {
-    expect(stop(firedRecord('studying', [], 1)).facts).toEqual([bank(1)])
+    expect(stop(firedRecord('studying', [], 100)).facts).toEqual([bank(1)])
   })
 
   test('with both equipped, spends only the one that fired', () => {
@@ -340,7 +340,7 @@ describe('spending charges on reaching the summary', () => {
   })
 
   test('a restored summary emits no bank or spend facts', () => {
-    const { score, loadout } = firedRecord('summary', [NEW_CARD_ON_1], 1)
+    const { score, loadout } = firedRecord('summary', [NEW_CARD_ON_1], 100)
     const input = { ...SESSION, queue: [1], entries: [], score, loadout, completed: true }
 
     expect(restore({ ...input, rolls: [] }).facts).toEqual([])

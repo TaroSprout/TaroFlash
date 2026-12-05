@@ -133,12 +133,12 @@ function parsedSides(sides: Record<string, unknown>): RolledSides {
 function parsedScore(score: unknown): SessionScore | undefined {
   if (!isObject(score)) return undefined
 
-  const { base, fortune, scored, firings = [] } = score
+  const { points, fortune, scored, firings = [] } = score
 
-  if (!isFiniteNumber(base) || !isFiniteNumber(fortune) || !isIdList(scored)) return undefined
+  if (!isFiniteNumber(points) || !isFiniteNumber(fortune) || !isIdList(scored)) return undefined
   if (!Array.isArray(firings)) return undefined
 
-  return { base, fortune, scored, firings: knownFirings(firings) }
+  return { points, fortune, scored, firings: knownFirings(firings) }
 }
 
 function knownFirings(firings: unknown[]): Firing[] {

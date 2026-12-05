@@ -248,7 +248,7 @@ describe('recall and weight', () => {
 
     const next = grade(record('studying', [1, 2]), graded)
 
-    expect(next.record.score.base).toBeCloseTo(0.08)
+    expect(next.record.score.points).toBeCloseTo(8)
     expect(next.record.score.scored).toEqual([1])
   })
 })
@@ -411,7 +411,7 @@ describe('grade', () => {
 })
 
 describe('grade with a loadout', () => {
-  const BANKED = { base: 10, fortune: 1, scored: [], firings: [] }
+  const BANKED = { points: 1000, fortune: 1, scored: [], firings: [] }
 
   function graded(loadout, facts, rewarding = true) {
     const from = { ...record('studying', [1, 2]), score: BANKED, loadout }
@@ -463,11 +463,11 @@ describe('grade with a loadout', () => {
     expect(score.firings).toEqual([])
   })
 
-  test('an empty loadout keeps Fortune at 1 and banks the whole base', () => {
+  test('an empty loadout keeps Fortune at 1 and banks the whole score', () => {
     const score = graded([], { is_new: true, before_interval: 90 })
 
     expect(score.fortune).toBe(1)
-    expect(bankedClips(score)).toBe(Math.floor(score.base))
+    expect(bankedClips(score)).toBe(Math.floor(score.points / 100))
   })
 })
 

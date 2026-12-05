@@ -9,9 +9,9 @@ describe('defineReward', () => {
   })
 
   test("keeps the reward's own fields", () => {
-    const reward = { key: 'study.example', clips_per_pass: 0.5 }
+    const reward = { key: 'study.example', per_pass: 0.5 }
 
-    expect(defineReward(reward)).toEqual({ key: 'study.example', clips_per_pass: 0.5 })
+    expect(defineReward(reward)).toEqual({ key: 'study.example', per_pass: 0.5 })
   })
 })
 

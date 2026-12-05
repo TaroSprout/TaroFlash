@@ -249,7 +249,7 @@ describe('session reads', () => {
     const view = sessionViewOf(live({ queue: [1, 2, 3, 4, 5, 6], served: [1, 2, 3, 4, 5] }))
 
     expect(view.session_score).toEqual({
-      base: 1,
+      points: 100,
       fortune: 1,
       scored: [1, 2, 3, 4, 5],
       firings: []
@@ -335,7 +335,7 @@ describe('through the real engine', () => {
     const card = { id: 1, deck_id: 1, review: landed }
     const engine = await opened([card], {
       stored: {
-        version: 3,
+        version: 4,
         session_id: 's1',
         deck_ids: [1],
         queue: [1],

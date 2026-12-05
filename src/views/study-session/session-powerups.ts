@@ -1,9 +1,9 @@
 import { applyChange, type Loadout, type SlottedKey, type SlottedPowerUp } from '@shared/powerups'
-import { sessionScore } from '@shared/rewards'
+import { POINTS_PER_PASS, sessionScore } from '@shared/rewards'
 import type { Firing, ScoredAnswer, SessionScore } from './session-record-types'
 
 export function emptySessionScore(): SessionScore {
-  return { base: 0, fortune: sessionScore.base_fortune, scored: [], firings: [] }
+  return { points: 0, fortune: sessionScore.base_fortune, scored: [], firings: [] }
 }
 
 export function scoreAnswer(
@@ -27,7 +27,7 @@ export function firedKeys({ firings }: Pick<SessionScore, 'firings'>): SlottedKe
 function scorePass(score: SessionScore, { card_id, weight }: ScoredAnswer): SessionScore {
   return {
     ...score,
-    base: score.base + weight * sessionScore.clips_per_pass,
+    points: score.points + weight * POINTS_PER_PASS,
     scored: [...score.scored, card_id]
   }
 }

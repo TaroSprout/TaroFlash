@@ -2,9 +2,11 @@ import { defineReward, occasion } from './define.ts'
 
 const ROUNDING_SLACK = 1e-9
 
+export const POINTS_PER_PASS = 20
+export const POINTS_PER_CLIP = 100
+
 export const sessionScore = defineReward({
   key: 'study.session_score',
-  clips_per_pass: 0.2,
   base_fortune: 1
 })
 
@@ -26,8 +28,8 @@ export function sessionPlayOccasion(
   return occasion('session', session_id, 'play', play_index, charge_index)
 }
 
-export function bankedClips({ base, fortune }: { base: number; fortune: number }): number {
-  const earned = base * fortune + ROUNDING_SLACK
+export function bankedClips({ points, fortune }: { points: number; fortune: number }): number {
+  const earned = (points * fortune) / POINTS_PER_CLIP + ROUNDING_SLACK
 
   return Math.floor(earned)
 }
