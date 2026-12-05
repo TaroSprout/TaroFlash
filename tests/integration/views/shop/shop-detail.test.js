@@ -107,32 +107,19 @@ describe('ShopDetail', () => {
   })
 
   test.each([
-    ['reprieve', REPRIEVE, 'teal'],
-    ['ascendant', ASCENDANT, 'pink']
-  ])('shows %s on a foil card in its palette', (_, item, palette) => {
-    const card = mountDetail(item).card
+    ['reprieve', REPRIEVE, 'teal', 'horizon'],
+    ['ascendant', ASCENDANT, 'pink', 'chevron-field']
+  ])('shows %s on its power-up card', (_, item, palette, division) => {
+    const card = mountDetail(item).powerup_card.face
 
-    expect(card.attributes('data-palette')).toBe(palette)
-    expect(card.attributes('data-finish')).toBe('foil')
+    expect(card.attributes('data-ink')).toBe(palette)
+    expect(card.attributes('data-division')).toBe(division)
   })
 
-  test('names the card after the item', () => {
-    const card = mountDetail().card
-
-    expect(card.attributes('aria-label')).toBe('Reprieve')
-  })
-
-  test('renders the item icon as the card medal', () => {
+  test('paints the item icon on the card', () => {
     const detail = mountDetail()
 
-    expect(detail.medal_icon.props('src')).toBe('stopwatch')
-  })
-
-  test('leaves the card corners empty', () => {
-    const detail = mountDetail()
-
-    expect(detail.reward_card.index_top.text()).toBe('')
-    expect(detail.reward_card.index_bottom.text()).toBe('')
+    expect(detail.card_icons.map((icon) => icon.props('src'))).toEqual(['stopwatch'])
   })
 
   test('shows the item name and description', () => {

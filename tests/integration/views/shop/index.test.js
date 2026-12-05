@@ -100,7 +100,7 @@ describe('Shop', () => {
       'false'
     ])
     expect(shop.detail.name.text()).toBe('Ascendant')
-    expect(shop.detail.card.attributes('data-palette')).toBe('pink')
+    expect(shop.detail.powerup_card.face.attributes('data-ink')).toBe('pink')
   })
 
   test('reads the dialog column against the dialog md token', () => {

@@ -2,7 +2,7 @@
 import { useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiIcon from '@/components/ui-kit/icon.vue'
-import { RewardCard } from '@/components/rewards'
+import { PowerupCard } from '@/components/items'
 import { useCardTilt } from '@/composables/rewards'
 import ShopBuyButton from './shop-buy-button.vue'
 import { useOwnedCount } from './composables/use-owned-count'
@@ -32,31 +32,29 @@ function onPointer(event: PointerEvent) {
 <template>
   <section
     data-testid="shop-detail"
-    class="flex w-(--card-w-md) shrink-0 flex-col items-center gap-8 self-stretch [--cw:var(--card-w-md)]"
+    class="flex min-h-0 w-(--card-w-md) shrink-0 flex-col items-center gap-8 self-stretch [--cw:var(--card-w-md)]"
   >
-    <div data-testid="shop-detail__showcase" class="flex flex-col items-center gap-5">
+    <div
+      data-testid="shop-detail__showcase"
+      class="flex min-h-0 flex-1 flex-col items-center gap-5"
+    >
       <div
         ref="frame"
         data-testid="shop-detail__frame"
+        class="aspect-(--aspect-card) max-h-[calc(var(--card-w-md)*8/7)] min-h-0 flex-1"
         @pointerenter="onPointer"
         @pointermove="onPointer"
         @pointerleave="tilt.rest"
         @pointerup="tilt.lift"
         @pointercancel="tilt.rest"
       >
-        <div ref="tilt_target" data-testid="shop-detail__tilt">
-          <reward-card
+        <div ref="tilt_target" data-testid="shop-detail__tilt" class="size-full">
+          <powerup-card
             data-testid="shop-detail__card"
-            :data-palette="item.appearance.palette"
-            :finish="item.appearance.finish"
-            :label="t(`shop.item.${item.key}.name`)"
-            front
-            class="[--card-tilt:-1.5deg] [--card-shadow-depth:var(--bevel-sm)]"
-          >
-            <template #medal>
-              <ui-icon :src="item.icon" class="size-[62%] overflow-visible" />
-            </template>
-          </reward-card>
+            :division="item.division"
+            :palette="item.palette"
+            :icon="item.icon"
+          />
         </div>
       </div>
 
