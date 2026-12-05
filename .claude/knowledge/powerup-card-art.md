@@ -16,7 +16,7 @@ before designing or restyling a power-up. Where an item's icon and palette are d
 - **Take the outer radius and border width from the card face in `src/components/card/index.vue`** —
   `--face-radius` is `clamp(14px, 22cqi, 70px)`; the border is 16px, or 6px at 72px wide and under.
 - **Give the panel the outer radius minus the border, so the white frame is one even width.**
-- **Design at the two sizes the app shows:**
+- **Design at these two Figma target sizes:**
 
   | Size         | Card       | Border | Panel      | Outer / panel radius |
   | ------------ | ---------- | ------ | ---------- | -------------------- |
@@ -27,7 +27,7 @@ before designing or restyling a power-up. Where an item's icon and palette are d
 
 - **Paint a card in exactly four inks: its palette's base, its palette's deep, white, and the shared
   yellow `#fbc56f`.**
-- **Base is the palette's 500 step; deep is its darkest step in `src/styles/main.css`:**
+- **Use the base and deep inks selected below from `src/styles/main.css`:**
 
   | Palette | Base            | Deep            |
   | ------- | --------------- | --------------- |
@@ -87,7 +87,7 @@ were studied and rejected (see Never).
 ## Process
 
 - **Build every card in Figma as one component set on the shared grid, never as separately drawn
-  frames** — hand-drawn parallel mocks came out sloppy and inconsistent.
+  frames.**
 - **Explore with the placeholder icon (`PU icon / placeholder`), then swap in the app's icon from
   `src/assets/icons/`** once the composition is chosen.
 - **Judge every card inside a mixed loadout strip of all five tiles at 64px, never on its own.**
