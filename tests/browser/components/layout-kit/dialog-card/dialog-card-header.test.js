@@ -71,4 +71,26 @@ describe('DialogCardHeader layout', () => {
 
     expect(Math.abs(center_mid - header_mid)).toBeLessThan(1)
   })
+
+  test('centres the start column beside a taller center slot by default', () => {
+    const { start, center } = startAndCenterTops({})
+
+    expect(start).toBeGreaterThan(center)
+  })
+
+  test('lines the start column up with the top of the center slot when aligned to start', () => {
+    const { start, center } = startAndCenterTops({ align: 'start' })
+
+    expect(start).toBe(center)
+  })
 })
+
+function startAndCenterTops(props) {
+  const center = () => h('div', { 'data-testid': 'tall-center', style: 'height: 120px' })
+  const start = () => h('div', { style: 'height: 40px; width: 40px' })
+  const header = DialogCardHeader.mount(headerOptions(props, 'desktop', { start, center }))
+  const center_box = SlotProbe.in(header, 'tall-center').root.element.getBoundingClientRect()
+  const start_box = header.start.element.getBoundingClientRect()
+
+  return { start: start_box.top, center: center_box.top }
+}
