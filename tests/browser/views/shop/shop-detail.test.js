@@ -67,12 +67,12 @@ describe('shop-detail layout', () => {
     expect(buttonOffsetFor(ASCENDANT).top).toBe(buttonOffsetFor(REPRIEVE).top)
   })
 
-  test('the card shrinks so the whole column fits a short frame', () => {
+  test('the card keeps its full size in a short frame', () => {
     const tall = layoutFor(REPRIEVE)
     const short = layoutFor(REPRIEVE, 420)
 
     expect(short.button.bottom - short.detail.top).toBeLessThanOrEqual(420)
-    expect(short.card.height).toBeLessThan(tall.card.height)
+    expect(short.card.height).toBe(tall.card.height)
     expect(short.card.width / short.card.height).toBeCloseTo(7 / 8, 2)
   })
 
