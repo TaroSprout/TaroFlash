@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import { PowerupCard } from '@/components/items'
 import { useCardTilt } from '@/composables/rewards'
+import { flipEnter, flipLeave } from '@/utils/animations/flip'
 import ShopBuyButton from './shop-buy-button.vue'
 import ShopItemDescription from './shop-item-description.vue'
 import { useOwnedCount } from './composables/use-owned-count'
@@ -28,6 +29,14 @@ function onPointer(event: PointerEvent) {
 
   tilt.point(frame.value, tilt_target.value, event)
 }
+
+function onCardEnter(el: Element, done: () => void) {
+  flipEnter(el, 'y', done)
+}
+
+function onCardLeave(el: Element, done: () => void) {
+  flipLeave(el, 'y', done)
+}
 </script>
 
 <template>
@@ -49,14 +58,21 @@ function onPointer(event: PointerEvent) {
         @pointerup="tilt.lift"
         @pointercancel="tilt.rest"
       >
-        <div ref="tilt_target" data-testid="shop-detail__tilt" class="size-full">
-          <powerup-card
-            data-testid="shop-detail__card"
-            :division="item.division"
-            :palette="item.palette"
-            :icon="item.icon"
-            class="[--card-tilt:-1.5deg] [--card-shadow-depth:var(--bevel-sm)]"
-          />
+        <div
+          ref="tilt_target"
+          data-testid="shop-detail__tilt"
+          class="size-full perspective-[600px]"
+        >
+          <transition :css="false" mode="out-in" @enter="onCardEnter" @leave="onCardLeave">
+            <powerup-card
+              :key="item.key"
+              data-testid="shop-detail__card"
+              :division="item.division"
+              :palette="item.palette"
+              :icon="item.icon"
+              class="[--card-tilt:-1.5deg] [--card-shadow-depth:var(--bevel-sm)]"
+            />
+          </transition>
         </div>
       </div>
 

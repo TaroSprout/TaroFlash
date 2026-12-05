@@ -5,6 +5,7 @@ import { ShopDetail } from '@tests/support/views/shop/sections/shop-detail/shop-
 import { SHOP_CATALOG } from '@/views/shop/catalog'
 import { tiltCard, untiltCard } from '@/utils/animations/card-tilt'
 import { bumpCount } from '@/utils/animations/count-bump'
+import { flipEnter, flipLeave } from '@/utils/animations/flip'
 
 const motion_store = vi.hoisted(() => ({ quiet: false }))
 
@@ -24,6 +25,7 @@ const { idleTimeline } = await vi.hoisted(async () => {
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motion_store }))
 vi.mock('@/utils/animations/card-tilt', () => ({ tiltCard: vi.fn(), untiltCard: vi.fn() }))
+vi.mock('@/utils/animations/flip', () => ({ flipEnter: vi.fn(), flipLeave: vi.fn() }))
 
 const shopStore = vi.hoisted(() => ({
   canAfford: vi.fn(() => true),
@@ -70,6 +72,8 @@ beforeEach(() => {
   bumpCount.mockClear()
   tiltCard.mockClear()
   untiltCard.mockClear()
+  flipEnter.mockClear()
+  flipLeave.mockClear()
 })
 
 describe('ShopDetail', () => {
@@ -186,6 +190,30 @@ describe('ShopDetail', () => {
 
     expect(bumpCount).toHaveBeenCalledExactlyOnceWith(detail.owned.element, expect.any(Function))
     expect(detail.owned_count.text()).toBe('×2')
+  })
+
+  test('switching items flips the old card out and the new card in', async () => {
+    const detail = ShopDetail.mount({ props: { item: REPRIEVE }, stubs: { transition: false } })
+    const old_card = detail.card.element
+
+    await detail.setProps({ item: ASCENDANT })
+    expect(flipLeave).toHaveBeenCalledExactlyOnceWith(old_card, 'y', expect.any(Function))
+
+    const [, , leaveDone] = flipLeave.mock.calls[0]
+    leaveDone()
+    await nextTick()
+
+    expect(flipEnter).toHaveBeenCalledExactlyOnceWith(
+      detail.card.element,
+      'y',
+      expect.any(Function)
+    )
+  })
+
+  test('opening the detail does not flip the card', () => {
+    ShopDetail.mount({ props: { item: REPRIEVE }, stubs: { transition: false } })
+
+    expect(flipEnter).not.toHaveBeenCalled()
   })
 
   test('switching items shows the new item count without a bump', async () => {
