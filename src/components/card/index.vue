@@ -6,6 +6,7 @@ import CardCover from './card-cover.vue'
 import FaceImageLayer from './face-image-layer.vue'
 import CoverImageLayer from './cover-image-layer.vue'
 import ImageDropzone from './image-dropzone.vue'
+import UiCardFrame from '@/components/ui-kit/card-frame.vue'
 import type { CoverImage } from '@/composables/deck'
 import { type CardBase } from '@type/card'
 import { cardImageUrl } from '@/api/media'
@@ -54,8 +55,10 @@ const {
 
 const { t } = useI18n()
 
-const root_el = useTemplateRef<HTMLElement>('root')
+const root = useTemplateRef<InstanceType<typeof UiCardFrame>>('root')
 const image_layer = useTemplateRef<InstanceType<typeof FaceImageLayer>>('image_layer')
+
+const root_el = computed(() => (root.value?.$el as HTMLElement | undefined) ?? null)
 
 const front_image_url = computed(() => {
   if (!front_image_path) return undefined
@@ -102,7 +105,7 @@ function onLeave(el: Element, done: () => void) {
 </script>
 
 <template>
-  <div
+  <ui-card-frame
     ref="root"
     data-testid="card"
     translate="no"
@@ -214,7 +217,7 @@ function onLeave(el: Element, done: () => void) {
         </card-face>
       </slot>
     </transition>
-  </div>
+  </ui-card-frame>
 </template>
 
 <style>
@@ -222,16 +225,13 @@ function onLeave(el: Element, done: () => void) {
    default — unlayered CSS always beats Tailwind's layered utilities. */
 @layer components {
   .card-container {
-    container-type: inline-size;
     perspective: 600px;
 
     --card-bg-color: var(--color-card);
     --card-text-color: var(--color-on-card);
     --card-text-color--placeholder: var(--color-ink-muted);
 
-    aspect-ratio: var(--aspect-card);
     position: relative;
-    width: 100%;
 
     color: var(--card-text-color);
   }
@@ -240,12 +240,10 @@ function onLeave(el: Element, done: () => void) {
 /* Calibrated so --card-w-full (314px) reproduces the historical 20px padding;
    floors keep tiny covers from collapsing to sharp corners / illegible icons. */
 .card-container > * {
-  --face-radius: clamp(14px, 22cqi, 70px);
   --face-padding: clamp(2px, 6.369cqi, 42px);
   --face-image-padding: calc(var(--face-padding) / 2);
 
   /* Chrome (border, icon, pattern) is two-variant — full band here, chunky tiny variant below. */
-  --face-border-width: 16px;
   --cover-icon-size: clamp(42px, 33%, 200px);
   --card-pattern-scale: 1;
 }
@@ -254,7 +252,6 @@ function onLeave(el: Element, done: () => void) {
    away, so switch to intentionally chunky chrome that still reads at ~43px. */
 @container (max-width: 72px) {
   .card-container > * {
-    --face-border-width: 6px;
     --cover-icon-size: 80%;
     --card-pattern-scale: 0.5;
   }

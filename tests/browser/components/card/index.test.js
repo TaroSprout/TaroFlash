@@ -43,7 +43,7 @@ const defaults = { side: 'front' }
 
 const options = {
   shallow: true,
-  stubs: { CardFace: CardFaceStub }
+  stubs: { UiCardFrame: false, CardFace: CardFaceStub }
 }
 
 // FaceImageLayer stub — mirrors the real component's defineExpose surface so
@@ -95,7 +95,7 @@ const editable = { side: 'front', mode: 'edit', image_editing: true }
 
 const editable_options = {
   shallow: true,
-  stubs: { CardFace: CardFaceStub, FaceImageLayer: FaceImageLayerStub }
+  stubs: { UiCardFrame: false, CardFace: CardFaceStub, FaceImageLayer: FaceImageLayerStub }
 }
 
 describe('Card (cover side)', () => {
@@ -298,7 +298,7 @@ describe('Card — edit-state attrs owned by the card root', () => {
       shallow: true,
       props: { side: 'cover', mode: 'edit', image_editing: true },
       global: {
-        stubs: { CardFace: CardFaceStub, FaceImageLayer: FaceImageLayerStub }
+        stubs: { UiCardFrame: false, CardFace: CardFaceStub, FaceImageLayer: FaceImageLayerStub }
       }
     })
     expect(SlotProbe.in(cover_side, 'face-image-layer-stub').exists).toBe(false)
@@ -446,7 +446,11 @@ describe('Card — region-dropzone image slot substitution', () => {
       shallow: true,
       props: { side: 'front', mode: 'edit', image_editing: true },
       global: {
-        stubs: { CardFace: CardFaceStub, FaceImageLayer: makeRegionDropzoneStub() }
+        stubs: {
+          UiCardFrame: false,
+          CardFace: CardFaceStub,
+          FaceImageLayer: makeRegionDropzoneStub()
+        }
       }
     })
     await card.wrapper.vm.$nextTick()
@@ -460,7 +464,11 @@ describe('Card — region-dropzone image slot substitution', () => {
       shallow: true,
       props: { side: 'back', mode: 'edit', image_editing: true },
       global: {
-        stubs: { CardFace: CardFaceStub, FaceImageLayer: makeRegionDropzoneStub() }
+        stubs: {
+          UiCardFrame: false,
+          CardFace: CardFaceStub,
+          FaceImageLayer: makeRegionDropzoneStub()
+        }
       }
     })
     await card.wrapper.vm.$nextTick()
