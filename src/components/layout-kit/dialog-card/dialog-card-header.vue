@@ -12,6 +12,7 @@ const { title, floating = false } = defineProps<DialogCardHeaderProps>()
 
 const slots = defineSlots<{
   start?(): any
+  center?(): any
   end?(): any
   /** Below the title row, full width — a page-specific strip like a progress bar. */
   after?(): any
@@ -41,12 +42,14 @@ const header_class = computed(() => [
         </slot>
       </div>
 
-      <h1
-        data-testid="dialog-card-header__title"
-        class="truncate text-center text-3xl font-bold text-(--dialog-title-ink,var(--color-ink))"
-      >
-        {{ title }}
-      </h1>
+      <slot name="center">
+        <h1
+          data-testid="dialog-card-header__title"
+          class="truncate text-center text-3xl font-bold text-(--dialog-title-ink,var(--color-ink))"
+        >
+          {{ title }}
+        </h1>
+      </slot>
 
       <div data-testid="dialog-card-header__end" class="justify-self-end">
         <slot name="end"></slot>

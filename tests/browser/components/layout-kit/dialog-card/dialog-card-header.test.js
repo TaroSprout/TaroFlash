@@ -3,14 +3,15 @@ import '@/styles/main.css'
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { enableAutoUnmount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
-import { ref } from 'vue'
+import { h, ref } from 'vue'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 import { DialogCardHeader } from '@tests/support/components/layout-kit/dialog-card/dialog-card-header/dialog-card-header'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 enableAutoUnmount(afterEach)
 
-function headerOptions(props = {}, viewport = 'desktop') {
+function headerOptions(props = {}, viewport = 'desktop', slots = {}) {
   const host = document.createElement('div')
   host.style.setProperty('--dialog-px', '32px')
   host.style.setProperty('--header-height', '56px')
@@ -18,6 +19,7 @@ function headerOptions(props = {}, viewport = 'desktop') {
 
   return {
     props,
+    slots,
     attachTo: host,
     global: {
       plugins: [createTestingPinia({ createSpy: vi.fn })],
@@ -56,5 +58,17 @@ describe('DialogCardHeader layout', () => {
   test('floats out of flow when floating', () => {
     const header = DialogCardHeader.mount(headerOptions({ title: 'x', floating: true }))
     expect(getComputedStyle(header.root.element).position).toBe('absolute')
+  })
+
+  test('centres the center slot between the start and end columns', () => {
+    const center = () => h('div', { 'data-testid': 'custom-center', style: 'width: 40px' })
+    const header = DialogCardHeader.mount(headerOptions({}, 'desktop', { center }))
+    const header_box = header.root.element.getBoundingClientRect()
+    const center_box = SlotProbe.in(header, 'custom-center').root.element.getBoundingClientRect()
+
+    const header_mid = header_box.left + header_box.width / 2
+    const center_mid = center_box.left + center_box.width / 2
+
+    expect(Math.abs(center_mid - header_mid)).toBeLessThan(1)
   })
 })
