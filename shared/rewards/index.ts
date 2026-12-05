@@ -3,6 +3,8 @@ import { STUDY_REWARDS } from './study.ts'
 export { defineReward, occasion, type Reward } from './define.ts'
 export {
   bankedClips,
+  POINTS_PER_CLIP,
+  POINTS_PER_PASS,
   sessionPlayOccasion,
   sessionScore,
   sessionScoreOccasion,

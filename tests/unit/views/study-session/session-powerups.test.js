@@ -16,37 +16,37 @@ const LONG_HELD = { before_interval: 30 }
 
 describe('scoreAnswer', () => {
   test('is 0 with no answers', () => {
-    expect(scoreOf([]).base).toBe(0)
+    expect(scoreOf([]).points).toBe(0)
   })
 
-  test('pays a fifth of a clip per full-weight pass', () => {
+  test('adds 20 points per full-weight pass', () => {
     const answers = [1, 2, 3, 4, 5].map((id) => answer(id))
 
-    expect(scoreOf(answers).base).toBeCloseTo(1)
+    expect(scoreOf(answers).points).toBeCloseTo(100)
   })
 
   test('scales each pass by its weight', () => {
     const answers = [answer(1, true, 0.5), answer(2, true, 0.25)]
 
-    expect(scoreOf(answers).base).toBeCloseTo(0.15)
+    expect(scoreOf(answers).points).toBeCloseTo(15)
   })
 
   test('ignores failed answers', () => {
-    expect(scoreOf([answer(1, false), answer(2)]).base).toBeCloseTo(0.2)
+    expect(scoreOf([answer(1, false), answer(2)]).points).toBeCloseTo(20)
   })
 
   test('counts only the first pass of a card', () => {
     const answers = [answer(1, true, 0.5), answer(1, true, 1)]
 
-    expect(scoreOf(answers).base).toBeCloseTo(0.1)
+    expect(scoreOf(answers).points).toBeCloseTo(10)
   })
 
   test('a fail before the first pass does not stop the pass counting', () => {
-    expect(scoreOf([answer(1, false), answer(1, true, 0.5)]).base).toBeCloseTo(0.1)
+    expect(scoreOf([answer(1, false), answer(1, true, 0.5)]).points).toBeCloseTo(10)
   })
 
   test('a fail after the first pass does not take it back', () => {
-    expect(scoreOf([answer(1), answer(1, false)]).base).toBeCloseTo(0.2)
+    expect(scoreOf([answer(1), answer(1, false)]).points).toBeCloseTo(20)
   })
 
   test('records each scored card once', () => {
@@ -98,7 +98,7 @@ describe('scoreAnswer with a loadout', () => {
     const onFail = { ...newCard, fires: ({ passed }) => !passed }
     const score = scoreOf([answer(1, false)], [onFail])
 
-    expect(score.base).toBe(0)
+    expect(score.points).toBe(0)
     expect(score.fortune).toBe(1.1)
     expect(score.firings).toEqual([{ card_id: 1, key: 'new_card' }])
   })

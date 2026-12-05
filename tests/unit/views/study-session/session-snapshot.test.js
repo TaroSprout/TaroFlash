@@ -26,11 +26,11 @@ function record(overrides = {}) {
 }
 
 describe('snapshotOf', () => {
-  test('writes a v3 snapshot of the identity, the queue and every entry, dropped cards included', () => {
+  test('writes a v4 snapshot of the identity, the queue and every entry, dropped cards included', () => {
     const entries = [entry(1, 'saved'), entry(2, 'pending'), entry(3, 'failed'), entry(9, 'saved')]
 
     expect(snapshotOf(record({ entries }))).toEqual({
-      version: 3,
+      version: 4,
       session_id: 's1',
       deck_ids: [1, 2],
       queue: [1, 2, 3],
@@ -49,7 +49,7 @@ describe('snapshotOf', () => {
   const PHASES = { cover: false, studying: false, ending: true, summary: true }
 
   test('writes the running score', () => {
-    const score = { base: 0.3, fortune: 1, scored: [2, 1], firings: [] }
+    const score = { points: 30, fortune: 1, scored: [2, 1], firings: [] }
 
     expect(snapshotOf(record({ score })).score).toEqual(score)
   })
@@ -81,7 +81,7 @@ describe('restoreInputOf', () => {
 
   function snapshot(overrides = {}) {
     return {
-      version: 3,
+      version: 4,
       session_id: 's1',
       deck_ids: [2, 1],
       queue: [1, 2, 3],
@@ -93,7 +93,7 @@ describe('restoreInputOf', () => {
     }
   }
 
-  const SCORE = { base: 0.08, fortune: 1, scored: [1], firings: [] }
+  const SCORE = { points: 8, fortune: 1, scored: [1], firings: [] }
 
   test('keeps the score', () => {
     expect(restoreInputOf(snapshot({ score: SCORE }), content, NOW).score).toEqual(SCORE)
@@ -192,7 +192,7 @@ describe('restoreInputOf', () => {
 describe('parseSnapshot', () => {
   function stored(overrides = {}) {
     return {
-      version: 3,
+      version: 4,
       session_id: 's1',
       deck_ids: [1],
       queue: [1, 2],
@@ -208,8 +208,14 @@ describe('parseSnapshot', () => {
     expect(parseSnapshot(stored())).toEqual(stored())
   })
 
-  test('round-trips a live record through its snapshot and storage', () => {
+  test('drops a v3 snapshot that scored in clips', () => {
     const score = { base: 0.2, fortune: 1, scored: [1], firings: [] }
+
+    expect(parseSnapshot(stored({ version: 3, score }))).toBeUndefined()
+  })
+
+  test('round-trips a live record through its snapshot and storage', () => {
+    const score = { points: 20, fortune: 1, scored: [1], firings: [] }
     const live = record({ entries: [entry(1, 'saved')], sides: { 2: 'back' }, score })
     const written = JSON.parse(JSON.stringify(snapshotOf(live)))
 
@@ -219,6 +225,7 @@ describe('parseSnapshot', () => {
   test.each([
     ['nothing', undefined],
     ['not an object', 'snapshot'],
+    ['the v3 version', { version: 3 }],
     ['the v2 version', { version: 2 }],
     ['no version (v1)', { version: undefined }],
     ['no session id', { session_id: undefined }],
@@ -334,7 +341,7 @@ describe('parseSnapshot', () => {
     expect(parsed).not.toHaveProperty('awarded')
   })
 
-  const SCORE = { base: 0.08, fortune: 1, scored: [1], firings: [] }
+  const SCORE = { points: 8, fortune: 1, scored: [1], firings: [] }
 
   test('keeps the score', () => {
     expect(parseSnapshot(stored({ score: SCORE })).score).toEqual(SCORE)
@@ -430,13 +437,13 @@ describe('parseSnapshot', () => {
   test.each([
     ['absent', undefined],
     ['not an object', 'score'],
-    ['a score without a base', { fortune: 1, scored: [] }],
-    ['a score whose base is not finite', { base: Infinity, fortune: 1, scored: [] }],
-    ['a score whose fortune is not a number', { base: 0, fortune: '1', scored: [] }],
-    ['a score whose fortune is not finite', { base: 0, fortune: NaN, scored: [] }],
-    ['a score whose scored list is missing', { base: 0, fortune: 1 }],
-    ['a score whose scored ids are not integers', { base: 0, fortune: 1, scored: [1.5] }],
-    ['a score whose firings are not a list', { base: 0, fortune: 1, scored: [], firings: 'x' }]
+    ['a score without points', { fortune: 1, scored: [] }],
+    ['a score whose points are not finite', { points: Infinity, fortune: 1, scored: [] }],
+    ['a score whose fortune is not a number', { points: 0, fortune: '1', scored: [] }],
+    ['a score whose fortune is not finite', { points: 0, fortune: NaN, scored: [] }],
+    ['a score whose scored list is missing', { points: 0, fortune: 1 }],
+    ['a score whose scored ids are not integers', { points: 0, fortune: 1, scored: [1.5] }],
+    ['a score whose firings are not a list', { points: 0, fortune: 1, scored: [], firings: 'x' }]
   ])('drops a score that is %s, keeping the snapshot', (_name, score) => {
     const parsed = parseSnapshot(stored({ score }))
 
@@ -464,7 +471,12 @@ describe('a mid-session restore', () => {
   }
 
   test('keeps Fortune and the firings, and spends each fired power-up once on finishing', () => {
-    const score = { base: 4, fortune: 1.1, scored: [1], firings: [{ card_id: 1, key: 'new_card' }] }
+    const score = {
+      points: 400,
+      fortune: 1.1,
+      scored: [1],
+      firings: [{ card_id: 1, key: 'new_card' }]
+    }
     const live = {
       session_id: 's1',
       deck_ids: [1],
@@ -494,7 +506,7 @@ describe('a mid-session restore', () => {
 
 describe('a mid-session restore of a hand', () => {
   test('keeps Fortune, the plays and an open offer through restore and start', () => {
-    const score = { base: 0, fortune: 1.4, scored: [], firings: [] }
+    const score = { points: 0, fortune: 1.4, scored: [], firings: [] }
     const offer = { key: 'reshuffle', card_id: 1, offered: [2, 3], open: true }
     const hand = { charges: { reshuffle: 3 }, played: ['reshuffle'], offer }
     const live = record({ score, hand })

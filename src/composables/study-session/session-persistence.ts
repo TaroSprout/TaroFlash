@@ -1,6 +1,6 @@
 const STORAGE_KEY = 'study-session'
 
-export const SNAPSHOT_VERSION = 3
+export const SNAPSHOT_VERSION = 4
 
 export function readStoredSnapshot(): unknown {
   const stored = localStorage.getItem(STORAGE_KEY)

@@ -14,7 +14,7 @@ export type Firing = {
 }
 
 export type SessionScore = {
-  base: number
+  points: number
   fortune: number
   scored: readonly number[]
   firings: readonly Firing[]

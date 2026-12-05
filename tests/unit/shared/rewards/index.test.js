@@ -1,6 +1,8 @@
 import { describe, test, expect } from 'vite-plus/test'
 import {
   bankedClips,
+  POINTS_PER_CLIP,
+  POINTS_PER_PASS,
   REWARDS,
   sessionScore,
   sessionPlayOccasion,
@@ -9,12 +11,16 @@ import {
 } from '@shared/rewards'
 
 describe('study rewards', () => {
-  test('a session score pays a fifth of a clip per pass at a base fortune of one', () => {
+  test('a session score starts at a base fortune of one', () => {
     expect(sessionScore).toEqual({
       key: 'study.session_score',
-      clips_per_pass: 0.2,
       base_fortune: 1
     })
+  })
+
+  test('a full-weight pass is worth 20 points, and 100 points make a clip', () => {
+    expect(POINTS_PER_PASS).toBe(20)
+    expect(POINTS_PER_CLIP).toBe(100)
   })
 
   test('REWARDS lists every study reward', () => {
@@ -43,13 +49,25 @@ describe('sessionSpendOccasion', () => {
 
 describe('bankedClips', () => {
   test.each([
-    [{ base: 0, fortune: 1 }, 0],
-    [{ base: 0.8, fortune: 1 }, 0],
-    [{ base: 1, fortune: 1 }, 1],
-    [{ base: 3.2, fortune: 1 }, 3],
-    [{ base: 0.6, fortune: 2 }, 1]
-  ])('floors base × fortune for %o', (score, banked) => {
+    [{ points: 0, fortune: 1 }, 0],
+    [{ points: 80, fortune: 1 }, 0],
+    [{ points: 100, fortune: 1 }, 1],
+    [{ points: 320, fortune: 1 }, 3],
+    [{ points: 60, fortune: 2 }, 1]
+  ])('floors points × fortune ÷ 100 for %o', (score, banked) => {
     expect(bankedClips(score)).toBe(banked)
+  })
+
+  test.each([
+    [[1, 1, 1, 1, 1], 1],
+    [[0.5, 0.25], 1.1],
+    [[1, 1, 1, 1, 0.5, 0.5], 1.2],
+    [[0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4], 1]
+  ])('banks the same clips as the old fifth-of-a-clip sum for weights %o', (weights, fortune) => {
+    const points = weights.reduce((sum, weight) => sum + weight * POINTS_PER_PASS, 0)
+    const clip_sum = weights.reduce((sum, weight) => sum + weight * 0.2, 0)
+
+    expect(bankedClips({ points, fortune })).toBe(Math.floor(clip_sum * fortune + 1e-9))
   })
 })
 
