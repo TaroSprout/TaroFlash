@@ -26,7 +26,7 @@ before designing or restyling a power-up. Where an item's icon and palette are d
 ## Inks
 
 - **Paint a card in exactly four inks: its palette's base, its palette's deep, white, and the shared
-  yellow `#fbc56f`.**
+  yellow `#fbc56f`** — the yellow carries the one gradient below.
 - **Use the base and deep inks selected below from `src/styles/main.css`:**
 
   | Palette | Base            | Deep            |
@@ -39,6 +39,8 @@ before designing or restyling a power-up. Where an item's icon and palette are d
 
 - **Use yellow once per card, on one shape** — a disc, a sun, one chevron — never spread across the
   field.
+- **Fill that yellow shape with a top-to-bottom linear gradient**: `#fbc56f` mixed 45% toward white
+  at the top, 35% toward `#f39a3c` at the bottom. Every other shape stays flat.
 - **Ink the icon white on base or deep, and deep on yellow or a white badge.**
 
 ## Composition
@@ -56,8 +58,8 @@ before designing or restyling a power-up. Where an item's icon and palette are d
 
 - **No shadows.**
 - **No pips or charge counts in the art** — a count chip sits on top, outside this design.
-- **No radial gradients** — ⚠️ open: linear gradients across the whole card are undecided, so the
-  cards stay flat until decided.
+- **No radial gradients, and no gradient on anything but the yellow accent** — a panel-wide sheen,
+  shade, diagonal light, or per-shape tonal gradient was studied and rejected.
 - **No patterned border around a plain centre** — that is the paperclip reward card's layout.
 - **No foil finish** — foil is a gameplay mod in the Session Game epic, not a power-up marker.
 - **No sunburst rays and no multiply-blended overlaps** — both rejected as too loud for the loadout.
