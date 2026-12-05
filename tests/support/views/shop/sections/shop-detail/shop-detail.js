@@ -57,6 +57,10 @@ export class ShopDetail extends Section {
     return this.fortune_mark.findComponent(UiIcon)
   }
 
+  get strong() {
+    return this.description.find('strong')
+  }
+
   get in_title() {
     return new ShopDetail(() => this.title, { rootless: true })
   }

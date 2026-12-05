@@ -24,10 +24,13 @@ defineSlots<{
 </template>
 
 <style scoped>
+.fortune-mark {
+  font-family: var(--font-display);
+}
+
 .fortune-mark[data-variant='pill'] {
   background-color: var(--color-ink);
   color: var(--color-surface);
-  font-family: var(--font-display);
   clip-path: polygon(
     0.4em 0,
     calc(100% - 0.4em) 0,

@@ -152,6 +152,13 @@ describe('ShopDetail', () => {
     expect(detail.fortune_mark.attributes('data-palette')).toBe('purple')
   })
 
+  test('sets the words a description stresses in strong text', () => {
+    const detail = mountDetail(SHOP_CATALOG.find((item) => item.key === 'new_card'))
+
+    expect(detail.strong.text()).toBe('new card')
+    expect(detail.description.text()).toBe('Raises Fortune by +0.1 each time you pass a new card.')
+  })
+
   test('shows how many of the item the member owns beside its name', () => {
     inventoryStore.ownedCountOf.mockReturnValue(4)
 

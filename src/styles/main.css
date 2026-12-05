@@ -325,6 +325,11 @@
     width: 100%;
   }
 
+  strong {
+    font-family: var(--font-display);
+    font-weight: normal;
+  }
+
   @media (pointer: fine) {
     html {
       scrollbar-width: none;

@@ -11,11 +11,19 @@ type ShopItemDescriptionProps = {
 
 const { item } = defineProps<ShopItemDescriptionProps>()
 
-const { t } = useI18n()
+const { t, locale, getLocaleMessage } = useI18n()
 
 const fortune = computed<number | undefined>(
   () => POWER_UP_FORTUNE[item.key as keyof typeof POWER_UP_FORTUNE]
 )
+
+const strong_names = computed(() => {
+  const prefix = `shop.item.${item.key}.strong.`
+  const messages = getLocaleMessage(locale.value)
+  const keys = Object.keys(messages)
+
+  return keys.filter((key) => key.startsWith(prefix)).map((key) => key.slice(prefix.length))
+})
 </script>
 
 <template>
@@ -24,6 +32,9 @@ const fortune = computed<number | undefined>(
       <fortune-mark data-palette="purple">{{
         t('shop.item.fortune-raise-label', { amount: fortune })
       }}</fortune-mark>
+    </template>
+    <template v-for="name in strong_names" :key="name" #[name]>
+      <strong>{{ t(`shop.item.${item.key}.strong.${name}`) }}</strong>
     </template>
     <template #fortune_name>
       <fortune-mark variant="ink" data-palette="purple">{{
