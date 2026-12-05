@@ -81,7 +81,7 @@ function onPointer(event: PointerEvent) {
         <shop-item-description
           data-testid="shop-detail__description"
           :item
-          class="text-lg leading-snug"
+          class="text-base leading-snug"
         />
       </div>
     </div>
