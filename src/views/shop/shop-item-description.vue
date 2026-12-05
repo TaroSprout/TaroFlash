@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { POWER_UP_FORTUNE } from '@shared/powerups'
-import { FortunePill } from '@/components/items'
+import { FortuneMark } from '@/components/items'
 import type { ShopItem } from './catalog'
 
 type ShopItemDescriptionProps = {
@@ -21,9 +21,14 @@ const fortune = computed<number | undefined>(
 <template>
   <i18n-t :keypath="`shop.item.${item.key}.description`" tag="p" scope="global">
     <template #fortune>
-      <fortune-pill data-palette="purple">{{
+      <fortune-mark data-palette="purple">{{
         t('shop.item.fortune-raise-label', { amount: fortune })
-      }}</fortune-pill>
+      }}</fortune-mark>
+    </template>
+    <template #fortune_name>
+      <fortune-mark variant="ink" data-palette="purple">{{
+        t('shop.item.fortune-name-label')
+      }}</fortune-mark>
     </template>
   </i18n-t>
 </template>

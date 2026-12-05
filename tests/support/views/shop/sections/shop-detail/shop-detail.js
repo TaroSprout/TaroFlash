@@ -45,16 +45,16 @@ export class ShopDetail extends Section {
     return this.el('description')
   }
 
-  get fortune_pill() {
-    return this.description.find('[data-testid="fortune-pill"]')
+  get fortune_mark() {
+    return this.description.find('[data-testid="fortune-mark"]')
   }
 
-  get fortune_amount() {
-    return this.description.find('[data-testid="fortune-pill__amount"]')
+  get fortune_label() {
+    return this.description.find('[data-testid="fortune-mark__label"]')
   }
 
   get fortune_icon() {
-    return this.description.find('[data-testid="fortune-pill"]').findComponent(UiIcon)
+    return this.fortune_mark.findComponent(UiIcon)
   }
 
   get in_title() {

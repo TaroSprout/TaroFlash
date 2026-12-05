@@ -131,16 +131,25 @@ describe('ShopDetail', () => {
     )
   })
 
-  test('shows the Fortune an item raises in a pill with the Fortune icon', () => {
+  test('shows the Fortune an item raises in a purple pill with the Fortune icon', () => {
     const detail = mountDetail()
 
-    expect(detail.fortune_amount.text()).toBe('+0.1')
+    expect(detail.fortune_label.text()).toBe('+0.1')
     expect(detail.fortune_icon.props('src')).toBe('fortune')
-    expect(detail.fortune_pill.attributes('data-palette')).toBe('purple')
+    expect(detail.fortune_mark.attributes('data-variant')).toBe('pill')
+    expect(detail.fortune_mark.attributes('data-palette')).toBe('purple')
   })
 
-  test('shows no Fortune pill for an item whose description names no amount', () => {
-    expect(mountDetail(ASCENDANT).fortune_amount.exists()).toBe(false)
+  test('marks Fortune in purple ink with the Fortune icon when the description names no amount', () => {
+    const detail = mountDetail(ASCENDANT)
+
+    expect(detail.description.text()).toBe(
+      'After several passes in a row, each later pass raises Fortune. Resets on fail.'
+    )
+    expect(detail.fortune_label.text()).toBe('Fortune')
+    expect(detail.fortune_icon.props('src')).toBe('fortune')
+    expect(detail.fortune_mark.attributes('data-variant')).toBe('ink')
+    expect(detail.fortune_mark.attributes('data-palette')).toBe('purple')
   })
 
   test('shows how many of the item the member owns beside its name', () => {

@@ -1,5 +1,4 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { config } from '@vue/test-utils'
 import { SHOP_LISTINGS } from '@shared/shop'
 import { ShopView } from '@tests/support/views/shop/shop-view'
 
@@ -46,12 +45,6 @@ function mountShop({ two_column = true } = {}) {
   columnState.is_two_column.value = two_column
 
   return ShopView.mount()
-}
-
-function translate(key) {
-  const [i18n] = config.global.plugins
-
-  return i18n.global.t(key)
 }
 
 describe('Shop', () => {
@@ -132,7 +125,7 @@ describe('Shop', () => {
       undefined
     ])
     expect(shop.item_list.inline_detail.description.text()).toBe(
-      translate('shop.item.ascendant.description')
+      'After several passes in a row, each later pass raises Fortune. Resets on fail.'
     )
   })
 })
