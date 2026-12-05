@@ -2,6 +2,8 @@ import { describe, test, expect } from 'vite-plus/test'
 import { parseSnapshot, restoreInputOf, snapshotOf } from '@/views/study-session/session-snapshot'
 import { grade } from '@/views/study-session/session-grading'
 import { restore, start, stop } from '@/views/study-session/session-record'
+import { openOfferOf } from '@/views/study-session/session-hand-play'
+import { activeId } from '@/views/study-session/session-progress'
 
 const NOW = new Date('2026-01-01T00:00:00Z')
 
@@ -506,5 +508,19 @@ describe('a mid-session restore of a hand', () => {
     expect(started.record.phase).toBe('studying')
     expect(started.record.score.fortune).toBe(1.4)
     expect(started.record.hand).toEqual(hand)
+  })
+  test('keeps an open offer on a card whose earlier save failed', () => {
+    const offer = { key: 'reshuffle', card_id: 1, offered: [2, 3], open: true }
+    const hand = { charges: { reshuffle: 1 }, played: [], offer }
+    const live = record({ entries: [entry(1, 'failed')], hand })
+    const content = new Map([1, 2, 3].map((id) => [id, { id, review: null }]))
+
+    const written = JSON.parse(JSON.stringify(snapshotOf(live)))
+    const input = restoreInputOf(parseSnapshot(written), content, NOW)
+    const restored = restore({ ...input, rolls: [0] })
+    const started = start(restored.record, restored.record.loadout, {})
+
+    expect(activeId(started.record)).toBe(1)
+    expect(openOfferOf(started.record)).toEqual(offer)
   })
 })

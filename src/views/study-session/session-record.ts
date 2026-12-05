@@ -1,5 +1,6 @@
 import type { HandCharges, SlottedKey } from '@shared/powerups'
 import { bankedClips } from '@shared/rewards'
+import { validOffer } from './session-hand-play'
 import { emptySessionScore, firedKeys } from './session-powerups'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
 import type { SessionFact } from './session-facts'
@@ -42,18 +43,19 @@ export function restore({
   rolls,
   ...seeded
 }: RestoreInput): Transition {
-  const settled = entries.map(failIfPending)
-  const record: SessionRecord = {
+  const saved: SessionRecord = {
     ...seeded,
     phase: 'cover',
-    entries: settled,
+    entries,
     score: score ?? emptySessionScore(),
     loadout: loadout ?? []
   }
+  const record: SessionRecord = { ...saved, entries: entries.map(failIfPending) }
 
   if (completed || activeId(record) === null) return enterSummary(record)
 
-  const reserved = reserveFailed(record, rolls)
+  const held = validOffer(saved)?.card_id
+  const reserved = reserveFailed(record, rolls, held)
 
   return served(reserved, [])
 }
@@ -186,9 +188,13 @@ function closeEffects(record: SessionRecord): SessionEffect[] {
   return record.closed ? [] : [{ kind: 'close', session_id: record.session_id }]
 }
 
-function reserveFailed(record: SessionRecord, rolls: readonly number[]): SessionRecord {
+function reserveFailed(
+  record: SessionRecord,
+  rolls: readonly number[],
+  held: number | undefined
+): SessionRecord {
   const failed = record.entries.filter((entry) => entry.save === 'failed')
-  const card_ids = failed.map((entry) => entry.card_id)
+  const card_ids = failed.map((entry) => entry.card_id).filter((id) => id !== held)
 
   return reserve(record, card_ids, rolls)
 }

@@ -8,7 +8,7 @@ import {
   pickOffer,
   playHand
 } from '@/views/study-session/session-hand-play'
-import { start } from '@/views/study-session/session-record'
+import { start, stop } from '@/views/study-session/session-record'
 import { activeId, laterIds } from '@/views/study-session/session-progress'
 import { emptySessionScore } from '@/views/study-session/session-powerups'
 import { liveSession, studyEntry } from '@tests/fixtures/study-session'
@@ -172,6 +172,13 @@ describe('pickOffer', () => {
     const open = openOffered(handRecord())
 
     expect(pickOffer(open, 3, false)).toEqual({ record: open, effects: [], facts: [] })
+  })
+
+  test('is refused once the session has ended', () => {
+    const open = openOffered(handRecord())
+    const { record: ended } = stop(open)
+
+    expect(pickOffer(ended, 3, true)).toEqual({ record: ended, effects: [], facts: [] })
   })
 
   test('numbers a second play after the first', () => {

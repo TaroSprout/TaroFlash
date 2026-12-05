@@ -112,7 +112,13 @@ export function dealOffer(record: SessionRecord, { key, card_id, rolls }: Dealt)
 export function pickOffer(record: SessionRecord, card_id: number, rewarding: boolean): Transition {
   const offer = openOfferOf(record)
 
-  if (!rewarding || !offer || !record.hand || !offer.offered.includes(card_id)) {
+  if (
+    !rewarding ||
+    record.phase !== 'studying' ||
+    !offer ||
+    !record.hand ||
+    !offer.offered.includes(card_id)
+  ) {
     return unchanged(record)
   }
 
