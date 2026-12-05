@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { config } from '@vue/test-utils'
+import { SHOP_LISTINGS } from '@shared/shop'
 import { ShopView } from '@tests/support/views/shop/shop-view'
 
 vi.mock('@/platform/media-query', () => ({
@@ -47,12 +47,6 @@ function mountShop({ two_column = true } = {}) {
   return ShopView.mount()
 }
 
-function translate(key) {
-  const [i18n] = config.global.plugins
-
-  return i18n.global.t(key)
-}
-
 describe('Shop', () => {
   test('renders on the green palette with the shop title and balance', () => {
     const shop = mountShop()
@@ -63,21 +57,27 @@ describe('Shop', () => {
   })
 
   test('lists one row per catalog item', () => {
-    expect(mountShop().rows).toHaveLength(3)
+    expect(mountShop().rows).toHaveLength(SHOP_LISTINGS.length)
   })
 
-  test('closes the list with seven locked rows hidden from assistive tech', () => {
+  test('closes the list with three locked rows hidden from assistive tech', () => {
     const list = mountShop().item_list
 
     expect(list.locked.attributes('aria-hidden')).toBe('true')
-    expect(list.locked_rows.rows).toHaveLength(7)
+    expect(list.locked_rows.rows).toHaveLength(3)
   })
 
   test('selects the first item by default', () => {
     const shop = mountShop()
 
-    expect(shop.rows.map((row) => row.attr('data-active'))).toEqual(['true', 'false', 'false'])
-    expect(shop.detail.name.text()).toBe('Reprieve')
+    expect(shop.rows.map((row) => row.attr('data-active'))).toEqual([
+      'true',
+      'false',
+      'false',
+      'false',
+      'false'
+    ])
+    expect(shop.detail.name.text()).toBe('Redemption')
   })
 
   test('selecting a row moves the selection and updates the detail pane', async () => {
@@ -85,9 +85,15 @@ describe('Shop', () => {
 
     await shop.rows[1].trigger('click')
 
-    expect(shop.rows.map((row) => row.attr('data-active'))).toEqual(['false', 'true', 'false'])
-    expect(shop.detail.name.text()).toBe('Ascendant')
-    expect(shop.detail.card.attributes('data-palette')).toBe('pink')
+    expect(shop.rows.map((row) => row.attr('data-active'))).toEqual([
+      'false',
+      'true',
+      'false',
+      'false',
+      'false'
+    ])
+    expect(shop.detail.name.text()).toBe('Hot Hand')
+    expect(shop.detail.powerup_card.face.attributes('data-ink')).toBe('pink')
   })
 
   test('reads the dialog column against the dialog md token', () => {
@@ -103,6 +109,8 @@ describe('Shop', () => {
     expect(shop.rows.map((row) => row.attr('data-expanded'))).toEqual([
       'true',
       undefined,
+      undefined,
+      undefined,
       undefined
     ])
     expect(shop.item_list.inline_details).toHaveLength(1)
@@ -112,10 +120,12 @@ describe('Shop', () => {
     expect(shop.rows.map((row) => row.attr('data-expanded'))).toEqual([
       undefined,
       'true',
+      undefined,
+      undefined,
       undefined
     ])
     expect(shop.item_list.inline_detail.description.text()).toBe(
-      translate('shop.item.ascendant.description')
+      'After several passes in a row, each later pass raises Fortune. Resets on fail.'
     )
   })
 })

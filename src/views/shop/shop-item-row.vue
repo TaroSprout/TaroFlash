@@ -36,7 +36,7 @@ const owned_count = useOwnedCount({ item_key: () => item.key, target: () => owne
   >
     <span
       data-testid="shop-item-row__medal"
-      :data-palette="item.appearance.palette"
+      :data-palette="item.palette"
       class="relative flex size-8.5 shrink-0 items-center justify-center rounded-2_5 bg-(--reward-foil-panel) text-(--reward-foil-flame-on-dark)"
     >
       <ui-icon :src="item.icon" class="size-5" />

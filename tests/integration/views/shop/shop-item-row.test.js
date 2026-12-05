@@ -69,7 +69,7 @@ describe('ShopItemRow', () => {
   test('shows the item name, owned count and price', () => {
     const row = mountRow()
 
-    expect(row.name.text()).toBe('Reprieve')
+    expect(row.name.text()).toBe('Redemption')
     expect(row.owned.text()).toBe('×0')
     expect(row.price.amount.text()).toBe(String(REPRIEVE.cost))
   })

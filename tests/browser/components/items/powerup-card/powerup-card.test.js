@@ -111,3 +111,14 @@ describe('powerup-card divisions', () => {
     }
   })
 })
+
+describe('powerup-card resting pose', () => {
+  test('sits flat with no shadow offset unless a host asks for one', () => {
+    mountCard()
+
+    const face = getComputedStyle(card.face.element)
+
+    expect(face.rotate).toBe('none')
+    expect(face.boxShadow).toMatch(/ 0px 0px 0px 0px$/)
+  })
+})

@@ -1,6 +1,13 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { ITEMS, ascendant, reprieve, reshuffleItem } from '@shared/items'
-import { SHOP_LISTINGS, ascendantListing, reprieveListing, reshuffleListing } from '@shared/shop'
+import { ITEMS, ascendant, longHeldItem, newCardItem, reprieve, reshuffleItem } from '@shared/items'
+import {
+  SHOP_LISTINGS,
+  ascendantListing,
+  longHeldListing,
+  newCardListing,
+  reprieveListing,
+  reshuffleListing
+} from '@shared/shop'
 
 describe('shop listings', () => {
   test('a reprieve costs twenty', () => {
@@ -15,8 +22,22 @@ describe('shop listings', () => {
     expect(reshuffleListing).toEqual({ item: reshuffleItem, cost: 5 })
   })
 
+  test('a new card costs ten', () => {
+    expect(newCardListing).toEqual({ item: newCardItem, cost: 10 })
+  })
+
+  test('a long-held costs ten', () => {
+    expect(longHeldListing).toEqual({ item: longHeldItem, cost: 10 })
+  })
+
   test('SHOP_LISTINGS lists every listing in order', () => {
-    expect(SHOP_LISTINGS).toEqual([reprieveListing, ascendantListing, reshuffleListing])
+    expect(SHOP_LISTINGS).toEqual([
+      reprieveListing,
+      ascendantListing,
+      newCardListing,
+      longHeldListing,
+      reshuffleListing
+    ])
   })
 
   test.each(SHOP_LISTINGS.map((listing) => [listing.item.key, listing]))(

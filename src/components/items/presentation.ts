@@ -6,19 +6,20 @@ import {
   reshuffleItem,
   type ItemKey
 } from '@shared/items'
-import type { Appearance } from '@/utils/finish'
+import type { PowerupDivision, PowerupPalette } from './powerup-card/types'
 
 export type ItemPresentation = {
   icon: string
-  appearance: Appearance
+  palette: PowerupPalette
+  division: PowerupDivision
 }
 
 export const ITEM_PRESENTATIONS: Record<ItemKey, ItemPresentation> = {
-  [reprieve.key]: { icon: 'stopwatch', appearance: { palette: 'teal', finish: 'foil' } },
-  [ascendant.key]: { icon: 'flame', appearance: { palette: 'pink', finish: 'foil' } },
-  [newCardItem.key]: { icon: 'card-add', appearance: { palette: 'blue', finish: 'foil' } },
-  [longHeldItem.key]: { icon: 'clock', appearance: { palette: 'purple', finish: 'foil' } },
-  [reshuffleItem.key]: { icon: 'card-flip', appearance: { palette: 'green', finish: 'foil' } }
+  [reprieve.key]: { icon: 'stopwatch', palette: 'teal', division: 'horizon' },
+  [ascendant.key]: { icon: 'flame', palette: 'pink', division: 'chevron-field' },
+  [newCardItem.key]: { icon: 'card-add', palette: 'blue', division: 'cropped-disc' },
+  [longHeldItem.key]: { icon: 'clock', palette: 'purple', division: 'concentric-rings' },
+  [reshuffleItem.key]: { icon: 'card-flip', palette: 'green', division: 'vertical-mirror' }
 }
 
 export function presentationOf(key: ItemKey): ItemPresentation {

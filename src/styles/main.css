@@ -250,6 +250,7 @@
 
   /* Typography */
   --font-primary: 'Tilt Neon', sans-serif;
+  --font-display: 'Tilt Warp', sans-serif;
 
   --text-sm: 12px;
   --text-sm--line-height: 133%;
@@ -322,6 +323,11 @@
 
   body {
     width: 100%;
+  }
+
+  strong {
+    font-family: var(--font-display);
+    font-weight: normal;
   }
 
   @media (pointer: fine) {

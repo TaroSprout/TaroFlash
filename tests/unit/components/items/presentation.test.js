@@ -1,8 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { ITEMS } from '@shared/items'
-import { ITEM_PRESENTATIONS, presentationOf } from '@/components/items'
-import { PALETTES } from '@/utils/palette/registry'
-import { FINISHES } from '@/utils/finish'
+import { ITEM_PRESENTATIONS, POWERUP_DIVISIONS, presentationOf } from '@/components/items'
 
 const ICONS = import.meta.glob('@/assets/icons/*.svg')
 
@@ -16,27 +14,23 @@ describe('item presentations', () => {
   })
 
   test.each([
-    ['reprieve', { icon: 'stopwatch', palette: 'teal', finish: 'foil' }],
-    ['ascendant', { icon: 'flame', palette: 'pink', finish: 'foil' }],
-    ['reshuffle', { icon: 'card-flip', palette: 'green', finish: 'foil' }]
-  ])('%s carries its icon and appearance', (key, expected) => {
-    const presentation = presentationOf(key)
+    ['reprieve', { icon: 'stopwatch', palette: 'teal', division: 'horizon' }],
+    ['ascendant', { icon: 'flame', palette: 'pink', division: 'chevron-field' }],
+    ['new_card', { icon: 'card-add', palette: 'blue', division: 'cropped-disc' }],
+    ['long_held', { icon: 'clock', palette: 'purple', division: 'concentric-rings' }],
+    ['reshuffle', { icon: 'card-flip', palette: 'green', division: 'vertical-mirror' }]
+  ])('%s carries its deck card', (key, expected) => {
+    expect(presentationOf(key)).toEqual(expected)
+  })
 
-    expect({
-      icon: presentation.icon,
-      palette: presentation.appearance.palette,
-      finish: presentation.appearance.finish
-    }).toEqual(expected)
+  test('gives every item its own division', () => {
+    const divisions = ITEMS.map(({ key }) => presentationOf(key).division)
+
+    expect(new Set(divisions).size).toBe(ITEMS.length)
+    divisions.forEach((division) => expect(POWERUP_DIVISIONS).toContain(division))
   })
 
   test.each(ITEMS.map(({ key }) => [key]))('%s names an icon in the icon set', (key) => {
     expect(iconExists(presentationOf(key).icon)).toBe(true)
-  })
-
-  test.each(ITEMS.map(({ key }) => [key]))('%s uses a defined palette and finish', (key) => {
-    const { appearance } = presentationOf(key)
-
-    expect(Object.keys(PALETTES)).toContain(appearance.palette)
-    expect(Object.keys(FINISHES)).toContain(appearance.finish)
   })
 })

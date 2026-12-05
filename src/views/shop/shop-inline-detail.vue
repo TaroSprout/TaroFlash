@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
 import ShopBuyButton from './shop-buy-button.vue'
+import ShopItemDescription from './shop-item-description.vue'
 import type { ShopItem } from './catalog'
 
 type ShopInlineDetailProps = {
@@ -8,15 +8,11 @@ type ShopInlineDetailProps = {
 }
 
 const { item } = defineProps<ShopInlineDetailProps>()
-
-const { t } = useI18n()
 </script>
 
 <template>
   <div data-testid="shop-inline-detail" class="flex flex-col gap-8 p-4 text-ink">
-    <p data-testid="shop-inline-detail__description" class="text-lg">
-      {{ t(`shop.item.${item.key}.description`) }}
-    </p>
+    <shop-item-description data-testid="shop-inline-detail__description" :item class="text-lg" />
 
     <shop-buy-button :item />
   </div>

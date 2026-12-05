@@ -16,7 +16,7 @@ export {
   type SlottedPowerUp
 } from './define.ts'
 
-export const POWER_UP_FORTUNE = { new_card: 0.1, long_held: 0.1 } as const
+export const POWER_UP_FORTUNE = { new_card: 0.1, long_held: 0.1, reprieve: 0.1 } as const
 
 export const LONG_HELD_DAYS = 21
 

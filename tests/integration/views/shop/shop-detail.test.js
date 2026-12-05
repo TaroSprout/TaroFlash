@@ -5,6 +5,7 @@ import { ShopDetail } from '@tests/support/views/shop/sections/shop-detail/shop-
 import { SHOP_CATALOG } from '@/views/shop/catalog'
 import { tiltCard, untiltCard } from '@/utils/animations/card-tilt'
 import { bumpCount } from '@/utils/animations/count-bump'
+import { flipEnter, flipLeave } from '@/utils/animations/flip'
 
 const motion_store = vi.hoisted(() => ({ quiet: false }))
 
@@ -24,6 +25,7 @@ const { idleTimeline } = await vi.hoisted(async () => {
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motion_store }))
 vi.mock('@/utils/animations/card-tilt', () => ({ tiltCard: vi.fn(), untiltCard: vi.fn() }))
+vi.mock('@/utils/animations/flip', () => ({ flipEnter: vi.fn(), flipLeave: vi.fn() }))
 
 const shopStore = vi.hoisted(() => ({
   canAfford: vi.fn(() => true),
@@ -70,6 +72,8 @@ beforeEach(() => {
   bumpCount.mockClear()
   tiltCard.mockClear()
   untiltCard.mockClear()
+  flipEnter.mockClear()
+  flipLeave.mockClear()
 })
 
 describe('ShopDetail', () => {
@@ -107,41 +111,56 @@ describe('ShopDetail', () => {
   })
 
   test.each([
-    ['reprieve', REPRIEVE, 'teal'],
-    ['ascendant', ASCENDANT, 'pink']
-  ])('shows %s on a foil card in its palette', (_, item, palette) => {
-    const card = mountDetail(item).card
+    ['reprieve', REPRIEVE, 'teal', 'horizon'],
+    ['ascendant', ASCENDANT, 'pink', 'chevron-field']
+  ])('shows %s on its power-up card', (_, item, palette, division) => {
+    const card = mountDetail(item).powerup_card.face
 
-    expect(card.attributes('data-palette')).toBe(palette)
-    expect(card.attributes('data-finish')).toBe('foil')
+    expect(card.attributes('data-ink')).toBe(palette)
+    expect(card.attributes('data-division')).toBe(division)
   })
 
-  test('names the card after the item', () => {
-    const card = mountDetail().card
-
-    expect(card.attributes('aria-label')).toBe('Reprieve')
-  })
-
-  test('renders the item icon as the card medal', () => {
+  test('paints the item icon on the card', () => {
     const detail = mountDetail()
 
-    expect(detail.medal_icon.props('src')).toBe('stopwatch')
-  })
-
-  test('leaves the card corners empty', () => {
-    const detail = mountDetail()
-
-    expect(detail.reward_card.index_top.text()).toBe('')
-    expect(detail.reward_card.index_bottom.text()).toBe('')
+    expect(detail.card_icons.map((icon) => icon.props('src'))).toEqual(['stopwatch'])
   })
 
   test('shows the item name and description', () => {
     const detail = mountDetail()
 
-    expect(detail.name.text()).toBe('Reprieve')
+    expect(detail.name.text()).toBe('Redemption')
     expect(detail.description.text()).toBe(
-      'Earn a clip for every card you barely remember. Up to 2.'
+      "Raises Fortune by +0.1 each time you pass a card that's overdue or one you've forgotten before."
     )
+  })
+
+  test('shows the Fortune an item raises in a purple pill with the Fortune icon', () => {
+    const detail = mountDetail()
+
+    expect(detail.fortune_label.text()).toBe('+0.1')
+    expect(detail.fortune_icon.props('src')).toBe('fortune')
+    expect(detail.fortune_mark.attributes('data-variant')).toBe('pill')
+    expect(detail.fortune_mark.attributes('data-palette')).toBe('purple')
+  })
+
+  test('marks Fortune in purple ink with the Fortune icon when the description names no amount', () => {
+    const detail = mountDetail(ASCENDANT)
+
+    expect(detail.description.text()).toBe(
+      'After several passes in a row, each later pass raises Fortune. Resets on fail.'
+    )
+    expect(detail.fortune_label.text()).toBe('Fortune')
+    expect(detail.fortune_icon.props('src')).toBe('fortune')
+    expect(detail.fortune_mark.attributes('data-variant')).toBe('ink')
+    expect(detail.fortune_mark.attributes('data-palette')).toBe('purple')
+  })
+
+  test('sets the words a description stresses in strong text', () => {
+    const detail = mountDetail(SHOP_CATALOG.find((item) => item.key === 'new_card'))
+
+    expect(detail.strong.text()).toBe('new card')
+    expect(detail.description.text()).toBe('Raises Fortune by +0.1 each time you pass a new card.')
   })
 
   test('shows how many of the item the member owns beside its name', () => {
@@ -150,7 +169,7 @@ describe('ShopDetail', () => {
     const title = mountDetail().in_title
 
     expect(inventoryStore.ownedCountOf).toHaveBeenCalledWith(REPRIEVE.key)
-    expect(title.name.text()).toBe('Reprieve')
+    expect(title.name.text()).toBe('Redemption')
     expect(title.owned_count.text()).toBe('×4')
     expect(title.owned_icon.props('src')).toBe('pouch')
   })
@@ -171,6 +190,30 @@ describe('ShopDetail', () => {
 
     expect(bumpCount).toHaveBeenCalledExactlyOnceWith(detail.owned.element, expect.any(Function))
     expect(detail.owned_count.text()).toBe('×2')
+  })
+
+  test('switching items flips the old card out and the new card in', async () => {
+    const detail = ShopDetail.mount({ props: { item: REPRIEVE }, stubs: { transition: false } })
+    const old_card = detail.card.element
+
+    await detail.setProps({ item: ASCENDANT })
+    expect(flipLeave).toHaveBeenCalledExactlyOnceWith(old_card, 'y', expect.any(Function))
+
+    const [, , leaveDone] = flipLeave.mock.calls[0]
+    leaveDone()
+    await nextTick()
+
+    expect(flipEnter).toHaveBeenCalledExactlyOnceWith(
+      detail.card.element,
+      'y',
+      expect.any(Function)
+    )
+  })
+
+  test('opening the detail does not flip the card', () => {
+    ShopDetail.mount({ props: { item: REPRIEVE }, stubs: { transition: false } })
+
+    expect(flipEnter).not.toHaveBeenCalled()
   })
 
   test('switching items shows the new item count without a bump', async () => {

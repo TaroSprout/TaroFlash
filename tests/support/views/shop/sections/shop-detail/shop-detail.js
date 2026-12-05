@@ -1,8 +1,7 @@
 import ShopDetailComponent from '@/views/shop/shop-detail.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import { Section } from '@tests/support/vtu/section'
-import { RewardCard } from '@tests/support/components/rewards/reward-card/reward-card.js'
-import { RewardCardPanel } from '@tests/support/components/rewards/reward-card/panel/panel.js'
+import { PowerupCard } from '@tests/support/components/items/powerup-card/powerup-card.js'
 import { ShopBuyButton } from '../shop-buy-button/shop-buy-button.js'
 import { SHOP_DETAIL } from './selectors.js'
 
@@ -46,6 +45,22 @@ export class ShopDetail extends Section {
     return this.el('description')
   }
 
+  get fortune_mark() {
+    return this.description.find('[data-testid="fortune-mark"]')
+  }
+
+  get fortune_label() {
+    return this.description.find('[data-testid="fortune-mark__label"]')
+  }
+
+  get fortune_icon() {
+    return this.fortune_mark.findComponent(UiIcon)
+  }
+
+  get strong() {
+    return this.description.find('strong')
+  }
+
   get in_title() {
     return new ShopDetail(() => this.title, { rootless: true })
   }
@@ -54,16 +69,12 @@ export class ShopDetail extends Section {
     return new ShopDetail(() => this.tilt, { rootless: true })
   }
 
-  get reward_card() {
-    return new RewardCard(this)
+  get powerup_card() {
+    return new PowerupCard(this)
   }
 
-  get medal() {
-    return new RewardCardPanel(this).medal
-  }
-
-  get medal_icon() {
-    return this.medal.findComponent(UiIcon)
+  get card_icons() {
+    return this.card.findAllComponents(UiIcon)
   }
 
   get buy_button() {

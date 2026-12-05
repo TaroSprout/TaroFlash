@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import UiIcon from '@/components/ui-kit/icon.vue'
 
-const LOCKED_ROW_COUNT = 7
+const LOCKED_ROW_COUNT = 3
 </script>
 
 <template>
