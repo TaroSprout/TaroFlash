@@ -45,6 +45,10 @@ export class ShopDetail extends Section {
     return this.el('description')
   }
 
+  get fortune_pill() {
+    return this.description.find('[data-testid="fortune-pill"]')
+  }
+
   get fortune_amount() {
     return this.description.find('[data-testid="fortune-pill__amount"]')
   }

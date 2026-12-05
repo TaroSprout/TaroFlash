@@ -136,6 +136,7 @@ describe('ShopDetail', () => {
 
     expect(detail.fortune_amount.text()).toBe('+0.1')
     expect(detail.fortune_icon.props('src')).toBe('fortune')
+    expect(detail.fortune_pill.attributes('data-palette')).toBe('purple')
   })
 
   test('shows no Fortune pill for an item whose description names no amount', () => {

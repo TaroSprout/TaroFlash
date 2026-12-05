@@ -21,7 +21,9 @@ const fortune = computed<number | undefined>(
 <template>
   <i18n-t :keypath="`shop.item.${item.key}.description`" tag="p" scope="global">
     <template #fortune>
-      <fortune-pill>{{ t('shop.item.fortune-raise-label', { amount: fortune }) }}</fortune-pill>
+      <fortune-pill data-palette="purple">{{
+        t('shop.item.fortune-raise-label', { amount: fortune })
+      }}</fortune-pill>
     </template>
   </i18n-t>
 </template>
