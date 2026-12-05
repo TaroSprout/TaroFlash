@@ -54,6 +54,7 @@ function onPointer(event: PointerEvent) {
             :division="item.division"
             :palette="item.palette"
             :icon="item.icon"
+            class="[--card-tilt:-1.5deg] [--card-shadow-depth:var(--bevel-sm)]"
           />
         </div>
       </div>

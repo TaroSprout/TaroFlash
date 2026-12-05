@@ -34,7 +34,7 @@ const division_component = computed(() => DIVISION_COMPONENTS[division])
       aria-hidden="true"
       :data-ink="palette"
       :data-division="division"
-      class="powerup-card size-full rounded-(--face-radius) bg-white p-(--face-border-width)"
+      class="powerup-card size-full rotate-(--card-tilt) rounded-(--face-radius) bg-white p-(--face-border-width)"
     >
       <div
         data-testid="powerup-card__panel"
@@ -70,6 +70,12 @@ const division_component = computed(() => DIVISION_COMPONENTS[division])
 .powerup-card[data-ink='teal'] {
   --pu-base: var(--color-teal-500);
   --pu-deep: var(--color-teal-700);
+}
+
+.powerup-card {
+  --card-shadow-x: calc(var(--card-shadow-depth, 0px) * (1 - var(--card-lean-x, 0)));
+  --card-shadow-y: calc(var(--card-shadow-depth, 0px) * (1 - var(--card-lean-y, 0)));
+  box-shadow: var(--card-shadow-x) var(--card-shadow-y) 0 0 var(--shadow-color);
 }
 
 .powerup-card__panel {

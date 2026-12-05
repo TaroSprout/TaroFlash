@@ -39,10 +39,12 @@ function layoutFor(item, height = 640) {
   const detail = mounted.root.element.getBoundingClientRect()
   const button = mounted.buy_button.root.element.getBoundingClientRect()
   const card = mounted.card.element.getBoundingClientRect()
+  const { rotate, boxShadow } = getComputedStyle(mounted.powerup_card.face.element)
+  const face = { rotate, boxShadow }
   mounted.unmount()
   mounted = undefined
 
-  return { detail, button, card }
+  return { detail, button, card, face }
 }
 
 function buttonOffsetFor(item) {
@@ -72,5 +74,13 @@ describe('shop-detail layout', () => {
     expect(short.button.bottom - short.detail.top).toBeLessThanOrEqual(420)
     expect(short.card.height).toBeLessThan(tall.card.height)
     expect(short.card.width / short.card.height).toBeCloseTo(7 / 8, 2)
+  })
+
+  test('the card rests tilted on a shadow', () => {
+    const { face } = layoutFor(REPRIEVE)
+
+    expect(face.rotate).toBe('-1.5deg')
+    expect(face.boxShadow).not.toBe('none')
+    expect(face.boxShadow).not.toMatch(/ 0px 0px 0px 0px$/)
   })
 })
