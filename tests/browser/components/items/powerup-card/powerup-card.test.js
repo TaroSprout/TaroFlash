@@ -66,8 +66,17 @@ describe('powerup-card frame', () => {
   })
 })
 
+const INK_CASES = ['light', 'dark'].flatMap((mode) =>
+  Object.entries(INKS).map(([palette, ink]) => [mode, palette, ink])
+)
+
 describe('powerup-card inks', () => {
-  test.each(Object.entries(INKS))('%s resolves its base and deep shades', (palette, ink) => {
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-mode')
+  })
+
+  test.each(INK_CASES)('in %s mode, %s resolves its base and deep shades', (mode, palette, ink) => {
+    document.documentElement.setAttribute('data-mode', mode)
     mountCard({ palette })
 
     const face = getComputedStyle(card.face.element)
