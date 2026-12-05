@@ -33,7 +33,7 @@ function onPointer(event: PointerEvent) {
 <template>
   <section
     data-testid="shop-detail"
-    class="flex min-h-0 w-(--card-w-md) shrink-0 flex-col items-center gap-8 self-stretch [--cw:var(--card-w-md)]"
+    class="flex min-h-0 w-80 shrink-0 flex-col items-center gap-8 self-stretch [--cw:var(--card-w-md)]"
   >
     <div
       data-testid="shop-detail__showcase"
@@ -42,7 +42,7 @@ function onPointer(event: PointerEvent) {
       <div
         ref="frame"
         data-testid="shop-detail__frame"
-        class="aspect-(--aspect-card) max-h-[calc(var(--card-w-md)*8/7)] min-h-0 flex-1"
+        class="aspect-(--aspect-card) h-[calc(var(--card-w-md)*8/7)] shrink-0"
         @pointerenter="onPointer"
         @pointermove="onPointer"
         @pointerleave="tilt.rest"
@@ -78,7 +78,11 @@ function onPointer(event: PointerEvent) {
             </span>
           </span>
         </div>
-        <shop-item-description data-testid="shop-detail__description" :item class="text-lg" />
+        <shop-item-description
+          data-testid="shop-detail__description"
+          :item
+          class="text-lg leading-snug"
+        />
       </div>
     </div>
 
