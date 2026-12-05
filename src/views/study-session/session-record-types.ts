@@ -1,8 +1,24 @@
-import type { SlottedKey } from '@shared/powerups'
-import type { SessionScore } from '@shared/rewards'
+import type { AnswerFacts, SlottedKey } from '@shared/powerups'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { CardReviewResult } from '@type/study-session'
 import type { SessionFact } from './session-facts'
+
+export type ScoredAnswer = AnswerFacts & {
+  card_id: number
+  weight: number
+}
+
+export type Firing = {
+  card_id: number
+  key: SlottedKey
+}
+
+export type SessionScore = {
+  base: number
+  fortune: number
+  scored: readonly number[]
+  firings: readonly Firing[]
+}
 
 export type SessionPhase = 'cover' | 'studying' | 'ending' | 'summary'
 

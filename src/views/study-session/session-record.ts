@@ -1,5 +1,6 @@
 import type { SlottedKey } from '@shared/powerups'
-import { bankedClips, emptySessionScore } from '@shared/rewards'
+import { bankedClips } from '@shared/rewards'
+import { emptySessionScore, firedKeys } from './session-powerups'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
 import type { SessionFact } from './session-facts'
 import type {
@@ -168,7 +169,7 @@ function enterSummary(record: SessionRecord): Transition {
 
 function bankFacts(record: SessionRecord): SessionFact[] {
   const clips = bankedClips(record.score)
-  const keys = [...record.score.fired]
+  const keys = firedKeys(record.score)
   const banked: SessionFact[] = clips > 0 ? [{ kind: 'bank-score', clips }] : []
   const spent: SessionFact[] = keys.length > 0 ? [{ kind: 'spend-charges', keys }] : []
 

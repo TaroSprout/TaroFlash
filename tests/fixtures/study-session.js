@@ -1,7 +1,7 @@
 import { START_POSITION, positionOn } from '@/views/study-session/session-position'
 import { previewOn } from '@/views/study-session/rating-preview'
 import { INITIAL } from '@/views/study-session/session-state'
-import { emptySessionScore } from '@shared/rewards'
+import { emptySessionScore } from '@/views/study-session/session-powerups'
 
 export function studyResult(card_id, overrides = {}) {
   return {

@@ -2,10 +2,13 @@ import type { ItemDeclaration, ItemKey } from '@shared/items'
 
 export type PowerUpPlay = 'slotted' | 'hand'
 
-export type PassFacts = {
+export type AnswerFacts = {
+  passed: boolean
   is_new: boolean
   before_interval: number
 }
+
+export type PowerUpChange = { kind: 'raise-fortune'; by: number }
 
 export type PlayCost = {
   fortune: number
@@ -15,8 +18,8 @@ export type PlayCost = {
 export type SlottedPowerUp<Key extends ItemKey = ItemKey> = {
   item: ItemDeclaration<Key>
   play: 'slotted'
-  fires: (pass: PassFacts) => boolean
-  fortune: number
+  fires: (answer: AnswerFacts) => boolean
+  changes: readonly PowerUpChange[]
 }
 
 export type HandPowerUp<Key extends ItemKey = ItemKey> = {
@@ -39,6 +42,17 @@ function round1(value: number): number {
 
 export function addFortune(fortune: number, boost: number): number {
   return round1(fortune + boost)
+}
+
+export function raiseFortune(by: number): PowerUpChange {
+  return { kind: 'raise-fortune', by }
+}
+
+export function applyChange(fortune: number, change: PowerUpChange): number {
+  switch (change.kind) {
+    case 'raise-fortune':
+      return addFortune(fortune, change.by)
+  }
 }
 
 export function spendFortune(fortune: number, cost: number): number | null {

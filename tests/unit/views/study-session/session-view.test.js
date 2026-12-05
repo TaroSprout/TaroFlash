@@ -7,7 +7,7 @@ import { previewGrades } from '@/views/study-session/session-grading'
 import { indexDecks } from '@/views/study-session/deck-index'
 import { createStudySession } from '@/views/study-session/session-engine'
 import { activeCardOf } from '@/views/study-session/session-progress'
-import { emptySessionScore, scoreAnswer } from '@shared/rewards'
+import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
 import { liveSession, studyEntry, studyResult, studyState } from '@tests/fixtures/study-session'
 
 const ACTIVATED = new Date('2026-03-01T12:00:00Z')
@@ -248,7 +248,12 @@ describe('session reads', () => {
   test('the session score reads what the live record has earned', () => {
     const view = sessionViewOf(live({ queue: [1, 2, 3, 4, 5, 6], served: [1, 2, 3, 4, 5] }))
 
-    expect(view.session_score).toEqual({ base: 1, fortune: 1, scored: [1, 2, 3, 4, 5], fired: [] })
+    expect(view.session_score).toEqual({
+      base: 1,
+      fortune: 1,
+      scored: [1, 2, 3, 4, 5],
+      firings: []
+    })
   })
 
   test('the session clips are the banked figure of the live score', () => {

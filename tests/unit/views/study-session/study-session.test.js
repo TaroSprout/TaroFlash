@@ -4,7 +4,7 @@ import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { UNOPENED } from '@/views/study-session/session-boot'
 import { reduce } from '@/views/study-session/study-session'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
-import { emptySessionScore } from '@shared/rewards'
+import { emptySessionScore } from '@/views/study-session/session-powerups'
 
 const AT = new Date('2026-03-01T12:00:00Z')
 
@@ -146,7 +146,7 @@ describe('graded', () => {
     const record = {
       ...before.record,
       entries: passed.map((card_id) => entry(card_id)),
-      score: { base: 0.8, fortune: 1, scored: passed, fired: [] }
+      score: { base: 0.8, fortune: 1, scored: passed, firings: [] }
     }
 
     const { effects, facts } = reduce(
@@ -179,7 +179,7 @@ describe('left', () => {
     const record = {
       ...before.record,
       entries: passed.map((card_id) => entry(card_id)),
-      score: { base: 1, fortune: 1, scored: passed, fired: [] }
+      score: { base: 1, fortune: 1, scored: passed, firings: [] }
     }
 
     const { effects, facts } = reduce({ ...before, record }, { type: 'left' })

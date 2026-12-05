@@ -1,15 +1,17 @@
 import { createEmptyCard } from 'ts-fsrs'
 import { isSlottedKey, LOADOUT_SLOTS, type SlottedKey } from '@shared/powerups'
-import type { ScoredAnswer, SessionScore } from '@shared/rewards'
 import { SNAPSHOT_VERSION } from '@/composables/study-session'
 import { isServing } from './session-progress'
 import type {
   FaceSide,
+  Firing,
   RestoreInput,
   ReviewEntry,
   RolledSides,
   SaveStatus,
-  SessionRecord
+  ScoredAnswer,
+  SessionRecord,
+  SessionScore
 } from './session-record-types'
 import type { PersistedSession } from './session-types'
 
@@ -116,12 +118,20 @@ function parsedSides(sides: Record<string, unknown>): RolledSides {
 function parsedScore(score: unknown): SessionScore | undefined {
   if (!isObject(score)) return undefined
 
-  const { base, fortune, scored, fired = [] } = score
+  const { base, fortune, scored, firings = [] } = score
 
   if (!isFiniteNumber(base) || !isFiniteNumber(fortune) || !isIdList(scored)) return undefined
-  if (!Array.isArray(fired)) return undefined
+  if (!Array.isArray(firings)) return undefined
 
-  return { base, fortune, scored, fired: knownKeys(fired) }
+  return { base, fortune, scored, firings: knownFirings(firings) }
+}
+
+function knownFirings(firings: unknown[]): Firing[] {
+  const known = firings.filter(isFiring).map(({ card_id, key }): Firing => ({ card_id, key }))
+  const keyed = known.map((firing): [string, Firing] => [`${firing.card_id}:${firing.key}`, firing])
+  const unique = new Map(keyed)
+
+  return [...unique.values()]
 }
 
 function knownKeys(keys: unknown[]): SlottedKey[] {
@@ -142,6 +152,10 @@ function isEntry(value: unknown): value is ReviewEntry {
     isObject(prior) &&
     isSaveStatus(save)
   )
+}
+
+function isFiring(value: unknown): value is Firing {
+  return isObject(value) && Number.isInteger(value.card_id) && isSlottedKey(value.key)
 }
 
 function isAnswer(value: unknown): value is Pick<ScoredAnswer, 'card_id' | 'passed'> {

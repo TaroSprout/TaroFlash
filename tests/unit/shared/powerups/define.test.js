@@ -1,5 +1,11 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { addFortune, definePowerUp, spendFortune } from '@shared/powerups'
+import {
+  addFortune,
+  applyChange,
+  definePowerUp,
+  raiseFortune,
+  spendFortune
+} from '@shared/powerups'
 
 describe('definePowerUp', () => {
   test('returns the power-up it was given', () => {
@@ -7,7 +13,7 @@ describe('definePowerUp', () => {
       item: { key: 'new_card', max: 10 },
       play: 'slotted',
       fires: () => true,
-      fortune: 0.1
+      changes: [raiseFortune(0.1)]
     }
 
     expect(definePowerUp(powerUp)).toBe(powerUp)
@@ -21,6 +27,22 @@ describe('definePowerUp', () => {
     }
 
     expect(definePowerUp(powerUp)).toBe(powerUp)
+  })
+})
+
+describe('raiseFortune', () => {
+  test('is a raise-fortune change by the given amount', () => {
+    expect(raiseFortune(0.1)).toEqual({ kind: 'raise-fortune', by: 0.1 })
+  })
+})
+
+describe('applyChange', () => {
+  test('a raise-fortune change adds its amount to fortune', () => {
+    expect(applyChange(1, raiseFortune(0.1))).toBe(1.1)
+  })
+
+  test('snaps the raised fortune to tenths', () => {
+    expect(applyChange(1.1, raiseFortune(0.2))).toBe(1.3)
   })
 })
 

@@ -19,7 +19,7 @@ import {
   pageFor,
   toolbarVariantFor
 } from '@/views/study-session/session-chrome'
-import { emptySessionScore } from '@shared/rewards'
+import { emptySessionScore } from '@/views/study-session/session-powerups'
 
 const SETTINGS = { kind: 'settings' }
 const BROWSING = { kind: 'browsing' }

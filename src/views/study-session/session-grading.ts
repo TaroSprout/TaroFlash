@@ -8,9 +8,9 @@ import {
   type RecordLog
 } from 'ts-fsrs'
 import { loadoutOf } from '@shared/powerups'
-import { scoreAnswer } from '@shared/rewards'
 import type { CardReviewResult } from '@type/study-session'
 import { activeId, entryOf, isServing } from './session-progress'
+import { scoreAnswer } from './session-powerups'
 import { advance, noChange, reserve, settleEnding } from './session-record'
 import type {
   ReviewEntry,
