@@ -16,7 +16,7 @@ const is_inline = computed(() => !is_two_column.value)
   <div
     data-testid="shop-body"
     class="flex min-h-0 gap-10"
-    :class="is_two_column ? 'h-132 max-h-full self-center px-8 pt-5' : 'h-full'"
+    :class="is_two_column ? 'h-144 max-h-full self-center px-8 pt-5' : 'h-full'"
   >
     <shop-detail v-if="is_two_column" :item="selected" class="pb-(--dialog-px)" />
     <scroll-region
