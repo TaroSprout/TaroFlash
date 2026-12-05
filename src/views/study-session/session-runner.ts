@@ -1,6 +1,7 @@
 import { isAwardFact } from './session-facts'
 import { draftQueue, indexDecks } from './deck-index'
 import { answerOf, type PromptEffect } from './session-prompts'
+import { createSessionLifecycle } from './runner-lifecycle'
 import type { FlingEffect, SfxEffect } from './session-effects'
 import type {
   AwardEffect,
@@ -32,11 +33,13 @@ const INTERACTION_KINDS: ReadonlySet<RunnerEffect['kind']> = new Set([
 
 type EffectOf<K extends StudyEffect['kind']> = Extract<StudyEffect, { kind: K }>
 
+type RewardEffect = AwardEffect | EffectOf<'deal-offer'>
+
 export function createSessionRunner(
   ports: StudyPorts,
   onReport: (event: RunnerReport) => void
 ): SessionRunner {
-  const cancels = new Set<() => void>()
+  const lifecycle = createSessionLifecycle(ports, report)
   const loads = createSessionLoader(ports, report)
   const writes = createCardWriter(ports, report)
   const interactions = createInteractions(ports, report)
@@ -52,61 +55,60 @@ export function createSessionRunner(
   }
 
   function runEffect(effect: RunnerEffect) {
-    if (isAwardFact(effect)) return payOut(ports, effect)
+    if (isRewardEffect(effect)) return runRewardEffect(ports, effect, report)
     if (isInteractionEffect(effect)) return interactions.run(effect)
     if (effect.kind === 'fetch-bootstrap') return loads.fetchBootstrap(effect)
     if (effect.kind === 'fetch-cards') return loads.fetchCards(effect)
     if (effect.kind === 'save') return save(effect.vars)
     if (effect.kind === 'notify-save-failed') return ports.notices.saveFailed()
-    if (effect.kind === 'hold') return hold(effect.ms)
+    if (effect.kind === 'hold') return lifecycle.hold(effect.ms)
     if (effect.kind === 'flush') return ports.api.flushDeckReviews(effect.deck_ids)
-    if (effect.kind === 'close') return close(effect.session_id)
+    if (effect.kind === 'close') return lifecycle.close(effect.session_id)
     if (effect.kind === 'persist') return ports.storage.write(effect.snapshot)
     if (effect.kind === 'clear-snapshot') return ports.storage.clear()
-    if (effect.kind === 'notify-load-failed') return ports.notices.loadFailed(retry)
+    if (effect.kind === 'notify-load-failed') return ports.notices.loadFailed(lifecycle.retry)
     if (effect.kind === 'exit') return ports.host.exit()
     if (effect.kind === 'save-card') return writes.saveCard(effect)
     if (effect.kind === 'delete-cards') return writes.deleteCards(effect.cards)
-    if (effect.kind === 'await-loadout') return awaitLoadout()
-  }
-
-  function awaitLoadout() {
-    void ports.rewards.loadoutSettled().then(() => report({ type: 'loadout-settled' }))
-  }
-
-  function retry() {
-    report({ type: 'retried' })
-  }
-
-  function hold(ms: number) {
-    const cancel = ports.clock.after(ms, () => {
-      cancels.delete(cancel)
-      report({ type: 'hold-expired' })
-    })
-
-    cancels.add(cancel)
-  }
-
-  function close(session_id: string) {
-    ports.api
-      .closeSession(session_id)
-      .then(() => report({ type: 'close-confirmed' }))
-      .catch(() => undefined)
+    if (effect.kind === 'await-loadout') return lifecycle.awaitLoadout()
   }
 
   function dispose() {
     disposed = true
-    for (const cancel of cancels) cancel()
-    cancels.clear()
+    lifecycle.dispose()
   }
 
   return { run, dispose }
 }
 
-function payOut(ports: SessionPorts, effect: AwardEffect) {
+function isRewardEffect(effect: RunnerEffect): effect is RewardEffect {
+  return isAwardFact(effect) || effect.kind === 'deal-offer'
+}
+
+function runRewardEffect(
+  ports: SessionPorts,
+  effect: RewardEffect,
+  report: (event: SessionSettlement) => void
+) {
+  if (effect.kind === 'deal-offer') return dealOffer(ports, effect, report)
   if (effect.kind === 'spend-charges') return ports.rewards.spend(effect)
+  if (effect.kind === 'spend-play') return ports.rewards.play(effect)
 
   ports.rewards.award(effect)
+}
+
+function dealOffer(
+  ports: SessionPorts,
+  { key, card_id, count }: EffectOf<'deal-offer'>,
+  report: (event: SessionSettlement) => void
+) {
+  const rolls = rollsOf(ports, count)
+
+  report({ type: 'offer-dealt', key, card_id, rolls })
+}
+
+function rollsOf(ports: SessionPorts, count: number): number[] {
+  return Array.from({ length: count }, () => ports.random.next())
 }
 
 function isInteractionEffect(effect: RunnerEffect): effect is InteractionEffect {
@@ -177,10 +179,9 @@ function createSessionLoader(ports: SessionPorts, report: (event: SessionSettlem
   }
 
   function restoreLoaded(attempt: number, cards: Card[], roll_count: number): SessionSettlement {
-    const rolls = Array.from({ length: roll_count }, () => ports.random.next())
     const at = ports.clock.now()
 
-    return { type: 'restore-loaded', attempt, cards, rolls, at }
+    return { type: 'restore-loaded', attempt, cards, rolls: rollsOf(ports, roll_count), at }
   }
 
   return { fetchBootstrap, fetchCards }

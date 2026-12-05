@@ -37,7 +37,7 @@ function makeRunner(prompts) {
 function rewardsRunner() {
   const made = makeRunner()
 
-  made.ports.rewards = { award: vi.fn(), spend: vi.fn() }
+  made.ports.rewards = { award: vi.fn(), spend: vi.fn(), play: vi.fn() }
 
   return made
 }
@@ -76,6 +76,32 @@ describe('createSessionRunner', () => {
 
     expect(ports.rewards.award).toHaveBeenCalledExactlyOnceWith(effect)
     expect(ports.rewards.spend).not.toHaveBeenCalled()
+  })
+
+  test('routes a hand play to the play port', () => {
+    const { ports, runner } = rewardsRunner()
+    const effect = { kind: 'spend-play', key: 'reshuffle', play: 0, session_id: 's1' }
+
+    runner.run([effect])
+
+    expect(ports.rewards.play).toHaveBeenCalledExactlyOnceWith(effect)
+    expect(ports.rewards.spend).not.toHaveBeenCalled()
+    expect(ports.rewards.award).not.toHaveBeenCalled()
+  })
+
+  test('deals an offer by reporting a roll per offered card', () => {
+    const { ports, report, runner } = makeRunner()
+    const rolls = [0.1, 0.5, 0.9]
+    ports.random = { next: vi.fn(() => rolls.shift()) }
+
+    runner.run([{ kind: 'deal-offer', key: 'reshuffle', card_id: 4, count: 3 }])
+
+    expect(report).toHaveBeenCalledExactlyOnceWith({
+      type: 'offer-dealt',
+      key: 'reshuffle',
+      card_id: 4,
+      rolls: [0.1, 0.5, 0.9]
+    })
   })
 
   test('plays a sound effect through the sfx port', () => {

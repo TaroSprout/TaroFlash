@@ -1,5 +1,11 @@
 import { longHeldItem, newCardItem, reshuffleItem } from '@shared/items'
-import { definePowerUp, raiseFortune, type SlottedPowerUp } from './define.ts'
+import {
+  definePowerUp,
+  raiseFortune,
+  tradeCard,
+  type HandPowerUp,
+  type SlottedPowerUp
+} from './define.ts'
 
 export {
   addFortune,
@@ -7,7 +13,9 @@ export {
   definePowerUp,
   raiseFortune,
   spendFortune,
+  tradeCard,
   type AnswerFacts,
+  type HandChange,
   type HandPowerUp,
   type PlayCost,
   type PowerUp,
@@ -24,9 +32,13 @@ export const LOADOUT_SLOTS = 3
 
 export const RESHUFFLE_COST = { fortune: 0.2, charges: 1 } as const
 
+export const RESHUFFLE_OFFERS = 3
+
 const NEW_CARD_RAISE = raiseFortune(POWER_UP_FORTUNE.new_card)
 
 const LONG_HELD_RAISE = raiseFortune(POWER_UP_FORTUNE.long_held)
+
+const RESHUFFLE_TRADE = tradeCard(RESHUFFLE_OFFERS)
 
 export const newCard = definePowerUp({
   item: newCardItem,
@@ -45,7 +57,8 @@ export const longHeld = definePowerUp({
 export const reshuffle = definePowerUp({
   item: reshuffleItem,
   play: 'hand',
-  cost: RESHUFFLE_COST
+  cost: RESHUFFLE_COST,
+  change: RESHUFFLE_TRADE
 })
 
 export const SLOTTED_POWER_UPS = [newCard, longHeld] as const
@@ -61,6 +74,8 @@ export type SlottedKey = (typeof SLOTTED_POWER_UPS)[number]['item']['key']
 export type HandKey = (typeof HAND_POWER_UPS)[number]['item']['key']
 
 export type Loadout = readonly SlottedPowerUp<SlottedKey>[]
+
+export type HandCharges = Partial<Record<HandKey, number>>
 
 function isKeyOf<Key extends string>(
   powerUps: readonly { item: { key: Key } }[],
@@ -88,4 +103,8 @@ export const POWER_UP_BY_KEY: Readonly<Record<SlottedKey, SlottedPowerUp<Slotted
 
 export function loadoutOf(keys: readonly SlottedKey[]): Loadout {
   return keys.map((key) => POWER_UP_BY_KEY[key])
+}
+
+export const HAND_POWER_UP_BY_KEY: Readonly<Record<HandKey, HandPowerUp<HandKey>>> = {
+  [reshuffle.item.key]: reshuffle
 }

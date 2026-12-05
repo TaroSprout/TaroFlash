@@ -1,10 +1,10 @@
 import type { Grade } from 'ts-fsrs'
-import type { SlottedKey } from '@shared/powerups'
+import type { HandCharges, SlottedKey } from '@shared/powerups'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SfxRole } from '@/sfx/roles'
 import type { SessionPrompts } from './session-prompts'
 import type { SaveStatus } from './session-record-types'
-import type { BankEffect, PersistedSession, SpendEffect } from './session-types'
+import type { BankEffect, PersistedSession, PlayEffect, SpendEffect } from './session-types'
 
 export type SessionBootstrap = { decks: SessionDeck[]; cards: Card[]; top_up: Card[] }
 
@@ -28,6 +28,8 @@ export type SessionPorts = {
     loadoutSettled(): Promise<void>
     award(effect: BankEffect): void
     spend(effect: SpendEffect): void
+    charges(): HandCharges
+    play(effect: PlayEffect): void
   }
   notices: {
     saveFailed(): void

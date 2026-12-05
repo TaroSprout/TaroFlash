@@ -1,11 +1,16 @@
 import { computed, type ComputedRef } from 'vue'
-import type { SlottedKey } from '@shared/powerups'
-import { sessionScore, sessionScoreOccasion, sessionSpendOccasion } from '@shared/rewards'
+import { HAND_POWER_UPS, type HandCharges, type SlottedKey } from '@shared/powerups'
+import {
+  sessionPlayOccasion,
+  sessionScore,
+  sessionScoreOccasion,
+  sessionSpendOccasion
+} from '@shared/rewards'
 import { useCapabilities } from '@/api/capabilities'
 import { usePaperclipStore } from '@/stores/paperclips'
 import { useInventoryStore } from '@/stores/inventory'
 import { useRewardStore } from '@/stores/rewards'
-import type { AwardEffect, BankEffect, SpendEffect } from '../session-types'
+import type { AwardEffect, BankEffect, PlayEffect, SpendEffect } from '../session-types'
 import type { PayoutEarnings } from '@/components/rewards'
 import type { SessionPorts } from '../session-ports'
 
@@ -47,7 +52,19 @@ export function useStudyRewardsPort(): SessionPorts['rewards'] {
     inventory.spendCharges(effect.keys, occasion)
   })
 
-  return { enabled, loadout, loadoutSettled, award, spend }
+  function charges(): HandCharges {
+    const owned = HAND_POWER_UPS.map(({ item }) => [item.key, inventory.ownedCountOf(item.key)])
+
+    return Object.fromEntries(owned)
+  }
+
+  function play({ key, play, session_id }: PlayEffect): void {
+    const occasion = sessionPlayOccasion(session_id, play, 0)
+
+    inventory.spendCharges([key], occasion)
+  }
+
+  return { enabled, loadout, loadoutSettled, award, spend, charges, play }
 }
 
 export function useSessionEarnings(

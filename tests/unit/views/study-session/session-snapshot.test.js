@@ -2,6 +2,8 @@ import { describe, test, expect } from 'vite-plus/test'
 import { parseSnapshot, restoreInputOf, snapshotOf } from '@/views/study-session/session-snapshot'
 import { grade } from '@/views/study-session/session-grading'
 import { restore, start, stop } from '@/views/study-session/session-record'
+import { openOfferOf } from '@/views/study-session/session-hand-play'
+import { activeId } from '@/views/study-session/session-progress'
 
 const NOW = new Date('2026-01-01T00:00:00Z')
 
@@ -54,6 +56,12 @@ describe('snapshotOf', () => {
 
   test('writes the rolled sides', () => {
     expect(snapshotOf(record({ sides: { 2: 'back' } })).sides).toEqual({ 2: 'back' })
+  })
+
+  test('writes the hand', () => {
+    const hand = { charges: { reshuffle: 2 }, played: ['reshuffle'], offer: null }
+
+    expect(snapshotOf(record({ hand })).hand).toEqual(hand)
   })
 
   test.each([true, false])('writes closed as %s', (closed) => {
@@ -242,6 +250,60 @@ describe('parseSnapshot', () => {
     expect(parseSnapshot(stored({ entries: [entry(2, 'saved'), bad] }))).toBeUndefined()
   })
 
+  describe('the hand', () => {
+    const OFFER = { key: 'reshuffle', card_id: 1, offered: [2, 3], open: true }
+    const HAND = { charges: { reshuffle: 2 }, played: ['reshuffle'], offer: OFFER }
+
+    test('round-trips through storage with its open offer', () => {
+      const live = record({ hand: HAND })
+      const written = JSON.parse(JSON.stringify(snapshotOf(live)))
+
+      expect(parseSnapshot(written).hand).toEqual(HAND)
+    })
+
+    test('leaves out a hand the snapshot does not carry', () => {
+      expect(parseSnapshot(stored())).not.toHaveProperty('hand')
+    })
+
+    test.each([
+      ['not an object', 'hand'],
+      ['no played list', { ...HAND, played: undefined }],
+      ['charges as a list', { ...HAND, charges: [] }]
+    ])('drops a hand that is %s', (_name, hand) => {
+      expect(parseSnapshot(stored({ hand }))).not.toHaveProperty('hand')
+    })
+
+    test('keeps only whole, non-negative charges of known hand keys', () => {
+      const charges = { reshuffle: 1, new_card: 3, other: 2 }
+      const parsed = parseSnapshot(stored({ hand: { ...HAND, charges } }))
+
+      expect(parsed.hand.charges).toEqual({ reshuffle: 1 })
+      expect(
+        parseSnapshot(stored({ hand: { ...HAND, charges: { reshuffle: -1 } } })).hand.charges
+      ).toEqual({})
+      expect(
+        parseSnapshot(stored({ hand: { ...HAND, charges: { reshuffle: 1.5 } } })).hand.charges
+      ).toEqual({})
+    })
+
+    test('keeps only known hand keys among the plays', () => {
+      const played = ['reshuffle', 'new_card', 7]
+
+      expect(parseSnapshot(stored({ hand: { ...HAND, played } })).hand.played).toEqual([
+        'reshuffle'
+      ])
+    })
+
+    test.each([
+      ['an unknown key', { ...OFFER, key: 'new_card' }],
+      ['no card id', { ...OFFER, card_id: undefined }],
+      ['offered cards that are not ids', { ...OFFER, offered: ['2'] }],
+      ['no open flag', { ...OFFER, open: undefined }]
+    ])('drops an offer with %s', (_name, offer) => {
+      expect(parseSnapshot(stored({ hand: { ...HAND, offer } })).hand.offer).toBeNull()
+    })
+  })
+
   test('keeps the retrievability an entry was graded at', () => {
     const entries = [{ ...entry(1, 'pending'), retrievability: 0.6 }]
 
@@ -395,7 +457,7 @@ describe('a mid-session restore', () => {
   }
 
   function finished(from) {
-    const started = start(from, from.loadout)
+    const started = start(from, from.loadout, {})
     const graded = grade(started.record, newPass(2), true)
 
     return stop(graded.record)
@@ -427,5 +489,38 @@ describe('a mid-session restore', () => {
       { kind: 'bank-score', clips: 5 },
       { kind: 'spend-charges', keys: ['new_card'] }
     ])
+  })
+})
+
+describe('a mid-session restore of a hand', () => {
+  test('keeps Fortune, the plays and an open offer through restore and start', () => {
+    const score = { base: 0, fortune: 1.4, scored: [], firings: [] }
+    const offer = { key: 'reshuffle', card_id: 1, offered: [2, 3], open: true }
+    const hand = { charges: { reshuffle: 3 }, played: ['reshuffle'], offer }
+    const live = record({ score, hand })
+    const content = new Map([1, 2, 3].map((id) => [id, { id, review: null }]))
+
+    const written = JSON.parse(JSON.stringify(snapshotOf(live)))
+    const input = restoreInputOf(parseSnapshot(written), content, NOW)
+    const restored = restore({ ...input, rolls: [] })
+    const started = start(restored.record, restored.record.loadout, { reshuffle: 9 })
+
+    expect(started.record.phase).toBe('studying')
+    expect(started.record.score.fortune).toBe(1.4)
+    expect(started.record.hand).toEqual(hand)
+  })
+  test('keeps an open offer on a card whose earlier save failed', () => {
+    const offer = { key: 'reshuffle', card_id: 1, offered: [2, 3], open: true }
+    const hand = { charges: { reshuffle: 1 }, played: [], offer }
+    const live = record({ entries: [entry(1, 'failed')], hand })
+    const content = new Map([1, 2, 3].map((id) => [id, { id, review: null }]))
+
+    const written = JSON.parse(JSON.stringify(snapshotOf(live)))
+    const input = restoreInputOf(parseSnapshot(written), content, NOW)
+    const restored = restore({ ...input, rolls: [0] })
+    const started = start(restored.record, restored.record.loadout, {})
+
+    expect(activeId(started.record)).toBe(1)
+    expect(openOfferOf(started.record)).toEqual(offer)
   })
 })

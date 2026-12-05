@@ -2,10 +2,12 @@ import { describe, test, expect } from 'vite-plus/test'
 import { reshuffleItem } from '@shared/items'
 import {
   HAND_POWER_UPS,
+  HAND_POWER_UP_BY_KEY,
   POWER_UPS,
   POWER_UP_BY_KEY,
   POWER_UP_FORTUNE,
   RESHUFFLE_COST,
+  RESHUFFLE_OFFERS,
   SLOTTED_POWER_UPS,
   addFortune,
   isHandKey,
@@ -15,7 +17,8 @@ import {
   longHeld,
   newCard,
   raiseFortune,
-  reshuffle
+  reshuffle,
+  tradeCard
 } from '@shared/powerups'
 
 function pass(facts = {}) {
@@ -91,7 +94,20 @@ describe('longHeld', () => {
 
 describe('reshuffle', () => {
   test('is played from the hand at its named cost', () => {
-    expect(reshuffle).toEqual({ item: reshuffleItem, play: 'hand', cost: RESHUFFLE_COST })
+    expect(reshuffle).toEqual({
+      item: reshuffleItem,
+      play: 'hand',
+      cost: RESHUFFLE_COST,
+      change: tradeCard(RESHUFFLE_OFFERS)
+    })
+  })
+
+  test('trades the card for one of three offered', () => {
+    expect(reshuffle.change).toEqual({ kind: 'trade-card', offers: 3 })
+  })
+
+  test('is found by its key among the hand power-ups', () => {
+    expect(HAND_POWER_UP_BY_KEY).toEqual({ reshuffle })
   })
 
   test('costs two tenths of Fortune and one charge', () => {

@@ -1,10 +1,19 @@
 import { createEmptyCard } from 'ts-fsrs'
-import { isSlottedKey, LOADOUT_SLOTS, type SlottedKey } from '@shared/powerups'
+import {
+  isHandKey,
+  isSlottedKey,
+  LOADOUT_SLOTS,
+  type HandCharges,
+  type HandKey,
+  type SlottedKey
+} from '@shared/powerups'
 import { SNAPSHOT_VERSION } from '@/composables/study-session'
 import { isServing } from './session-progress'
 import type {
   FaceSide,
   Firing,
+  HandOffer,
+  HandState,
   RestoreInput,
   ReviewEntry,
   RolledSides,
@@ -28,7 +37,8 @@ export function snapshotOf(record: SessionRecord): PersistedSession {
     closed: record.closed,
     completed: !isServing(record),
     score: record.score,
-    loadout: [...record.loadout]
+    loadout: [...record.loadout],
+    hand: record.hand
   }
 }
 
@@ -59,6 +69,10 @@ export function parseSnapshot(value: unknown): PersistedSession | undefined {
   if (Array.isArray(value.loadout))
     snapshot.loadout = knownKeys(value.loadout).slice(0, LOADOUT_SLOTS)
 
+  const hand = parsedHand(value.hand)
+
+  if (hand) snapshot.hand = hand
+
   return snapshot
 }
 
@@ -79,7 +93,8 @@ export function restoreInputOf(
     closed: snapshot.closed,
     completed: snapshot.completed,
     score: snapshot.score,
-    loadout: snapshot.loadout
+    loadout: snapshot.loadout,
+    hand: snapshot.hand
   }
 }
 
@@ -132,6 +147,47 @@ function knownFirings(firings: unknown[]): Firing[] {
   const unique = new Map(keyed)
 
   return [...unique.values()]
+}
+
+function parsedHand(hand: unknown): HandState | undefined {
+  if (!isObject(hand) || !Array.isArray(hand.played)) return undefined
+
+  const charges = parsedCharges(hand.charges)
+
+  if (!charges) return undefined
+
+  const played = hand.played.filter(isHandKey)
+
+  return { charges, played, offer: parsedOffer(hand.offer) }
+}
+
+function parsedCharges(charges: unknown): HandCharges | undefined {
+  if (!isObject(charges) || Array.isArray(charges)) return undefined
+
+  const known = Object.entries(charges).filter(
+    (entry): entry is [HandKey, number] => isHandKey(entry[0]) && isCount(entry[1])
+  )
+
+  return Object.fromEntries(known)
+}
+
+function parsedOffer(offer: unknown): HandOffer | null {
+  if (!isObject(offer)) return null
+
+  const { key, card_id, offered, open } = offer
+
+  if (!isHandKey(key) || !isId(card_id) || !isIdList(offered)) return null
+  if (typeof open !== 'boolean') return null
+
+  return { key, card_id, offered, open }
+}
+
+function isCount(value: unknown): value is number {
+  return isId(value) && value >= 0
+}
+
+function isId(value: unknown): value is number {
+  return Number.isInteger(value)
 }
 
 function knownKeys(keys: unknown[]): SlottedKey[] {

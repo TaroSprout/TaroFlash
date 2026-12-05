@@ -1,5 +1,6 @@
 import { closeConfirmed, drop, holdExpired, start, stop } from './session-record'
 import { grade, saveConfirmed, saveFailed } from './session-grading'
+import { cancelOffer, dealOffer, pickOffer, playHand } from './session-hand-play'
 import { recordOf, reviewedCount } from './session-progress'
 import { snapshotOf } from './session-snapshot'
 import { load, open, release, retry, type LiveSeed } from './session-boot'
@@ -13,6 +14,21 @@ type CardSaveSettled = Extract<SessionEvent, { type: 'card-save-settled' }>
 type DeleteSettled = Extract<SessionEvent, { type: 'delete-settled' }>
 
 type LiveSession = Extract<StudySession, { status: 'live' }>
+
+type RecordEvent = Extract<SessionEvent, { type: (typeof RECORD_EVENTS)[number] }>
+
+const RECORD_EVENTS = [
+  'started',
+  'graded',
+  'card-removed',
+  'save-settled',
+  'hold-expired',
+  'close-confirmed',
+  'hand-played',
+  'offer-dealt',
+  'offer-picked',
+  'offer-cancelled'
+] as const satisfies readonly SessionEvent['type'][]
 
 export function reduce(state: StudySession, event: SessionEvent): SessionTransition {
   return reduceAll(state, [event])
@@ -41,13 +57,7 @@ function route(state: StudySession, event: SessionEvent): SessionTransition {
   if (event.type === 'left') return leave(state)
   if (event.type === 'opened') return open(state, event.deck_ids, event.stored)
   if (event.type === 'retried') return retry(state)
-  if (event.type === 'started') return stepLive(state, (record) => start(record, event.loadout))
-  if (event.type === 'graded')
-    return stepLive(state, (record) => grade(record, event.scheduled, event.rewarding))
-  if (event.type === 'card-removed') return stepLive(state, (record) => drop(record, event.card_id))
-  if (event.type === 'save-settled') return stepLive(state, (record) => settleSave(record, event))
-  if (event.type === 'hold-expired') return stepLive(state, holdExpired)
-  if (event.type === 'close-confirmed') return stepLive(state, closeConfirmed)
+  if (isRecordEvent(event)) return stepRecord(state, event)
   if (event.type === 'card-save-requested') return requestSave(state, event.card_id, event.values)
   if (event.type === 'card-save-settled') return settleCardSave(state, event)
   if (event.type === 'delete-requested') return requestDelete(state, event.card_ids)
@@ -56,6 +66,31 @@ function route(state: StudySession, event: SessionEvent): SessionTransition {
   const loaded = load(state, event)
 
   return 'live' in loaded ? liveSession(loaded) : loaded
+}
+
+function isRecordEvent(event: SessionEvent): event is RecordEvent {
+  return (RECORD_EVENTS as readonly string[]).includes(event.type)
+}
+
+function stepRecord(state: StudySession, event: RecordEvent): SessionTransition {
+  const step = recordStepOf(event)
+
+  return stepLive(state, step)
+}
+
+function recordStepOf(event: RecordEvent): SessionStep {
+  if (event.type === 'started') return (record) => start(record, event.loadout, event.charges)
+  if (event.type === 'graded') return (record) => grade(record, event.scheduled, event.rewarding)
+  if (event.type === 'card-removed') return (record) => drop(record, event.card_id)
+  if (event.type === 'save-settled') return (record) => settleSave(record, event)
+  if (event.type === 'hold-expired') return holdExpired
+  if (event.type === 'close-confirmed') return closeConfirmed
+  if (event.type === 'hand-played') return (record) => playHand(record, event.key, event.rewarding)
+  if (event.type === 'offer-dealt') return (record) => dealOffer(record, event)
+  if (event.type === 'offer-picked')
+    return (record) => pickOffer(record, event.card_id, event.rewarding)
+
+  return cancelOffer
 }
 
 function stepLive(state: StudySession, step: SessionStep): SessionTransition {

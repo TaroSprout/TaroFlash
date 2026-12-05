@@ -1,9 +1,10 @@
 import type { ReviewLog } from 'ts-fsrs'
-import type { SlottedKey } from '@shared/powerups'
+import type { HandCharges, HandKey, SlottedKey } from '@shared/powerups'
 import type { CardReviewResult } from '@type/study-session'
 import type { SNAPSHOT_VERSION } from '@/composables/study-session'
 import type { AwardFact, SessionFact } from './session-facts'
 import type {
+  HandState,
   RolledSides,
   SaveStatus,
   SessionEffect,
@@ -30,6 +31,7 @@ export type PersistedSession = Pick<
   completed: boolean
   score?: SessionScore
   loadout?: SlottedKey[]
+  hand?: HandState
 }
 
 type Boot = {
@@ -73,15 +75,19 @@ type DomainSettlement =
   | { type: 'close-confirmed' }
   | { type: 'card-save-settled'; card_id: number; values: Partial<Card>; ok: boolean }
   | { type: 'delete-settled'; card_ids: number[]; ok: boolean }
+  | { type: 'offer-dealt'; key: HandKey; card_id: number; rolls: readonly number[] }
 
 export type SessionRequest =
-  | { type: 'started'; loadout: readonly SlottedKey[] }
+  | { type: 'started'; loadout: readonly SlottedKey[]; charges: HandCharges }
   | { type: 'graded'; scheduled: ScheduledGrade; rewarding: boolean }
   | { type: 'left' }
   | { type: 'exited' }
   | { type: 'card-save-requested'; card_id: number; values: Partial<Card> }
   | { type: 'delete-requested'; card_ids: number[] }
   | { type: 'card-removed'; card_id: number }
+  | { type: 'hand-played'; key: HandKey; rewarding: boolean }
+  | { type: 'offer-picked'; card_id: number; rewarding: boolean }
+  | { type: 'offer-cancelled' }
 
 export type SessionEvent = DomainSettlement | SessionRequest
 
@@ -98,6 +104,8 @@ export type AwardEffect = AwardFact & { session_id: string }
 export type BankEffect = Extract<AwardEffect, { kind: 'bank-score' }>
 
 export type SpendEffect = Extract<AwardEffect, { kind: 'spend-charges' }>
+
+export type PlayEffect = Extract<AwardEffect, { kind: 'spend-play' }>
 
 export type LoadoutWaitEffect = { kind: 'await-loadout' }
 

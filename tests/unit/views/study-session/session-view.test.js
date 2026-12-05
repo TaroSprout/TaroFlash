@@ -297,6 +297,8 @@ function enginePorts(cards, { save, stored, random = 0.25 } = {}) {
       enabled: () => false,
       loadout: () => [],
       loadoutSettled: () => Promise.resolve(),
+      charges: () => ({}),
+      play: vi.fn(),
       award: vi.fn(),
       spend: vi.fn()
     },

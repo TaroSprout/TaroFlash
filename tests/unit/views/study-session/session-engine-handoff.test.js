@@ -44,6 +44,8 @@ function fakePorts(cards, { rewarding, save = () => Promise.resolve('saved') }) 
       enabled: () => rewarding,
       loadout: () => [],
       loadoutSettled: () => Promise.resolve(),
+      charges: () => ({}),
+      play: vi.fn(),
       award: vi.fn(),
       spend: vi.fn()
     },
