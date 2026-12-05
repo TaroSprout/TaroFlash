@@ -102,9 +102,13 @@ function dealOffer(
   { key, card_id, count }: EffectOf<'deal-offer'>,
   report: (event: SessionSettlement) => void
 ) {
-  const rolls = Array.from({ length: count }, () => ports.random.next())
+  const rolls = rollsOf(ports, count)
 
   report({ type: 'offer-dealt', key, card_id, rolls })
+}
+
+function rollsOf(ports: SessionPorts, count: number): number[] {
+  return Array.from({ length: count }, () => ports.random.next())
 }
 
 function isInteractionEffect(effect: RunnerEffect): effect is InteractionEffect {
@@ -175,10 +179,9 @@ function createSessionLoader(ports: SessionPorts, report: (event: SessionSettlem
   }
 
   function restoreLoaded(attempt: number, cards: Card[], roll_count: number): SessionSettlement {
-    const rolls = Array.from({ length: roll_count }, () => ports.random.next())
     const at = ports.clock.now()
 
-    return { type: 'restore-loaded', attempt, cards, rolls, at }
+    return { type: 'restore-loaded', attempt, cards, rolls: rollsOf(ports, roll_count), at }
   }
 
   return { fetchBootstrap, fetchCards }
