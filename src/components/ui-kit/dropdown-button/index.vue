@@ -24,6 +24,7 @@ type DropdownButtonProps = Pick<
   | 'sfx'
   | 'playOnTap'
   | 'tapAnimate'
+  | 'roundedFull'
 > & {
   options?: DropdownOption[]
   position?: Placement
@@ -58,6 +59,7 @@ const {
   // would otherwise suppress the button's own quiet-tap default.
   playOnTap = true,
   tapAnimate = false,
+  roundedFull = false,
   position = 'bottom-start',
   fallbackPlacements = ['bottom-start', 'bottom-end', 'top-start', 'top-end'],
   triggerIcon = 'arrow-drop-down',
@@ -196,6 +198,7 @@ function onMenuSelect(option: DropdownOption) {
       :aria-label="triggerLabel"
       :size="size"
       :variant="variant"
+      :rounded-full="roundedFull"
       :neutral="is_neutral"
       :data-palette="identity_palette"
       :data-active="popover_open"
@@ -209,6 +212,7 @@ function onMenuSelect(option: DropdownOption) {
       v-bind="button_attrs"
       :size="size"
       :variant="variant"
+      :rounded-full="roundedFull"
       :inverted="inverted"
       :neutral="is_neutral"
       :data-palette="identity_palette"
