@@ -125,9 +125,9 @@ describe('ShopDetail', () => {
   test('shows the item name and description', () => {
     const detail = mountDetail()
 
-    expect(detail.name.text()).toBe('Reprieve')
+    expect(detail.name.text()).toBe('Redemption')
     expect(detail.description.text()).toBe(
-      'Earn a clip for every card you barely remember. Up to 2.'
+      "Raises Fortune by x0.1 each time you pass a card that's overdue or one you've forgotten before."
     )
   })
 
@@ -137,7 +137,7 @@ describe('ShopDetail', () => {
     const title = mountDetail().in_title
 
     expect(inventoryStore.ownedCountOf).toHaveBeenCalledWith(REPRIEVE.key)
-    expect(title.name.text()).toBe('Reprieve')
+    expect(title.name.text()).toBe('Redemption')
     expect(title.owned_count.text()).toBe('×4')
     expect(title.owned_icon.props('src')).toBe('pouch')
   })

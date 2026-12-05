@@ -84,7 +84,7 @@ describe('Shop', () => {
       'false',
       'false'
     ])
-    expect(shop.detail.name.text()).toBe('Reprieve')
+    expect(shop.detail.name.text()).toBe('Redemption')
   })
 
   test('selecting a row moves the selection and updates the detail pane', async () => {
@@ -99,7 +99,7 @@ describe('Shop', () => {
       'false',
       'false'
     ])
-    expect(shop.detail.name.text()).toBe('Ascendant')
+    expect(shop.detail.name.text()).toBe('Hot Hand')
     expect(shop.detail.powerup_card.face.attributes('data-ink')).toBe('pink')
   })
 

@@ -18,7 +18,7 @@ describe('items', () => {
     expect(longHeldItem).toEqual({ key: 'long_held', max: 10 })
   })
 
-  test('a Reshuffle charge holds up to ten', () => {
+  test('a Draw Again charge holds up to ten', () => {
     expect(reshuffleItem).toEqual({ key: 'reshuffle', max: 10 })
   })
 
