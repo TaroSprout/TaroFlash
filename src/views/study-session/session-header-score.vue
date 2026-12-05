@@ -55,7 +55,7 @@ function formatFortune(fortune: number): string {
       <fortune-mark data-palette="purple" class="text-2xl">{{ fortune_label }}</fortune-mark>
     </div>
 
-    <div v-if="loadout.length" data-testid="session-header-score__loadout" class="flex gap-2">
+    <div v-if="loadout.length" data-testid="session-header-score__loadout" class="-mb-7 flex gap-2">
       <div
         v-for="(item, slot) in loadout"
         :key="slot"

@@ -73,6 +73,8 @@ function onSelect(option: DropdownOption) {
     data-testid="session-header__menu"
     trigger-only
     trigger-icon="more"
+    size="xl"
+    rounded-full
     :trigger-label="t('study-session.flashcard.menu.trigger-label')"
     position="bottom-start"
     :options="menu_options"

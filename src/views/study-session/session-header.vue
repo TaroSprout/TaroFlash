@@ -25,7 +25,7 @@ function intend(intent: SessionIntent) {
 </script>
 
 <template>
-  <dialog-card-header :title="title">
+  <dialog-card-header :title="title" :align="nav_mode === 'menu' ? 'start' : 'center'">
     <template #start>
       <session-header-menu
         v-if="nav_mode === 'menu'"
