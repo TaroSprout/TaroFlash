@@ -67,11 +67,11 @@ describe('Shop', () => {
     expect(mountShop().rows).toHaveLength(SHOP_LISTINGS.length)
   })
 
-  test('closes the list with seven locked rows hidden from assistive tech', () => {
+  test('closes the list with three locked rows hidden from assistive tech', () => {
     const list = mountShop().item_list
 
     expect(list.locked.attributes('aria-hidden')).toBe('true')
-    expect(list.locked_rows.rows).toHaveLength(7)
+    expect(list.locked_rows.rows).toHaveLength(3)
   })
 
   test('selects the first item by default', () => {
