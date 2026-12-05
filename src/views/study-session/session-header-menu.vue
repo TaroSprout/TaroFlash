@@ -7,11 +7,13 @@ import { useI18n } from 'vue-i18n'
 
 type SessionHeaderMenuProps = {
   can_edit?: boolean
+  ending?: boolean
 }
 
-const { can_edit = false } = defineProps<SessionHeaderMenuProps>()
+const { can_edit = false, ending = false } = defineProps<SessionHeaderMenuProps>()
 
 const emit = defineEmits<{
+  (e: 'end'): void
   (e: 'edit'): void
   (e: 'move'): void
   (e: 'delete'): void
@@ -20,7 +22,13 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const menu_options = computed<DropdownOption[]>(() => [
+const end_option = computed<DropdownOption>(() => ({
+  label: t('study-session.flashcard.menu.end'),
+  value: 'end',
+  icon: 'stop'
+}))
+
+const card_options = computed<DropdownOption[]>(() => [
   {
     label: t('study-session.flashcard.menu.edit'),
     value: 'edit',
@@ -46,7 +54,12 @@ const menu_options = computed<DropdownOption[]>(() => [
   }
 ])
 
+const menu_options = computed<DropdownOption[]>(() =>
+  ending ? [end_option.value, ...card_options.value] : card_options.value
+)
+
 function onSelect(option: DropdownOption) {
+  if (option.value === 'end') emit('end')
   if (option.value === 'edit') emit('edit')
   if (option.value === 'move') emit('move')
   if (option.value === 'delete') emit('delete')
@@ -56,6 +69,17 @@ function onSelect(option: DropdownOption) {
 
 <template>
   <ui-dropdown-button
+    v-if="ending"
+    data-testid="session-header__menu"
+    trigger-only
+    trigger-icon="more"
+    :trigger-label="t('study-session.flashcard.menu.trigger-label')"
+    position="bottom-start"
+    :options="menu_options"
+    @select="onSelect"
+  />
+  <ui-dropdown-button
+    v-else
     data-testid="session-header__menu"
     trigger-only
     trigger-icon="hammer"
