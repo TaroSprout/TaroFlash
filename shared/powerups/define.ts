@@ -10,6 +10,8 @@ export type AnswerFacts = {
 
 export type PowerUpChange = { kind: 'raise-fortune'; by: number }
 
+export type HandChange = { kind: 'trade-card'; offers: number }
+
 export type PlayCost = {
   fortune: number
   charges: number
@@ -26,6 +28,7 @@ export type HandPowerUp<Key extends ItemKey = ItemKey> = {
   item: ItemDeclaration<Key>
   play: 'hand'
   cost: PlayCost
+  change: HandChange
 }
 
 export type PowerUp<Key extends ItemKey = ItemKey> = SlottedPowerUp<Key> | HandPowerUp<Key>
@@ -46,6 +49,10 @@ export function addFortune(fortune: number, boost: number): number {
 
 export function raiseFortune(by: number): PowerUpChange {
   return { kind: 'raise-fortune', by }
+}
+
+export function tradeCard(offers: number): HandChange {
+  return { kind: 'trade-card', offers }
 }
 
 export function applyChange(fortune: number, change: PowerUpChange): number {

@@ -1,5 +1,5 @@
 import type { Grade } from 'ts-fsrs'
-import type { SlottedKey } from '@shared/powerups'
+import type { HandCharges, HandKey, SlottedKey } from '@shared/powerups'
 import {
   categoryStepFrom,
   categoryViewOf,
@@ -25,6 +25,7 @@ import { answerRequests, isPromptAnswer, promptStep, type PromptIntent } from '.
 import { scheduleGrade } from './session-grading'
 import { indexDecks } from './deck-index'
 import { activeCardOf } from './session-progress'
+import { isHandIntent, isOfferOpen, type HandIntent } from './session-hand-play'
 import type { RunnerEffect } from './session-runner'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
 import type {
@@ -43,6 +44,7 @@ export type SessionIntent =
   | CategoryIntent
   | EditFaceIntent
   | PromptIntent
+  | HandIntent
 
 export type StudyInput =
   | { type: 'intent'; intent: SessionIntent }
@@ -64,6 +66,10 @@ const FLIP_EDITOR: CategoryAction = { kind: 'flip-editor' }
 
 const AWAIT_LOADOUT: LoadoutWaitEffect = { kind: 'await-loadout' }
 
+const HELD_BY_OFFER: ReadonlySet<SessionIntent['kind']> = new Set(['grade', 'flip', 'edit-face'])
+
+const OFFER_CANCELLED: SessionRequest = { type: 'offer-cancelled' }
+
 const LEFT: SessionRequest = { type: 'left' }
 const EXITED: SessionRequest = { type: 'exited' }
 
@@ -74,7 +80,7 @@ export function inputStep(state: StudyState, event: StudyEvent, ctx: StudyContex
   if (event.type === 'fling-landed') return landingStep(state)
   if (event.type === 'grade-primed') return stepped(ui, { primed: event.grade })
   if (event.type === 'flip-in-done') return flipInDoneStep(ui)
-  if (event.type === 'loadout-settled') return loadoutSettledStep(ui, ctx.loadout)
+  if (event.type === 'loadout-settled') return loadoutSettledStep(ui, ctx)
   if (!isPromptAnswer(event)) return requesting(ui, [event])
 
   const requests = answerRequests(session, event)
@@ -92,10 +98,12 @@ function flipInDoneStep(ui: StudyUi): InputStep {
 function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext): InputStep {
   const { session, ui } = state
 
+  if (HELD_BY_OFFER.has(intent.kind) && isOfferOpen(session)) return stepped(ui, {})
+  if (isHandIntent(intent)) return handIntentStep(state, intent, ctx)
   if (intent.kind === 'grade') return gradeIntentStep(state, intent.grade, ctx)
   if (isCategoryIntent(intent)) return categoryIntentStep(state, intent)
   if (intent.kind === 'flip') return flipIntentStep(state)
-  if (intent.kind === 'start') return startIntentStep(ui, ctx.loadout)
+  if (intent.kind === 'start') return startIntentStep(ui, ctx.loadout, ctx.charges)
   if (intent.kind === 'edit-face') {
     const requests = editFaceStep(session, ui.position, intent)
 
@@ -111,13 +119,17 @@ function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext)
   return navStep(state, step)
 }
 
-function startIntentStep(ui: StudyUi, loadout: readonly SlottedKey[] | null): InputStep {
+function startIntentStep(
+  ui: StudyUi,
+  loadout: readonly SlottedKey[] | null,
+  charges: HandCharges
+): InputStep {
   if (loadout === null) return holdStartStep(ui)
 
   const step = startStep()
   const started = stepped(ui, { flip: step.state }, step.effects)
 
-  return { ...started, requests: [{ type: 'started', loadout }] }
+  return { ...started, requests: [{ type: 'started', loadout, charges }] }
 }
 
 function holdStartStep(ui: StudyUi): InputStep {
@@ -126,12 +138,34 @@ function holdStartStep(ui: StudyUi): InputStep {
   return stepped(ui, { start_held: true }, [AWAIT_LOADOUT])
 }
 
-function loadoutSettledStep(ui: StudyUi, loadout: readonly SlottedKey[] | null): InputStep {
+function loadoutSettledStep(ui: StudyUi, { loadout, charges }: StudyContext): InputStep {
   if (!ui.start_held) return stepped(ui, {})
 
   const released = { ...ui, start_held: false }
 
-  return startIntentStep(released, loadout ?? [])
+  return startIntentStep(released, loadout ?? [], charges)
+}
+
+function handIntentStep(state: StudyState, intent: HandIntent, ctx: StudyContext): InputStep {
+  if (intent.kind === 'play-hand') return playIntentStep(state, intent.key, ctx)
+  if (intent.kind === 'cancel-offer') return requesting(state.ui, [OFFER_CANCELLED])
+
+  const picked: SessionRequest = {
+    type: 'offer-picked',
+    card_id: intent.card_id,
+    rewarding: ctx.rewarding
+  }
+
+  return requesting(state.ui, [picked])
+}
+
+function playIntentStep({ session, ui }: StudyState, key: HandKey, ctx: StudyContext): InputStep {
+  const active = activeCardOf(session)
+  const idle = ui.handoff.phase === 'idle' && isBareStudying(ui.position)
+
+  if (!idle || !active || ui.flip?.card_id === active.id) return stepped(ui, {})
+
+  return requesting(ui, [{ type: 'hand-played', key, rewarding: ctx.rewarding }])
 }
 
 function promptIntentStep({ session, ui }: StudyState, intent: PromptIntent): InputStep {

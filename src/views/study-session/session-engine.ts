@@ -1,3 +1,4 @@
+import type { HandCharges } from '@shared/powerups'
 import { step } from './session-machine'
 import { INITIAL, type StudyContext, type StudyState } from './session-state'
 import { createSessionRunner } from './session-runner'
@@ -15,6 +16,8 @@ export type StudySessionEngine = {
 }
 
 type SessionInput = { deck_ids: number[] }
+
+const NO_CHARGES: HandCharges = {}
 
 export function createStudySession(
   { deck_ids }: SessionInput,
@@ -56,7 +59,8 @@ export function createStudySession(
     return {
       at: ports.clock.now(),
       rewarding,
-      loadout: rewarding ? ports.rewards.loadout() : []
+      loadout: rewarding ? ports.rewards.loadout() : [],
+      charges: rewarding ? ports.rewards.charges() : NO_CHARGES
     }
   }
 

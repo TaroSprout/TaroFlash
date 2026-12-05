@@ -1,10 +1,12 @@
 import type { Grade, RecordLog } from 'ts-fsrs'
+import type { HandCharges } from '@shared/powerups'
 import { bankedClips } from '@shared/rewards'
 import type { PayoutTally } from '@/components/rewards'
 import type { CardReviewResult } from '@type/study-session'
 import { displaySideOf } from './card-flip'
 import { indexDecks } from './deck-index'
 import { previewGrades } from './session-grading'
+import { handChargesOf, offeredCardsOf, type OfferedCard } from './session-hand-play'
 import {
   categorySelectionOf,
   modeKindOf,
@@ -51,6 +53,8 @@ export type SessionFacet = {
   payout_tally: PayoutTally
   session_score: SessionScore | null
   session_clips: number | null
+  hand_offer: OfferedCard[] | null
+  hand_charges: HandCharges
 }
 
 export type UiFacet = CategorySelection &
@@ -72,6 +76,8 @@ export type StudyView = SessionFacet &
   UiFacet & {
     rating_preview: RecordLog | undefined
   }
+
+const NO_CHARGES: HandCharges = {}
 
 type Flinging = Extract<Handoff, { phase: 'flinging' }>
 
@@ -111,7 +117,9 @@ export function sessionViewOf(session: StudySession): SessionFacet {
     saving: session.status === 'live' && session.saving,
     payout_tally: payoutTallyOf(results, decks),
     session_score: record ? record.score : null,
-    session_clips: record ? bankedClips(record.score) : null
+    session_clips: record ? bankedClips(record.score) : null,
+    hand_offer: offeredCardsOf(session),
+    hand_charges: record ? handChargesOf(record) : NO_CHARGES
   }
 }
 

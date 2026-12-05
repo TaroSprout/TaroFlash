@@ -1,5 +1,6 @@
 import { closeConfirmed, drop, holdExpired, start, stop } from './session-record'
 import { grade, saveConfirmed, saveFailed } from './session-grading'
+import { cancelOffer, dealOffer, pickOffer, playHand } from './session-hand-play'
 import { recordOf, reviewedCount } from './session-progress'
 import { snapshotOf } from './session-snapshot'
 import { load, open, release, retry, type LiveSeed } from './session-boot'
@@ -41,13 +42,20 @@ function route(state: StudySession, event: SessionEvent): SessionTransition {
   if (event.type === 'left') return leave(state)
   if (event.type === 'opened') return open(state, event.deck_ids, event.stored)
   if (event.type === 'retried') return retry(state)
-  if (event.type === 'started') return stepLive(state, (record) => start(record, event.loadout))
+  if (event.type === 'started')
+    return stepLive(state, (record) => start(record, event.loadout, event.charges))
   if (event.type === 'graded')
     return stepLive(state, (record) => grade(record, event.scheduled, event.rewarding))
   if (event.type === 'card-removed') return stepLive(state, (record) => drop(record, event.card_id))
   if (event.type === 'save-settled') return stepLive(state, (record) => settleSave(record, event))
   if (event.type === 'hold-expired') return stepLive(state, holdExpired)
   if (event.type === 'close-confirmed') return stepLive(state, closeConfirmed)
+  if (event.type === 'hand-played')
+    return stepLive(state, (record) => playHand(record, event.key, event.rewarding))
+  if (event.type === 'offer-dealt') return stepLive(state, (record) => dealOffer(record, event))
+  if (event.type === 'offer-picked')
+    return stepLive(state, (record) => pickOffer(record, event.card_id, event.rewarding))
+  if (event.type === 'offer-cancelled') return stepLive(state, cancelOffer)
   if (event.type === 'card-save-requested') return requestSave(state, event.card_id, event.values)
   if (event.type === 'card-save-settled') return settleCardSave(state, event)
   if (event.type === 'delete-requested') return requestDelete(state, event.card_ids)

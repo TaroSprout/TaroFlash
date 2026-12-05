@@ -50,10 +50,14 @@ export function currentIndex(record: SessionRecord): number {
 }
 
 export function nextId(record: SessionRecord): number | null {
+  return laterIds(record)[0] ?? null
+}
+
+export function laterIds(record: SessionRecord): number[] {
   const start = currentIndex(record) + 1
   const after = record.queue.slice(start)
 
-  return after.find((id) => isUnserved(record, id)) ?? null
+  return after.filter((id) => isUnserved(record, id))
 }
 
 function isUnserved(record: SessionRecord, card_id: number): boolean {

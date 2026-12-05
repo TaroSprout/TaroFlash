@@ -1,4 +1,4 @@
-import type { SlottedKey } from '@shared/powerups'
+import type { HandCharges, SlottedKey } from '@shared/powerups'
 import { bankedClips } from '@shared/rewards'
 import { emptySessionScore, firedKeys } from './session-powerups'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
@@ -58,10 +58,16 @@ export function restore({
   return served(reserved, [])
 }
 
-export function start(record: SessionRecord, loadout: readonly SlottedKey[]): Transition {
+export function start(
+  record: SessionRecord,
+  loadout: readonly SlottedKey[],
+  charges: HandCharges
+): Transition {
   if (record.phase !== 'cover') return noChange(record)
 
-  return noChange({ ...record, phase: 'studying', loadout: [...loadout] })
+  const hand = record.hand ?? { charges: { ...charges }, played: [], offer: null }
+
+  return noChange({ ...record, phase: 'studying', loadout: [...loadout], hand })
 }
 
 export function stop(record: SessionRecord): Transition {
