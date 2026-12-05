@@ -1,5 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { config } from '@vue/test-utils'
+import { SHOP_LISTINGS } from '@shared/shop'
 import { ShopView } from '@tests/support/views/shop/shop-view'
 
 vi.mock('@/platform/media-query', () => ({
@@ -63,7 +64,7 @@ describe('Shop', () => {
   })
 
   test('lists one row per catalog item', () => {
-    expect(mountShop().rows).toHaveLength(3)
+    expect(mountShop().rows).toHaveLength(SHOP_LISTINGS.length)
   })
 
   test('closes the list with seven locked rows hidden from assistive tech', () => {
@@ -76,7 +77,13 @@ describe('Shop', () => {
   test('selects the first item by default', () => {
     const shop = mountShop()
 
-    expect(shop.rows.map((row) => row.attr('data-active'))).toEqual(['true', 'false', 'false'])
+    expect(shop.rows.map((row) => row.attr('data-active'))).toEqual([
+      'true',
+      'false',
+      'false',
+      'false',
+      'false'
+    ])
     expect(shop.detail.name.text()).toBe('Reprieve')
   })
 
@@ -85,7 +92,13 @@ describe('Shop', () => {
 
     await shop.rows[1].trigger('click')
 
-    expect(shop.rows.map((row) => row.attr('data-active'))).toEqual(['false', 'true', 'false'])
+    expect(shop.rows.map((row) => row.attr('data-active'))).toEqual([
+      'false',
+      'true',
+      'false',
+      'false',
+      'false'
+    ])
     expect(shop.detail.name.text()).toBe('Ascendant')
     expect(shop.detail.card.attributes('data-palette')).toBe('pink')
   })
@@ -103,6 +116,8 @@ describe('Shop', () => {
     expect(shop.rows.map((row) => row.attr('data-expanded'))).toEqual([
       'true',
       undefined,
+      undefined,
+      undefined,
       undefined
     ])
     expect(shop.item_list.inline_details).toHaveLength(1)
@@ -112,6 +127,8 @@ describe('Shop', () => {
     expect(shop.rows.map((row) => row.attr('data-expanded'))).toEqual([
       undefined,
       'true',
+      undefined,
+      undefined,
       undefined
     ])
     expect(shop.item_list.inline_detail.description.text()).toBe(
