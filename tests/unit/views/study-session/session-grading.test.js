@@ -12,6 +12,7 @@ import { studyCardOf } from '@/views/study-session/session-progress'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
 import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
 import { bankedClips, POINTS_PER_CLIP, POINTS_PER_PASS } from '@shared/rewards'
+import { scheduledGrade as scheduled } from '@tests/fixtures/study-session'
 
 const SESSION = { session_id: 's1', deck_ids: [1] }
 const NOW = new Date('2026-01-01T00:00:00Z')
@@ -35,20 +36,6 @@ function record(phase, queue, entries = []) {
   )
 
   return { ...SESSION, queue, phase, entries, score, loadout: [] }
-}
-
-function scheduled(
-  card_id,
-  { passed = true, deck_id = 1, is_new = false, before_interval = 0 } = {}
-) {
-  return {
-    result: { card_id, deck_id, passed, is_new, before_interval },
-    review: { difficulty: 1 },
-    prior: { difficulty: 0 },
-    log: { rating: passed ? Rating.Good : Rating.Again },
-    weight: 1,
-    difficulty_factor: 1
-  }
 }
 
 function saveOf(graded) {

@@ -3,16 +3,10 @@ import { longHeld, newCard } from '@shared/powerups'
 import { bankedClips } from '@shared/rewards'
 import { emptySessionScore, firedKeys, scoreAnswer } from '@/views/study-session/session-powerups'
 
+const PLAIN = { difficulty_factor: 1, is_new: false, before_interval: 0 }
+
 function answer(card_id, passed = true, weight = 1, facts = {}) {
-  return {
-    card_id,
-    passed,
-    weight,
-    difficulty_factor: 1,
-    is_new: false,
-    before_interval: 0,
-    ...facts
-  }
+  return { ...PLAIN, card_id, passed, weight, ...facts }
 }
 
 function scoreOf(answers, loadout = []) {
