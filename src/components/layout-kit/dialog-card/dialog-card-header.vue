@@ -24,7 +24,7 @@ const viewport = useDialogCardViewport()
 const header_class = computed(() => [
   floating ? 'absolute inset-x-0 top-0' : 'mb-4',
   viewport.value === 'mobile'
-    ? 'h-(--header-height) justify-center pt-[env(safe-area-inset-top)]'
+    ? 'min-h-(--header-height) justify-center pt-[env(safe-area-inset-top)]'
     : 'px-(--dialog-px) pt-(--dialog-px)'
 ])
 </script>

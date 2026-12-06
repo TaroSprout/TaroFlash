@@ -50,6 +50,13 @@ describe('DialogCardHeader layout', () => {
     expect(style.paddingRight).toBe('0px')
   })
 
+  test('grows past the header height on mobile when its content is taller', () => {
+    const center = () => h('div', { style: 'height: 120px' })
+    const header = DialogCardHeader.mount(headerOptions({}, 'mobile', { center }))
+
+    expect(header.root.element.getBoundingClientRect().height).toBeGreaterThanOrEqual(120)
+  })
+
   test('stays in flow by default', () => {
     const header = DialogCardHeader.mount(headerOptions({ title: 'x' }))
     expect(getComputedStyle(header.root.element).position).not.toBe('absolute')
