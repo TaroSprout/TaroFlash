@@ -53,6 +53,8 @@ export function definePowerUp<const P extends PowerUp>(powerUp: P): P {
   return powerUp
 }
 
+export const LOADOUT_SLOTS = 3
+
 const FORTUNE_FLOOR = 1
 
 function round1(value: number): number {
