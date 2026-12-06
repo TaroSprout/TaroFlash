@@ -1,5 +1,5 @@
 import type { Grade, RecordLog } from 'ts-fsrs'
-import type { HandCharges } from '@shared/powerups'
+import type { HandCharges, SlottedKey } from '@shared/powerups'
 import { bankedClips } from '@shared/rewards'
 import type { PayoutTally } from '@/components/rewards'
 import type { CardReviewResult } from '@type/study-session'
@@ -53,6 +53,7 @@ export type SessionFacet = {
   payout_tally: PayoutTally
   session_score: SessionScore | null
   session_clips: number | null
+  session_loadout: readonly SlottedKey[]
   hand_offer: OfferedCard[] | null
   hand_charges: HandCharges
 }
@@ -118,6 +119,7 @@ export function sessionViewOf(session: StudySession): SessionFacet {
     payout_tally: payoutTallyOf(results, decks),
     session_score: record ? record.score : null,
     session_clips: record ? bankedClips(record.score) : null,
+    session_loadout: record ? record.loadout : [],
     hand_offer: offeredCardsOf(session),
     hand_charges: record ? handChargesOf(record) : NO_CHARGES
   }

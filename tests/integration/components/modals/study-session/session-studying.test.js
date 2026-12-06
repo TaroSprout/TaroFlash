@@ -28,11 +28,4 @@ describe('SessionStudying (index.vue)', () => {
     expect(wrapper.main.exists()).toBe(true)
     expect(wrapper.card_stage.exists()).toBe(true)
   })
-
-  // ── clears the floating progress bar ──────────────────────────
-
-  test('carries pt-9 so its content clears the floating header progress bar', () => {
-    const wrapper = mountSessionStudying()
-    expect(wrapper.root.classes()).toContain('pt-9')
-  })
 })

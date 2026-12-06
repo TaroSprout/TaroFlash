@@ -3,13 +3,13 @@ import UiButton from '@/components/ui-kit/button/index.vue'
 import { useI18n } from 'vue-i18n'
 
 /** The leading nav action — the parent picks the mode, this only routes `press`. */
-type NavMode = 'close' | 'stop' | 'back'
+type NavMode = 'close' | 'back'
 
 type SessionHeaderNavButtonProps = {
   mode?: NavMode
 }
 
-const { mode = 'stop' } = defineProps<SessionHeaderNavButtonProps>()
+const { mode = 'close' } = defineProps<SessionHeaderNavButtonProps>()
 
 const emit = defineEmits<{
   (e: 'press'): void
@@ -31,7 +31,7 @@ const { t } = useI18n()
     {{ t('study-session.close-button') }}
   </ui-button>
   <ui-button
-    v-else-if="mode === 'back'"
+    v-else
     neutral
     data-testid="session-header__back"
     icon-left="arrow-back"
@@ -40,15 +40,5 @@ const { t } = useI18n()
     @press="emit('press')"
   >
     {{ t('study-session.back-button') }}
-  </ui-button>
-  <ui-button
-    v-else
-    neutral
-    data-testid="session-header__stop"
-    icon-left="stop"
-    rounded-full
-    @press="emit('press')"
-  >
-    {{ t('study-session.stop-button') }}
   </ui-button>
 </template>
