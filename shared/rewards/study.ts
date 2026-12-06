@@ -35,7 +35,8 @@ export function sessionPlayOccasion(
 
 export function difficultyFactor(difficulty: number | undefined): number {
   const level = difficulty ?? NEW_CARD_DIFFICULTY
-  const clamped = Math.min(MAX_DIFFICULTY, Math.max(MIN_DIFFICULTY, level))
+  const floored = Math.max(MIN_DIFFICULTY, level)
+  const clamped = Math.min(MAX_DIFFICULTY, floored)
   const span = (clamped - MIN_DIFFICULTY) / (MAX_DIFFICULTY - MIN_DIFFICULTY)
 
   return PASS_DIFFICULTY_FLOOR + (1 - PASS_DIFFICULTY_FLOOR) * span
