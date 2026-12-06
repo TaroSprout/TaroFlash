@@ -13,7 +13,7 @@ SELECT is(
 );
 
 INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
-VALUES ('62626262-6262-6262-6262-626262626201'::uuid, 'reprieve', 1, 'alice-purchase-1'),
+VALUES ('62626262-6262-6262-6262-626262626201'::uuid, 'redemption', 1, 'alice-purchase-1'),
        ('62626262-6262-6262-6262-626262626201'::uuid, 'new_card', 1, 'alice-purchase-2'),
        ('62626262-6262-6262-6262-626262626201'::uuid, 'long_held', 1, 'alice-purchase-3'),
        ('62626262-6262-6262-6262-626262626201'::uuid, 'reshuffle', 1, 'alice-purchase-4');
@@ -23,7 +23,7 @@ SET LOCAL role = 'authenticated';
 
 SELECT is(
   public.get_owned_items(),
-  '{"reprieve":1,"new_card":1,"long_held":1,"reshuffle":1}'::jsonb,
+  '{"redemption":1,"new_card":1,"long_held":1,"reshuffle":1}'::jsonb,
   'alice owns one of each seeded item'
 );
 
@@ -58,7 +58,7 @@ SELECT is(
 );
 
 SELECT is(
-  public.set_loadout('["reprieve"]'::jsonb),
+  public.set_loadout('["redemption"]'::jsonb),
   '["new_card","long_held"]'::jsonb,
   'an owned item that is not a power-up is refused'
 );
@@ -130,7 +130,7 @@ SELECT is(
 );
 
 SELECT is(
-  public.set_loadout('["reprieve"]'::jsonb),
+  public.set_loadout('["redemption"]'::jsonb),
   '[]'::jsonb,
   'a refused write with no stored loadout returns an empty loadout'
 );

@@ -102,7 +102,7 @@ describe('useLedgerSnapshot', () => {
     loaded()
     const { adopt } = useLedgerSnapshot('m1', false)
 
-    adopt('m1', { balance: 3, owned: { reprieve: 1 } })
+    adopt('m1', { balance: 3, owned: { redemption: 1 } })
 
     expect(cache.cancelQueries).toHaveBeenCalledWith({
       key: ['paperclip-balance', 'm1'],
@@ -110,7 +110,7 @@ describe('useLedgerSnapshot', () => {
     })
     expect(cache.cancelQueries).toHaveBeenCalledWith({ key: ['owned-items', 'm1'], exact: true })
     expect(cache.setQueryData).toHaveBeenCalledWith(['paperclip-balance', 'm1'], 3)
-    expect(cache.setQueryData).toHaveBeenCalledWith(['owned-items', 'm1'], { reprieve: 1 })
+    expect(cache.setQueryData).toHaveBeenCalledWith(['owned-items', 'm1'], { redemption: 1 })
     expect(cache.setQueryData).toHaveBeenCalledTimes(2)
     expect(cache.invalidateQueries).not.toHaveBeenCalled()
   })

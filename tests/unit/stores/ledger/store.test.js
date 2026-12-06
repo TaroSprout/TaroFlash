@@ -45,7 +45,7 @@ import { createOutbox } from '@/stores/sync/outbox'
 import { clearDeviceStorage, trackDeviceStorage } from '@tests/helpers/device-storage'
 
 const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amount: 5 })
-const buy = buyOp({ key: 'reprieve', occasion: 'u1', cost: 4 })
+const buy = buyOp({ key: 'redemption', occasion: 'u1', cost: 4 })
 const spend = spendOp({ key: 'new_card', occasion: 'session:s1:spend' })
 
 async function persist(member_id, ops) {
@@ -319,7 +319,7 @@ describe('useLedgerStore', () => {
 
     expect(sendMock).toHaveBeenCalledWith({
       kind: 'buy',
-      purchases: [{ key: 'reprieve', occasion: 'u1', cost: 4 }]
+      purchases: [{ key: 'redemption', occasion: 'u1', cost: 4 }]
     })
   })
 
@@ -338,7 +338,7 @@ describe('useLedgerStore', () => {
 
     expect(sendMock).toHaveBeenCalledWith({
       kind: 'buy',
-      purchases: [{ key: 'reprieve', occasion: 'u1', cost: 4 }]
+      purchases: [{ key: 'redemption', occasion: 'u1', cost: 4 }]
     })
   })
 

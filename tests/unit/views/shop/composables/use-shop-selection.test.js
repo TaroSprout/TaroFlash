@@ -12,25 +12,25 @@ describe('useShopSelection', () => {
   test('selects the first item by default', () => {
     const { selected_key, selected } = useShopSelection()
 
-    expect(selected_key.value).toBe('reprieve')
+    expect(selected_key.value).toBe('redemption')
     expect(selected.value).toBe(SHOP_CATALOG[0])
   })
 
   test('select moves the selection to the named item', () => {
     const { selected_key, selected, select } = useShopSelection()
 
-    select('ascendant')
+    select('hot_hand')
 
-    expect(selected_key.value).toBe('ascendant')
-    expect(selected.value.key).toBe('ascendant')
+    expect(selected_key.value).toBe('hot_hand')
+    expect(selected.value.key).toBe('hot_hand')
   })
 
   test('each call keeps its own selection', () => {
     const first = useShopSelection()
     const second = useShopSelection()
 
-    first.select('ascendant')
+    first.select('hot_hand')
 
-    expect(second.selected_key.value).toBe('reprieve')
+    expect(second.selected_key.value).toBe('redemption')
   })
 })

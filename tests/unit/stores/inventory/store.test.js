@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { createApp, reactive } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada, useQueryCache } from '@pinia/colada'
-import { reprieve } from '@shared/items'
+import { redemptionItem } from '@shared/items'
 
 const { shared, fetchOwnedItemsMock, fetchLoadoutMock, setLoadoutMock, spendChargesMock } =
   vi.hoisted(() => ({
@@ -115,7 +115,7 @@ describe('useInventoryStore', () => {
     storage = trackDeviceStorage()
     shared.session.user = { id: 'm1' }
     shared.slots = 3
-    fetchOwnedItemsMock.mockReset().mockResolvedValue({ reprieve: 2 })
+    fetchOwnedItemsMock.mockReset().mockResolvedValue({ redemption: 2 })
     shared.stored = []
     fetchLoadoutMock.mockReset().mockImplementation(async () => shared.stored)
     setLoadoutMock.mockReset().mockImplementation(async (keys) => (shared.stored = keys))
@@ -136,28 +136,28 @@ describe('useInventoryStore', () => {
       fetchOwnedItemsMock.mockReset().mockReturnValue(deferred().promise)
       start()
 
-      expect(store.ownedCountOf('reprieve')).toBe(0)
+      expect(store.ownedCountOf('redemption')).toBe(0)
     })
 
     test('shows the server count once it arrives', async () => {
       await settle()
 
-      expect(store.ownedCountOf('reprieve')).toBe(2)
+      expect(store.ownedCountOf('redemption')).toBe(2)
     })
 
     test('is 0 for an item the server does not list', async () => {
       await settle()
 
-      expect(store.ownedCountOf('ascendant')).toBe(0)
+      expect(store.ownedCountOf('hot_hand')).toBe(0)
     })
 
     test('adds unsynced purchases to the server count', async () => {
       await settle()
 
-      ledger.enqueue(bought('reprieve', 'u1'))
-      ledger.enqueue(bought('reprieve', 'u2'))
+      ledger.enqueue(bought('redemption', 'u1'))
+      ledger.enqueue(bought('redemption', 'u2'))
 
-      expect(store.ownedCountOf('reprieve')).toBe(4)
+      expect(store.ownedCountOf('redemption')).toBe(4)
     })
 
     test('nets unsynced purchases against unsynced spends', async () => {
@@ -172,9 +172,9 @@ describe('useInventoryStore', () => {
     test('leaves the count of an item no op touches alone', async () => {
       await settle()
 
-      ledger.enqueue(bought('ascendant'))
+      ledger.enqueue(bought('hot_hand'))
 
-      expect(store.ownedCountOf('reprieve')).toBe(2)
+      expect(store.ownedCountOf('redemption')).toBe(2)
     })
 
     test('is not fetched while signed out', async () => {
@@ -194,8 +194,8 @@ describe('useInventoryStore', () => {
       fetchOwnedItemsMock.mockReset().mockReturnValue(deferred().promise)
       start()
 
-      expect(store.roomFor(reprieve)).toBe(0)
-      expect(store.isFull(reprieve)).toBe(true)
+      expect(store.roomFor(redemptionItem)).toBe(0)
+      expect(store.isFull(redemptionItem)).toBe(true)
     })
 
     test('is the whole cap while nothing is owned', async () => {
@@ -204,45 +204,45 @@ describe('useInventoryStore', () => {
       start()
       await settle()
 
-      expect(store.roomFor(reprieve)).toBe(reprieve.max)
-      expect(store.isFull(reprieve)).toBe(false)
+      expect(store.roomFor(redemptionItem)).toBe(redemptionItem.max)
+      expect(store.isFull(redemptionItem)).toBe(false)
     })
 
     test('is what is left under the cap once some are owned', async () => {
       await settle()
 
-      expect(store.roomFor(reprieve)).toBe(reprieve.max - 2)
-      expect(store.isFull(reprieve)).toBe(false)
+      expect(store.roomFor(redemptionItem)).toBe(redemptionItem.max - 2)
+      expect(store.isFull(redemptionItem)).toBe(false)
     })
 
     test('is 0 once the cap is reached', async () => {
-      fetchOwnedItemsMock.mockResolvedValue({ reprieve: reprieve.max })
+      fetchOwnedItemsMock.mockResolvedValue({ redemption: redemptionItem.max })
       stop()
       start()
       await settle()
 
-      expect(store.roomFor(reprieve)).toBe(0)
-      expect(store.isFull(reprieve)).toBe(true)
+      expect(store.roomFor(redemptionItem)).toBe(0)
+      expect(store.isFull(redemptionItem)).toBe(true)
     })
 
     test('counts unsynced purchases toward the cap', async () => {
       await settle()
 
-      for (let index = 2; index < reprieve.max; index++)
-        ledger.enqueue(bought('reprieve', `u${index}`))
+      for (let index = 2; index < redemptionItem.max; index++)
+        ledger.enqueue(bought('redemption', `u${index}`))
 
-      expect(store.roomFor(reprieve)).toBe(0)
-      expect(store.isFull(reprieve)).toBe(true)
+      expect(store.roomFor(redemptionItem)).toBe(0)
+      expect(store.isFull(redemptionItem)).toBe(true)
     })
 
     test('never drops below 0 past the cap', async () => {
       await settle()
 
-      for (let index = 0; index < reprieve.max; index++)
-        ledger.enqueue(bought('reprieve', `u${index}`))
+      for (let index = 0; index < redemptionItem.max; index++)
+        ledger.enqueue(bought('redemption', `u${index}`))
 
-      expect(store.roomFor(reprieve)).toBe(0)
-      expect(store.isFull(reprieve)).toBe(true)
+      expect(store.roomFor(redemptionItem)).toBe(0)
+      expect(store.isFull(redemptionItem)).toBe(true)
     })
   })
 

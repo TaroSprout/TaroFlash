@@ -53,12 +53,12 @@ describe('server-key-lists', () => {
   })
 
   it('flags a power-up key missing from power_up_keys()', () => {
-    expect(check({ keys: "'new_card', 'reshuffle', 'reprieve'" })).toEqual([
+    expect(check({ keys: "'new_card', 'reshuffle', 'redemption'" })).toEqual([
       {
         file: `${DIR}/power_up_keys.sql`,
         line: 1,
         message:
-          'power_up_keys() array is out of sync with POWER_UPS: missing long_held; extra reprieve'
+          'power_up_keys() array is out of sync with POWER_UPS: missing long_held; extra redemption'
       }
     ])
   })

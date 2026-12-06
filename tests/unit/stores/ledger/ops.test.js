@@ -15,7 +15,7 @@ import {
 const base = { balance: 10, owned: { new_card: 1 }, loadout: ['new_card'] }
 
 const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amount: 5 })
-const buy = buyOp({ key: 'reprieve', occasion: 'u1', cost: 4 })
+const buy = buyOp({ key: 'redemption', occasion: 'u1', cost: 4 })
 const spend = spendOp({ key: 'new_card', occasion: 'session:s1:spend' })
 
 describe('op ids', () => {
@@ -46,7 +46,7 @@ describe('apply', () => {
   })
 
   test('a buy takes its cost from the balance and adds one owned item', () => {
-    expect(apply(base, buy)).toEqual({ ...base, balance: 6, owned: { new_card: 1, reprieve: 1 } })
+    expect(apply(base, buy)).toEqual({ ...base, balance: 6, owned: { new_card: 1, redemption: 1 } })
   })
 
   test('a spend takes one owned charge', () => {
@@ -102,7 +102,7 @@ describe('fold', () => {
 
     expect(fold(base, [award, buy, spend, equip])).toEqual({
       balance: 11,
-      owned: { new_card: 0, reprieve: 1 },
+      owned: { new_card: 0, redemption: 1 },
       loadout: []
     })
   })
@@ -116,7 +116,7 @@ describe('foldLoaded', () => {
   test('folds the ops over every loaded field', () => {
     expect(foldLoaded(base, (state) => fold(state, [award, buy]))).toEqual({
       balance: 11,
-      owned: { new_card: 1, reprieve: 1 },
+      owned: { new_card: 1, redemption: 1 },
       loadout: ['new_card']
     })
   })
@@ -146,7 +146,7 @@ describe('foldLoaded', () => {
 
     expect(foldLoaded(partial, (state) => fold(state, [award, buy]))).toEqual({
       balance: undefined,
-      owned: { new_card: 1, reprieve: 1 },
+      owned: { new_card: 1, redemption: 1 },
       loadout: ['new_card']
     })
   })
@@ -202,7 +202,7 @@ describe('parseOp', () => {
     ['an award with a fractional amount', { ...award, amount: 1.5 }],
     ['a buy with an unknown item', { ...buy, key: 'nope' }],
     ['a buy with a negative cost', { ...buy, cost: -1 }],
-    ['a spend with an unknown power-up', { ...spend, key: 'reprieve' }],
+    ['a spend with an unknown power-up', { ...spend, key: 'redemption' }],
     ['a spend with no occasion', { ...spend, occasion: undefined }],
     ['an equip with no id', { kind: 'equip', keys: [] }],
     ['an equip with an unknown key', { kind: 'equip', id: 'equip:1', keys: ['nope'] }],

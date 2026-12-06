@@ -1,13 +1,20 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { ITEMS, ascendant, longHeldItem, newCardItem, reprieve, reshuffleItem } from '@shared/items'
+import {
+  ITEMS,
+  hotHandItem,
+  longHeldItem,
+  newCardItem,
+  redemptionItem,
+  reshuffleItem
+} from '@shared/items'
 
 describe('items', () => {
-  test('a reprieve holds up to ninety-nine', () => {
-    expect(reprieve).toEqual({ key: 'reprieve', max: 99 })
+  test('a redemption holds up to ninety-nine', () => {
+    expect(redemptionItem).toEqual({ key: 'redemption', max: 99 })
   })
 
-  test('an ascendant holds up to ninety-nine', () => {
-    expect(ascendant).toEqual({ key: 'ascendant', max: 99 })
+  test('a hot hand holds up to ninety-nine', () => {
+    expect(hotHandItem).toEqual({ key: 'hot_hand', max: 99 })
   })
 
   test('a New card charge holds up to ten', () => {
@@ -23,7 +30,7 @@ describe('items', () => {
   })
 
   test('ITEMS lists every item', () => {
-    expect(ITEMS).toEqual([reprieve, ascendant, newCardItem, longHeldItem, reshuffleItem])
+    expect(ITEMS).toEqual([redemptionItem, hotHandItem, newCardItem, longHeldItem, reshuffleItem])
   })
 
   test('every item has a unique key', () => {

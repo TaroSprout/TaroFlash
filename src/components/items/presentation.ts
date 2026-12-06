@@ -1,8 +1,8 @@
 import {
-  ascendant,
+  hotHandItem,
   longHeldItem,
   newCardItem,
-  reprieve,
+  redemptionItem,
   reshuffleItem,
   type ItemKey
 } from '@shared/items'
@@ -15,8 +15,8 @@ export type ItemPresentation = {
 }
 
 export const ITEM_PRESENTATIONS: Record<ItemKey, ItemPresentation> = {
-  [reprieve.key]: { icon: 'stopwatch', palette: 'teal', division: 'horizon' },
-  [ascendant.key]: { icon: 'flame', palette: 'pink', division: 'chevron-field' },
+  [redemptionItem.key]: { icon: 'stopwatch', palette: 'teal', division: 'horizon' },
+  [hotHandItem.key]: { icon: 'flame', palette: 'pink', division: 'chevron-field' },
   [newCardItem.key]: { icon: 'card-add', palette: 'blue', division: 'cropped-disc' },
   [longHeldItem.key]: { icon: 'clock', palette: 'purple', division: 'concentric-rings' },
   [reshuffleItem.key]: { icon: 'card-flip', palette: 'green', division: 'vertical-mirror' }

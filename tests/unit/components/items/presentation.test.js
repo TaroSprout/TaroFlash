@@ -14,8 +14,8 @@ describe('item presentations', () => {
   })
 
   test.each([
-    ['reprieve', { icon: 'stopwatch', palette: 'teal', division: 'horizon' }],
-    ['ascendant', { icon: 'flame', palette: 'pink', division: 'chevron-field' }],
+    ['redemption', { icon: 'stopwatch', palette: 'teal', division: 'horizon' }],
+    ['hot_hand', { icon: 'flame', palette: 'pink', division: 'chevron-field' }],
     ['new_card', { icon: 'card-add', palette: 'blue', division: 'cropped-disc' }],
     ['long_held', { icon: 'clock', palette: 'purple', division: 'concentric-rings' }],
     ['reshuffle', { icon: 'card-flip', palette: 'green', division: 'vertical-mirror' }]

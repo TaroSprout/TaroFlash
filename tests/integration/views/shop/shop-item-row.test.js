@@ -49,10 +49,10 @@ vi.mock('@/utils/animations/count-bump', () => ({
   })
 }))
 
-const [REPRIEVE, ASCENDANT] = SHOP_CATALOG
+const [REDEMPTION, HOT_HAND] = SHOP_CATALOG
 
 function mountRow(props = {}) {
-  return ShopItemRow.mount({ props: { item: REPRIEVE, active: false, ...props } })
+  return ShopItemRow.mount({ props: { item: REDEMPTION, active: false, ...props } })
 }
 
 enableAutoUnmount(afterEach)
@@ -71,7 +71,7 @@ describe('ShopItemRow', () => {
 
     expect(row.name.text()).toBe('Redemption')
     expect(row.owned.text()).toBe('×0')
-    expect(row.price.amount.text()).toBe(String(REPRIEVE.cost))
+    expect(row.price.amount.text()).toBe(String(REDEMPTION.cost))
   })
 
   test('shows how many of the item the member owns', () => {
@@ -79,7 +79,7 @@ describe('ShopItemRow', () => {
 
     const row = mountRow()
 
-    expect(inventoryStore.ownedCountOf).toHaveBeenCalledWith(REPRIEVE.key)
+    expect(inventoryStore.ownedCountOf).toHaveBeenCalledWith(REDEMPTION.key)
     expect(row.owned.text()).toBe('×3')
   })
 
@@ -103,8 +103,8 @@ describe('ShopItemRow', () => {
 
     shop.owned.value = 2
     await shop.events.purchased.emit({
-      item: REPRIEVE,
-      balance: { from: 50, to: 50 - REPRIEVE.cost },
+      item: REDEMPTION,
+      balance: { from: 50, to: 50 - REDEMPTION.cost },
       owned: { from: 1, to: 2 }
     })
     await nextTick()
@@ -122,8 +122,8 @@ describe('ShopItemRow', () => {
     mountRow()
 
     await shop.events.purchased.emit({
-      item: ASCENDANT,
-      balance: { from: 50, to: 50 - ASCENDANT.cost },
+      item: HOT_HAND,
+      balance: { from: 50, to: 50 - HOT_HAND.cost },
       owned: { from: 0, to: 1 }
     })
 

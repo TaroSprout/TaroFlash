@@ -22,12 +22,12 @@ describe('sendLedgerRun', () => {
   })
 
   test('sends purchases and patches the balance and owned items', async () => {
-    const purchases = [{ key: 'reprieve', occasion: 'u1', cost: 4 }]
-    mocks.rpc.mockResolvedValueOnce({ data: { balance: 3, owned: { reprieve: 1 } }, error: null })
+    const purchases = [{ key: 'redemption', occasion: 'u1', cost: 4 }]
+    mocks.rpc.mockResolvedValueOnce({ data: { balance: 3, owned: { redemption: 1 } }, error: null })
 
     await expect(sendLedgerRun({ kind: 'buy', purchases })).resolves.toEqual({
       balance: 3,
-      owned: { reprieve: 1 }
+      owned: { redemption: 1 }
     })
     expect(mocks.rpc).toHaveBeenCalledWith('buy_items', { p_purchases: purchases })
   })

@@ -60,7 +60,7 @@ SELECT is(
 
 SELECT is(
   public.spend_charges(jsonb_build_array(
-    jsonb_build_object('key', 'reprieve', 'occasion', 'session:s3:spend'),
+    jsonb_build_object('key', 'redemption', 'occasion', 'session:s3:spend'),
     jsonb_build_object('key', 'unknown', 'occasion', 'session:s3:spend'),
     jsonb_build_object('key', 'long_held', 'occasion', ''),
     jsonb_build_object('key', 'long_held', 'occasion', repeat('o', 129))

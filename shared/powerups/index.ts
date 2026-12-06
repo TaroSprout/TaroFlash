@@ -33,7 +33,7 @@ export { RESHUFFLE_COST, RESHUFFLE_OFFERS, reshuffle } from './reshuffle.ts'
 export const POWER_UP_FORTUNE = {
   new_card: NEW_CARD_FORTUNE,
   long_held: LONG_HELD_FORTUNE,
-  reprieve: 0.1
+  redemption: 0.1
 } as const
 
 export const SLOTTED_POWER_UPS = [newCard, longHeld] as const

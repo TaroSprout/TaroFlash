@@ -14,9 +14,9 @@ vi.mock('@/platform/media-query', () => ({
   useMatchMedia: () => ({ value: false })
 }))
 
-const [REPRIEVE, ASCENDANT] = SHOP_CATALOG
+const [REDEMPTION, HOT_HAND] = SHOP_CATALOG
 
-function mountButton(item = REPRIEVE) {
+function mountButton(item = REDEMPTION) {
   return ShopBuyButton.mount({ props: { item } })
 }
 
@@ -27,16 +27,16 @@ beforeEach(() => {
 
 describe('ShopBuyButton', () => {
   test('carries the item price on its badge', () => {
-    const button = mountButton(ASCENDANT)
+    const button = mountButton(HOT_HAND)
 
     expect(button.attr('data-palette')).toBe('yellow')
-    expect(button.price.amount.text()).toBe(String(ASCENDANT.cost))
+    expect(button.price.amount.text()).toBe(String(HOT_HAND.cost))
   })
 
   test('is enabled when the member can buy the item', () => {
     const button = mountButton()
 
-    expect(shopStore.canBuy).toHaveBeenCalledWith(REPRIEVE)
+    expect(shopStore.canBuy).toHaveBeenCalledWith(REDEMPTION)
     expect(button.attr('aria-disabled')).toBeUndefined()
   })
 
@@ -60,6 +60,6 @@ describe('ShopBuyButton', () => {
 
     await button.trigger('click')
 
-    expect(shopStore.buy).toHaveBeenCalledExactlyOnceWith(REPRIEVE)
+    expect(shopStore.buy).toHaveBeenCalledExactlyOnceWith(REDEMPTION)
   })
 })

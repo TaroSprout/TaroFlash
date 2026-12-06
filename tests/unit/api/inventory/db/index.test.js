@@ -25,11 +25,11 @@ beforeEach(() => {
 describe('fetchOwnedItems', () => {
   test('calls get_owned_items and keys each count by its item key', async () => {
     mocks.rpc.mockResolvedValueOnce({
-      data: { reprieve: 2, ascendant: 1 },
+      data: { redemption: 2, hot_hand: 1 },
       error: null
     })
 
-    await expect(fetchOwnedItems()).resolves.toEqual({ reprieve: 2, ascendant: 1 })
+    await expect(fetchOwnedItems()).resolves.toEqual({ redemption: 2, hot_hand: 1 })
     expect(mocks.rpc).toHaveBeenCalledWith('get_owned_items')
   })
 
@@ -39,19 +39,19 @@ describe('fetchOwnedItems', () => {
     await expect(fetchOwnedItems()).resolves.toEqual({})
   })
 
-  test.each([['unknown'], ['shop.reprieve'], ['study.session_score']])(
+  test.each([['unknown'], ['shop.redemption'], ['study.session_score']])(
     'drops the unknown key %s',
     async (key) => {
-      mocks.rpc.mockResolvedValueOnce({ data: { [key]: 3, reprieve: 1 }, error: null })
+      mocks.rpc.mockResolvedValueOnce({ data: { [key]: 3, redemption: 1 }, error: null })
 
-      await expect(fetchOwnedItems()).resolves.toEqual({ reprieve: 1 })
+      await expect(fetchOwnedItems()).resolves.toEqual({ redemption: 1 })
     }
   )
 
   test('keeps an item the shop no longer lists', async () => {
-    mocks.rpc.mockResolvedValueOnce({ data: { reprieve: 4 }, error: null })
+    mocks.rpc.mockResolvedValueOnce({ data: { redemption: 4 }, error: null })
 
-    await expect(fetchOwnedItems()).resolves.toEqual({ reprieve: 4 })
+    await expect(fetchOwnedItems()).resolves.toEqual({ redemption: 4 })
   })
 
   test('logs and throws when the RPC errors', async () => {
@@ -70,7 +70,7 @@ describe('fetchOwnedItems', () => {
   })
 
   test.each([[-1], [1.5], ['2'], [null]])('rejects the malformed count %j', async (count) => {
-    mocks.rpc.mockResolvedValueOnce({ data: { reprieve: count }, error: null })
+    mocks.rpc.mockResolvedValueOnce({ data: { redemption: count }, error: null })
 
     await expect(fetchOwnedItems()).rejects.toThrow(
       'get_owned_items returned a malformed owned count'
@@ -84,7 +84,7 @@ describe('parseLoadout', () => {
   })
 
   test('drops unknown keys and non-string entries', () => {
-    expect(parseLoadout(['reprieve', 'new_card', 1, null], 'src')).toEqual(['new_card'])
+    expect(parseLoadout(['redemption', 'new_card', 1, null], 'src')).toEqual(['new_card'])
   })
 
   test('drops a hand power-up key', () => {

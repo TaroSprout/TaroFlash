@@ -128,7 +128,7 @@ describe('isPowerUpKey', () => {
     expect(isPowerUpKey(key)).toBe(true)
   })
 
-  test.each(['reprieve', '', undefined, 1])('rejects %s', (value) => {
+  test.each(['redemption', '', undefined, 1])('rejects %s', (value) => {
     expect(isPowerUpKey(value)).toBe(false)
   })
 })
@@ -138,7 +138,7 @@ describe('isSlottedKey', () => {
     expect(isSlottedKey(key)).toBe(true)
   })
 
-  test.each(['reshuffle', 'reprieve', '', undefined])('rejects %s', (value) => {
+  test.each(['reshuffle', 'redemption', '', undefined])('rejects %s', (value) => {
     expect(isSlottedKey(value)).toBe(false)
   })
 })
@@ -148,7 +148,7 @@ describe('isHandKey', () => {
     expect(isHandKey('reshuffle')).toBe(true)
   })
 
-  test.each(['new_card', 'long_held', 'reprieve', undefined])('rejects %s', (value) => {
+  test.each(['new_card', 'long_held', 'redemption', undefined])('rejects %s', (value) => {
     expect(isHandKey(value)).toBe(false)
   })
 })
