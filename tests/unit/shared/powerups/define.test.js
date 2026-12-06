@@ -37,12 +37,29 @@ describe('raiseFortune', () => {
 })
 
 describe('applyChange', () => {
+  const PLAY = {
+    answer: { passed: true, is_new: false, before_interval: 0, target_retention: 0.9 },
+    history: [{ kind: 'hand-play', key: 'reshuffle', card_id: 1, picked: 2 }]
+  }
+
   test('a raise-fortune change adds its amount to fortune', () => {
-    expect(applyChange(1, raiseFortune(0.1))).toBe(1.1)
+    expect(applyChange(1, raiseFortune(0.1), PLAY)).toBe(1.1)
   })
 
   test('snaps the raised fortune to tenths', () => {
-    expect(applyChange(1.1, raiseFortune(0.2))).toBe(1.3)
+    expect(applyChange(1.1, raiseFortune(0.2), PLAY)).toBe(1.3)
+  })
+
+  test('works out an amount from the play', () => {
+    const byHistory = raiseFortune(({ history }) => history.length * 0.1)
+
+    expect(applyChange(1, byHistory, PLAY)).toBe(1.1)
+  })
+
+  test('snaps a worked-out amount to tenths', () => {
+    const byTarget = raiseFortune(({ answer }) => answer.target_retention / 3)
+
+    expect(applyChange(1.1, byTarget, PLAY)).toBe(1.4)
   })
 })
 

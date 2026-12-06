@@ -253,7 +253,11 @@ describe('session reads', () => {
       points: 100,
       fortune: 1,
       scored: [1, 2, 3, 4, 5],
-      firings: []
+      firings: [],
+      history: [1, 2, 3, 4, 5].map((card_id) => ({
+        kind: 'answer',
+        answer: { card_id, passed: true, weight: 1, difficulty_factor: 1 }
+      }))
     })
   })
 

@@ -22,7 +22,15 @@ import {
 } from '@shared/powerups'
 
 function pass(facts = {}) {
-  return { passed: true, is_new: false, before_interval: 0, ...facts }
+  const answer = {
+    passed: true,
+    is_new: false,
+    before_interval: 0,
+    target_retention: 0.9,
+    ...facts
+  }
+
+  return { answer, history: [] }
 }
 
 describe('power-ups', () => {
