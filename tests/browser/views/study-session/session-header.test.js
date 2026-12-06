@@ -21,10 +21,12 @@ const HeaderStub = defineComponent({
   setup(props, { slots }) {
     return () =>
       h('header', { 'data-testid': 'dialog-card-header' }, [
-        h('h1', { 'data-testid': 'dialog-card-header__title' }, props.title),
         h('div', { 'data-testid': 'dialog-card-header__start' }, slots.start?.()),
+        slots.center
+          ? slots.center()
+          : h('h1', { 'data-testid': 'dialog-card-header__title' }, props.title),
         h('div', { 'data-testid': 'dialog-card-header__end' }, slots.end?.()),
-        h('div', { 'data-testid': 'dialog-card-header__after' }, slots.after?.())
+        slots.after ? h('div', { 'data-testid': 'dialog-card-header__after' }, slots.after()) : null
       ])
   }
 })
@@ -45,16 +47,32 @@ const NavButtonStub = defineComponent({
 
 const MenuStub = defineComponent({
   name: 'SessionHeaderMenu',
-  props: ['can_edit'],
-  emits: ['edit', 'move', 'delete', 'settings'],
+  props: { can_edit: Boolean, ending: Boolean },
+  emits: ['end', 'edit', 'move', 'delete', 'settings'],
   setup(props, { emit }) {
     return () =>
-      h('div', { 'data-testid': 'header-menu', 'data-can-edit': String(props.can_edit) }, [
-        h('button', { 'data-testid': 'menu-edit', onClick: () => emit('edit') }),
-        h('button', { 'data-testid': 'menu-move', onClick: () => emit('move') }),
-        h('button', { 'data-testid': 'menu-delete', onClick: () => emit('delete') }),
-        h('button', { 'data-testid': 'menu-settings', onClick: () => emit('settings') })
-      ])
+      h(
+        'div',
+        {
+          'data-testid': 'header-menu',
+          'data-can-edit': String(props.can_edit),
+          'data-ending': String(props.ending)
+        },
+        [
+          h('button', { 'data-testid': 'menu-end', onClick: () => emit('end') }),
+          h('button', { 'data-testid': 'menu-edit', onClick: () => emit('edit') }),
+          h('button', { 'data-testid': 'menu-move', onClick: () => emit('move') }),
+          h('button', { 'data-testid': 'menu-delete', onClick: () => emit('delete') }),
+          h('button', { 'data-testid': 'menu-settings', onClick: () => emit('settings') })
+        ]
+      )
+  }
+})
+
+const ScoreStub = defineComponent({
+  name: 'SessionHeaderScore',
+  setup() {
+    return () => h('div', { 'data-testid': 'header-score' })
   }
 })
 
@@ -100,7 +118,7 @@ function mountHeader({
     view: { can_edit, is_selecting },
     chrome: {
       title: 'My Deck',
-      nav_mode: 'stop',
+      nav_mode: 'menu',
       header_page: current_page,
       show_summary_select_button: false,
       ...chrome
@@ -114,6 +132,7 @@ function mountHeader({
         DialogCardHeader: HeaderStub,
         SessionHeaderNavButton: NavButtonStub,
         SessionHeaderMenu: MenuStub,
+        SessionHeaderScore: ScoreStub,
         SummarySelectButton: SelectButtonStub,
         SessionProgress: ProgressStub
       }
@@ -124,35 +143,42 @@ function mountHeader({
 }
 
 describe('SessionHeader', () => {
-  test('passes the title to the dialog card header', () => {
-    const wrapper = mountHeader({ title: 'Spanish' })
-    expect(wrapper.header.title.text()).toBe('Spanish')
-  })
-
-  test('places the nav button in the header start with the given mode', () => {
-    const wrapper = mountHeader({ nav_mode: 'back' })
-    const nav = SlotProbe.in(wrapper.header.start, 'nav-button')
-
-    expect(nav.attr('data-mode')).toBe('back')
-  })
-
-  test('pressing the nav button dispatches back', async () => {
-    const wrapper = mountHeader()
-
-    await SlotProbe.in(wrapper, 'nav-button').trigger('click')
-
-    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'back' }))
-  })
-
-  describe('studying page', () => {
-    test('shows the menu in the header end, handing it can_edit', () => {
+  describe('while studying (menu nav mode)', () => {
+    test('puts the ending menu in the header start, handing it can_edit', () => {
       const wrapper = mountHeader({ can_edit: false })
-      const menu = SlotProbe.in(wrapper.header.end, 'header-menu')
+      const menu = SlotProbe.in(wrapper.header.start, 'header-menu')
 
+      expect(menu.attr('data-ending')).toBe('true')
       expect(menu.attr('data-can-edit')).toBe('false')
     })
 
+    test('shows no nav button', () => {
+      const wrapper = mountHeader()
+      expect(SlotProbe.in(wrapper, 'nav-button').exists).toBe(false)
+    })
+
+    test('shows the score in place of the title', () => {
+      const wrapper = mountHeader()
+
+      expect(SlotProbe.in(wrapper.header.root, 'header-score').exists).toBe(true)
+      expect(wrapper.header.title.exists()).toBe(false)
+    })
+
+    test('leaves the header end empty, even when a select button is requested', () => {
+      const wrapper = mountHeader({ show_summary_select_button: true })
+      expect(wrapper.header.end.text()).toBe('')
+      expect(SlotProbe.in(wrapper, 'select-button').exists).toBe(false)
+    })
+
+    test('shows no progress strip', () => {
+      const wrapper = mountHeader()
+
+      expect(wrapper.header.after.exists()).toBe(false)
+      expect(SlotProbe.in(wrapper, 'header-progress').exists).toBe(false)
+    })
+
     test.each([
+      ['menu-end', { kind: 'back' }],
       ['menu-edit', { kind: 'edit' }],
       ['menu-move', { kind: 'move-cards', target: { kind: 'active' } }],
       ['menu-delete', { kind: 'delete-cards', target: { kind: 'active' } }],
@@ -164,14 +190,64 @@ describe('SessionHeader', () => {
 
       expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent(expected))
     })
+  })
+
+  test('passes the title to the dialog card header', () => {
+    const wrapper = mountHeader({ nav_mode: 'close', title: 'Spanish' })
+    expect(wrapper.header.title.text()).toBe('Spanish')
+  })
+
+  test('places the nav button in the header start with the given mode', () => {
+    const wrapper = mountHeader({ nav_mode: 'back' })
+    const nav = SlotProbe.in(wrapper.header.start, 'nav-button')
+
+    expect(nav.attr('data-mode')).toBe('back')
+  })
+
+  test('pressing the nav button dispatches back', async () => {
+    const wrapper = mountHeader({ nav_mode: 'close' })
+
+    await SlotProbe.in(wrapper, 'nav-button').trigger('click')
+
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'back' }))
+  })
+
+  test.each(['close', 'back'])('shows no score in %s nav mode', (nav_mode) => {
+    const wrapper = mountHeader({ nav_mode })
+    expect(SlotProbe.in(wrapper, 'header-score').exists).toBe(false)
+  })
+
+  describe('studying page cover (close nav mode)', () => {
+    const nav_mode = 'close'
+
+    test('shows the card menu in the header end, handing it can_edit', () => {
+      const wrapper = mountHeader({ nav_mode, can_edit: false })
+      const menu = SlotProbe.in(wrapper.header.end, 'header-menu')
+
+      expect(menu.attr('data-can-edit')).toBe('false')
+      expect(menu.attr('data-ending')).toBe('false')
+    })
+
+    test.each([
+      ['menu-edit', { kind: 'edit' }],
+      ['menu-move', { kind: 'move-cards', target: { kind: 'active' } }],
+      ['menu-delete', { kind: 'delete-cards', target: { kind: 'active' } }],
+      ['menu-settings', { kind: 'open-settings' }]
+    ])('the %s action dispatches %o', async (testid, expected) => {
+      const wrapper = mountHeader({ nav_mode })
+
+      await SlotProbe.in(wrapper, testid).trigger('click')
+
+      expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent(expected))
+    })
 
     test('shows no select button even when one is requested', () => {
-      const wrapper = mountHeader({ show_summary_select_button: true })
+      const wrapper = mountHeader({ nav_mode, show_summary_select_button: true })
       expect(SlotProbe.in(wrapper, 'select-button').exists).toBe(false)
     })
 
     test('shows the progress strip', () => {
-      const wrapper = mountHeader()
+      const wrapper = mountHeader({ nav_mode })
       const progress = SlotProbe.in(wrapper.header.after, 'header-progress').root
 
       expect(getComputedStyle(progress.element).visibility).toBe('visible')
@@ -179,13 +255,15 @@ describe('SessionHeader', () => {
   })
 
   describe.each(['payout', 'stats', 'summary-category'])('%s page', (current_page) => {
+    const nav_mode = 'back'
+
     test('shows no menu', () => {
-      const wrapper = mountHeader({ current_page })
+      const wrapper = mountHeader({ nav_mode, current_page })
       expect(SlotProbe.in(wrapper, 'header-menu').exists).toBe(false)
     })
 
     test('hides the progress strip without removing it', () => {
-      const wrapper = mountHeader({ current_page })
+      const wrapper = mountHeader({ nav_mode, current_page })
       const progress = SlotProbe.in(wrapper, 'header-progress').root
 
       expect(getComputedStyle(progress.element).visibility).toBe('hidden')
@@ -194,9 +272,11 @@ describe('SessionHeader', () => {
 
   describe('summary-category page select button', () => {
     const current_page = 'summary-category'
+    const nav_mode = 'back'
 
     test('shows the select button when requested, handing it is_selecting', () => {
       const wrapper = mountHeader({
+        nav_mode,
         current_page,
         show_summary_select_button: true,
         is_selecting: true
@@ -206,12 +286,12 @@ describe('SessionHeader', () => {
     })
 
     test('shows no select button when not requested', () => {
-      const wrapper = mountHeader({ current_page })
+      const wrapper = mountHeader({ nav_mode, current_page })
       expect(SlotProbe.in(wrapper, 'select-button').exists).toBe(false)
     })
 
     test('pressing the select button dispatches toggle-selecting', async () => {
-      const wrapper = mountHeader({ current_page, show_summary_select_button: true })
+      const wrapper = mountHeader({ nav_mode, current_page, show_summary_select_button: true })
 
       await SlotProbe.in(wrapper, 'select-button').trigger('click')
 

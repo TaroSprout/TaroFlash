@@ -13,8 +13,4 @@ export class SessionHeaderNavButton extends Section {
   get back() {
     return this.el('back')
   }
-
-  get stop() {
-    return this.el('stop')
-  }
 }

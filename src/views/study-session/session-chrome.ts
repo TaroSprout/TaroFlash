@@ -13,7 +13,7 @@ export type SessionToolbarVariant =
   | 'category-close'
   | 'summary-close'
 
-export type SessionNavMode = 'close' | 'stop' | 'back'
+export type SessionNavMode = 'close' | 'menu' | 'back'
 
 export function openCategoryOf(position: SessionPosition): SummaryCategory | null {
   return categoryViewOf(position)?.category ?? null
@@ -39,7 +39,7 @@ export function navModeFor(position: SessionPosition): SessionNavMode {
   if (position.phase === 'summary') return position.view.kind === 'payout' ? 'close' : 'back'
   if (position.overlay?.kind === 'settings') return 'back'
 
-  return position.stage === 'studying' ? 'stop' : 'close'
+  return position.stage === 'studying' ? 'menu' : 'close'
 }
 
 export function toolbarVariantFor(position: SessionPosition): SessionToolbarVariant {

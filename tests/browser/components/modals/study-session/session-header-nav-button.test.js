@@ -34,14 +34,6 @@ describe('SessionHeaderNavButton', () => {
   test('mode="close" renders session-header__close only', () => {
     const wrapper = mountButton({ mode: 'close' })
     expect(wrapper.close.exists()).toBe(true)
-    expect(wrapper.stop.exists()).toBe(false)
-    expect(wrapper.back.exists()).toBe(false)
-  })
-
-  test('mode="stop" renders session-header__stop only', () => {
-    const wrapper = mountButton({ mode: 'stop' })
-    expect(wrapper.stop.exists()).toBe(true)
-    expect(wrapper.close.exists()).toBe(false)
     expect(wrapper.back.exists()).toBe(false)
   })
 
@@ -49,12 +41,11 @@ describe('SessionHeaderNavButton', () => {
     const wrapper = mountButton({ mode: 'back' })
     expect(wrapper.back.exists()).toBe(true)
     expect(wrapper.close.exists()).toBe(false)
-    expect(wrapper.stop.exists()).toBe(false)
   })
 
-  test('defaults to "stop" when no mode prop is given', () => {
+  test('defaults to "close" when no mode prop is given', () => {
     const wrapper = mountButton()
-    expect(wrapper.stop.exists()).toBe(true)
+    expect(wrapper.close.exists()).toBe(true)
   })
 
   // ── every mode emits a single "press" ────────────────────────
@@ -62,12 +53,6 @@ describe('SessionHeaderNavButton', () => {
   test('mode="close" emits "press" on click', async () => {
     const wrapper = mountButton({ mode: 'close' })
     await wrapper.close.trigger('click')
-    expect(wrapper.emitted('press')).toHaveLength(1)
-  })
-
-  test('mode="stop" emits "press" on click', async () => {
-    const wrapper = mountButton({ mode: 'stop' })
-    await wrapper.stop.trigger('click')
     expect(wrapper.emitted('press')).toHaveLength(1)
   })
 

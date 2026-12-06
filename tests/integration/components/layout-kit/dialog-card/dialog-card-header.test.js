@@ -84,6 +84,14 @@ describe('DialogCardHeader', () => {
     expect(SlotProbe.in(() => header.end, 'end-btn').root.exists()).toBe(true)
   })
 
+  test('a center slot replaces the title', () => {
+    const header = DialogCardHeader.mount(
+      headerOptions({ title: 'My Deck' }, { center: slotStub('custom-center') })
+    )
+    expect(SlotProbe.in(header, 'custom-center').root.exists()).toBe(true)
+    expect(header.title.exists()).toBe(false)
+  })
+
   test('renders nothing in the end slot when not provided', () => {
     const header = DialogCardHeader.mount(headerOptions())
     expect(header.end.text()).toBe('')
