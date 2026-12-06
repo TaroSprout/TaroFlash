@@ -21,11 +21,16 @@ const slots = defineSlots<{
 
 const viewport = useDialogCardViewport()
 
+const inset_class = computed(() => {
+  if (viewport.value !== 'mobile') return 'px-(--dialog-px) pt-(--dialog-px)'
+  if (align === 'start') return 'pt-[calc(env(safe-area-inset-top)+var(--dialog-px))]'
+
+  return 'min-h-(--header-height) justify-center pt-[env(safe-area-inset-top)]'
+})
+
 const header_class = computed(() => [
   floating ? 'absolute inset-x-0 top-0' : 'mb-4',
-  viewport.value === 'mobile'
-    ? 'min-h-(--header-height) justify-center pt-[env(safe-area-inset-top)]'
-    : 'px-(--dialog-px) pt-(--dialog-px)'
+  inset_class.value
 ])
 </script>
 

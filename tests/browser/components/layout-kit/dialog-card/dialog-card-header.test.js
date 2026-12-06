@@ -57,6 +57,12 @@ describe('DialogCardHeader layout', () => {
     expect(header.root.element.getBoundingClientRect().height).toBeGreaterThanOrEqual(120)
   })
 
+  test('pads its top by the dialog inset on mobile when aligned to start', () => {
+    const header = DialogCardHeader.mount(headerOptions({ title: 'x', align: 'start' }, 'mobile'))
+
+    expect(getComputedStyle(header.root.element).paddingTop).toBe('32px')
+  })
+
   test('stays in flow by default', () => {
     const header = DialogCardHeader.mount(headerOptions({ title: 'x' }))
     expect(getComputedStyle(header.root.element).position).not.toBe('absolute')
