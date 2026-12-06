@@ -1,6 +1,8 @@
 import { describe, test, expect } from 'vite-plus/test'
 import {
   bankedClips,
+  difficultyFactor,
+  PASS_DIFFICULTY_FLOOR,
   POINTS_PER_CLIP,
   POINTS_PER_PASS,
   REWARDS,
@@ -18,9 +20,13 @@ describe('study rewards', () => {
     })
   })
 
-  test('a full-weight pass is worth 20 points, and 100 points make a clip', () => {
+  test('a full-weight pass is worth 20 points, and 60 points make a clip', () => {
     expect(POINTS_PER_PASS).toBe(20)
-    expect(POINTS_PER_CLIP).toBe(100)
+    expect(POINTS_PER_CLIP).toBe(60)
+  })
+
+  test('the easiest pass keeps a quarter of its points', () => {
+    expect(PASS_DIFFICULTY_FLOOR).toBe(0.25)
   })
 
   test('REWARDS lists every study reward', () => {
@@ -50,24 +56,64 @@ describe('sessionSpendOccasion', () => {
 describe('bankedClips', () => {
   test.each([
     [{ points: 0, fortune: 1 }, 0],
-    [{ points: 80, fortune: 1 }, 0],
+    [{ points: 59, fortune: 1 }, 0],
+    [{ points: 60, fortune: 1 }, 1],
     [{ points: 100, fortune: 1 }, 1],
-    [{ points: 320, fortune: 1 }, 3],
-    [{ points: 60, fortune: 2 }, 1]
-  ])('floors points × fortune ÷ 100 for %o', (score, banked) => {
+    [{ points: 320, fortune: 1 }, 5],
+    [{ points: 40, fortune: 1.5 }, 1],
+    [{ points: 60, fortune: 2 }, 2]
+  ])('floors points × fortune ÷ 60 for %o', (score, banked) => {
     expect(bankedClips(score)).toBe(banked)
   })
 
   test.each([
-    [[1, 1, 1, 1, 1], 1],
-    [[0.5, 0.25], 1.1],
-    [[1, 1, 1, 1, 0.5, 0.5], 1.2],
-    [[0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4], 1]
-  ])('banks the same clips as the old fifth-of-a-clip sum for weights %o', (weights, fortune) => {
-    const points = weights.reduce((sum, weight) => sum + weight * POINTS_PER_PASS, 0)
-    const clip_sum = weights.reduce((sum, weight) => sum + weight * 0.2, 0)
+    [[1, 1, 1], 1, 1],
+    [[1, 1, 1, 1, 1], 1, 1],
+    [[1, 1, 1, 1, 1, 1], 1, 2],
+    [[0.5, 0.25], 1.1, 0],
+    [[1, 1, 1, 1, 0.5, 0.5], 1.2, 2],
+    [[0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4], 1, 1],
+    [[0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3], 1, 1]
+  ])(
+    'banks a clip per 60 fortune-scaled points for weights %o at fortune %s',
+    (weights, fortune, clips) => {
+      const points = weights.reduce((sum, weight) => sum + weight * POINTS_PER_PASS, 0)
 
-    expect(bankedClips({ points, fortune })).toBe(Math.floor(clip_sum * fortune + 1e-9))
+      expect(bankedClips({ points, fortune })).toBe(clips)
+    }
+  )
+})
+
+describe('difficultyFactor', () => {
+  test.each([
+    [1, 0.25],
+    [4, 0.5],
+    [5.5, 0.625],
+    [7, 0.75],
+    [10, 1]
+  ])('scales linearly from the floor at difficulty %d', (difficulty, factor) => {
+    expect(difficultyFactor(difficulty)).toBeCloseTo(factor)
+  })
+
+  test('the easiest card scores at the floor', () => {
+    expect(difficultyFactor(1)).toBe(PASS_DIFFICULTY_FLOOR)
+  })
+
+  test('the hardest card scores in full', () => {
+    expect(difficultyFactor(10)).toBe(1)
+  })
+
+  test('a card with no difficulty yet scores at the midpoint', () => {
+    expect(difficultyFactor(undefined)).toBe(0.625)
+  })
+
+  test.each([
+    [0, 0.25],
+    [-3, 0.25],
+    [11, 1],
+    [42, 1]
+  ])('clamps an out-of-range difficulty of %d', (difficulty, factor) => {
+    expect(difficultyFactor(difficulty)).toBe(factor)
   })
 })
 

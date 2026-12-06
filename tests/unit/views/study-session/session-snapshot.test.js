@@ -459,7 +459,8 @@ describe('a mid-session restore', () => {
       review: { difficulty: 1 },
       prior: { difficulty: 0 },
       log: { rating: 3 },
-      weight: 1
+      weight: 1,
+      difficulty_factor: 1
     }
   }
 
@@ -498,7 +499,7 @@ describe('a mid-session restore', () => {
     expect(restored.record.score).toEqual(score)
     expect(stopped.record.score.fortune).toBe(1.2)
     expect(stopped.facts).toEqual([
-      { kind: 'bank-score', clips: 5 },
+      { kind: 'bank-score', clips: 8 },
       { kind: 'spend-charges', keys: ['new_card'] }
     ])
   })

@@ -4,7 +4,15 @@ import { bankedClips } from '@shared/rewards'
 import { emptySessionScore, firedKeys, scoreAnswer } from '@/views/study-session/session-powerups'
 
 function answer(card_id, passed = true, weight = 1, facts = {}) {
-  return { card_id, passed, weight, is_new: false, before_interval: 0, ...facts }
+  return {
+    card_id,
+    passed,
+    weight,
+    difficulty_factor: 1,
+    is_new: false,
+    before_interval: 0,
+    ...facts
+  }
 }
 
 function scoreOf(answers, loadout = []) {
@@ -47,6 +55,19 @@ describe('scoreAnswer', () => {
 
   test('a fail after the first pass does not take it back', () => {
     expect(scoreOf([answer(1), answer(1, false)]).points).toBeCloseTo(20)
+  })
+
+  test('scales each pass by its difficulty factor', () => {
+    const answers = [
+      answer(1, true, 1, { difficulty_factor: 0.25 }),
+      answer(2, true, 0.5, { difficulty_factor: 0.625 })
+    ]
+
+    expect(scoreOf(answers).points).toBeCloseTo(0.25 * 20 + 0.5 * 0.625 * 20)
+  })
+
+  test('a fail scores nothing whatever its difficulty factor', () => {
+    expect(scoreOf([answer(1, false, 1, { difficulty_factor: 1 })]).points).toBe(0)
   })
 
   test('records each scored card once', () => {
@@ -177,10 +198,22 @@ describe('firedKeys', () => {
 })
 
 describe('bankedClips over scored answers', () => {
-  test('banks two clips for ten full-weight passes', () => {
+  test('banks three clips for ten full-weight passes', () => {
     const answers = Array.from({ length: 10 }, (_, i) => answer(i + 1))
 
-    expect(bankedClips(scoreOf(answers))).toBe(2)
+    expect(bankedClips(scoreOf(answers))).toBe(3)
+  })
+
+  test('banks one clip for three full-weight passes at full difficulty', () => {
+    const answers = [1, 2, 3].map((id) => answer(id))
+
+    expect(bankedClips(scoreOf(answers))).toBe(1)
+  })
+
+  test('banks nothing for three full-weight passes at the difficulty floor', () => {
+    const answers = [1, 2, 3].map((id) => answer(id, true, 1, { difficulty_factor: 0.25 }))
+
+    expect(bankedClips(scoreOf(answers))).toBe(0)
   })
 })
 
@@ -188,6 +221,6 @@ describe('bankedClips over a boosted score', () => {
   test('banks against the raised fortune', () => {
     const answers = Array.from({ length: 10 }, (_, i) => answer(i + 1, true, 1, NEW))
 
-    expect(bankedClips(scoreOf(answers, [newCard]))).toBe(4)
+    expect(bankedClips(scoreOf(answers, [newCard]))).toBe(6)
   })
 })
