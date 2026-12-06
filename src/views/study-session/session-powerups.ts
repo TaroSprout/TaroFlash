@@ -1,9 +1,20 @@
-import { applyChange, type Loadout, type SlottedKey, type SlottedPowerUp } from '@shared/powerups'
+import {
+  applyChange,
+  HAND_POWER_UP_BY_KEY,
+  spendFortune,
+  type AnswerPlay,
+  type HistoryEntry,
+  type Loadout,
+  type SlottedKey,
+  type SlottedPowerUp
+} from '@shared/powerups'
 import { POINTS_PER_PASS, sessionScore } from '@shared/rewards'
 import type { Firing, ScoredAnswer, SessionScore } from './session-record-types'
 
+type HandPlayEntry = Extract<HistoryEntry, { kind: 'hand-play' }>
+
 export function emptySessionScore(): SessionScore {
-  return { points: 0, fortune: sessionScore.base_fortune, scored: [], firings: [] }
+  return { points: 0, fortune: sessionScore.base_fortune, scored: [], firings: [], history: [] }
 }
 
 export function scoreAnswer(
@@ -13,9 +24,24 @@ export function scoreAnswer(
 ): SessionScore {
   if (score.scored.includes(answer.card_id)) return score
 
+  const play: AnswerPlay = { answer, history: score.history }
   const scored = answer.passed ? scorePass(score, answer) : score
+  const raised = loadout.reduce(
+    (next, powerUp) => applyPowerUp(next, powerUp, play, answer),
+    scored
+  )
+  const entry: HistoryEntry = { kind: 'answer', answer }
 
-  return loadout.reduce((next, powerUp) => applyPowerUp(next, powerUp, answer), scored)
+  return { ...raised, history: [...raised.history, entry] }
+}
+
+export function scoreHandPlay(score: SessionScore, entry: HandPlayEntry): SessionScore | null {
+  const { cost } = HAND_POWER_UP_BY_KEY[entry.key]
+  const fortune = spendFortune(score.fortune, cost.fortune)
+
+  if (fortune === null) return null
+
+  return { ...score, fortune, history: [...score.history, entry] }
 }
 
 export function firedKeys({ firings }: Pick<SessionScore, 'firings'>): SlottedKey[] {
@@ -40,13 +66,17 @@ function scorePass(
 function applyPowerUp(
   score: SessionScore,
   powerUp: SlottedPowerUp<SlottedKey>,
-  answer: ScoredAnswer
+  play: AnswerPlay,
+  { card_id }: ScoredAnswer
 ): SessionScore {
-  const firing: Firing = { card_id: answer.card_id, key: powerUp.item.key }
+  const firing: Firing = { card_id, key: powerUp.item.key }
 
-  if (!powerUp.fires(answer) || hasFired(score, firing)) return score
+  if (!powerUp.fires(play) || hasFired(score, firing)) return score
 
-  const fortune = powerUp.changes.reduce(applyChange, score.fortune)
+  const fortune = powerUp.changes.reduce(
+    (next, change) => applyChange(next, change, play),
+    score.fortune
+  )
 
   return { ...score, fortune, firings: [...score.firings, firing] }
 }

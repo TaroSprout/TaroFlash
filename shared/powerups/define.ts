@@ -1,4 +1,5 @@
 import type { ItemDeclaration, ItemKey } from '@shared/items'
+import type { HandKey } from './index.ts'
 
 export type PowerUpPlay = 'slotted' | 'hand'
 
@@ -6,9 +7,24 @@ export type AnswerFacts = {
   passed: boolean
   is_new: boolean
   before_interval: number
+  target_retention: number
 }
 
-export type PowerUpChange = { kind: 'raise-fortune'; by: number }
+export type HistoryEntry =
+  | {
+      kind: 'answer'
+      answer: AnswerFacts & { card_id: number; weight: number; difficulty_factor: number }
+    }
+  | { kind: 'hand-play'; key: HandKey; card_id: number; picked: number }
+
+export type AnswerPlay = {
+  answer: AnswerFacts
+  history: readonly HistoryEntry[]
+}
+
+export type Amount = number | ((play: AnswerPlay) => number)
+
+export type PowerUpChange = { kind: 'raise-fortune'; by: Amount }
 
 export type HandChange = { kind: 'trade-card'; offers: number }
 
@@ -20,7 +36,7 @@ export type PlayCost = {
 export type SlottedPowerUp<Key extends ItemKey = ItemKey> = {
   item: ItemDeclaration<Key>
   play: 'slotted'
-  fires: (answer: AnswerFacts) => boolean
+  fires: (play: AnswerPlay) => boolean
   changes: readonly PowerUpChange[]
 }
 
@@ -47,7 +63,7 @@ export function addFortune(fortune: number, boost: number): number {
   return round1(fortune + boost)
 }
 
-export function raiseFortune(by: number): PowerUpChange {
+export function raiseFortune(by: Amount): PowerUpChange {
   return { kind: 'raise-fortune', by }
 }
 
@@ -55,11 +71,17 @@ export function tradeCard(offers: number): HandChange {
   return { kind: 'trade-card', offers }
 }
 
-export function applyChange(fortune: number, change: PowerUpChange): number {
+export function applyChange(fortune: number, change: PowerUpChange, play: AnswerPlay): number {
+  const boost = amountOf(change.by, play)
+
   switch (change.kind) {
     case 'raise-fortune':
-      return addFortune(fortune, change.by)
+      return addFortune(fortune, boost)
   }
+}
+
+function amountOf(amount: Amount, play: AnswerPlay): number {
+  return typeof amount === 'function' ? amount(play) : amount
 }
 
 export function spendFortune(fortune: number, cost: number): number | null {

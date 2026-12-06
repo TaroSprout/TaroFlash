@@ -14,9 +14,12 @@ export {
   raiseFortune,
   spendFortune,
   tradeCard,
+  type Amount,
   type AnswerFacts,
+  type AnswerPlay,
   type HandChange,
   type HandPowerUp,
+  type HistoryEntry,
   type PlayCost,
   type PowerUp,
   type PowerUpChange,
@@ -43,14 +46,14 @@ const RESHUFFLE_TRADE = tradeCard(RESHUFFLE_OFFERS)
 export const newCard = definePowerUp({
   item: newCardItem,
   play: 'slotted',
-  fires: ({ passed, is_new }) => passed && is_new,
+  fires: ({ answer }) => answer.passed && answer.is_new,
   changes: [NEW_CARD_RAISE]
 })
 
 export const longHeld = definePowerUp({
   item: longHeldItem,
   play: 'slotted',
-  fires: ({ passed, before_interval }) => passed && before_interval >= LONG_HELD_DAYS,
+  fires: ({ answer }) => answer.passed && answer.before_interval >= LONG_HELD_DAYS,
   changes: [LONG_HELD_RAISE]
 })
 

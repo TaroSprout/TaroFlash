@@ -1,4 +1,4 @@
-import type { AnswerFacts, HandCharges, HandKey, SlottedKey } from '@shared/powerups'
+import type { AnswerFacts, HandCharges, HandKey, HistoryEntry, SlottedKey } from '@shared/powerups'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { CardReviewResult } from '@type/study-session'
 import type { SessionFact } from './session-facts'
@@ -19,6 +19,7 @@ export type SessionScore = {
   fortune: number
   scored: readonly number[]
   firings: readonly Firing[]
+  history: readonly HistoryEntry[]
 }
 
 export type SessionPhase = 'cover' | 'studying' | 'ending' | 'summary'
