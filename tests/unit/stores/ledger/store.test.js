@@ -46,7 +46,7 @@ import { clearDeviceStorage, trackDeviceStorage } from '@tests/helpers/device-st
 
 const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amount: 5 })
 const buy = buyOp({ key: 'redemption', occasion: 'u1', cost: 4 })
-const spend = spendOp({ key: 'new_card', occasion: 'session:s1:spend' })
+const spend = spendOp({ key: 'beginners_luck', occasion: 'session:s1:spend' })
 
 async function persist(member_id, ops) {
   const stale = await webStorage.keys(`ledger-outbox:${member_id}:`)
@@ -98,8 +98,8 @@ describe('useLedgerStore', () => {
     shared.session.user = { id: 'm1' }
     shared.session.ensureResolved = async () => true
     fetchBalanceMock.mockReset().mockResolvedValue(10)
-    fetchOwnedMock.mockReset().mockResolvedValue({ new_card: 1 })
-    fetchLoadoutMock.mockReset().mockResolvedValue(['new_card'])
+    fetchOwnedMock.mockReset().mockResolvedValue({ beginners_luck: 1 })
+    fetchLoadoutMock.mockReset().mockResolvedValue(['beginners_luck'])
     sendMock.mockReset().mockResolvedValue({})
   })
 
@@ -124,7 +124,11 @@ describe('useLedgerStore', () => {
     ledger.enqueue(award)
     await settle()
 
-    expect(ledger.visible).toEqual({ balance: 15, owned: { new_card: 1 }, loadout: ['new_card'] })
+    expect(ledger.visible).toEqual({
+      balance: 15,
+      owned: { beginners_luck: 1 },
+      loadout: ['beginners_luck']
+    })
   })
 
   test('a failed loadout read still shows the balance with the outbox folded in', async () => {
@@ -136,7 +140,11 @@ describe('useLedgerStore', () => {
     await settle()
 
     expect(ledger.statuses.loadout).toBe('error')
-    expect(ledger.visible).toEqual({ balance: 15, owned: { new_card: 1 }, loadout: undefined })
+    expect(ledger.visible).toEqual({
+      balance: 15,
+      owned: { beginners_luck: 1 },
+      loadout: undefined
+    })
   })
 
   test('hydrates the persisted outbox for the member and ships it at boot', async () => {
@@ -199,12 +207,12 @@ describe('useLedgerStore', () => {
     start()
 
     ledger.enqueue(award)
-    ledger.enqueue(equipOp(['new_card']))
-    ledger.enqueue(equipOp(['long_held']))
+    ledger.enqueue(equipOp(['beginners_luck']))
+    ledger.enqueue(equipOp(['steady_hand']))
     send.resolve({ balance: 15 })
     await settle()
 
-    expect(sendMock).toHaveBeenLastCalledWith({ kind: 'equip', keys: ['long_held'] })
+    expect(sendMock).toHaveBeenLastCalledWith({ kind: 'equip', keys: ['steady_hand'] })
   })
 
   test('adopt drops the run from the outbox and storage as the snapshot lands', async () => {
@@ -256,7 +264,7 @@ describe('useLedgerStore', () => {
   })
 
   test('a retry skips an op another tab already sent, so a stale equip never resends', async () => {
-    const stale = equipOp(['new_card'])
+    const stale = equipOp(['beginners_luck'])
     start()
     await settle()
     sendMock.mockRejectedValueOnce(new Error('down'))

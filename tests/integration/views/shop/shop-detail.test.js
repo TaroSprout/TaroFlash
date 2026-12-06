@@ -157,7 +157,7 @@ describe('ShopDetail', () => {
   })
 
   test('sets the words a description stresses in strong text', () => {
-    const detail = mountDetail(SHOP_CATALOG.find((item) => item.key === 'new_card'))
+    const detail = mountDetail(SHOP_CATALOG.find((item) => item.key === 'beginners_luck'))
 
     expect(detail.strong.text()).toBe('new card')
     expect(detail.description.text()).toBe('Raises Fortune by +0.1 each time you pass a new card.')

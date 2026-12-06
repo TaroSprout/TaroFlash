@@ -562,7 +562,7 @@ describe('restoring', () => {
   })
 
   test('keeps the loadout the session started with, not the one equipped now', async () => {
-    const { session, store, persist } = makeSession({ loadout: ['long_held'] })
+    const { session, store, persist } = makeSession({ loadout: ['steady_hand'] })
     const c1 = makeCard({ id: 609, deck_id: 1 })
     const c2 = makeCard({ id: 610, deck_id: 1 })
 
@@ -570,14 +570,14 @@ describe('restoring', () => {
       queue: [c1.id, c2.id],
       entries: [savedEntry(c1.id)],
       completed: false,
-      loadout: ['new_card']
+      loadout: ['beginners_luck']
     })
     session.start()
     session.review(Rating.Good)
     await flushPromises()
 
-    expect(store.record.value.loadout).toEqual(['new_card'])
-    expect(persist.mock.calls.at(-1)[0].loadout).toEqual(['new_card'])
+    expect(store.record.value.loadout).toEqual(['beginners_luck'])
+    expect(persist.mock.calls.at(-1)[0].loadout).toEqual(['beginners_luck'])
   })
 
   test('drops a persisted id the fetch did not return', async () => {

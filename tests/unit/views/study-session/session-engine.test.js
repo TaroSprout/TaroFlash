@@ -720,14 +720,14 @@ describe('awards', () => {
 
 describe('the loadout', () => {
   test('is read from the rewards port when the session starts', async () => {
-    const { engine } = await studyingEngine({ loadout: ['new_card'] })
+    const { engine } = await studyingEngine({ loadout: ['beginners_luck'] })
 
-    expect(recordOf(engine).loadout).toEqual(['new_card'])
+    expect(recordOf(engine).loadout).toEqual(['beginners_luck'])
   })
 
   test('a loadout change mid-session leaves Fortune as the start locked it', async () => {
     const { engine, ports } = await studyingEngine()
-    ports.rewards.loadout.mockReturnValue(['new_card'])
+    ports.rewards.loadout.mockReturnValue(['beginners_luck'])
 
     grade(engine)
     await flushPromises()
@@ -736,9 +736,9 @@ describe('the loadout', () => {
     expect(recordOf(engine).score.fortune).toBe(1)
   })
 
-  test('a locked New card lifts Fortune on each new pass and the clips it banks', async () => {
+  test("a locked Beginner's Luck lifts Fortune on each new pass and the clips it banks", async () => {
     const cards = Array.from({ length: 12 }, (_, i) => card(i + 1))
-    const { engine, ports } = await studyingEngine({ cards, loadout: ['new_card'] })
+    const { engine, ports } = await studyingEngine({ cards, loadout: ['beginners_luck'] })
 
     for (const _ of cards) {
       grade(engine)
@@ -755,7 +755,7 @@ describe('the loadout', () => {
     const { engine, ports } = await studyingEngine({
       cards,
       rewarding: false,
-      loadout: ['new_card']
+      loadout: ['beginners_luck']
     })
 
     for (const _ of cards) {
@@ -772,8 +772,8 @@ describe('the loadout', () => {
 describe('a hand play', () => {
   const cards = Array.from({ length: 8 }, (_, i) => card(i + 1))
 
-  async function luckyEngine(charges = { reshuffle: 1 }) {
-    const made = await studyingEngine({ cards, loadout: ['new_card'], charges })
+  async function luckyEngine(charges = { draw_again: 1 }) {
+    const made = await studyingEngine({ cards, loadout: ['beginners_luck'], charges })
 
     grade(made.engine)
     grade(made.engine)
@@ -782,22 +782,22 @@ describe('a hand play', () => {
     return made
   }
 
-  function reshuffle(engine, card_id) {
-    intend(engine, { kind: 'play-hand', key: 'reshuffle' })
+  function drawAgain(engine, card_id) {
+    intend(engine, { kind: 'play-hand', key: 'draw_again' })
     intend(engine, { kind: 'pick-offer', card_id })
   }
 
   test('rolls an offer, and a pick pays for the play through the rewards port once', async () => {
     const { engine, ports } = await luckyEngine()
 
-    intend(engine, { kind: 'play-hand', key: 'reshuffle' })
+    intend(engine, { kind: 'play-hand', key: 'draw_again' })
     const { offered } = recordOf(engine).hand.offer
     intend(engine, { kind: 'pick-offer', card_id: offered[0] })
 
     expect(offered).toHaveLength(3)
     expect(ports.rewards.play).toHaveBeenCalledExactlyOnceWith({
       kind: 'spend-play',
-      key: 'reshuffle',
+      key: 'draw_again',
       play: 0,
       session_id: SESSION_ID
     })
@@ -806,13 +806,13 @@ describe('a hand play', () => {
 
   test('charges raised mid-session allow no second play', async () => {
     const { engine, ports } = await luckyEngine()
-    reshuffle(engine, 5)
-    ports.rewards.charges.mockReturnValue({ reshuffle: 5 })
+    drawAgain(engine, 5)
+    ports.rewards.charges.mockReturnValue({ draw_again: 5 })
     grade(engine)
     grade(engine)
     await flushPromises()
 
-    intend(engine, { kind: 'play-hand', key: 'reshuffle' })
+    intend(engine, { kind: 'play-hand', key: 'draw_again' })
 
     expect(recordOf(engine).hand.offer).toBeNull()
     expect(ports.rewards.play).toHaveBeenCalledOnce()
@@ -833,12 +833,12 @@ describe('a start before the inventory loads', () => {
     expect(recordOf(engine).phase).toBe('cover')
     expect(introsOf(ports)).toHaveLength(0)
 
-    settleLoadout(['new_card'])
+    settleLoadout(['beginners_luck'])
     await flushPromises()
 
     expect(engine.getState().ui.start_held).toBe(false)
     expect(recordOf(engine).phase).toBe('studying')
-    expect(recordOf(engine).loadout).toEqual(['new_card'])
+    expect(recordOf(engine).loadout).toEqual(['beginners_luck'])
     expect(introsOf(ports)).toHaveLength(1)
   })
 
@@ -874,10 +874,10 @@ describe('a start before the inventory loads', () => {
     expect(engine.getState()).toBe(held)
     expect(ports.rewards.loadoutSettled).toHaveBeenCalledOnce()
 
-    settleLoadout(['new_card'])
+    settleLoadout(['beginners_luck'])
     await flushPromises()
 
-    expect(recordOf(engine).loadout).toEqual(['new_card'])
+    expect(recordOf(engine).loadout).toEqual(['beginners_luck'])
     expect(introsOf(ports)).toHaveLength(1)
   })
 
@@ -890,7 +890,7 @@ describe('a start before the inventory loads', () => {
     expect(engine.getState().ui.start_held).toBe(false)
 
     const left = engine.getState()
-    settleLoadout(['new_card'])
+    settleLoadout(['beginners_luck'])
     await flushPromises()
 
     expect(engine.getState()).toBe(left)
@@ -903,7 +903,7 @@ describe('a start before the inventory loads', () => {
     intend(engine, { kind: 'start' })
     const held = engine.getState()
     engine.dispose()
-    settleLoadout(['new_card'])
+    settleLoadout(['beginners_luck'])
     await flushPromises()
 
     expect(engine.getState()).toBe(held)

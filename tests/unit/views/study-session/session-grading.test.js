@@ -514,45 +514,45 @@ describe('grade with a loadout', () => {
     return grade(from, scheduled(1, facts), rewarding).record.score
   }
 
-  test('New card on a new pass lifts Fortune to 1.1 and the banked clips with it', () => {
-    const score = graded(['new_card'], { is_new: true })
+  test("Beginner's Luck on a new pass lifts Fortune to 1.1 and the banked clips with it", () => {
+    const score = graded(['beginners_luck'], { is_new: true })
 
     expect(score.fortune).toBe(1.1)
-    expect(score.firings).toEqual([{ card_id: 1, key: 'new_card' }])
+    expect(score.firings).toEqual([{ card_id: 1, key: 'beginners_luck' }])
     expect(bankedClips(score)).toBe(Math.floor((1020 * 1.1) / POINTS_PER_CLIP))
   })
 
-  test('Long-held fires on a pass held 21 days', () => {
-    expect(graded(['long_held'], { before_interval: 21 }).fortune).toBe(1.1)
+  test('Steady Hand fires on a pass held 21 days', () => {
+    expect(graded(['steady_hand'], { before_interval: 21 }).fortune).toBe(1.1)
   })
 
-  test('Long-held does not fire on a pass held 20 days', () => {
-    expect(graded(['long_held'], { before_interval: 20 }).fortune).toBe(1)
+  test('Steady Hand does not fire on a pass held 20 days', () => {
+    expect(graded(['steady_hand'], { before_interval: 20 }).fortune).toBe(1)
   })
 
   test('both equipped, a new long-held pass lifts Fortune to 1.2', () => {
-    const score = graded(['new_card', 'long_held'], { is_new: true, before_interval: 21 })
+    const score = graded(['beginners_luck', 'steady_hand'], { is_new: true, before_interval: 21 })
 
     expect(score.fortune).toBe(1.2)
     expect(bankedClips(score)).toBe(Math.floor((1020 * 1.2) / POINTS_PER_CLIP))
   })
 
   test('a failed new card leaves Fortune alone', () => {
-    const score = graded(['new_card'], { passed: false, is_new: true })
+    const score = graded(['beginners_luck'], { passed: false, is_new: true })
 
     expect(score.fortune).toBe(1)
     expect(score.firings).toEqual([])
   })
 
   test('a failed long-held card leaves Fortune alone', () => {
-    const score = graded(['long_held'], { passed: false, before_interval: 90 })
+    const score = graded(['steady_hand'], { passed: false, before_interval: 90 })
 
     expect(score.fortune).toBe(1)
     expect(score.firings).toEqual([])
   })
 
   test('with rewards off, a saved loadout raises no Fortune', () => {
-    const score = graded(['new_card'], { is_new: true }, false)
+    const score = graded(['beginners_luck'], { is_new: true }, false)
 
     expect(score.fortune).toBe(1)
     expect(score.firings).toEqual([])

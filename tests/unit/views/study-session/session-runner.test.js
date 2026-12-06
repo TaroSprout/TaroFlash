@@ -60,7 +60,7 @@ describe('createSessionRunner', () => {
 
   test('routes a charge spend to the spend port, not the award port', () => {
     const { ports, runner } = rewardsRunner()
-    const effect = { kind: 'spend-charges', keys: ['new_card'], session_id: 's1' }
+    const effect = { kind: 'spend-charges', keys: ['beginners_luck'], session_id: 's1' }
 
     runner.run([effect])
 
@@ -80,7 +80,7 @@ describe('createSessionRunner', () => {
 
   test('routes a hand play to the play port', () => {
     const { ports, runner } = rewardsRunner()
-    const effect = { kind: 'spend-play', key: 'reshuffle', play: 0, session_id: 's1' }
+    const effect = { kind: 'spend-play', key: 'draw_again', play: 0, session_id: 's1' }
 
     runner.run([effect])
 
@@ -94,11 +94,11 @@ describe('createSessionRunner', () => {
     const rolls = [0.1, 0.5, 0.9]
     ports.random = { next: vi.fn(() => rolls.shift()) }
 
-    runner.run([{ kind: 'deal-offer', key: 'reshuffle', card_id: 4, count: 3 }])
+    runner.run([{ kind: 'deal-offer', key: 'draw_again', card_id: 4, count: 3 }])
 
     expect(report).toHaveBeenCalledExactlyOnceWith({
       type: 'offer-dealt',
-      key: 'reshuffle',
+      key: 'draw_again',
       card_id: 4,
       rolls: [0.1, 0.5, 0.9]
     })

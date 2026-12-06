@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { RESHUFFLE_OFFERS } from '@shared/powerups'
+import { DRAW_AGAIN_OFFERS } from '@shared/powerups'
 import {
   cancelOffer,
   dealOffer,
@@ -18,7 +18,7 @@ const ROLLS = [0, 0, 0]
 function handRecord({
   queue = [1, 2, 3, 4, 5, 6],
   fortune = 1.2,
-  charges = { reshuffle: 1 },
+  charges = { draw_again: 1 },
   played = [],
   offer = null,
   entries = [],
@@ -31,13 +31,13 @@ function handRecord({
 }
 
 function played(record, rewarding = true) {
-  return playHand(record, 'reshuffle', rewarding)
+  return playHand(record, 'draw_again', rewarding)
 }
 
 function dealt(record, rolls = ROLLS) {
   const card_id = activeId(record)
 
-  return dealOffer(record, { key: 'reshuffle', card_id, rolls }).record
+  return dealOffer(record, { key: 'draw_again', card_id, rolls }).record
 }
 
 function openOffered(record) {
@@ -45,13 +45,13 @@ function openOffered(record) {
 }
 
 describe('playHand', () => {
-  test('asks for an offer of the reshuffle count, spending nothing', () => {
+  test('asks for an offer of the Draw Again offer count, spending nothing', () => {
     const before = handRecord()
     const { record, effects, facts } = played(before)
 
     expect(record).toBe(before)
     expect(effects).toEqual([
-      { kind: 'deal-offer', key: 'reshuffle', card_id: 1, count: RESHUFFLE_OFFERS }
+      { kind: 'deal-offer', key: 'draw_again', card_id: 1, count: DRAW_AGAIN_OFFERS }
     ])
     expect(facts).toEqual([])
   })
@@ -72,7 +72,7 @@ describe('playHand', () => {
     const { record, effects } = played(handRecord({ queue }))
 
     expect(effects).toEqual([])
-    expect(record.hand.offer).toEqual({ key: 'reshuffle', card_id: 1, offered, open: true })
+    expect(record.hand.offer).toEqual({ key: 'draw_again', card_id: 1, offered, open: true })
   })
 
   test('is refused on the last card', () => {
@@ -83,7 +83,7 @@ describe('playHand', () => {
   })
 
   test('is refused once every charge is played', () => {
-    const spent = handRecord({ played: ['reshuffle'] })
+    const spent = handRecord({ played: ['draw_again'] })
 
     expect(played(spent).effects).toEqual([])
   })
@@ -110,7 +110,7 @@ describe('dealOffer', () => {
     const record = openOffered(handRecord())
 
     expect(record.hand.offer).toEqual({
-      key: 'reshuffle',
+      key: 'draw_again',
       card_id: 1,
       offered: [2, 3, 4],
       open: true
@@ -133,7 +133,7 @@ describe('dealOffer', () => {
 
   test('is ignored once its card is no longer active', () => {
     const before = handRecord({ entries: [studyEntry(1)] })
-    const { record } = dealOffer(before, { key: 'reshuffle', card_id: 1, rolls: ROLLS })
+    const { record } = dealOffer(before, { key: 'draw_again', card_id: 1, rolls: ROLLS })
 
     expect(record).toBe(before)
   })
@@ -146,10 +146,10 @@ describe('pickOffer', () => {
 
     expect(record.queue).toEqual([3, 2, 1, 4, 5, 6])
     expect(record.score.fortune).toBe(1)
-    expect(record.hand.played).toEqual(['reshuffle'])
+    expect(record.hand.played).toEqual(['draw_again'])
     expect(record.hand.offer).toBeNull()
     expect(facts).toEqual([
-      { kind: 'spend-play', key: 'reshuffle', play: 0 },
+      { kind: 'spend-play', key: 'draw_again', play: 0 },
       { kind: 'card-served', card_id: 3 }
     ])
   })
@@ -190,15 +190,15 @@ describe('pickOffer', () => {
 
     expect(record.score.history).toEqual([
       answered,
-      { kind: 'hand-play', key: 'reshuffle', card_id: 1, picked: 3 }
+      { kind: 'hand-play', key: 'draw_again', card_id: 1, picked: 3 }
     ])
   })
 
   test('numbers a second play after the first', () => {
-    const open = openOffered(handRecord({ charges: { reshuffle: 2 }, played: ['reshuffle'] }))
+    const open = openOffered(handRecord({ charges: { draw_again: 2 }, played: ['draw_again'] }))
     const { facts } = pickOffer(open, 3, true)
 
-    expect(facts[0]).toEqual({ kind: 'spend-play', key: 'reshuffle', play: 1 })
+    expect(facts[0]).toEqual({ kind: 'spend-play', key: 'draw_again', play: 1 })
   })
 })
 
@@ -259,25 +259,25 @@ describe('offeredCardsOf', () => {
 
 describe('handChargesOf', () => {
   test('counts the charges left after each play', () => {
-    expect(handChargesOf(handRecord({ charges: { reshuffle: 3 }, played: ['reshuffle'] }))).toEqual(
-      { reshuffle: 2 }
-    )
+    expect(
+      handChargesOf(handRecord({ charges: { draw_again: 3 }, played: ['draw_again'] }))
+    ).toEqual({ draw_again: 2 })
   })
 })
 
 describe('start', () => {
   test('keeps a hand already on the record', () => {
-    const hand = { charges: { reshuffle: 2 }, played: ['reshuffle'], offer: null }
+    const hand = { charges: { draw_again: 2 }, played: ['draw_again'], offer: null }
     const cover = { ...handRecord({ phase: 'cover' }), hand }
 
-    expect(start(cover, [], { reshuffle: 5 }).record.hand).toBe(hand)
+    expect(start(cover, [], { draw_again: 5 }).record.hand).toBe(hand)
   })
 
   test('opens a fresh hand from the charges owned at start', () => {
     const { record } = liveSession({ phase: 'cover' })
 
-    expect(start(record, [], { reshuffle: 2 }).record.hand).toEqual({
-      charges: { reshuffle: 2 },
+    expect(start(record, [], { draw_again: 2 }).record.hand).toEqual({
+      charges: { draw_again: 2 },
       played: [],
       offer: null
     })

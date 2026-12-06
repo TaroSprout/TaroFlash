@@ -2,10 +2,10 @@ import { describe, test, expect } from 'vite-plus/test'
 import {
   ITEMS,
   hotHandItem,
-  longHeldItem,
-  newCardItem,
+  steadyHandItem,
+  beginnersLuckItem,
   redemptionItem,
-  reshuffleItem
+  drawAgainItem
 } from '@shared/items'
 
 describe('items', () => {
@@ -17,20 +17,26 @@ describe('items', () => {
     expect(hotHandItem).toEqual({ key: 'hot_hand', max: 10 })
   })
 
-  test('a New card charge holds up to ten', () => {
-    expect(newCardItem).toEqual({ key: 'new_card', max: 10 })
+  test("a Beginner's Luck charge holds up to ten", () => {
+    expect(beginnersLuckItem).toEqual({ key: 'beginners_luck', max: 10 })
   })
 
-  test('a Long-held charge holds up to ten', () => {
-    expect(longHeldItem).toEqual({ key: 'long_held', max: 10 })
+  test('a Steady Hand charge holds up to ten', () => {
+    expect(steadyHandItem).toEqual({ key: 'steady_hand', max: 10 })
   })
 
   test('a Draw Again charge holds up to ten', () => {
-    expect(reshuffleItem).toEqual({ key: 'reshuffle', max: 10 })
+    expect(drawAgainItem).toEqual({ key: 'draw_again', max: 10 })
   })
 
   test('ITEMS lists every item', () => {
-    expect(ITEMS).toEqual([redemptionItem, hotHandItem, newCardItem, longHeldItem, reshuffleItem])
+    expect(ITEMS).toEqual([
+      redemptionItem,
+      hotHandItem,
+      beginnersLuckItem,
+      steadyHandItem,
+      drawAgainItem
+    ])
   })
 
   test('every item has a unique key', () => {

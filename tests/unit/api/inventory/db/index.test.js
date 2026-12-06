@@ -80,34 +80,39 @@ describe('fetchOwnedItems', () => {
 
 describe('parseLoadout', () => {
   test('keeps the power-up keys in order', () => {
-    expect(parseLoadout(['long_held', 'new_card'], 'src')).toEqual(['long_held', 'new_card'])
-  })
-
-  test('drops unknown keys and non-string entries', () => {
-    expect(parseLoadout(['redemption', 'new_card', 1, null], 'src')).toEqual(['new_card'])
-  })
-
-  test('drops a hand power-up key', () => {
-    expect(parseLoadout(['reshuffle', 'new_card'], 'src')).toEqual(['new_card'])
-  })
-
-  test('drops a duplicate key', () => {
-    expect(parseLoadout(['new_card', 'new_card', 'long_held'], 'src')).toEqual([
-      'new_card',
-      'long_held'
+    expect(parseLoadout(['steady_hand', 'beginners_luck'], 'src')).toEqual([
+      'steady_hand',
+      'beginners_luck'
     ])
   })
 
-  test.each([[null], [{}], ['new_card']])('throws on the non-array %j', (data) => {
+  test('drops unknown keys and non-string entries', () => {
+    expect(parseLoadout(['redemption', 'beginners_luck', 1, null], 'src')).toEqual([
+      'beginners_luck'
+    ])
+  })
+
+  test('drops a hand power-up key', () => {
+    expect(parseLoadout(['draw_again', 'beginners_luck'], 'src')).toEqual(['beginners_luck'])
+  })
+
+  test('drops a duplicate key', () => {
+    expect(parseLoadout(['beginners_luck', 'beginners_luck', 'steady_hand'], 'src')).toEqual([
+      'beginners_luck',
+      'steady_hand'
+    ])
+  })
+
+  test.each([[null], [{}], ['beginners_luck']])('throws on the non-array %j', (data) => {
     expect(() => parseLoadout(data, 'src')).toThrow('src returned a malformed loadout')
   })
 })
 
 describe('fetchLoadout', () => {
   test('reads the keys from the member loadout row', async () => {
-    mocks.maybeSingle.mockResolvedValueOnce({ data: { keys: ['new_card'] }, error: null })
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { keys: ['beginners_luck'] }, error: null })
 
-    await expect(fetchLoadout()).resolves.toEqual(['new_card'])
+    await expect(fetchLoadout()).resolves.toEqual(['beginners_luck'])
     expect(mocks.from).toHaveBeenCalledWith('loadouts')
   })
 

@@ -68,20 +68,20 @@ before designing or restyling a power-up. Where an item's icon and palette are d
 Every division built and judged so far, with the power-up it carries today. Sunburst and Overlap
 were studied and rejected (see Never).
 
-| Division                  | Shape                                                                             | Carries                       |
-| ------------------------- | --------------------------------------------------------------------------------- | ----------------------------- |
-| Horizon                   | Deep ground under a base sky, yellow sun half-sunk on the line                    | Fail rescue — a new dawn      |
-| Vertical mirror           | Base and deep halves, icon twice, the second turned 180°                          | Reshuffle — the flip          |
-| Concentric rings          | Alternating base/deep rings, yellow centre disc                                   | Long-held — tree rings, age   |
-| Cropped disc              | Deep-ringed yellow disc entering from the top-right corner, icon bottom-left      | New card — something arriving |
-| Chevron field             | Upward base/deep chevrons over the whole panel, one yellow, icon on a white badge | Streak — momentum, rank-up    |
-| Harlequin                 | 3 × 4 deep diamonds on base                                                       | —                             |
-| Quadrants                 | Base/deep checker of four                                                         | —                             |
-| Rainbow arches            | Base/deep arches from the bottom edge                                             | —                             |
-| Stripes                   | Vertical base/deep stripes, icon on a white badge                                 | —                             |
-| Zigzag                    | Deep zigzag ground                                                                | —                             |
-| Wave                      | Deep wave ground                                                                  | —                             |
-| Card stack / one new cell | Fanned card shapes, or a grid of card cells with one yellow                       | —                             |
+| Division                  | Shape                                                                             | Carries                              |
+| ------------------------- | --------------------------------------------------------------------------------- | ------------------------------------ |
+| Horizon                   | Deep ground under a base sky, yellow sun half-sunk on the line                    | Fail rescue — a new dawn             |
+| Vertical mirror           | Base and deep halves, icon twice, the second turned 180°                          | Draw Again — the flip                |
+| Concentric rings          | Alternating base/deep rings, yellow centre disc                                   | Steady Hand — tree rings, age        |
+| Cropped disc              | Deep-ringed yellow disc entering from the top-right corner, icon bottom-left      | Beginner's Luck — something arriving |
+| Chevron field             | Upward base/deep chevrons over the whole panel, one yellow, icon on a white badge | Streak — momentum, rank-up           |
+| Harlequin                 | 3 × 4 deep diamonds on base                                                       | —                                    |
+| Quadrants                 | Base/deep checker of four                                                         | —                                    |
+| Rainbow arches            | Base/deep arches from the bottom edge                                             | —                                    |
+| Stripes                   | Vertical base/deep stripes, icon on a white badge                                 | —                                    |
+| Zigzag                    | Deep zigzag ground                                                                | —                                    |
+| Wave                      | Deep wave ground                                                                  | —                                    |
+| Card stack / one new cell | Fanned card shapes, or a grid of card cells with one yellow                       | —                                    |
 
 - **Never give two cards in one loadout the same division.**
 

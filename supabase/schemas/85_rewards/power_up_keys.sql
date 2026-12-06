@@ -2,7 +2,7 @@ CREATE FUNCTION public.power_up_keys() RETURNS text[]
     LANGUAGE sql IMMUTABLE
     SET search_path TO 'public'
     AS $$
-  SELECT ARRAY['new_card', 'long_held', 'reshuffle', 'hot_hand']::text[];
+  SELECT ARRAY['beginners_luck', 'steady_hand', 'draw_again', 'hot_hand']::text[];
 $$;
 
 

@@ -65,9 +65,9 @@ describe('useStudyRewardsPort', () => {
 
   describe('loadout', () => {
     test('reads the starting loadout from the inventory', () => {
-      inventoryStore.startingLoadout = ['new_card', 'long_held']
+      inventoryStore.startingLoadout = ['beginners_luck', 'steady_hand']
 
-      expect(rewards.loadout()).toEqual(['new_card', 'long_held'])
+      expect(rewards.loadout()).toEqual(['beginners_luck', 'steady_hand'])
     })
 
     test('is null while the inventory is still loading', () => {
@@ -79,10 +79,10 @@ describe('useStudyRewardsPort', () => {
     test('follows the inventory as it changes', () => {
       inventoryStore.startingLoadout = []
       const first = rewards.loadout()
-      inventoryStore.startingLoadout = ['long_held']
+      inventoryStore.startingLoadout = ['steady_hand']
 
       expect(first).toEqual([])
-      expect(rewards.loadout()).toEqual(['long_held'])
+      expect(rewards.loadout()).toEqual(['steady_hand'])
     })
   })
 
@@ -126,17 +126,17 @@ describe('useStudyRewardsPort', () => {
       const spendCharges = vi.fn()
       inventoryStore.spendCharges = spendCharges
 
-      rewards.spend({ kind: 'spend-charges', keys: ['new_card'], session_id: 's1' })
+      rewards.spend({ kind: 'spend-charges', keys: ['beginners_luck'], session_id: 's1' })
 
-      expect(spendCharges).toHaveBeenCalledExactlyOnceWith(['new_card'], 'session:s1:spend')
+      expect(spendCharges).toHaveBeenCalledExactlyOnceWith(['beginners_luck'], 'session:s1:spend')
     })
   })
 
   describe('charges', () => {
     test('counts the owned charges of every hand power-up', () => {
-      inventoryStore.ownedCountOf = (key) => (key === 'reshuffle' ? 4 : 0)
+      inventoryStore.ownedCountOf = (key) => (key === 'draw_again' ? 4 : 0)
 
-      expect(rewards.charges()).toEqual({ reshuffle: 4 })
+      expect(rewards.charges()).toEqual({ draw_again: 4 })
     })
   })
 
@@ -148,9 +148,9 @@ describe('useStudyRewardsPort', () => {
       const spendCharges = vi.fn()
       inventoryStore.spendCharges = spendCharges
 
-      rewards.play({ kind: 'spend-play', key: 'reshuffle', play, session_id: 's1' })
+      rewards.play({ kind: 'spend-play', key: 'draw_again', play, session_id: 's1' })
 
-      expect(spendCharges).toHaveBeenCalledExactlyOnceWith(['reshuffle'], occasion)
+      expect(spendCharges).toHaveBeenCalledExactlyOnceWith(['draw_again'], occasion)
     })
   })
 })

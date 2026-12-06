@@ -12,11 +12,11 @@ import {
   spendOp
 } from '@/stores/ledger/ops'
 
-const base = { balance: 10, owned: { new_card: 1 }, loadout: ['new_card'] }
+const base = { balance: 10, owned: { beginners_luck: 1 }, loadout: ['beginners_luck'] }
 
 const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amount: 5 })
 const buy = buyOp({ key: 'redemption', occasion: 'u1', cost: 4 })
-const spend = spendOp({ key: 'new_card', occasion: 'session:s1:spend' })
+const spend = spendOp({ key: 'beginners_luck', occasion: 'session:s1:spend' })
 
 describe('op ids', () => {
   test('an award id is its kind, key and occasion', () => {
@@ -28,12 +28,12 @@ describe('op ids', () => {
   })
 
   test('a spend id is its kind, key and occasion', () => {
-    expect(spend.id).toBe('spend:["new_card","session:s1:spend"]')
+    expect(spend.id).toBe('spend:["beginners_luck","session:s1:spend"]')
   })
 
   test('each equip gets a fresh id', () => {
-    const first = equipOp(['new_card'])
-    const second = equipOp(['new_card'])
+    const first = equipOp(['beginners_luck'])
+    const second = equipOp(['beginners_luck'])
 
     expect(first.id).toMatch(/^equip:/)
     expect(first.id).not.toBe(second.id)
@@ -46,53 +46,57 @@ describe('apply', () => {
   })
 
   test('a buy takes its cost from the balance and adds one owned item', () => {
-    expect(apply(base, buy)).toEqual({ ...base, balance: 6, owned: { new_card: 1, redemption: 1 } })
+    expect(apply(base, buy)).toEqual({
+      ...base,
+      balance: 6,
+      owned: { beginners_luck: 1, redemption: 1 }
+    })
   })
 
   test('a spend takes one owned charge', () => {
-    const two = { ...base, owned: { new_card: 2 } }
+    const two = { ...base, owned: { beginners_luck: 2 } }
 
-    expect(apply(two, spend)).toEqual({ ...base, owned: { new_card: 1 } })
+    expect(apply(two, spend)).toEqual({ ...base, owned: { beginners_luck: 1 } })
   })
 
   test('a spend of the last charge removes the key from the loadout', () => {
-    const equipped = { ...base, loadout: ['long_held', 'new_card'] }
+    const equipped = { ...base, loadout: ['steady_hand', 'beginners_luck'] }
 
     expect(apply(equipped, spend)).toEqual({
       ...base,
-      owned: { new_card: 0 },
-      loadout: ['long_held']
+      owned: { beginners_luck: 0 },
+      loadout: ['steady_hand']
     })
   })
 
   test('a spend never takes the owned count below zero', () => {
     const spent = apply(base, spend)
 
-    expect(apply(spent, spend).owned).toEqual({ new_card: 0 })
+    expect(apply(spent, spend).owned).toEqual({ beginners_luck: 0 })
   })
 
   test('a spend at zero charges leaves the loadout alone', () => {
-    const empty = { ...base, owned: { new_card: 0 } }
+    const empty = { ...base, owned: { beginners_luck: 0 } }
 
-    expect(apply(empty, spend).loadout).toEqual(['new_card'])
+    expect(apply(empty, spend).loadout).toEqual(['beginners_luck'])
   })
 
   test('a spend of a key never owned leaves the loadout alone', () => {
     const unowned = { ...base, owned: {} }
 
-    expect(apply(unowned, spend).loadout).toEqual(['new_card'])
+    expect(apply(unowned, spend).loadout).toEqual(['beginners_luck'])
   })
 
   test('an equip replaces the loadout', () => {
-    const equip = equipOp(['long_held', 'new_card'])
+    const equip = equipOp(['steady_hand', 'beginners_luck'])
 
-    expect(apply(base, equip)).toEqual({ ...base, loadout: ['long_held', 'new_card'] })
+    expect(apply(base, equip)).toEqual({ ...base, loadout: ['steady_hand', 'beginners_luck'] })
   })
 
   test('leaves the given state untouched', () => {
     apply(base, buy)
 
-    expect(base).toEqual({ balance: 10, owned: { new_card: 1 }, loadout: ['new_card'] })
+    expect(base).toEqual({ balance: 10, owned: { beginners_luck: 1 }, loadout: ['beginners_luck'] })
   })
 })
 
@@ -102,7 +106,7 @@ describe('fold', () => {
 
     expect(fold(base, [award, buy, spend, equip])).toEqual({
       balance: 11,
-      owned: { new_card: 0, redemption: 1 },
+      owned: { beginners_luck: 0, redemption: 1 },
       loadout: []
     })
   })
@@ -116,8 +120,8 @@ describe('foldLoaded', () => {
   test('folds the ops over every loaded field', () => {
     expect(foldLoaded(base, (state) => fold(state, [award, buy]))).toEqual({
       balance: 11,
-      owned: { new_card: 1, redemption: 1 },
-      loadout: ['new_card']
+      owned: { beginners_luck: 1, redemption: 1 },
+      loadout: ['beginners_luck']
     })
   })
 
@@ -132,22 +136,26 @@ describe('foldLoaded', () => {
   })
 
   test('keeps the loadout while the owned read has no data', () => {
-    const partial = { balance: 10, owned: undefined, loadout: ['new_card'] }
+    const partial = { balance: 10, owned: undefined, loadout: ['beginners_luck'] }
 
     expect(foldLoaded(partial, (state) => fold(state, [spend]))).toEqual({
       balance: 10,
       owned: undefined,
-      loadout: ['new_card']
+      loadout: ['beginners_luck']
     })
   })
 
   test('leaves the balance missing while its read has no data', () => {
-    const partial = { balance: undefined, owned: { new_card: 1 }, loadout: ['new_card'] }
+    const partial = {
+      balance: undefined,
+      owned: { beginners_luck: 1 },
+      loadout: ['beginners_luck']
+    }
 
     expect(foldLoaded(partial, (state) => fold(state, [award, buy]))).toEqual({
       balance: undefined,
-      owned: { new_card: 1, redemption: 1 },
-      loadout: ['new_card']
+      owned: { beginners_luck: 1, redemption: 1 },
+      loadout: ['beginners_luck']
     })
   })
 })
@@ -177,8 +185,8 @@ describe('parseOp', () => {
     ['award', award],
     ['buy', buy],
     ['spend', spend],
-    ['equip', equipOp(['new_card'])],
-    ['hand power-up spend', spendOp({ key: 'reshuffle', occasion: 'session:s1:play:0:0' })]
+    ['equip', equipOp(['beginners_luck'])],
+    ['hand power-up spend', spendOp({ key: 'draw_again', occasion: 'session:s1:play:0:0' })]
   ])('round-trips a stored %s op', (_, op) => {
     const stored = JSON.parse(JSON.stringify(op))
 
@@ -206,7 +214,7 @@ describe('parseOp', () => {
     ['a spend with no occasion', { ...spend, occasion: undefined }],
     ['an equip with no id', { kind: 'equip', keys: [] }],
     ['an equip with an unknown key', { kind: 'equip', id: 'equip:1', keys: ['nope'] }],
-    ['an equip with a hand power-up', { kind: 'equip', id: 'equip:1', keys: ['reshuffle'] }]
+    ['an equip with a hand power-up', { kind: 'equip', id: 'equip:1', keys: ['draw_again'] }]
   ])('drops %s', (_, stored) => {
     expect(parseOp(stored)).toBeUndefined()
   })

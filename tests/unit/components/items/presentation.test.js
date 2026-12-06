@@ -16,9 +16,9 @@ describe('item presentations', () => {
   test.each([
     ['redemption', { icon: 'stopwatch', palette: 'teal', division: 'horizon' }],
     ['hot_hand', { icon: 'flame', palette: 'pink', division: 'chevron-field' }],
-    ['new_card', { icon: 'card-add', palette: 'blue', division: 'cropped-disc' }],
-    ['long_held', { icon: 'clock', palette: 'purple', division: 'concentric-rings' }],
-    ['reshuffle', { icon: 'card-flip', palette: 'green', division: 'vertical-mirror' }]
+    ['beginners_luck', { icon: 'card-add', palette: 'blue', division: 'cropped-disc' }],
+    ['steady_hand', { icon: 'clock', palette: 'purple', division: 'concentric-rings' }],
+    ['draw_again', { icon: 'card-flip', palette: 'green', division: 'vertical-mirror' }]
   ])('%s carries its deck card', (key, expected) => {
     expect(presentationOf(key)).toEqual(expected)
   })

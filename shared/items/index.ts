@@ -6,18 +6,18 @@ export const redemptionItem = defineItem({ key: 'redemption', max: 99 })
 
 export const hotHandItem = defineItem({ key: 'hot_hand', max: 10 })
 
-export const newCardItem = defineItem({ key: 'new_card', max: 10 })
+export const beginnersLuckItem = defineItem({ key: 'beginners_luck', max: 10 })
 
-export const longHeldItem = defineItem({ key: 'long_held', max: 10 })
+export const steadyHandItem = defineItem({ key: 'steady_hand', max: 10 })
 
-export const reshuffleItem = defineItem({ key: 'reshuffle', max: 10 })
+export const drawAgainItem = defineItem({ key: 'draw_again', max: 10 })
 
 export const ITEMS = [
   redemptionItem,
   hotHandItem,
-  newCardItem,
-  longHeldItem,
-  reshuffleItem
+  beginnersLuckItem,
+  steadyHandItem,
+  drawAgainItem
 ] as const
 
 export type ItemKey = (typeof ITEMS)[number]['key']

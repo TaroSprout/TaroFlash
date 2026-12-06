@@ -2,18 +2,18 @@ import { describe, test, expect } from 'vite-plus/test'
 import {
   ITEMS,
   hotHandItem,
-  longHeldItem,
-  newCardItem,
+  steadyHandItem,
+  beginnersLuckItem,
   redemptionItem,
-  reshuffleItem
+  drawAgainItem
 } from '@shared/items'
 import {
   SHOP_LISTINGS,
   hotHandListing,
-  longHeldListing,
-  newCardListing,
+  steadyHandListing,
+  beginnersLuckListing,
   redemptionListing,
-  reshuffleListing
+  drawAgainListing
 } from '@shared/shop'
 
 describe('shop listings', () => {
@@ -25,25 +25,25 @@ describe('shop listings', () => {
     expect(hotHandListing).toEqual({ item: hotHandItem, cost: 15 })
   })
 
-  test('a reshuffle costs five', () => {
-    expect(reshuffleListing).toEqual({ item: reshuffleItem, cost: 5 })
+  test('a Draw Again costs five', () => {
+    expect(drawAgainListing).toEqual({ item: drawAgainItem, cost: 5 })
   })
 
-  test('a new card costs ten', () => {
-    expect(newCardListing).toEqual({ item: newCardItem, cost: 10 })
+  test("a Beginner's Luck costs ten", () => {
+    expect(beginnersLuckListing).toEqual({ item: beginnersLuckItem, cost: 10 })
   })
 
-  test('a long-held costs ten', () => {
-    expect(longHeldListing).toEqual({ item: longHeldItem, cost: 10 })
+  test('a Steady Hand costs ten', () => {
+    expect(steadyHandListing).toEqual({ item: steadyHandItem, cost: 10 })
   })
 
   test('SHOP_LISTINGS lists every listing in order', () => {
     expect(SHOP_LISTINGS).toEqual([
       redemptionListing,
       hotHandListing,
-      newCardListing,
-      longHeldListing,
-      reshuffleListing
+      beginnersLuckListing,
+      steadyHandListing,
+      drawAgainListing
     ])
   })
 

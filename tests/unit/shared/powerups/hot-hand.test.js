@@ -106,7 +106,7 @@ describe('hotHand', () => {
   })
 
   test('hand plays neither break nor reset the run', () => {
-    const handPlay = { kind: 'hand-play', key: 'reshuffle', card_id: 99, picked: 0 }
+    const handPlay = { kind: 'hand-play', key: 'draw_again', card_id: 99, picked: 0 }
     const history = [...passes(3, 0.9).map(entryOf), handPlay, ...passes(2, 0.9).map(entryOf)]
 
     expect(hotHand.fires({ answer: facts(true, 0.9), history })).toBe(true)

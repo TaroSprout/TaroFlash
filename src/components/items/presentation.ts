@@ -1,9 +1,9 @@
 import {
   hotHandItem,
-  longHeldItem,
-  newCardItem,
+  steadyHandItem,
+  beginnersLuckItem,
   redemptionItem,
-  reshuffleItem,
+  drawAgainItem,
   type ItemKey
 } from '@shared/items'
 import type { PowerupDivision, PowerupPalette } from './powerup-card/types'
@@ -17,9 +17,9 @@ export type ItemPresentation = {
 export const ITEM_PRESENTATIONS: Record<ItemKey, ItemPresentation> = {
   [redemptionItem.key]: { icon: 'stopwatch', palette: 'teal', division: 'horizon' },
   [hotHandItem.key]: { icon: 'flame', palette: 'pink', division: 'chevron-field' },
-  [newCardItem.key]: { icon: 'card-add', palette: 'blue', division: 'cropped-disc' },
-  [longHeldItem.key]: { icon: 'clock', palette: 'purple', division: 'concentric-rings' },
-  [reshuffleItem.key]: { icon: 'card-flip', palette: 'green', division: 'vertical-mirror' }
+  [beginnersLuckItem.key]: { icon: 'card-add', palette: 'blue', division: 'cropped-disc' },
+  [steadyHandItem.key]: { icon: 'clock', palette: 'purple', division: 'concentric-rings' },
+  [drawAgainItem.key]: { icon: 'card-flip', palette: 'green', division: 'vertical-mirror' }
 }
 
 export function presentationOf(key: ItemKey): ItemPresentation {

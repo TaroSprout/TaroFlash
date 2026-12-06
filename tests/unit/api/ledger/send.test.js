@@ -33,26 +33,26 @@ describe('sendLedgerRun', () => {
   })
 
   test('sends spends and patches the owned items and loadout', async () => {
-    const spends = [{ key: 'new_card', occasion: 'session:s1:spend' }]
+    const spends = [{ key: 'beginners_luck', occasion: 'session:s1:spend' }]
     mocks.rpc.mockResolvedValueOnce({
-      data: { owned: { long_held: 1 }, loadout: ['long_held'] },
+      data: { owned: { steady_hand: 1 }, loadout: ['steady_hand'] },
       error: null
     })
 
     await expect(sendLedgerRun({ kind: 'spend', spends })).resolves.toEqual({
-      owned: { long_held: 1 },
-      loadout: ['long_held']
+      owned: { steady_hand: 1 },
+      loadout: ['steady_hand']
     })
     expect(mocks.rpc).toHaveBeenCalledWith('spend_charges', { p_spends: spends })
   })
 
   test('sends the loadout and patches it', async () => {
-    mocks.rpc.mockResolvedValueOnce({ data: ['long_held'], error: null })
+    mocks.rpc.mockResolvedValueOnce({ data: ['steady_hand'], error: null })
 
-    await expect(sendLedgerRun({ kind: 'equip', keys: ['long_held'] })).resolves.toEqual({
-      loadout: ['long_held']
+    await expect(sendLedgerRun({ kind: 'equip', keys: ['steady_hand'] })).resolves.toEqual({
+      loadout: ['steady_hand']
     })
-    expect(mocks.rpc).toHaveBeenCalledWith('set_loadout', { p_keys: ['long_held'] })
+    expect(mocks.rpc).toHaveBeenCalledWith('set_loadout', { p_keys: ['steady_hand'] })
   })
 
   test('rejects when the RPC errors', async () => {
@@ -70,7 +70,7 @@ describe('sendLedgerRun', () => {
   })
 
   test('rejects a malformed spend result', async () => {
-    mocks.rpc.mockResolvedValueOnce({ data: ['long_held'], error: null })
+    mocks.rpc.mockResolvedValueOnce({ data: ['steady_hand'], error: null })
 
     await expect(sendLedgerRun({ kind: 'spend', spends: [] })).rejects.toThrow(
       'spend_charges returned a malformed result'

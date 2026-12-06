@@ -1,8 +1,8 @@
 import type { HandPowerUp, SlottedPowerUp } from './define.ts'
 import { hotHand } from './hot-hand.ts'
-import { LONG_HELD_FORTUNE, longHeld } from './long-held.ts'
-import { NEW_CARD_FORTUNE, newCard } from './new-card.ts'
-import { reshuffle } from './reshuffle.ts'
+import { STEADY_HAND_FORTUNE, steadyHand } from './steady-hand.ts'
+import { BEGINNERS_LUCK_FORTUNE, beginnersLuck } from './beginners-luck.ts'
+import { drawAgain } from './draw-again.ts'
 
 export {
   addFortune,
@@ -27,21 +27,21 @@ export {
 
 export { hotHand, hotHandThreshold } from './hot-hand.ts'
 
-export { LONG_HELD_DAYS, longHeld } from './long-held.ts'
+export { STEADY_HAND_DAYS, steadyHand } from './steady-hand.ts'
 
-export { newCard } from './new-card.ts'
+export { beginnersLuck } from './beginners-luck.ts'
 
-export { RESHUFFLE_COST, RESHUFFLE_OFFERS, reshuffle } from './reshuffle.ts'
+export { DRAW_AGAIN_COST, DRAW_AGAIN_OFFERS, drawAgain } from './draw-again.ts'
 
 export const POWER_UP_FORTUNE = {
-  new_card: NEW_CARD_FORTUNE,
-  long_held: LONG_HELD_FORTUNE,
+  beginners_luck: BEGINNERS_LUCK_FORTUNE,
+  steady_hand: STEADY_HAND_FORTUNE,
   redemption: 0.1
 } as const
 
-export const SLOTTED_POWER_UPS = [newCard, longHeld, hotHand] as const
+export const SLOTTED_POWER_UPS = [beginnersLuck, steadyHand, hotHand] as const
 
-export const HAND_POWER_UPS = [reshuffle] as const
+export const HAND_POWER_UPS = [drawAgain] as const
 
 export const POWER_UPS = [...SLOTTED_POWER_UPS, ...HAND_POWER_UPS] as const
 
@@ -75,8 +75,8 @@ export function isHandKey(value: unknown): value is HandKey {
 }
 
 export const POWER_UP_BY_KEY: Readonly<Record<SlottedKey, SlottedPowerUp<SlottedKey>>> = {
-  [newCard.item.key]: newCard,
-  [longHeld.item.key]: longHeld,
+  [beginnersLuck.item.key]: beginnersLuck,
+  [steadyHand.item.key]: steadyHand,
   [hotHand.item.key]: hotHand
 }
 
@@ -85,5 +85,5 @@ export function loadoutOf(keys: readonly SlottedKey[]): Loadout {
 }
 
 export const HAND_POWER_UP_BY_KEY: Readonly<Record<HandKey, HandPowerUp<HandKey>>> = {
-  [reshuffle.item.key]: reshuffle
+  [drawAgain.item.key]: drawAgain
 }
