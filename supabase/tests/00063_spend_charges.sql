@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(22);
+SELECT plan(24);
 
 UPDATE public.capabilities SET state = 'on' WHERE key = 'session_rewards';
 
@@ -228,6 +228,29 @@ SELECT is(
   2,
   'one spend row is written per reshuffle occasion'
 );
+
+SELECT tests.create_user('63636363-6363-6363-6363-636363636306'::uuid, 'spend_member_frank');
+
+INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
+VALUES ('63636363-6363-6363-6363-636363636306'::uuid, 'hot_hand', 1, 'seed'),
+       ('63636363-6363-6363-6363-636363636306'::uuid, 'hot_hand', 1, 'seed-2');
+
+SELECT tests.set_claims('63636363-6363-6363-6363-636363636306'::uuid);
+SET LOCAL role = 'authenticated';
+
+SELECT is(
+  public.set_loadout('["hot_hand"]'::jsonb),
+  '["hot_hand"]'::jsonb,
+  'frank equips hot_hand'
+);
+
+SELECT is(
+  public.spend_charges('[{"key":"hot_hand","occasion":"session:f1:spend"}]'::jsonb),
+  '{"owned":{"hot_hand":1},"loadout":["hot_hand"]}'::jsonb,
+  'spending a hot_hand charge leaves one and keeps it equipped'
+);
+
+SET LOCAL role = 'postgres';
 
 SELECT * FROM finish();
 ROLLBACK;

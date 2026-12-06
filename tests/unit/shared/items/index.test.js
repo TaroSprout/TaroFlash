@@ -13,8 +13,8 @@ describe('items', () => {
     expect(redemptionItem).toEqual({ key: 'redemption', max: 99 })
   })
 
-  test('a hot hand holds up to ninety-nine', () => {
-    expect(hotHandItem).toEqual({ key: 'hot_hand', max: 99 })
+  test('a hot hand holds up to ten', () => {
+    expect(hotHandItem).toEqual({ key: 'hot_hand', max: 10 })
   })
 
   test('a New card charge holds up to ten', () => {

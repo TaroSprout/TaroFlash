@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(22);
+SELECT plan(24);
 
 SELECT tests.create_user('62626262-6262-6262-6262-626262626201'::uuid, 'loadout_member_alice');
 SELECT tests.create_user('62626262-6262-6262-6262-626262626202'::uuid, 'loadout_member_bob');
@@ -167,6 +167,26 @@ SELECT is(
    has_function_privilege('anon', 'public.slotted_power_up_keys()', 'EXECUTE'))::text,
   '(f,f)',
   'neither client role can execute slotted_power_up_keys'
+);
+
+INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
+VALUES ('62626262-6262-6262-6262-626262626201'::uuid, 'hot_hand', 1, 'alice-purchase-5');
+
+SELECT tests.set_claims('62626262-6262-6262-6262-626262626201'::uuid);
+SET LOCAL role = 'authenticated';
+
+SELECT is(
+  public.set_loadout('["new_card","hot_hand"]'::jsonb),
+  '["new_card","hot_hand"]'::jsonb,
+  'an owner of a hot_hand charge can equip it'
+);
+
+SELECT tests.set_claims('62626262-6262-6262-6262-626262626202'::uuid);
+
+SELECT is(
+  public.set_loadout('["hot_hand"]'::jsonb),
+  '[]'::jsonb,
+  'a member with no hot_hand charge cannot equip it'
 );
 
 SELECT * FROM finish();

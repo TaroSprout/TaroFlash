@@ -9,10 +9,11 @@ import {
   RESHUFFLE_COST,
   RESHUFFLE_OFFERS,
   SLOTTED_POWER_UPS,
-  addFortune,
+  applyChange,
   isHandKey,
   isPowerUpKey,
   isSlottedKey,
+  hotHand,
   loadoutOf,
   longHeld,
   newCard,
@@ -33,13 +34,21 @@ function pass(facts = {}) {
   return { answer, history: [] }
 }
 
+const HOT_RUN = {
+  ...pass(),
+  history: Array.from({ length: 15 }, (_, card_id) => ({
+    kind: 'answer',
+    answer: { ...pass().answer, card_id, weight: 1, difficulty_factor: 1 }
+  }))
+}
+
 describe('power-ups', () => {
   test('POWER_UPS lists every power-up', () => {
-    expect(POWER_UPS).toEqual([newCard, longHeld, reshuffle])
+    expect(POWER_UPS).toEqual([newCard, longHeld, hotHand, reshuffle])
   })
 
   test('SLOTTED_POWER_UPS lists only the slotted power-ups', () => {
-    expect(SLOTTED_POWER_UPS).toEqual([newCard, longHeld])
+    expect(SLOTTED_POWER_UPS).toEqual([newCard, longHeld, hotHand])
   })
 
   test('HAND_POWER_UPS lists only the hand power-ups', () => {
@@ -55,7 +64,11 @@ describe('power-ups', () => {
   test.each(SLOTTED_POWER_UPS.map((powerUp) => [powerUp.item.key, powerUp]))(
     '%s pays a whole number of tenths',
     (_, powerUp) => {
-      for (const change of powerUp.changes) expect(addFortune(0, change.by)).toBe(change.by)
+      for (const change of powerUp.changes) {
+        const amount = typeof change.by === 'function' ? change.by(HOT_RUN) : change.by
+
+        expect(applyChange(0, change, HOT_RUN)).toBeCloseTo(amount, 9)
+      }
     }
   )
 })
@@ -124,7 +137,7 @@ describe('reshuffle', () => {
 })
 
 describe('isPowerUpKey', () => {
-  test.each(['new_card', 'long_held', 'reshuffle'])('accepts %s', (key) => {
+  test.each(['new_card', 'long_held', 'hot_hand', 'reshuffle'])('accepts %s', (key) => {
     expect(isPowerUpKey(key)).toBe(true)
   })
 
@@ -134,7 +147,7 @@ describe('isPowerUpKey', () => {
 })
 
 describe('isSlottedKey', () => {
-  test.each(['new_card', 'long_held'])('accepts %s', (key) => {
+  test.each(['new_card', 'long_held', 'hot_hand'])('accepts %s', (key) => {
     expect(isSlottedKey(key)).toBe(true)
   })
 
@@ -148,12 +161,25 @@ describe('isHandKey', () => {
     expect(isHandKey('reshuffle')).toBe(true)
   })
 
-  test.each(['new_card', 'long_held', 'redemption', undefined])('rejects %s', (value) => {
-    expect(isHandKey(value)).toBe(false)
+  test.each(['new_card', 'long_held', 'hot_hand', 'redemption', undefined])(
+    'rejects %s',
+    (value) => {
+      expect(isHandKey(value)).toBe(false)
+    }
+  )
+})
+
+describe('POWER_UP_FORTUNE', () => {
+  test('pays redemption a tenth', () => {
+    expect(POWER_UP_FORTUNE.redemption).toBe(0.1)
   })
 })
 
 describe('POWER_UP_BY_KEY', () => {
+  test('finds hot hand by its key', () => {
+    expect(POWER_UP_BY_KEY.hot_hand).toBe(hotHand)
+  })
+
   test('maps every slotted power-up by its key', () => {
     expect(Object.keys(POWER_UP_BY_KEY).sort()).toEqual(
       SLOTTED_POWER_UPS.map(({ item }) => item.key).sort()

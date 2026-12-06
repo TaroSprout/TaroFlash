@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { createApp, reactive } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada, useQueryCache } from '@pinia/colada'
-import { redemptionItem } from '@shared/items'
+import { hotHandItem, redemptionItem } from '@shared/items'
 
 const { shared, fetchOwnedItemsMock, fetchLoadoutMock, setLoadoutMock, spendChargesMock } =
   vi.hoisted(() => ({
@@ -233,6 +233,16 @@ describe('useInventoryStore', () => {
 
       expect(store.roomFor(redemptionItem)).toBe(0)
       expect(store.isFull(redemptionItem)).toBe(true)
+    })
+
+    test('is 0 for hot hand above its cap of ten and keeps the count', async () => {
+      fetchOwnedItemsMock.mockResolvedValue({ hot_hand: 12 })
+      stop()
+      start()
+      await settle()
+
+      expect(store.roomFor(hotHandItem)).toBe(0)
+      expect(store.ownedCountOf('hot_hand')).toBe(12)
     })
 
     test('never drops below 0 past the cap', async () => {

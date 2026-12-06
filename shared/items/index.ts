@@ -4,7 +4,7 @@ export { defineItem, type ItemDeclaration } from './define.ts'
 
 export const redemptionItem = defineItem({ key: 'redemption', max: 99 })
 
-export const hotHandItem = defineItem({ key: 'hot_hand', max: 99 })
+export const hotHandItem = defineItem({ key: 'hot_hand', max: 10 })
 
 export const newCardItem = defineItem({ key: 'new_card', max: 10 })
 

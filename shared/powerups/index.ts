@@ -1,4 +1,5 @@
 import type { HandPowerUp, SlottedPowerUp } from './define.ts'
+import { hotHand } from './hot-hand.ts'
 import { LONG_HELD_FORTUNE, longHeld } from './long-held.ts'
 import { NEW_CARD_FORTUNE, newCard } from './new-card.ts'
 import { reshuffle } from './reshuffle.ts'
@@ -24,6 +25,8 @@ export {
   type SlottedPowerUp
 } from './define.ts'
 
+export { hotHand, hotHandThreshold } from './hot-hand.ts'
+
 export { LONG_HELD_DAYS, longHeld } from './long-held.ts'
 
 export { newCard } from './new-card.ts'
@@ -36,7 +39,7 @@ export const POWER_UP_FORTUNE = {
   redemption: 0.1
 } as const
 
-export const SLOTTED_POWER_UPS = [newCard, longHeld] as const
+export const SLOTTED_POWER_UPS = [newCard, longHeld, hotHand] as const
 
 export const HAND_POWER_UPS = [reshuffle] as const
 
@@ -73,7 +76,8 @@ export function isHandKey(value: unknown): value is HandKey {
 
 export const POWER_UP_BY_KEY: Readonly<Record<SlottedKey, SlottedPowerUp<SlottedKey>>> = {
   [newCard.item.key]: newCard,
-  [longHeld.item.key]: longHeld
+  [longHeld.item.key]: longHeld,
+  [hotHand.item.key]: hotHand
 }
 
 export function loadoutOf(keys: readonly SlottedKey[]): Loadout {

@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { longHeld, loadoutOf, newCard } from '@shared/powerups'
+import { hotHand, longHeld, loadoutOf, newCard } from '@shared/powerups'
 import { bankedClips } from '@shared/rewards'
 import {
   emptySessionScore,
@@ -297,6 +297,31 @@ describe('replaying a saved history', () => {
     ])
     expect(live.score.fortune).toBe(1.3)
     expect(replayed(history)).toEqual(live.score)
+  })
+})
+
+describe('scoreAnswer with hot hand', () => {
+  function run(count, target_retention) {
+    return Array.from({ length: count }, (_, i) => answer(i + 1, true, 1, { target_retention }))
+  }
+
+  test('a 20-pass run at 90% ends at Fortune 4.0', () => {
+    expect(scoreOf(run(20, 0.9), [hotHand]).fortune).toBe(4)
+  })
+
+  test('a 20-pass run at 80% ends at Fortune 6.7', () => {
+    expect(scoreOf(run(20, 0.8), [hotHand]).fortune).toBe(6.7)
+  })
+
+  test('a session with no qualifying pass fires nothing', () => {
+    const score = scoreOf(run(5, 0.9), [hotHand])
+
+    expect(score.fortune).toBe(1)
+    expect(firedKeys(score)).toEqual([])
+  })
+
+  test('a session that fires lists hot_hand once', () => {
+    expect(firedKeys(scoreOf(run(8, 0.9), [hotHand]))).toEqual(['hot_hand'])
   })
 })
 
