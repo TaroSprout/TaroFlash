@@ -28,10 +28,18 @@ function entry(card_id, save = 'saved', passed = true) {
   return { card_id, result: { card_id, passed }, review: { difficulty: 1 }, save }
 }
 
+const PLAIN_ANSWER = {
+  is_new: false,
+  before_interval: 0,
+  weight: 1,
+  difficulty_factor: 1,
+  target_retention: 0.9
+}
+
 function record(phase, queue, entries = []) {
   const score = entries.reduce(
     (running, { card_id, result }) =>
-      scoreAnswer(running, { card_id, passed: result.passed, weight: 1, difficulty_factor: 1 }, []),
+      scoreAnswer(running, { ...PLAIN_ANSWER, card_id, passed: result.passed }, []),
     emptySessionScore()
   )
 
@@ -124,6 +132,39 @@ describe('scheduleGrade', () => {
 
   test('a card with no review has no retrievability', () => {
     expect(scheduleGrade({ id: 3 }, SCHEDULER, Rating.Good, NOW).retrievability).toBeUndefined()
+  })
+})
+
+describe('target retention', () => {
+  test.each([0.8, 0.9, 0.95])(
+    'records a deck at %s retention as its target',
+    (request_retention) => {
+      const scheduler = new FSRS(generatorParameters({ request_retention }))
+      const graded = scheduleGrade({ id: 7, deck_id: 1 }, scheduler, Rating.Good, NOW)
+
+      expect(graded.target_retention).toBe(request_retention)
+    }
+  )
+
+  test('the history records every answer in order, fails included, with its deck target', () => {
+    const schedulers = [0.8, 0.95, 0.9].map(
+      (request_retention) => new FSRS(generatorParameters({ request_retention }))
+    )
+    const grades = [Rating.Good, Rating.Again, Rating.Good]
+    const graded = schedulers.map((scheduler, i) =>
+      scheduleGrade({ id: i + 1, deck_id: i + 1 }, scheduler, grades[i], NOW)
+    )
+    const last = graded.reduce(
+      (from, next) => grade(from, next, true).record,
+      record('studying', [1, 2, 3, 4])
+    )
+
+    expect(last.score.history.map(({ kind }) => kind)).toEqual(['answer', 'answer', 'answer'])
+    expect(last.score.history.map(({ answer }) => answer)).toEqual([
+      expect.objectContaining({ card_id: 1, passed: true, target_retention: 0.8 }),
+      expect.objectContaining({ card_id: 2, passed: false, target_retention: 0.95 }),
+      expect.objectContaining({ card_id: 3, passed: true, target_retention: 0.9 })
+    ])
   })
 })
 
@@ -465,7 +506,7 @@ describe('grade', () => {
 })
 
 describe('grade with a loadout', () => {
-  const BANKED = { points: 1000, fortune: 1, scored: [], firings: [] }
+  const BANKED = { points: 1000, fortune: 1, scored: [], firings: [], history: [] }
 
   function graded(loadout, facts, rewarding = true) {
     const from = { ...record('studying', [1, 2]), score: BANKED, loadout }

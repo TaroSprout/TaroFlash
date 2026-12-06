@@ -181,6 +181,19 @@ describe('pickOffer', () => {
     expect(pickOffer(ended, 3, true)).toEqual({ record: ended, effects: [], facts: [] })
   })
 
+  test('records the play after the answers before it', () => {
+    const answered = { kind: 'answer', answer: { card_id: 9, passed: true } }
+    const before = handRecord()
+    const score = { ...before.score, history: [answered] }
+    const open = openOffered({ ...before, score })
+    const { record } = pickOffer(open, 3, true)
+
+    expect(record.score.history).toEqual([
+      answered,
+      { kind: 'hand-play', key: 'reshuffle', card_id: 1, picked: 3 }
+    ])
+  })
+
   test('numbers a second play after the first', () => {
     const open = openOffered(handRecord({ charges: { reshuffle: 2 }, played: ['reshuffle'] }))
     const { facts } = pickOffer(open, 3, true)
@@ -198,6 +211,14 @@ describe('cancelOffer', () => {
     expect(record.score).toEqual(before.score)
     expect(record.hand.played).toEqual([])
     expect(facts).toEqual([])
+  })
+
+  test('opening, cancelling and reopening an offer records nothing', () => {
+    const cancelled = cancelOffer(openOffered(handRecord())).record
+    const reopened = played(cancelled).record
+
+    expect(cancelled.score.history).toEqual([])
+    expect(reopened.score.history).toEqual([])
   })
 
   test('a replay reopens the very same cards without a new roll', () => {

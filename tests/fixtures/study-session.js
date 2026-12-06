@@ -11,7 +11,8 @@ export function scheduledGrade(card_id, { passed = true, ...result } = {}) {
     prior: { difficulty: 0 },
     log: { rating: passed ? Rating.Good : Rating.Again },
     weight: 1,
-    difficulty_factor: 1
+    difficulty_factor: 1,
+    target_retention: 0.9
   }
 }
 

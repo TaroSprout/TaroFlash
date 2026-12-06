@@ -7,6 +7,7 @@ import {
   type HandPowerUp
 } from '@shared/powerups'
 import { activeId, laterIds, recordOf } from './session-progress'
+import { scoreHandPlay } from './session-powerups'
 import type { SessionFact } from './session-facts'
 import type { HandOffer, HandState, SessionRecord, Transition } from './session-record-types'
 import type { StudySession } from './session-types'
@@ -123,11 +124,17 @@ export function pickOffer(record: SessionRecord, card_id: number, rewarding: boo
   }
 
   const paid = payment(record, HAND_POWER_UP_BY_KEY[offer.key])
+  const entry = {
+    kind: 'hand-play',
+    key: offer.key,
+    card_id: offer.card_id,
+    picked: card_id
+  } as const
+  const score = scoreHandPlay(record.score, entry)
 
-  if (!paid) return unchanged(record)
+  if (!paid || !score) return unchanged(record)
 
   const queue = swapped(record.queue, offer.card_id, card_id)
-  const score = { ...record.score, fortune: paid.fortune }
   const hand: HandState = { ...record.hand, played: paid.played, offer: null }
   const facts: SessionFact[] = [
     { kind: 'spend-play', key: offer.key, play: paid.played.length - 1 },

@@ -5,6 +5,7 @@ import {
   LOADOUT_SLOTS,
   type HandCharges,
   type HandKey,
+  type HistoryEntry,
   type SlottedKey
 } from '@shared/powerups'
 import { SNAPSHOT_VERSION } from '@/composables/study-session'
@@ -133,12 +134,51 @@ function parsedSides(sides: Record<string, unknown>): RolledSides {
 function parsedScore(score: unknown): SessionScore | undefined {
   if (!isObject(score)) return undefined
 
-  const { points, fortune, scored, firings = [] } = score
+  const { points, fortune, scored, firings = [], history } = score
 
   if (!isFiniteNumber(points) || !isFiniteNumber(fortune) || !isIdList(scored)) return undefined
   if (!Array.isArray(firings)) return undefined
 
-  return { points, fortune, scored, firings: knownFirings(firings) }
+  return {
+    points,
+    fortune,
+    scored,
+    firings: knownFirings(firings),
+    history: parsedHistory(history)
+  }
+}
+
+function parsedHistory(history: unknown): HistoryEntry[] {
+  if (!Array.isArray(history) || !history.every(isHistoryEntry)) return []
+
+  return history
+}
+
+function isHistoryEntry(value: unknown): value is HistoryEntry {
+  if (!isObject(value)) return false
+  if (value.kind === 'answer') return isHistoryAnswer(value.answer)
+  if (value.kind === 'hand-play') return isHandPlay(value)
+
+  return false
+}
+
+function isHistoryAnswer(value: unknown): boolean {
+  if (!isObject(value)) return false
+
+  const { card_id, passed, is_new, before_interval, weight, difficulty_factor, target_retention } =
+    value
+  const measures = [before_interval, weight, difficulty_factor, target_retention]
+
+  return (
+    isId(card_id) &&
+    typeof passed === 'boolean' &&
+    typeof is_new === 'boolean' &&
+    measures.every(isFiniteNumber)
+  )
+}
+
+function isHandPlay({ key, card_id, picked }: Record<string, unknown>): boolean {
+  return isHandKey(key) && isId(card_id) && isId(picked)
 }
 
 function knownFirings(firings: unknown[]): Firing[] {

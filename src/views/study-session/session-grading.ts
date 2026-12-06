@@ -50,7 +50,16 @@ export function scheduleGrade(
     rating: grade
   }
 
-  return { result, review, prior, log, retrievability, weight, difficulty_factor }
+  return {
+    result,
+    review,
+    prior,
+    log,
+    retrievability,
+    weight,
+    difficulty_factor,
+    target_retention: target
+  }
 }
 
 export function previewGrades(card: Card, scheduler: FSRS, now: Date): RecordLog {
@@ -78,8 +87,16 @@ export function grade(
   }
   const others = record.entries.filter((existing) => existing.card_id !== card_id)
   const { passed, is_new, before_interval } = scheduled.result
-  const { weight, difficulty_factor } = scheduled
-  const answer = { card_id, passed, weight, difficulty_factor, is_new, before_interval }
+  const { weight, difficulty_factor, target_retention } = scheduled
+  const answer = {
+    card_id,
+    passed,
+    weight,
+    difficulty_factor,
+    is_new,
+    before_interval,
+    target_retention
+  }
   const loadout = rewarding ? loadoutOf(record.loadout) : []
   const score = scoreAnswer(record.score, answer, loadout)
   const graded: SessionRecord = { ...record, entries: [...others, entry], score }

@@ -146,7 +146,7 @@ describe('graded', () => {
     const record = {
       ...before.record,
       entries: passed.map((card_id) => entry(card_id)),
-      score: { points: 80, fortune: 1, scored: passed, firings: [] }
+      score: { points: 80, fortune: 1, scored: passed, firings: [], history: [] }
     }
 
     const { effects, facts } = reduce(
@@ -179,7 +179,7 @@ describe('left', () => {
     const record = {
       ...before.record,
       entries: passed.map((card_id) => entry(card_id)),
-      score: { points: 100, fortune: 1, scored: passed, firings: [] }
+      score: { points: 100, fortune: 1, scored: passed, firings: [], history: [] }
     }
 
     const { effects, facts } = reduce({ ...before, record }, { type: 'left' })
