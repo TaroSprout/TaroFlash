@@ -92,7 +92,6 @@ export type RestoreInput = SeedInput & {
   entries: ReviewEntry[]
   closed: boolean
   completed: boolean
-  rolls: number[]
   score?: SessionScore
   loadout?: SlottedKey[]
   hand?: HandState

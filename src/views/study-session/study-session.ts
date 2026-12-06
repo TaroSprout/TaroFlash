@@ -114,10 +114,10 @@ function persisted(before: StudySession, next: SessionTransition): SessionTransi
   return { ...next, effects: [...next.effects, persist] }
 }
 
-function settleSave(record: SessionRecord, { card_id, outcome, roll }: SaveSettled): Transition {
+function settleSave(record: SessionRecord, { card_id, outcome }: SaveSettled): Transition {
   if (outcome === 'saved') return saveConfirmed(record, card_id)
 
-  return saveFailed(record, card_id, roll)
+  return saveFailed(record, card_id)
 }
 
 function leave(state: StudySession): SessionTransition {

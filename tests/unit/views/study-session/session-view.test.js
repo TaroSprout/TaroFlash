@@ -97,30 +97,6 @@ describe('rating preview instant', () => {
     expect(previewOf(state)).toEqual(expectedPreview(2, LATER))
   })
 
-  test('re-freezes when a failed card is served again', () => {
-    const session = withEntries([2, 1], [{ ...studyEntry(1), save: 'failed' }])
-    const initial = studyState(session, {}, ACTIVATED)
-
-    const state = graded(initial, LATER)
-
-    expect(activeCardOf(state.session)?.id).toBe(1)
-    expect(state.ui.preview_at).toEqual({ card_id: 1, at: LATER })
-  })
-
-  test('re-freezes when leaving during a pending save moves the active card', () => {
-    const entries = [
-      { ...studyEntry(1), save: 'failed' },
-      { ...studyEntry(2), save: 'pending' }
-    ]
-    const studying = withEntries([2, 1, 3], entries)
-    const initial = studyState(studying, {}, ACTIVATED)
-
-    const state = send(initial, { type: 'intent', intent: { kind: 'leave' } }, LATER)
-
-    expect(activeCardOf(state.session)?.id).toBe(3)
-    expect(state.ui.preview_at).toEqual({ card_id: 3, at: LATER })
-  })
-
   test('re-freezes when dropping the active card while ending moves the active card', () => {
     const ending = withEntries([1, 2, 3], [{ ...studyEntry(3), save: 'pending' }], 'ending')
     const initial = studyState(ending, {}, ACTIVATED)
@@ -334,48 +310,50 @@ function grade(engine) {
 }
 
 describe('through the real engine', () => {
-  test('a re-served failed save previews the same review the grade schedules', async () => {
+  test('a restored failed save is not served again', async () => {
     const prior = createEmptyCard(ACTIVATED)
-    const landed = reviewedOnce(reviewedOnce(reviewedOnce(prior)))
-    const card = { id: 1, deck_id: 1, review: landed }
-    const engine = await opened([card], {
+    const landed = reviewedOnce(prior)
+    const cards = [
+      { id: 1, deck_id: 1, review: landed },
+      { id: 2, deck_id: 1, review: null }
+    ]
+    const engine = await opened(cards, {
       stored: {
         version: 4,
         session_id: 's1',
         deck_ids: [1],
-        queue: [1],
+        queue: [1, 2],
         sides: {},
         entries: [failedEntry(1, prior, landed)],
         closed: false,
         completed: false
       }
     })
-    const previewed = previewOf(engine.getState())[Rating.Good].card.due.getTime()
+
+    expect(activeCardOf(engine.getState().session)?.id).toBe(2)
 
     grade(engine)
 
-    const graded = engine.getState().session.record.entries.find((e) => e.card_id === 1)
-    expect(new Date(graded.review.due).getTime()).toBe(previewed)
+    expect(activeCardOf(engine.getState().session)).toBeUndefined()
   })
 
-  test('a flip before a failed save does not carry over when the card comes back', async () => {
+  test('a card whose save failed is not served again', async () => {
     const saves = [() => Promise.resolve('failed')]
     const cards = [1, 2, 3].map((id) => ({ id, deck_id: 1, review: null }))
     const engine = await opened(cards, {
-      save: () => (saves.shift() ?? (() => Promise.resolve('saved')))(),
-      random: 0
+      save: () => (saves.shift() ?? (() => Promise.resolve('saved')))()
     })
     engine.dispatch({ type: 'intent', intent: { kind: 'start' } })
-
-    engine.dispatch({ type: 'intent', intent: { kind: 'flip' } })
-    expect(viewOf(engine.getState()).display_side).toBe('back')
 
     grade(engine)
     await flushPromises()
     grade(engine)
 
-    expect(activeCardOf(engine.getState().session)?.id).toBe(1)
-    expect(viewOf(engine.getState()).display_side).toBe('front')
+    expect(activeCardOf(engine.getState().session)?.id).toBe(3)
+
+    grade(engine)
+
+    expect(activeCardOf(engine.getState().session)).toBeUndefined()
   })
 })
 

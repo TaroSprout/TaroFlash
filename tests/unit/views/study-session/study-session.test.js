@@ -68,8 +68,8 @@ function bootstrapped(state, cards = [card(1), card(2)], overrides = {}) {
   })
 }
 
-function restored(state, cards = [card(1), card(2)], rolls = [0]) {
-  return reduce(state, { type: 'restore-loaded', attempt: state.attempt, cards, rolls, at: AT })
+function restored(state, cards = [card(1), card(2)]) {
+  return reduce(state, { type: 'restore-loaded', attempt: state.attempt, cards, at: AT })
 }
 
 function fetchBootstrapOf(state) {
@@ -171,6 +171,15 @@ describe('left', () => {
 
     expect(state.record.phase).toBe('summary')
     expect(effects).toEqual(ended(state))
+  })
+
+  test('stops a studying session whose only review failed to save', () => {
+    const before = live([1, 2])
+    const record = { ...before.record, entries: [entry(1, 'failed')] }
+
+    const { state } = reduce({ ...before, record }, { type: 'left' })
+
+    expect(state.record.phase).toBe('summary')
   })
 
   test('banks the session score only as a fact when it ends', () => {
@@ -465,7 +474,7 @@ describe('bootstrap-loaded', () => {
     expect(state.status).toBe('loading')
     expect(state.decks).toBe(DECKS)
     expect(state.pending_restore.session_id).toBe('restored')
-    expect(effects).toEqual([{ kind: 'fetch-cards', attempt: 1, card_ids: [1, 2], roll_count: 1 }])
+    expect(effects).toEqual([{ kind: 'fetch-cards', attempt: 1, card_ids: [1, 2] }])
   })
 
   test('restores at once when the snapshot queue is empty', () => {
@@ -515,14 +524,15 @@ describe('restore-loaded', () => {
     expect(state.cards.get(3).review.due).toEqual(top_up.review.due)
   })
 
-  test('re-serves a card whose save never confirmed at the rolled slot', () => {
+  test('fails a card whose save never confirmed and does not serve it again', () => {
     const stored = snapshot({ queue: [1, 2, 3], entries: [entry(1, 'pending')] })
     const resuming = bootstrapped(opened(stored).state).state
 
-    const { state } = restored(resuming, [card(1), card(2), card(3)], [0.99])
+    const { state, facts } = restored(resuming, [card(1), card(2), card(3)])
 
-    expect(state.record.queue).toEqual([2, 3, 1])
+    expect(state.record.queue).toEqual([1, 2, 3])
     expect(state.record.entries).toMatchObject([{ card_id: 1, save: 'failed' }])
+    expect(facts).toEqual([served(2)])
   })
 
   test('stays on the summary of a completed session, flushing and closing it', () => {
@@ -542,7 +552,6 @@ describe('restore-loaded', () => {
       type: 'restore-loaded',
       attempt: resuming.attempt + 1,
       cards: [],
-      rolls: [],
       at: AT
     })
 
@@ -650,8 +659,7 @@ describe('save-settled', () => {
     const { state, effects } = reduce(pendingLive(), {
       type: 'save-settled',
       card_id: 1,
-      outcome: 'saved',
-      roll: 0
+      outcome: 'saved'
     })
 
     expect(state.record.entries[0].save).toBe('saved')
@@ -662,8 +670,7 @@ describe('save-settled', () => {
     const { state, effects } = reduce(pendingLive(), {
       type: 'save-settled',
       card_id: 1,
-      outcome: 'failed',
-      roll: 0
+      outcome: 'failed'
     })
 
     expect(state.record.entries[0].save).toBe('failed')
@@ -676,8 +683,7 @@ describe('save-settled', () => {
     const { state } = reduce(before, {
       type: 'save-settled',
       card_id: 1,
-      outcome: 'failed',
-      roll: 0
+      outcome: 'failed'
     })
 
     expect(state).toBe(before)

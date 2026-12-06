@@ -135,9 +135,7 @@ function createInteractions(ports: StudyPorts, report: (answer: PromptAnswer) =>
 function reviewSaverOf(ports: SessionPorts, report: (event: SessionSettlement) => void) {
   return function save(vars: SaveReviewVars) {
     ports.api.saveReview(vars).then((outcome) => {
-      const roll = outcome === 'failed' ? ports.random.next() : 0
-
-      report({ type: 'save-settled', card_id: vars.card_id, outcome, roll })
+      report({ type: 'save-settled', card_id: vars.card_id, outcome })
     })
   }
 }
@@ -167,10 +165,10 @@ function createSessionLoader(ports: SessionPorts, report: (event: SessionSettlem
     return { type: 'bootstrap-loaded', attempt, decks, draft: { session_id, ...queue }, at }
   }
 
-  function fetchCards({ attempt, card_ids, roll_count }: EffectOf<'fetch-cards'>) {
+  function fetchCards({ attempt, card_ids }: EffectOf<'fetch-cards'>) {
     ports.api.fetchCards(card_ids).then(
       (cards) => {
-        const loaded = restoreLoaded(attempt, cards, roll_count)
+        const loaded = restoreLoaded(attempt, cards)
 
         report(loaded)
       },
@@ -178,10 +176,10 @@ function createSessionLoader(ports: SessionPorts, report: (event: SessionSettlem
     )
   }
 
-  function restoreLoaded(attempt: number, cards: Card[], roll_count: number): SessionSettlement {
+  function restoreLoaded(attempt: number, cards: Card[]): SessionSettlement {
     const at = ports.clock.now()
 
-    return { type: 'restore-loaded', attempt, cards, rolls: rollsOf(ports, roll_count), at }
+    return { type: 'restore-loaded', attempt, cards, at }
   }
 
   return { fetchBootstrap, fetchCards }

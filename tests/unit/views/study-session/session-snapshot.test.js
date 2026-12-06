@@ -173,7 +173,7 @@ describe('restoreInputOf', () => {
   test('round-trips a live record through its snapshot', () => {
     const live = record({ entries: [entry(1, 'saved', { difficulty: 4 })], sides: { 2: 'back' } })
     const input = restoreInputOf(snapshotOf(live), content, NOW)
-    const { record: restored } = restore({ ...input, rolls: [] })
+    const { record: restored } = restore(input)
 
     expect(restored.session_id).toBe(live.session_id)
     expect(restored.deck_ids).toEqual(live.deck_ids)
@@ -184,7 +184,7 @@ describe('restoreInputOf', () => {
   test('round-trips the locked loadout through its snapshot', () => {
     const live = record({ loadout: ['steady_hand', 'beginners_luck'] })
     const input = restoreInputOf(snapshotOf(live), content, NOW)
-    const { record: restored } = restore({ ...input, rolls: [] })
+    const { record: restored } = restore(input)
 
     expect(restored.loadout).toEqual(['steady_hand', 'beginners_luck'])
   })
@@ -360,7 +360,7 @@ describe('parseSnapshot', () => {
     const input = restoreInputOf(parsed, new Map(), NOW)
 
     expect(parsed).not.toHaveProperty('loadout')
-    expect(restore({ ...input, rolls: [] }).record.loadout).toEqual([])
+    expect(restore(input).record.loadout).toEqual([])
   })
 
   test('drops loadout keys no slotted power-up declares, listing each once', () => {
@@ -536,7 +536,7 @@ describe('a mid-session restore', () => {
 
     const written = JSON.parse(JSON.stringify(snapshotOf(live)))
     const input = restoreInputOf(parseSnapshot(written), content, NOW)
-    const restored = restore({ ...input, rolls: [] })
+    const restored = restore(input)
     const stopped = finished(restored.record)
 
     expect(restored.record.score).toEqual(score)
@@ -560,14 +560,14 @@ describe('a mid-session restore of a hand', () => {
 
     const written = JSON.parse(JSON.stringify(snapshotOf(live)))
     const input = restoreInputOf(parseSnapshot(written), content, NOW)
-    const restored = restore({ ...input, rolls: [] })
+    const restored = restore(input)
     const started = start(restored.record, restored.record.loadout, { draw_again: 9 })
 
     expect(started.record.phase).toBe('studying')
     expect(started.record.score.fortune).toBe(1.4)
     expect(started.record.hand).toEqual(hand)
   })
-  test('keeps an open offer on a card whose earlier save failed', () => {
+  test('lapses an offer held on a card whose save failed, serving the next card', () => {
     const offer = { key: 'draw_again', card_id: 1, offered: [2, 3], open: true }
     const hand = { charges: { draw_again: 1 }, played: [], offer }
     const live = record({ entries: [entry(1, 'failed')], hand })
@@ -575,10 +575,10 @@ describe('a mid-session restore of a hand', () => {
 
     const written = JSON.parse(JSON.stringify(snapshotOf(live)))
     const input = restoreInputOf(parseSnapshot(written), content, NOW)
-    const restored = restore({ ...input, rolls: [0] })
+    const restored = restore(input)
     const started = start(restored.record, restored.record.loadout, {})
 
-    expect(activeId(started.record)).toBe(1)
-    expect(openOfferOf(started.record)).toEqual(offer)
+    expect(activeId(started.record)).toBe(2)
+    expect(openOfferOf(started.record)).toBeNull()
   })
 })

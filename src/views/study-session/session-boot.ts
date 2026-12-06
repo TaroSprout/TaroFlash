@@ -63,7 +63,7 @@ export function load(state: StudySession, event: LoadEvent): BootTransition {
     return { state: { ...state, status: 'load-failed' }, effects: [NOTIFY_LOAD_FAILED], facts: [] }
   if (event.type === 'bootstrap-loaded') return bootstrapLoaded(state, event)
 
-  return restoreLoaded(state, event.cards, event.rolls, event.at)
+  return restoreLoaded(state, event.cards, event.at)
 }
 
 function fetchBootstrap({ attempt, deck_ids }: LoadingSession): BootEffect {
@@ -78,13 +78,12 @@ function bootstrapLoaded(
   const snapshot = loaded.pending_restore
 
   if (!snapshot) return seedLive(loaded, draft, at)
-  if (!snapshot.queue.length) return restoreLoaded(loaded, [], [], at)
+  if (!snapshot.queue.length) return restoreLoaded(loaded, [], at)
 
   const fetch: BootEffect = {
     kind: 'fetch-cards',
     attempt: loaded.attempt,
-    card_ids: snapshot.queue,
-    roll_count: snapshot.entries.length
+    card_ids: snapshot.queue
   }
 
   return { state: loaded, effects: [fetch], facts: [] }
@@ -104,19 +103,14 @@ function seedLive(state: LoadingSession, draft: QueueSeed, at: Date): LiveSeed {
   return { live, cards, decks: state.decks }
 }
 
-function restoreLoaded(
-  state: LoadingSession,
-  cards: Card[],
-  rolls: number[],
-  at: Date
-): BootTransition {
+function restoreLoaded(state: LoadingSession, cards: Card[], at: Date): BootTransition {
   const snapshot = state.pending_restore
 
   if (!snapshot) return unchanged(state)
 
   const content = contentOf(cards, at)
   const input = restoreInputOf(snapshot, content, at)
-  const restored = restore({ ...input, rolls })
+  const restored = restore(input)
   const live = resume(restored)
 
   return { live, cards: content, decks: state.decks }

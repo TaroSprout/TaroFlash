@@ -142,7 +142,7 @@ describe('a landed fling', () => {
     const flying = graded(idle(live({ queue: [1] })), Rating.Good, UNREWARDED).state
     const settled = step(
       flying,
-      { type: 'save-settled', card_id: 1, outcome: 'saved', roll: 0 },
+      { type: 'save-settled', card_id: 1, outcome: 'saved' },
       UNREWARDED
     ).state
 

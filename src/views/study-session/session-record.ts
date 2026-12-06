@@ -1,6 +1,5 @@
 import type { HandCharges, SlottedKey } from '@shared/powerups'
 import { bankedClips } from '@shared/rewards'
-import { validOffer } from './session-hand-play'
 import { emptySessionScore, firedKeys } from './session-powerups'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
 import type { SessionFact } from './session-facts'
@@ -40,24 +39,19 @@ export function restore({
   score,
   loadout,
   completed,
-  rolls,
   ...seeded
 }: RestoreInput): Transition {
-  const saved: SessionRecord = {
+  const record: SessionRecord = {
     ...seeded,
     phase: 'cover',
-    entries,
+    entries: entries.map(failIfPending),
     score: score ?? emptySessionScore(),
     loadout: loadout ?? []
   }
-  const record: SessionRecord = { ...saved, entries: entries.map(failIfPending) }
 
   if (completed || activeId(record) === null) return enterSummary(record)
 
-  const held = validOffer(saved)?.card_id
-  const reserved = reserveFailed(record, rolls, held)
-
-  return served(reserved, [])
+  return served(record, [])
 }
 
 export function start(
@@ -121,28 +115,6 @@ export function settleEnding(record: SessionRecord): Transition {
   return enterSummary(record)
 }
 
-export function reserve(
-  record: SessionRecord,
-  card_ids: readonly number[],
-  rolls: readonly number[]
-): SessionRecord {
-  const moving = card_ids.flatMap((id, index) =>
-    record.queue.includes(id) ? [{ id, roll: rolls[index] }] : []
-  )
-
-  if (moving.length === 0) return record
-
-  const rest = record.queue.filter((id) => !card_ids.includes(id))
-  const active = activeId({ ...record, queue: rest })
-  const queue = moving.reduce((placed, { id, roll }) => {
-    const slot = slotAfter(placed, active, roll)
-
-    return [...placed.slice(0, slot), id, ...placed.slice(slot)]
-  }, rest)
-
-  return { ...record, queue }
-}
-
 export function noChange(record: SessionRecord): Transition {
   return { record, effects: [], facts: [] }
 }
@@ -186,27 +158,6 @@ function bankFacts(record: SessionRecord): SessionFact[] {
 
 function closeEffects(record: SessionRecord): SessionEffect[] {
   return record.closed ? [] : [{ kind: 'close', session_id: record.session_id }]
-}
-
-function reserveFailed(
-  record: SessionRecord,
-  rolls: readonly number[],
-  held: number | undefined
-): SessionRecord {
-  const failed = record.entries.filter((entry) => entry.save === 'failed')
-  const card_ids = failed.map((entry) => entry.card_id).filter((id) => id !== held)
-
-  return reserve(record, card_ids, rolls)
-}
-
-function slotAfter(queue: readonly number[], active: number | null, roll = 1): number {
-  if (active === null) return queue.length
-
-  const first = queue.indexOf(active) + 1
-  const slots = queue.length - first + 1
-  const slot = Math.floor(roll * slots)
-
-  return first + Math.min(slot, slots - 1)
 }
 
 function failIfPending(entry: ReviewEntry): ReviewEntry {

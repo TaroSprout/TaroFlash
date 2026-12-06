@@ -277,7 +277,7 @@ describe('a refresh-resume', () => {
     expect(ports.api.fetchCards).toHaveBeenCalledExactlyOnceWith([10, 11, 12, 13])
   })
 
-  test('restores the fetched cards with a roll per snapshot entry, resuming studying', async () => {
+  test('restores the fetched cards without drawing a roll, resuming studying', async () => {
     const stored = snapshot({ queue: [10, 11, 12], entries: [studyEntry(10), studyEntry(11)] })
     const { engine, ports } = makeEngine({ stored })
     ports.api.fetchCards.mockResolvedValue([card(10), card(11), card(12)])
@@ -285,7 +285,7 @@ describe('a refresh-resume', () => {
     engine.open()
     await flushPromises()
 
-    expect(ports.random.next).toHaveBeenCalledTimes(2)
+    expect(ports.random.next).not.toHaveBeenCalled()
     expect(recordOf(engine)).toMatchObject({ session_id: 'sess-1', phase: 'studying' })
   })
 
@@ -342,15 +342,18 @@ describe('grading', () => {
     expect(ports.random.next).not.toHaveBeenCalled()
   })
 
-  test('a failed save rolls a slot and shows the save notice', async () => {
+  test('a failed save shows the save notice and leaves the card served', async () => {
     const { engine, ports } = await studyingEngine()
     ports.api.saveReview.mockResolvedValueOnce('failed')
+    const queue = recordOf(engine).queue
 
     grade(engine)
     await flushPromises()
 
-    expect(ports.random.next).toHaveBeenCalledOnce()
+    expect(ports.random.next).not.toHaveBeenCalled()
     expect(ports.notices.saveFailed).toHaveBeenCalledOnce()
+    expect(recordOf(engine).entries[0]).toMatchObject({ card_id: 1, save: 'failed' })
+    expect(recordOf(engine).queue).toEqual(queue)
   })
 
   test('a grade with no active card changes nothing', async () => {
@@ -946,7 +949,7 @@ describe('the card-served fact', () => {
 
       return heard
     },
-    'failed saves re-served after the active card': async () => {
+    'failed saves never served again': async () => {
       const made = makeEngine({ cards: [card(1), card(2), card(3)] })
       made.ports.api.saveReview
         .mockResolvedValueOnce('failed')
@@ -954,7 +957,7 @@ describe('the card-served fact', () => {
         .mockResolvedValueOnce('failed')
       const heard = await opened(made)
       intend(made.engine, { kind: 'start' })
-      await grades(made.engine, 6)
+      await grades(made.engine, 3)
 
       return heard
     },
@@ -981,7 +984,7 @@ describe('the card-served fact', () => {
 
       return heard
     },
-    'a refresh-resume re-serving an unconfirmed save': async () => {
+    'a refresh-resume with an unconfirmed save': async () => {
       const entries = [studyEntry(10), { ...studyEntry(11), save: 'pending' }]
       const made = makeEngine({ stored: snapshot({ queue: [10, 11, 12], entries }) })
       made.ports.api.fetchCards.mockResolvedValue([card(10), card(11), card(12)])
