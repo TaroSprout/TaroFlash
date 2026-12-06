@@ -23,7 +23,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const end_option = computed<DropdownOption>(() => ({
-  label: t('study-session.flashcard.menu.end'),
+  label: t('study-session.flashcard.menu.end-button'),
   value: 'end',
   icon: 'stop'
 }))

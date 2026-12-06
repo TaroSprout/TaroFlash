@@ -541,7 +541,7 @@
   "session-summary.bulk-actions.move": "Move to",
   "session-summary.bulk-actions.delete": "Delete",
   "study-session.flashcard.menu.trigger-label": "More",
-  "study-session.flashcard.menu.end": "End session",
+  "study-session.flashcard.menu.end-button": "End session",
   "study-session.flashcard.menu.edit": "Edit card",
   "study-session.flashcard.menu.move": "Move card",
   "study-session.flashcard.menu.delete": "Delete card",
