@@ -72,7 +72,7 @@ describe('SessionHeaderScore', () => {
   })
 
   test('shows one card per loadout key, in slot order, with its presentation', () => {
-    const session_loadout = ['new_card', 'long_held']
+    const session_loadout = ['beginners_luck', 'steady_hand']
     const wrapper = mountScore({ session_loadout })
 
     expect(wrapper.loadout_cards.map((card) => card.attributes('data-key'))).toEqual(

@@ -64,15 +64,10 @@ type DomainSettlement =
       draft: QueueSeed
       at: Date
     }
-  | { type: 'restore-loaded'; attempt: number; cards: Card[]; rolls: number[]; at: Date }
+  | { type: 'restore-loaded'; attempt: number; cards: Card[]; at: Date }
   | { type: 'load-failed'; attempt: number }
   | { type: 'retried' }
-  | {
-      type: 'save-settled'
-      card_id: number
-      outcome: Exclude<SaveStatus, 'pending'>
-      roll: number
-    }
+  | { type: 'save-settled'; card_id: number; outcome: Exclude<SaveStatus, 'pending'> }
   | { type: 'hold-expired' }
   | { type: 'close-confirmed' }
   | { type: 'card-save-settled'; card_id: number; values: Partial<Card>; ok: boolean }
@@ -113,7 +108,7 @@ export type LoadoutWaitEffect = { kind: 'await-loadout' }
 
 export type BootEffect =
   | { kind: 'fetch-bootstrap'; attempt: number; deck_ids: number[] }
-  | { kind: 'fetch-cards'; attempt: number; card_ids: number[]; roll_count: number }
+  | { kind: 'fetch-cards'; attempt: number; card_ids: number[] }
   | { kind: 'notify-load-failed' }
   | { kind: 'clear-snapshot' }
   | { kind: 'exit' }

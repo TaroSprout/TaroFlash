@@ -52,7 +52,7 @@ vi.mock('@/utils/animations/balance-spend', () => {
 
 enableAutoUnmount(afterEach)
 
-const [REPRIEVE] = SHOP_CATALOG
+const [REDEMPTION] = SHOP_CATALOG
 
 function translate(key, params) {
   const [i18n] = config.global.plugins
@@ -96,10 +96,10 @@ describe('ShopBalance', () => {
     paperclipStore.balance = 50
     const balance = ShopBalance.mount()
 
-    paperclipStore.balance = 50 - REPRIEVE.cost
+    paperclipStore.balance = 50 - REDEMPTION.cost
     await shopEvents.purchased.emit({
-      item: REPRIEVE,
-      balance: { from: 50, to: 50 - REPRIEVE.cost },
+      item: REDEMPTION,
+      balance: { from: 50, to: 50 - REDEMPTION.cost },
       owned: { from: 0, to: 1 }
     })
     await nextTick()
@@ -107,11 +107,15 @@ describe('ShopBalance', () => {
     const pill = balance.pill
     const floater = balance.floater
 
-    expect(countDown).toHaveBeenCalledExactlyOnceWith(50, 50 - REPRIEVE.cost, expect.any(Function))
+    expect(countDown).toHaveBeenCalledExactlyOnceWith(
+      50,
+      50 - REDEMPTION.cost,
+      expect.any(Function)
+    )
     expect(dipPill).toHaveBeenCalledExactlyOnceWith(pill.root.element)
     expect(driftFloater).toHaveBeenCalledExactlyOnceWith(floater.element)
-    expect(pill.amount.text()).toBe(String(50 - REPRIEVE.cost))
-    expect(floater.text()).toBe(translate('shop.balance.spent-label', { amount: REPRIEVE.cost }))
+    expect(pill.amount.text()).toBe(String(50 - REDEMPTION.cost))
+    expect(floater.text()).toBe(translate('shop.balance.spent-label', { amount: REDEMPTION.cost }))
   })
 
   test('hides the floater from assistive tech', () => {

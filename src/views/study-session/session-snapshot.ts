@@ -81,7 +81,7 @@ export function restoreInputOf(
   snapshot: PersistedSession,
   content: ReadonlyMap<number, Card>,
   now: Date
-): Omit<RestoreInput, 'rolls'> {
+): RestoreInput {
   const queue = snapshot.queue.filter((id) => content.has(id))
   const entries = snapshot.entries.map((entry) => restoredEntry(entry, content, now))
 

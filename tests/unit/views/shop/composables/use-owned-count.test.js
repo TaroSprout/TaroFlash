@@ -8,7 +8,7 @@ const { motion_store, shop, bumps } = await vi.hoisted(async () => {
   return {
     motion_store: { quiet: false },
     shop: {
-      owned: reactive({ reprieve: 0, ascendant: 0 }),
+      owned: reactive({ redemption: 0, hot_hand: 0 }),
       events: { purchased: createEventHook() }
     },
     bumps: []
@@ -48,12 +48,12 @@ vi.mock('@/utils/animations/count-bump', () => ({
 import { bumpCount } from '@/utils/animations/count-bump'
 import { useOwnedCount } from '@/views/shop/composables/use-owned-count'
 
-const REPRIEVE = { key: 'reprieve', cost: 5 }
-const ASCENDANT = { key: 'ascendant', cost: 8 }
+const REDEMPTION = { key: 'redemption', cost: 5 }
+const HOT_HAND = { key: 'hot_hand', cost: 8 }
 
 let scope
 
-function setup(item_key = 'reprieve') {
+function setup(item_key = 'redemption') {
   const key = ref(item_key)
   const el = document.createElement('div')
 
@@ -75,8 +75,8 @@ async function buy(item) {
 
 beforeEach(() => {
   motion_store.quiet = false
-  shop.owned.reprieve = 2
-  shop.owned.ascendant = 0
+  shop.owned.redemption = 2
+  shop.owned.hot_hand = 0
   bumps.length = 0
   bumpCount.mockClear()
 })
@@ -93,7 +93,7 @@ describe('useOwnedCount', () => {
   test('buying the item bumps the element and swaps to the new count at the peak', async () => {
     const { el, shown } = setup()
 
-    await buy(REPRIEVE)
+    await buy(REDEMPTION)
 
     expect(bumpCount).toHaveBeenCalledExactlyOnceWith(el, expect.any(Function))
     expect(shown.value).toBe(2)
@@ -105,7 +105,7 @@ describe('useOwnedCount', () => {
   test('buying another item leaves the count still', async () => {
     const { shown } = setup()
 
-    await buy(ASCENDANT)
+    await buy(HOT_HAND)
 
     expect(bumpCount).not.toHaveBeenCalled()
     expect(shown.value).toBe(2)
@@ -114,7 +114,7 @@ describe('useOwnedCount', () => {
   test('a store change without a purchase shows at once', async () => {
     const { shown } = setup()
 
-    shop.owned.reprieve = 5
+    shop.owned.redemption = 5
     await nextTick()
 
     expect(bumpCount).not.toHaveBeenCalled()
@@ -125,7 +125,7 @@ describe('useOwnedCount', () => {
     motion_store.quiet = true
     const { shown } = setup()
 
-    await buy(REPRIEVE)
+    await buy(REDEMPTION)
 
     expect(bumpCount).not.toHaveBeenCalled()
     expect(shown.value).toBe(3)
@@ -134,8 +134,8 @@ describe('useOwnedCount', () => {
   test('a repeat buy restarts the bump and lands on the latest count', async () => {
     const { shown } = setup()
 
-    await buy(REPRIEVE)
-    await buy(REPRIEVE)
+    await buy(REDEMPTION)
+    await buy(REDEMPTION)
 
     expect(bumps[0].timeline.kill).toHaveBeenCalled()
     expect(shown.value).toBe(3)
@@ -147,8 +147,8 @@ describe('useOwnedCount', () => {
   test('switching items mid-bump shows the new item count', async () => {
     const { key, shown } = setup()
 
-    await buy(REPRIEVE)
-    key.value = 'ascendant'
+    await buy(REDEMPTION)
+    key.value = 'hot_hand'
 
     expect(shown.value).toBe(0)
   })
@@ -157,7 +157,7 @@ describe('useOwnedCount', () => {
     setup()
     scope.stop()
 
-    await buy(REPRIEVE)
+    await buy(REDEMPTION)
 
     expect(bumpCount).not.toHaveBeenCalled()
   })

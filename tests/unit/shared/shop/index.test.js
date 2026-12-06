@@ -1,42 +1,49 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { ITEMS, ascendant, longHeldItem, newCardItem, reprieve, reshuffleItem } from '@shared/items'
+import {
+  ITEMS,
+  hotHandItem,
+  steadyHandItem,
+  beginnersLuckItem,
+  redemptionItem,
+  drawAgainItem
+} from '@shared/items'
 import {
   SHOP_LISTINGS,
-  ascendantListing,
-  longHeldListing,
-  newCardListing,
-  reprieveListing,
-  reshuffleListing
+  hotHandListing,
+  steadyHandListing,
+  beginnersLuckListing,
+  redemptionListing,
+  drawAgainListing
 } from '@shared/shop'
 
 describe('shop listings', () => {
-  test('a reprieve costs twenty', () => {
-    expect(reprieveListing).toEqual({ item: reprieve, cost: 20 })
+  test('a redemption costs twenty', () => {
+    expect(redemptionListing).toEqual({ item: redemptionItem, cost: 20 })
   })
 
-  test('an ascendant costs fifteen', () => {
-    expect(ascendantListing).toEqual({ item: ascendant, cost: 15 })
+  test('a hot hand costs fifteen', () => {
+    expect(hotHandListing).toEqual({ item: hotHandItem, cost: 15 })
   })
 
-  test('a reshuffle costs five', () => {
-    expect(reshuffleListing).toEqual({ item: reshuffleItem, cost: 5 })
+  test('a Draw Again costs five', () => {
+    expect(drawAgainListing).toEqual({ item: drawAgainItem, cost: 5 })
   })
 
-  test('a new card costs ten', () => {
-    expect(newCardListing).toEqual({ item: newCardItem, cost: 10 })
+  test("a Beginner's Luck costs ten", () => {
+    expect(beginnersLuckListing).toEqual({ item: beginnersLuckItem, cost: 10 })
   })
 
-  test('a long-held costs ten', () => {
-    expect(longHeldListing).toEqual({ item: longHeldItem, cost: 10 })
+  test('a Steady Hand costs ten', () => {
+    expect(steadyHandListing).toEqual({ item: steadyHandItem, cost: 10 })
   })
 
   test('SHOP_LISTINGS lists every listing in order', () => {
     expect(SHOP_LISTINGS).toEqual([
-      reprieveListing,
-      ascendantListing,
-      newCardListing,
-      longHeldListing,
-      reshuffleListing
+      redemptionListing,
+      hotHandListing,
+      beginnersLuckListing,
+      steadyHandListing,
+      drawAgainListing
     ])
   })
 

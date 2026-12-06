@@ -75,19 +75,12 @@ describe('queue position', () => {
     'nothing reviewed': [record([1, 2, 3]), 1, 0, 2, 0],
     'first reviewed': [record([1, 2, 3], [entry(1, 'saved')]), 2, 1, 3, 1],
     'a pending entry counts as reviewed': [record([1, 2, 3], [entry(1, 'pending')]), 2, 1, 3, 1],
-    'a failed entry is served again but not counted': [
+    'a failed entry stays served and counts as reviewed': [
       record([1, 2, 3], [entry(1, 'failed')]),
-      1,
-      0,
-      2,
-      0
-    ],
-    'a failed entry is not served once the session is ending': [
-      record([1, 2, 3], [entry(1, 'failed')], 'ending'),
       2,
       1,
       3,
-      0
+      1
     ],
     'next skips reviewed cards': [record([1, 2, 3], [entry(2, 'saved')]), 1, 0, 3, 1],
     'all reviewed': [record([1, 2], [entry(1, 'saved'), entry(2, 'saved')]), null, 2, null, 2],

@@ -424,13 +424,12 @@ describe('saving', () => {
     ])
   })
 
-  test('a refresh before a save confirms serves the card again and keeps its pass', async () => {
+  test('a refresh before a save confirms keeps its pass and never serves the card again', async () => {
     saveMock.mockReturnValueOnce(new Promise(() => {}))
     const cards = [543, 544, 545].map((id) => makeCard({ id, deck_id: 1 }))
     const live = await startedSession(cards.map((c) => c.id))
     live.session.review(Rating.Good)
     const snapshot = snapshotOf(live.store.record.value)
-    vi.spyOn(Math, 'random').mockReturnValue(0)
 
     const { session, store } = makeSession()
     await session.restore(cards, snapshot)
@@ -438,12 +437,17 @@ describe('saving', () => {
 
     expect(stateOf(store, 543)).toBe('failed')
     expect(store.active_card.value?.id).toBe(544)
-    expect(store.next_card.value?.id).toBe(543)
+    expect(store.next_card.value?.id).toBe(545)
     expect(store.results.value.map((r) => r.card_id)).toEqual([543])
+    expect(store.record.value.score).toEqual(snapshot.score)
+    expect(store.record.value.score.points).toBeGreaterThan(0)
 
     session.review(Rating.Good)
+    session.review(Rating.Good)
+    await flushPromises()
 
-    expect(store.active_card.value?.id).toBe(543)
+    expect(store.state.value).toBe('summary')
+    expect(store.results.value.filter((r) => r.card_id === 543)).toHaveLength(1)
   })
 
   test('re-rating a card re-served on resume keeps a single result for it', async () => {
@@ -480,26 +484,31 @@ describe('saving', () => {
     expect(stateOf(store, 561)).toBe('saved')
   })
 
-  test('serves a card again when its save fails, grading it from where it started', async () => {
+  test('a failed save notifies, keeps its points and never serves the card again', async () => {
     saveMock.mockResolvedValueOnce('failed')
-    const random = vi.spyOn(Math, 'random').mockReturnValue(0)
     const { session, store } = await startedSession([1021, 1022, 1023])
 
     session.review(Rating.Good)
+    const scored = store.record.value.score
     await flushPromises()
-    random.mockRestore()
 
+    expect(mockNotice.error).toHaveBeenCalledWith('study-session.review-save-error', {
+      subMessage: 'study-session.review-save-error-sub'
+    })
+    expect(stateOf(store, 1021)).toBe('failed')
+    expect(store.record.value.score).toEqual(scored)
+    expect(scored.points).toBeGreaterThan(0)
     expect(store.active_card.value?.id).toBe(1022)
-    expect(store.next_card.value?.id).toBe(1021)
-    expect(store.current_index.value).toBe(0)
+    expect(store.next_card.value?.id).toBe(1023)
+    expect(store.current_index.value).toBe(1)
 
     session.review(Rating.Good)
-    session.review(Rating.Easy)
+    session.review(Rating.Good)
+    await flushPromises()
 
-    expect(store.active_card.value?.id).toBe(1023)
-    expect(store.current_index.value).toBe(2)
+    expect(store.state.value).toBe('summary')
     expect(store.results.value.filter((r) => r.card_id === 1021)).toEqual([
-      expect.objectContaining({ rating: Rating.Easy, is_new: true })
+      expect.objectContaining({ rating: Rating.Good })
     ])
   })
 
@@ -562,7 +571,7 @@ describe('restoring', () => {
   })
 
   test('keeps the loadout the session started with, not the one equipped now', async () => {
-    const { session, store, persist } = makeSession({ loadout: ['long_held'] })
+    const { session, store, persist } = makeSession({ loadout: ['steady_hand'] })
     const c1 = makeCard({ id: 609, deck_id: 1 })
     const c2 = makeCard({ id: 610, deck_id: 1 })
 
@@ -570,14 +579,14 @@ describe('restoring', () => {
       queue: [c1.id, c2.id],
       entries: [savedEntry(c1.id)],
       completed: false,
-      loadout: ['new_card']
+      loadout: ['beginners_luck']
     })
     session.start()
     session.review(Rating.Good)
     await flushPromises()
 
-    expect(store.record.value.loadout).toEqual(['new_card'])
-    expect(persist.mock.calls.at(-1)[0].loadout).toEqual(['new_card'])
+    expect(store.record.value.loadout).toEqual(['beginners_luck'])
+    expect(persist.mock.calls.at(-1)[0].loadout).toEqual(['beginners_luck'])
   })
 
   test('drops a persisted id the fetch did not return', async () => {

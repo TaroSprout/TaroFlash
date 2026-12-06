@@ -12,7 +12,7 @@ import { difficultyFactor } from '@shared/rewards'
 import type { CardReviewResult } from '@type/study-session'
 import { activeId, entryOf, isServing } from './session-progress'
 import { scoreAnswer } from './session-powerups'
-import { advance, noChange, reserve, settleEnding } from './session-record'
+import { advance, noChange, settleEnding } from './session-record'
 import type {
   ReviewEntry,
   SaveStatus,
@@ -115,17 +115,14 @@ export function saveConfirmed(record: SessionRecord, card_id: number): Transitio
   return settleSave(record, card_id, 'saved')
 }
 
-export function saveFailed(record: SessionRecord, card_id: number, roll: number): Transition {
+export function saveFailed(record: SessionRecord, card_id: number): Transition {
   const settled = settleSave(record, card_id, 'failed')
 
   if (settled.record === record) return settled
 
   const notice: SessionEffect = { kind: 'notify-save-failed', card_id }
-  const failed = isServing(settled.record)
-    ? reserve(settled.record, [card_id], [roll])
-    : settled.record
 
-  return { record: failed, effects: [notice, ...settled.effects], facts: settled.facts }
+  return { ...settled, effects: [notice, ...settled.effects] }
 }
 
 export function passWeight(recall: number | undefined, target: number): number {

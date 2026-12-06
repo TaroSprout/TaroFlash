@@ -6,12 +6,12 @@ afterEach(cleanupSandboxes)
 const DIR = 'supabase/schemas/85_rewards'
 
 const SHARED = {
-  'shared/items/index.ts': "export const newCardItem = { key: 'new_card', max: 10 }",
+  'shared/items/index.ts': "export const beginnersLuckItem = { key: 'beginners_luck', max: 10 }",
   'shared/powerups/index.ts': lines(
-    "import { newCardItem } from '@shared/items'",
+    "import { beginnersLuckItem } from '@shared/items'",
     'export const LOADOUT_SLOTS = 3',
-    "export const SLOTTED_POWER_UPS = [{ item: newCardItem }, { item: { key: 'long_held' } }]",
-    "export const POWER_UPS = [...SLOTTED_POWER_UPS, { item: { key: 'reshuffle' } }]"
+    "export const SLOTTED_POWER_UPS = [{ item: beginnersLuckItem }, { item: { key: 'steady_hand' } }]",
+    "export const POWER_UPS = [...SLOTTED_POWER_UPS, { item: { key: 'draw_again' } }]"
   ),
   'shared/rewards/study.ts': lines(
     "import { LOADOUT_SLOTS } from '@shared/powerups'",
@@ -24,8 +24,8 @@ const SHARED = {
 }
 
 const sql = ({
-  keys = "'new_card', 'long_held', 'reshuffle'",
-  slotted = "'new_card', 'long_held'",
+  keys = "'beginners_luck', 'steady_hand', 'draw_again'",
+  slotted = "'beginners_luck', 'steady_hand'",
   limits = [3, 3],
   table = 3,
   rewards = "('study.session_score'), ('study.streak')"
@@ -53,23 +53,23 @@ describe('server-key-lists', () => {
   })
 
   it('flags a power-up key missing from power_up_keys()', () => {
-    expect(check({ keys: "'new_card', 'reshuffle', 'reprieve'" })).toEqual([
+    expect(check({ keys: "'beginners_luck', 'draw_again', 'redemption'" })).toEqual([
       {
         file: `${DIR}/power_up_keys.sql`,
         line: 1,
         message:
-          'power_up_keys() array is out of sync with POWER_UPS: missing long_held; extra reprieve'
+          'power_up_keys() array is out of sync with POWER_UPS: missing steady_hand; extra redemption'
       }
     ])
   })
 
   it('flags a hand power-up listed in slotted_power_up_keys()', () => {
-    expect(check({ slotted: "'new_card', 'long_held', 'reshuffle'" })).toEqual([
+    expect(check({ slotted: "'beginners_luck', 'steady_hand', 'draw_again'" })).toEqual([
       {
         file: `${DIR}/slotted_power_up_keys.sql`,
         line: 1,
         message:
-          'slotted_power_up_keys() array is out of sync with SLOTTED_POWER_UPS: extra reshuffle'
+          'slotted_power_up_keys() array is out of sync with SLOTTED_POWER_UPS: extra draw_again'
       }
     ])
   })

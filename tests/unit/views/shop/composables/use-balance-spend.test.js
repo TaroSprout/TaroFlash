@@ -58,7 +58,7 @@ vi.mock('@/utils/animations/balance-spend', () => ({
 import { countDown, dipPill, driftFloater } from '@/utils/animations/balance-spend'
 import { useBalanceSpend } from '@/views/shop/composables/use-balance-spend'
 
-const REPRIEVE = { key: 'reprieve', cost: 5 }
+const REDEMPTION = { key: 'redemption', cost: 5 }
 
 let scope
 
@@ -103,12 +103,12 @@ describe('useBalanceSpend', () => {
   test('a purchase counts down, dips the pill and floats the item cost', async () => {
     const { shown, spent, pill, floater } = setup(50)
 
-    await buy(REPRIEVE)
+    await buy(REDEMPTION)
 
     expect(countDown).toHaveBeenCalledExactlyOnceWith(50, 45, expect.any(Function))
     expect(dipPill).toHaveBeenCalledExactlyOnceWith(pill)
     expect(driftFloater).toHaveBeenCalledExactlyOnceWith(floater)
-    expect(spent.value).toBe(REPRIEVE.cost)
+    expect(spent.value).toBe(REDEMPTION.cost)
     expect(shown.value).toBe(50)
 
     motions.countdowns[0].onStep(47)
@@ -129,7 +129,7 @@ describe('useBalanceSpend', () => {
     motion_store.quiet = true
     const { shown } = setup(50)
 
-    await buy(REPRIEVE)
+    await buy(REDEMPTION)
 
     expect(countDown).not.toHaveBeenCalled()
     expect(driftFloater).not.toHaveBeenCalled()
@@ -139,22 +139,22 @@ describe('useBalanceSpend', () => {
   test('a repeat purchase restarts from the number on show', async () => {
     const { spent } = setup(50)
 
-    await buy(REPRIEVE)
+    await buy(REDEMPTION)
     motions.countdowns[0].onStep(48)
-    await buy(REPRIEVE)
+    await buy(REDEMPTION)
 
     expect(motions.countdowns[0].animation.kill).toHaveBeenCalled()
     expect(motions.dips[0].kill).toHaveBeenCalled()
     expect(motions.drifts[0].kill).toHaveBeenCalled()
     expect(countDown).toHaveBeenLastCalledWith(48, 40, expect.any(Function))
-    expect(spent.value).toBe(REPRIEVE.cost)
+    expect(spent.value).toBe(REDEMPTION.cost)
   })
 
   test('stops listening once its scope is disposed', async () => {
     setup(50)
     scope.stop()
 
-    await buy(REPRIEVE)
+    await buy(REDEMPTION)
 
     expect(countDown).not.toHaveBeenCalled()
   })

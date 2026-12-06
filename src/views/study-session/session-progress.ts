@@ -61,21 +61,13 @@ export function laterIds(record: SessionRecord): number[] {
 }
 
 function isUnserved(record: SessionRecord, card_id: number): boolean {
-  const save = entryOf(record, card_id)?.save
-
-  if (save === undefined) return true
-
-  return save === 'failed' && isServing(record)
+  return entryOf(record, card_id) === undefined
 }
 
 export function reviewedCount(record: SessionRecord): number {
-  const counted = record.queue.filter((id) => {
-    const save = entryOf(record, id)?.save
+  const queued = record.entries.filter((entry) => record.queue.includes(entry.card_id))
 
-    return save === 'pending' || save === 'saved'
-  })
-
-  return counted.length
+  return queued.length
 }
 
 export function hasPendingSaves(record: SessionRecord): boolean {

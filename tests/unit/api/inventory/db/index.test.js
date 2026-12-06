@@ -25,11 +25,11 @@ beforeEach(() => {
 describe('fetchOwnedItems', () => {
   test('calls get_owned_items and keys each count by its item key', async () => {
     mocks.rpc.mockResolvedValueOnce({
-      data: { reprieve: 2, ascendant: 1 },
+      data: { redemption: 2, hot_hand: 1 },
       error: null
     })
 
-    await expect(fetchOwnedItems()).resolves.toEqual({ reprieve: 2, ascendant: 1 })
+    await expect(fetchOwnedItems()).resolves.toEqual({ redemption: 2, hot_hand: 1 })
     expect(mocks.rpc).toHaveBeenCalledWith('get_owned_items')
   })
 
@@ -39,19 +39,19 @@ describe('fetchOwnedItems', () => {
     await expect(fetchOwnedItems()).resolves.toEqual({})
   })
 
-  test.each([['unknown'], ['shop.reprieve'], ['study.session_score']])(
+  test.each([['unknown'], ['shop.redemption'], ['study.session_score']])(
     'drops the unknown key %s',
     async (key) => {
-      mocks.rpc.mockResolvedValueOnce({ data: { [key]: 3, reprieve: 1 }, error: null })
+      mocks.rpc.mockResolvedValueOnce({ data: { [key]: 3, redemption: 1 }, error: null })
 
-      await expect(fetchOwnedItems()).resolves.toEqual({ reprieve: 1 })
+      await expect(fetchOwnedItems()).resolves.toEqual({ redemption: 1 })
     }
   )
 
   test('keeps an item the shop no longer lists', async () => {
-    mocks.rpc.mockResolvedValueOnce({ data: { reprieve: 4 }, error: null })
+    mocks.rpc.mockResolvedValueOnce({ data: { redemption: 4 }, error: null })
 
-    await expect(fetchOwnedItems()).resolves.toEqual({ reprieve: 4 })
+    await expect(fetchOwnedItems()).resolves.toEqual({ redemption: 4 })
   })
 
   test('logs and throws when the RPC errors', async () => {
@@ -70,7 +70,7 @@ describe('fetchOwnedItems', () => {
   })
 
   test.each([[-1], [1.5], ['2'], [null]])('rejects the malformed count %j', async (count) => {
-    mocks.rpc.mockResolvedValueOnce({ data: { reprieve: count }, error: null })
+    mocks.rpc.mockResolvedValueOnce({ data: { redemption: count }, error: null })
 
     await expect(fetchOwnedItems()).rejects.toThrow(
       'get_owned_items returned a malformed owned count'
@@ -80,34 +80,39 @@ describe('fetchOwnedItems', () => {
 
 describe('parseLoadout', () => {
   test('keeps the power-up keys in order', () => {
-    expect(parseLoadout(['long_held', 'new_card'], 'src')).toEqual(['long_held', 'new_card'])
-  })
-
-  test('drops unknown keys and non-string entries', () => {
-    expect(parseLoadout(['reprieve', 'new_card', 1, null], 'src')).toEqual(['new_card'])
-  })
-
-  test('drops a hand power-up key', () => {
-    expect(parseLoadout(['reshuffle', 'new_card'], 'src')).toEqual(['new_card'])
-  })
-
-  test('drops a duplicate key', () => {
-    expect(parseLoadout(['new_card', 'new_card', 'long_held'], 'src')).toEqual([
-      'new_card',
-      'long_held'
+    expect(parseLoadout(['steady_hand', 'beginners_luck'], 'src')).toEqual([
+      'steady_hand',
+      'beginners_luck'
     ])
   })
 
-  test.each([[null], [{}], ['new_card']])('throws on the non-array %j', (data) => {
+  test('drops unknown keys and non-string entries', () => {
+    expect(parseLoadout(['redemption', 'beginners_luck', 1, null], 'src')).toEqual([
+      'beginners_luck'
+    ])
+  })
+
+  test('drops a hand power-up key', () => {
+    expect(parseLoadout(['draw_again', 'beginners_luck'], 'src')).toEqual(['beginners_luck'])
+  })
+
+  test('drops a duplicate key', () => {
+    expect(parseLoadout(['beginners_luck', 'beginners_luck', 'steady_hand'], 'src')).toEqual([
+      'beginners_luck',
+      'steady_hand'
+    ])
+  })
+
+  test.each([[null], [{}], ['beginners_luck']])('throws on the non-array %j', (data) => {
     expect(() => parseLoadout(data, 'src')).toThrow('src returned a malformed loadout')
   })
 })
 
 describe('fetchLoadout', () => {
   test('reads the keys from the member loadout row', async () => {
-    mocks.maybeSingle.mockResolvedValueOnce({ data: { keys: ['new_card'] }, error: null })
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { keys: ['beginners_luck'] }, error: null })
 
-    await expect(fetchLoadout()).resolves.toEqual(['new_card'])
+    await expect(fetchLoadout()).resolves.toEqual(['beginners_luck'])
     expect(mocks.from).toHaveBeenCalledWith('loadouts')
   })
 

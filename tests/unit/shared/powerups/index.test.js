@@ -1,23 +1,24 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { reshuffleItem } from '@shared/items'
+import { drawAgainItem } from '@shared/items'
 import {
   HAND_POWER_UPS,
   HAND_POWER_UP_BY_KEY,
   POWER_UPS,
   POWER_UP_BY_KEY,
   POWER_UP_FORTUNE,
-  RESHUFFLE_COST,
-  RESHUFFLE_OFFERS,
+  DRAW_AGAIN_COST,
+  DRAW_AGAIN_OFFERS,
   SLOTTED_POWER_UPS,
-  addFortune,
+  applyChange,
   isHandKey,
   isPowerUpKey,
   isSlottedKey,
+  hotHand,
   loadoutOf,
-  longHeld,
-  newCard,
+  steadyHand,
+  beginnersLuck,
   raiseFortune,
-  reshuffle,
+  drawAgain,
   tradeCard
 } from '@shared/powerups'
 
@@ -33,17 +34,25 @@ function pass(facts = {}) {
   return { answer, history: [] }
 }
 
+const HOT_RUN = {
+  ...pass(),
+  history: Array.from({ length: 15 }, (_, card_id) => ({
+    kind: 'answer',
+    answer: { ...pass().answer, card_id, weight: 1, difficulty_factor: 1 }
+  }))
+}
+
 describe('power-ups', () => {
   test('POWER_UPS lists every power-up', () => {
-    expect(POWER_UPS).toEqual([newCard, longHeld, reshuffle])
+    expect(POWER_UPS).toEqual([beginnersLuck, steadyHand, hotHand, drawAgain])
   })
 
   test('SLOTTED_POWER_UPS lists only the slotted power-ups', () => {
-    expect(SLOTTED_POWER_UPS).toEqual([newCard, longHeld])
+    expect(SLOTTED_POWER_UPS).toEqual([beginnersLuck, steadyHand, hotHand])
   })
 
   test('HAND_POWER_UPS lists only the hand power-ups', () => {
-    expect(HAND_POWER_UPS).toEqual([reshuffle])
+    expect(HAND_POWER_UPS).toEqual([drawAgain])
   })
 
   test('every power-up has a unique key', () => {
@@ -55,105 +64,122 @@ describe('power-ups', () => {
   test.each(SLOTTED_POWER_UPS.map((powerUp) => [powerUp.item.key, powerUp]))(
     '%s pays a whole number of tenths',
     (_, powerUp) => {
-      for (const change of powerUp.changes) expect(addFortune(0, change.by)).toBe(change.by)
+      for (const change of powerUp.changes) {
+        const amount = typeof change.by === 'function' ? change.by(HOT_RUN) : change.by
+
+        expect(applyChange(0, change, HOT_RUN)).toBeCloseTo(amount, 9)
+      }
     }
   )
 })
 
-describe('newCard', () => {
+describe('beginnersLuck', () => {
   test('fires on a new card', () => {
-    expect(newCard.fires(pass({ is_new: true }))).toBe(true)
+    expect(beginnersLuck.fires(pass({ is_new: true }))).toBe(true)
   })
 
   test('does not fire on a seen card', () => {
-    expect(newCard.fires(pass({ is_new: false }))).toBe(false)
+    expect(beginnersLuck.fires(pass({ is_new: false }))).toBe(false)
   })
 
   test('does not fire on a failed new card', () => {
-    expect(newCard.fires(pass({ passed: false, is_new: true }))).toBe(false)
+    expect(beginnersLuck.fires(pass({ passed: false, is_new: true }))).toBe(false)
   })
 
   test('raises fortune by its payoff', () => {
-    expect(newCard.changes).toEqual([raiseFortune(POWER_UP_FORTUNE.new_card)])
+    expect(beginnersLuck.changes).toEqual([raiseFortune(POWER_UP_FORTUNE.beginners_luck)])
   })
 })
 
-describe('longHeld', () => {
+describe('steadyHand', () => {
   test('does not fire at 20 days', () => {
-    expect(longHeld.fires(pass({ before_interval: 20 }))).toBe(false)
+    expect(steadyHand.fires(pass({ before_interval: 20 }))).toBe(false)
   })
 
   test('fires at 21 days', () => {
-    expect(longHeld.fires(pass({ before_interval: 21 }))).toBe(true)
+    expect(steadyHand.fires(pass({ before_interval: 21 }))).toBe(true)
   })
 
   test('fires above 21 days', () => {
-    expect(longHeld.fires(pass({ before_interval: 90 }))).toBe(true)
+    expect(steadyHand.fires(pass({ before_interval: 90 }))).toBe(true)
   })
 
   test('does not fire on a failed long-held card', () => {
-    expect(longHeld.fires(pass({ passed: false, before_interval: 90 }))).toBe(false)
+    expect(steadyHand.fires(pass({ passed: false, before_interval: 90 }))).toBe(false)
   })
 
   test('raises fortune by its payoff', () => {
-    expect(longHeld.changes).toEqual([raiseFortune(POWER_UP_FORTUNE.long_held)])
+    expect(steadyHand.changes).toEqual([raiseFortune(POWER_UP_FORTUNE.steady_hand)])
   })
 })
 
-describe('reshuffle', () => {
+describe('drawAgain', () => {
   test('is played from the hand at its named cost', () => {
-    expect(reshuffle).toEqual({
-      item: reshuffleItem,
+    expect(drawAgain).toEqual({
+      item: drawAgainItem,
       play: 'hand',
-      cost: RESHUFFLE_COST,
-      change: tradeCard(RESHUFFLE_OFFERS)
+      cost: DRAW_AGAIN_COST,
+      change: tradeCard(DRAW_AGAIN_OFFERS)
     })
   })
 
   test('trades the card for one of three offered', () => {
-    expect(reshuffle.change).toEqual({ kind: 'trade-card', offers: 3 })
+    expect(drawAgain.change).toEqual({ kind: 'trade-card', offers: 3 })
   })
 
   test('is found by its key among the hand power-ups', () => {
-    expect(HAND_POWER_UP_BY_KEY).toEqual({ reshuffle })
+    expect(HAND_POWER_UP_BY_KEY).toEqual({ draw_again: drawAgain })
   })
 
   test('costs two tenths of Fortune and one charge', () => {
-    expect(RESHUFFLE_COST).toEqual({ fortune: 0.2, charges: 1 })
+    expect(DRAW_AGAIN_COST).toEqual({ fortune: 0.2, charges: 1 })
   })
 })
 
 describe('isPowerUpKey', () => {
-  test.each(['new_card', 'long_held', 'reshuffle'])('accepts %s', (key) => {
+  test.each(['beginners_luck', 'steady_hand', 'hot_hand', 'draw_again'])('accepts %s', (key) => {
     expect(isPowerUpKey(key)).toBe(true)
   })
 
-  test.each(['reprieve', '', undefined, 1])('rejects %s', (value) => {
+  test.each(['redemption', '', undefined, 1])('rejects %s', (value) => {
     expect(isPowerUpKey(value)).toBe(false)
   })
 })
 
 describe('isSlottedKey', () => {
-  test.each(['new_card', 'long_held'])('accepts %s', (key) => {
+  test.each(['beginners_luck', 'steady_hand', 'hot_hand'])('accepts %s', (key) => {
     expect(isSlottedKey(key)).toBe(true)
   })
 
-  test.each(['reshuffle', 'reprieve', '', undefined])('rejects %s', (value) => {
+  test.each(['draw_again', 'redemption', '', undefined])('rejects %s', (value) => {
     expect(isSlottedKey(value)).toBe(false)
   })
 })
 
 describe('isHandKey', () => {
-  test('accepts reshuffle', () => {
-    expect(isHandKey('reshuffle')).toBe(true)
+  test('accepts draw_again', () => {
+    expect(isHandKey('draw_again')).toBe(true)
   })
 
-  test.each(['new_card', 'long_held', 'reprieve', undefined])('rejects %s', (value) => {
-    expect(isHandKey(value)).toBe(false)
+  test.each(['beginners_luck', 'steady_hand', 'hot_hand', 'redemption', undefined])(
+    'rejects %s',
+    (value) => {
+      expect(isHandKey(value)).toBe(false)
+    }
+  )
+})
+
+describe('POWER_UP_FORTUNE', () => {
+  test('pays redemption a tenth', () => {
+    expect(POWER_UP_FORTUNE.redemption).toBe(0.1)
   })
 })
 
 describe('POWER_UP_BY_KEY', () => {
+  test('finds hot hand by its key', () => {
+    expect(POWER_UP_BY_KEY.hot_hand).toBe(hotHand)
+  })
+
   test('maps every slotted power-up by its key', () => {
     expect(Object.keys(POWER_UP_BY_KEY).sort()).toEqual(
       SLOTTED_POWER_UPS.map(({ item }) => item.key).sort()
@@ -170,7 +196,7 @@ describe('POWER_UP_BY_KEY', () => {
 
 describe('loadoutOf', () => {
   test('resolves each key to its power-up, in order', () => {
-    expect(loadoutOf(['long_held', 'new_card'])).toEqual([longHeld, newCard])
+    expect(loadoutOf(['steady_hand', 'beginners_luck'])).toEqual([steadyHand, beginnersLuck])
   })
 
   test('an empty key list is an empty loadout', () => {

@@ -181,7 +181,7 @@ describe('mid-handoff', () => {
 })
 
 describe('mid-flip-in', () => {
-  test('a failed save re-served behind the incoming card leaves its flip alone', async () => {
+  test('a failed save leaves the incoming card and its flip alone', async () => {
     let fail
     const first = new Promise((resolve) => (fail = resolve))
     const saves = [() => first]
@@ -195,7 +195,7 @@ describe('mid-flip-in', () => {
     fail('failed')
     await flushPromises()
 
-    expect(recordOf(engine).queue.at(-1)).toBe(1)
+    expect(recordOf(engine).queue).toEqual([1, 2, 3])
     expect(engine.getState().ui.handoff).toMatchObject({ phase: 'flipping-in', incoming_id: 3 })
   })
 })

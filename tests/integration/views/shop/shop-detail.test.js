@@ -56,9 +56,9 @@ vi.mock('@/utils/animations/count-bump', () => ({
   })
 }))
 
-const [REPRIEVE, ASCENDANT] = SHOP_CATALOG
+const [REDEMPTION, HOT_HAND] = SHOP_CATALOG
 
-function mountDetail(item = REPRIEVE) {
+function mountDetail(item = REDEMPTION) {
   return ShopDetail.mount({ props: { item } })
 }
 
@@ -111,8 +111,8 @@ describe('ShopDetail', () => {
   })
 
   test.each([
-    ['reprieve', REPRIEVE, 'teal', 'horizon'],
-    ['ascendant', ASCENDANT, 'pink', 'chevron-field']
+    ['redemption', REDEMPTION, 'teal', 'horizon'],
+    ['hot_hand', HOT_HAND, 'pink', 'chevron-field']
   ])('shows %s on its power-up card', (_, item, palette, division) => {
     const card = mountDetail(item).powerup_card.face
 
@@ -145,7 +145,7 @@ describe('ShopDetail', () => {
   })
 
   test('marks Fortune in purple ink with the Fortune icon when the description names no amount', () => {
-    const detail = mountDetail(ASCENDANT)
+    const detail = mountDetail(HOT_HAND)
 
     expect(detail.description.text()).toBe(
       'After several passes in a row, each later pass raises Fortune. Resets on fail.'
@@ -157,7 +157,7 @@ describe('ShopDetail', () => {
   })
 
   test('sets the words a description stresses in strong text', () => {
-    const detail = mountDetail(SHOP_CATALOG.find((item) => item.key === 'new_card'))
+    const detail = mountDetail(SHOP_CATALOG.find((item) => item.key === 'beginners_luck'))
 
     expect(detail.strong.text()).toBe('new card')
     expect(detail.description.text()).toBe('Raises Fortune by +0.1 each time you pass a new card.')
@@ -168,7 +168,7 @@ describe('ShopDetail', () => {
 
     const title = mountDetail().in_title
 
-    expect(inventoryStore.ownedCountOf).toHaveBeenCalledWith(REPRIEVE.key)
+    expect(inventoryStore.ownedCountOf).toHaveBeenCalledWith(REDEMPTION.key)
     expect(title.name.text()).toBe('Redemption')
     expect(title.owned_count.text()).toBe('×4')
     expect(title.owned_icon.props('src')).toBe('pouch')
@@ -181,8 +181,8 @@ describe('ShopDetail', () => {
 
     shop.owned.value = 2
     await shop.events.purchased.emit({
-      item: REPRIEVE,
-      balance: { from: 50, to: 50 - REPRIEVE.cost },
+      item: REDEMPTION,
+      balance: { from: 50, to: 50 - REDEMPTION.cost },
       owned: { from: 1, to: 2 }
     })
     shop.peaks[0]()
@@ -193,10 +193,10 @@ describe('ShopDetail', () => {
   })
 
   test('switching items flips the old card out and the new card in', async () => {
-    const detail = ShopDetail.mount({ props: { item: REPRIEVE }, stubs: { transition: false } })
+    const detail = ShopDetail.mount({ props: { item: REDEMPTION }, stubs: { transition: false } })
     const old_card = detail.card.element
 
-    await detail.setProps({ item: ASCENDANT })
+    await detail.setProps({ item: HOT_HAND })
     expect(flipLeave).toHaveBeenCalledExactlyOnceWith(old_card, 'y', expect.any(Function))
 
     const [, , leaveDone] = flipLeave.mock.calls[0]
@@ -211,16 +211,16 @@ describe('ShopDetail', () => {
   })
 
   test('opening the detail does not flip the card', () => {
-    ShopDetail.mount({ props: { item: REPRIEVE }, stubs: { transition: false } })
+    ShopDetail.mount({ props: { item: REDEMPTION }, stubs: { transition: false } })
 
     expect(flipEnter).not.toHaveBeenCalled()
   })
 
   test('switching items shows the new item count without a bump', async () => {
-    inventoryStore.ownedCountOf.mockImplementation((key) => (key === ASCENDANT.key ? 3 : 1))
+    inventoryStore.ownedCountOf.mockImplementation((key) => (key === HOT_HAND.key ? 3 : 1))
     const detail = mountDetail()
 
-    await detail.setProps({ item: ASCENDANT })
+    await detail.setProps({ item: HOT_HAND })
 
     expect(bumpCount).not.toHaveBeenCalled()
     expect(detail.owned_count.text()).toBe('×3')
@@ -233,10 +233,10 @@ describe('ShopDetail', () => {
   })
 
   test('the buy button carries the price', () => {
-    const button = mountDetail(ASCENDANT).buy_button
+    const button = mountDetail(HOT_HAND).buy_button
 
     expect(button.attr('data-palette')).toBe('yellow')
     expect(button.badge.exists()).toBe(true)
-    expect(button.price.amount.text()).toBe(String(ASCENDANT.cost))
+    expect(button.price.amount.text()).toBe(String(HOT_HAND.cost))
   })
 })

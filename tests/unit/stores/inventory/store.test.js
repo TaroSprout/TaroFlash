@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { createApp, reactive } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada, useQueryCache } from '@pinia/colada'
-import { reprieve } from '@shared/items'
+import { hotHandItem, redemptionItem } from '@shared/items'
 
 const { shared, fetchOwnedItemsMock, fetchLoadoutMock, setLoadoutMock, spendChargesMock } =
   vi.hoisted(() => ({
@@ -115,7 +115,7 @@ describe('useInventoryStore', () => {
     storage = trackDeviceStorage()
     shared.session.user = { id: 'm1' }
     shared.slots = 3
-    fetchOwnedItemsMock.mockReset().mockResolvedValue({ reprieve: 2 })
+    fetchOwnedItemsMock.mockReset().mockResolvedValue({ redemption: 2 })
     shared.stored = []
     fetchLoadoutMock.mockReset().mockImplementation(async () => shared.stored)
     setLoadoutMock.mockReset().mockImplementation(async (keys) => (shared.stored = keys))
@@ -136,45 +136,45 @@ describe('useInventoryStore', () => {
       fetchOwnedItemsMock.mockReset().mockReturnValue(deferred().promise)
       start()
 
-      expect(store.ownedCountOf('reprieve')).toBe(0)
+      expect(store.ownedCountOf('redemption')).toBe(0)
     })
 
     test('shows the server count once it arrives', async () => {
       await settle()
 
-      expect(store.ownedCountOf('reprieve')).toBe(2)
+      expect(store.ownedCountOf('redemption')).toBe(2)
     })
 
     test('is 0 for an item the server does not list', async () => {
       await settle()
 
-      expect(store.ownedCountOf('ascendant')).toBe(0)
+      expect(store.ownedCountOf('hot_hand')).toBe(0)
     })
 
     test('adds unsynced purchases to the server count', async () => {
       await settle()
 
-      ledger.enqueue(bought('reprieve', 'u1'))
-      ledger.enqueue(bought('reprieve', 'u2'))
+      ledger.enqueue(bought('redemption', 'u1'))
+      ledger.enqueue(bought('redemption', 'u2'))
 
-      expect(store.ownedCountOf('reprieve')).toBe(4)
+      expect(store.ownedCountOf('redemption')).toBe(4)
     })
 
     test('nets unsynced purchases against unsynced spends', async () => {
-      await owning({ new_card: 1 })
+      await owning({ beginners_luck: 1 })
 
-      ledger.enqueue(bought('new_card'))
-      ledger.enqueue(spendOp({ key: 'new_card', occasion: 'session:s1:spend' }))
+      ledger.enqueue(bought('beginners_luck'))
+      ledger.enqueue(spendOp({ key: 'beginners_luck', occasion: 'session:s1:spend' }))
 
-      expect(store.ownedCountOf('new_card')).toBe(1)
+      expect(store.ownedCountOf('beginners_luck')).toBe(1)
     })
 
     test('leaves the count of an item no op touches alone', async () => {
       await settle()
 
-      ledger.enqueue(bought('ascendant'))
+      ledger.enqueue(bought('hot_hand'))
 
-      expect(store.ownedCountOf('reprieve')).toBe(2)
+      expect(store.ownedCountOf('redemption')).toBe(2)
     })
 
     test('is not fetched while signed out', async () => {
@@ -194,8 +194,8 @@ describe('useInventoryStore', () => {
       fetchOwnedItemsMock.mockReset().mockReturnValue(deferred().promise)
       start()
 
-      expect(store.roomFor(reprieve)).toBe(0)
-      expect(store.isFull(reprieve)).toBe(true)
+      expect(store.roomFor(redemptionItem)).toBe(0)
+      expect(store.isFull(redemptionItem)).toBe(true)
     })
 
     test('is the whole cap while nothing is owned', async () => {
@@ -204,54 +204,64 @@ describe('useInventoryStore', () => {
       start()
       await settle()
 
-      expect(store.roomFor(reprieve)).toBe(reprieve.max)
-      expect(store.isFull(reprieve)).toBe(false)
+      expect(store.roomFor(redemptionItem)).toBe(redemptionItem.max)
+      expect(store.isFull(redemptionItem)).toBe(false)
     })
 
     test('is what is left under the cap once some are owned', async () => {
       await settle()
 
-      expect(store.roomFor(reprieve)).toBe(reprieve.max - 2)
-      expect(store.isFull(reprieve)).toBe(false)
+      expect(store.roomFor(redemptionItem)).toBe(redemptionItem.max - 2)
+      expect(store.isFull(redemptionItem)).toBe(false)
     })
 
     test('is 0 once the cap is reached', async () => {
-      fetchOwnedItemsMock.mockResolvedValue({ reprieve: reprieve.max })
+      fetchOwnedItemsMock.mockResolvedValue({ redemption: redemptionItem.max })
       stop()
       start()
       await settle()
 
-      expect(store.roomFor(reprieve)).toBe(0)
-      expect(store.isFull(reprieve)).toBe(true)
+      expect(store.roomFor(redemptionItem)).toBe(0)
+      expect(store.isFull(redemptionItem)).toBe(true)
     })
 
     test('counts unsynced purchases toward the cap', async () => {
       await settle()
 
-      for (let index = 2; index < reprieve.max; index++)
-        ledger.enqueue(bought('reprieve', `u${index}`))
+      for (let index = 2; index < redemptionItem.max; index++)
+        ledger.enqueue(bought('redemption', `u${index}`))
 
-      expect(store.roomFor(reprieve)).toBe(0)
-      expect(store.isFull(reprieve)).toBe(true)
+      expect(store.roomFor(redemptionItem)).toBe(0)
+      expect(store.isFull(redemptionItem)).toBe(true)
+    })
+
+    test('is 0 for hot hand above its cap of ten and keeps the count', async () => {
+      fetchOwnedItemsMock.mockResolvedValue({ hot_hand: 12 })
+      stop()
+      start()
+      await settle()
+
+      expect(store.roomFor(hotHandItem)).toBe(0)
+      expect(store.ownedCountOf('hot_hand')).toBe(12)
     })
 
     test('never drops below 0 past the cap', async () => {
       await settle()
 
-      for (let index = 0; index < reprieve.max; index++)
-        ledger.enqueue(bought('reprieve', `u${index}`))
+      for (let index = 0; index < redemptionItem.max; index++)
+        ledger.enqueue(bought('redemption', `u${index}`))
 
-      expect(store.roomFor(reprieve)).toBe(0)
-      expect(store.isFull(reprieve)).toBe(true)
+      expect(store.roomFor(redemptionItem)).toBe(0)
+      expect(store.isFull(redemptionItem)).toBe(true)
     })
   })
 
   describe('refresh', () => {
     test('holds while a ledger send is in flight', async () => {
-      await owning({ new_card: 1 })
+      await owning({ beginners_luck: 1 })
       const send = deferred()
       setLoadoutMock.mockReturnValueOnce(send.promise)
-      store.equip('new_card')
+      store.equip('beginners_luck')
 
       shared.session.user = { id: 'm2' }
       await settle()
@@ -260,14 +270,14 @@ describe('useInventoryStore', () => {
     })
 
     test('resumes once the send settles', async () => {
-      await owning({ new_card: 1 })
+      await owning({ beginners_luck: 1 })
       const send = deferred()
       setLoadoutMock.mockReturnValueOnce(send.promise)
-      store.equip('new_card')
+      store.equip('beginners_luck')
       shared.session.user = { id: 'm2' }
       await settle()
 
-      send.resolve(['new_card'])
+      send.resolve(['beginners_luck'])
       await settle()
 
       expect(fetchOwnedItemsMock).toHaveBeenCalledTimes(2)
@@ -275,182 +285,182 @@ describe('useInventoryStore', () => {
   })
   describe('loadout', () => {
     test('equipping both power-ups shows both in the loadout', async () => {
-      await owning({ new_card: 1, long_held: 1 })
+      await owning({ beginners_luck: 1, steady_hand: 1 })
 
-      expect(store.equip('new_card')).toBe(true)
-      expect(store.equip('long_held')).toBe(true)
+      expect(store.equip('beginners_luck')).toBe(true)
+      expect(store.equip('steady_hand')).toBe(true)
       await settle()
 
-      expect(store.effectiveLoadout).toEqual(['new_card', 'long_held'])
-      expect(store.equipped).toEqual(['new_card', 'long_held'])
+      expect(store.effectiveLoadout).toEqual(['beginners_luck', 'steady_hand'])
+      expect(store.equipped).toEqual(['beginners_luck', 'steady_hand'])
     })
 
     test('refuses a power-up once every slot is filled', async () => {
       shared.slots = 1
-      await owning({ new_card: 1, long_held: 1 }, ['new_card'])
+      await owning({ beginners_luck: 1, steady_hand: 1 }, ['beginners_luck'])
 
-      expect(store.canEquip('long_held')).toBe(false)
-      expect(store.equip('long_held')).toBe(false)
+      expect(store.canEquip('steady_hand')).toBe(false)
+      expect(store.equip('steady_hand')).toBe(false)
       expect(setLoadoutMock).not.toHaveBeenCalled()
     })
 
     test('refuses a power-up that is already equipped', async () => {
-      await owning({ new_card: 1 }, ['new_card'])
+      await owning({ beginners_luck: 1 }, ['beginners_luck'])
 
-      expect(store.equip('new_card')).toBe(false)
+      expect(store.equip('beginners_luck')).toBe(false)
       expect(setLoadoutMock).not.toHaveBeenCalled()
     })
 
     test('refuses an owned hand power-up', async () => {
-      await owning({ reshuffle: 1 })
+      await owning({ draw_again: 1 })
 
-      expect(store.canEquip('reshuffle')).toBe(false)
-      expect(store.equip('reshuffle')).toBe(false)
+      expect(store.canEquip('draw_again')).toBe(false)
+      expect(store.equip('draw_again')).toBe(false)
       expect(setLoadoutMock).not.toHaveBeenCalled()
     })
 
     test('refuses a power-up with no charge', async () => {
-      await owning({ new_card: 1 })
+      await owning({ beginners_luck: 1 })
 
-      expect(store.canEquip('long_held')).toBe(false)
-      expect(store.equip('long_held')).toBe(false)
+      expect(store.canEquip('steady_hand')).toBe(false)
+      expect(store.equip('steady_hand')).toBe(false)
       expect(setLoadoutMock).not.toHaveBeenCalled()
     })
 
     test('an equipped key with no charge holds no slot and is pruned from the next write', async () => {
       shared.slots = 1
-      await owning({ new_card: 1 }, ['long_held'])
+      await owning({ beginners_luck: 1 }, ['steady_hand'])
 
       expect(store.effectiveLoadout).toEqual([])
-      expect(store.equip('new_card')).toBe(true)
+      expect(store.equip('beginners_luck')).toBe(true)
       await settle()
 
-      expect(setLoadoutMock).toHaveBeenCalledWith(['new_card'])
+      expect(setLoadoutMock).toHaveBeenCalledWith(['beginners_luck'])
     })
 
     test('unequipping sends the loadout without the key', async () => {
-      await owning({ new_card: 1, long_held: 1 }, ['new_card', 'long_held'])
+      await owning({ beginners_luck: 1, steady_hand: 1 }, ['beginners_luck', 'steady_hand'])
 
-      expect(store.unequip('new_card')).toBe(true)
+      expect(store.unequip('beginners_luck')).toBe(true)
       await settle()
 
-      expect(setLoadoutMock).toHaveBeenCalledWith(['long_held'])
-      expect(store.equipped).toEqual(['long_held'])
+      expect(setLoadoutMock).toHaveBeenCalledWith(['steady_hand'])
+      expect(store.equipped).toEqual(['steady_hand'])
     })
 
     test('refuses to unequip a key that is not equipped', async () => {
-      await owning({ new_card: 1 })
+      await owning({ beginners_luck: 1 })
 
-      expect(store.unequip('new_card')).toBe(false)
+      expect(store.unequip('beginners_luck')).toBe(false)
       expect(setLoadoutMock).not.toHaveBeenCalled()
     })
 
     test('an equip made offline shows at once and sends on reconnect', async () => {
-      await owning({ new_card: 1 })
+      await owning({ beginners_luck: 1 })
       setLoadoutMock.mockRejectedValueOnce(new Error('offline'))
 
-      store.equip('new_card')
+      store.equip('beginners_luck')
       await settle()
 
-      expect(store.equipped).toEqual(['new_card'])
+      expect(store.equipped).toEqual(['beginners_luck'])
       expect(setLoadoutMock).toHaveBeenCalledOnce()
 
       window.dispatchEvent(new Event('online'))
       await settle()
 
       expect(setLoadoutMock).toHaveBeenCalledTimes(2)
-      expect(setLoadoutMock).toHaveBeenLastCalledWith(['new_card'])
-      expect(store.equipped).toEqual(['new_card'])
+      expect(setLoadoutMock).toHaveBeenLastCalledWith(['beginners_luck'])
+      expect(store.equipped).toEqual(['beginners_luck'])
     })
 
     test('adopts the loadout the server returns', async () => {
-      await owning({ new_card: 1, long_held: 1 })
-      setLoadoutMock.mockImplementationOnce(async () => (shared.stored = ['long_held']))
+      await owning({ beginners_luck: 1, steady_hand: 1 })
+      setLoadoutMock.mockImplementationOnce(async () => (shared.stored = ['steady_hand']))
 
-      store.equip('new_card')
+      store.equip('beginners_luck')
       await settle()
 
-      expect(store.equipped).toEqual(['long_held'])
+      expect(store.equipped).toEqual(['steady_hand'])
     })
 
     test("a refetch with another device's loadout updates what is equipped", async () => {
-      await owning({ new_card: 1, long_held: 1 }, ['new_card'])
-      fetchLoadoutMock.mockResolvedValue(['long_held'])
+      await owning({ beginners_luck: 1, steady_hand: 1 }, ['beginners_luck'])
+      fetchLoadoutMock.mockResolvedValue(['steady_hand'])
 
       await app.runWithContext(() =>
         useQueryCache().invalidateQueries({ key: ['loadout', 'm1'], exact: true })
       )
       await settle()
 
-      expect(store.equipped).toEqual(['long_held'])
+      expect(store.equipped).toEqual(['steady_hand'])
     })
 
     test('sends only the newest of two queued writes', async () => {
-      await owning({ new_card: 1, long_held: 1 })
+      await owning({ beginners_luck: 1, steady_hand: 1 })
       const first = deferred()
       setLoadoutMock.mockReturnValueOnce(first.promise)
 
-      store.equip('new_card')
+      store.equip('beginners_luck')
       await settle()
-      store.equip('long_held')
-      store.unequip('new_card')
-      first.resolve(['new_card'])
+      store.equip('steady_hand')
+      store.unequip('beginners_luck')
+      first.resolve(['beginners_luck'])
       await settle()
 
       expect(setLoadoutMock).toHaveBeenCalledTimes(2)
-      expect(setLoadoutMock).toHaveBeenLastCalledWith(['long_held'])
-      expect(store.equipped).toEqual(['long_held'])
+      expect(setLoadoutMock).toHaveBeenLastCalledWith(['steady_hand'])
+      expect(store.equipped).toEqual(['steady_hand'])
     })
   })
 
   describe('spendCharges', () => {
     test('spending the last charge shows at once and drops the key from the loadout', async () => {
-      await owning({ new_card: 1, long_held: 1 }, ['new_card', 'long_held'])
+      await owning({ beginners_luck: 1, steady_hand: 1 }, ['beginners_luck', 'steady_hand'])
 
-      store.spendCharges(['new_card'], 'session:s1:spend')
+      store.spendCharges(['beginners_luck'], 'session:s1:spend')
 
-      expect(store.ownedCountOf('new_card')).toBe(0)
-      expect(store.effectiveLoadout).toEqual(['long_held'])
-      expect(store.startingLoadout).toEqual(['long_held'])
-      expect(store.equip('new_card')).toBe(false)
+      expect(store.ownedCountOf('beginners_luck')).toBe(0)
+      expect(store.effectiveLoadout).toEqual(['steady_hand'])
+      expect(store.startingLoadout).toEqual(['steady_hand'])
+      expect(store.equip('beginners_luck')).toBe(false)
 
       await settle()
 
       expect(spendChargesMock).toHaveBeenCalledExactlyOnceWith([
-        { key: 'new_card', occasion: 'session:s1:spend' }
+        { key: 'beginners_luck', occasion: 'session:s1:spend' }
       ])
       expect(setLoadoutMock).not.toHaveBeenCalled()
     })
 
     test('spending one of two charges keeps the key equipped', async () => {
-      await owning({ new_card: 2 }, ['new_card'])
+      await owning({ beginners_luck: 2 }, ['beginners_luck'])
 
-      store.spendCharges(['new_card'], 'session:s1:spend')
+      store.spendCharges(['beginners_luck'], 'session:s1:spend')
 
-      expect(store.ownedCountOf('new_card')).toBe(1)
-      expect(store.effectiveLoadout).toEqual(['new_card'])
-      expect(store.startingLoadout).toEqual(['new_card'])
+      expect(store.ownedCountOf('beginners_luck')).toBe(1)
+      expect(store.effectiveLoadout).toEqual(['beginners_luck'])
+      expect(store.startingLoadout).toEqual(['beginners_luck'])
     })
 
     test('the same occasion spends once', async () => {
-      await owning({ new_card: 2 })
+      await owning({ beginners_luck: 2 })
 
-      store.spendCharges(['new_card'], 'session:s1:spend')
-      store.spendCharges(['new_card'], 'session:s1:spend')
+      store.spendCharges(['beginners_luck'], 'session:s1:spend')
+      store.spendCharges(['beginners_luck'], 'session:s1:spend')
       await settle()
 
-      expect(store.ownedCountOf('new_card')).toBe(1)
+      expect(store.ownedCountOf('beginners_luck')).toBe(1)
       expect(spendChargesMock).toHaveBeenCalledOnce()
     })
 
     test('spending the last charge unequips it, so a charge bought offline is not re-equipped', async () => {
-      await owning({ new_card: 1, long_held: 1 }, ['new_card', 'long_held'])
+      await owning({ beginners_luck: 1, steady_hand: 1 }, ['beginners_luck', 'steady_hand'])
 
-      store.spendCharges(['new_card'], 'session:s1:spend')
-      ledger.enqueue(bought('new_card'))
+      store.spendCharges(['beginners_luck'], 'session:s1:spend')
+      ledger.enqueue(bought('beginners_luck'))
 
-      expect(store.equipped).toEqual(['long_held'])
-      expect(store.effectiveLoadout).toEqual(['long_held'])
+      expect(store.equipped).toEqual(['steady_hand'])
+      expect(store.effectiveLoadout).toEqual(['steady_hand'])
 
       await settle()
 
@@ -458,19 +468,19 @@ describe('useInventoryStore', () => {
     })
 
     test('spending one of two charges leaves the equipped list alone', async () => {
-      await owning({ new_card: 2 }, ['new_card'])
+      await owning({ beginners_luck: 2 }, ['beginners_luck'])
 
-      store.spendCharges(['new_card'], 'session:s1:spend')
+      store.spendCharges(['beginners_luck'], 'session:s1:spend')
       await settle()
 
-      expect(store.equipped).toEqual(['new_card'])
+      expect(store.equipped).toEqual(['beginners_luck'])
       expect(setLoadoutMock).not.toHaveBeenCalled()
     })
 
     test('a key with no charge left is not sent', async () => {
-      await owning({ long_held: 1 })
+      await owning({ steady_hand: 1 })
 
-      store.spendCharges(['new_card'], 'session:s1:spend')
+      store.spendCharges(['beginners_luck'], 'session:s1:spend')
       await settle()
 
       expect(spendChargesMock).not.toHaveBeenCalled()
@@ -481,16 +491,16 @@ describe('useInventoryStore', () => {
       fetchOwnedItemsMock.mockReset().mockReturnValue(deferred().promise)
       start()
 
-      store.spendCharges(['new_card'], 'session:s1:play:0:0')
+      store.spendCharges(['beginners_luck'], 'session:s1:play:0:0')
       await settle()
 
       expect(spendChargesMock).toHaveBeenCalledExactlyOnceWith([
-        { key: 'new_card', occasion: 'session:s1:play:0:0' }
+        { key: 'beginners_luck', occasion: 'session:s1:play:0:0' }
       ])
     })
 
     test('no keys sends nothing', async () => {
-      await owning({ new_card: 1 })
+      await owning({ beginners_luck: 1 })
 
       store.spendCharges([], 'session:s1:spend')
       await settle()
@@ -499,23 +509,23 @@ describe('useInventoryStore', () => {
     })
 
     test('sends nothing while signed out', async () => {
-      await owning({ new_card: 1 })
+      await owning({ beginners_luck: 1 })
       shared.session.user = undefined
 
-      store.spendCharges(['new_card'], 'session:s1:spend')
+      store.spendCharges(['beginners_luck'], 'session:s1:spend')
       await settle()
 
       expect(spendChargesMock).not.toHaveBeenCalled()
     })
 
     test('a synced spend clears its pending count and adopts the server count', async () => {
-      await owning({ new_card: 2 })
-      spendChargesMock.mockResolvedValueOnce({ owned: { new_card: 1 }, loadout: [] })
+      await owning({ beginners_luck: 2 })
+      spendChargesMock.mockResolvedValueOnce({ owned: { beginners_luck: 1 }, loadout: [] })
 
-      store.spendCharges(['new_card'], 'session:s1:spend')
+      store.spendCharges(['beginners_luck'], 'session:s1:spend')
       await settle()
 
-      expect(store.ownedCountOf('new_card')).toBe(1)
+      expect(store.ownedCountOf('beginners_luck')).toBe(1)
     })
   })
 
@@ -544,8 +554,8 @@ describe('useInventoryStore', () => {
     })
 
     test('turns true with the equipped loadout once both reads land', async () => {
-      fetchOwnedItemsMock.mockResolvedValue({ new_card: 1 })
-      shared.stored = ['new_card']
+      fetchOwnedItemsMock.mockResolvedValue({ beginners_luck: 1 })
+      shared.stored = ['beginners_luck']
       restart()
 
       expect(store.loadoutSettled).toBe(false)
@@ -553,15 +563,15 @@ describe('useInventoryStore', () => {
       await settle()
 
       expect(store.loadoutSettled).toBe(true)
-      expect(store.startingLoadout).toEqual(['new_card'])
+      expect(store.startingLoadout).toEqual(['beginners_luck'])
     })
 
     test.each([
       ['owned items', fetchOwnedItemsMock],
       ['loadout', fetchLoadoutMock]
     ])('settles with an empty starting loadout when the %s read fails', async (_, fetch) => {
-      fetchOwnedItemsMock.mockResolvedValue({ new_card: 1 })
-      shared.stored = ['new_card']
+      fetchOwnedItemsMock.mockResolvedValue({ beginners_luck: 1 })
+      shared.stored = ['beginners_luck']
       fetch.mockReset().mockRejectedValue(new Error('offline'))
       restart()
       await settle()
@@ -586,17 +596,17 @@ describe('useInventoryStore', () => {
       const resolved = vi.fn()
       store.loadoutReady().then(resolved)
 
-      owned.resolve({ new_card: 1 })
+      owned.resolve({ beginners_luck: 1 })
       await settle()
 
       expect(resolved).not.toHaveBeenCalled()
 
-      loadout.resolve(['new_card'])
+      loadout.resolve(['beginners_luck'])
       await settle()
 
       expect(resolved).toHaveBeenCalledOnce()
       expect(store.loadoutSettled).toBe(true)
-      expect(store.startingLoadout).toEqual(['new_card'])
+      expect(store.startingLoadout).toEqual(['beginners_luck'])
     })
 
     test('joins the reads in flight rather than fetching again', async () => {

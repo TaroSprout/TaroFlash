@@ -9,7 +9,7 @@ import {
   stop,
   SUMMARY_HOLD_MS
 } from '@/views/study-session/session-record'
-import { newCard } from '@shared/powerups'
+import { beginnersLuck } from '@shared/powerups'
 import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
 
 const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false }
@@ -42,12 +42,12 @@ const bank = (clips) => ({ kind: 'bank-score', clips })
 const served = (card_id) => ({ kind: 'card-served', card_id })
 const spend = (keys) => ({ kind: 'spend-charges', keys })
 
-const NEW_CARD_ON_1 = { card_id: 1, key: 'new_card' }
+const BEGINNERS_LUCK_ON_1 = { card_id: 1, key: 'beginners_luck' }
 
 function firedRecord(phase, firings, points = 0) {
   const score = { ...emptySessionScore(), points, firings }
 
-  return { ...record(phase, [1, 2], [entry(1)]), score, loadout: ['new_card', 'long_held'] }
+  return { ...record(phase, [1, 2], [entry(1)]), score, loadout: ['beginners_luck', 'steady_hand'] }
 }
 
 describe('seed', () => {
@@ -132,39 +132,39 @@ describe('restore', () => {
 
   test.each(Object.keys(CASES))('%s', (name) => {
     const { input, phase, effects, facts } = CASES[name]
-    const restored = restore({ ...SESSION, rolls: [], ...input })
+    const restored = restore({ ...SESSION, ...input })
 
     expect(restored.record.phase).toBe(phase)
     expect(restored.effects).toEqual(effects)
     expect(restored.facts).toEqual(facts)
   })
 
-  test('fails entries that never confirmed and re-serves them after the active card', () => {
+  test('fails entries that never confirmed and never serves them again', () => {
     const entries = [entry(1, 'pending'), entry(2, 'failed'), entry(3, 'saved')]
     const input = { ...SESSION, queue: [1, 2, 3, 4, 5], entries, completed: false }
 
-    const restored = restore({ ...input, rolls: [0, 0.99] })
+    const restored = restore(input)
 
     expect(restored.record.entries.map((e) => e.save)).toEqual(['failed', 'failed', 'saved'])
-    expect(restored.record.queue).toEqual([3, 4, 1, 5, 2])
+    expect(restored.record.queue).toEqual([1, 2, 3, 4, 5])
     expect(restored.record.phase).toBe('cover')
     expect(restored.facts).toEqual([served(4)])
   })
 
-  test('with every card graded, appends the unconfirmed ones to serve them again', () => {
+  test('with every card graded, ends the session rather than serve an unconfirmed one', () => {
     const entries = [entry(1, 'pending'), entry(2, 'saved')]
 
-    const restored = restore({ ...SESSION, queue: [1, 2], entries, completed: false, rolls: [0] })
+    const restored = restore({ ...SESSION, queue: [1, 2], entries, completed: false })
 
-    expect(restored.record.queue).toEqual([2, 1])
-    expect(restored.record.phase).toBe('cover')
-    expect(restored.facts).toEqual([served(1)])
+    expect(restored.record.queue).toEqual([1, 2])
+    expect(restored.record.phase).toBe('summary')
+    expect(restored.facts).toEqual([])
   })
 
   test('a completed restore keeps unconfirmed entries in place', () => {
     const entries = [...passingEntries(4), entry(5, 'pending')]
     const score = scoreFrom(entries)
-    const input = { ...SESSION, queue: [1, 2, 3, 4, 5], entries, score, completed: true, rolls: [] }
+    const input = { ...SESSION, queue: [1, 2, 3, 4, 5], entries, score, completed: true }
 
     const restored = restore(input)
 
@@ -176,26 +176,26 @@ describe('restore', () => {
 
   test('keeps the score it is given', () => {
     const score = { points: 10, fortune: 1, scored: [1], firings: [] }
-    const input = { ...SESSION, queue: [1, 2], entries: [entry(1)], completed: false, rolls: [] }
+    const input = { ...SESSION, queue: [1, 2], entries: [entry(1)], completed: false }
 
     expect(restore({ ...input, score }).record.score).toEqual(score)
   })
 
   test('keeps the loadout it is given', () => {
-    const input = { ...SESSION, queue: [1, 2], entries: [], completed: false, rolls: [] }
+    const input = { ...SESSION, queue: [1, 2], entries: [], completed: false }
 
-    expect(restore({ ...input, loadout: ['long_held'] }).record.loadout).toEqual(['long_held'])
+    expect(restore({ ...input, loadout: ['steady_hand'] }).record.loadout).toEqual(['steady_hand'])
   })
 
   test('without a loadout, restores an empty one', () => {
-    const input = { ...SESSION, queue: [1, 2], entries: [], completed: false, rolls: [] }
+    const input = { ...SESSION, queue: [1, 2], entries: [], completed: false }
 
     expect(restore(input).record.loadout).toEqual([])
   })
 
   test('without a score, starts at the empty score and banks nothing', () => {
     const entries = passingEntries(5)
-    const input = { ...SESSION, queue: [1, 2, 3, 4, 5], entries, completed: true, rolls: [] }
+    const input = { ...SESSION, queue: [1, 2, 3, 4, 5], entries, completed: true }
 
     const restored = restore(input)
 
@@ -206,7 +206,7 @@ describe('restore', () => {
   test('keeps reviewed cards no longer in the queue', () => {
     const entries = [...passingEntries(4), entry(5, 'saved')]
     const score = scoreFrom(entries)
-    const input = { ...SESSION, queue: [1, 2], entries, score, completed: true, rolls: [] }
+    const input = { ...SESSION, queue: [1, 2], entries, score, completed: true }
 
     const restored = restore(input)
 
@@ -246,17 +246,17 @@ describe('start', () => {
   })
 
   test('locks the loadout it is given onto the record', () => {
-    const started = start(record('cover', [1]), ['new_card', 'long_held'])
+    const started = start(record('cover', [1]), ['beginners_luck', 'steady_hand'])
 
-    expect(started.record.loadout).toEqual(['new_card', 'long_held'])
+    expect(started.record.loadout).toEqual(['beginners_luck', 'steady_hand'])
   })
 
   test('a second start keeps the loadout locked by the first', () => {
-    const first = start(record('cover', [1]), ['new_card'])
-    const second = start(first.record, ['long_held'])
+    const first = start(record('cover', [1]), ['beginners_luck'])
+    const second = start(first.record, ['steady_hand'])
 
     expect(second.record).toBe(first.record)
-    expect(second.record.loadout).toEqual(['new_card'])
+    expect(second.record.loadout).toEqual(['beginners_luck'])
   })
 })
 
@@ -308,17 +308,19 @@ describe('stop', () => {
 
 describe('spending charges on reaching the summary', () => {
   test('spends the fired power-ups even with no whole clip banked', () => {
-    expect(stop(firedRecord('studying', [NEW_CARD_ON_1])).facts).toEqual([spend(['new_card'])])
+    expect(stop(firedRecord('studying', [BEGINNERS_LUCK_ON_1])).facts).toEqual([
+      spend(['beginners_luck'])
+    ])
   })
 
   test('spends a power-up that fired on several cards once', () => {
-    const firings = [NEW_CARD_ON_1, { card_id: 2, key: 'new_card' }]
+    const firings = [BEGINNERS_LUCK_ON_1, { card_id: 2, key: 'beginners_luck' }]
 
-    expect(stop(firedRecord('studying', firings)).facts).toEqual([spend(['new_card'])])
+    expect(stop(firedRecord('studying', firings)).facts).toEqual([spend(['beginners_luck'])])
   })
 
   test('spends nothing when the only new card was failed', () => {
-    const from = { ...record('studying', [1, 2]), loadout: ['new_card'] }
+    const from = { ...record('studying', [1, 2]), loadout: ['beginners_luck'] }
     const graded = scoreAnswer(
       from.score,
       {
@@ -329,16 +331,16 @@ describe('spending charges on reaching the summary', () => {
         is_new: true,
         before_interval: 0
       },
-      [newCard]
+      [beginnersLuck]
     )
 
     expect(stop({ ...from, score: graded }).facts).toEqual([])
   })
 
   test('banks the score and spends the fired power-ups side by side', () => {
-    expect(stop(firedRecord('studying', [NEW_CARD_ON_1], 100)).facts).toEqual([
+    expect(stop(firedRecord('studying', [BEGINNERS_LUCK_ON_1], 100)).facts).toEqual([
       bank(1),
-      spend(['new_card'])
+      spend(['beginners_luck'])
     ])
   })
 
@@ -347,28 +349,28 @@ describe('spending charges on reaching the summary', () => {
   })
 
   test('with both equipped, spends only the one that fired', () => {
-    const facts = stop(firedRecord('studying', [NEW_CARD_ON_1])).facts
+    const facts = stop(firedRecord('studying', [BEGINNERS_LUCK_ON_1])).facts
 
-    expect(facts.find((fact) => fact.kind === 'spend-charges').keys).toEqual(['new_card'])
+    expect(facts.find((fact) => fact.kind === 'spend-charges').keys).toEqual(['beginners_luck'])
   })
 
   test('a restored summary emits no bank or spend facts', () => {
-    const { score, loadout } = firedRecord('summary', [NEW_CARD_ON_1], 100)
+    const { score, loadout } = firedRecord('summary', [BEGINNERS_LUCK_ON_1], 100)
     const input = { ...SESSION, queue: [1], entries: [], score, loadout, completed: true }
 
-    expect(restore({ ...input, rolls: [] }).facts).toEqual([])
+    expect(restore({ ...input }).facts).toEqual([])
   })
 
   test('a mid-session restore spends once, live, when it finishes', () => {
-    const { score, loadout } = firedRecord('cover', [NEW_CARD_ON_1])
+    const { score, loadout } = firedRecord('cover', [BEGINNERS_LUCK_ON_1])
     const input = { ...SESSION, queue: [1, 2], entries: [entry(1)], score, loadout }
 
-    const restored = restore({ ...input, completed: false, rolls: [] })
+    const restored = restore({ ...input, completed: false })
     const started = start(restored.record, loadout)
     const stopped = stop(started.record)
 
     expect(restored.facts).toEqual([served(2)])
-    expect(stopped.facts).toEqual([spend(['new_card'])])
+    expect(stopped.facts).toEqual([spend(['beginners_luck'])])
   })
 })
 

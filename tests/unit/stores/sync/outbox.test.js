@@ -12,8 +12,8 @@ const {
 } = createOutbox('ledger', parseOp, webStorage)
 
 const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amount: 5 })
-const buy = buyOp({ key: 'reprieve', occasion: 'u1', cost: 4 })
-const spend = spendOp({ key: 'new_card', occasion: 'session:s1:spend' })
+const buy = buyOp({ key: 'redemption', occasion: 'u1', cost: 4 })
+const spend = spendOp({ key: 'beginners_luck', occasion: 'session:s1:spend' })
 
 function keyOf(member_id, op) {
   return `ledger-outbox:${member_id}:${op.id}`

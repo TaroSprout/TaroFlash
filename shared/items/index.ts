@@ -2,16 +2,22 @@ import { defineItem } from './define.ts'
 
 export { defineItem, type ItemDeclaration } from './define.ts'
 
-export const reprieve = defineItem({ key: 'reprieve', max: 99 })
+export const redemptionItem = defineItem({ key: 'redemption', max: 99 })
 
-export const ascendant = defineItem({ key: 'ascendant', max: 99 })
+export const hotHandItem = defineItem({ key: 'hot_hand', max: 10 })
 
-export const newCardItem = defineItem({ key: 'new_card', max: 10 })
+export const beginnersLuckItem = defineItem({ key: 'beginners_luck', max: 10 })
 
-export const longHeldItem = defineItem({ key: 'long_held', max: 10 })
+export const steadyHandItem = defineItem({ key: 'steady_hand', max: 10 })
 
-export const reshuffleItem = defineItem({ key: 'reshuffle', max: 10 })
+export const drawAgainItem = defineItem({ key: 'draw_again', max: 10 })
 
-export const ITEMS = [reprieve, ascendant, newCardItem, longHeldItem, reshuffleItem] as const
+export const ITEMS = [
+  redemptionItem,
+  hotHandItem,
+  beginnersLuckItem,
+  steadyHandItem,
+  drawAgainItem
+] as const
 
 export type ItemKey = (typeof ITEMS)[number]['key']

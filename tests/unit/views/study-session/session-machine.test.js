@@ -142,7 +142,7 @@ describe('a landed fling', () => {
     const flying = graded(idle(live({ queue: [1] })), Rating.Good, UNREWARDED).state
     const settled = step(
       flying,
-      { type: 'save-settled', card_id: 1, outcome: 'saved', roll: 0 },
+      { type: 'save-settled', card_id: 1, outcome: 'saved' },
       UNREWARDED
     ).state
 
@@ -206,7 +206,7 @@ describe('reward gating', () => {
 
   test('with rewards on, ending the session spends the fired power-ups once', () => {
     const { effects } = intend(
-      passed([{ card_id: 1, key: 'new_card' }]),
+      passed([{ card_id: 1, key: 'beginners_luck' }]),
       { kind: 'leave' },
       REWARDING
     )
@@ -214,7 +214,7 @@ describe('reward gating', () => {
 
     expect(effects).toContainEqual({
       kind: 'spend-charges',
-      keys: ['new_card'],
+      keys: ['beginners_luck'],
       session_id: 's1'
     })
     expect(kinds.indexOf('spend-charges')).toBe(kinds.lastIndexOf('spend-charges'))
@@ -222,7 +222,7 @@ describe('reward gating', () => {
 
   test('with rewards off, ending the session spends nothing', () => {
     const { effects } = intend(
-      passed([{ card_id: 1, key: 'new_card' }]),
+      passed([{ card_id: 1, key: 'beginners_luck' }]),
       { kind: 'leave' },
       UNREWARDED
     )
@@ -329,7 +329,7 @@ describe('a held start', () => {
 })
 
 describe('a hand play', () => {
-  const HAND = { charges: { reshuffle: 1 }, played: [], offer: null }
+  const HAND = { charges: { draw_again: 1 }, played: [], offer: null }
 
   function handState(ui = {}) {
     const session = live({ queue: [1, 2, 3, 4, 5] })
@@ -340,21 +340,21 @@ describe('a hand play', () => {
   }
 
   function offered(ctx = REWARDING) {
-    const played = intend(handState(), { kind: 'play-hand', key: 'reshuffle' }, ctx).state
-    const dealt = { type: 'offer-dealt', key: 'reshuffle', card_id: 1, rolls: [0, 0, 0] }
+    const played = intend(handState(), { kind: 'play-hand', key: 'draw_again' }, ctx).state
+    const dealt = { type: 'offer-dealt', key: 'draw_again', card_id: 1, rolls: [0, 0, 0] }
 
     return step(played, dealt, ctx).state
   }
 
   test('asks for an offer on an unrevealed card', () => {
-    const { effects } = intend(handState(), { kind: 'play-hand', key: 'reshuffle' })
+    const { effects } = intend(handState(), { kind: 'play-hand', key: 'draw_again' })
 
-    expect(effects).toEqual([{ kind: 'deal-offer', key: 'reshuffle', card_id: 1, count: 3 }])
+    expect(effects).toEqual([{ kind: 'deal-offer', key: 'draw_again', card_id: 1, count: 3 }])
   })
 
   test('is refused once the card has been flipped', () => {
     const flipped = handState({ flip: { card_id: 1, side: 'back' } })
-    const { state, effects } = intend(flipped, { kind: 'play-hand', key: 'reshuffle' })
+    const { state, effects } = intend(flipped, { kind: 'play-hand', key: 'draw_again' })
 
     expect(state).toBe(flipped)
     expect(effects).toEqual([])
@@ -381,7 +381,7 @@ describe('a hand play', () => {
 
     expect(effects).toContainEqual({
       kind: 'spend-play',
-      key: 'reshuffle',
+      key: 'draw_again',
       play: 0,
       session_id: 's1'
     })
@@ -400,11 +400,11 @@ describe('a hand play', () => {
 describe('a start', () => {
   test('opens the hand with the charges owned at start', () => {
     const cover = studyState(live({ phase: 'cover' }))
-    const ctx = { ...REWARDING, charges: { reshuffle: 2 } }
+    const ctx = { ...REWARDING, charges: { draw_again: 2 } }
     const { state } = intend(cover, { kind: 'start' }, ctx)
 
     expect(state.session.record.hand).toEqual({
-      charges: { reshuffle: 2 },
+      charges: { draw_again: 2 },
       played: [],
       offer: null
     })

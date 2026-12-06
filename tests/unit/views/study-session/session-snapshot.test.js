@@ -44,7 +44,7 @@ describe('snapshotOf', () => {
   })
 
   test('writes the locked loadout', () => {
-    expect(snapshotOf(record({ loadout: ['new_card'] })).loadout).toEqual(['new_card'])
+    expect(snapshotOf(record({ loadout: ['beginners_luck'] })).loadout).toEqual(['beginners_luck'])
   })
 
   const PHASES = { cover: false, studying: false, ending: true, summary: true }
@@ -60,7 +60,7 @@ describe('snapshotOf', () => {
   })
 
   test('writes the hand', () => {
-    const hand = { charges: { reshuffle: 2 }, played: ['reshuffle'], offer: null }
+    const hand = { charges: { draw_again: 2 }, played: ['draw_again'], offer: null }
 
     expect(snapshotOf(record({ hand })).hand).toEqual(hand)
   })
@@ -173,7 +173,7 @@ describe('restoreInputOf', () => {
   test('round-trips a live record through its snapshot', () => {
     const live = record({ entries: [entry(1, 'saved', { difficulty: 4 })], sides: { 2: 'back' } })
     const input = restoreInputOf(snapshotOf(live), content, NOW)
-    const { record: restored } = restore({ ...input, rolls: [] })
+    const { record: restored } = restore(input)
 
     expect(restored.session_id).toBe(live.session_id)
     expect(restored.deck_ids).toEqual(live.deck_ids)
@@ -182,11 +182,11 @@ describe('restoreInputOf', () => {
   })
 
   test('round-trips the locked loadout through its snapshot', () => {
-    const live = record({ loadout: ['long_held', 'new_card'] })
+    const live = record({ loadout: ['steady_hand', 'beginners_luck'] })
     const input = restoreInputOf(snapshotOf(live), content, NOW)
-    const { record: restored } = restore({ ...input, rolls: [] })
+    const { record: restored } = restore(input)
 
-    expect(restored.loadout).toEqual(['long_held', 'new_card'])
+    expect(restored.loadout).toEqual(['steady_hand', 'beginners_luck'])
   })
 })
 
@@ -259,8 +259,8 @@ describe('parseSnapshot', () => {
   })
 
   describe('the hand', () => {
-    const OFFER = { key: 'reshuffle', card_id: 1, offered: [2, 3], open: true }
-    const HAND = { charges: { reshuffle: 2 }, played: ['reshuffle'], offer: OFFER }
+    const OFFER = { key: 'draw_again', card_id: 1, offered: [2, 3], open: true }
+    const HAND = { charges: { draw_again: 2 }, played: ['draw_again'], offer: OFFER }
 
     test('round-trips through storage with its open offer', () => {
       const live = record({ hand: HAND })
@@ -282,28 +282,28 @@ describe('parseSnapshot', () => {
     })
 
     test('keeps only whole, non-negative charges of known hand keys', () => {
-      const charges = { reshuffle: 1, new_card: 3, other: 2 }
+      const charges = { draw_again: 1, beginners_luck: 3, other: 2 }
       const parsed = parseSnapshot(stored({ hand: { ...HAND, charges } }))
 
-      expect(parsed.hand.charges).toEqual({ reshuffle: 1 })
+      expect(parsed.hand.charges).toEqual({ draw_again: 1 })
       expect(
-        parseSnapshot(stored({ hand: { ...HAND, charges: { reshuffle: -1 } } })).hand.charges
+        parseSnapshot(stored({ hand: { ...HAND, charges: { draw_again: -1 } } })).hand.charges
       ).toEqual({})
       expect(
-        parseSnapshot(stored({ hand: { ...HAND, charges: { reshuffle: 1.5 } } })).hand.charges
+        parseSnapshot(stored({ hand: { ...HAND, charges: { draw_again: 1.5 } } })).hand.charges
       ).toEqual({})
     })
 
     test('keeps only known hand keys among the plays', () => {
-      const played = ['reshuffle', 'new_card', 7]
+      const played = ['draw_again', 'beginners_luck', 7]
 
       expect(parseSnapshot(stored({ hand: { ...HAND, played } })).hand.played).toEqual([
-        'reshuffle'
+        'draw_again'
       ])
     })
 
     test.each([
-      ['an unknown key', { ...OFFER, key: 'new_card' }],
+      ['an unknown key', { ...OFFER, key: 'beginners_luck' }],
       ['no card id', { ...OFFER, card_id: undefined }],
       ['offered cards that are not ids', { ...OFFER, offered: ['2'] }],
       ['no open flag', { ...OFFER, open: undefined }]
@@ -349,9 +349,9 @@ describe('parseSnapshot', () => {
   })
 
   test('keeps the stored loadout', () => {
-    expect(parseSnapshot(stored({ loadout: ['new_card', 'long_held'] })).loadout).toEqual([
-      'new_card',
-      'long_held'
+    expect(parseSnapshot(stored({ loadout: ['beginners_luck', 'steady_hand'] })).loadout).toEqual([
+      'beginners_luck',
+      'steady_hand'
     ])
   })
 
@@ -360,17 +360,17 @@ describe('parseSnapshot', () => {
     const input = restoreInputOf(parsed, new Map(), NOW)
 
     expect(parsed).not.toHaveProperty('loadout')
-    expect(restore({ ...input, rolls: [] }).record.loadout).toEqual([])
+    expect(restore(input).record.loadout).toEqual([])
   })
 
   test('drops loadout keys no slotted power-up declares, listing each once', () => {
-    const loadout = ['retired', 'new_card', 7, 'new_card', 'reprieve', 'reshuffle']
+    const loadout = ['retired', 'beginners_luck', 7, 'beginners_luck', 'redemption', 'draw_again']
 
-    expect(parseSnapshot(stored({ loadout })).loadout).toEqual(['new_card'])
+    expect(parseSnapshot(stored({ loadout })).loadout).toEqual(['beginners_luck'])
   })
 
   test('leaves out a loadout that is not a list', () => {
-    expect(parseSnapshot(stored({ loadout: 'new_card' }))).not.toHaveProperty('loadout')
+    expect(parseSnapshot(stored({ loadout: 'beginners_luck' }))).not.toHaveProperty('loadout')
   })
 
   describe('the history', () => {
@@ -385,7 +385,7 @@ describe('parseSnapshot', () => {
     }
     const HISTORY = [
       { kind: 'answer', answer: ANSWER },
-      { kind: 'hand-play', key: 'reshuffle', card_id: 2, picked: 3 }
+      { kind: 'hand-play', key: 'draw_again', card_id: 2, picked: 3 }
     ]
 
     test('round-trips through storage with both entry kinds', () => {
@@ -410,7 +410,7 @@ describe('parseSnapshot', () => {
         [{ kind: 'answer', answer: { ...ANSWER, target_retention: NaN } }]
       ],
       ['an answer without its payload', [{ kind: 'answer' }]],
-      ['a hand play of an unknown key', [{ ...HISTORY[1], key: 'new_card' }]],
+      ['a hand play of an unknown key', [{ ...HISTORY[1], key: 'beginners_luck' }]],
       ['a hand play without a picked card', [{ ...HISTORY[1], picked: undefined }]],
       ['an unknown kind', [{ kind: 'skip', card_id: 1 }]],
       ['a bad entry among good ones', [...HISTORY, null]]
@@ -429,15 +429,15 @@ describe('parseSnapshot', () => {
 
   test('restores an older score that recorded fired keys with an empty firing record', () => {
     const { firings: _firings, ...older } = SCORE
-    const score = { ...older, fortune: 1.1, fired: ['new_card'] }
+    const score = { ...older, fortune: 1.1, fired: ['beginners_luck'] }
 
     expect(parseSnapshot(stored({ score })).score).toEqual({ ...SCORE, fortune: 1.1 })
   })
 
   test('keeps the firings', () => {
     const firings = [
-      { card_id: 1, key: 'new_card' },
-      { card_id: 1, key: 'long_held' }
+      { card_id: 1, key: 'beginners_luck' },
+      { card_id: 1, key: 'steady_hand' }
     ]
     const score = { ...SCORE, fortune: 1.2, firings }
 
@@ -447,31 +447,31 @@ describe('parseSnapshot', () => {
   test('drops firings no power-up declares or that name no card', () => {
     const firings = [
       { card_id: 1, key: 'retired' },
-      { card_id: 1, key: 'reshuffle' },
-      { card_id: '1', key: 'new_card' },
-      { key: 'new_card' },
-      'new_card',
+      { card_id: 1, key: 'draw_again' },
+      { card_id: '1', key: 'beginners_luck' },
+      { key: 'beginners_luck' },
+      'beginners_luck',
       null,
-      { card_id: 2, key: 'new_card' }
+      { card_id: 2, key: 'beginners_luck' }
     ]
     const score = { ...SCORE, firings }
 
     expect(parseSnapshot(stored({ score })).score.firings).toEqual([
-      { card_id: 2, key: 'new_card' }
+      { card_id: 2, key: 'beginners_luck' }
     ])
   })
 
   test('keeps each card and power-up firing once', () => {
     const firings = [
-      { card_id: 1, key: 'new_card' },
-      { card_id: 2, key: 'new_card' },
-      { card_id: 1, key: 'new_card' }
+      { card_id: 1, key: 'beginners_luck' },
+      { card_id: 2, key: 'beginners_luck' },
+      { card_id: 1, key: 'beginners_luck' }
     ]
     const score = { ...SCORE, firings }
 
     expect(parseSnapshot(stored({ score })).score.firings).toEqual([
-      { card_id: 1, key: 'new_card' },
-      { card_id: 2, key: 'new_card' }
+      { card_id: 1, key: 'beginners_luck' },
+      { card_id: 2, key: 'beginners_luck' }
     ])
   })
 
@@ -518,7 +518,7 @@ describe('a mid-session restore', () => {
       points: 400,
       fortune: 1.1,
       scored: [1],
-      firings: [{ card_id: 1, key: 'new_card' }],
+      firings: [{ card_id: 1, key: 'beginners_luck' }],
       history: []
     }
     const live = {
@@ -530,22 +530,22 @@ describe('a mid-session restore', () => {
       sides: {},
       closed: false,
       score,
-      loadout: ['new_card']
+      loadout: ['beginners_luck']
     }
     const content = new Map([1, 2, 3].map((id) => [id, { id, review: null }]))
 
     const written = JSON.parse(JSON.stringify(snapshotOf(live)))
     const input = restoreInputOf(parseSnapshot(written), content, NOW)
-    const restored = restore({ ...input, rolls: [] })
+    const restored = restore(input)
     const stopped = finished(restored.record)
 
     expect(restored.record.score).toEqual(score)
-    expect(restored.record.loadout).toEqual(['new_card'])
+    expect(restored.record.loadout).toEqual(['beginners_luck'])
     expect(stopped.record.score.fortune).toBe(1.2)
     expect(stopped.record.score.points).toBe(420)
     expect(stopped.facts).toEqual([
       { kind: 'bank-score', clips: 8 },
-      { kind: 'spend-charges', keys: ['new_card'] }
+      { kind: 'spend-charges', keys: ['beginners_luck'] }
     ])
   })
 })
@@ -553,32 +553,32 @@ describe('a mid-session restore', () => {
 describe('a mid-session restore of a hand', () => {
   test('keeps Fortune, the plays and an open offer through restore and start', () => {
     const score = { points: 0, fortune: 1.4, scored: [], firings: [], history: [] }
-    const offer = { key: 'reshuffle', card_id: 1, offered: [2, 3], open: true }
-    const hand = { charges: { reshuffle: 3 }, played: ['reshuffle'], offer }
+    const offer = { key: 'draw_again', card_id: 1, offered: [2, 3], open: true }
+    const hand = { charges: { draw_again: 3 }, played: ['draw_again'], offer }
     const live = record({ score, hand })
     const content = new Map([1, 2, 3].map((id) => [id, { id, review: null }]))
 
     const written = JSON.parse(JSON.stringify(snapshotOf(live)))
     const input = restoreInputOf(parseSnapshot(written), content, NOW)
-    const restored = restore({ ...input, rolls: [] })
-    const started = start(restored.record, restored.record.loadout, { reshuffle: 9 })
+    const restored = restore(input)
+    const started = start(restored.record, restored.record.loadout, { draw_again: 9 })
 
     expect(started.record.phase).toBe('studying')
     expect(started.record.score.fortune).toBe(1.4)
     expect(started.record.hand).toEqual(hand)
   })
-  test('keeps an open offer on a card whose earlier save failed', () => {
-    const offer = { key: 'reshuffle', card_id: 1, offered: [2, 3], open: true }
-    const hand = { charges: { reshuffle: 1 }, played: [], offer }
+  test('lapses an offer held on a card whose save failed, serving the next card', () => {
+    const offer = { key: 'draw_again', card_id: 1, offered: [2, 3], open: true }
+    const hand = { charges: { draw_again: 1 }, played: [], offer }
     const live = record({ entries: [entry(1, 'failed')], hand })
     const content = new Map([1, 2, 3].map((id) => [id, { id, review: null }]))
 
     const written = JSON.parse(JSON.stringify(snapshotOf(live)))
     const input = restoreInputOf(parseSnapshot(written), content, NOW)
-    const restored = restore({ ...input, rolls: [0] })
+    const restored = restore(input)
     const started = start(restored.record, restored.record.loadout, {})
 
-    expect(activeId(started.record)).toBe(1)
-    expect(openOfferOf(started.record)).toEqual(offer)
+    expect(activeId(started.record)).toBe(2)
+    expect(openOfferOf(started.record)).toBeNull()
   })
 })

@@ -18,7 +18,7 @@ vi.mock('@/stores/shop', () => ({
 
 vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => ({ ownedCountOf: () => 0 }) }))
 
-const [REPRIEVE, ASCENDANT] = SHOP_CATALOG
+const [REDEMPTION, HOT_HAND] = SHOP_CATALOG
 
 let mounted
 
@@ -60,16 +60,16 @@ afterEach(() => {
 
 describe('shop-detail layout', () => {
   test('the buy button sits at the bottom of the column', () => {
-    expect(buttonOffsetFor(REPRIEVE).gap).toBe(0)
+    expect(buttonOffsetFor(REDEMPTION).gap).toBe(0)
   })
 
   test('the buy button holds its place whatever the description length', () => {
-    expect(buttonOffsetFor(ASCENDANT).top).toBe(buttonOffsetFor(REPRIEVE).top)
+    expect(buttonOffsetFor(HOT_HAND).top).toBe(buttonOffsetFor(REDEMPTION).top)
   })
 
   test('the card keeps its full size in a short frame', () => {
-    const tall = layoutFor(REPRIEVE)
-    const short = layoutFor(REPRIEVE, 420)
+    const tall = layoutFor(REDEMPTION)
+    const short = layoutFor(REDEMPTION, 420)
 
     expect(short.button.bottom - short.detail.top).toBeLessThanOrEqual(420)
     expect(short.card.height).toBe(tall.card.height)
@@ -77,7 +77,7 @@ describe('shop-detail layout', () => {
   })
 
   test('the card rests tilted on a shadow', () => {
-    const { face } = layoutFor(REPRIEVE)
+    const { face } = layoutFor(REDEMPTION)
 
     expect(face.rotate).toBe('-1.5deg')
     expect(face.boxShadow).not.toBe('none')

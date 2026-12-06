@@ -277,7 +277,7 @@ describe('a refresh-resume', () => {
     expect(ports.api.fetchCards).toHaveBeenCalledExactlyOnceWith([10, 11, 12, 13])
   })
 
-  test('restores the fetched cards with a roll per snapshot entry, resuming studying', async () => {
+  test('restores the fetched cards without drawing a roll, resuming studying', async () => {
     const stored = snapshot({ queue: [10, 11, 12], entries: [studyEntry(10), studyEntry(11)] })
     const { engine, ports } = makeEngine({ stored })
     ports.api.fetchCards.mockResolvedValue([card(10), card(11), card(12)])
@@ -285,7 +285,7 @@ describe('a refresh-resume', () => {
     engine.open()
     await flushPromises()
 
-    expect(ports.random.next).toHaveBeenCalledTimes(2)
+    expect(ports.random.next).not.toHaveBeenCalled()
     expect(recordOf(engine)).toMatchObject({ session_id: 'sess-1', phase: 'studying' })
   })
 
@@ -342,15 +342,18 @@ describe('grading', () => {
     expect(ports.random.next).not.toHaveBeenCalled()
   })
 
-  test('a failed save rolls a slot and shows the save notice', async () => {
+  test('a failed save shows the save notice and leaves the card served', async () => {
     const { engine, ports } = await studyingEngine()
     ports.api.saveReview.mockResolvedValueOnce('failed')
+    const queue = recordOf(engine).queue
 
     grade(engine)
     await flushPromises()
 
-    expect(ports.random.next).toHaveBeenCalledOnce()
+    expect(ports.random.next).not.toHaveBeenCalled()
     expect(ports.notices.saveFailed).toHaveBeenCalledOnce()
+    expect(recordOf(engine).entries[0]).toMatchObject({ card_id: 1, save: 'failed' })
+    expect(recordOf(engine).queue).toEqual(queue)
   })
 
   test('a grade with no active card changes nothing', async () => {
@@ -720,14 +723,14 @@ describe('awards', () => {
 
 describe('the loadout', () => {
   test('is read from the rewards port when the session starts', async () => {
-    const { engine } = await studyingEngine({ loadout: ['new_card'] })
+    const { engine } = await studyingEngine({ loadout: ['beginners_luck'] })
 
-    expect(recordOf(engine).loadout).toEqual(['new_card'])
+    expect(recordOf(engine).loadout).toEqual(['beginners_luck'])
   })
 
   test('a loadout change mid-session leaves Fortune as the start locked it', async () => {
     const { engine, ports } = await studyingEngine()
-    ports.rewards.loadout.mockReturnValue(['new_card'])
+    ports.rewards.loadout.mockReturnValue(['beginners_luck'])
 
     grade(engine)
     await flushPromises()
@@ -736,9 +739,9 @@ describe('the loadout', () => {
     expect(recordOf(engine).score.fortune).toBe(1)
   })
 
-  test('a locked New card lifts Fortune on each new pass and the clips it banks', async () => {
+  test("a locked Beginner's Luck lifts Fortune on each new pass and the clips it banks", async () => {
     const cards = Array.from({ length: 12 }, (_, i) => card(i + 1))
-    const { engine, ports } = await studyingEngine({ cards, loadout: ['new_card'] })
+    const { engine, ports } = await studyingEngine({ cards, loadout: ['beginners_luck'] })
 
     for (const _ of cards) {
       grade(engine)
@@ -755,7 +758,7 @@ describe('the loadout', () => {
     const { engine, ports } = await studyingEngine({
       cards,
       rewarding: false,
-      loadout: ['new_card']
+      loadout: ['beginners_luck']
     })
 
     for (const _ of cards) {
@@ -772,8 +775,8 @@ describe('the loadout', () => {
 describe('a hand play', () => {
   const cards = Array.from({ length: 8 }, (_, i) => card(i + 1))
 
-  async function luckyEngine(charges = { reshuffle: 1 }) {
-    const made = await studyingEngine({ cards, loadout: ['new_card'], charges })
+  async function luckyEngine(charges = { draw_again: 1 }) {
+    const made = await studyingEngine({ cards, loadout: ['beginners_luck'], charges })
 
     grade(made.engine)
     grade(made.engine)
@@ -782,22 +785,22 @@ describe('a hand play', () => {
     return made
   }
 
-  function reshuffle(engine, card_id) {
-    intend(engine, { kind: 'play-hand', key: 'reshuffle' })
+  function drawAgain(engine, card_id) {
+    intend(engine, { kind: 'play-hand', key: 'draw_again' })
     intend(engine, { kind: 'pick-offer', card_id })
   }
 
   test('rolls an offer, and a pick pays for the play through the rewards port once', async () => {
     const { engine, ports } = await luckyEngine()
 
-    intend(engine, { kind: 'play-hand', key: 'reshuffle' })
+    intend(engine, { kind: 'play-hand', key: 'draw_again' })
     const { offered } = recordOf(engine).hand.offer
     intend(engine, { kind: 'pick-offer', card_id: offered[0] })
 
     expect(offered).toHaveLength(3)
     expect(ports.rewards.play).toHaveBeenCalledExactlyOnceWith({
       kind: 'spend-play',
-      key: 'reshuffle',
+      key: 'draw_again',
       play: 0,
       session_id: SESSION_ID
     })
@@ -806,13 +809,13 @@ describe('a hand play', () => {
 
   test('charges raised mid-session allow no second play', async () => {
     const { engine, ports } = await luckyEngine()
-    reshuffle(engine, 5)
-    ports.rewards.charges.mockReturnValue({ reshuffle: 5 })
+    drawAgain(engine, 5)
+    ports.rewards.charges.mockReturnValue({ draw_again: 5 })
     grade(engine)
     grade(engine)
     await flushPromises()
 
-    intend(engine, { kind: 'play-hand', key: 'reshuffle' })
+    intend(engine, { kind: 'play-hand', key: 'draw_again' })
 
     expect(recordOf(engine).hand.offer).toBeNull()
     expect(ports.rewards.play).toHaveBeenCalledOnce()
@@ -833,12 +836,12 @@ describe('a start before the inventory loads', () => {
     expect(recordOf(engine).phase).toBe('cover')
     expect(introsOf(ports)).toHaveLength(0)
 
-    settleLoadout(['new_card'])
+    settleLoadout(['beginners_luck'])
     await flushPromises()
 
     expect(engine.getState().ui.start_held).toBe(false)
     expect(recordOf(engine).phase).toBe('studying')
-    expect(recordOf(engine).loadout).toEqual(['new_card'])
+    expect(recordOf(engine).loadout).toEqual(['beginners_luck'])
     expect(introsOf(ports)).toHaveLength(1)
   })
 
@@ -874,10 +877,10 @@ describe('a start before the inventory loads', () => {
     expect(engine.getState()).toBe(held)
     expect(ports.rewards.loadoutSettled).toHaveBeenCalledOnce()
 
-    settleLoadout(['new_card'])
+    settleLoadout(['beginners_luck'])
     await flushPromises()
 
-    expect(recordOf(engine).loadout).toEqual(['new_card'])
+    expect(recordOf(engine).loadout).toEqual(['beginners_luck'])
     expect(introsOf(ports)).toHaveLength(1)
   })
 
@@ -890,7 +893,7 @@ describe('a start before the inventory loads', () => {
     expect(engine.getState().ui.start_held).toBe(false)
 
     const left = engine.getState()
-    settleLoadout(['new_card'])
+    settleLoadout(['beginners_luck'])
     await flushPromises()
 
     expect(engine.getState()).toBe(left)
@@ -903,7 +906,7 @@ describe('a start before the inventory loads', () => {
     intend(engine, { kind: 'start' })
     const held = engine.getState()
     engine.dispose()
-    settleLoadout(['new_card'])
+    settleLoadout(['beginners_luck'])
     await flushPromises()
 
     expect(engine.getState()).toBe(held)
@@ -946,7 +949,7 @@ describe('the card-served fact', () => {
 
       return heard
     },
-    'failed saves re-served after the active card': async () => {
+    'failed saves never served again': async () => {
       const made = makeEngine({ cards: [card(1), card(2), card(3)] })
       made.ports.api.saveReview
         .mockResolvedValueOnce('failed')
@@ -954,7 +957,7 @@ describe('the card-served fact', () => {
         .mockResolvedValueOnce('failed')
       const heard = await opened(made)
       intend(made.engine, { kind: 'start' })
-      await grades(made.engine, 6)
+      await grades(made.engine, 3)
 
       return heard
     },
@@ -981,7 +984,7 @@ describe('the card-served fact', () => {
 
       return heard
     },
-    'a refresh-resume re-serving an unconfirmed save': async () => {
+    'a refresh-resume with an unconfirmed save': async () => {
       const entries = [studyEntry(10), { ...studyEntry(11), save: 'pending' }]
       const made = makeEngine({ stored: snapshot({ queue: [10, 11, 12], entries }) })
       made.ports.api.fetchCards.mockResolvedValue([card(10), card(11), card(12)])

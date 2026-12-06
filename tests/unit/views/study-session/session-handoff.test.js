@@ -124,26 +124,13 @@ describe('a landed grade', () => {
 })
 
 describe('the session moving under a handoff', () => {
-  test('a leave that unserves a re-served incoming card ends its flip', () => {
-    const entries = [
-      { ...studyEntry(1), save: 'failed' },
-      { ...studyEntry(2), save: 'pending' }
-    ]
-    const failed = live('studying', { queue: [2, 1, 3], entries })
-
-    const { state } = intend(stateAt(failed, { handoff: flippingIn(1) }), { kind: 'leave' })
-
-    expect(state.session.record.phase).toBe('ending')
-    expect(state.ui.handoff).toEqual(IDLE)
-  })
-
-  test('a failed save re-served behind the incoming card leaves its flip alone', () => {
+  test('a failed save leaves the incoming card and its flip alone', () => {
     const pending = live('studying', { entries: [{ ...studyEntry(1), save: 'pending' }] })
     const at = stateAt(pending, { handoff: flippingIn(2) })
 
-    const { state } = send(at, { type: 'save-settled', card_id: 1, outcome: 'failed', roll: 0.99 })
+    const { state } = send(at, { type: 'save-settled', card_id: 1, outcome: 'failed' })
 
-    expect(state.session.record.queue).toEqual([2, 3, 1])
+    expect(state.session.record.queue).toEqual([1, 2, 3])
     expect(state.ui.handoff).toEqual(flippingIn(2))
   })
 

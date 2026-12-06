@@ -10,7 +10,7 @@ import {
 describe('definePowerUp', () => {
   test('returns the power-up it was given', () => {
     const powerUp = {
-      item: { key: 'new_card', max: 10 },
+      item: { key: 'beginners_luck', max: 10 },
       play: 'slotted',
       fires: () => true,
       changes: [raiseFortune(0.1)]
@@ -21,7 +21,7 @@ describe('definePowerUp', () => {
 
   test('returns a hand power-up it was given', () => {
     const powerUp = {
-      item: { key: 'reshuffle', max: 10 },
+      item: { key: 'draw_again', max: 10 },
       play: 'hand',
       cost: { fortune: 0.2, charges: 1 }
     }
@@ -39,7 +39,7 @@ describe('raiseFortune', () => {
 describe('applyChange', () => {
   const PLAY = {
     answer: { passed: true, is_new: false, before_interval: 0, target_retention: 0.9 },
-    history: [{ kind: 'hand-play', key: 'reshuffle', card_id: 1, picked: 2 }]
+    history: [{ kind: 'hand-play', key: 'draw_again', card_id: 1, picked: 2 }]
   }
 
   test('a raise-fortune change adds its amount to fortune', () => {

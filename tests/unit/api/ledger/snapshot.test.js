@@ -35,8 +35,8 @@ function fakeQuery() {
 
 function loaded() {
   queries.balance.data.value = 10
-  queries.owned.data.value = { new_card: 1 }
-  queries.loadout.data.value = ['new_card']
+  queries.owned.data.value = { beginners_luck: 1 }
+  queries.loadout.data.value = ['beginners_luck']
 }
 
 beforeEach(() => {
@@ -102,7 +102,7 @@ describe('useLedgerSnapshot', () => {
     loaded()
     const { adopt } = useLedgerSnapshot('m1', false)
 
-    adopt('m1', { balance: 3, owned: { reprieve: 1 } })
+    adopt('m1', { balance: 3, owned: { redemption: 1 } })
 
     expect(cache.cancelQueries).toHaveBeenCalledWith({
       key: ['paperclip-balance', 'm1'],
@@ -110,7 +110,7 @@ describe('useLedgerSnapshot', () => {
     })
     expect(cache.cancelQueries).toHaveBeenCalledWith({ key: ['owned-items', 'm1'], exact: true })
     expect(cache.setQueryData).toHaveBeenCalledWith(['paperclip-balance', 'm1'], 3)
-    expect(cache.setQueryData).toHaveBeenCalledWith(['owned-items', 'm1'], { reprieve: 1 })
+    expect(cache.setQueryData).toHaveBeenCalledWith(['owned-items', 'm1'], { redemption: 1 })
     expect(cache.setQueryData).toHaveBeenCalledTimes(2)
     expect(cache.invalidateQueries).not.toHaveBeenCalled()
   })
@@ -118,9 +118,9 @@ describe('useLedgerSnapshot', () => {
   test('adopting a spend writes owned and loadout, invalidates nothing', () => {
     const { adopt } = useLedgerSnapshot('m1', false)
 
-    adopt('m1', { owned: { new_card: 0 }, loadout: [] })
+    adopt('m1', { owned: { beginners_luck: 0 }, loadout: [] })
 
-    expect(cache.setQueryData).toHaveBeenCalledWith(['owned-items', 'm1'], { new_card: 0 })
+    expect(cache.setQueryData).toHaveBeenCalledWith(['owned-items', 'm1'], { beginners_luck: 0 })
     expect(cache.setQueryData).toHaveBeenCalledWith(['loadout', 'm1'], [])
     expect(cache.invalidateQueries).not.toHaveBeenCalled()
   })
@@ -128,9 +128,9 @@ describe('useLedgerSnapshot', () => {
   test('adopt skips a field the patch leaves undefined', () => {
     const { adopt } = useLedgerSnapshot('m1', false)
 
-    adopt('m1', { balance: undefined, loadout: ['long_held'] })
+    adopt('m1', { balance: undefined, loadout: ['steady_hand'] })
 
     expect(cache.setQueryData).toHaveBeenCalledOnce()
-    expect(cache.setQueryData).toHaveBeenCalledWith(['loadout', 'm1'], ['long_held'])
+    expect(cache.setQueryData).toHaveBeenCalledWith(['loadout', 'm1'], ['steady_hand'])
   })
 })
