@@ -113,8 +113,6 @@ describe('SessionHeaderMenu', () => {
     expect(wrapper.emitted('settings')).toHaveLength(1)
   })
 
-  // ── ending: the studying header's "more" menu ─────────────────
-
   test('without ending, the trigger is the ghost hammer anchored at the end', () => {
     mountMenu()
     expect(capturedTrigger).toEqual({

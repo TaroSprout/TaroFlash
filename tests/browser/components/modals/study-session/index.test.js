@@ -444,8 +444,6 @@ describe('StudySession (index.vue)', () => {
     expect(capturedControllerOptions.current.deck_ids).toEqual([4, 5])
   })
 
-  // ── nav_mode: close vs menu vs back ───────────────────────────
-
   describe('header-start nav_mode', () => {
     test('renders "close" on the cover', () => {
       position_ref.value = studyAt('cover')
