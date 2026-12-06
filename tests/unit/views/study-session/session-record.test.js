@@ -25,7 +25,7 @@ function entry(card_id, save = 'saved', { passed = true, difficulty = 1 } = {}) 
 function scoreFrom(entries) {
   return entries.reduce(
     (running, { card_id, result }) =>
-      scoreAnswer(running, { card_id, passed: result.passed, weight: 1 }, []),
+      scoreAnswer(running, { card_id, passed: result.passed, weight: 1, difficulty_factor: 1 }, []),
     emptySessionScore()
   )
 }
@@ -274,8 +274,14 @@ describe('stop', () => {
     expect(stopped.facts).toEqual([bank(1)])
   })
 
+  test('banks a clip per 60 points on reaching the summary', () => {
+    const stopped = stop(record('studying', [1, 2, 3, 4, 5, 6, 7], passingEntries(6)))
+
+    expect(stopped.facts).toEqual([bank(2)])
+  })
+
   test('banks nothing below one whole clip', () => {
-    const stopped = stop(record('studying', [1, 2, 3, 4, 5], passingEntries(4)))
+    const stopped = stop(record('studying', [1, 2, 3], passingEntries(2)))
 
     expect(stopped.facts).toEqual([])
   })
@@ -315,7 +321,14 @@ describe('spending charges on reaching the summary', () => {
     const from = { ...record('studying', [1, 2]), loadout: ['new_card'] }
     const graded = scoreAnswer(
       from.score,
-      { card_id: 1, passed: false, weight: 1, is_new: true, before_interval: 0 },
+      {
+        card_id: 1,
+        passed: false,
+        weight: 1,
+        difficulty_factor: 1,
+        is_new: true,
+        before_interval: 0
+      },
       [newCard]
     )
 

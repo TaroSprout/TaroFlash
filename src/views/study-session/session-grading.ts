@@ -8,6 +8,7 @@ import {
   type RecordLog
 } from 'ts-fsrs'
 import { loadoutOf } from '@shared/powerups'
+import { difficultyFactor } from '@shared/rewards'
 import type { CardReviewResult } from '@type/study-session'
 import { activeId, entryOf, isServing } from './session-progress'
 import { scoreAnswer } from './session-powerups'
@@ -35,6 +36,8 @@ export function scheduleGrade(
   const retrievability = recallAt(card, scheduler, now)
   const target = targetOf(scheduler)
   const weight = passWeight(retrievability, target)
+  const difficulty = priorDifficulty(card)
+  const difficulty_factor = difficultyFactor(difficulty)
 
   const result: CardReviewResult = {
     card_id: card.id,
@@ -47,7 +50,7 @@ export function scheduleGrade(
     rating: grade
   }
 
-  return { result, review, prior, log, retrievability, weight }
+  return { result, review, prior, log, retrievability, weight, difficulty_factor }
 }
 
 export function previewGrades(card: Card, scheduler: FSRS, now: Date): RecordLog {
@@ -75,7 +78,8 @@ export function grade(
   }
   const others = record.entries.filter((existing) => existing.card_id !== card_id)
   const { passed, is_new, before_interval } = scheduled.result
-  const answer = { card_id, passed, weight: scheduled.weight, is_new, before_interval }
+  const { weight, difficulty_factor } = scheduled
+  const answer = { card_id, passed, weight, difficulty_factor, is_new, before_interval }
   const loadout = rewarding ? loadoutOf(record.loadout) : []
   const score = scoreAnswer(record.score, answer, loadout)
   const graded: SessionRecord = { ...record, entries: [...others, entry], score }
@@ -139,6 +143,14 @@ function recallAt(card: Card, scheduler: FSRS, now: Date): number | undefined {
   const recall = scheduler.forgetting_curve(elapsed_days, review.stability)
 
   return Number.isFinite(recall) ? recall : undefined
+}
+
+function priorDifficulty(card: Card): number | undefined {
+  const review = card.review
+
+  if (!review || TypeConvert.state(review.state) === State.New) return undefined
+
+  return Number.isFinite(review.difficulty) ? review.difficulty : undefined
 }
 
 function targetOf(scheduler: FSRS): number {

@@ -6,6 +6,7 @@ import type { SessionFact } from './session-facts'
 export type ScoredAnswer = AnswerFacts & {
   card_id: number
   weight: number
+  difficulty_factor: number
 }
 
 export type Firing = {

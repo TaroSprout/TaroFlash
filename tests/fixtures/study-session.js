@@ -1,7 +1,19 @@
+import { Rating } from 'ts-fsrs'
 import { START_POSITION, positionOn } from '@/views/study-session/session-position'
 import { previewOn } from '@/views/study-session/rating-preview'
 import { INITIAL } from '@/views/study-session/session-state'
 import { emptySessionScore } from '@/views/study-session/session-powerups'
+
+export function scheduledGrade(card_id, { passed = true, ...result } = {}) {
+  return {
+    result: { card_id, deck_id: 1, passed, is_new: false, before_interval: 0, ...result },
+    review: { difficulty: 1 },
+    prior: { difficulty: 0 },
+    log: { rating: passed ? Rating.Good : Rating.Again },
+    weight: 1,
+    difficulty_factor: 1
+  }
+}
 
 export function studyResult(card_id, overrides = {}) {
   return {

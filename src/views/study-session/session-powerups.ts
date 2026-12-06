@@ -24,10 +24,15 @@ export function firedKeys({ firings }: Pick<SessionScore, 'firings'>): SlottedKe
   return [...new Set(keys)]
 }
 
-function scorePass(score: SessionScore, { card_id, weight }: ScoredAnswer): SessionScore {
+function scorePass(
+  score: SessionScore,
+  { card_id, weight, difficulty_factor }: ScoredAnswer
+): SessionScore {
+  const earned = weight * difficulty_factor * POINTS_PER_PASS
+
   return {
     ...score,
-    points: score.points + weight * POINTS_PER_PASS,
+    points: score.points + earned,
     scored: [...score.scored, card_id]
   }
 }

@@ -11,7 +11,8 @@ import {
 import { studyCardOf } from '@/views/study-session/session-progress'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
 import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
-import { bankedClips } from '@shared/rewards'
+import { bankedClips, POINTS_PER_CLIP, POINTS_PER_PASS } from '@shared/rewards'
+import { scheduledGrade as scheduled } from '@tests/fixtures/study-session'
 
 const SESSION = { session_id: 's1', deck_ids: [1] }
 const NOW = new Date('2026-01-01T00:00:00Z')
@@ -30,24 +31,11 @@ function entry(card_id, save = 'saved', passed = true) {
 function record(phase, queue, entries = []) {
   const score = entries.reduce(
     (running, { card_id, result }) =>
-      scoreAnswer(running, { card_id, passed: result.passed, weight: 1 }, []),
+      scoreAnswer(running, { card_id, passed: result.passed, weight: 1, difficulty_factor: 1 }, []),
     emptySessionScore()
   )
 
   return { ...SESSION, queue, phase, entries, score, loadout: [] }
-}
-
-function scheduled(
-  card_id,
-  { passed = true, deck_id = 1, is_new = false, before_interval = 0 } = {}
-) {
-  return {
-    result: { card_id, deck_id, passed, is_new, before_interval },
-    review: { difficulty: 1 },
-    prior: { difficulty: 0 },
-    log: { rating: passed ? Rating.Good : Rating.Again },
-    weight: 1
-  }
 }
 
 function saveOf(graded) {
@@ -251,6 +239,72 @@ describe('recall and weight', () => {
     expect(next.record.score.points).toBeCloseTo(8)
     expect(next.record.score.scored).toEqual([1])
   })
+
+  test('a grade scores its pass at its weight times its difficulty factor', () => {
+    const graded = { ...scheduled(1), weight: 0.4, difficulty_factor: 0.5 }
+
+    const next = grade(record('studying', [1, 2]), graded)
+
+    expect(next.record.score.points).toBeCloseTo(0.4 * 0.5 * POINTS_PER_PASS)
+  })
+})
+
+describe('difficulty factor', () => {
+  function reviewedAt(difficulty) {
+    const review = {
+      ...createEmptyCard(NOW),
+      state: State.Review,
+      stability: 10,
+      difficulty,
+      reps: 3,
+      scheduled_days: 10,
+      last_review: new Date(NOW.getTime() - 10 * 86_400_000)
+    }
+
+    return { id: 7, deck_id: 1, review }
+  }
+
+  test('a reviewed card at the top difficulty scores at full factor', () => {
+    expect(scheduleGrade(reviewedAt(10), SCHEDULER, Rating.Good, NOW).difficulty_factor).toBe(1)
+  })
+
+  test('a reviewed card at the bottom difficulty scores at the floor', () => {
+    expect(scheduleGrade(reviewedAt(1), SCHEDULER, Rating.Good, NOW).difficulty_factor).toBe(0.25)
+  })
+
+  test('reads the difficulty from before the review, not after it', () => {
+    const card = reviewedAt(4)
+    const graded = scheduleGrade(card, SCHEDULER, Rating.Again, NOW)
+
+    expect(graded.review.difficulty).not.toBe(4)
+    expect(graded.difficulty_factor).toBeCloseTo(0.5)
+  })
+
+  test.each([
+    ['a card with no review', { id: 7, deck_id: 1 }],
+    ['a new card', { id: 7, deck_id: 1, review: createEmptyCard(NOW) }]
+  ])('%s scores at the midpoint factor', (_, card) => {
+    expect(scheduleGrade(card, SCHEDULER, Rating.Good, NOW).difficulty_factor).toBe(0.625)
+  })
+
+  test('rating Hard or Good on the same card gives the same factor', () => {
+    const card = reviewedAt(7)
+    const hard = scheduleGrade(card, SCHEDULER, Rating.Hard, NOW)
+    const good = scheduleGrade(card, SCHEDULER, Rating.Good, NOW)
+
+    expect(hard.review.difficulty).not.toBe(good.review.difficulty)
+    expect(hard.difficulty_factor).toBe(good.difficulty_factor)
+    expect(hard.difficulty_factor).toBeCloseTo(0.75)
+  })
+
+  test('an on-time pass of a mid-difficulty card scores its scaled points', () => {
+    const pass = scheduleGrade(reviewedAt(4), SCHEDULER, Rating.Good, NOW)
+
+    const next = grade(record('studying', [7, 2]), pass)
+
+    expect(pass.weight).toBeCloseTo(1)
+    expect(next.record.score.points).toBeCloseTo(0.5 * POINTS_PER_PASS)
+  })
 })
 
 describe('passWeight', () => {
@@ -424,7 +478,7 @@ describe('grade with a loadout', () => {
 
     expect(score.fortune).toBe(1.1)
     expect(score.firings).toEqual([{ card_id: 1, key: 'new_card' }])
-    expect(bankedClips(score)).toBe(Math.floor(10.2 * 1.1))
+    expect(bankedClips(score)).toBe(Math.floor((1020 * 1.1) / POINTS_PER_CLIP))
   })
 
   test('Long-held fires on a pass held 21 days', () => {
@@ -439,7 +493,7 @@ describe('grade with a loadout', () => {
     const score = graded(['new_card', 'long_held'], { is_new: true, before_interval: 21 })
 
     expect(score.fortune).toBe(1.2)
-    expect(bankedClips(score)).toBe(Math.floor(10.2 * 1.2))
+    expect(bankedClips(score)).toBe(Math.floor((1020 * 1.2) / POINTS_PER_CLIP))
   })
 
   test('a failed new card leaves Fortune alone', () => {
@@ -467,7 +521,8 @@ describe('grade with a loadout', () => {
     const score = graded([], { is_new: true, before_interval: 90 })
 
     expect(score.fortune).toBe(1)
-    expect(bankedClips(score)).toBe(Math.floor(score.points / 100))
+    expect(score.points).toBe(1020)
+    expect(bankedClips(score)).toBe(Math.floor(1020 / POINTS_PER_CLIP))
   })
 })
 

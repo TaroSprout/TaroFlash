@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { parseSnapshot, restoreInputOf, snapshotOf } from '@/views/study-session/session-snapshot'
 import { grade } from '@/views/study-session/session-grading'
+import { scheduledGrade } from '@tests/fixtures/study-session'
 import { restore, start, stop } from '@/views/study-session/session-record'
 import { openOfferOf } from '@/views/study-session/session-hand-play'
 import { activeId } from '@/views/study-session/session-progress'
@@ -454,13 +455,7 @@ describe('parseSnapshot', () => {
 
 describe('a mid-session restore', () => {
   function newPass(card_id) {
-    return {
-      result: { card_id, deck_id: 1, passed: true, is_new: true, before_interval: 0 },
-      review: { difficulty: 1 },
-      prior: { difficulty: 0 },
-      log: { rating: 3 },
-      weight: 1
-    }
+    return scheduledGrade(card_id, { is_new: true })
   }
 
   function finished(from) {
@@ -498,7 +493,7 @@ describe('a mid-session restore', () => {
     expect(restored.record.score).toEqual(score)
     expect(stopped.record.score.fortune).toBe(1.2)
     expect(stopped.facts).toEqual([
-      { kind: 'bank-score', clips: 5 },
+      { kind: 'bank-score', clips: 8 },
       { kind: 'spend-charges', keys: ['new_card'] }
     ])
   })
