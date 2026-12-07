@@ -90,8 +90,8 @@ function useSessionApi(deck_ids: number[]): SessionPorts['api'] {
     await closeSession.mutateAsync(session_id)
   }
 
-  async function recordRound(effect: RoundEffect) {
-    await record_round.mutateAsync(effect)
+  function recordRound(effect: RoundEffect) {
+    return record_round.mutateAsync(effect)
   }
 
   function saveCard(card: Card, values: Partial<Card>) {
