@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { Linter } from 'eslint'
+import tsParser from '@typescript-eslint/parser'
 import { describe, expect, test } from 'vite-plus/test'
 import plugin, { isEntryFile, moduleOf } from '../../../../scripts/lint-rules/modules.js'
 
@@ -197,5 +198,67 @@ describe('modules/public-entry', () => {
 
   test('skips files outside src', () => {
     expect(lint(`import a from '@/composables/deck/internal'`, 'tests/x.js')).toEqual([])
+  })
+})
+
+describe('modules/max-exports', () => {
+  const exportsLinter = new Linter({ configType: 'flat' })
+  const exportsConfig = [
+    {
+      files: ['**/*.ts'],
+      plugins: { modules: plugin },
+      rules: { 'modules/max-exports': 'error' },
+      languageOptions: { parser: tsParser, ecmaVersion: 'latest', sourceType: 'module' }
+    }
+  ]
+
+  function lintExports(source) {
+    return exportsLinter.verify(source, exportsConfig, {
+      filename: join(process.cwd(), 'src/utils/x.ts')
+    })
+  }
+
+  function consts(count, prefix = 'a') {
+    return Array.from({ length: count }, (_, i) => `export const ${prefix}${i} = ${i}`).join('\n')
+  }
+
+  test('allows ten exported values', () => {
+    expect(lintExports(consts(10))).toEqual([])
+  })
+
+  test('reports each exported value past ten', () => {
+    expect(lintExports(consts(12))).toHaveLength(2)
+  })
+
+  test('counts declarators, functions, specifiers and the default export', () => {
+    const source = `${consts(7)}
+export const x = 1, y = 2
+function f() {}
+export { f }
+export default {}`
+    expect(lintExports(source)).toHaveLength(1)
+  })
+
+  test('counts each name bound by an exported destructuring', () => {
+    const source = `${consts(8)}
+export const { a, b: [c, ...d] } = values`
+    expect(lintExports(source)).toHaveLength(1)
+  })
+
+  test('ignores an imported binding exported without a source', () => {
+    const source = `import { key } from './key'
+${consts(10)}
+export { key }`
+    expect(lintExports(source)).toEqual([])
+  })
+
+  test('ignores types and re-exports', () => {
+    const source = `${consts(10)}
+export type T = string
+export interface I {}
+export type { T as U }
+export { z } from './z'
+export * from './w'`
+    expect(lintExports(source)).toEqual([])
   })
 })

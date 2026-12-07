@@ -134,10 +134,50 @@ const noNestedCallArgument = {
   }
 }
 
+const FUNCTION_TYPES = new Set([
+  'FunctionDeclaration',
+  'FunctionExpression',
+  'ArrowFunctionExpression'
+])
+
+function isBooleanParam(param) {
+  if (param.type === 'AssignmentPattern') {
+    if (param.right.type === 'Literal' && typeof param.right.value === 'boolean') return true
+    return isBooleanParam(param.left)
+  }
+  return param.typeAnnotation?.typeAnnotation?.type === 'TSBooleanKeyword'
+}
+
+const noBooleanParams = {
+  meta: {
+    docs: {
+      description:
+        'A function with more than one parameter takes no boolean flag parameter; a lone boolean parameter is a setter and stays allowed.'
+    }
+  },
+  create(context) {
+    function check(node) {
+      if (node.params.length < 2) return
+
+      for (const param of node.params) {
+        if (!isBooleanParam(param)) continue
+        context.report({
+          node: param,
+          message:
+            'This boolean flag makes every call site read as a bare true/false and hides a second behaviour inside one function. Split it into two named functions, or take a named option object.'
+        })
+      }
+    }
+
+    return Object.fromEntries([...FUNCTION_TYPES].map((type) => [type, check]))
+  }
+}
+
 export default {
   meta: { name: 'code-shape' },
   rules: {
     'blank-line-around-early-return': blankLineAroundEarlyReturn,
+    'no-boolean-params': noBooleanParams,
     'no-nested-call-argument': noNestedCallArgument,
     'vue-script-order': vueScriptOrder
   }

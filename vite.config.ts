@@ -168,7 +168,28 @@ export default defineConfig({
         files: ['src/**', 'scripts/**', 'shared/**'],
         rules: {
           'max-lines': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
-          'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }]
+          'max-lines-per-function': [
+            'error',
+            { max: 60, skipBlankLines: true, skipComments: true }
+          ],
+          'max-params': ['error', { max: 3 }],
+          complexity: ['error', { max: 10 }],
+          'no-nested-ternary': 'error',
+          'no-magic-numbers': [
+            'error',
+            {
+              ignore: [-1, 0, 1, 2],
+              ignoreArrayIndexes: true,
+              ignoreDefaultValues: true,
+              ignoreClassFieldInitialValues: true,
+              ignoreEnums: true,
+              ignoreNumericLiteralTypes: true,
+              ignoreReadonlyClassProperties: true,
+              ignoreTypeIndexes: true
+            }
+          ],
+          'code-shape/no-boolean-params': 'error',
+          'modules/max-exports': 'error'
         }
       },
       {

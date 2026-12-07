@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { Linter } from 'eslint'
+import tsParser from '@typescript-eslint/parser'
 import { describe, expect, test } from 'vite-plus/test'
 import plugin from '../../../../scripts/lint-rules/code-shape.js'
 
@@ -383,5 +384,44 @@ describe('code-shape/vue-script-order call fed by a computed', () => {
     const messages = composable(`const a = computed(() => 1)\nconst r = ref(a)`)
     expect(messages).toHaveLength(1)
     expect(messages[0]).toContain('composables and state statement sits below computed')
+  })
+})
+
+describe('code-shape/no-boolean-params', () => {
+  const tsLinter = new Linter({ configType: 'flat' })
+  const tsConfig = [
+    {
+      files: ['**/*.ts'],
+      plugins: { 'code-shape': plugin },
+      rules: { 'code-shape/no-boolean-params': 'error' },
+      languageOptions: { parser: tsParser, ecmaVersion: 'latest', sourceType: 'module' }
+    }
+  ]
+
+  function lintTs(source) {
+    return tsLinter.verify(source, tsConfig, { filename: join(process.cwd(), 'src/x.ts') })
+  }
+
+  test.each([
+    ['a declaration', 'function save(id: string, force: boolean) {}'],
+    ['an arrow', 'const save = (id: string, force?: boolean) => id'],
+    ['a method', 'class A { save(id: string, force: boolean) {} }'],
+    ['a boolean default', 'function save(id, force = false) {}'],
+    ['a typed default', 'function save(id: string, force: boolean = true) {}']
+  ])('flags a boolean flag in %s', (_, source) => {
+    expect(lintTs(source)).toHaveLength(1)
+  })
+
+  test('flags each boolean flag', () => {
+    expect(lintTs('function f(a: boolean, b: boolean) {}')).toHaveLength(2)
+  })
+
+  test.each([
+    ['a lone boolean setter', 'function setOpen(open: boolean) {}'],
+    ['a named option object', 'function save(id: string, { force }: { force: boolean }) {}'],
+    ['a call signature type', 'type Emit = (event: string, open: boolean) => void'],
+    ['a boolean union', 'function f(id: string, value: boolean | string) {}']
+  ])('allows %s', (_, source) => {
+    expect(lintTs(source)).toEqual([])
   })
 })
