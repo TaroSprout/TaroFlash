@@ -100,3 +100,7 @@ export type RestoreInput = Omit<SeedInput, 'target'> & {
   loadout?: SlottedKey[]
   hand?: HandState
 }
+
+export type Forecast = { weight: number; difficulty_factor: number }
+
+export type RoundAnswer = { passed: boolean; weight: number }

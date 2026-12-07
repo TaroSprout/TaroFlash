@@ -13,8 +13,8 @@ import type { CardReviewResult } from '@type/study-session'
 import { activeId, entryOf, isServing } from './session-progress'
 import { scoreAnswer } from './session-powerups'
 import { advance, noChange, settleEnding } from './session-record'
-import type { Forecast } from './session-round'
 import type {
+  Forecast,
   ReviewEntry,
   SaveStatus,
   SessionEffect,

@@ -2,11 +2,12 @@ import type { HandCharges, SlottedKey } from '@shared/powerups'
 import { bankedClips } from '@shared/rewards'
 import { emptySessionScore, firedKeys } from './session-powerups'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
-import { roundResult, type RoundAnswer } from './session-round'
+import { roundResult } from './session-round'
 import type { SessionFact } from './session-facts'
 import type {
   RestoreInput,
   ReviewEntry,
+  RoundAnswer,
   SeedInput,
   SessionEffect,
   SessionRecord,

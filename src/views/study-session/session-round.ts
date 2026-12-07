@@ -1,11 +1,8 @@
 import { POINTS_PER_PASS } from '@shared/rewards'
 import type { RoundResult } from '@type/study-session'
+import type { Forecast, RoundAnswer } from './session-record-types'
 
 export const MIN_RETENTION_FACTOR = 0.5
-
-export type Forecast = { weight: number; difficulty_factor: number }
-
-export type RoundAnswer = { passed: boolean; weight: number }
 
 type RoundInput = {
   target: number
