@@ -239,6 +239,19 @@ export default {}`
     expect(lintExports(source)).toHaveLength(1)
   })
 
+  test('counts each name bound by an exported destructuring', () => {
+    const source = `${consts(8)}
+export const { a, b: [c, ...d] } = values`
+    expect(lintExports(source)).toHaveLength(1)
+  })
+
+  test('ignores an imported binding exported without a source', () => {
+    const source = `import { key } from './key'
+${consts(10)}
+export { key }`
+    expect(lintExports(source)).toEqual([])
+  })
+
   test('ignores types and re-exports', () => {
     const source = `${consts(10)}
 export type T = string
