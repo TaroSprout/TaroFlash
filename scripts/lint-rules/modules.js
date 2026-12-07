@@ -84,9 +84,56 @@ const publicEntry = {
   }
 }
 
+const MAX_EXPORTS = 10
+
+const TYPE_DECLARATIONS = new Set([
+  'TSTypeAliasDeclaration',
+  'TSInterfaceDeclaration',
+  'TSDeclareFunction',
+  'TSModuleDeclaration'
+])
+
+function exportedValues(node) {
+  if (node.type === 'ExportDefaultDeclaration') return [node]
+  if (node.source || node.exportKind === 'type') return []
+  const declaration = node.declaration
+  if (declaration?.type === 'VariableDeclaration') return declaration.declarations
+  if (declaration) return TYPE_DECLARATIONS.has(declaration.type) ? [] : [declaration]
+  return node.specifiers.filter((specifier) => specifier.exportKind !== 'type')
+}
+
+const maxExports = {
+  meta: {
+    docs: {
+      description: `A file exports at most ${MAX_EXPORTS} values it defines itself; re-exports and types do not count.`
+    }
+  },
+  create(context) {
+    const exported = []
+
+    function collect(node) {
+      exported.push(...exportedValues(node))
+    }
+
+    return {
+      ExportNamedDeclaration: collect,
+      ExportDefaultDeclaration: collect,
+      'Program:exit'() {
+        for (const node of exported.slice(MAX_EXPORTS)) {
+          context.report({
+            node,
+            message: `This file exports more than ${MAX_EXPORTS} values, so it is several modules sharing one name. Split it by responsibility into files that each own one job.`
+          })
+        }
+      }
+    }
+  }
+}
+
 export default {
   meta: { name: 'modules' },
   rules: {
+    'max-exports': maxExports,
     'public-entry': publicEntry
   }
 }
