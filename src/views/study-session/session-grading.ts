@@ -24,6 +24,8 @@ import type { ScheduledGrade } from './session-types'
 
 const DAY_MS = 86_400_000
 const FALLBACK_TARGET = 0.9
+const NEW_CARD_RECALL = 0.5
+const MIN_RECALL = 1e-6
 
 export function scheduleGrade(
   card: Card,
@@ -35,7 +37,7 @@ export function scheduleGrade(
   const { card: review, log } = scheduler.next(prior, now, grade)
   const retrievability = recallAt(card, scheduler, now)
   const target = targetOf(scheduler)
-  const weight = passWeight(retrievability, target)
+  const weight = passWeight(retrievability)
   const difficulty = priorDifficulty(card)
   const difficulty_factor = difficultyFactor(difficulty)
 
@@ -125,20 +127,14 @@ export function saveFailed(record: SessionRecord, card_id: number): Transition {
   return { ...settled, effects: [notice, ...settled.effects] }
 }
 
-export function passWeight(recall: number | undefined, target: number): number {
-  const allowance = 1 - target
+export function passWeight(recall: number | undefined): number {
+  const known = recall !== undefined && Number.isFinite(recall) ? recall : NEW_CARD_RECALL
+  const floored = Math.max(MIN_RECALL, known)
+  const clamped = Math.min(1, floored)
 
-  if (!(allowance > 0)) return 1
+  if (clamped === 1) return 0
 
-  const forget = forgetChance(recall)
-
-  return Math.min(1, forget / allowance)
-}
-
-function forgetChance(recall: number | undefined): number {
-  if (recall === undefined || !Number.isFinite(recall)) return 1
-
-  return 1 - recall
+  return -Math.log(clamped)
 }
 
 function priorOf(card: Card, now: Date): Review {

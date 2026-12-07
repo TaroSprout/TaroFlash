@@ -25,7 +25,11 @@ function entry(card_id, save = 'saved', { passed = true, difficulty = 1 } = {}) 
 function scoreFrom(entries) {
   return entries.reduce(
     (running, { card_id, result }) =>
-      scoreAnswer(running, { card_id, passed: result.passed, weight: 1, difficulty_factor: 1 }, []),
+      scoreAnswer(
+        running,
+        { card_id, passed: result.passed, weight: 0.1, difficulty_factor: 1 },
+        []
+      ),
     emptySessionScore()
   )
 }
@@ -274,7 +278,7 @@ describe('stop', () => {
     expect(stopped.facts).toEqual([bank(1)])
   })
 
-  test('banks a clip per 60 points on reaching the summary', () => {
+  test('banks a clip per 6 points on reaching the summary', () => {
     const stopped = stop(record('studying', [1, 2, 3, 4, 5, 6, 7], passingEntries(6)))
 
     expect(stopped.facts).toEqual([bank(2)])
@@ -338,14 +342,14 @@ describe('spending charges on reaching the summary', () => {
   })
 
   test('banks the score and spends the fired power-ups side by side', () => {
-    expect(stop(firedRecord('studying', [BEGINNERS_LUCK_ON_1], 100)).facts).toEqual([
+    expect(stop(firedRecord('studying', [BEGINNERS_LUCK_ON_1], 10)).facts).toEqual([
       bank(1),
       spend(['beginners_luck'])
     ])
   })
 
   test('spends nothing when no power-up fired', () => {
-    expect(stop(firedRecord('studying', [], 100)).facts).toEqual([bank(1)])
+    expect(stop(firedRecord('studying', [], 10)).facts).toEqual([bank(1)])
   })
 
   test('with both equipped, spends only the one that fired', () => {

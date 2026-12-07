@@ -27,11 +27,11 @@ function record(overrides = {}) {
 }
 
 describe('snapshotOf', () => {
-  test('writes a v4 snapshot of the identity, the queue and every entry, dropped cards included', () => {
+  test('writes a v5 snapshot of the identity, the queue and every entry, dropped cards included', () => {
     const entries = [entry(1, 'saved'), entry(2, 'pending'), entry(3, 'failed'), entry(9, 'saved')]
 
     expect(snapshotOf(record({ entries }))).toEqual({
-      version: 4,
+      version: 5,
       session_id: 's1',
       deck_ids: [1, 2],
       queue: [1, 2, 3],
@@ -82,7 +82,7 @@ describe('restoreInputOf', () => {
 
   function snapshot(overrides = {}) {
     return {
-      version: 4,
+      version: 5,
       session_id: 's1',
       deck_ids: [2, 1],
       queue: [1, 2, 3],
@@ -98,6 +98,17 @@ describe('restoreInputOf', () => {
 
   test('keeps the score', () => {
     expect(restoreInputOf(snapshot({ score: SCORE }), content, NOW).score).toEqual(SCORE)
+  })
+
+  test('a v5 snapshot restores its points and Fortune unchanged', () => {
+    const score = { points: 13.86, fortune: 1.2, scored: [1], firings: [], history: [] }
+    const parsed = parseSnapshot(snapshot({ score }))
+    const input = restoreInputOf(parsed, content, NOW)
+
+    const { record: restored } = restore(input)
+
+    expect(restored.score.points).toBe(13.86)
+    expect(restored.score.fortune).toBe(1.2)
   })
 
   test('keeps the identity, closed and completed flags, and queues only fetched cards', () => {
@@ -193,7 +204,7 @@ describe('restoreInputOf', () => {
 describe('parseSnapshot', () => {
   function stored(overrides = {}) {
     return {
-      version: 4,
+      version: 5,
       session_id: 's1',
       deck_ids: [1],
       queue: [1, 2],
@@ -226,6 +237,7 @@ describe('parseSnapshot', () => {
   test.each([
     ['nothing', undefined],
     ['not an object', 'snapshot'],
+    ['the v4 version', { version: 4 }],
     ['the v3 version', { version: 3 }],
     ['the v2 version', { version: 2 }],
     ['no version (v1)', { version: undefined }],
@@ -544,7 +556,7 @@ describe('a mid-session restore', () => {
     expect(stopped.record.score.fortune).toBe(1.2)
     expect(stopped.record.score.points).toBe(420)
     expect(stopped.facts).toEqual([
-      { kind: 'bank-score', clips: 8 },
+      { kind: 'bank-score', clips: 84 },
       { kind: 'spend-charges', keys: ['beginners_luck'] }
     ])
   })

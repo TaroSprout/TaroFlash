@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { computed, shallowRef } from 'vue'
-import { Rating } from 'ts-fsrs'
+import { createEmptyCard, Rating, State } from 'ts-fsrs'
 import { INITIAL } from '@/views/study-session/session-state'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { viewOf } from '@/views/study-session/session-view'
@@ -47,7 +47,7 @@ const SESSION_ID = 'a1b2c3d4-0000-4000-8000-000000000000'
 
 const IDENTITY = { session_id: SESSION_ID, deck_ids: [1, 2] }
 
-const SNAPSHOT = { version: 4, ...IDENTITY, sides: {}, closed: false }
+const SNAPSHOT = { version: 5, ...IDENTITY, sides: {}, closed: false }
 
 const OTHER_DECK_ID = 2
 
@@ -914,13 +914,27 @@ describe('awards', () => {
 
     expect(award).toHaveBeenCalledExactlyOnceWith({
       kind: 'bank-score',
-      clips: 1,
+      clips: 7,
       session_id: 's1'
     })
   })
 
   test('hands no award on a live end below one whole clip', async () => {
-    const { session, award } = await startedSession(cardIds(2, 1331))
+    const now = new Date()
+    const review = {
+      ...createEmptyCard(now),
+      state: State.Review,
+      stability: 100,
+      difficulty: 1,
+      reps: 3,
+      last_review: now
+    }
+    const { session, award } = makeSession()
+    await session.seed([
+      makeCard({ id: 1331, deck_id: 1, review }),
+      makeCard({ id: 1332, deck_id: 1 })
+    ])
+    session.start()
 
     session.review(Rating.Good)
     await flushPromises()

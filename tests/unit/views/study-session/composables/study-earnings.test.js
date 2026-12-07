@@ -143,12 +143,12 @@ afterEach(() => {
 })
 
 describe('a first pass stays in the score', () => {
-  test('a pass re-graded to Again still banks its clip once the session ends', async () => {
+  test('a pass re-graded to Again still banks its clips once the session ends', async () => {
     const { presented, rewards } = await passThenRegradeAgain()
 
     expect(viewOf(presented.value).active_card).toBeUndefined()
-    expect(rewards.earnings.value.awards['study.session_score']).toBe(1)
-    expect(rewardStore.award).toHaveBeenCalledExactlyOnceWith(sessionScore, 'session:s1:score', 1)
+    expect(rewards.earnings.value.awards['study.session_score']).toBe(7)
+    expect(rewardStore.award).toHaveBeenCalledExactlyOnceWith(sessionScore, 'session:s1:score', 7)
   })
 
   test('a refresh after the session ends shows the same score without banking it again', async () => {
@@ -159,7 +159,7 @@ describe('a first pass stays in the score', () => {
     const { rewards, resume } = makeSession()
     await resume(snapshot)
 
-    expect(rewards.earnings.value.awards['study.session_score']).toBe(1)
+    expect(rewards.earnings.value.awards['study.session_score']).toBe(7)
     expect(rewardStore.award).not.toHaveBeenCalled()
   })
 })

@@ -39,7 +39,7 @@ function entry(card_id, save = 'saved') {
 
 function snapshot(overrides = {}) {
   return {
-    version: 4,
+    version: 5,
     session_id: 'restored',
     deck_ids: [1],
     queue: [1, 2],
@@ -188,7 +188,7 @@ describe('left', () => {
     const record = {
       ...before.record,
       entries: passed.map((card_id) => entry(card_id)),
-      score: { points: 100, fortune: 1, scored: passed, firings: [], history: [] }
+      score: { points: 10, fortune: 1, scored: passed, firings: [], history: [] }
     }
 
     const { effects, facts } = reduce({ ...before, record }, { type: 'left' })

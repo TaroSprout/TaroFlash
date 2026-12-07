@@ -354,20 +354,26 @@ describe('firedKeys', () => {
 })
 
 describe('bankedClips over scored answers', () => {
-  test('banks three clips for ten full-weight passes', () => {
+  test('banks thirty-three clips for ten full-weight passes', () => {
     const answers = Array.from({ length: 10 }, (_, i) => answer(i + 1))
 
-    expect(bankedClips(scoreOf(answers))).toBe(3)
+    expect(bankedClips(scoreOf(answers))).toBe(33)
   })
 
-  test('banks one clip for three full-weight passes at full difficulty', () => {
+  test('banks ten clips for three full-weight passes at full difficulty', () => {
     const answers = [1, 2, 3].map((id) => answer(id))
 
-    expect(bankedClips(scoreOf(answers))).toBe(1)
+    expect(bankedClips(scoreOf(answers))).toBe(10)
   })
 
-  test('banks nothing for three full-weight passes at the difficulty floor', () => {
+  test('banks two clips for three full-weight passes at the difficulty floor', () => {
     const answers = [1, 2, 3].map((id) => answer(id, true, 1, { difficulty_factor: 0.25 }))
+
+    expect(bankedClips(scoreOf(answers))).toBe(2)
+  })
+
+  test('banks nothing for one full-weight pass at the difficulty floor', () => {
+    const answers = [answer(1, true, 1, { difficulty_factor: 0.25 })]
 
     expect(bankedClips(scoreOf(answers))).toBe(0)
   })
@@ -377,6 +383,6 @@ describe('bankedClips over a boosted score', () => {
   test('banks against the raised fortune', () => {
     const answers = Array.from({ length: 10 }, (_, i) => answer(i + 1, true, 1, NEW))
 
-    expect(bankedClips(scoreOf(answers, [beginnersLuck]))).toBe(6)
+    expect(bankedClips(scoreOf(answers, [beginnersLuck]))).toBe(66)
   })
 })
