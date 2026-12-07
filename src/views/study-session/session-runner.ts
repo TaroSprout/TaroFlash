@@ -7,6 +7,7 @@ import type {
   AwardEffect,
   LoadoutWaitEffect,
   PromptAnswer,
+  RoundEffect,
   SessionSettlement,
   StudyEffect
 } from './session-types'
@@ -64,6 +65,7 @@ export function createSessionRunner(
     if (effect.kind === 'hold') return lifecycle.hold(effect.ms)
     if (effect.kind === 'flush') return ports.api.flushDeckReviews(effect.deck_ids)
     if (effect.kind === 'close') return lifecycle.close(effect.session_id)
+    if (effect.kind === 'record-round') return recordRound(ports, effect)
     if (effect.kind === 'persist') return ports.storage.write(effect.snapshot)
     if (effect.kind === 'clear-snapshot') return ports.storage.clear()
     if (effect.kind === 'notify-load-failed') return ports.notices.loadFailed(lifecycle.retry)
@@ -95,6 +97,10 @@ function runRewardEffect(
   if (effect.kind === 'spend-play') return ports.rewards.play(effect)
 
   ports.rewards.award(effect)
+}
+
+function recordRound(ports: SessionPorts, effect: RoundEffect) {
+  ports.api.recordRound(effect).catch(() => undefined)
 }
 
 function dealOffer(

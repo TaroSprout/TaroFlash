@@ -13,6 +13,7 @@ import type { CardReviewResult } from '@type/study-session'
 import { activeId, entryOf, isServing } from './session-progress'
 import { scoreAnswer } from './session-powerups'
 import { advance, noChange, settleEnding } from './session-record'
+import type { Forecast } from './session-round'
 import type {
   ReviewEntry,
   SaveStatus,
@@ -62,6 +63,13 @@ export function scheduleGrade(
     difficulty_factor,
     target_retention: target
   }
+}
+
+export function forecastOf(card: Card, scheduler: FSRS, now: Date): Forecast {
+  const recall = recallAt(card, scheduler, now)
+  const difficulty = priorDifficulty(card)
+
+  return { weight: passWeight(recall), difficulty_factor: difficultyFactor(difficulty) }
 }
 
 export function previewGrades(card: Card, scheduler: FSRS, now: Date): RecordLog {

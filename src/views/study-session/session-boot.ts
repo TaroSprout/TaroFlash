@@ -1,5 +1,8 @@
 import { createEmptyCard } from 'ts-fsrs'
+import { indexDecks } from './deck-index'
+import { forecastOf } from './session-grading'
 import { restore, seed, start } from './session-record'
+import { roundTarget } from './session-round'
 import { parseSnapshot, restoreInputOf } from './session-snapshot'
 import type { Transition } from './session-record-types'
 import type {
@@ -92,15 +95,32 @@ function bootstrapLoaded(
 function seedLive(state: LoadingSession, draft: QueueSeed, at: Date): LiveSeed {
   const cards = contentOf(draft.cards, at)
   const queue = draft.cards.map((card) => card.id)
+  const target = dealtTarget(state.decks, cards, at)
 
   const live = seed({
     session_id: draft.session_id,
     deck_ids: state.deck_ids,
     queue,
-    sides: draft.sides
+    sides: draft.sides,
+    target
   })
 
   return { live, cards, decks: state.decks }
+}
+
+function dealtTarget(
+  decks: readonly SessionDeck[],
+  content: ReadonlyMap<number, Card>,
+  at: Date
+): number {
+  const index = indexDecks(decks)
+  const forecasts = [...content.values()].map((card) => {
+    const scheduler = index.schedulerFor(card.deck_id)
+
+    return forecastOf(card, scheduler, at)
+  })
+
+  return roundTarget(forecasts)
 }
 
 function restoreLoaded(state: LoadingSession, cards: Card[], at: Date): BootTransition {

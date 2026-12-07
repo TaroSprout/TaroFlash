@@ -1,6 +1,6 @@
 import type { AnswerFacts, HandCharges, HandKey, HistoryEntry, SlottedKey } from '@shared/powerups'
 import type { SaveReviewVars } from '@/api/reviews'
-import type { CardReviewResult } from '@type/study-session'
+import type { CardReviewResult, RoundResult } from '@type/study-session'
 import type { SessionFact } from './session-facts'
 
 export type ScoredAnswer = AnswerFacts & {
@@ -63,6 +63,7 @@ export type SessionRecord = {
   closed: boolean
   loadout: readonly SlottedKey[]
   hand?: HandState
+  target: number | null
 }
 
 export type SessionEffect =
@@ -72,6 +73,7 @@ export type SessionEffect =
   | { kind: 'flush'; deck_ids: number[] }
   | { kind: 'close'; session_id: string }
   | { kind: 'deal-offer'; key: HandKey; card_id: number; count: number }
+  | { kind: 'record-round'; session_id: string; round: RoundResult }
 
 export type Transition = {
   record: SessionRecord
@@ -86,9 +88,11 @@ export type SeedInput = {
   deck_ids: number[]
   queue: number[]
   sides: RolledSides
+  target: number
 }
 
-export type RestoreInput = SeedInput & {
+export type RestoreInput = Omit<SeedInput, 'target'> & {
+  target?: number
   entries: ReviewEntry[]
   closed: boolean
   completed: boolean
