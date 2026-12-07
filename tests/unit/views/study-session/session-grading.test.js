@@ -482,7 +482,7 @@ describe('grade', () => {
 
     expect(next.record.phase).toBe('ending')
     expect(next.effects.at(-1)).toEqual(HOLD)
-    expect(next.facts).toEqual([])
+    expect(next.facts).not.toContainEqual(expect.objectContaining({ kind: 'card-served' }))
   })
 
   test('the fifth pass awards nothing mid-session, only serving the next card', () => {

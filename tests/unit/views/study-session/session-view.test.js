@@ -240,7 +240,7 @@ describe('session reads', () => {
   test('the session clips are the banked figure of the live score', () => {
     const view = sessionViewOf(live({ queue: [1, 2, 3, 4, 5, 6, 7], served: [1, 2, 3, 4, 5, 6] }))
 
-    expect(view.session_clips).toBe(2)
+    expect(view.session_clips).toBe(20)
   })
 
   test('the study view carries the session reads and the rating preview', () => {

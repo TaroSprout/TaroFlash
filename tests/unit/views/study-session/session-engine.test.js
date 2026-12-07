@@ -702,7 +702,7 @@ describe('awards', () => {
 
     expect(recordOf(engine).phase).toBe('summary')
     expect(ports.rewards.award).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ kind: 'bank-score', clips: 1 })
+      expect.objectContaining({ kind: 'bank-score', clips: 17 })
     )
   })
 
@@ -749,7 +749,7 @@ describe('the loadout', () => {
     }
 
     expect(ports.rewards.award).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ kind: 'bank-score', clips: 3 })
+      expect.objectContaining({ kind: 'bank-score', clips: 38 })
     )
   })
 

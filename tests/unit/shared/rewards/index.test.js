@@ -20,9 +20,9 @@ describe('study rewards', () => {
     })
   })
 
-  test('a full-weight pass is worth 20 points, and 60 points make a clip', () => {
+  test('a full-weight pass is worth 20 points, and 6 points make a clip', () => {
     expect(POINTS_PER_PASS).toBe(20)
-    expect(POINTS_PER_CLIP).toBe(60)
+    expect(POINTS_PER_CLIP).toBe(6)
   })
 
   test('the easiest pass keeps a quarter of its points', () => {
@@ -56,26 +56,27 @@ describe('sessionSpendOccasion', () => {
 describe('bankedClips', () => {
   test.each([
     [{ points: 0, fortune: 1 }, 0],
-    [{ points: 59, fortune: 1 }, 0],
-    [{ points: 60, fortune: 1 }, 1],
-    [{ points: 100, fortune: 1 }, 1],
-    [{ points: 320, fortune: 1 }, 5],
-    [{ points: 40, fortune: 1.5 }, 1],
-    [{ points: 60, fortune: 2 }, 2]
-  ])('floors points × fortune ÷ 60 for %o', (score, banked) => {
+    [{ points: 5.9, fortune: 1 }, 0],
+    [{ points: 6, fortune: 1 }, 1],
+    [{ points: 10, fortune: 1 }, 1],
+    [{ points: 32, fortune: 1 }, 5],
+    [{ points: 4, fortune: 1.5 }, 1],
+    [{ points: 6, fortune: 2 }, 2]
+  ])('floors points × fortune ÷ 6 for %o', (score, banked) => {
     expect(bankedClips(score)).toBe(banked)
   })
 
   test.each([
-    [[1, 1, 1], 1, 1],
-    [[1, 1, 1, 1, 1], 1, 1],
-    [[1, 1, 1, 1, 1, 1], 1, 2],
-    [[0.5, 0.25], 1.1, 0],
-    [[1, 1, 1, 1, 0.5, 0.5], 1.2, 2],
-    [[0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4], 1, 1],
-    [[0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3], 1, 1]
+    [[1, 1, 1], 1, 10],
+    [[1, 1, 1, 1, 1], 1, 16],
+    [[1, 1, 1, 1, 1, 1], 1, 20],
+    [[0.5, 0.25], 1.1, 2],
+    [[1, 1, 1, 1, 0.5, 0.5], 1.2, 20],
+    [[0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4], 1, 17],
+    [[0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3], 1, 10],
+    [[0.3], 1, 1]
   ])(
-    'banks a clip per 60 fortune-scaled points for weights %o at fortune %s',
+    'banks a clip per 6 fortune-scaled points for weights %o at fortune %s',
     (weights, fortune, clips) => {
       const points = weights.reduce((sum, weight) => sum + weight * POINTS_PER_PASS, 0)
 
