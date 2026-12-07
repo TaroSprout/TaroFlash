@@ -35,7 +35,7 @@ function card(id, overrides = {}) {
 
 function snapshot(overrides = {}) {
   return {
-    version: 4,
+    version: 5,
     session_id: 'sess-1',
     deck_ids: [1],
     queue: [],
@@ -702,7 +702,7 @@ describe('awards', () => {
 
     expect(recordOf(engine).phase).toBe('summary')
     expect(ports.rewards.award).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ kind: 'bank-score', clips: 2 })
+      expect.objectContaining({ kind: 'bank-score', clips: 1 })
     )
   })
 
@@ -749,7 +749,7 @@ describe('the loadout', () => {
     }
 
     expect(ports.rewards.award).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ kind: 'bank-score', clips: 5 })
+      expect.objectContaining({ kind: 'bank-score', clips: 3 })
     )
   })
 

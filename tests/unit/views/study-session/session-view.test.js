@@ -319,7 +319,7 @@ describe('through the real engine', () => {
     ]
     const engine = await opened(cards, {
       stored: {
-        version: 4,
+        version: 5,
         session_id: 's1',
         deck_ids: [1],
         queue: [1, 2],

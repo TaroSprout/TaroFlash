@@ -47,7 +47,7 @@ const SESSION_ID = 'a1b2c3d4-0000-4000-8000-000000000000'
 
 const IDENTITY = { session_id: SESSION_ID, deck_ids: [1, 2] }
 
-const SNAPSHOT = { version: 4, ...IDENTITY, sides: {}, closed: false }
+const SNAPSHOT = { version: 5, ...IDENTITY, sides: {}, closed: false }
 
 const OTHER_DECK_ID = 2
 
@@ -907,9 +907,9 @@ describe('awards', () => {
   })
 
   test('hands the banked session score to the award runner once the session ends', async () => {
-    const { session, award } = await startedSession(cardIds(5, 1311))
+    const { session, award } = await startedSession(cardIds(8, 1311))
 
-    for (let index = 0; index < 5; index++) session.review(Rating.Good)
+    for (let index = 0; index < 8; index++) session.review(Rating.Good)
     await flushPromises()
 
     expect(award).toHaveBeenCalledExactlyOnceWith({

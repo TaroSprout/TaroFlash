@@ -172,13 +172,13 @@ describe('recall and weight', () => {
   const DAY = 86_400_000
   const STABILITY = 10
 
-  function reviewed(state, { days, stability = STABILITY, last_review } = {}) {
+  function reviewed(state, { days, stability = STABILITY, difficulty = 5, last_review } = {}) {
     const at = last_review === undefined ? new Date(NOW.getTime() - days * DAY) : last_review
     const review = {
       ...createEmptyCard(NOW),
       state,
       stability,
-      difficulty: 5,
+      difficulty,
       reps: 3,
       last_review: at
     }
@@ -197,7 +197,8 @@ describe('recall and weight', () => {
   }
 
   const curve = (days, stability = STABILITY) => SCHEDULER.forgetting_curve(days, stability)
-  const weightAt = (recall, target = 0.9) => Math.min(1, (1 - recall) / (1 - target))
+  const weightAt = (recall) => -Math.log(recall)
+  const recalling = (recall) => ({ ...UNSCHEDULED, forgetting_curve: () => recall })
 
   test.each([
     ['an early review', State.Review, 2],
@@ -216,8 +217,11 @@ describe('recall and weight', () => {
     expect(weighed(reviewed(State.Review, { days: 2 })).weight).toBeLessThan(1)
   })
 
-  test('an overdue review is capped at full weight', () => {
-    expect(weighed(reviewed(State.Review, { days: 40 })).weight).toBe(1)
+  test('an overdue review weighs more than an on-time one', () => {
+    const overdue = weighed(reviewed(State.Review, { days: 40 })).weight
+    const on_time = weighed(reviewed(State.Review, { days: STABILITY })).weight
+
+    expect(overdue).toBeGreaterThan(on_time)
   })
 
   test('elapsed time is not floored to whole days', () => {
@@ -246,30 +250,52 @@ describe('recall and weight', () => {
     ['a learning card with no last review', reviewed(State.Learning, { last_review: null })],
     ['a review card with no last review', reviewed(State.Review, { last_review: null })],
     ['a card whose last review is unreadable', reviewed(State.Review, { last_review: 'never' })]
-  ])('%s has no recall and full weight', (_, card) => {
+  ])('%s has no recall and weighs as 50% recall', (_, card) => {
     const graded = weighed(card, UNSCHEDULED)
 
     expect(graded.retrievability).toBeUndefined()
-    expect(graded.weight).toBe(1)
+    expect(graded.weight).toBeCloseTo(Math.LN2)
   })
 
-  test("weighs against the deck scheduler's target retention", () => {
+  test('the same recall weighs the same under any deck target', () => {
+    const loose = new FSRS(generatorParameters({ request_retention: 0.8 }))
     const strict = new FSRS(generatorParameters({ request_retention: 0.97 }))
     const card = reviewed(State.Review, { days: 2 })
-    const recall = strict.forgetting_curve(2, STABILITY)
 
-    expect(weighed(card, strict).weight).toBeCloseTo(weightAt(recall, 0.97))
-    expect(weighed(card, strict).weight).toBeGreaterThan(weighed(card).weight)
+    expect(weighed(card, loose).weight).toBe(weighed(card, strict).weight)
   })
 
-  test('falls back to a 0.9 target when the scheduler has none', () => {
-    const scheduler = {
-      ...UNSCHEDULED,
-      parameters: { ...SCHEDULER.parameters, request_retention: undefined }
-    }
-    const card = reviewed(State.Review, { days: 2 })
+  test.each([
+    ['recall 0.9', 0.9, 2.1],
+    ['recall 0.5', 0.5, 13.9],
+    ['recall 1/e', 1 / Math.E, 20],
+    ['recall 0.2', 0.2, 32.2],
+    ['recall 0.01', 0.01, 92.1]
+  ])('a difficulty 10 card passed at %s scores %s points', (_, recall, points) => {
+    const card = reviewed(State.Review, { days: 3, difficulty: 10 })
+    const pass = weighed(card, recalling(recall))
 
-    expect(weighed(card, scheduler).weight).toBeCloseTo(weightAt(curve(2)))
+    const next = grade(record('studying', [7, 2]), pass)
+
+    expect(next.record.score.points).toBeCloseTo(points, 1)
+  })
+
+  test('a new card pass scores 8.66 points', () => {
+    const pass = weighed({ id: 7, deck_id: 1 })
+
+    const next = grade(record('studying', [7, 2]), pass)
+
+    expect(next.record.score.points).toBeCloseTo(8.66, 2)
+  })
+
+  test('an on-time pass at 0.9 recall and difficulty 5.5 scores 1.32 points and banks no clip', () => {
+    const card = reviewed(State.Review, { days: 3, difficulty: 5.5 })
+    const pass = weighed(card, recalling(0.9))
+
+    const { score } = grade(record('studying', [7, 2]), pass).record
+
+    expect(score.points).toBeCloseTo(1.32, 2)
+    expect(bankedClips(score)).toBe(0)
   })
 
   test('a grade scores its pass at its weight', () => {
@@ -343,27 +369,35 @@ describe('difficulty factor', () => {
 
     const next = grade(record('studying', [7, 2]), pass)
 
-    expect(pass.weight).toBeCloseTo(1)
-    expect(next.record.score.points).toBeCloseTo(0.5 * POINTS_PER_PASS)
+    expect(pass.weight).toBeCloseTo(-Math.log(0.9))
+    expect(next.record.score.points).toBeCloseTo(0.5 * POINTS_PER_PASS * -Math.log(0.9))
   })
 })
 
 describe('passWeight', () => {
   test.each([
-    ['a new card, recall unknown', undefined, 0.9, 1],
-    ['an early review, recall high', 0.98, 0.9, 0.2],
-    ['an on-time review, recall at target', 0.9, 0.9, 1],
-    ['an overdue review, recall below target', 0.6, 0.9, 1],
-    ['a card just seen, recall certain', 1, 0.9, 0],
-    ['no recall', 0, 0.9, 1],
-    ['partial recall within the allowance', 0.95, 0.8, 0.25],
-    ['a stricter target scales the same recall up', 0.98, 0.97, 2 / 3],
-    ['a looser target scales the same recall down', 0.85, 0.7, 0.5],
-    ['non-finite recall', Number.NaN, 0.9, 1],
-    ['a target of one leaves no room to forget', 0.95, 1, 1],
-    ['a target above one', 0.95, 1.2, 1]
-  ])('%s', (_, recall, target, expected) => {
-    expect(passWeight(recall, target)).toBeCloseTo(expected)
+    ['a new card, recall unknown', undefined, Math.LN2],
+    ['non-finite recall', Number.NaN, Math.LN2],
+    ['an on-time review, recall 0.9', 0.9, 0.105],
+    ['an overdue review, recall 0.5', 0.5, 0.693],
+    ['recall 1/e', 1 / Math.E, 1],
+    ['recall 0.2', 0.2, 1.609],
+    ['recall 0.01', 0.01, 4.605]
+  ])('%s', (_, recall, expected) => {
+    expect(passWeight(recall)).toBeCloseTo(expected, 3)
+  })
+
+  test('a card just seen, recall certain, weighs nothing', () => {
+    expect(passWeight(1)).toBe(0)
+  })
+
+  test('recall above one weighs nothing', () => {
+    expect(passWeight(1.2)).toBe(0)
+  })
+
+  test('no recall weighs a finite amount', () => {
+    expect(Number.isFinite(passWeight(0))).toBe(true)
+    expect(passWeight(0)).toBeGreaterThan(passWeight(0.01))
   })
 })
 

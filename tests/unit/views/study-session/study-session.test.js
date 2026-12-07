@@ -39,7 +39,7 @@ function entry(card_id, save = 'saved') {
 
 function snapshot(overrides = {}) {
   return {
-    version: 4,
+    version: 5,
     session_id: 'restored',
     deck_ids: [1],
     queue: [1, 2],
