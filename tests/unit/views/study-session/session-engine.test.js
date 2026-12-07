@@ -78,6 +78,7 @@ function fakePorts({
         saveReview: vi.fn().mockResolvedValue('saved'),
         flushDeckReviews: vi.fn(),
         closeSession: vi.fn().mockResolvedValue(undefined),
+        recordRound: vi.fn().mockResolvedValue(undefined),
         saveCard: vi.fn().mockResolvedValue(undefined),
         deleteCards: vi.fn().mockResolvedValue(undefined)
       },
@@ -718,6 +719,80 @@ describe('awards', () => {
     expect(ports.rewards.award).not.toHaveBeenCalled()
     expect(recordOf(engine).entries).toHaveLength(12)
     expect(recordOf(engine).score.scored).toHaveLength(12)
+  })
+
+  async function finishedEngine(options) {
+    const made = await studyingEngine(options)
+
+    for (const _ of options.cards) {
+      grade(made.engine)
+      await flushPromises()
+    }
+
+    return made
+  }
+
+  const twelveCards = () => Array.from({ length: 12 }, (_, i) => card(i + 1))
+
+  const roundOf = (ports) => ports.api.recordRound.mock.calls[0][0].round
+
+  test('record the round once, at the target fixed at deal', async () => {
+    const { ports } = await finishedEngine({ cards: twelveCards() })
+    const pass = Math.LN2 * 0.625 * 20
+
+    expect(ports.api.recordRound).toHaveBeenCalledExactlyOnceWith({
+      kind: 'record-round',
+      session_id: SESSION_ID,
+      round: {
+        target: expect.closeTo(12 * 0.5 * pass, 9),
+        score: expect.closeTo(12 * pass * 2, 9),
+        retention_factor: 2,
+        cleared: true
+      }
+    })
+  })
+
+  test('record the round while rewards are off', async () => {
+    const { ports } = await finishedEngine({ cards: twelveCards(), rewarding: false })
+
+    expect(ports.api.recordRound).toHaveBeenCalledOnce()
+    expect(roundOf(ports).cleared).toBe(true)
+  })
+
+  test('fix the same target with or without a loadout', async () => {
+    const plain = await finishedEngine({ cards: twelveCards() })
+    const lucky = await finishedEngine({ cards: twelveCards(), loadout: ['beginners_luck'] })
+
+    expect(roundOf(lucky.ports).target).toBe(roundOf(plain.ports).target)
+  })
+
+  test('bank the score in full when the round fails', async () => {
+    const { engine, ports } = await studyingEngine({ cards: twelveCards() })
+    const ratings = [...Array(3).fill(Rating.Good), ...Array(9).fill(Rating.Again)]
+
+    for (const rating of ratings) {
+      grade(engine, rating)
+      await flushPromises()
+    }
+
+    expect(roundOf(ports).cleared).toBe(false)
+    expect(ports.rewards.award).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ kind: 'bank-score', clips: 4 })
+    )
+  })
+
+  test("a resumed session records the snapshot's target", async () => {
+    const entries = [studyEntry(10), studyEntry(11)]
+    const { engine, ports } = makeEngine({
+      stored: snapshot({ queue: [10, 11, 12], entries, target: 99 })
+    })
+    ports.api.fetchCards.mockResolvedValue([card(10), card(11), card(12)])
+
+    await openEngine({ engine, ports })
+    grade(engine)
+    await flushPromises()
+
+    expect(roundOf(ports).target).toBe(99)
   })
 })
 

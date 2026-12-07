@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { FSRS, Rating, State, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import {
+  forecastOf,
   grade,
   passWeight,
   previewGrades,
@@ -197,6 +198,16 @@ describe('recall and weight', () => {
   }
 
   const curve = (days, stability = STABILITY) => SCHEDULER.forgetting_curve(days, stability)
+
+  test.each([
+    ['a reviewed card', () => reviewed(State.Review, { days: 4 })],
+    ['a new card', () => ({ id: 7, deck_id: 1, review: createEmptyCard(NOW) })]
+  ])('forecasts %s at the weight and difficulty factor its pass would score', (_, cardOf) => {
+    const card = cardOf()
+    const { weight, difficulty_factor } = weighed(card)
+
+    expect(forecastOf(card, SCHEDULER, NOW)).toEqual({ weight, difficulty_factor })
+  })
   const weightAt = (recall) => -Math.log(recall)
   const recalling = (recall) => ({ ...UNSCHEDULED, forgetting_curve: () => recall })
 

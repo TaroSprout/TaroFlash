@@ -268,7 +268,8 @@ function enginePorts(cards, { save, stored, random = 0.25, loadout } = {}) {
       fetchCards: vi.fn().mockResolvedValue(cards),
       saveReview: vi.fn(save ?? (() => Promise.resolve('saved'))),
       flushDeckReviews: vi.fn(),
-      closeSession: vi.fn().mockResolvedValue(undefined)
+      closeSession: vi.fn().mockResolvedValue(undefined),
+      recordRound: vi.fn().mockResolvedValue(undefined)
     },
     storage: { read: vi.fn(() => stored), write: vi.fn(), clear: vi.fn() },
     clock: { now: () => ACTIVATED, after: vi.fn(() => () => undefined) },

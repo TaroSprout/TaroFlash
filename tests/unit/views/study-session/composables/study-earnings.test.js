@@ -49,7 +49,8 @@ vi.mock('@/stores/notice-store', () => ({
 
 vi.mock('@/api/reviews', () => ({
   useFlushDeckReviews: () => vi.fn(),
-  useCloseStudySessionMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) })
+  useCloseStudySessionMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) }),
+  useRecordRoundMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) })
 }))
 
 vi.mock('@/api/cards', () => ({

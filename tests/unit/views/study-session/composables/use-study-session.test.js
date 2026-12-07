@@ -53,6 +53,7 @@ function fakePorts() {
       saveReview: vi.fn(() => new Promise(() => {})),
       flushDeckReviews: vi.fn(),
       closeSession: vi.fn().mockResolvedValue(undefined),
+      recordRound: vi.fn().mockResolvedValue(undefined),
       saveCard: vi.fn().mockResolvedValue(undefined),
       deleteCards: vi.fn().mockResolvedValue(undefined)
     },

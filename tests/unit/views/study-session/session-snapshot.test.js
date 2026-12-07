@@ -360,6 +360,22 @@ describe('parseSnapshot', () => {
     expect(parseSnapshot(stored({ score: SCORE })).score).toEqual(SCORE)
   })
 
+  test('round-trips the round target through its snapshot and storage', () => {
+    const written = JSON.parse(JSON.stringify(snapshotOf(record({ target: 12.5 }))))
+    const parsed = parseSnapshot(written)
+
+    expect(parsed.target).toBe(12.5)
+    expect(restoreInputOf(parsed, new Map(), NOW).target).toBe(12.5)
+  })
+
+  test('leaves out a target the snapshot does not carry, restoring no round', () => {
+    const parsed = parseSnapshot(stored({ target: 'high' }))
+    const input = restoreInputOf(parsed, new Map(), NOW)
+
+    expect(parsed).not.toHaveProperty('target')
+    expect(restore(input).record.target).toBeNull()
+  })
+
   test('keeps the stored loadout', () => {
     expect(parseSnapshot(stored({ loadout: ['beginners_luck', 'steady_hand'] })).loadout).toEqual([
       'beginners_luck',
