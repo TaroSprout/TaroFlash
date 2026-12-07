@@ -1,0 +1,108 @@
+import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { workerConnection } from '@/platform/database/web-client'
+import { DatabaseBusyError } from '@/platform/database'
+
+const fake = vi.hoisted(() => ({ workers: [], fail_open: false }))
+
+vi.mock('@/platform/database/worker.ts?worker', () => ({
+  default: class {
+    constructor() {
+      this.postMessage = vi.fn((request) => {
+        if (request.op !== 'open') return
+        const reply = fake.fail_open
+          ? { id: request.id, ok: false, error: { name: 'Error', message: 'no opfs' } }
+          : { id: request.id, ok: true }
+        queueMicrotask(() => this.onmessage({ data: reply }))
+      })
+      this.terminate = vi.fn()
+      fake.workers.push(this)
+    }
+  }
+}))
+
+function fakeWorker() {
+  return { postMessage: vi.fn(), terminate: vi.fn(), onmessage: null, onerror: null }
+}
+
+function reply(worker, data) {
+  worker.onmessage({ data })
+}
+
+function sentIds(worker) {
+  return worker.postMessage.mock.calls.map(([request]) => request.id)
+}
+
+afterEach(() => {
+  fake.workers = []
+  fake.fail_open = false
+})
+
+describe('reply matching', () => {
+  test('out-of-order replies resolve the right callers', async () => {
+    const worker = fakeWorker()
+    const connection = workerConnection(worker, 'notes')
+
+    const first = connection.all('select 1', [])
+    const second = connection.all('select 2', [])
+    const [first_id, second_id] = sentIds(worker)
+    reply(worker, { id: second_id, ok: true, rows: [{ n: 2 }] })
+    reply(worker, { id: first_id, ok: true, rows: [{ n: 1 }] })
+
+    expect(await first).toEqual([{ n: 1 }])
+    expect(await second).toEqual([{ n: 2 }])
+  })
+})
+
+describe('error relay', () => {
+  test('a failed reply rejects with its message', async () => {
+    const worker = fakeWorker()
+    const connection = workerConnection(worker, 'notes')
+
+    const result = connection.run('bad sql', [])
+    const [id] = sentIds(worker)
+    reply(worker, { id, ok: false, error: { name: 'Error', message: 'syntax error' } })
+
+    await expect(result).rejects.toThrow('syntax error')
+  })
+
+  test('a busy reply rejects with a DatabaseBusyError', async () => {
+    const worker = fakeWorker()
+    const connection = workerConnection(worker, 'notes')
+
+    const result = connection.open()
+    const [id] = sentIds(worker)
+    reply(worker, { id, ok: false, error: { name: 'DatabaseBusyError', message: 'busy' } })
+
+    await expect(result).rejects.toBeInstanceOf(DatabaseBusyError)
+  })
+
+  test('a worker error rejects every pending call', async () => {
+    const worker = fakeWorker()
+    const connection = workerConnection(worker, 'notes')
+
+    const first = connection.run('select 1', [])
+    const second = connection.all('select 2', [])
+    worker.onerror({ message: 'worker crashed' })
+
+    await expect(first).rejects.toThrow('worker crashed')
+    await expect(second).rejects.toThrow('worker crashed')
+  })
+})
+
+describe('openDatabase', () => {
+  test('terminates the worker when open fails', async () => {
+    fake.fail_open = true
+    const { openDatabase } = await import('@/platform/database')
+
+    await expect(openDatabase('notes')).rejects.toThrow('no opfs')
+    expect(fake.workers[0].terminate).toHaveBeenCalledTimes(1)
+  })
+
+  test('keeps the worker running when open succeeds', async () => {
+    const { openDatabase } = await import('@/platform/database')
+
+    await openDatabase('notes')
+
+    expect(fake.workers[0].terminate).not.toHaveBeenCalled()
+  })
+})
