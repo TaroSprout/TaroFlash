@@ -93,13 +93,33 @@ const TYPE_DECLARATIONS = new Set([
   'TSModuleDeclaration'
 ])
 
+function boundNames(pattern) {
+  if (!pattern) return []
+  if (pattern.type === 'Identifier') return [pattern]
+  if (pattern.type === 'AssignmentPattern') return boundNames(pattern.left)
+  if (pattern.type === 'RestElement') return boundNames(pattern.argument)
+  if (pattern.type === 'ArrayPattern') return pattern.elements.flatMap(boundNames)
+  if (pattern.type === 'ObjectPattern') {
+    return pattern.properties.flatMap((property) =>
+      boundNames(property.type === 'Property' ? property.value : property)
+    )
+  }
+  return []
+}
+
 function exportedValues(node) {
   if (node.type === 'ExportDefaultDeclaration') return [node]
   if (node.source || node.exportKind === 'type') return []
   const declaration = node.declaration
-  if (declaration?.type === 'VariableDeclaration') return declaration.declarations
+  if (declaration?.type === 'VariableDeclaration') {
+    return declaration.declarations.flatMap((declarator) => boundNames(declarator.id))
+  }
   if (declaration) return TYPE_DECLARATIONS.has(declaration.type) ? [] : [declaration]
   return node.specifiers.filter((specifier) => specifier.exportKind !== 'type')
+}
+
+function isReexportedImport(node, imported) {
+  return node.type === 'ExportSpecifier' && imported.has(node.local.name)
 }
 
 const maxExports = {
@@ -110,16 +130,21 @@ const maxExports = {
   },
   create(context) {
     const exported = []
+    const imported = new Set()
 
     function collect(node) {
       exported.push(...exportedValues(node))
     }
 
     return {
+      ImportDeclaration(node) {
+        for (const specifier of node.specifiers) imported.add(specifier.local.name)
+      },
       ExportNamedDeclaration: collect,
       ExportDefaultDeclaration: collect,
       'Program:exit'() {
-        for (const node of exported.slice(MAX_EXPORTS)) {
+        const defined = exported.filter((node) => !isReexportedImport(node, imported))
+        for (const node of defined.slice(MAX_EXPORTS)) {
           context.report({
             node,
             message: `This file exports more than ${MAX_EXPORTS} values, so it is several modules sharing one name. Split it by responsibility into files that each own one job.`
