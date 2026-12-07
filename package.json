@@ -70,6 +70,7 @@
     "@types/jsdom": "^21.1.7",
     "@types/node": "^22.19.17",
     "@types/tus-js-client": "^2.1.0",
+    "@typescript-eslint/parser": "^8.75.0",
     "@vitejs/plugin-vue": "^6.0.6",
     "@vitejs/plugin-vue-jsx": "^5.1.5",
     "@vitest/coverage-v8": "^4.1.5",
