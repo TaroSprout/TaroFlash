@@ -23,6 +23,10 @@ describe('roleDef', () => {
     expect(roleDef('ui.hover').bus).toBe('hover')
   })
 
+  test('hand.tile plays exactly what ui.hover plays', () => {
+    expect(roleDef('hand.tile')).toEqual(roleDef('ui.hover'))
+  })
+
   test('ui.rejected carries its own debounce, separate from the shared player debounce', () => {
     expect(roleDef('ui.rejected').debounce).toBeGreaterThan(0)
   })
