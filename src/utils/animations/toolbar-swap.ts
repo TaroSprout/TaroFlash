@@ -16,7 +16,7 @@ const toolbarEnterMotion: Play = (el) =>
 // Pins the leaving variant out of flow so the incoming one can claim its layout
 // slot without a jump, then crossfades it out.
 const toolbarLeaveMotion: Play = (el) => {
-  pinOutOfFlow(el)
+  pinOutOfFlow(el, { freeze: true })
 
   return gsap.to(el, { opacity: 0, duration: FADE, ease: 'out' })
 }
