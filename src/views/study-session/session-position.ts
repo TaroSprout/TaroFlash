@@ -12,6 +12,7 @@ import { isRestoring } from './session-boot'
 import { IDLE, type Handoff } from './session-handoff'
 import type { SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './session-types'
+import { isBareStage, isStage } from './study-stage'
 
 export type StudyOverlay =
   | { kind: 'settings'; resume_edit?: number }
@@ -25,21 +26,28 @@ export type SessionPosition =
       stage: 'loading' | 'resuming' | 'cover'
       overlay: { kind: 'settings' } | null
     }
+  | { phase: 'study'; stage: 'hand'; overlay: null }
   | { phase: 'study'; stage: 'studying'; overlay: StudyOverlay | null }
   | { phase: 'summary'; view: SummaryView }
 
 export type NavStep =
   | { overlay: StudyOverlay | null }
   | { view: SummaryView }
+  | { hand: boolean }
   | { leave: true }
   | { exit: true }
 
-type PositionStep = Extract<NavStep, { overlay: StudyOverlay | null } | { view: SummaryView }>
+type PositionStep = Extract<
+  NavStep,
+  { overlay: StudyOverlay | null } | { view: SummaryView } | { hand: boolean }
+>
 
 export const PAYOUT_VIEW: SummaryView = { kind: 'payout' }
 
 const STATS_VIEW: SummaryView = { kind: 'stats' }
 const SETTINGS = { kind: 'settings' } as const
+
+const HAND_POSITION: SessionPosition = { phase: 'study', stage: 'hand', overlay: null }
 
 export const START_POSITION: SessionPosition = { phase: 'study', stage: 'loading', overlay: null }
 
@@ -48,12 +56,22 @@ export function positionOn(
   { session }: Pick<SliceInput, 'session'>,
   handoff: Handoff = IDLE
 ): SessionPosition {
-  if (handoff.phase === 'flinging' && isStudyingStage(position)) return position
+  if (handoff.phase === 'flinging' && isStage(position, 'studying')) return position
 
   const state = lifecycleOf(session)
 
   if (state === 'summary') return summaryOn(position, session)
   if (state === 'loading' && isRestoring(session)) return studyPosition('resuming', null)
+
+  return studyOn(position, session, state)
+}
+
+function studyOn(
+  position: SessionPosition,
+  session: StudySession,
+  state: Exclude<SessionState, 'summary'>
+): SessionPosition {
+  if (state === 'cover' && isStage(position, 'hand')) return position
 
   const overlay = position.phase === 'study' ? position.overlay : null
   const active_card_id = activeCardOf(session)?.id
@@ -64,9 +82,18 @@ export function positionOn(
 
 export function positionAfter(position: SessionPosition, step: PositionStep): SessionPosition {
   if ('view' in step) return withView(position, step.view)
-  if (position.phase !== 'study') return position
+  if ('hand' in step) return step.hand ? dealtFrom(position) : undealtFrom(position)
+  if (position.phase !== 'study' || position.stage === 'hand') return position
 
   return studyPosition(position.stage, step.overlay)
+}
+
+function dealtFrom(position: SessionPosition): SessionPosition {
+  return isBareStage(position, 'cover') ? HAND_POSITION : position
+}
+
+function undealtFrom(position: SessionPosition): SessionPosition {
+  return isStage(position, 'hand') ? studyPosition('cover', null) : position
 }
 
 function withView(position: SessionPosition, view: SummaryView): SessionPosition {
@@ -113,6 +140,7 @@ function liveStudyOverlay(
 
 export function backFrom(position: SessionPosition): NavStep {
   if (position.phase === 'summary') return backFromView(position.view)
+  if (position.stage === 'hand') return { hand: false }
   if (position.overlay?.kind !== 'settings') return { leave: true }
 
   const resume_edit = 'resume_edit' in position.overlay ? position.overlay.resume_edit : undefined
@@ -142,7 +170,8 @@ export function dismissFrom(position: SessionPosition): NavStep {
 }
 
 export function settingsFrom(position: SessionPosition): NavStep | null {
-  if (position.phase !== 'study' || position.stage === 'resuming') return null
+  if (position.phase !== 'study') return null
+  if (position.stage === 'resuming' || position.stage === 'hand') return null
   if (position.overlay === null) return { overlay: { kind: 'settings' } }
   if (position.overlay.kind !== 'edit') return null
 
@@ -153,7 +182,7 @@ export function editFrom(
   position: SessionPosition,
   active_card_id: number | undefined
 ): NavStep | null {
-  if (!isBareStudying(position) || active_card_id === undefined) return null
+  if (!isBareStage(position, 'studying') || active_card_id === undefined) return null
 
   return { overlay: { kind: 'edit', card_id: active_card_id } }
 }
@@ -210,14 +239,6 @@ export function categoryStepFrom(
   if (step.state === view) return { state: position, effects: NO_EFFECTS }
 
   return { state: withView(position, step.state), effects: step.effects }
-}
-
-function isStudyingStage(position: SessionPosition): boolean {
-  return position.phase === 'study' && position.stage === 'studying'
-}
-
-export function isBareStudying(position: SessionPosition): boolean {
-  return position.phase === 'study' && position.stage === 'studying' && position.overlay === null
 }
 
 export function editCardOf(position: SessionPosition): number | undefined {

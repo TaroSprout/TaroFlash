@@ -49,6 +49,18 @@ describe('toolbarSwap', () => {
       expect(tween.vars).toMatchObject({ opacity: 0 })
     })
 
+    test('pins the leaving node at its own box, not the toolbar edge', () => {
+      const el = document.createElement('div')
+      const box = { offsetTop: 0, offsetLeft: 386, offsetWidth: 252, offsetHeight: 56 }
+      for (const [key, value] of Object.entries(box)) {
+        Object.defineProperty(el, key, { value, configurable: true })
+      }
+
+      toolbarSwap.onLeave(el, vi.fn())
+
+      expect(el.style).toMatchObject({ top: '0px', left: '386px', width: '252px', height: '56px' })
+    })
+
     test('calls done once the fade completes', async () => {
       const el = document.createElement('div')
       const done = vi.fn()

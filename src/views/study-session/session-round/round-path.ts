@@ -4,7 +4,6 @@ export type RoundStop =
   | { kind: 'locked' }
 
 export const SIDE_SCALE = 0.86
-export const SIDE_OPACITY = 0.7
 
 const PLACEHOLDER_SCORE = 1340
 const PLACEHOLDER_TARGET = 1200
@@ -27,10 +26,6 @@ export function currentIndexOf(stops: readonly RoundStop[]): number {
 
 export function scaleAt(distance: number): number {
   return towardSide(distance, SIDE_SCALE)
-}
-
-export function opacityAt(distance: number): number {
-  return towardSide(distance, SIDE_OPACITY)
 }
 
 export function centredIndexOf(scroll_left: number, pitch: number, count: number): number {

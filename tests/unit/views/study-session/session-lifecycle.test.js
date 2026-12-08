@@ -169,7 +169,10 @@ function makeSession({ draft = (cards) => cards, loadout = [] } = {}) {
     restore,
     failLoad,
     dispose: () => apps.at(-1).unmount(),
-    start: () => intend({ kind: 'start' }),
+    start: () => {
+      intend({ kind: 'deal' })
+      intend({ kind: 'start' })
+    },
     leave: () => intend({ kind: 'leave' }),
     drop: (card_id) => send({ type: 'cards-moved', card_ids: [card_id], deck_id: OTHER_DECK_ID }),
     edit,

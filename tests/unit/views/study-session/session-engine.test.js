@@ -109,6 +109,7 @@ function fakePorts({
       },
       host: { exit: vi.fn() },
       card: { fling: vi.fn() },
+      covers: { warm: vi.fn() },
       sfx: vi.fn(),
       prompts
     }
@@ -137,6 +138,7 @@ function openedEngine(options) {
 
 async function studyingEngine(options) {
   const made = await openedEngine(options)
+  intend(made.engine, { kind: 'deal' })
   intend(made.engine, { kind: 'start' })
 
   return made
@@ -595,6 +597,7 @@ describe('subscribers', () => {
     const unsubscribe = engine.subscribe(listener)
 
     unsubscribe()
+    intend(engine, { kind: 'deal' })
     intend(engine, { kind: 'start' })
 
     expect(listener).not.toHaveBeenCalled()
@@ -618,6 +621,7 @@ describe('re-entrant dispatch', () => {
 
   test('the nested step reaches listeners after the outer commit', async () => {
     const { engine, ports } = await openedEngine()
+    intend(engine, { kind: 'deal' })
     const heard = []
     engine.subscribe((state) => heard.push([state.session.record.phase, state.ui.position.overlay]))
     ports.sfx.mockImplementation((id) => {
@@ -667,6 +671,7 @@ describe('dispose', () => {
 
   test('ignores input after it and tells no listener', async () => {
     const { engine } = await openedEngine()
+    intend(engine, { kind: 'deal' })
     const before = engine.getState()
     const listener = vi.fn()
     engine.subscribe(listener)
@@ -864,6 +869,7 @@ describe('a start before the inventory loads', () => {
   test('holds on the cover, then starts with the loadout once it loads', async () => {
     const { engine, ports, settleLoadout } = await openedEngine({ pending: true })
 
+    intend(engine, { kind: 'deal' })
     intend(engine, { kind: 'start' })
 
     expect(engine.getState().ui.start_held).toBe(true)
@@ -882,6 +888,7 @@ describe('a start before the inventory loads', () => {
   test('starts with no power-ups when the inventory read failed', async () => {
     const { engine, settleLoadout } = await openedEngine({ pending: true })
 
+    intend(engine, { kind: 'deal' })
     intend(engine, { kind: 'start' })
     settleLoadout([])
     await flushPromises()
@@ -893,6 +900,7 @@ describe('a start before the inventory loads', () => {
   test('a second tap while held waits once and starts once', async () => {
     const { engine, ports, settleLoadout } = await openedEngine({ pending: true })
 
+    intend(engine, { kind: 'deal' })
     intend(engine, { kind: 'start' })
     const held = engine.getState()
     intend(engine, { kind: 'start' })
@@ -910,6 +918,7 @@ describe('a start before the inventory loads', () => {
   test('leaving while held never starts the session', async () => {
     const { engine, ports, settleLoadout } = await openedEngine({ pending: true })
 
+    intend(engine, { kind: 'deal' })
     intend(engine, { kind: 'start' })
     intend(engine, { kind: 'leave' })
 
@@ -926,6 +935,7 @@ describe('a start before the inventory loads', () => {
   test('disposing while held never starts the session', async () => {
     const { engine, ports, settleLoadout } = await openedEngine({ pending: true })
 
+    intend(engine, { kind: 'deal' })
     intend(engine, { kind: 'start' })
     const held = engine.getState()
     engine.dispose()
@@ -967,6 +977,7 @@ describe('the card-served fact', () => {
     'a session graded through to its summary': async () => {
       const made = makeEngine({ cards: [card(1), card(2), card(3)] })
       const heard = await opened(made)
+      intend(made.engine, { kind: 'deal' })
       intend(made.engine, { kind: 'start' })
       await grades(made.engine, 3)
 
@@ -979,6 +990,7 @@ describe('the card-served fact', () => {
         .mockResolvedValueOnce('saved')
         .mockResolvedValueOnce('failed')
       const heard = await opened(made)
+      intend(made.engine, { kind: 'deal' })
       intend(made.engine, { kind: 'start' })
       await grades(made.engine, 3)
 
@@ -989,6 +1001,7 @@ describe('the card-served fact', () => {
       const heard = await opened(made)
       moveOut(made.engine, 3)
       moveOut(made.engine, 1)
+      intend(made.engine, { kind: 'deal' })
       intend(made.engine, { kind: 'start' })
       made.engine.dispatch({ type: 'delete-confirmed', card_ids: [2, 5] })
       await flushPromises()
@@ -1000,6 +1013,7 @@ describe('the card-served fact', () => {
       const made = makeEngine({ cards: [card(1), card(2), card(3)] })
       made.ports.api.saveReview.mockReturnValueOnce(new Promise(() => {}))
       const heard = await opened(made)
+      intend(made.engine, { kind: 'deal' })
       intend(made.engine, { kind: 'start' })
       await grades(made.engine, 1)
       intend(made.engine, { kind: 'leave' })

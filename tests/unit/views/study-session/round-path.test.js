@@ -1,10 +1,8 @@
 import { describe, test, expect } from 'vite-plus/test'
 import {
-  SIDE_OPACITY,
   SIDE_SCALE,
   centredIndexOf,
   currentIndexOf,
-  opacityAt,
   roundPathOf,
   scaleAt
 } from '@/views/study-session/session-round/round-path'
@@ -42,22 +40,20 @@ describe('currentIndexOf', () => {
   })
 })
 
-describe('scaleAt / opacityAt', () => {
+describe('scaleAt', () => {
   test.each([
-    [0, 1, 1],
-    [1, SIDE_SCALE, SIDE_OPACITY],
-    [0.5, 1 - (1 - SIDE_SCALE) / 2, 1 - (1 - SIDE_OPACITY) / 2]
-  ])('at distance %d', (distance, scale, opacity) => {
+    [0, 1],
+    [1, SIDE_SCALE],
+    [0.5, 1 - (1 - SIDE_SCALE) / 2]
+  ])('at distance %d', (distance, scale) => {
     expect(scaleAt(distance)).toBeCloseTo(scale)
-    expect(opacityAt(distance)).toBeCloseTo(opacity)
   })
 
   test.each([
-    [-1, 1, 1],
-    [3, SIDE_SCALE, SIDE_OPACITY]
-  ])('clamps distance %d', (distance, scale, opacity) => {
+    [-1, 1],
+    [3, SIDE_SCALE]
+  ])('clamps distance %d', (distance, scale) => {
     expect(scaleAt(distance)).toBeCloseTo(scale)
-    expect(opacityAt(distance)).toBeCloseTo(opacity)
   })
 })
 

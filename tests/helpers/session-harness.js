@@ -9,7 +9,12 @@ export function mountSession({ deck_ids, presented, rewards, adapt }) {
 
   const app = mountComposable(() => {
     const real = useSessionPorts({ deck_ids, ordering: () => 'sequential', rewards, exit: vi.fn() })
-    const ports = { ...adapt(real), card: { fling: vi.fn() }, sfx: vi.fn() }
+    const ports = {
+      ...adapt(real),
+      card: { fling: vi.fn() },
+      sfx: vi.fn(),
+      covers: { warm: vi.fn() }
+    }
     engine = createStudySession({ deck_ids }, ports)
     presented.value = engine.getState()
 

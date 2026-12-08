@@ -115,6 +115,7 @@ export type BootEffect =
   | { kind: 'notify-load-failed' }
   | { kind: 'clear-snapshot' }
   | { kind: 'exit' }
+  | { kind: 'warm-covers'; paths: string[] }
 
 type CardWriteEffect =
   | { kind: 'save-card'; card: Card; values: Partial<Card> }

@@ -53,6 +53,7 @@ function intend(intent: SessionIntent) {
 function onPaneEnterStart() {
   const enter_sfx = {
     round: 'ui.press',
+    hand: 'ui.press',
     settings: 'dialog.open',
     studying: 'ui.press',
     stats: 'ui.press',
@@ -78,7 +79,7 @@ function onPaneEnterStart() {
     <div
       data-testid="study-session__outlet"
       class="relative w-full h-full"
-      :class="{ 'full-width': current_page === 'round' }"
+      :class="{ 'full-width': current_page === 'round' || current_page === 'hand' }"
     >
       <dialog-card-pager instant @enter-start="onPaneEnterStart">
         <session-settings
@@ -86,7 +87,10 @@ function onPaneEnterStart() {
           key="settings"
           class="absolute inset-0 z-10"
         />
-        <session-round v-else-if="current_page === 'round'" key="round" />
+        <session-round
+          v-else-if="current_page === 'round' || current_page === 'hand'"
+          key="round"
+        />
         <session-studying v-else-if="current_page === 'studying'" key="studying" />
         <session-summary-category
           v-else-if="open_category"

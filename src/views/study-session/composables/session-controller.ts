@@ -43,7 +43,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
   const rating_times = useRatingTimes(view.rating_preview)
 
-  const chrome = useSessionChrome(view.position, view.decks)
+  const chrome = useSessionChrome(view.position)
 
   const context: StudySessionContext = {
     view: { ...view, rating_times, round_loadout },

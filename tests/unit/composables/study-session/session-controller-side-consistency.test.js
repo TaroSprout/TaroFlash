@@ -165,6 +165,7 @@ describe('a landed fling — preview flip side agrees with the side the next car
     const c2 = makeCard({ id: 2, deck_id: 1 })
 
     await seedSession([c1, c2])
+    controller.context.dispatch({ type: 'intent', intent: { kind: 'deal' } })
     controller.context.dispatch({ type: 'intent', intent: { kind: 'start' } })
 
     landFling(controller.context, Rating.Good)
@@ -183,6 +184,7 @@ describe('a landed fling — preview flip side agrees with the side the next car
     const c2 = makeCard({ id: 2, deck_id: 1 })
 
     await seedSession([c1, c2])
+    controller.context.dispatch({ type: 'intent', intent: { kind: 'deal' } })
     controller.context.dispatch({ type: 'intent', intent: { kind: 'start' } })
 
     landFling(controller.context, Rating.Good)
@@ -207,6 +209,7 @@ describe('multi-deck merged session — each card resolves from its OWN deck', (
     const c2 = makeCard({ id: 2, deck_id: 2 })
 
     await seedSession([c1, c2])
+    controller.context.dispatch({ type: 'intent', intent: { kind: 'deal' } })
     controller.context.dispatch({ type: 'intent', intent: { kind: 'start' } })
 
     expect(controller.context.view.display_side.value).toBe('front')

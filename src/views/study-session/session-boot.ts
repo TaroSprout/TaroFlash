@@ -4,6 +4,7 @@ import { forecastOf } from './session-grading'
 import { restore, seed, start } from './session-record'
 import { roundTarget } from './session-round'
 import { parseSnapshot, restoreInputOf } from './session-snapshot'
+import { handCoverImagesOf, handTilesOf } from './session-hand/hand-tiles'
 import type { Transition } from './session-record-types'
 import type {
   BootEffect,
@@ -21,6 +22,7 @@ export type LiveSeed = {
   live: Transition
   cards: ReadonlyMap<number, Card>
   decks: readonly SessionDeck[]
+  warm: BootEffect
 }
 
 export type BootTransition = SessionTransition | LiveSeed
@@ -109,7 +111,7 @@ function seedLive(state: LoadingSession, draft: QueueSeed, at: Date): LiveSeed {
     target
   })
 
-  return { live, cards, decks: state.decks }
+  return liveSeedOf(live, cards, state.decks)
 }
 
 function dealtTarget(
@@ -137,7 +139,29 @@ function restoreLoaded(state: LoadingSession, cards: Card[], at: Date): BootTran
   const restored = restore(input)
   const live = resume(restored)
 
-  return { live, cards: content, decks: state.decks }
+  return liveSeedOf(live, content, state.decks)
+}
+
+function liveSeedOf(
+  live: Transition,
+  cards: ReadonlyMap<number, Card>,
+  decks: readonly SessionDeck[]
+): LiveSeed {
+  const warm = warmCovers(live.record.queue, cards, decks)
+
+  return { live, cards, decks, warm }
+}
+
+function warmCovers(
+  queue: readonly number[],
+  cards: ReadonlyMap<number, Card>,
+  decks: readonly SessionDeck[]
+): BootEffect {
+  const dealt = queue.flatMap((id) => cards.get(id) ?? [])
+  const tiles = handTilesOf(dealt, decks)
+  const paths = handCoverImagesOf(tiles)
+
+  return { kind: 'warm-covers', paths }
 }
 
 function resume(restored: Transition): Transition {

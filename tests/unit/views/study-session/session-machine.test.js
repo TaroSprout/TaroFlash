@@ -289,11 +289,25 @@ describe('a held start', () => {
 
   test('a start with the loadout still loading holds and waits for it', () => {
     const cover = studyState(live({ phase: 'cover' }))
-    const { state, effects } = intend(cover, { kind: 'start' }, PENDING)
+    const hand = intend(cover, { kind: 'deal' }).state
+    const { state, effects } = intend(hand, { kind: 'start' }, PENDING)
 
     expect(state.ui.start_held).toBe(true)
-    expect(state.session).toBe(cover.session)
+    expect(state.session).toBe(hand.session)
     expect(effects).toEqual([{ kind: 'await-loadout' }])
+  })
+
+  test('backing out of the hand drops a held start', () => {
+    const cover = studyState(live({ phase: 'cover' }))
+    const hand = intend(cover, { kind: 'deal' }).state
+    const held = intend(hand, { kind: 'start' }, PENDING).state
+    const back = intend(held, { kind: 'back' }).state
+    const redealt = intend(back, { kind: 'deal' }).state
+    const settled = step(redealt, { type: 'loadout-settled' }, CTX).state
+
+    expect(back.ui.start_held).toBe(false)
+    expect(settled.session).toBe(redealt.session)
+    expect(settled.ui.position.stage).toBe('hand')
   })
 
   test('the loadout settling with no start held changes nothing', () => {
@@ -371,7 +385,8 @@ describe('a start', () => {
   test('opens the hand with the charges owned at start', () => {
     const cover = studyState(live({ phase: 'cover' }))
     const ctx = { ...CTX, charges: { draw_again: 2 } }
-    const { state } = intend(cover, { kind: 'start' }, ctx)
+    const hand = intend(cover, { kind: 'deal' }).state
+    const { state } = intend(hand, { kind: 'start' }, ctx)
 
     expect(state.session.record.hand).toEqual({
       charges: { draw_again: 2 },

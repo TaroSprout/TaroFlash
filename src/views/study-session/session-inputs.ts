@@ -3,11 +3,11 @@ import type { HandCharges, HandKey, SlottedKey } from '@shared/powerups'
 import {
   categoryStepFrom,
   categoryViewOf,
-  isBareStudying,
   positionAfter,
   positionOn,
   type NavStep
 } from './session-position'
+import { isBareStage, isStage } from './study-stage'
 import { navStepFor, type NavIntent } from './session-navigation'
 import {
   IDLE,
@@ -124,6 +124,7 @@ function startIntentStep(
   loadout: readonly SlottedKey[] | null,
   charges: HandCharges
 ): InputStep {
+  if (ui.position.phase !== 'study' || ui.position.stage !== 'hand') return stepped(ui, {})
   if (loadout === null) return holdStartStep(ui)
 
   const step = startStep()
@@ -157,7 +158,7 @@ function handIntentStep(state: StudyState, intent: HandIntent): InputStep {
 
 function playIntentStep({ session, ui }: StudyState, key: HandKey): InputStep {
   const active = activeCardOf(session)
-  const idle = ui.handoff.phase === 'idle' && isBareStudying(ui.position)
+  const idle = ui.handoff.phase === 'idle' && isBareStage(ui.position, 'studying')
 
   if (!idle || !active || ui.flip?.card_id === active.id) return stepped(ui, {})
 
@@ -192,7 +193,7 @@ function flipIntentStep({ session, ui }: StudyState): InputStep {
 
 function gradeIntentStep({ session, ui }: StudyState, grade: Grade, ctx: StudyContext): InputStep {
   const outgoing = activeCardOf(session)
-  const idle = ui.handoff.phase === 'idle' && isBareStudying(ui.position)
+  const idle = ui.handoff.phase === 'idle' && isBareStage(ui.position, 'studying')
 
   if (!idle || !outgoing || !isGradable(session)) return stepped(ui, {})
 
@@ -219,8 +220,9 @@ function navStep(state: StudyState, step: NavStep | null): InputStep {
   if ('exit' in step) return leavingStep(ui, EXITED)
 
   const position = positionAfter(ui.position, step)
+  const start_held = ui.start_held && isStage(position, 'hand')
 
-  return stepped(ui, { position })
+  return stepped(ui, { position, start_held })
 }
 
 function leavingStep(ui: StudyUi, request: SessionRequest): InputStep {

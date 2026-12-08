@@ -237,6 +237,63 @@ describe('step / leave and exit', () => {
   })
 })
 
+describe('step / the hand stage', () => {
+  const HAND = study('hand')
+
+  function dealt() {
+    return intend(stateAt(COVER, study('cover')), { kind: 'deal' }).state
+  }
+
+  test('deal from the bare round screen opens the hand', () => {
+    expect(dealt().ui.position).toEqual(HAND)
+  })
+
+  test.each([
+    ['settings over the cover', COVER, study('cover', SETTINGS)],
+    ['the loading stage', LOADING, study('loading')],
+    ['the study stage', STUDYING_1, study('studying')]
+  ])('deal from %s does nothing', (_name, session, position) => {
+    const start = stateAt(session, position)
+
+    expect(intend(start, { kind: 'deal' }).state).toBe(start)
+  })
+
+  test('a session change on the hand keeps the hand', () => {
+    const { state } = send(dealt(), { type: 'cards-moved', card_ids: [2], deck_id: 9 })
+
+    expect(state.session.record.queue).toEqual([1])
+    expect(state.ui.position).toEqual(HAND)
+  })
+
+  test('start from the hand begins studying', () => {
+    const { state } = intend(dealt(), { kind: 'start' })
+
+    expect(state.session.record.phase).toBe('studying')
+    expect(state.ui.position).toEqual(study('studying'))
+  })
+
+  test('start from the round screen does nothing', () => {
+    const start = stateAt(COVER, study('cover'))
+    const { state, effects } = intend(start, { kind: 'start' })
+
+    expect(state).toBe(start)
+    expect(effects).toEqual([])
+  })
+
+  test.each(['back', 'dismiss'])('%s from the hand returns to the round screen', (kind) => {
+    const { state } = intend(dealt(), { kind })
+
+    expect(state.session.status).toBe('live')
+    expect(state.ui.position).toEqual(study('cover'))
+  })
+
+  test('settings cannot open over the hand', () => {
+    const hand = dealt()
+
+    expect(intend(hand, { kind: 'open-settings' }).state).toBe(hand)
+  })
+})
+
 describe('step / study overlays', () => {
   test('edit opens the editor on the active card', () => {
     const { state } = intend(stateAt(STUDYING_1, study('studying')), { kind: 'edit' })

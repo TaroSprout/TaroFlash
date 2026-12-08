@@ -2,28 +2,38 @@ import '@/styles/main.css'
 
 import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
 import { SessionRound } from '@tests/support/views/study-session/sections/session-round/session-round.js'
-import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
+import {
+  mockSessionContext,
+  useStudySessionContext
+} from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { emitSfx } from '@/sfx/bus'
 
 vi.mock(
   '@/views/study-session/composables/study-session-context',
   () => import('@tests/helpers/study-session-context-mock')
 )
 
+const motion = vi.hoisted(() => ({ reduced: true }))
+
 vi.mock('@/stores/motion', () => ({
-  useMotionStore: () => motionStoreStub({ prefers_reduced_motion: true })
+  useMotionStore: () => motionStoreStub({ prefers_reduced_motion: motion.reduced })
 }))
 
 const mounted = []
 
 afterEach(() => {
+  motion.reduced = true
   while (mounted.length > 0) mounted.pop().unmount()
 })
 
-function mount({ round_target = 1234.9 } = {}) {
-  mockSessionContext({ view: { round_target } })
+function mount({ round_target = 1234.9, current_page = 'round', cards = [], decks = [] } = {}) {
+  mockSessionContext({ view: { round_target, cards, decks }, chrome: { current_page } })
 
-  const wrapper = SessionRound.mount({ attachTo: document.body })
+  const wrapper = SessionRound.mount({
+    attachTo: document.body,
+    global: { stubs: { transition: false } }
+  })
   mounted.push(wrapper)
   return wrapper
 }
@@ -106,5 +116,103 @@ describe('SessionRound', () => {
     path.dispatchEvent(new Event('scroll'))
 
     await vi.waitFor(() => expect(wrapper.line.element.style.opacity).toBe('0'))
+  })
+
+  describe('once the hand is dealt', () => {
+    const decks = [
+      { id: 1, cover_config: { palette: 'green' } },
+      { id: 2, cover_config: { palette: 'pink' } }
+    ]
+    const cards = [
+      { id: 10, deck_id: 2 },
+      { id: 11, deck_id: 1 },
+      { id: 12, deck_id: 2 }
+    ]
+
+    test('renders one tile per dealt card', () => {
+      const wrapper = mount({ current_page: 'hand', cards, decks })
+
+      expect(wrapper.hand.tiles).toHaveLength(3)
+    })
+
+    test("renders each tile as its deck's card cover, sized to its grid column", () => {
+      const wrapper = mount({ current_page: 'hand', cards, decks })
+      const [tile] = wrapper.hand.tiles
+      const tile_box = tile.root.element.getBoundingClientRect()
+      const card_box = tile.card.element.getBoundingClientRect()
+
+      expect(tile.root.attributes('aria-hidden')).toBe('true')
+      expect(tile.cover.attributes('data-palette')).toBe('pink')
+      expect(card_box.width).toBeGreaterThan(0)
+      expect(card_box.width).toBeCloseTo(tile_box.width, 0)
+      expect(card_box.height).toBeCloseTo((card_box.width * 8) / 7, 0)
+    })
+
+    test('hides the round path and makes it inert', () => {
+      const wrapper = mount({ current_page: 'hand', cards, decks })
+      const layer = wrapper.path_layer.element
+
+      expect(getComputedStyle(layer).display).toBe('none')
+      expect(layer.inert).toBe(true)
+    })
+
+    test('Back returns to the round the player left, lifted, with its line showing', async () => {
+      const wrapper = mount({ cards, decks })
+      const { current_page } = useStudySessionContext().chrome
+
+      await wrapper.stops[0].trigger('click')
+      await vi.waitFor(() => expect(wrapper.line_content.value.text()).toBe('1,340 / 1,200'))
+      await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
+
+      current_page.value = 'hand'
+      await vi.waitFor(() => expect(wrapper.hand.tiles).toHaveLength(3))
+      current_page.value = 'round'
+      await vi.waitFor(() => expect(wrapper.hand.exists).toBe(false))
+
+      expect(getComputedStyle(wrapper.path_layer.element).display).not.toBe('none')
+      expect(centreOf(wrapper.stops[0].element)).toBeCloseTo(centreOf(wrapper.path.element), 0)
+      expect(wrapper.stops[0].attributes('data-centred')).toBe('true')
+      expect(wrapper.line_content.value.text()).toBe('1,340 / 1,200')
+      expect(lineShown(wrapper)).toBe(true)
+      expect(wrapper.stops[0].element.style.transform).toBe('')
+      expect(wrapper.lift(0).element.style.transform).toContain('-36')
+    })
+
+    test('the Deal sounds one tile tick under reduced motion', async () => {
+      const wrapper = mount({ cards, decks })
+      const { current_page } = useStudySessionContext().chrome
+      vi.mocked(emitSfx).mockClear()
+
+      current_page.value = 'hand'
+      await vi.waitFor(() => expect(wrapper.hand.tiles).toHaveLength(3))
+
+      const ticks = vi.mocked(emitSfx).mock.calls.filter(([role]) => role === 'hand.tile')
+      expect(ticks).toHaveLength(1)
+    })
+
+    test('a Back mid-Deal still returns to the round the player left', async () => {
+      motion.reduced = false
+      const wrapper = mount({ cards, decks })
+      const { current_page } = useStudySessionContext().chrome
+
+      await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
+      current_page.value = 'hand'
+      await vi.waitFor(() => expect(wrapper.stops[2].element.style.transform).not.toBe(''))
+      current_page.value = 'round'
+
+      await vi.waitFor(() => expect(wrapper.hand.exists).toBe(false))
+      await vi.waitFor(() => expect(wrapper.stops[2].element.style.transform).toBe(''))
+      expect(getComputedStyle(wrapper.path_layer.element).display).not.toBe('none')
+      expect(centreOf(wrapper.stops[2].element)).toBeCloseTo(centreOf(wrapper.path.element), 0)
+      expect(lineShown(wrapper)).toBe(true)
+      await vi.waitFor(() => expect(getComputedStyle(wrapper.line_layer.element).opacity).toBe('1'))
+    })
+
+    test('the round screen shows the path and no hand', () => {
+      const wrapper = mount({ cards, decks })
+
+      expect(wrapper.hand.exists).toBe(false)
+      expect(wrapper.path_layer.element.inert).toBe(false)
+    })
   })
 })

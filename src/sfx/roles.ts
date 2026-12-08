@@ -64,6 +64,9 @@ export const ROLES = {
   'nav.page-forward': { sound: 'slide_up' },
   'nav.page-back': { sound: 'slide_left' },
 
+  'hand.deal': { sound: 'slide_up' },
+  'hand.tile': { sound: TYPING_CHATTER, bus: 'interface', debounce: 0 },
+
   'session.intro': { sound: 'music_plink_chordyes' },
   'session.complete': { sound: 'music_pizz_duo_hi' },
 

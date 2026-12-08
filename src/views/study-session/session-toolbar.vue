@@ -35,10 +35,26 @@ function intend(intent: SessionIntent) {
         class="mx-auto max-w-63"
         :loading="loading"
         :disabled="!can_start"
-        :sfx="{ tap_pre: 'ui.press' }"
-        @press="intend({ kind: 'start' })"
+        :sfx="{ press: 'hand.deal' }"
+        @press="intend({ kind: 'deal' })"
       >
         {{ t('study-session.round.deal-hand-button') }}
+      </ui-button>
+      <ui-button
+        v-else-if="toolbar_variant === 'begin'"
+        key="begin"
+        data-testid="session-toolbar__begin"
+        data-palette="purple"
+        icon-left="play"
+        size="xl"
+        full-width
+        class="mx-auto max-w-63"
+        :loading="loading"
+        :disabled="!can_start"
+        :sfx="{ press: 'ui.press' }"
+        @press="intend({ kind: 'start' })"
+      >
+        {{ t('study-session.hand.begin-button') }}
       </ui-button>
       <rating-buttons
         v-else-if="toolbar_variant === 'rating'"

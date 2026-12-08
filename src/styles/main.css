@@ -379,28 +379,65 @@
     calc(var(--content-start) - var(--frame-gutter, 0px))
   );
   --edge-bleed-end-used: var(--edge-bleed-end, calc(var(--content-end) - var(--frame-gutter, 0px)));
-  --edge-fade-floor: 0.05;
+  --edge-fade-start: var(--edge-bleed-start-used);
+  --edge-fade-end: var(--edge-bleed-end-used);
 
   margin-inline: calc(-1 * var(--edge-bleed-start-used)) calc(-1 * var(--edge-bleed-end-used));
   padding-inline: var(--edge-bleed-start-used) var(--edge-bleed-end-used);
   scroll-padding-inline: var(--edge-bleed-start-used) var(--edge-bleed-end-used);
+}
+
+@utility edge-fade {
+  --edge-fade-start-used: var(
+    --edge-fade-start,
+    calc(var(--content-start) - var(--frame-gutter, 0px))
+  );
+  --edge-fade-end-used: var(--edge-fade-end, calc(var(--content-end) - var(--frame-gutter, 0px)));
+  --edge-fade-floor: 0.05;
+
   mask-image: linear-gradient(
     to right,
     rgb(0 0 0 / var(--edge-fade-floor)) 0,
     rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.146))
-      calc(var(--edge-bleed-start-used) * 0.25),
+      calc(var(--edge-fade-start-used) * 0.25),
     rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.5))
-      calc(var(--edge-bleed-start-used) * 0.5),
+      calc(var(--edge-fade-start-used) * 0.5),
     rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.854))
-      calc(var(--edge-bleed-start-used) * 0.75),
-    #000 var(--edge-bleed-start-used),
-    #000 calc(100% - var(--edge-bleed-end-used)),
+      calc(var(--edge-fade-start-used) * 0.75),
+    #000 var(--edge-fade-start-used),
+    #000 calc(100% - var(--edge-fade-end-used)),
     rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.854))
-      calc(100% - var(--edge-bleed-end-used) * 0.75),
+      calc(100% - var(--edge-fade-end-used) * 0.75),
     rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.5))
-      calc(100% - var(--edge-bleed-end-used) * 0.5),
+      calc(100% - var(--edge-fade-end-used) * 0.5),
     rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.146))
-      calc(100% - var(--edge-bleed-end-used) * 0.25),
+      calc(100% - var(--edge-fade-end-used) * 0.25),
+    rgb(0 0 0 / var(--edge-fade-floor)) 100%
+  );
+}
+
+@utility edge-fade-y {
+  --edge-fade-top-used: var(--edge-fade-top, 0px);
+  --edge-fade-bottom-used: var(--edge-fade-bottom, --spacing(16));
+  --edge-fade-floor: 0.05;
+
+  mask-image: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / var(--edge-fade-floor)) 0,
+    rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.146))
+      calc(var(--edge-fade-top-used) * 0.25),
+    rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.5))
+      calc(var(--edge-fade-top-used) * 0.5),
+    rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.854))
+      calc(var(--edge-fade-top-used) * 0.75),
+    #000 var(--edge-fade-top-used),
+    #000 calc(100% - var(--edge-fade-bottom-used)),
+    rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.854))
+      calc(100% - var(--edge-fade-bottom-used) * 0.75),
+    rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.5))
+      calc(100% - var(--edge-fade-bottom-used) * 0.5),
+    rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.146))
+      calc(100% - var(--edge-fade-bottom-used) * 0.25),
     rgb(0 0 0 / var(--edge-fade-floor)) 100%
   );
 }
