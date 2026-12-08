@@ -1,14 +1,15 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import { SessionHeader } from '@tests/support/views/study-session/sections/session-header/session-header.js'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 import { setupTestPinia } from '@tests/fixtures/pinia'
 import {
   intent,
   mockSessionContext,
-  sessionDispatch as mockDispatch
+  sessionDispatch as mockDispatch,
+  useStudySessionContext
 } from '@tests/helpers/study-session-context-mock'
 
 vi.mock(
@@ -158,7 +159,8 @@ function mountHeader({
         SummarySelectButton: SelectButtonStub,
         SessionProgress: ProgressStub,
         RoundSettingsButton: RoundSettingsButtonStub,
-        UiTooltip: TooltipStub
+        UiTooltip: TooltipStub,
+        transition: false
       }
     }
   })
@@ -273,6 +275,56 @@ describe('SessionHeader', () => {
       const pouch = SlotProbe.in(wrapper.header.end, 'session-header__pouch')
 
       expect(SlotProbe.in(pouch.root, 'tooltip-text').text()).toBe('Pouch')
+      expect(SlotProbe.in(wrapper, 'round-settings').exists).toBe(false)
+    })
+  })
+
+  describe('swapping between the round and hand pages', () => {
+    function navButtons(wrapper) {
+      return SlotProbe.every(wrapper.header.start, { block: 'nav-button' })
+    }
+
+    function goTo(header_page, nav_mode, title) {
+      const { chrome } = useStudySessionContext()
+
+      chrome.header_page.value = header_page
+      chrome.nav_mode.value = nav_mode
+      chrome.title.value = title
+    }
+
+    test('cross-fades the nav button, title and end button on Deal Hand', async () => {
+      const wrapper = mountHeader({ nav_mode: 'close', current_page: 'round', title: 'Round' })
+
+      goTo('hand', 'back', 'Your Hand')
+      await nextTick()
+
+      expect(navButtons(wrapper).map((nav) => nav.attr('data-mode'))).toEqual(['close', 'back'])
+      expect(wrapper.titles).toHaveLength(2)
+      expect(SlotProbe.in(wrapper, 'round-settings').exists).toBe(true)
+      expect(SlotProbe.in(wrapper, 'session-header__pouch').exists).toBe(true)
+
+      await vi.waitFor(() => expect(navButtons(wrapper)).toHaveLength(1))
+      expect(SlotProbe.in(wrapper, 'round-settings').exists).toBe(false)
+    })
+
+    test('cross-fades back on Back', async () => {
+      const wrapper = mountHeader({ nav_mode: 'back', current_page: 'hand', title: 'Your Hand' })
+
+      goTo('round', 'close', 'Round')
+      await nextTick()
+
+      expect(navButtons(wrapper)).toHaveLength(2)
+      await vi.waitFor(() => expect(navButtons(wrapper)).toHaveLength(1))
+      expect(navButtons(wrapper)[0].attr('data-mode')).toBe('close')
+    })
+
+    test('swaps instantly from the round page to its settings', async () => {
+      const wrapper = mountHeader({ nav_mode: 'close', current_page: 'round', title: 'Round' })
+
+      goTo('settings', 'back', 'Settings')
+      await nextTick()
+
+      expect(navButtons(wrapper).map((nav) => nav.attr('data-mode'))).toEqual(['back'])
       expect(SlotProbe.in(wrapper, 'round-settings').exists).toBe(false)
     })
   })

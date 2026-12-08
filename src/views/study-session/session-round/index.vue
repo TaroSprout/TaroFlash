@@ -13,11 +13,14 @@ import {
   liftRoundCard,
   showRoundLine
 } from '@/utils/animations/round-path'
+import { handTilesSwap, roundPathSwap } from '@/utils/animations/hand-deal'
 
 const { view, chrome } = useStudySessionContext()
 const { round_target } = view
 const { current_page } = chrome
 const motion = useMotionStore()
+const path_swap = roundPathSwap(() => motion.prefers_reduced_motion)
+const hand_swap = handTilesSwap(() => motion.prefers_reduced_motion)
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
 const line = useTemplateRef<HTMLElement>('line')
@@ -64,7 +67,7 @@ function unsettle() {
       data-testid="session-round__stage"
       class="grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]"
     >
-      <Transition :css="false">
+      <Transition :css="false" @enter="path_swap.onEnter" @leave="path_swap.onLeave">
         <div
           v-show="!dealt"
           data-testid="session-round__path-layer"
@@ -83,6 +86,7 @@ function unsettle() {
               data-testid="session-round__stop"
               :data-kind="stop.kind"
               :data-centred="index === centred || undefined"
+              data-deal-stop
               class="w-(--round-card-w) shrink-0 cursor-pointer snap-center snap-always [scale:var(--round-scale,1)]"
               @click="centre(index)"
             >
@@ -93,6 +97,7 @@ function unsettle() {
           </div>
           <div
             data-testid="session-round__line-layer"
+            data-deal-line
             class="pointer-events-none absolute inset-x-0 top-1/2 mt-[calc(var(--round-card-w)*4/7-(--spacing(3.5)))]"
           >
             <div ref="line" data-testid="session-round__line" class="opacity-0">
@@ -102,7 +107,7 @@ function unsettle() {
         </div>
       </Transition>
 
-      <Transition :css="false">
+      <Transition :css="false" @enter="hand_swap.onEnter" @leave="hand_swap.onLeave">
         <session-hand v-if="dealt" class="[grid-area:1/1]" />
       </Transition>
     </div>

@@ -55,12 +55,20 @@ export class SessionRound extends Section {
     return this.stops.map((stop) => stop.attributes('data-kind'))
   }
 
+  lift(index) {
+    return this.all('lift')[index]
+  }
+
   card(index) {
     return new RoundCard(this, { index })
   }
 
   get line() {
     return this.el('line')
+  }
+
+  get line_layer() {
+    return this.el('line-layer')
   }
 
   get line_content() {

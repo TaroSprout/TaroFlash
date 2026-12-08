@@ -10,4 +10,8 @@ export class SessionHeader extends Section {
   get header() {
     return new DialogCardHeader(this)
   }
+
+  get titles() {
+    return this.all('title')
+  }
 }

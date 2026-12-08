@@ -19,7 +19,7 @@ const tiles = computed(() => handTilesOf(cards.value, decks.value))
       data-testid="session-hand__grid"
       class="grid grid-cols-3 gap-3.5 px-[calc(var(--dialog-px)+--spacing(3.5))] pt-1 pb-(--edge-fade-bottom)"
     >
-      <hand-tile v-for="tile in tiles" :key="tile.card_id" :cover="tile.cover" />
+      <hand-tile v-for="tile in tiles" :key="tile.card_id" data-deal-tile :cover="tile.cover" />
     </div>
   </div>
 </template>

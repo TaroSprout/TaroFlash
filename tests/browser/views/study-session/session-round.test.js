@@ -2,7 +2,10 @@ import '@/styles/main.css'
 
 import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
 import { SessionRound } from '@tests/support/views/study-session/sections/session-round/session-round.js'
-import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
+import {
+  mockSessionContext,
+  useStudySessionContext
+} from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock(
@@ -10,20 +13,26 @@ vi.mock(
   () => import('@tests/helpers/study-session-context-mock')
 )
 
+const motion = vi.hoisted(() => ({ reduced: true }))
+
 vi.mock('@/stores/motion', () => ({
-  useMotionStore: () => motionStoreStub({ prefers_reduced_motion: true })
+  useMotionStore: () => motionStoreStub({ prefers_reduced_motion: motion.reduced })
 }))
 
 const mounted = []
 
 afterEach(() => {
+  motion.reduced = true
   while (mounted.length > 0) mounted.pop().unmount()
 })
 
 function mount({ round_target = 1234.9, current_page = 'round', cards = [], decks = [] } = {}) {
   mockSessionContext({ view: { round_target, cards, decks }, chrome: { current_page } })
 
-  const wrapper = SessionRound.mount({ attachTo: document.body })
+  const wrapper = SessionRound.mount({
+    attachTo: document.body,
+    global: { stubs: { transition: false } }
+  })
   mounted.push(wrapper)
   return wrapper
 }
@@ -131,6 +140,46 @@ describe('SessionRound', () => {
 
       expect(getComputedStyle(layer).display).toBe('none')
       expect(layer.inert).toBe(true)
+    })
+
+    test('Back returns to the round the player left, lifted, with its line showing', async () => {
+      const wrapper = mount({ cards, decks })
+      const { current_page } = useStudySessionContext().chrome
+
+      await wrapper.stops[0].trigger('click')
+      await vi.waitFor(() => expect(wrapper.line_content.value.text()).toBe('1,340 / 1,200'))
+      await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
+
+      current_page.value = 'hand'
+      await vi.waitFor(() => expect(wrapper.hand.tiles).toHaveLength(3))
+      current_page.value = 'round'
+      await vi.waitFor(() => expect(wrapper.hand.exists).toBe(false))
+
+      expect(getComputedStyle(wrapper.path_layer.element).display).not.toBe('none')
+      expect(centreOf(wrapper.stops[0].element)).toBeCloseTo(centreOf(wrapper.path.element), 0)
+      expect(wrapper.stops[0].attributes('data-centred')).toBe('true')
+      expect(wrapper.line_content.value.text()).toBe('1,340 / 1,200')
+      expect(lineShown(wrapper)).toBe(true)
+      expect(wrapper.stops[0].element.style.transform).toBe('')
+      expect(wrapper.lift(0).element.style.transform).toContain('-36')
+    })
+
+    test('a Back mid-Deal still returns to the round the player left', async () => {
+      motion.reduced = false
+      const wrapper = mount({ cards, decks })
+      const { current_page } = useStudySessionContext().chrome
+
+      await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
+      current_page.value = 'hand'
+      await vi.waitFor(() => expect(wrapper.stops[2].element.style.transform).not.toBe(''))
+      current_page.value = 'round'
+
+      await vi.waitFor(() => expect(wrapper.hand.exists).toBe(false))
+      await vi.waitFor(() => expect(wrapper.stops[2].element.style.transform).toBe(''))
+      expect(getComputedStyle(wrapper.path_layer.element).display).not.toBe('none')
+      expect(centreOf(wrapper.stops[2].element)).toBeCloseTo(centreOf(wrapper.path.element), 0)
+      expect(lineShown(wrapper)).toBe(true)
+      expect(getComputedStyle(wrapper.line_layer.element).opacity).toBe('1')
     })
 
     test('the round screen shows the path and no hand', () => {
