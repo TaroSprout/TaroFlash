@@ -103,6 +103,7 @@ function gestureOf(dx: number, dy: number): { axis: ScrollAxis; forward: boolean
 
 function scrollableAncestor(node: Node, root: HTMLElement, axis: ScrollAxis): HTMLElement | null {
   let el = node instanceof HTMLElement ? node : node.parentElement
+
   while (el && root.contains(el)) {
     if (scrollsAlong(el, axis)) return el
 
