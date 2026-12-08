@@ -142,7 +142,7 @@ export function dismissFrom(position: SessionPosition): NavStep {
 }
 
 export function settingsFrom(position: SessionPosition): NavStep | null {
-  if (position.phase !== 'study' || position.stage !== 'studying') return null
+  if (position.phase !== 'study' || position.stage === 'resuming') return null
   if (position.overlay === null) return { overlay: { kind: 'settings' } }
   if (position.overlay.kind !== 'edit') return null
 

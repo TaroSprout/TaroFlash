@@ -186,6 +186,8 @@ describe('transitions', () => {
 
   const CASES = [
     ...table(settingsFrom, {
+      loading: { overlay: SETTINGS },
+      cover: { overlay: SETTINGS },
       studying: { overlay: SETTINGS },
       'studying + edit': { overlay: { kind: 'settings', resume_edit: 5 } }
     }).map((row) => ['settingsFrom', ...row]),
