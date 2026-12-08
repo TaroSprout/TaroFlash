@@ -20,10 +20,10 @@ const { view, chrome } = useStudySessionContext()
 const { round_target } = view
 const { current_page } = chrome
 const motion = useMotionStore()
-const { path: path_swap, hand: hand_swap } = handDealSwaps(
-  () => motion.prefers_reduced_motion,
-  () => emitSfx('hand.tile')
-)
+const { path: path_swap, hand: hand_swap } = handDealSwaps(() => motion.prefers_reduced_motion, {
+  tick: () => emitSfx('hand.tile'),
+  returning: () => emitSfx('hand.deal')
+})
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
 const line = useTemplateRef<HTMLElement>('line')

@@ -7,6 +7,11 @@ export const RETURN_OVERLAP = TILE_DROP_DURATION / 2
 
 type Instant = () => boolean
 
+export type DealStage = {
+  tick: Tick
+  returning: () => void
+}
+
 type DealOptions = {
   instant: boolean
   tick?: Tick
@@ -14,7 +19,7 @@ type DealOptions = {
 
 type DealPlay = (el: HTMLElement, options: DealOptions) => gsap.core.Animation
 
-export function handDealSwaps(instant: Instant, tick: Tick) {
+export function handDealSwaps(instant: Instant, { tick, returning }: DealStage) {
   let grid_leave: gsap.core.Animation | null = null
 
   function returnDelay(): number {
@@ -34,7 +39,7 @@ export function handDealSwaps(instant: Instant, tick: Tick) {
   function enterPath(el: HTMLElement, options: DealOptions): gsap.core.Animation {
     const delay = returnDelay()
 
-    return roundPathEnter(el, { ...options, delay })
+    return roundPathEnter(el, { ...options, delay, onStart: returning })
   }
 
   const path_enter = playing(enterPath, instant)

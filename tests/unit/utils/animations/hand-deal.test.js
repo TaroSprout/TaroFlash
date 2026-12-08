@@ -15,13 +15,17 @@ describe('handDealSwaps', () => {
     return { path: pathLayer(), hand: hand(count) }
   }
 
+  function cues(overrides = {}) {
+    return { tick: vi.fn(), returning: vi.fn(), ...overrides }
+  }
+
   function returnOf(stops) {
     return tweenOf(stops[2]).parent
   }
 
   test('Back brings the round cards in only once the grid is nearly gone', () => {
     const { path, hand } = stage()
-    const swaps = handDealSwaps(() => false, vi.fn())
+    const swaps = handDealSwaps(() => false, cues())
 
     swaps.hand.onLeave(hand.el, vi.fn())
     const leave = tweenOf(hand.tiles[0]).parent
@@ -33,7 +37,7 @@ describe('handDealSwaps', () => {
 
   test('Back mid-drop waits only for what is left of the grid', () => {
     const { path, hand } = stage()
-    const swaps = handDealSwaps(() => false, vi.fn())
+    const swaps = handDealSwaps(() => false, cues())
 
     swaps.hand.onLeave(hand.el, vi.fn())
     const leave = tweenOf(hand.tiles[0]).parent
@@ -45,7 +49,7 @@ describe('handDealSwaps', () => {
 
   test('Back returns the round cards at once under reduced motion', () => {
     const { path, hand } = stage()
-    const swaps = handDealSwaps(() => true, vi.fn())
+    const swaps = handDealSwaps(() => true, cues())
 
     swaps.hand.onLeave(hand.el, vi.fn())
     swaps.path.onEnter(path.layer, vi.fn())
@@ -55,7 +59,7 @@ describe('handDealSwaps', () => {
 
   test('a Back mid-Deal hands the cards back from where they are', () => {
     const { path } = stage()
-    const swaps = handDealSwaps(() => false, vi.fn())
+    const swaps = handDealSwaps(() => false, cues())
 
     swaps.path.onLeave(path.layer, vi.fn())
     tweenOf(path.stops[2]).progress(0.5)
@@ -68,7 +72,7 @@ describe('handDealSwaps', () => {
 
   test('a Deal mid-Back flies the cards out from where they are', () => {
     const { path } = stage()
-    const swaps = handDealSwaps(() => false, vi.fn())
+    const swaps = handDealSwaps(() => false, cues())
 
     swaps.path.onEnter(path.layer, vi.fn())
     swaps.path.onLeave(path.layer, vi.fn())
@@ -80,7 +84,7 @@ describe('handDealSwaps', () => {
 
   test('a Back mid-rise drops the tiles from where they are', () => {
     const { hand } = stage()
-    const swaps = handDealSwaps(() => false, vi.fn())
+    const swaps = handDealSwaps(() => false, cues())
 
     swaps.hand.onEnter(hand.el, vi.fn())
     swaps.hand.onLeave(hand.el, vi.fn())
@@ -94,15 +98,58 @@ describe('handDealSwaps', () => {
     const { hand } = stage(5)
     const { tick, ticks } = ticker()
 
-    handDealSwaps(() => true, tick).hand.onEnter(hand.el, vi.fn())
+    handDealSwaps(() => true, cues({ tick })).hand.onEnter(hand.el, vi.fn())
 
     expect(ticks()).toBe(1)
+  })
+
+  test('Back sounds the return once, as the round cards start back', () => {
+    const { path, hand } = stage()
+    const returning = vi.fn()
+    const swaps = handDealSwaps(() => false, cues({ returning }))
+
+    swaps.hand.onLeave(hand.el, vi.fn())
+    swaps.path.onEnter(path.layer, vi.fn())
+    const back = returnOf(path.stops)
+    expect(back.delay()).toBeGreaterThan(0)
+    expect(returning).not.toHaveBeenCalled()
+
+    back.totalTime(0.001)
+    expect(returning).toHaveBeenCalledOnce()
+
+    back.progress(1)
+    expect(returning).toHaveBeenCalledOnce()
+  })
+
+  test('Back sounds the return once under reduced motion', () => {
+    const { path, hand } = stage()
+    const returning = vi.fn()
+    const swaps = handDealSwaps(() => true, cues({ returning }))
+
+    swaps.hand.onLeave(hand.el, vi.fn())
+    swaps.path.onEnter(path.layer, vi.fn())
+    returnOf(path.stops).progress(1)
+
+    expect(returning).toHaveBeenCalledOnce()
+  })
+
+  test('a Deal before the round cards start back stays silent', () => {
+    const { path, hand } = stage()
+    const returning = vi.fn()
+    const swaps = handDealSwaps(() => false, cues({ returning }))
+
+    swaps.hand.onLeave(hand.el, vi.fn())
+    swaps.path.onEnter(path.layer, vi.fn())
+    swaps.path.onLeave(path.layer, vi.fn())
+    gsap.ticker.tick()
+
+    expect(returning).not.toHaveBeenCalled()
   })
 
   test('reads reduced motion at play time', () => {
     const { path } = stage()
 
-    handDealSwaps(() => true, vi.fn()).path.onLeave(path.layer, vi.fn())
+    handDealSwaps(() => true, cues()).path.onLeave(path.layer, vi.fn())
 
     expect(tweenOf(path.stops[2]).vars.duration).toBe(0)
   })
@@ -111,7 +158,7 @@ describe('handDealSwaps', () => {
     const { hand } = stage()
     const done = vi.fn()
 
-    handDealSwaps(() => false, vi.fn()).hand.onEnter(hand.el, done)
+    handDealSwaps(() => false, cues()).hand.onEnter(hand.el, done)
     await flushPromises()
     expect(done).not.toHaveBeenCalled()
 

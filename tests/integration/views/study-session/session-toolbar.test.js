@@ -56,9 +56,9 @@ describe('session-toolbar', () => {
     expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent('deal'))
   })
 
-  test('deal hand button sounds the deal on press', () => {
+  test('deal hand button sounds the deal on every pointer', () => {
     const wrapper = mountToolbar('deal')
-    expect(wrapper.deal_hand_button.props('sfx')).toEqual({ tap_pre: 'hand.deal' })
+    expect(wrapper.deal_hand_button.props('sfx')).toEqual({ press: 'hand.deal' })
   })
 
   test('variant="begin" renders the begin button in place of deal hand', () => {
@@ -71,6 +71,11 @@ describe('session-toolbar', () => {
     const wrapper = mountToolbar('begin')
     await wrapper.begin.trigger('press')
     expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent('start'))
+  })
+
+  test('begin button sounds a press on every pointer', () => {
+    const wrapper = mountToolbar('begin')
+    expect(wrapper.begin_button.props('sfx')).toEqual({ press: 'ui.press' })
   })
 
   test('begin button is disabled until the session can start', () => {

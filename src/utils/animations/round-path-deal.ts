@@ -17,6 +17,7 @@ const LINE = '[data-deal-line]'
 export type RoundPathOptions = {
   instant?: boolean
   delay?: number
+  onStart?: () => void
 }
 
 export function roundPathLeave(
@@ -39,11 +40,13 @@ export function roundPathLeave(
 
 export function roundPathEnter(
   el: HTMLElement,
-  { instant = false, delay = 0 }: RoundPathOptions = {}
+  { instant = false, delay = 0, onStart }: RoundPathOptions = {}
 ): gsap.core.Timeline {
   const stops = el.querySelectorAll<HTMLElement>(STOP)
   const lines = linesOf(el)
   const timeline = gsap.timeline({ delay: instant ? 0 : delay })
+
+  if (onStart) timeline.call(onStart, undefined, 0)
 
   timeline.to(
     stops,

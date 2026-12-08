@@ -35,6 +35,10 @@ export class SessionToolbar extends Section {
     return this.el('begin')
   }
 
+  get begin_button() {
+    return this.child(`[data-testid="${this.testid('begin')}"]`)
+  }
+
   get settings_reset() {
     return new SessionToolbarSettings(this).el('reset')
   }
