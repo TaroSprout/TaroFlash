@@ -9,7 +9,8 @@ import { useStudySessionContext } from './composables/study-session-context'
 import { useInjectedSessionPrefs } from './composables/session-prefs'
 import type { SessionIntent } from './session-inputs'
 
-const { chrome, dispatch } = useStudySessionContext()
+const { view, chrome, dispatch } = useStudySessionContext()
+const { loading, can_start } = view
 const { toolbar_variant } = chrome
 const { is_default, resetToDefaults } = useInjectedSessionPrefs()
 
@@ -23,7 +24,27 @@ function intend(intent: SessionIntent) {
 <template>
   <div class="relative w-full">
     <Transition :css="false" @enter="toolbarSwap.onEnter" @leave="toolbarSwap.onLeave">
-      <rating-buttons v-if="toolbar_variant === 'rating'" key="rating" class="mx-auto max-w-117" />
+      <ui-button
+        v-if="toolbar_variant === 'deal'"
+        key="deal"
+        data-testid="session-toolbar__deal-hand"
+        data-palette="purple"
+        icon-left="triangle-eye"
+        size="xl"
+        full-width
+        class="mx-auto max-w-63"
+        :loading="loading"
+        :disabled="!can_start"
+        :sfx="{ tap_pre: 'ui.press' }"
+        @press="intend({ kind: 'start' })"
+      >
+        {{ t('study-session.round.deal-hand-button') }}
+      </ui-button>
+      <rating-buttons
+        v-else-if="toolbar_variant === 'rating'"
+        key="rating"
+        class="mx-auto max-w-117"
+      />
       <study-flip-done-footer
         v-else-if="toolbar_variant === 'edit'"
         key="edit"

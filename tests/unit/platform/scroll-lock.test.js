@@ -5,15 +5,15 @@ import { useScrollLock } from '@/platform/scroll-lock'
 let app = null
 let root = null
 
-function makeScroller(
-  overflow = 'auto',
-  { scrollTop = 50, scrollHeight = 200, clientHeight = 100 } = {}
-) {
+function makeScroller(overflow, { scrollTop, scrollLeft, ...sizes }) {
   const el = document.createElement('div')
-  el.style.overflowY = overflow
-  Object.defineProperty(el, 'scrollHeight', { value: scrollHeight, configurable: true })
-  Object.defineProperty(el, 'clientHeight', { value: clientHeight, configurable: true })
-  el.scrollTop = scrollTop
+  const horizontal = 'scrollWidth' in sizes
+  el.style[horizontal ? 'overflowX' : 'overflowY'] = overflow
+  for (const [key, value] of Object.entries(sizes)) {
+    Object.defineProperty(el, key, { value, configurable: true })
+  }
+  el.scrollTop = scrollTop ?? 0
+  el.scrollLeft = scrollLeft ?? 0
   return el
 }
 
@@ -151,6 +151,36 @@ describe('useScrollLock', () => {
     expect(event.defaultPrevented).toBe(true)
   })
 
+  test('a sideways wheel over a horizontal scroller inside the container is not blocked', () => {
+    const container = document.createElement('div')
+    const row = makeScroller('auto', { scrollLeft: 50, scrollWidth: 400, clientWidth: 100 })
+    container.appendChild(row)
+    document.body.appendChild(container)
+
+    const { lock } = mountLock(container)
+    lock()
+
+    const event = new WheelEvent('wheel', { deltaX: 10, bubbles: true, cancelable: true })
+    row.dispatchEvent(event)
+
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  test('a sideways wheel past the end of a horizontal scroller still blocks', () => {
+    const container = document.createElement('div')
+    const row = makeScroller('auto', { scrollLeft: 300, scrollWidth: 400, clientWidth: 100 })
+    container.appendChild(row)
+    document.body.appendChild(container)
+
+    const { lock } = mountLock(container)
+    lock()
+
+    const event = new WheelEvent('wheel', { deltaX: 10, bubbles: true, cancelable: true })
+    row.dispatchEvent(event)
+
+    expect(event.defaultPrevented).toBe(true)
+  })
+
   // ── touch gestures ──────────────────────────────────────────────────────
 
   // jsdom has no Touch/TouchEvent constructor — a plain Event with a `touches` array grafted on
@@ -160,6 +190,28 @@ describe('useScrollLock', () => {
     event.touches = [{ clientY: y }, ...extra_clientYs.map((clientY) => ({ clientY }))]
     return event
   }
+
+  function sideTouchEvent(type, x) {
+    const event = new Event(type, { bubbles: true, cancelable: true })
+    event.touches = [{ clientX: x, clientY: 100 }]
+    return event
+  }
+
+  test('a sideways swipe over a horizontal scroller inside the container is not blocked', () => {
+    const container = document.createElement('div')
+    const row = makeScroller('auto', { scrollLeft: 50, scrollWidth: 400, clientWidth: 100 })
+    container.appendChild(row)
+    document.body.appendChild(container)
+
+    const { lock } = mountLock(container)
+    lock()
+
+    row.dispatchEvent(sideTouchEvent('touchstart', 200))
+    const move = sideTouchEvent('touchmove', 150)
+    row.dispatchEvent(move)
+
+    expect(move.defaultPrevented).toBe(false)
+  })
 
   test('a touchmove past an out-of-bounds scroller is prevented, scrolling down', () => {
     const container = document.createElement('div')

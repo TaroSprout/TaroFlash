@@ -75,7 +75,11 @@ function onPaneEnterStart() {
       <session-header v-show="!chrome_hidden" :inert="chrome_hidden" />
     </Transition>
 
-    <div data-testid="study-session__outlet" class="relative w-full h-full">
+    <div
+      data-testid="study-session__outlet"
+      class="relative w-full h-full"
+      :class="{ 'full-width': current_page === 'round' }"
+    >
       <dialog-card-pager instant @enter-start="onPaneEnterStart">
         <session-settings
           v-if="current_page === 'settings'"

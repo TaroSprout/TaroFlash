@@ -1,19 +1,18 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
-import {
-  RoundSlots,
-  SessionRound
-} from '@tests/support/views/study-session/sections/session-round/session-round.js'
-import {
-  mockSessionContext,
-  sessionDispatch as mockDispatch
-} from '@tests/helpers/study-session-context-mock'
+import { SessionRound } from '@tests/support/views/study-session/sections/session-round/session-round.js'
+import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
+import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock(
   '@/views/study-session/composables/study-session-context',
   () => import('@tests/helpers/study-session-context-mock')
 )
+
+vi.mock('@/stores/motion', () => ({
+  useMotionStore: () => motionStoreStub({ prefers_reduced_motion: true })
+}))
 
 const mounted = []
 
@@ -21,39 +20,91 @@ afterEach(() => {
   while (mounted.length > 0) mounted.pop().unmount()
 })
 
-function mount(Section, { round_target = 1234.9, loadout } = {}) {
+function mount({ round_target = 1234.9 } = {}) {
   mockSessionContext({ view: { round_target } })
-  mockDispatch.mockClear()
 
-  const wrapper = Section.mount({ props: { loadout }, attachTo: document.body })
+  const wrapper = SessionRound.mount({ attachTo: document.body })
   mounted.push(wrapper)
   return wrapper
 }
 
+function centreOf(element) {
+  const { left, width } = element.getBoundingClientRect()
+
+  return left + width / 2
+}
+
+function lineShown(wrapper) {
+  return wrapper.line.element.style.opacity === '1'
+}
+
 describe('SessionRound', () => {
-  test('shows the round card and the floored target', () => {
-    const wrapper = mount(SessionRound)
+  test('lays out the path as two finished rounds, the current round, then a locked round', () => {
+    const wrapper = mount()
 
-    expect(wrapper.card.numeral.text()).toBe('I')
-    expect(wrapper.card.name.text()).toBe('Round One')
-    expect(wrapper.target_label.text()).toBe('Target')
-    expect(wrapper.target_value.text()).toBe('1,234')
+    expect(wrapper.stop_kinds).toEqual(['finished', 'finished', 'current', 'locked'])
   })
 
-  test('hides the target until the session has one', () => {
-    expect(mount(SessionRound, { round_target: null }).target.exists()).toBe(false)
+  test('every card shows the placeholder face, with a check only on finished rounds', () => {
+    const wrapper = mount()
+    const checks = [0, 1, 2, 3].map((index) => wrapper.card(index).check.exists())
+
+    expect(wrapper.card(3).numeral.text()).toBe('I')
+    expect(wrapper.card(3).name.text()).toBe('Round One')
+    expect(checks).toEqual([true, true, false, false])
   })
-})
 
-describe('RoundSlots', () => {
-  test('fills a slot per loadout key in slot order, leaving the rest empty and inert', async () => {
-    const wrapper = mount(RoundSlots, { loadout: ['beginners_luck', 'steady_hand'] })
-    const keys = wrapper.slots.map((slot) => slot.attributes('data-key'))
+  test('centres the current round on mount and shows its floored target', async () => {
+    const wrapper = mount()
 
-    await wrapper.slots[2].trigger('click')
+    await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
 
-    expect(keys).toEqual(['beginners_luck', 'steady_hand', undefined])
-    expect(wrapper.slots[2].text()).toBe('')
-    expect(mockDispatch).not.toHaveBeenCalled()
+    expect(centreOf(wrapper.stops[2].element)).toBeCloseTo(centreOf(wrapper.path.element), 0)
+    expect(wrapper.line_content.label.text()).toBe('Score at least')
+    expect(wrapper.line_content.value.text()).toBe('1,234')
+  })
+
+  test('shows no line content while the session has no target', async () => {
+    const wrapper = mount({ round_target: null })
+
+    await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
+
+    expect(wrapper.line.text()).toBe('')
+  })
+
+  test('tapping a finished round centres it and shows its score against its target', async () => {
+    const wrapper = mount()
+
+    await wrapper.stops[0].trigger('click')
+
+    await vi.waitFor(() =>
+      expect(wrapper.line_content.value.exists() && wrapper.line_content.value.text()).toBe(
+        '1,340 / 1,200'
+      )
+    )
+    await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
+    expect(wrapper.line_content.label.exists()).toBe(false)
+  })
+
+  test('tapping the locked round shows only a lock', async () => {
+    const wrapper = mount()
+
+    await wrapper.stops[3].trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.line_content.lock.exists()).toBe(true))
+    expect(wrapper.line_content.label.exists()).toBe(false)
+    expect(wrapper.line_content.value.exists()).toBe(false)
+  })
+
+  test('scrolling away from the centred round hides the line', async () => {
+    const wrapper = mount()
+    const path = wrapper.path.element
+
+    await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
+
+    Object.defineProperty(path, 'scrollLeft', { configurable: true, get: () => 0 })
+    path.dispatchEvent(new Event('scroll'))
+
+    await vi.waitFor(() => expect(wrapper.line.element.style.opacity).toBe('0'))
   })
 })

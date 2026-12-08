@@ -3,14 +3,14 @@ import SessionHeaderNavButton from './session-header-nav-button.vue'
 import SessionHeaderMenu from './session-header-menu.vue'
 import SessionHeaderScore from './session-header-score.vue'
 import SessionProgress from './session-studying/session-progress.vue'
-import RoundSlots from './session-round/round-slots.vue'
+import RoundSettingsButton from './session-round/round-settings-button.vue'
 import SummarySelectButton from './session-summary/summary-select-button.vue'
 import { DialogCardHeader } from '@/components/layout-kit/dialog-card'
 import { useStudySessionContext } from './composables/study-session-context'
 import type { SessionIntent } from './session-inputs'
 
 const { view, chrome, dispatch } = useStudySessionContext()
-const { can_edit, is_selecting, round_loadout } = view
+const { can_edit, is_selecting } = view
 const { title, nav_mode, header_page, show_summary_select_button } = chrome
 
 const card_menu_handlers = {
@@ -41,12 +41,24 @@ function intend(intent: SessionIntent) {
     <template v-if="nav_mode === 'menu'" #center>
       <session-header-score />
     </template>
+    <template v-else-if="header_page === 'round'" #center>
+      <h1
+        data-testid="session-header__title"
+        class="truncate text-center font-display text-6xl text-ink"
+      >
+        {{ title }}
+      </h1>
+    </template>
 
     <template v-if="nav_mode !== 'menu'" #end>
       <session-header-menu
         v-if="header_page === 'studying'"
         :can_edit="can_edit"
         v-on="card_menu_handlers"
+      />
+      <round-settings-button
+        v-else-if="header_page === 'round'"
+        @press="intend({ kind: 'open-settings' })"
       />
       <summary-select-button
         v-else-if="show_summary_select_button"
@@ -56,9 +68,7 @@ function intend(intent: SessionIntent) {
     </template>
 
     <template v-if="nav_mode !== 'menu'" #after>
-      <round-slots v-if="header_page === 'round'" :loadout="round_loadout" />
       <session-progress
-        v-else
         class="absolute inset-x-0 top-0"
         :class="{ invisible: header_page !== 'studying' }"
       />

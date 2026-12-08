@@ -1,41 +1,89 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { formatCount } from '@/utils/number'
+import { computed, ref, useTemplateRef } from 'vue'
 import RoundCard from './round-card.vue'
+import RoundLine from './round-line.vue'
+import { currentIndexOf, roundPathOf } from './round-path'
+import { useRoundCarousel } from '../composables/round-carousel'
 import { useStudySessionContext } from '../composables/study-session-context'
+import { useMotionStore } from '@/stores/motion'
+import {
+  dropRoundCard,
+  hideRoundLine,
+  liftRoundCard,
+  showRoundLine
+} from '@/utils/animations/round-path'
 
 const { view } = useStudySessionContext()
 const { round_target } = view
+const motion = useMotionStore()
 
-const { t } = useI18n()
+const scroller = useTemplateRef<HTMLElement>('scroller')
+const line = useTemplateRef<HTMLElement>('line')
+const line_index = ref<number | null>(null)
 
-const target_label = computed(() => {
-  if (round_target.value === null) return null
+let lifted: HTMLElement | null = null
 
-  const whole_target = Math.floor(round_target.value)
+const stops = computed(() => roundPathOf(round_target.value))
+const current_index = computed(() => currentIndexOf(stops.value))
+const line_stop = computed(() => stops.value[line_index.value ?? current_index.value])
 
-  return formatCount(whole_target)
+const { centre } = useRoundCarousel({
+  scroller,
+  initial: current_index.value,
+  onMoveStart: unsettle,
+  onSettle: settle
 })
+
+function settle(index: number, card: HTMLElement) {
+  const lift = card.firstElementChild
+  const motion_options = { instant: motion.prefers_reduced_motion }
+
+  line_index.value = index
+  lifted = lift instanceof HTMLElement ? lift : null
+
+  if (lifted) liftRoundCard(lifted, motion_options)
+  if (line.value) showRoundLine(line.value, motion_options)
+}
+
+function unsettle() {
+  const motion_options = { instant: motion.prefers_reduced_motion }
+
+  if (lifted) dropRoundCard(lifted, motion_options)
+  if (line.value) hideRoundLine(line.value, motion_options)
+
+  lifted = null
+}
 </script>
 
 <template>
-  <div
-    data-testid="session-round"
-    class="flex h-full w-full flex-col items-center justify-center gap-4"
-  >
-    <round-card class="w-(--card-w-full) max-w-full" />
-    <div
-      v-if="target_label !== null"
-      data-testid="session-round__target"
-      class="flex flex-col items-center font-display text-ink"
-    >
-      <span data-testid="session-round__target-label" class="text-base tracking-wider uppercase">
-        {{ t('study-session.round.target-label') }}
-      </span>
-      <span data-testid="session-round__target-value" class="text-6xl">
-        {{ target_label }}
-      </span>
+  <div data-testid="session-round" class="h-full w-full [--round-card-w:--spacing(80)]">
+    <div data-testid="session-round__stage" class="relative size-full">
+      <div
+        ref="scroller"
+        data-testid="session-round__path"
+        class="absolute inset-0 flex touch-pan-x snap-x snap-mandatory items-center gap-4 overflow-x-auto overflow-y-hidden overscroll-x-contain px-[calc(50%-var(--round-card-w)/2)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        <button
+          v-for="(stop, index) in stops"
+          :key="index"
+          type="button"
+          data-testid="session-round__stop"
+          :data-kind="stop.kind"
+          class="w-(--round-card-w) shrink-0 cursor-pointer snap-center snap-always [opacity:var(--round-opacity,1)] [scale:var(--round-scale,1)]"
+          @click="centre(index)"
+        >
+          <div data-testid="session-round__lift">
+            <round-card :kind="stop.kind" />
+          </div>
+        </button>
+      </div>
+      <div
+        ref="line"
+        data-testid="session-round__line"
+        class="pointer-events-none absolute inset-x-0 top-1/2 mt-[calc(var(--round-card-w)*4/7-(--spacing(3.5)))] opacity-0"
+      >
+        <round-line v-if="line_stop" :stop="line_stop" />
+      </div>
     </div>
   </div>
 </template>

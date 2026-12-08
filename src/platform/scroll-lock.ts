@@ -1,5 +1,7 @@
 import { onUnmounted, toValue, type MaybeRefOrGetter } from 'vue'
 
+type ScrollAxis = 'x' | 'y'
+
 /**
  * Locks background scrolling without mutating `<html>`/`<body>` layout. The
  * lock releases on unmount.
@@ -9,23 +11,10 @@ import { onUnmounted, toValue, type MaybeRefOrGetter } from 'vue'
  */
 export function useScrollLock(container: MaybeRefOrGetter<HTMLElement | null | undefined>) {
   let scroll_locked = false
+  let touch_start_x = 0
   let touch_start_y = 0
 
   onUnmounted(unlock)
-
-  function scrollableAncestor(node: Node, root: HTMLElement): HTMLElement | null {
-    let el = node instanceof HTMLElement ? node : node.parentElement
-    while (el && root.contains(el)) {
-      const overflow_y = getComputedStyle(el).overflowY
-
-      if ((overflow_y === 'auto' || overflow_y === 'scroll') && el.scrollHeight > el.clientHeight) {
-        return el
-      }
-
-      el = el.parentElement
-    }
-    return null
-  }
 
   /**
    * The subtree the gesture is allowed to scroll: the locked container, or a panel that opted in
@@ -42,35 +31,43 @@ export function useScrollLock(container: MaybeRefOrGetter<HTMLElement | null | u
     return el?.closest<HTMLElement>('[data-scroll-live]') ?? null
   }
 
-  function wouldScrollBackground(target: EventTarget | null, scrolling_down: boolean): boolean {
+  function wouldScrollBackground(
+    target: EventTarget | null,
+    axis: ScrollAxis,
+    forward: boolean
+  ): boolean {
     if (!(target instanceof Node)) return true
 
     const root = liveRoot(target)
 
     if (!root) return true
 
-    const scroller = scrollableAncestor(target, root)
+    const scroller = scrollableAncestor(target, root, axis)
 
     if (!scroller) return true
 
-    const at_top = scroller.scrollTop <= 0
-    const at_bottom = Math.ceil(scroller.scrollTop + scroller.clientHeight) >= scroller.scrollHeight
-    return scrolling_down ? at_bottom : at_top
+    return forward ? atEnd(scroller, axis) : atStart(scroller, axis)
   }
 
   function onTouchStart(e: TouchEvent) {
+    touch_start_x = e.touches[0]?.clientX ?? 0
     touch_start_y = e.touches[0]?.clientY ?? 0
   }
 
   function onTouchMove(e: TouchEvent) {
     if (e.touches.length > 1) return // let pinch-zoom through
 
-    const scrolling_down = (e.touches[0]?.clientY ?? 0) < touch_start_y
-    if (wouldScrollBackground(e.target, scrolling_down)) e.preventDefault()
+    const dx = touch_start_x - (e.touches[0]?.clientX ?? 0)
+    const dy = touch_start_y - (e.touches[0]?.clientY ?? 0)
+    const { axis, forward } = gestureOf(dx, dy)
+
+    if (wouldScrollBackground(e.target, axis, forward)) e.preventDefault()
   }
 
   function onWheel(e: WheelEvent) {
-    if (wouldScrollBackground(e.target, e.deltaY > 0)) e.preventDefault()
+    const { axis, forward } = gestureOf(e.deltaX, e.deltaY)
+
+    if (wouldScrollBackground(e.target, axis, forward)) e.preventDefault()
   }
 
   /** Start swallowing background scroll events. No-op if already locked. */
@@ -96,4 +93,43 @@ export function useScrollLock(container: MaybeRefOrGetter<HTMLElement | null | u
   }
 
   return { lock, unlock }
+}
+
+function gestureOf(dx: number, dy: number): { axis: ScrollAxis; forward: boolean } {
+  const horizontal = Math.abs(dx) > Math.abs(dy)
+
+  return horizontal ? { axis: 'x', forward: dx > 0 } : { axis: 'y', forward: dy > 0 }
+}
+
+function scrollableAncestor(node: Node, root: HTMLElement, axis: ScrollAxis): HTMLElement | null {
+  let el = node instanceof HTMLElement ? node : node.parentElement
+
+  while (el && root.contains(el)) {
+    if (scrollsAlong(el, axis)) return el
+
+    el = el.parentElement
+  }
+  return null
+}
+
+function scrollsAlong(el: HTMLElement, axis: ScrollAxis): boolean {
+  const style = getComputedStyle(el)
+  const overflow = axis === 'x' ? style.overflowX : style.overflowY
+  const scrollable = overflow === 'auto' || overflow === 'scroll'
+
+  if (!scrollable) return false
+
+  return axis === 'x' ? el.scrollWidth > el.clientWidth : el.scrollHeight > el.clientHeight
+}
+
+function atStart(el: HTMLElement, axis: ScrollAxis): boolean {
+  const position = axis === 'x' ? el.scrollLeft : el.scrollTop
+
+  return position <= 0
+}
+
+function atEnd(el: HTMLElement, axis: ScrollAxis): boolean {
+  if (axis === 'x') return Math.ceil(el.scrollLeft + el.clientWidth) >= el.scrollWidth
+
+  return Math.ceil(el.scrollTop + el.clientHeight) >= el.scrollHeight
 }

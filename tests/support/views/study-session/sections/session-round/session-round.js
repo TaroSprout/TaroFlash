@@ -1,7 +1,6 @@
 import SessionRoundComponent from '@/views/study-session/session-round/index.vue'
-import RoundSlotsComponent from '@/views/study-session/session-round/round-slots.vue'
 import { Section } from '@tests/support/vtu/section'
-import { ROUND_CARD, ROUND_SLOTS, SESSION_ROUND } from './selectors.js'
+import { ROUND_CARD, ROUND_LINE, SESSION_ROUND } from './selectors.js'
 
 export class RoundCard extends Section {
   static map = ROUND_CARD
@@ -13,14 +12,25 @@ export class RoundCard extends Section {
   get name() {
     return this.el('name')
   }
+
+  get check() {
+    return this.el('check')
+  }
 }
 
-export class RoundSlots extends Section {
-  static map = ROUND_SLOTS
-  static component = RoundSlotsComponent
+export class RoundLine extends Section {
+  static map = ROUND_LINE
 
-  get slots() {
-    return this.all('slot')
+  get label() {
+    return this.el('label')
+  }
+
+  get value() {
+    return this.el('value')
+  }
+
+  get lock() {
+    return this.el('lock')
   }
 }
 
@@ -28,19 +38,27 @@ export class SessionRound extends Section {
   static map = SESSION_ROUND
   static component = SessionRoundComponent
 
-  get card() {
-    return new RoundCard(this)
+  get path() {
+    return this.el('path')
   }
 
-  get target() {
-    return this.el('target')
+  get stops() {
+    return this.all('stop')
   }
 
-  get target_label() {
-    return this.el('target-label')
+  get stop_kinds() {
+    return this.stops.map((stop) => stop.attributes('data-kind'))
   }
 
-  get target_value() {
-    return this.el('target-value')
+  card(index) {
+    return new RoundCard(this, { index })
+  }
+
+  get line() {
+    return this.el('line')
+  }
+
+  get line_content() {
+    return new RoundLine(this)
   }
 }

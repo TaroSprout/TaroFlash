@@ -41,7 +41,7 @@ describe('useSessionChrome / live values', () => {
       'back',
       'summary-edit'
     ],
-    ['cover', study('cover'), 'round', 'close', 'rating']
+    ['cover', study('cover'), 'round', 'close', 'deal']
   ])('%s → page, nav mode, toolbar', (_name, position, page, nav_mode, toolbar) => {
     const chrome = chromeOf(position)
 

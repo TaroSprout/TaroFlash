@@ -25,7 +25,6 @@ const { t } = useI18n()
     data-testid="session-header__close"
     icon-left="close"
     icon-only
-    rounded-full
     @press="emit('press')"
   >
     {{ t('study-session.close-button') }}
@@ -36,7 +35,6 @@ const { t } = useI18n()
     data-testid="session-header__back"
     icon-left="arrow-back"
     icon-only
-    rounded-full
     @press="emit('press')"
   >
     {{ t('study-session.back-button') }}

@@ -1,5 +1,5 @@
 import { modeKindOf, type CategoryMode } from './category-view'
-import { categoryViewOf, editCardOf, type SessionPosition } from './session-position'
+import { categoryViewOf, type SessionPosition } from './session-position'
 import type { SummaryCategory } from './session-summary/aggregate'
 
 export type SessionPageName =
@@ -11,6 +11,7 @@ export type SessionPageName =
   | 'summary-category'
 
 export type SessionToolbarVariant =
+  | 'deal'
   | 'rating'
   | 'edit'
   | 'settings-reset'
@@ -20,6 +21,10 @@ export type SessionToolbarVariant =
   | 'summary-close'
 
 export type SessionNavMode = 'close' | 'menu' | 'back'
+
+type StudyPosition = Extract<SessionPosition, { phase: 'study' }>
+
+type SummaryPosition = Extract<SessionPosition, { phase: 'summary' }>
 
 export function openCategoryOf(position: SessionPosition): SummaryCategory | null {
   return categoryViewOf(position)?.category ?? null
@@ -51,15 +56,24 @@ export function navModeFor(position: SessionPosition): SessionNavMode {
 }
 
 export function toolbarVariantFor(position: SessionPosition): SessionToolbarVariant {
-  if (position.phase === 'study' && position.overlay?.kind === 'settings') return 'settings-reset'
-  if (editCardOf(position) !== undefined) return 'edit'
+  if (position.phase === 'study') return studyToolbarVariantFor(position)
 
+  return summaryToolbarVariantFor(position)
+}
+
+function studyToolbarVariantFor(position: StudyPosition): SessionToolbarVariant {
+  if (position.overlay?.kind === 'settings') return 'settings-reset'
+  if (position.overlay?.kind === 'edit') return 'edit'
+
+  return position.stage === 'loading' || position.stage === 'cover' ? 'deal' : 'rating'
+}
+
+function summaryToolbarVariantFor(position: SummaryPosition): SessionToolbarVariant {
   const mode = categoryModeOf(position)
 
   if (mode === 'editing') return 'summary-edit'
   if (mode === 'selecting') return 'bulk'
   if (mode === 'browsing') return 'category-close'
-  if (position.phase === 'summary' && position.view.kind === 'stats') return 'summary-close'
 
-  return 'rating'
+  return position.view.kind === 'stats' ? 'summary-close' : 'rating'
 }
