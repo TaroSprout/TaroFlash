@@ -106,3 +106,45 @@ describe('openDatabase', () => {
     expect(fake.workers[0].terminate).not.toHaveBeenCalled()
   })
 })
+
+describe('close', () => {
+  test('a call after close rejects instead of hanging', async () => {
+    const worker = fakeWorker()
+    const connection = workerConnection(worker, 'notes')
+
+    const closed = connection.close()
+    const [id] = sentIds(worker)
+    reply(worker, { id, ok: true })
+    await closed
+
+    await expect(connection.all('select 1', [])).rejects.toThrow('Database is closed')
+    expect(worker.terminate).toHaveBeenCalledTimes(1)
+  })
+
+  test('closing twice settles both and terminates once', async () => {
+    const worker = fakeWorker()
+    const connection = workerConnection(worker, 'notes')
+
+    const first = connection.close()
+    const second = connection.close()
+    const [id] = sentIds(worker)
+    reply(worker, { id, ok: true })
+
+    await Promise.all([first, second])
+    expect(sentIds(worker)).toHaveLength(1)
+    expect(worker.terminate).toHaveBeenCalledTimes(1)
+  })
+
+  test('a call still waiting when the worker closes is rejected', async () => {
+    const worker = fakeWorker()
+    const connection = workerConnection(worker, 'notes')
+
+    const waiting = connection.all('select 1', [])
+    const closed = connection.close()
+    const [, close_id] = sentIds(worker)
+    reply(worker, { id: close_id, ok: true })
+    await closed
+
+    await expect(waiting).rejects.toThrow('Database is closed')
+  })
+})
