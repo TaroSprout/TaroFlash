@@ -416,6 +416,32 @@
   );
 }
 
+@utility edge-fade-y {
+  --edge-fade-top-used: var(--edge-fade-top, 0px);
+  --edge-fade-bottom-used: var(--edge-fade-bottom, --spacing(16));
+  --edge-fade-floor: 0.05;
+
+  mask-image: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / var(--edge-fade-floor)) 0,
+    rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.146))
+      calc(var(--edge-fade-top-used) * 0.25),
+    rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.5))
+      calc(var(--edge-fade-top-used) * 0.5),
+    rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.854))
+      calc(var(--edge-fade-top-used) * 0.75),
+    #000 var(--edge-fade-top-used),
+    #000 calc(100% - var(--edge-fade-bottom-used)),
+    rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.854))
+      calc(100% - var(--edge-fade-bottom-used) * 0.75),
+    rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.5))
+      calc(100% - var(--edge-fade-bottom-used) * 0.5),
+    rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.146))
+      calc(100% - var(--edge-fade-bottom-used) * 0.25),
+    rgb(0 0 0 / var(--edge-fade-floor)) 100%
+  );
+}
+
 @utility dock-glass {
   background-color: var(--color-surface);
 

@@ -20,8 +20,8 @@ afterEach(() => {
   while (mounted.length > 0) mounted.pop().unmount()
 })
 
-function mount({ round_target = 1234.9 } = {}) {
-  mockSessionContext({ view: { round_target } })
+function mount({ round_target = 1234.9, current_page = 'round', cards = [], decks = [] } = {}) {
+  mockSessionContext({ view: { round_target, cards, decks }, chrome: { current_page } })
 
   const wrapper = SessionRound.mount({ attachTo: document.body })
   mounted.push(wrapper)
@@ -106,5 +106,38 @@ describe('SessionRound', () => {
     path.dispatchEvent(new Event('scroll'))
 
     await vi.waitFor(() => expect(wrapper.line.element.style.opacity).toBe('0'))
+  })
+
+  describe('once the hand is dealt', () => {
+    const decks = [
+      { id: 1, cover_config: { palette: 'green' } },
+      { id: 2, cover_config: { palette: 'pink' } }
+    ]
+    const cards = [
+      { id: 10, deck_id: 2 },
+      { id: 11, deck_id: 1 },
+      { id: 12, deck_id: 2 }
+    ]
+
+    test('renders one tile per dealt card', () => {
+      const wrapper = mount({ current_page: 'hand', cards, decks })
+
+      expect(wrapper.hand.tiles).toHaveLength(3)
+    })
+
+    test('hides the round path and makes it inert', () => {
+      const wrapper = mount({ current_page: 'hand', cards, decks })
+      const layer = wrapper.path_layer.element
+
+      expect(getComputedStyle(layer).display).toBe('none')
+      expect(layer.inert).toBe(true)
+    })
+
+    test('the round screen shows the path and no hand', () => {
+      const wrapper = mount({ cards, decks })
+
+      expect(wrapper.hand.exists).toBe(false)
+      expect(wrapper.path_layer.element.inert).toBe(false)
+    })
   })
 })

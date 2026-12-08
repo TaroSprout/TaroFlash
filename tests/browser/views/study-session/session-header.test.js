@@ -4,6 +4,7 @@ import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/tes
 import { defineComponent, h } from 'vue'
 import { SessionHeader } from '@tests/support/views/study-session/sections/session-header/session-header.js'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
+import { setupTestPinia } from '@tests/fixtures/pinia'
 import {
   intent,
   mockSessionContext,
@@ -106,6 +107,18 @@ const RoundSettingsButtonStub = defineComponent({
   }
 })
 
+const TooltipStub = defineComponent({
+  name: 'UiTooltip',
+  inheritAttrs: false,
+  setup(_props, { slots, attrs }) {
+    return () =>
+      h('button', attrs, [
+        slots.default?.(),
+        h('span', { 'data-testid': 'tooltip-text' }, slots.tooltip?.())
+      ])
+  }
+})
+
 const mounted = []
 
 afterEach(() => {
@@ -113,6 +126,7 @@ afterEach(() => {
 })
 
 beforeEach(() => {
+  setupTestPinia()
   mockDispatch.mockClear()
 })
 
@@ -143,7 +157,8 @@ function mountHeader({
         SessionHeaderScore: ScoreStub,
         SummarySelectButton: SelectButtonStub,
         SessionProgress: ProgressStub,
-        RoundSettingsButton: RoundSettingsButtonStub
+        RoundSettingsButton: RoundSettingsButtonStub,
+        UiTooltip: TooltipStub
       }
     }
   })
@@ -240,6 +255,26 @@ describe('SessionHeader', () => {
     await SlotProbe.in(wrapper, 'round-settings').trigger('click')
 
     expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'open-settings' }))
+  })
+
+  describe('hand page', () => {
+    const current_page = 'hand'
+    const nav_mode = 'back'
+
+    test('shows the back button and the title', () => {
+      const wrapper = mountHeader({ nav_mode, current_page, title: 'Your Hand' })
+
+      expect(SlotProbe.in(wrapper.header.start, 'nav-button').attr('data-mode')).toBe('back')
+      expect(SlotProbe.in(wrapper.header.root, 'session-header__title').text()).toBe('Your Hand')
+    })
+
+    test('shows the pouch button labelled Pouch in place of the settings button', () => {
+      const wrapper = mountHeader({ nav_mode, current_page })
+      const pouch = SlotProbe.in(wrapper.header.end, 'session-header__pouch')
+
+      expect(SlotProbe.in(pouch.root, 'tooltip-text').text()).toBe('Pouch')
+      expect(SlotProbe.in(wrapper, 'round-settings').exists).toBe(false)
+    })
   })
 
   describe('studying page cover (close nav mode)', () => {
