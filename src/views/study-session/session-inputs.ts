@@ -7,7 +7,7 @@ import {
   positionOn,
   type NavStep
 } from './session-position'
-import { isBareStage } from './study-stage'
+import { isBareStage, isStage } from './study-stage'
 import { navStepFor, type NavIntent } from './session-navigation'
 import {
   IDLE,
@@ -220,8 +220,9 @@ function navStep(state: StudyState, step: NavStep | null): InputStep {
   if ('exit' in step) return leavingStep(ui, EXITED)
 
   const position = positionAfter(ui.position, step)
+  const start_held = ui.start_held && isStage(position, 'hand')
 
-  return stepped(ui, { position })
+  return stepped(ui, { position, start_held })
 }
 
 function leavingStep(ui: StudyUi, request: SessionRequest): InputStep {

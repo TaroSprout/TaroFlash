@@ -297,6 +297,19 @@ describe('a held start', () => {
     expect(effects).toEqual([{ kind: 'await-loadout' }])
   })
 
+  test('backing out of the hand drops a held start', () => {
+    const cover = studyState(live({ phase: 'cover' }))
+    const hand = intend(cover, { kind: 'deal' }).state
+    const held = intend(hand, { kind: 'start' }, PENDING).state
+    const back = intend(held, { kind: 'back' }).state
+    const redealt = intend(back, { kind: 'deal' }).state
+    const settled = step(redealt, { type: 'loadout-settled' }, CTX).state
+
+    expect(back.ui.start_held).toBe(false)
+    expect(settled.session).toBe(redealt.session)
+    expect(settled.ui.position.stage).toBe('hand')
+  })
+
   test('the loadout settling with no start held changes nothing', () => {
     const cover = studyState(live({ phase: 'cover' }))
 
