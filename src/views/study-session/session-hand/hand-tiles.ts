@@ -16,3 +16,9 @@ export function handTilesOf(cards: readonly TileCard[], decks: readonly TileDeck
     cover: card.deck_id === undefined ? undefined : covers.get(card.deck_id)
   }))
 }
+
+export function handCoverImagesOf(tiles: readonly HandTile[]): string[] {
+  const paths = tiles.map((tile) => tile.cover?.image_path).filter((path): path is string => !!path)
+
+  return [...new Set(paths)]
+}

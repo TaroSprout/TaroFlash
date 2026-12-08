@@ -4,6 +4,8 @@ import RoundCard from './round-card.vue'
 import RoundLine from './round-line.vue'
 import SessionHand from '../session-hand/index.vue'
 import { currentIndexOf, roundPathOf } from './round-path'
+import { handCoverImagesOf, handTilesOf } from '../session-hand/hand-tiles'
+import { useHandCoverWarmup } from '../composables/hand-cover-warmup'
 import { useRoundCarousel } from '../composables/round-carousel'
 import { useStudySessionContext } from '../composables/study-session-context'
 import { useMotionStore } from '@/stores/motion'
@@ -16,7 +18,7 @@ import {
 import { handDealSwaps } from '@/utils/animations/hand-deal'
 
 const { view, chrome } = useStudySessionContext()
-const { round_target } = view
+const { round_target, cards, decks } = view
 const { current_page } = chrome
 const motion = useMotionStore()
 const { path: path_swap, hand: hand_swap } = handDealSwaps(() => motion.prefers_reduced_motion)
@@ -31,6 +33,9 @@ const stops = computed(() => roundPathOf(round_target.value))
 const current_index = computed(() => currentIndexOf(stops.value))
 const line_stop = computed(() => stops.value[line_index.value ?? current_index.value])
 const dealt = computed(() => current_page.value === 'hand')
+const hand_covers = computed(() => handCoverImagesOf(handTilesOf(cards.value, decks.value)))
+
+useHandCoverWarmup(hand_covers)
 
 const { centre, centred } = useRoundCarousel({
   scroller,
