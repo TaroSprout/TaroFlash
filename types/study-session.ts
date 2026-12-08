@@ -14,3 +14,10 @@ export type CardReviewResult = {
   passed: boolean
   rating?: number
 }
+
+export type RoundResult = {
+  target: number
+  score: number
+  retention_factor: number
+  cleared: boolean
+}

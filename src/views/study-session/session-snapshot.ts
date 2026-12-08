@@ -39,7 +39,8 @@ export function snapshotOf(record: SessionRecord): PersistedSession {
     completed: !isServing(record),
     score: record.score,
     loadout: [...record.loadout],
-    hand: record.hand
+    hand: record.hand,
+    target: record.target ?? undefined
   }
 }
 
@@ -74,7 +75,9 @@ export function parseSnapshot(value: unknown): PersistedSession | undefined {
 
   if (hand) snapshot.hand = hand
 
-  return snapshot
+  const target = parsedTarget(value.target)
+
+  return { ...snapshot, ...target }
 }
 
 export function restoreInputOf(
@@ -95,7 +98,8 @@ export function restoreInputOf(
     completed: snapshot.completed,
     score: snapshot.score,
     loadout: snapshot.loadout,
-    hand: snapshot.hand
+    hand: snapshot.hand,
+    target: snapshot.target
   }
 }
 
@@ -129,6 +133,10 @@ function parsedSides(sides: Record<string, unknown>): RolledSides {
   }
 
   return parsed
+}
+
+function parsedTarget(target: unknown): Pick<PersistedSession, 'target'> {
+  return isFiniteNumber(target) ? { target } : {}
 }
 
 function parsedScore(score: unknown): SessionScore | undefined {

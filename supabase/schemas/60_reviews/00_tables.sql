@@ -109,7 +109,11 @@ CREATE TABLE public.study_sessions (
     id uuid NOT NULL,
     member_id uuid NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    closed_at timestamp with time zone
+    closed_at timestamp with time zone,
+    round_target double precision,
+    round_score double precision,
+    retention_factor double precision,
+    round_cleared boolean
 );
 
 

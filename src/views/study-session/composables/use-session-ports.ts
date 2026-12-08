@@ -5,7 +5,11 @@ import {
   useSaveCardMutation,
   useSessionBootstrapQuery
 } from '@/api/cards'
-import { useCloseStudySessionMutation, useFlushDeckReviews } from '@/api/reviews'
+import {
+  useCloseStudySessionMutation,
+  useFlushDeckReviews,
+  useRecordRoundMutation
+} from '@/api/reviews'
 import {
   clearPersistedSession,
   readStoredSnapshot,
@@ -14,6 +18,7 @@ import {
 import { useNoticeStore } from '@/stores/notice-store'
 import { useReviewSaver } from './review-saver'
 import type { SessionPorts } from '../session-ports'
+import type { RoundEffect } from '../session-types'
 
 type SessionPortsDeps = {
   deck_ids: number[]
@@ -56,6 +61,7 @@ function useSessionApi(deck_ids: number[]): SessionPorts['api'] {
   const saver = useReviewSaver()
   const flushDeckReviews = useFlushDeckReviews()
   const closeSession = useCloseStudySessionMutation()
+  const record_round = useRecordRoundMutation()
   const save_card = useSaveCardMutation()
   const delete_cards = useDeleteCardsMutation()
 
@@ -84,6 +90,10 @@ function useSessionApi(deck_ids: number[]): SessionPorts['api'] {
     await closeSession.mutateAsync(session_id)
   }
 
+  function recordRound(effect: RoundEffect) {
+    return record_round.mutateAsync(effect)
+  }
+
   function saveCard(card: Card, values: Partial<Card>) {
     return save_card.mutateAsync({ card, values })
   }
@@ -98,6 +108,7 @@ function useSessionApi(deck_ids: number[]): SessionPorts['api'] {
     saveReview: saver.save,
     flushDeckReviews,
     closeSession: close,
+    recordRound,
     saveCard,
     deleteCards
   }

@@ -45,14 +45,16 @@ vi.mock('@/stores/notice-store', () => ({
   useNoticeStore: () => mockNotice
 }))
 
-const { mockFlushDeckReviews, mockCloseSessionMutate } = vi.hoisted(() => ({
+const { mockFlushDeckReviews, mockCloseSessionMutate, mockRecordRoundMutate } = vi.hoisted(() => ({
   mockFlushDeckReviews: vi.fn(),
-  mockCloseSessionMutate: vi.fn()
+  mockCloseSessionMutate: vi.fn(),
+  mockRecordRoundMutate: vi.fn()
 }))
 
 vi.mock('@/api/reviews', () => ({
   useFlushDeckReviews: () => mockFlushDeckReviews,
-  useCloseStudySessionMutation: () => ({ mutateAsync: mockCloseSessionMutate })
+  useCloseStudySessionMutation: () => ({ mutateAsync: mockCloseSessionMutate }),
+  useRecordRoundMutation: () => ({ mutateAsync: mockRecordRoundMutate })
 }))
 
 const VARS = { card_id: 1, deck_id: 1, card: {}, log: {}, session_id: 's' }
@@ -71,6 +73,7 @@ beforeEach(() => {
   mockNotice.error.mockReset()
   mockFlushDeckReviews.mockReset()
   mockCloseSessionMutate.mockReset().mockResolvedValue({ id: 's' })
+  mockRecordRoundMutate.mockReset().mockResolvedValue(undefined)
   bootstrapRefetch.mockReset()
   cardsRefetch.mockReset()
   cardsByIdsQueryMock.mockReset()
@@ -165,6 +168,24 @@ describe('api', () => {
     const { ports } = makePorts()
 
     await expect(ports.api.closeSession('s')).rejects.toThrow('offline')
+  })
+
+  test('recordRound records the round against its session and resolves with nothing', async () => {
+    const round = { target: 10, score: 12, retention_factor: 1, cleared: true }
+    const effect = { kind: 'record-round', session_id: 'sess-round', round }
+    const { ports } = makePorts()
+
+    const recorded = await ports.api.recordRound(effect)
+
+    expect(mockRecordRoundMutate).toHaveBeenCalledExactlyOnceWith(effect)
+    expect(recorded).toBeUndefined()
+  })
+
+  test('recordRound rejects when the write fails', async () => {
+    mockRecordRoundMutate.mockRejectedValueOnce(new Error('offline'))
+    const { ports } = makePorts()
+
+    await expect(ports.api.recordRound({ session_id: 's' })).rejects.toThrow('offline')
   })
 })
 

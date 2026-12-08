@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { Rating } from 'ts-fsrs'
+import { Rating, State } from 'ts-fsrs'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { UNOPENED } from '@/views/study-session/session-boot'
 import { reduce } from '@/views/study-session/study-session'
@@ -8,10 +8,16 @@ import { emptySessionScore } from '@/views/study-session/session-powerups'
 
 const AT = new Date('2026-03-01T12:00:00Z')
 
-const SESSION = { session_id: 's1', deck_ids: [1], sides: {} }
+const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, target: null }
 
 function card(id, overrides = {}) {
-  return { id, deck_id: 1, front_text: `front ${id}`, review: { difficulty: id }, ...overrides }
+  return {
+    id,
+    deck_id: 1,
+    front_text: `front ${id}`,
+    review: { difficulty: id, state: State.Review },
+    ...overrides
+  }
 }
 
 function live(queue, cards = queue.map((id) => card(id)), phase = 'studying') {
@@ -445,6 +451,12 @@ describe('bootstrap-loaded', () => {
     expect([...state.cards.keys()]).toEqual([2, 1])
     expect(effects).toEqual([persistOf(state)])
     expect(facts).toEqual([served(2)])
+  })
+
+  test('fixes the round target at deal, counting a never-reviewed card at even recall', () => {
+    const { state } = bootstrapped(opened(undefined).state, [card(1, { review: null })])
+
+    expect(state.record.target).toBeCloseTo(0.5 * Math.LN2 * 0.625 * 20)
   })
 
   test('gives a never-reviewed card an empty review dated at the load', () => {

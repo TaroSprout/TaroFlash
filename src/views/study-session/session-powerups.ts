@@ -8,8 +8,9 @@ import {
   type SlottedKey,
   type SlottedPowerUp
 } from '@shared/powerups'
-import { POINTS_PER_PASS, sessionScore } from '@shared/rewards'
+import { sessionScore } from '@shared/rewards'
 import type { Firing, ScoredAnswer, SessionScore } from './session-record-types'
+import { passPoints } from './session-round'
 
 type HandPlayEntry = Extract<HistoryEntry, { kind: 'hand-play' }>
 
@@ -50,16 +51,13 @@ export function firedKeys({ firings }: Pick<SessionScore, 'firings'>): SlottedKe
   return [...new Set(keys)]
 }
 
-function scorePass(
-  score: SessionScore,
-  { card_id, weight, difficulty_factor }: ScoredAnswer
-): SessionScore {
-  const earned = weight * difficulty_factor * POINTS_PER_PASS
+function scorePass(score: SessionScore, answer: ScoredAnswer): SessionScore {
+  const earned = passPoints(answer)
 
   return {
     ...score,
     points: score.points + earned,
-    scored: [...score.scored, card_id]
+    scored: [...score.scored, answer.card_id]
   }
 }
 

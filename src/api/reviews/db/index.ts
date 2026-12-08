@@ -1,6 +1,9 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
 import type { ReviewLog } from 'ts-fsrs'
+import type { RoundResult } from '@type/study-session'
+
+export type RecordRoundVars = { session_id: string; round: RoundResult }
 
 export async function saveReview(
   card_id: number,
@@ -46,6 +49,21 @@ export async function saveReview(
 
 export async function closeStudySession(session_id: string): Promise<void> {
   const { error } = await supabase.rpc('close_study_session', { p_session_id: session_id })
+
+  if (error) {
+    logger.error(error.message)
+    throw new Error(error.message)
+  }
+}
+
+export async function recordRound({ session_id, round }: RecordRoundVars): Promise<void> {
+  const { error } = await supabase.rpc('record_round', {
+    p_session_id: session_id,
+    p_target: round.target,
+    p_score: round.score,
+    p_retention_factor: round.retention_factor,
+    p_cleared: round.cleared
+  })
 
   if (error) {
     logger.error(error.message)

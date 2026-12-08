@@ -12,7 +12,7 @@ import {
 import { beginnersLuck } from '@shared/powerups'
 import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
 
-const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false }
+const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false, target: null }
 
 const FLUSH = { kind: 'flush', deck_ids: [1] }
 const CLOSE = { kind: 'close', session_id: 's1' }
@@ -466,5 +466,67 @@ describe('drop', () => {
     const from = record('studying', [1])
 
     expect(drop(from, 9)).toEqual({ record: from, effects: [], facts: [] })
+  })
+})
+
+describe('round', () => {
+  const roundOf = (transition) =>
+    transition.effects.find((effect) => effect.kind === 'record-round')
+
+  test('finishing records the round alongside banking the score', () => {
+    const from = { ...record('studying', [1, 2, 3, 4], passingEntries(3)), target: 3 }
+
+    const stopped = stop(from)
+
+    expect(stopped.facts).toEqual([bank(1)])
+    expect(roundOf(stopped)).toMatchObject({
+      session_id: 's1',
+      round: { target: 3, cleared: true }
+    })
+    expect(roundOf(stopped).round.score).toBeCloseTo(6 / Math.exp(-0.1))
+  })
+
+  test('a finish with nothing passed still records the round, failed', () => {
+    const entries = [entry(1, 'saved', { passed: false })]
+
+    const stopped = stop({ ...record('studying', [1, 2], entries), target: 3 })
+
+    expect(roundOf(stopped).round).toEqual({
+      target: 3,
+      score: 0,
+      retention_factor: 0.5,
+      cleared: false
+    })
+  })
+
+  test('holding for a pending save records the round once, on entering the hold', () => {
+    const from = { ...record('studying', [1, 2], [entry(1, 'pending')]), target: 3 }
+
+    const stopped = stop(from)
+    const expired = holdExpired(stopped.record)
+
+    expect(stopped.effects.filter((effect) => effect.kind === 'record-round')).toHaveLength(1)
+    expect(roundOf(expired)).toBeUndefined()
+  })
+
+  test('a session without a target records no round', () => {
+    expect(roundOf(stop(record('studying', [1, 2], [entry(1)])))).toBeUndefined()
+  })
+
+  test('restore carries the target it is given', () => {
+    const input = { ...SESSION, queue: [1, 2], entries: [], completed: false }
+
+    expect(restore({ ...input, target: 7 }).record.target).toBe(7)
+  })
+
+  test('restore without a target restores none', () => {
+    const { target: _target, ...input } = {
+      ...SESSION,
+      queue: [1, 2],
+      entries: [],
+      completed: false
+    }
+
+    expect(restore(input).record.target).toBeNull()
   })
 })

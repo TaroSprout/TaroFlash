@@ -194,6 +194,34 @@ describe('createSessionRunner', () => {
   })
 })
 
+describe('createSessionRunner — round', () => {
+  const ROUND = {
+    kind: 'record-round',
+    session_id: 's1',
+    round: { target: 10, score: 12, retention_factor: 1, cleared: true }
+  }
+
+  test('records the round through the api port, not the rewards port', () => {
+    const { ports, runner } = rewardsRunner()
+    ports.api = { recordRound: vi.fn().mockResolvedValue(undefined) }
+
+    runner.run([ROUND])
+
+    expect(ports.api.recordRound).toHaveBeenCalledExactlyOnceWith(ROUND)
+    expect(ports.rewards.award).not.toHaveBeenCalled()
+  })
+
+  test('a failed round write reports nothing', async () => {
+    const { ports, report, runner } = makeRunner()
+    ports.api = { recordRound: vi.fn().mockRejectedValue(new Error('offline')) }
+
+    runner.run([ROUND])
+    await flushPromises()
+
+    expect(report).not.toHaveBeenCalled()
+  })
+})
+
 describe('createSessionRunner — bootstrap', () => {
   function bootstrapPorts(bootstrap) {
     return {

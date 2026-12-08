@@ -2,10 +2,12 @@ import type { HandCharges, SlottedKey } from '@shared/powerups'
 import { bankedClips } from '@shared/rewards'
 import { emptySessionScore, firedKeys } from './session-powerups'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
+import { roundResult } from './session-round'
 import type { SessionFact } from './session-facts'
 import type {
   RestoreInput,
   ReviewEntry,
+  RoundAnswer,
   SeedInput,
   SessionEffect,
   SessionRecord,
@@ -16,7 +18,7 @@ export const SUMMARY_HOLD_MS = 1000
 
 const HOLD: SessionEffect = { kind: 'hold', ms: SUMMARY_HOLD_MS }
 
-export function seed({ session_id, deck_ids, queue, sides }: SeedInput): Transition {
+export function seed({ session_id, deck_ids, queue, sides, target }: SeedInput): Transition {
   const record: SessionRecord = {
     session_id,
     deck_ids,
@@ -26,7 +28,8 @@ export function seed({ session_id, deck_ids, queue, sides }: SeedInput): Transit
     score: emptySessionScore(),
     sides,
     closed: false,
-    loadout: []
+    loadout: [],
+    target
   }
 
   if (activeId(record) !== null) return served(record, [])
@@ -39,6 +42,7 @@ export function restore({
   score,
   loadout,
   completed,
+  target,
   ...seeded
 }: RestoreInput): Transition {
   const record: SessionRecord = {
@@ -46,7 +50,8 @@ export function restore({
     phase: 'cover',
     entries: entries.map(failIfPending),
     score: score ?? emptySessionScore(),
-    loadout: loadout ?? []
+    loadout: loadout ?? [],
+    target: target ?? null
   }
 
   if (completed || activeId(record) === null) return enterSummary(record)
@@ -129,12 +134,13 @@ function served(record: SessionRecord, facts: SessionFact[]): Transition {
 function finish(record: SessionRecord): Transition {
   const ending: SessionRecord = { ...record, phase: 'ending' }
   const banked = bankFacts(ending)
+  const round = roundEffects(ending)
 
-  if (hasPendingSaves(ending)) return { record: ending, effects: [HOLD], facts: banked }
+  if (hasPendingSaves(ending)) return { record: ending, effects: [...round, HOLD], facts: banked }
 
   const summary = enterSummary(ending)
 
-  return { ...summary, facts: banked }
+  return { ...summary, effects: [...round, ...summary.effects], facts: banked }
 }
 
 function enterSummary(record: SessionRecord): Transition {
@@ -154,6 +160,17 @@ function bankFacts(record: SessionRecord): SessionFact[] {
   const spent: SessionFact[] = keys.length > 0 ? [{ kind: 'spend-charges', keys }] : []
 
   return [...banked, ...spent]
+}
+
+function roundEffects({ session_id, score, target }: SessionRecord): SessionEffect[] {
+  if (target === null) return []
+
+  const answers = score.history.flatMap((entry): RoundAnswer[] =>
+    entry.kind === 'answer' ? [entry.answer] : []
+  )
+  const round = roundResult({ target, points: score.points, fortune: score.fortune, answers })
+
+  return [{ kind: 'record-round', session_id, round }]
 }
 
 function closeEffects(record: SessionRecord): SessionEffect[] {

@@ -34,7 +34,8 @@ function fakePorts(cards, { rewarding, save = () => Promise.resolve('saved') }) 
       fetchCards: vi.fn().mockResolvedValue([]),
       saveReview: vi.fn(save),
       flushDeckReviews: vi.fn(),
-      closeSession: vi.fn().mockResolvedValue(undefined)
+      closeSession: vi.fn().mockResolvedValue(undefined),
+      recordRound: vi.fn().mockResolvedValue(undefined)
     },
     storage: { read: vi.fn(), write: vi.fn(), clear: vi.fn() },
     clock: { now: () => NOW, after: vi.fn(() => () => undefined) },

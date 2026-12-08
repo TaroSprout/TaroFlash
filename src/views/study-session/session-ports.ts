@@ -4,7 +4,13 @@ import type { SaveReviewVars } from '@/api/reviews'
 import type { SfxRole } from '@/sfx/roles'
 import type { SessionPrompts } from './session-prompts'
 import type { SaveStatus } from './session-record-types'
-import type { BankEffect, PersistedSession, PlayEffect, SpendEffect } from './session-types'
+import type {
+  BankEffect,
+  PersistedSession,
+  PlayEffect,
+  RoundEffect,
+  SpendEffect
+} from './session-types'
 
 export type SessionBootstrap = { decks: SessionDeck[]; cards: Card[]; top_up: Card[] }
 
@@ -15,6 +21,7 @@ export type SessionPorts = {
     saveReview(vars: SaveReviewVars): Promise<Exclude<SaveStatus, 'pending'>>
     flushDeckReviews(deck_ids: number[]): void
     closeSession(session_id: string): Promise<void>
+    recordRound(effect: RoundEffect): Promise<void>
     saveCard(card: Card, values: Partial<Card>): Promise<unknown>
     deleteCards(cards: Card[]): Promise<void>
   }

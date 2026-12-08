@@ -34,6 +34,7 @@ export type PersistedSession = Pick<
   score?: SessionScore
   loadout?: SlottedKey[]
   hand?: HandState
+  target?: number
 }
 
 type Boot = {
@@ -103,6 +104,8 @@ export type BankEffect = Extract<AwardEffect, { kind: 'bank-score' }>
 export type SpendEffect = Extract<AwardEffect, { kind: 'spend-charges' }>
 
 export type PlayEffect = Extract<AwardEffect, { kind: 'spend-play' }>
+
+export type RoundEffect = Extract<SessionEffect, { kind: 'record-round' }>
 
 export type LoadoutWaitEffect = { kind: 'await-loadout' }
 

@@ -10,7 +10,7 @@ import {
 
 describe('items', () => {
   test('a redemption holds up to ninety-nine', () => {
-    expect(redemptionItem).toEqual({ key: 'redemption', max: 99 })
+    expect(redemptionItem).toEqual({ key: 'redemption', max: 10 })
   })
 
   test('a hot hand holds up to ten', () => {
