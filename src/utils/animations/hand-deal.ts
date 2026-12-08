@@ -15,6 +15,8 @@ const TILE_DROP_DURATION = DURATIONS[150].s
 const TILE_TRAVEL = TRAVEL[48]
 export const TILE_STAGGER = 0.035
 export const TILE_STAGGER_SPREAD = DURATIONS[300].s
+export const TILE_LEAVE_STAGGER = TILE_STAGGER / 2
+export const TILE_LEAVE_STAGGER_SPREAD = DURATIONS[150].s
 export const TILE_RISE_DELAY = FLY_AWAY_DURATION / 2
 export const RETURN_OVERLAP = TILE_DROP_DURATION / 2
 
@@ -87,7 +89,7 @@ export function handTilesEnter(
   { instant = false, delay = TILE_RISE_DELAY }: HandDealOptions = {}
 ): gsap.core.Tween {
   const tiles = tilesOf(el)
-  const each = instant ? 0 : staggerFor(tiles.length)
+  const each = instant ? 0 : staggerFor(tiles.length, TILE_STAGGER, TILE_STAGGER_SPREAD)
 
   return gsap.fromTo(
     tiles,
@@ -109,14 +111,14 @@ export function handTilesLeave(
   { instant = false }: HandDealOptions = {}
 ): gsap.core.Tween {
   const tiles = tilesOf(el)
-  const each = instant ? 0 : staggerFor(tiles.length)
+  const each = instant ? 0 : staggerFor(tiles.length, TILE_LEAVE_STAGGER, TILE_LEAVE_STAGGER_SPREAD)
 
   return gsap.to(tiles, {
     y: TILE_TRAVEL,
     opacity: 0,
     duration: instant ? 0 : TILE_DROP_DURATION,
     ease: 'out',
-    stagger: each
+    stagger: { each, from: 'end' }
   })
 }
 
@@ -178,8 +180,8 @@ function tilesOf(el: HTMLElement): NodeListOf<HTMLElement> {
   return el.querySelectorAll<HTMLElement>(TILE)
 }
 
-function staggerFor(count: number): number {
-  if (count < 2) return TILE_STAGGER
+function staggerFor(count: number, each: number, spread: number): number {
+  if (count < 2) return each
 
-  return Math.min(TILE_STAGGER, TILE_STAGGER_SPREAD / (count - 1))
+  return Math.min(each, spread / (count - 1))
 }

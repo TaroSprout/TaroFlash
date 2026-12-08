@@ -4,6 +4,8 @@ import { flushPromises } from '@vue/test-utils'
 import {
   FLY_AWAY_DURATION,
   RETURN_OVERLAP,
+  TILE_LEAVE_STAGGER,
+  TILE_LEAVE_STAGGER_SPREAD,
   TILE_RISE_DELAY,
   TILE_STAGGER,
   TILE_STAGGER_SPREAD,
@@ -164,20 +166,46 @@ describe('handTilesEnter', () => {
 })
 
 describe('handTilesLeave', () => {
-  test('drops the tiles away in the order they rose, starting fast', () => {
+  test('drops the tiles away bottom tile first, starting fast', () => {
     const { el, tiles } = hand()
 
     handTilesLeave(el)
 
     const tween = tweenOf(tiles[0])
     expect(tween.targets()).toEqual(tiles)
-    expect(tween.vars).toMatchObject({ opacity: 0, ease: 'out', stagger: TILE_STAGGER })
+    expect(tween.vars).toMatchObject({
+      opacity: 0,
+      ease: 'out',
+      stagger: { each: TILE_LEAVE_STAGGER, from: 'end' }
+    })
   })
 
-  test('caps the stagger at the same spread as the rise', () => {
+  test('leaves the last tile first and the first tile last', () => {
+    const { el, tiles } = hand()
+
+    handTilesLeave(el).time(TILE_LEAVE_STAGGER * 1.5)
+
+    const [first, middle, last] = tiles.map((tile) => gsap.getProperty(tile, 'opacity'))
+    expect(last).toBeLessThan(middle)
+    expect(middle).toBeLessThan(first)
+    expect(first).toBe(1)
+  })
+
+  test('staggers the drop tighter than the rise', () => {
+    expect(TILE_LEAVE_STAGGER).toBeLessThan(TILE_STAGGER)
+    expect(TILE_LEAVE_STAGGER_SPREAD).toBeLessThan(TILE_STAGGER_SPREAD)
+  })
+
+  test('caps the stagger so a full hand still drops quickly', () => {
     const { el } = hand(20)
 
-    expect(handTilesLeave(el).vars.stagger).toBe(handTilesEnter(el).vars.stagger)
+    expect(handTilesLeave(el).vars.stagger.each).toBeCloseTo(TILE_LEAVE_STAGGER_SPREAD / 19)
+  })
+
+  test('drops the stagger when instant', () => {
+    const { el } = hand()
+
+    expect(handTilesLeave(el, { instant: true }).vars.stagger.each).toBe(0)
   })
 })
 
@@ -199,7 +227,7 @@ describe('handDealSwaps', () => {
     swaps.path.onEnter(path.layer, vi.fn())
 
     expect(returnOf(path.stops).delay()).toBeCloseTo(leave.duration() - RETURN_OVERLAP)
-    expect(leave.duration()).toBeGreaterThan(2 * TILE_STAGGER + RETURN_OVERLAP)
+    expect(leave.duration()).toBeGreaterThan(2 * TILE_LEAVE_STAGGER + RETURN_OVERLAP)
   })
 
   test('Back mid-drop waits only for what is left of the grid', () => {
