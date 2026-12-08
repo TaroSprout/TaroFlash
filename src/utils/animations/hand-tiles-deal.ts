@@ -9,7 +9,8 @@ export const TILE_STAGGER = 0.035
 export const TILE_STAGGER_SPREAD = DURATIONS[300].s
 export const TILE_LEAVE_STAGGER = TILE_STAGGER / 2
 export const TILE_LEAVE_STAGGER_SPREAD = DURATIONS[150].s
-export const TILE_RISE_DELAY = FLY_AWAY_DURATION / 2
+const CLEARED_SHARE = 0.85
+export const TILE_RISE_DELAY = FLY_AWAY_DURATION * CLEARED_SHARE
 
 const TILE = '[data-deal-tile]'
 

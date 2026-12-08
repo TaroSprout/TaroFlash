@@ -12,34 +12,57 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
+const CLEARANCE = { up: 300, left: 120, right: 140 }
+
+function reach() {
+  return CLEARANCE
+}
+
 describe('roundPathLeave', () => {
-  test('flies the centred card up and out on the tuned award fly-away', () => {
+  test('flies the centred card up, speeding away', () => {
     const { layer, stops } = pathLayer()
 
-    roundPathLeave(layer)
+    roundPathLeave(layer, { reach })
 
-    expect(tweenOf(stops[2]).vars).toMatchObject({
-      yPercent: -100,
-      y: '-100vh',
-      duration: FLY_AWAY_DURATION,
-      ease: 'out'
-    })
+    expect(tweenOf(stops[2]).vars).toMatchObject({ duration: FLY_AWAY_DURATION, ease: 'in' })
   })
 
-  test('flies the cards before the centred one left and those after it right', () => {
+  test('flies the centred card only just past the top of the path', () => {
     const { layer, stops } = pathLayer()
 
-    roundPathLeave(layer)
+    roundPathLeave(layer, { reach }).progress(1)
 
-    expect(gsap.getTweensOf(stops[0])[0].targets()).toEqual([stops[0], stops[1]])
-    expect(tweenOf(stops[0]).vars).toMatchObject({ xPercent: -100, x: '-100vw' })
-    expect(tweenOf(stops[3]).vars).toMatchObject({ xPercent: 100, x: '100vw' })
+    const y = gsap.getProperty(stops[2], 'y')
+    expect(y).toBeLessThan(-CLEARANCE.up)
+    expect(y).toBeGreaterThan(-CLEARANCE.up * 1.2)
+  })
+
+  test('flies the cards before the centred one just past the left edge, those after past the right', () => {
+    const { layer, stops } = pathLayer()
+
+    const leave = roundPathLeave(layer, { reach })
+    expect(tweenOf(stops[0]).targets()).toEqual([stops[0], stops[1]])
+    leave.progress(1)
+
+    expect(gsap.getProperty(stops[0], 'x')).toBeLessThan(-CLEARANCE.left)
+    expect(gsap.getProperty(stops[0], 'x')).toBeGreaterThan(-CLEARANCE.left * 1.3)
+    expect(gsap.getProperty(stops[3], 'x')).toBeGreaterThan(CLEARANCE.right)
+    expect(gsap.getProperty(stops[3], 'x')).toBeLessThan(CLEARANCE.right * 1.3)
+  })
+
+  test('measures the travel from where a card already is', () => {
+    const { layer, stops } = pathLayer()
+    gsap.set(stops[2], { y: -50 })
+
+    roundPathLeave(layer, { reach }).progress(1)
+
+    expect(gsap.getProperty(stops[2], 'y')).toBeLessThan(-50 - CLEARANCE.up)
   })
 
   test('fades the line layer out', () => {
     const { layer, line } = pathLayer()
 
-    roundPathLeave(layer)
+    roundPathLeave(layer, { reach })
 
     expect(tweenOf(line).vars).toMatchObject({ opacity: 0 })
   })
@@ -47,13 +70,32 @@ describe('roundPathLeave', () => {
   test('plays instantly when asked', () => {
     const { layer, stops } = pathLayer()
 
-    roundPathLeave(layer, { instant: true })
+    roundPathLeave(layer, { instant: true, reach })
 
     expect(tweenOf(stops[2]).vars.duration).toBe(0)
   })
 })
 
 describe('roundPathEnter', () => {
+  test('mirrors the leave: same duration, easing in to rest', () => {
+    const { layer, stops } = pathLayer()
+
+    roundPathEnter(layer)
+
+    expect(tweenOf(stops[2]).vars).toMatchObject({ duration: FLY_AWAY_DURATION, ease: 'out' })
+  })
+
+  test('fires its start cue once the hold is over', () => {
+    const { layer } = pathLayer()
+    let started = 0
+
+    const back = roundPathEnter(layer, { delay: 0.2, onStart: () => started++ })
+    expect(started).toBe(0)
+
+    back.progress(1)
+    expect(started).toBe(1)
+  })
+
   test('returns every card to rest from where it is, not from a fixed start', () => {
     const { layer, stops } = pathLayer()
 

@@ -1,18 +1,19 @@
 import { gsap } from 'gsap'
-import { DURATIONS } from '@/utils/motion/vocabulary'
+import { DURATIONS, TRAVEL } from '@/utils/motion/vocabulary'
 
-export const FLY_AWAY_DURATION = 0.5
-const FLY_UP = { yPercent: -100, y: '-100vh' }
-const FLY_LEFT = { xPercent: -100, x: '-100vw' }
-const FLY_RIGHT = { xPercent: 100, x: '100vw' }
+export const FLY_AWAY_DURATION = 0.175
 const AT_REST = { xPercent: 0, x: 0, yPercent: 0, y: 0 }
+const CLEAR_MARGIN = TRAVEL[24]
 
-const RETURN_DURATION = DURATIONS[300].s
 const LINE_FADE_DURATION = DURATIONS[200].s
 
 const STOP = '[data-deal-stop]'
 const CENTRED = '[data-centred]'
 const LINE = '[data-deal-line]'
+
+export type Reach = (clip: HTMLElement, stop: HTMLElement) => Clearance
+
+type Clearance = { up: number; left: number; right: number }
 
 export type RoundPathOptions = {
   instant?: boolean
@@ -20,18 +21,26 @@ export type RoundPathOptions = {
   onStart?: () => void
 }
 
+export type RoundPathLeaveOptions = {
+  instant?: boolean
+  reach: Reach
+}
+
 export function roundPathLeave(
   el: HTMLElement,
-  { instant = false }: RoundPathOptions = {}
+  { instant = false, reach }: RoundPathLeaveOptions
 ): gsap.core.Timeline {
   const { centred, left, right } = stopsAround(el)
   const lines = linesOf(el)
-  const fly = { duration: instant ? 0 : FLY_AWAY_DURATION, ease: 'out' }
+  const fly = { duration: instant ? 0 : FLY_AWAY_DURATION, ease: 'in' }
   const timeline = gsap.timeline()
+  const up = past(el, reach, 'up')
+  const leftward = past(el, reach, 'left')
+  const rightward = past(el, reach, 'right')
 
-  if (centred) timeline.to(centred, { ...FLY_UP, ...fly }, 0)
-  if (left.length > 0) timeline.to(left, { ...FLY_LEFT, ...fly }, 0)
-  if (right.length > 0) timeline.to(right, { ...FLY_RIGHT, ...fly }, 0)
+  if (centred) timeline.to(centred, { y: up, ...fly }, 0)
+  if (left.length > 0) timeline.to(left, { x: leftward, ...fly }, 0)
+  if (right.length > 0) timeline.to(right, { x: rightward, ...fly }, 0)
 
   timeline.to(lines, { opacity: 0, duration: instant ? 0 : LINE_FADE_DURATION, ease: 'out' }, 0)
 
@@ -52,7 +61,7 @@ export function roundPathEnter(
     stops,
     {
       ...AT_REST,
-      duration: instant ? 0 : RETURN_DURATION,
+      duration: instant ? 0 : FLY_AWAY_DURATION,
       ease: 'out',
       clearProps: 'transform'
     },
@@ -70,6 +79,19 @@ export function roundPathEnter(
   )
 
   return timeline
+}
+
+function past(clip: HTMLElement, reach: Reach, edge: keyof Clearance) {
+  const axis = edge === 'up' ? 'y' : 'x'
+  const sign = edge === 'right' ? 1 : -1
+
+  return (_index: number, stop: HTMLElement) => {
+    const from = gsap.getProperty(stop, axis)
+    const clearance = reach(clip, stop)
+    const distance = clearance[edge] + CLEAR_MARGIN
+
+    return Number(from) + sign * distance
+  }
 }
 
 function stopsAround(el: HTMLElement) {

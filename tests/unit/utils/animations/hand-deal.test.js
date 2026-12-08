@@ -2,7 +2,6 @@ import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { gsap } from 'gsap'
 import { flushPromises } from '@vue/test-utils'
 import { hand, pathLayer, ticker, tweenOf } from '@tests/helpers/deal-stage'
-import { TILE_LEAVE_STAGGER } from '@/utils/animations/hand-tiles-deal'
 import { RETURN_OVERLAP, handDealSwaps } from '@/utils/animations/hand-deal'
 
 afterEach(() => {
@@ -16,7 +15,13 @@ describe('handDealSwaps', () => {
   }
 
   function cues(overrides = {}) {
-    return { tick: vi.fn(), returning: vi.fn(), seen: () => true, ...overrides }
+    return {
+      tick: vi.fn(),
+      returning: vi.fn(),
+      seen: () => true,
+      reach: () => ({ up: 300, left: 120, right: 140 }),
+      ...overrides
+    }
   }
 
   function returnOf(stops) {
@@ -32,7 +37,7 @@ describe('handDealSwaps', () => {
     swaps.path.onEnter(path.layer, vi.fn())
 
     expect(returnOf(path.stops).delay()).toBeCloseTo(leave.duration() - RETURN_OVERLAP)
-    expect(leave.duration()).toBeGreaterThan(2 * TILE_LEAVE_STAGGER + RETURN_OVERLAP)
+    expect(leave.duration()).toBeGreaterThan(RETURN_OVERLAP)
   })
 
   test('Back mid-drop waits only for what is left of the grid', () => {
@@ -79,7 +84,7 @@ describe('handDealSwaps', () => {
 
     const tweens = gsap.getTweensOf(path.stops[2])
     expect(tweens).toHaveLength(1)
-    expect(tweens[0].vars).toMatchObject({ yPercent: -100 })
+    expect(tweens[0].vars).toMatchObject({ ease: 'in' })
   })
 
   test('a Back mid-rise drops the tiles from where they are', () => {

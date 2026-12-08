@@ -1,6 +1,6 @@
 import type { gsap } from 'gsap'
 import { motionTransition, type Play } from '@/utils/motion/transition'
-import { roundPathEnter, roundPathLeave } from './round-path-deal'
+import { roundPathEnter, roundPathLeave, type Reach } from './round-path-deal'
 import {
   TILE_DROP_DURATION,
   handTilesEnter,
@@ -9,7 +9,7 @@ import {
   type Tick
 } from './hand-tiles-deal'
 
-export const RETURN_OVERLAP = TILE_DROP_DURATION / 2
+export const RETURN_OVERLAP = TILE_DROP_DURATION
 
 type Instant = () => boolean
 
@@ -17,6 +17,7 @@ export type DealStage = {
   tick: Tick
   returning: () => void
   seen: Sight
+  reach: Reach
 }
 
 type TileCues = {
@@ -30,7 +31,7 @@ type DealOptions = TileCues & {
 
 type DealPlay = (el: HTMLElement, options: DealOptions) => gsap.core.Animation
 
-export function handDealSwaps(instant: Instant, { tick, returning, seen }: DealStage) {
+export function handDealSwaps(instant: Instant, { tick, returning, seen, reach }: DealStage) {
   let grid_leave: gsap.core.Animation | null = null
 
   function returnDelay(): number {
@@ -47,6 +48,10 @@ export function handDealSwaps(instant: Instant, { tick, returning, seen }: DealS
     return grid_leave
   }
 
+  function leavePath(el: HTMLElement, { instant }: DealOptions): gsap.core.Animation {
+    return roundPathLeave(el, { instant, reach })
+  }
+
   function enterPath(el: HTMLElement, options: DealOptions): gsap.core.Animation {
     const delay = returnDelay()
 
@@ -54,7 +59,7 @@ export function handDealSwaps(instant: Instant, { tick, returning, seen }: DealS
   }
 
   const path_enter = playing(enterPath, instant)
-  const path_leave = playing(roundPathLeave, instant)
+  const path_leave = playing(leavePath, instant)
   const tiles_enter = playing(handTilesEnter, instant, { tick, seen })
   const tiles_leave = playing(leaveGrid, instant, { tick, seen })
   const path = motionTransition(path_enter, path_leave)

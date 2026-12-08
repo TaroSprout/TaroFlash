@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
-import { inSight, observeSight } from '@/layout-context/measurers/sight'
+import { clearanceFrom, inSight, observeSight } from '@/layout-context/measurers/sight'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -90,5 +90,22 @@ describe('observeSight', () => {
     observeSight(document.createElement('div'), vi.fn()).disconnect()
 
     expect(observers[0].disconnect).toHaveBeenCalled()
+  })
+})
+
+describe('clearanceFrom', () => {
+  const clip = boxed({ top: 0, left: 0, height: 600, width: 400 })
+
+  test('measures how far an element must travel to leave each edge', () => {
+    const card = boxed({ top: 200, left: 150, height: 200, width: 100 })
+
+    expect(clearanceFrom(clip, card)).toEqual({ up: 400, left: 250, right: 250 })
+  })
+
+  test("measures in the element's own units when it is scaled", () => {
+    const card = boxed({ top: 200, left: 150, height: 100, width: 50 })
+    Object.defineProperty(card, 'offsetWidth', { value: 100 })
+
+    expect(clearanceFrom(clip, card)).toEqual({ up: 600, left: 400, right: 500 })
   })
 })

@@ -16,6 +16,7 @@ import {
 } from '@/utils/animations/round-path'
 import { handDealSwaps } from '@/utils/animations/hand-deal'
 import { emitSfx } from '@/sfx/bus'
+import { clearanceFrom } from '@/layout-context'
 
 const { view, chrome } = useStudySessionContext()
 const { round_target } = view
@@ -24,7 +25,8 @@ const motion = useMotionStore()
 const { path: path_swap, hand: hand_swap } = handDealSwaps(() => motion.prefers_reduced_motion, {
   tick: () => emitSfx('hand.tile'),
   returning: () => emitSfx('hand.deal'),
-  seen: tileInSight
+  seen: tileInSight,
+  reach: clearanceFrom
 })
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
