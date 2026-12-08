@@ -41,6 +41,7 @@
     "@ffmpeg/util": "^0.12.2",
     "@floating-ui/vue": "^1.1.11",
     "@pinia/colada": "^1.2.0",
+    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "@stripe/stripe-js": "^9.2.0",
     "@supabase/supabase-js": "^2.103.3",
     "@tanstack/vue-virtual": "^3.13.24",

@@ -18,6 +18,12 @@ import {
 } from './scripts/lint-config/restricted-imports.ts'
 
 export default defineConfig({
+  optimizeDeps: {
+    exclude: ['@sqlite.org/sqlite-wasm']
+  },
+  worker: {
+    format: 'es'
+  },
   server: {
     watch: {
       ignored: [
