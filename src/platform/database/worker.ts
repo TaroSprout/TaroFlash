@@ -36,6 +36,7 @@ async function open(name: string) {
   const sqlite3 = await sqlite3InitModule()
   const pool = await sqlite3.installOpfsSAHPoolVfs({ name: POOL_NAME })
   const db = new pool.OpfsSAHPoolDb(`/${name}.sqlite3`)
+
   session = { db, pool, release }
 }
 
@@ -47,6 +48,7 @@ function connected(): OpfsSAHPoolDatabase {
 
 function all(sql: string, params: SqlValue[]): Row[] {
   const rows = connected().exec({ sql, bind: params, rowMode: 'object', returnValue: 'resultRows' })
+
   return rows as Row[]
 }
 
