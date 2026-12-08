@@ -26,56 +26,53 @@ export function useRoundCarousel(options: RoundCarouselOptions): RoundCarousel {
   const centred = ref(initial)
 
   let settled = false
+  let moving = false
 
-  const falloff = useRoundCardFalloff(scroller, cardList)
+  const falloff = useRoundCardFalloff(scroller)
   const rest = useScrollRest(scroller, settle)
+
+  usePress(scroller, moveStart, restore)
 
   useEventListener(scroller, 'scroll', onScroll, { listener: { passive: true } })
 
   onMounted(() => {
     const el = scroller.value
 
-    if (!el) return
-
-    const list = cardList()
-
-    el.scrollLeft = leftOf(el, list, centred.value)
+    if (el) jumpTo(el, centred.value)
     settle()
   })
-
-  function cardList(): HTMLElement[] {
-    const children = scroller.value?.children ?? []
-
-    return Array.from(children) as HTMLElement[]
-  }
 
   function centre(index: number) {
     const el = scroller.value
 
-    if (!el) return
+    if (!el || alignedTo(el, index)) return
 
-    const list = cardList()
-    const left = leftOf(el, list, index)
-
-    if (Math.abs(el.scrollLeft - left) <= ALIGN_SLOP) return
-
-    moveStart()
-    el.scrollTo({ left, behavior: motion.prefers_reduced_motion ? 'instant' : 'smooth' })
+    depart()
+    glideTo(el, index, { instant: motion.prefers_reduced_motion })
     rest.expect()
   }
 
   function onScroll() {
-    const el = scroller.value
-
-    if (!el) return
-
-    const list = cardList()
-    const rest_left = leftOf(el, list, centred.value)
-    const resting = Math.abs(el.scrollLeft - rest_left) <= ALIGN_SLOP
-
-    if (!resting) moveStart()
+    if (!resting()) depart()
 
     rest.expect()
+  }
+
+  function restore() {
+    if (settled || moving || !resting()) return
+
+    settle()
+  }
+
+  function resting(): boolean {
+    const el = scroller.value
+
+    return !!el && alignedTo(el, centred.value)
+  }
+
+  function depart() {
+    moving = true
+    moveStart()
   }
 
   function moveStart() {
@@ -90,7 +87,7 @@ export function useRoundCarousel(options: RoundCarouselOptions): RoundCarousel {
 
     if (!el) return
 
-    const list = cardList()
+    const list = cardsOf(el)
     const index = nearestCardOf(el, list)
     const card = list[index]
 
@@ -99,6 +96,7 @@ export function useRoundCarousel(options: RoundCarouselOptions): RoundCarousel {
     if (!card) return
     if (settled && index === centred.value) return
 
+    moving = false
     centred.value = index
     settled = true
     onSettle(index, card)
@@ -127,10 +125,32 @@ function useScrollRest(scroller: Readonly<ShallowRef<HTMLElement | null>>, onRes
   return { expect }
 }
 
-function useRoundCardFalloff(
+function usePress(
   scroller: Readonly<ShallowRef<HTMLElement | null>>,
-  cardList: () => HTMLElement[]
+  onPress: () => void,
+  onRelease: () => void
 ) {
+  let frame: number | undefined
+
+  useEventListener(scroller, 'pointerdown', onPress)
+  useEventListener(scroller, 'pointerup', release)
+  useEventListener(scroller, 'pointercancel', release)
+
+  onBeforeUnmount(() => {
+    if (frame !== undefined) cancelAnimationFrame(frame)
+  })
+
+  function release() {
+    if (frame !== undefined) cancelAnimationFrame(frame)
+
+    frame = requestAnimationFrame(() => {
+      frame = undefined
+      onRelease()
+    })
+  }
+}
+
+function useRoundCardFalloff(scroller: Readonly<ShallowRef<HTMLElement | null>>) {
   let frame: number | undefined
 
   useEventListener(scroller, 'scroll', scheduleRestyle, { listener: { passive: true } })
@@ -147,10 +167,9 @@ function useRoundCardFalloff(
 
   function restyle() {
     const el = scroller.value
-    const list = cardList()
 
     frame = undefined
-    if (el) restyleCards(el, list)
+    if (el) restyleCards(el)
   }
 
   return { restyle }
@@ -162,6 +181,31 @@ function leftOf(scroller: HTMLElement, cards: HTMLElement[], index: number): num
   if (!card) return 0
 
   return card.offsetLeft + card.offsetWidth / 2 - scroller.clientWidth / 2
+}
+
+function cardsOf(scroller: HTMLElement): HTMLElement[] {
+  return Array.from(scroller.children) as HTMLElement[]
+}
+
+function alignedTo(scroller: HTMLElement, index: number): boolean {
+  const cards = cardsOf(scroller)
+  const left = leftOf(scroller, cards, index)
+
+  return Math.abs(scroller.scrollLeft - left) <= ALIGN_SLOP
+}
+
+function jumpTo(scroller: HTMLElement, index: number) {
+  const cards = cardsOf(scroller)
+
+  scroller.scrollLeft = leftOf(scroller, cards, index)
+}
+
+function glideTo(scroller: HTMLElement, index: number, { instant }: { instant: boolean }) {
+  const cards = cardsOf(scroller)
+  const left = leftOf(scroller, cards, index)
+  const behavior = instant ? 'instant' : 'smooth'
+
+  scroller.scrollTo({ left, behavior })
 }
 
 function pitchOf(scroller: HTMLElement, cards: HTMLElement[]): number {
@@ -177,7 +221,8 @@ function nearestCardOf(scroller: HTMLElement, cards: HTMLElement[]): number {
   return centredIndexOf(offset, pitch, cards.length)
 }
 
-function restyleCards(scroller: HTMLElement, cards: HTMLElement[]) {
+function restyleCards(scroller: HTMLElement) {
+  const cards = cardsOf(scroller)
   const pitch = pitchOf(scroller, cards)
 
   cards.forEach((card, index) => {

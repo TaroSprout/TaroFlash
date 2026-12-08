@@ -61,7 +61,7 @@ function unsettle() {
       <div
         ref="scroller"
         data-testid="session-round__path"
-        class="round-path absolute inset-0 flex touch-pan-x snap-x snap-mandatory items-center gap-4 overflow-x-auto overflow-y-hidden overscroll-x-contain px-[calc(50%-var(--round-card-w)/2)]"
+        class="absolute inset-0 flex touch-pan-x snap-x snap-mandatory items-center gap-4 overflow-x-auto overflow-y-hidden overscroll-x-contain px-[calc(50%-var(--round-card-w)/2)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <button
           v-for="(stop, index) in stops"
@@ -87,12 +87,3 @@ function unsettle() {
     </div>
   </div>
 </template>
-
-<style scoped>
-.round-path {
-  scrollbar-width: none;
-}
-.round-path::-webkit-scrollbar {
-  display: none;
-}
-</style>
