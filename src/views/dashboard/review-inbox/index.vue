@@ -31,7 +31,7 @@ function onItemClicked(deck: Deck) {
     <div
       ref="items_el"
       data-testid="review-inbox__items"
-      class="relative flex-1 min-w-0 flex gap-3 overflow-x-auto overflow-y-hidden snap-x snap-mandatory scroll-hidden edge-bleed data-dragging:*:cursor-grabbing pt-1.5 rounded-4"
+      class="relative flex-1 min-w-0 flex gap-3 overflow-x-auto overflow-y-hidden snap-x snap-mandatory scroll-hidden edge-bleed edge-fade data-dragging:*:cursor-grabbing pt-1.5 rounded-4"
     >
       <review-inbox-item
         v-for="deck in due_decks"

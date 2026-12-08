@@ -61,7 +61,7 @@ function unsettle() {
       <div
         ref="scroller"
         data-testid="session-round__path"
-        class="absolute inset-0 flex touch-pan-x snap-x snap-mandatory items-center gap-4 overflow-x-auto overflow-y-hidden overscroll-x-contain px-[calc(50%-var(--round-card-w)/2)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        class="edge-fade [--edge-fade-start:calc(50%-var(--round-card-w)/2)] [--edge-fade-end:calc(50%-var(--round-card-w)/2)] absolute inset-0 flex touch-pan-x snap-x snap-mandatory items-center gap-4 overflow-x-auto overflow-y-hidden overscroll-x-contain px-[calc(50%-var(--round-card-w)/2)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <button
           v-for="(stop, index) in stops"
@@ -69,7 +69,7 @@ function unsettle() {
           type="button"
           data-testid="session-round__stop"
           :data-kind="stop.kind"
-          class="w-(--round-card-w) shrink-0 cursor-pointer snap-center snap-always [opacity:var(--round-opacity,1)] [scale:var(--round-scale,1)]"
+          class="w-(--round-card-w) shrink-0 cursor-pointer snap-center snap-always [scale:var(--round-scale,1)]"
           @click="centre(index)"
         >
           <div data-testid="session-round__lift">

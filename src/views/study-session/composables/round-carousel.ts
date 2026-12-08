@@ -1,7 +1,7 @@
 import { onBeforeUnmount, onMounted, ref, type Ref, type ShallowRef } from 'vue'
 import { useEventListener } from '@/composables/ui'
 import { useMotionStore } from '@/stores/motion'
-import { centredIndexOf, opacityAt, scaleAt } from '../session-round/round-path'
+import { centredIndexOf, scaleAt } from '../session-round/round-path'
 
 const SCROLL_IDLE_MS = 80
 const ALIGN_SLOP = 2
@@ -229,9 +229,7 @@ function restyleCards(scroller: HTMLElement) {
     const left = leftOf(scroller, cards, index)
     const distance = Math.abs(scroller.scrollLeft - left) / pitch
     const scale = scaleAt(distance)
-    const opacity = opacityAt(distance)
 
     card.style.setProperty('--round-scale', `${scale}`)
-    card.style.setProperty('--round-opacity', `${opacity}`)
   })
 }
