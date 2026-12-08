@@ -56,31 +56,34 @@ function unsettle() {
 </script>
 
 <template>
-  <div
-    data-testid="session-round"
-    class="flex h-full w-full flex-col justify-center [--round-card-w:--spacing(80)]"
-  >
-    <div
-      ref="scroller"
-      data-testid="session-round__path"
-      class="round-path flex w-full touch-pan-x snap-x snap-mandatory items-center gap-4 overflow-x-auto overflow-y-hidden overscroll-x-contain px-[calc(50%-var(--round-card-w)/2)] pt-12 pb-4"
-    >
-      <button
-        v-for="(stop, index) in stops"
-        :key="index"
-        type="button"
-        data-testid="session-round__stop"
-        :data-kind="stop.kind"
-        class="w-(--round-card-w) shrink-0 cursor-pointer snap-center snap-always [opacity:var(--round-opacity,1)] [scale:var(--round-scale,1)]"
-        @click="centre(index)"
+  <div data-testid="session-round" class="h-full w-full [--round-card-w:--spacing(80)]">
+    <div data-testid="session-round__stage" class="relative size-full">
+      <div
+        ref="scroller"
+        data-testid="session-round__path"
+        class="round-path absolute inset-0 flex touch-pan-x snap-x snap-mandatory items-center gap-4 overflow-x-auto overflow-y-hidden overscroll-x-contain px-[calc(50%-var(--round-card-w)/2)]"
       >
-        <div data-testid="session-round__lift">
-          <round-card :kind="stop.kind" />
-        </div>
-      </button>
-    </div>
-    <div ref="line" data-testid="session-round__line" class="-mt-7.5 opacity-0">
-      <round-line v-if="line_stop" :stop="line_stop" />
+        <button
+          v-for="(stop, index) in stops"
+          :key="index"
+          type="button"
+          data-testid="session-round__stop"
+          :data-kind="stop.kind"
+          class="w-(--round-card-w) shrink-0 cursor-pointer snap-center snap-always [opacity:var(--round-opacity,1)] [scale:var(--round-scale,1)]"
+          @click="centre(index)"
+        >
+          <div data-testid="session-round__lift">
+            <round-card :kind="stop.kind" />
+          </div>
+        </button>
+      </div>
+      <div
+        ref="line"
+        data-testid="session-round__line"
+        class="pointer-events-none absolute inset-x-0 top-1/2 mt-[calc(var(--round-card-w)*4/7-(--spacing(3.5)))] opacity-0"
+      >
+        <round-line v-if="line_stop" :stop="line_stop" />
+      </div>
     </div>
   </div>
 </template>
