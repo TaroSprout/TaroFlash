@@ -15,6 +15,8 @@ const TILE_DROP_DURATION = DURATIONS[150].s
 const TILE_TRAVEL = TRAVEL[48]
 export const TILE_STAGGER = 0.035
 export const TILE_STAGGER_SPREAD = DURATIONS[300].s
+export const TILE_RISE_DELAY = FLY_AWAY_DURATION / 2
+export const RETURN_OVERLAP = TILE_DROP_DURATION / 2
 
 const STOP = '[data-deal-stop]'
 const CENTRED = '[data-centred]'
@@ -23,6 +25,7 @@ const TILE = '[data-deal-tile]'
 
 export type HandDealOptions = {
   instant?: boolean
+  delay?: number
 }
 
 type Instant = () => boolean
@@ -49,11 +52,11 @@ export function roundPathLeave(
 
 export function roundPathEnter(
   el: HTMLElement,
-  { instant = false }: HandDealOptions = {}
+  { instant = false, delay = 0 }: HandDealOptions = {}
 ): gsap.core.Timeline {
   const stops = el.querySelectorAll<HTMLElement>(STOP)
   const lines = linesOf(el)
-  const timeline = gsap.timeline()
+  const timeline = gsap.timeline({ delay: instant ? 0 : delay })
 
   timeline.to(
     stops,
@@ -81,7 +84,7 @@ export function roundPathEnter(
 
 export function handTilesEnter(
   el: HTMLElement,
-  { instant = false }: HandDealOptions = {}
+  { instant = false, delay = TILE_RISE_DELAY }: HandDealOptions = {}
 ): gsap.core.Tween {
   const tiles = tilesOf(el)
   const each = instant ? 0 : staggerFor(tiles.length)
@@ -94,6 +97,7 @@ export function handTilesEnter(
       opacity: 1,
       duration: instant ? 0 : TILE_RISE_DURATION,
       ease: 'spring',
+      delay: instant ? 0 : delay,
       stagger: each,
       clearProps: 'transform,opacity'
     }
@@ -111,23 +115,42 @@ export function handTilesLeave(
     y: TILE_TRAVEL,
     opacity: 0,
     duration: instant ? 0 : TILE_DROP_DURATION,
-    ease: 'in',
-    stagger: { each, from: 'end' }
+    ease: 'out',
+    stagger: each
   })
 }
 
-export function roundPathSwap(instant: Instant) {
-  const enter = playing(roundPathEnter, instant)
-  const leave = playing(roundPathLeave, instant)
+export function handDealSwaps(instant: Instant) {
+  let grid_leave: gsap.core.Animation | null = null
 
-  return motionTransition(enter, leave)
-}
+  function returnDelay(): number {
+    if (!grid_leave) return 0
 
-export function handTilesSwap(instant: Instant) {
-  const enter = playing(handTilesEnter, instant)
-  const leave = playing(handTilesLeave, instant)
+    const remaining = grid_leave.duration() - grid_leave.time()
 
-  return motionTransition(enter, leave)
+    return Math.max(0, remaining - RETURN_OVERLAP)
+  }
+
+  function leaveGrid(el: HTMLElement, options: HandDealOptions): gsap.core.Animation {
+    grid_leave = handTilesLeave(el, options)
+
+    return grid_leave
+  }
+
+  function enterPath(el: HTMLElement, options: HandDealOptions): gsap.core.Animation {
+    const delay = returnDelay()
+
+    return roundPathEnter(el, { ...options, delay })
+  }
+
+  const path_enter = playing(enterPath, instant)
+  const path_leave = playing(roundPathLeave, instant)
+  const tiles_enter = playing(handTilesEnter, instant)
+  const tiles_leave = playing(leaveGrid, instant)
+  const path = motionTransition(path_enter, path_leave)
+  const hand = motionTransition(tiles_enter, tiles_leave)
+
+  return { path, hand }
 }
 
 function playing(play: DealPlay, instant: Instant): Play {

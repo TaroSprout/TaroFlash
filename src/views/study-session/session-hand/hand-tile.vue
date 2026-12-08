@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CardCover } from '@/components/card'
+import Card from '@/components/card/index.vue'
 
 type HandTileProps = {
   cover?: DeckCover
@@ -9,11 +9,7 @@ const { cover } = defineProps<HandTileProps>()
 </script>
 
 <template>
-  <div
-    data-testid="hand-tile"
-    aria-hidden="true"
-    class="aspect-188/215 w-full [--face-border-width:0px] [--face-radius:var(--radius-10)]"
-  >
-    <card-cover :cover="cover" />
+  <div data-testid="hand-tile" aria-hidden="true" class="w-full">
+    <card side="cover" :cover_config="cover" />
   </div>
 </template>

@@ -134,6 +134,19 @@ describe('SessionRound', () => {
       expect(wrapper.hand.tiles).toHaveLength(3)
     })
 
+    test("renders each tile as its deck's card cover, sized to its grid column", () => {
+      const wrapper = mount({ current_page: 'hand', cards, decks })
+      const [tile] = wrapper.hand.tiles
+      const tile_box = tile.root.element.getBoundingClientRect()
+      const card_box = tile.card.element.getBoundingClientRect()
+
+      expect(tile.root.attributes('aria-hidden')).toBe('true')
+      expect(tile.cover.attributes('data-palette')).toBe('pink')
+      expect(card_box.width).toBeGreaterThan(0)
+      expect(card_box.width).toBeCloseTo(tile_box.width, 0)
+      expect(card_box.height).toBeCloseTo((card_box.width * 8) / 7, 0)
+    })
+
     test('hides the round path and makes it inert', () => {
       const wrapper = mount({ current_page: 'hand', cards, decks })
       const layer = wrapper.path_layer.element

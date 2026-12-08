@@ -13,14 +13,13 @@ import {
   liftRoundCard,
   showRoundLine
 } from '@/utils/animations/round-path'
-import { handTilesSwap, roundPathSwap } from '@/utils/animations/hand-deal'
+import { handDealSwaps } from '@/utils/animations/hand-deal'
 
 const { view, chrome } = useStudySessionContext()
 const { round_target } = view
 const { current_page } = chrome
 const motion = useMotionStore()
-const path_swap = roundPathSwap(() => motion.prefers_reduced_motion)
-const hand_swap = handTilesSwap(() => motion.prefers_reduced_motion)
+const { path: path_swap, hand: hand_swap } = handDealSwaps(() => motion.prefers_reduced_motion)
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
 const line = useTemplateRef<HTMLElement>('line')

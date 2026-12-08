@@ -3,14 +3,15 @@ import { gsap } from 'gsap'
 import { flushPromises } from '@vue/test-utils'
 import {
   FLY_AWAY_DURATION,
+  RETURN_OVERLAP,
+  TILE_RISE_DELAY,
   TILE_STAGGER,
   TILE_STAGGER_SPREAD,
+  handDealSwaps,
   handTilesEnter,
   handTilesLeave,
-  handTilesSwap,
   roundPathEnter,
-  roundPathLeave,
-  roundPathSwap
+  roundPathLeave
 } from '@/utils/animations/hand-deal'
 
 afterEach(() => {
@@ -105,6 +106,13 @@ describe('roundPathEnter', () => {
     expect(tween.targets()).toEqual(stops)
   })
 
+  test('holds every card where it is for the given delay', () => {
+    const { layer } = pathLayer()
+
+    expect(roundPathEnter(layer, { delay: 0.3 }).delay()).toBe(0.3)
+    expect(roundPathEnter(layer, { delay: 0.3, instant: true }).delay()).toBe(0)
+  })
+
   test('fades the line layer back in', () => {
     const { layer, line } = pathLayer()
 
@@ -112,30 +120,6 @@ describe('roundPathEnter', () => {
 
     expect(tweenOf(line).vars.startAt).toBeUndefined()
     expect(tweenOf(line).vars).toMatchObject({ opacity: 1 })
-  })
-})
-
-describe('roundPathSwap', () => {
-  test('a Back mid-Deal hands the cards back from where they are', () => {
-    const { layer, stops } = pathLayer()
-    const swap = roundPathSwap(() => false)
-
-    swap.onLeave(layer, vi.fn())
-    gsap.getTweensOf(stops[2])[0].progress(0.5)
-    swap.onEnter(layer, vi.fn())
-
-    const tweens = gsap.getTweensOf(stops[2])
-    expect(tweens).toHaveLength(1)
-    expect(tweens[0].vars).toMatchObject({ y: 0, yPercent: 0 })
-  })
-
-  test('reads reduced motion at play time', () => {
-    const { layer, stops } = pathLayer()
-    const swap = roundPathSwap(() => true)
-
-    swap.onLeave(layer, vi.fn())
-
-    expect(gsap.getTweensOf(stops[2])[0].vars.duration).toBe(0)
   })
 })
 
@@ -152,6 +136,15 @@ describe('handTilesEnter', () => {
     expect(tween.vars).toMatchObject({ y: 0, opacity: 1, ease: 'spring', stagger: TILE_STAGGER })
   })
 
+  test('waits for the round cards to clear before rising', () => {
+    const { el, tiles } = hand()
+
+    handTilesEnter(el)
+
+    expect(tweenOf(tiles[0]).vars.delay).toBe(TILE_RISE_DELAY)
+    expect(TILE_RISE_DELAY).toBeLessThan(FLY_AWAY_DURATION)
+  })
+
   test('tightens the stagger so a full hand still lands quickly', () => {
     const { el } = hand(20)
 
@@ -165,44 +158,126 @@ describe('handTilesEnter', () => {
 
     const tween = handTilesEnter(el, { instant: true })
 
-    expect(tween.vars).toMatchObject({ duration: 0, stagger: 0 })
+    expect(tween.vars).toMatchObject({ duration: 0, delay: 0, stagger: 0 })
     expect(tiles[0].style.opacity).toBe('')
   })
 })
 
 describe('handTilesLeave', () => {
-  test('drops the tiles away in reverse order', () => {
+  test('drops the tiles away in the order they rose, starting fast', () => {
     const { el, tiles } = hand()
 
     handTilesLeave(el)
 
     const tween = tweenOf(tiles[0])
-    expect(tween.vars).toMatchObject({ opacity: 0, ease: 'in' })
-    expect(tween.vars.stagger).toMatchObject({ each: TILE_STAGGER, from: 'end' })
+    expect(tween.targets()).toEqual(tiles)
+    expect(tween.vars).toMatchObject({ opacity: 0, ease: 'out', stagger: TILE_STAGGER })
+  })
+
+  test('caps the stagger at the same spread as the rise', () => {
+    const { el } = hand(20)
+
+    expect(handTilesLeave(el).vars.stagger).toBe(handTilesEnter(el).vars.stagger)
   })
 })
 
-describe('handTilesSwap', () => {
+describe('handDealSwaps', () => {
+  function stage(count = 3) {
+    return { path: pathLayer(), hand: hand(count) }
+  }
+
+  function returnOf(stops) {
+    return tweenOf(stops[2]).parent
+  }
+
+  test('Back brings the round cards in only once the grid is nearly gone', () => {
+    const { path, hand } = stage()
+    const swaps = handDealSwaps(() => false)
+
+    swaps.hand.onLeave(hand.el, vi.fn())
+    const leave = tweenOf(hand.tiles[0])
+    swaps.path.onEnter(path.layer, vi.fn())
+
+    expect(returnOf(path.stops).delay()).toBeCloseTo(leave.duration() - RETURN_OVERLAP)
+    expect(leave.duration()).toBeGreaterThan(2 * TILE_STAGGER + RETURN_OVERLAP)
+  })
+
+  test('Back mid-drop waits only for what is left of the grid', () => {
+    const { path, hand } = stage()
+    const swaps = handDealSwaps(() => false)
+
+    swaps.hand.onLeave(hand.el, vi.fn())
+    const leave = tweenOf(hand.tiles[0])
+    leave.time(leave.duration())
+    swaps.path.onEnter(path.layer, vi.fn())
+
+    expect(returnOf(path.stops).delay()).toBe(0)
+  })
+
+  test('Back returns the round cards at once under reduced motion', () => {
+    const { path, hand } = stage()
+    const swaps = handDealSwaps(() => true)
+
+    swaps.hand.onLeave(hand.el, vi.fn())
+    swaps.path.onEnter(path.layer, vi.fn())
+
+    expect(returnOf(path.stops).delay()).toBe(0)
+  })
+
+  test('a Back mid-Deal hands the cards back from where they are', () => {
+    const { path } = stage()
+    const swaps = handDealSwaps(() => false)
+
+    swaps.path.onLeave(path.layer, vi.fn())
+    tweenOf(path.stops[2]).progress(0.5)
+    swaps.path.onEnter(path.layer, vi.fn())
+
+    const tweens = gsap.getTweensOf(path.stops[2])
+    expect(tweens).toHaveLength(1)
+    expect(tweens[0].vars).toMatchObject({ y: 0, yPercent: 0 })
+  })
+
+  test('a Deal mid-Back flies the cards out from where they are', () => {
+    const { path } = stage()
+    const swaps = handDealSwaps(() => false)
+
+    swaps.path.onEnter(path.layer, vi.fn())
+    swaps.path.onLeave(path.layer, vi.fn())
+
+    const tweens = gsap.getTweensOf(path.stops[2])
+    expect(tweens).toHaveLength(1)
+    expect(tweens[0].vars).toMatchObject({ yPercent: -100 })
+  })
+
   test('a Back mid-rise drops the tiles from where they are', () => {
-    const { el, tiles } = hand()
-    const swap = handTilesSwap(() => false)
+    const { hand } = stage()
+    const swaps = handDealSwaps(() => false)
 
-    swap.onEnter(el, vi.fn())
-    swap.onLeave(el, vi.fn())
+    swaps.hand.onEnter(hand.el, vi.fn())
+    swaps.hand.onLeave(hand.el, vi.fn())
 
-    expect(gsap.getTweensOf(tiles[0])).toHaveLength(1)
-    expect(tweenOf(tiles[0]).vars).toMatchObject({ opacity: 0 })
+    expect(gsap.getTweensOf(hand.tiles[0])).toHaveLength(1)
+    expect(tweenOf(hand.tiles[0]).vars).toMatchObject({ opacity: 0 })
+    expect(hand.tiles[0].style.opacity).toBe('0')
+  })
+
+  test('reads reduced motion at play time', () => {
+    const { path } = stage()
+
+    handDealSwaps(() => true).path.onLeave(path.layer, vi.fn())
+
+    expect(tweenOf(path.stops[2]).vars.duration).toBe(0)
   })
 
   test('calls done once the rise completes', async () => {
-    const { el, tiles } = hand()
+    const { hand } = stage()
     const done = vi.fn()
 
-    handTilesSwap(() => false).onEnter(el, done)
+    handDealSwaps(() => false).hand.onEnter(hand.el, done)
     await flushPromises()
     expect(done).not.toHaveBeenCalled()
 
-    tweenOf(tiles[0]).progress(1)
+    tweenOf(hand.tiles[0]).progress(1)
     await flushPromises()
 
     expect(done).toHaveBeenCalledOnce()
