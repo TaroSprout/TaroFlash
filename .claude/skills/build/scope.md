@@ -8,7 +8,8 @@ access and field meanings: `.claude/rules/task-board-schema.md`.
 - **Buildable** means described by `Shape`, `Mock`, or a checked `Decided` item, and not yet on `<base>`. An unchecked `Decided` item, a `Not specified` bullet, and anything in `Graveyard` are not
   buildable.
 - **Fog** is an unchecked `Decided` item, a `Not specified` bullet, a place where `Shape` and the
-  code on `<base>` disagree, or two epic items that contradict each other.
+  code on `<base>` disagree, or two epic items that contradict each other. Two conflicting
+  `Decided` items are not fog: `Decided` is append-only, so the later one wins.
 - **Pick the piece that has to land before the most other remaining work**, fog-blocked work
   included, breaking ties toward foundations over polish.
 - **When that piece waits on fog, scope no build.** List the fog it waits on, most remaining work
