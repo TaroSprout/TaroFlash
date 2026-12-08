@@ -8,6 +8,7 @@ type RoleDef = {
   // Overrides the file's own bus, which otherwise falls back to 'interface'.
   bus?: Bus
   debounce?: number
+  pitch_jitter?: number
 }
 
 // Suppresses the repeat when someone leans on a control that won't move.
