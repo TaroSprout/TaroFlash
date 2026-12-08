@@ -58,6 +58,7 @@ async function studying(cards, { save } = {}) {
   const ports = {
     ...fakePorts(cards, { save }),
     card: { fling: vi.fn() },
+    covers: { warm: vi.fn() },
     sfx: vi.fn(),
     prompts: {}
   }

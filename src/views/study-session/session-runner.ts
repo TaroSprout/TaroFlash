@@ -70,6 +70,7 @@ export function createSessionRunner(
     if (effect.kind === 'clear-snapshot') return ports.storage.clear()
     if (effect.kind === 'notify-load-failed') return ports.notices.loadFailed(lifecycle.retry)
     if (effect.kind === 'exit') return ports.host.exit()
+    if (effect.kind === 'warm-covers') return ports.covers.warm(effect.paths)
     if (effect.kind === 'save-card') return writes.saveCard(effect)
     if (effect.kind === 'delete-cards') return writes.deleteCards(effect.cards)
     if (effect.kind === 'await-loadout') return lifecycle.awaitLoadout()

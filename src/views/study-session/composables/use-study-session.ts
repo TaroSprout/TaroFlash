@@ -1,6 +1,7 @@
 import { computed, onScopeDispose, shallowRef, type ComputedRef } from 'vue'
 import type { Grade } from 'ts-fsrs'
 import { emitSfx } from '@/sfx/bus'
+import { createImageWarmer } from '@/utils/image-warmer'
 import { useCardMutations } from '@/composables/card'
 import { useCardPrompts } from '@/composables/card-prompts'
 import type { MoveTargetPrompt, SessionPrompts } from '../session-prompts'
@@ -33,7 +34,8 @@ export function useStudySession(deck_ids: number[], ports: SessionPorts) {
     ...ports,
     card: { fling: (grade) => active_card_handle.value?.fling(grade) },
     sfx: (id) => void emitSfx(id),
-    prompts
+    prompts,
+    covers: createImageWarmer()
   }
   const engine = createStudySession({ deck_ids }, study_ports)
   const initial = engine.getState()

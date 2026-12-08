@@ -17,6 +17,7 @@ const PICK_MOVE_TARGET = {
 function portsWith(prompts = {}) {
   return {
     card: { fling: vi.fn() },
+    covers: { warm: vi.fn() },
     sfx: vi.fn(),
     prompts: {
       confirmDelete: vi.fn().mockResolvedValue(false),
@@ -50,6 +51,14 @@ function deferred() {
 }
 
 describe('createSessionRunner', () => {
+  test('hands the covers to warm to the covers port', () => {
+    const { ports, runner } = makeRunner()
+
+    runner.run([{ kind: 'warm-covers', paths: ['a.png', 'b.png'] }])
+
+    expect(ports.covers.warm).toHaveBeenCalledExactlyOnceWith(['a.png', 'b.png'])
+  })
+
   test('flings the active card with the grade', () => {
     const { ports, runner } = makeRunner()
 

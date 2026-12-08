@@ -109,6 +109,7 @@ function fakePorts({
       },
       host: { exit: vi.fn() },
       card: { fling: vi.fn() },
+      covers: { warm: vi.fn() },
       sfx: vi.fn(),
       prompts
     }

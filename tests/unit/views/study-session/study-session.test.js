@@ -39,6 +39,12 @@ const DECKS = [{ id: 1 }]
 
 const served = (card_id) => ({ kind: 'card-served', card_id })
 
+const NO_COVERS = { kind: 'warm-covers', paths: [] }
+
+function coveredDeck(id, image_path) {
+  return { id, cover_config: { image_path } }
+}
+
 function entry(card_id, save = 'saved') {
   return { card_id, result: { card_id, passed: true }, review: {}, prior: {}, save }
 }
@@ -449,7 +455,7 @@ describe('bootstrap-loaded', () => {
     expect(state.record).toMatchObject({ session_id: 'fresh', deck_ids: [1], queue: [2, 1] })
     expect(state.record.phase).toBe('cover')
     expect([...state.cards.keys()]).toEqual([2, 1])
-    expect(effects).toEqual([persistOf(state)])
+    expect(effects).toEqual([NO_COVERS, persistOf(state)])
     expect(facts).toEqual([served(2)])
   })
 
@@ -477,7 +483,21 @@ describe('bootstrap-loaded', () => {
     const { state, effects } = bootstrapped(opened(undefined).state, [])
 
     expect(state.record.phase).toBe('summary')
-    expect(effects).toEqual(ended(state))
+    expect(effects).toEqual([NO_COVERS, ...ended(state)])
+  })
+
+  test('warms each dealt deck cover once, in deal order', () => {
+    const decks = [coveredDeck(1, 'one.png'), coveredDeck(2, 'two.png'), { id: 3 }]
+    const cards = [
+      card(1, { deck_id: 2 }),
+      card(2),
+      card(3, { deck_id: 2 }),
+      card(4, { deck_id: 3 })
+    ]
+
+    const { effects } = bootstrapped(opened(undefined).state, cards, { decks })
+
+    expect(effects[0]).toEqual({ kind: 'warm-covers', paths: ['two.png', 'one.png'] })
   })
 
   test('fetches the snapshot queue instead of seeding when resuming', () => {
@@ -497,7 +517,7 @@ describe('bootstrap-loaded', () => {
     expect(state.status).toBe('live')
     expect(state.record.session_id).toBe('restored')
     expect(state.record.phase).toBe('summary')
-    expect(effects).toEqual(ended(state))
+    expect(effects).toEqual([NO_COVERS, ...ended(state)])
   })
 
   test('drops a result from a stale attempt', () => {
@@ -520,7 +540,7 @@ describe('restore-loaded', () => {
     expect(state.record).toMatchObject({ session_id: 'restored', queue: [1, 2], phase: 'studying' })
     expect(state.record.entries).toMatchObject([{ card_id: 1, save: 'saved' }])
     expect([...state.cards.keys()]).toEqual([1, 2])
-    expect(effects).toEqual([persistOf(state)])
+    expect(effects).toEqual([NO_COVERS, persistOf(state)])
     expect(facts).toEqual([served(2)])
   })
 
@@ -534,6 +554,16 @@ describe('restore-loaded', () => {
     expect(loading.effects).toMatchObject([{ kind: 'fetch-cards', card_ids: [3, 1, 2] }])
     expect(state.record.queue).toEqual([3, 1, 2])
     expect(state.cards.get(3).review.due).toEqual(top_up.review.due)
+  })
+
+  test("warms the restored hand's deck covers in its stored order", () => {
+    const decks = [coveredDeck(1, 'one.png'), coveredDeck(2, 'two.png')]
+    const stored = snapshot({ queue: [2, 1], entries: [] })
+    const resuming = bootstrapped(opened(stored).state, undefined, { decks }).state
+
+    const { effects } = restored(resuming, [card(1), card(2, { deck_id: 2 })])
+
+    expect(effects[0]).toEqual({ kind: 'warm-covers', paths: ['two.png', 'one.png'] })
   })
 
   test('fails a card whose save never confirmed and does not serve it again', () => {

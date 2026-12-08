@@ -50,4 +50,5 @@ export type StudyPorts = SessionPorts & {
   card: { fling(grade: Grade): void }
   sfx(id: SfxRole): void
   prompts: SessionPrompts
+  covers: { warm(paths: readonly string[]): void }
 }
