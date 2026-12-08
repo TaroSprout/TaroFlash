@@ -62,7 +62,6 @@ function fakePorts() {
     random: { next: () => 0.25, uuid: () => 's1' },
     prefs: { ordering: () => 'sequential' },
     rewards: {
-      enabled: () => false,
       loadout: () => [],
       loadoutSettled: () => Promise.resolve(),
       charges: () => ({}),

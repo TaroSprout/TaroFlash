@@ -6,12 +6,10 @@ let roleRef
 let deckLimitRef
 let cardsPerDeckLimitRef
 let audioReaderLive
-let sessionRewardsLive
 
 vi.mock('@/api/capabilities', () => ({
   useCapabilities: () => ({
-    isLive: (key, fallback) =>
-      ({ audio_reader: audioReaderLive, session_rewards: sessionRewardsLive })[key] ?? fallback
+    isLive: (key, fallback) => ({ audio_reader: audioReaderLive })[key] ?? fallback
   })
 }))
 
@@ -200,26 +198,6 @@ describe('useCan', () => {
       expect(can.useAudioReader.value).toBe(true)
       roleRef.value = 'member'
       expect(can.useAudioReader.value).toBe(false)
-    })
-  })
-
-  describe('useShop', () => {
-    afterEach(() => {
-      sessionRewardsLive = undefined
-    })
-
-    test('true when the session_rewards capability is live', () => {
-      sessionRewardsLive = true
-      expect(useCan().useShop.value).toBe(true)
-    })
-
-    test('false when the session_rewards capability is not live', () => {
-      sessionRewardsLive = false
-      expect(useCan().useShop.value).toBe(false)
-    })
-
-    test('false when the session_rewards capability is unknown', () => {
-      expect(useCan().useShop.value).toBe(false)
     })
   })
 

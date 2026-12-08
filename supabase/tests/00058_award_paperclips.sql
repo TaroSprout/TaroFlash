@@ -1,8 +1,6 @@
 BEGIN;
 
-SELECT plan(22);
-
-UPDATE public.capabilities SET state = 'on' WHERE key = 'session_rewards';
+SELECT plan(20);
 
 SELECT tests.create_user('58585858-5858-5858-5858-585858585801'::uuid, 'award_member_alice');
 SELECT tests.create_user('58585858-5858-5858-5858-585858585802'::uuid, 'award_member_bob');
@@ -130,22 +128,9 @@ SELECT is(
 );
 
 SET LOCAL role = 'postgres';
-UPDATE public.capabilities SET state = 'off' WHERE key = 'session_rewards';
 
 SELECT tests.set_claims('58585858-5858-5858-5858-585858585802'::uuid);
 SET LOCAL role = 'authenticated';
-
-SELECT is(
-  public.award_paperclips('[{"key":"study.session_score","occasion":"session:58585858-0000-0000-0000-000000000003:score","amount":1}]'::jsonb),
-  50::bigint,
-  'study awards are skipped while session_rewards is not live for the member'
-);
-
-SELECT is(
-  (SELECT count(*)::int FROM public.paperclip_ledger WHERE member_id = '58585858-5858-5858-5858-585858585802'::uuid),
-  1,
-  'skipped study awards write no ledger rows'
-);
 
 SET LOCAL role = 'anon';
 

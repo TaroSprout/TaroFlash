@@ -107,7 +107,6 @@ function makeSession({ draft = (cards) => cards, loadout = [] } = {}) {
       deck_ids: IDENTITY.deck_ids,
       presented,
       rewards: {
-        enabled: () => true,
         loadout: () => loadout,
         loadoutSettled: () => Promise.resolve(),
         charges: () => ({}),

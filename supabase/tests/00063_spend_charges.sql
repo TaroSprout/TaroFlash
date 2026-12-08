@@ -1,8 +1,6 @@
 BEGIN;
 
-SELECT plan(24);
-
-UPDATE public.capabilities SET state = 'on' WHERE key = 'session_rewards';
+SELECT plan(23);
 
 SELECT tests.create_user('63636363-6363-6363-6363-636363636301'::uuid, 'spend_member_alice');
 SELECT tests.create_user('63636363-6363-6363-6363-636363636302'::uuid, 'spend_member_bob');
@@ -134,16 +132,9 @@ SELECT is(
 );
 
 SET LOCAL role = 'postgres';
-UPDATE public.capabilities SET state = 'off' WHERE key = 'session_rewards';
 
 SELECT tests.set_claims('63636363-6363-6363-6363-636363636302'::uuid);
 SET LOCAL role = 'authenticated';
-
-SELECT is(
-  public.spend_charges('[{"key":"steady_hand","occasion":"session:b3:spend"}]'::jsonb),
-  '{"owned":{"steady_hand":1},"loadout":[]}'::jsonb,
-  'spends are skipped while session_rewards is not live for the member'
-);
 
 SELECT throws_ok(
   $$ SELECT public.spend_charges('{"key":"beginners_luck"}'::jsonb) $$,
@@ -195,8 +186,6 @@ SELECT is(
 );
 
 SELECT tests.create_user('63636363-6363-6363-6363-636363636305'::uuid, 'spend_member_erin');
-
-UPDATE public.capabilities SET state = 'on' WHERE key = 'session_rewards';
 
 INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
 VALUES ('63636363-6363-6363-6363-636363636305'::uuid, 'draw_again', 1, 'seed'),

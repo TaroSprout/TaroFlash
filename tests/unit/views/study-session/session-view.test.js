@@ -39,7 +39,7 @@ function withEntries(queue, entries, phase = 'studying') {
 }
 
 function send(state, event, at) {
-  return step(state, event, { at, rewarding: false, loadout: [] }).state
+  return step(state, event, { at, loadout: [] }).state
 }
 
 function graded(state, at) {
@@ -276,7 +276,6 @@ function enginePorts(cards, { save, stored, random = 0.25, loadout } = {}) {
     random: { next: () => random, uuid: () => 's1' },
     prefs: { ordering: () => 'sequential' },
     rewards: {
-      enabled: () => loadout !== undefined,
       loadout: () => loadout ?? [],
       loadoutSettled: () => Promise.resolve(),
       charges: () => ({}),

@@ -8,8 +8,7 @@ import { liveSession, studyEntry, studyState } from '@tests/fixtures/study-sessi
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
-const REWARDING = { at: NOW, rewarding: true, loadout: [], charges: {} }
-const UNREWARDED = { at: NOW, rewarding: false, loadout: [], charges: {} }
+const CTX = { at: NOW, loadout: [], charges: {} }
 
 const FORGOTTEN = {
   state: 'Review',
@@ -38,15 +37,15 @@ function idle(session = live()) {
   return studyState(session, { flip: { card_id: 1, side: 'back' }, primed: Rating.Good })
 }
 
-function graded(state = idle(), grade = Rating.Good, ctx = REWARDING) {
+function graded(state = idle(), grade = Rating.Good, ctx = CTX) {
   return step(state, { type: 'intent', intent: { kind: 'grade', grade } }, ctx)
 }
 
-function land(state, ctx = REWARDING) {
+function land(state, ctx = CTX) {
   return step(state, { type: 'fling-landed' }, ctx)
 }
 
-function intend(state, intent, ctx = REWARDING) {
+function intend(state, intent, ctx = CTX) {
   return step(state, { type: 'intent', intent }, ctx)
 }
 
@@ -71,7 +70,7 @@ describe('INITIAL', () => {
     const { state, effects } = step(
       INITIAL,
       { type: 'opened', deck_ids: [1], stored: undefined },
-      REWARDING
+      CTX
     )
 
     expect(state.session).toMatchObject({ status: 'loading', deck_ids: [1], attempt: 1 })
@@ -81,7 +80,7 @@ describe('INITIAL', () => {
 
 describe('a grade', () => {
   test('commits the review at its intent, saving the card while it flies', () => {
-    const { state, effects } = graded(idle(), Rating.Good, UNREWARDED)
+    const { state, effects } = graded(idle(), Rating.Good, CTX)
 
     expect(state.session.record.entries).toMatchObject([{ card_id: 1, save: 'pending' }])
     expect(effects).toContainEqual(expect.objectContaining({ kind: 'save' }))
@@ -115,7 +114,7 @@ describe('a grade', () => {
   })
 
   test('refreezes the rating preview on the incoming card', () => {
-    const later = { ...REWARDING, at: new Date('2026-03-02T12:00:00Z') }
+    const later = { ...CTX, at: new Date('2026-03-02T12:00:00Z') }
 
     expect(graded(idle(), Rating.Good, later).state.ui.preview_at).toEqual({
       card_id: 2,
@@ -132,32 +131,28 @@ describe('a grade', () => {
 
 describe('a landed fling', () => {
   test('flips the incoming card in, persisting nothing', () => {
-    const { state, effects } = land(graded(idle(), Rating.Good, UNREWARDED).state, UNREWARDED)
+    const { state, effects } = land(graded(idle(), Rating.Good, CTX).state, CTX)
 
     expect(state.ui.handoff).toEqual({ phase: 'flipping-in', incoming_id: 2, side: 'front' })
     expect(effects).toEqual([{ kind: 'sfx', id: 'nav.page-forward' }])
   })
 
   test('holds the study page through a summary reached mid-flight, then opens the payout', () => {
-    const flying = graded(idle(live({ queue: [1] })), Rating.Good, UNREWARDED).state
-    const settled = step(
-      flying,
-      { type: 'save-settled', card_id: 1, outcome: 'saved' },
-      UNREWARDED
-    ).state
+    const flying = graded(idle(live({ queue: [1] })), Rating.Good, CTX).state
+    const settled = step(flying, { type: 'save-settled', card_id: 1, outcome: 'saved' }, CTX).state
 
     expect(settled.session.record.phase).toBe('summary')
     expect(settled.ui.position).toEqual({ phase: 'study', stage: 'studying', overlay: null })
     expect(settled.ui.handoff.phase).toBe('flinging')
 
-    const { state } = land(settled, UNREWARDED)
+    const { state } = land(settled, CTX)
 
     expect(state.ui.position).toEqual({ phase: 'summary', view: { kind: 'payout' } })
     expect(state.ui.handoff).toEqual({ phase: 'idle' })
   })
 })
 
-describe('reward gating', () => {
+describe('session rewards', () => {
   function passed(firings = []) {
     const queue = [1, 2, 3, 4, 5, 6]
     const entries = [1, 2, 3, 4, 5].map((card_id) => studyEntry(card_id))
@@ -172,13 +167,13 @@ describe('reward gating', () => {
   }
 
   test('a grade hands out nothing mid-session', () => {
-    const { effects } = graded(idle(), Rating.Good, REWARDING)
+    const { effects } = graded(idle(), Rating.Good, CTX)
 
     expect(awardsOf(effects)).toEqual([])
   })
 
-  test('with rewards on, ending the session banks its score once, ahead of the flush', () => {
-    const { state, effects } = intend(passed(), { kind: 'leave' }, REWARDING)
+  test('ending the session banks its score once, ahead of the flush', () => {
+    const { state, effects } = intend(passed(), { kind: 'leave' }, CTX)
     const kinds = effects.map((effect) => effect.kind)
 
     expect(state.session.record.phase).toBe('summary')
@@ -188,7 +183,7 @@ describe('reward gating', () => {
   })
 
   test('ending with a save still pending banks before persisting the completed snapshot', () => {
-    const { state, effects } = graded(passed(), Rating.Good, REWARDING)
+    const { state, effects } = graded(passed(), Rating.Good, CTX)
     const kinds = effects.map((effect) => effect.kind)
     const [persist] = persistsOf(effects)
 
@@ -198,17 +193,11 @@ describe('reward gating', () => {
     expect(kinds.indexOf('bank-score')).toBeLessThan(kinds.indexOf('persist'))
   })
 
-  test('with rewards off, ending the session banks nothing', () => {
-    const { effects } = intend(passed(), { kind: 'leave' }, UNREWARDED)
-
-    expect(awardsOf(effects)).toEqual([])
-  })
-
-  test('with rewards on, ending the session spends the fired power-ups once', () => {
+  test('ending the session spends the fired power-ups once', () => {
     const { effects } = intend(
       passed([{ card_id: 1, key: 'beginners_luck' }]),
       { kind: 'leave' },
-      REWARDING
+      CTX
     )
     const kinds = effects.map((effect) => effect.kind)
 
@@ -218,17 +207,6 @@ describe('reward gating', () => {
       session_id: 's1'
     })
     expect(kinds.indexOf('spend-charges')).toBe(kinds.lastIndexOf('spend-charges'))
-  })
-
-  test('with rewards off, ending the session spends nothing', () => {
-    const { effects } = intend(
-      passed([{ card_id: 1, key: 'beginners_luck' }]),
-      { kind: 'leave' },
-      UNREWARDED
-    )
-    const kinds = effects.map((effect) => effect.kind)
-
-    expect(kinds).not.toContain('spend-charges')
   })
 })
 
@@ -251,7 +229,7 @@ describe('prompt answers', () => {
     const { effects } = step(
       studyState(session),
       { type: 'delete-confirmed', card_ids: [2, 3] },
-      REWARDING
+      CTX
     )
 
     expect(effects).toEqual([
@@ -262,7 +240,7 @@ describe('prompt answers', () => {
   test('a move drops only the cards that left their deck', () => {
     const at = studyState(live())
 
-    const { state } = step(at, { type: 'cards-moved', card_ids: [2, 3], deck_id: 1 }, REWARDING)
+    const { state } = step(at, { type: 'cards-moved', card_ids: [2, 3], deck_id: 1 }, CTX)
 
     expect(state).toBe(at)
   })
@@ -271,7 +249,7 @@ describe('prompt answers', () => {
     const { state, effects } = step(
       studyState(live()),
       { type: 'cards-moved', card_ids: [2, 3], deck_id: 9 },
-      REWARDING
+      CTX
     )
 
     expect(state.session.record.queue).toEqual([1])
@@ -301,13 +279,13 @@ describe('an input that changes nothing', () => {
   test('returns the very same state', () => {
     const at = studyState(live({ entries: [studyEntry(1)] }))
 
-    expect(step(at, { type: 'flip-in-done' }, REWARDING)).toEqual({ state: at, effects: [] })
-    expect(step(at, { type: 'retried' }, REWARDING).state).toBe(at)
+    expect(step(at, { type: 'flip-in-done' }, CTX)).toEqual({ state: at, effects: [] })
+    expect(step(at, { type: 'retried' }, CTX).state).toBe(at)
   })
 })
 
 describe('a held start', () => {
-  const PENDING = { ...REWARDING, loadout: null }
+  const PENDING = { ...CTX, loadout: null }
 
   test('a start with the loadout still loading holds and waits for it', () => {
     const cover = studyState(live({ phase: 'cover' }))
@@ -321,7 +299,7 @@ describe('a held start', () => {
   test('the loadout settling with no start held changes nothing', () => {
     const cover = studyState(live({ phase: 'cover' }))
 
-    expect(step(cover, { type: 'loadout-settled' }, REWARDING)).toEqual({
+    expect(step(cover, { type: 'loadout-settled' }, CTX)).toEqual({
       state: cover,
       effects: []
     })
@@ -339,7 +317,7 @@ describe('a hand play', () => {
     return studyState({ ...session, record }, ui)
   }
 
-  function offered(ctx = REWARDING) {
+  function offered(ctx = CTX) {
     const played = intend(handState(), { kind: 'play-hand', key: 'draw_again' }, ctx).state
     const dealt = { type: 'offer-dealt', key: 'draw_again', card_id: 1, rolls: [0, 0, 0] }
 
@@ -376,7 +354,7 @@ describe('a hand play', () => {
     expect(state.ui.flip).toEqual({ card_id: 1, side: 'back' })
   })
 
-  test('a pick with rewards on pays for the play under the session id', () => {
+  test('a pick pays for the play under the session id', () => {
     const { state, effects } = intend(offered(), { kind: 'pick-offer', card_id: 3 })
 
     expect(effects).toContainEqual({
@@ -387,20 +365,12 @@ describe('a hand play', () => {
     })
     expect(state.session.record.queue).toEqual([3, 2, 1, 4, 5])
   })
-
-  test('a pick with rewards off pays nothing and swaps nothing', () => {
-    const open = offered()
-    const { state, effects } = intend(open, { kind: 'pick-offer', card_id: 3 }, UNREWARDED)
-
-    expect(effects.some((effect) => effect.kind === 'spend-play')).toBe(false)
-    expect(state.session.record.queue).toEqual([1, 2, 3, 4, 5])
-  })
 })
 
 describe('a start', () => {
   test('opens the hand with the charges owned at start', () => {
     const cover = studyState(live({ phase: 'cover' }))
-    const ctx = { ...REWARDING, charges: { draw_again: 2 } }
+    const ctx = { ...CTX, charges: { draw_again: 2 } }
     const { state } = intend(cover, { kind: 'start' }, ctx)
 
     expect(state.session.record.hand).toEqual({

@@ -57,7 +57,7 @@ vi.mock('@/api/reviews', () => ({
 }))
 
 vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
-  useStudyRewardsPort: () => ({ enabled: () => false, award: vi.fn() }),
+  useStudyRewardsPort: () => ({ award: vi.fn(), loadout: () => [], charges: () => ({}) }),
   useSessionEarnings: () => ref(null),
   useRoundLoadout: () => ref([])
 }))

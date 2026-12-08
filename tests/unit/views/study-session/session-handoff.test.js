@@ -6,7 +6,7 @@ import { liveSession, studyEntry, studyState } from '@tests/fixtures/study-sessi
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
-const CTX = { at: NOW, rewarding: true, loadout: [] }
+const CTX = { at: NOW, loadout: [] }
 
 const IDLE = { phase: 'idle' }
 const SFX = { kind: 'sfx', id: 'nav.page-forward' }

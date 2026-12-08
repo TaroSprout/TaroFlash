@@ -1,8 +1,6 @@
 BEGIN;
 
-SELECT plan(28);
-
-UPDATE public.capabilities SET state = 'on' WHERE key = 'session_rewards';
+SELECT plan(26);
 
 SELECT tests.create_user('61616161-6161-6161-6161-616161616101'::uuid, 'shop_member_alice');
 SELECT tests.create_user('61616161-6161-6161-6161-616161616102'::uuid, 'shop_member_bob');
@@ -168,22 +166,9 @@ SELECT is(
 );
 
 SET LOCAL role = 'postgres';
-UPDATE public.capabilities SET state = 'off' WHERE key = 'session_rewards';
 
 SELECT tests.set_claims('61616161-6161-6161-6161-616161616102'::uuid);
 SET LOCAL role = 'authenticated';
-
-SELECT is(
-  public.buy_items('[{"key":"redemption","occasion":"off-1","cost":1}]'::jsonb),
-  '{"balance":2,"owned":{"redemption":1,"hot_hand":1}}'::jsonb,
-  'purchases are skipped while session_rewards is not live for the member'
-);
-
-SELECT is(
-  (SELECT count(*)::int FROM public.paperclip_ledger WHERE member_id = '61616161-6161-6161-6161-616161616102'::uuid),
-  3,
-  'skipped purchases write no ledger rows while the capability is off'
-);
 
 SET LOCAL role = 'anon';
 

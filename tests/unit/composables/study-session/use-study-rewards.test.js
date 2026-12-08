@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowRef } from 'vue'
 
-const { rewardStore, paperclipStore, inventoryStore, isLiveMock } = await vi.hoisted(async () => {
+const { rewardStore, paperclipStore, inventoryStore } = await vi.hoisted(async () => {
   const { reactive } = await import('vue')
 
   return {
@@ -11,8 +11,7 @@ const { rewardStore, paperclipStore, inventoryStore, isLiveMock } = await vi.hoi
       startingLoadout: [],
       loadoutReady: () => Promise.resolve(),
       ownedCountOf: () => 0
-    }),
-    isLiveMock: vi.fn()
+    })
   }
 })
 
@@ -21,8 +20,6 @@ vi.mock('@/stores/rewards', () => ({ useRewardStore: () => rewardStore }))
 vi.mock('@/stores/paperclips', () => ({ usePaperclipStore: () => paperclipStore }))
 
 vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => inventoryStore }))
-
-vi.mock('@/api/capabilities', () => ({ useCapabilities: () => ({ isLive: isLiveMock }) }))
 
 import { sessionScore } from '@shared/rewards'
 import {
@@ -42,7 +39,6 @@ beforeEach(() => {
   award = vi.fn()
   rewardStore.award = award
   paperclipStore.balance = 10
-  isLiveMock.mockReset().mockReturnValue(true)
   inventoryStore.startingLoadout = []
   clips = shallowRef(0)
 })
@@ -52,15 +48,6 @@ describe('useStudyRewardsPort', () => {
 
   beforeEach(() => {
     rewards = useStudyRewardsPort()
-  })
-
-  describe('enabled', () => {
-    test.each([true, false])('reports the session_rewards capability when it is %s', (live) => {
-      isLiveMock.mockReturnValue(live)
-
-      expect(rewards.enabled()).toBe(live)
-      expect(isLiveMock).toHaveBeenCalledWith('session_rewards', false)
-    })
   })
 
   describe('loadout', () => {
@@ -109,13 +96,6 @@ describe('useStudyRewardsPort', () => {
       expect(award).toHaveBeenCalledWith(sessionScore, 'session:s2:score', 1)
     })
 
-    test('pays without checking the capability itself', () => {
-      rewards.award({ kind: 'bank-score', clips: 1, session_id: 's1' })
-
-      expect(isLiveMock).not.toHaveBeenCalled()
-      expect(award).toHaveBeenCalledOnce()
-    })
-
     test('exposes no finish step', () => {
       expect(rewards).not.toHaveProperty('finish')
     })
@@ -156,17 +136,10 @@ describe('useStudyRewardsPort', () => {
 })
 
 describe('useSessionEarnings', () => {
-  let enabled
   let rewards
 
   beforeEach(() => {
-    enabled = shallowRef(true)
-    rewards = {
-      earnings: useSessionEarnings(
-        () => clips.value,
-        () => enabled.value
-      )
-    }
+    rewards = { earnings: useSessionEarnings(() => clips.value) }
   })
 
   describe('earnings', () => {
@@ -193,17 +166,6 @@ describe('useSessionEarnings', () => {
         awards: { 'study.session_score': 3 },
         balance: 10
       })
-    })
-
-    test('is null while rewards are off, and counts the session once they are on', () => {
-      enabled.value = false
-      clips.value = 1
-
-      expect(rewards.earnings.value).toBeNull()
-
-      enabled.value = true
-
-      expect(rewards.earnings.value).toMatchObject({ awards: { 'study.session_score': 1 } })
     })
 
     test('a new clip figure replaces the earlier earnings', () => {

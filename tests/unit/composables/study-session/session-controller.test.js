@@ -107,7 +107,6 @@ vi.mock('@/views/study-session/session-engine', async () => {
           mockDispatch(event)
           const next = step(current, event, {
             at: new Date('2026-03-01T12:00:00Z'),
-            rewarding: true,
             loadout: []
           })
           engine.ran.push(...next.effects)
@@ -194,16 +193,15 @@ const studyRewards = await vi.hoisted(async () => {
   const { ref } = await import('vue')
   return {
     award: vi.fn(),
-    enabled: vi.fn(() => true),
     earnings: ref(null),
     earnings_args: { current: null }
   }
 })
 
 vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
-  useStudyRewardsPort: () => ({ enabled: studyRewards.enabled, award: studyRewards.award }),
-  useSessionEarnings: (clips, rewarding) => {
-    studyRewards.earnings_args.current = { clips, rewarding }
+  useStudyRewardsPort: () => ({ award: studyRewards.award }),
+  useSessionEarnings: (clips) => {
+    studyRewards.earnings_args.current = { clips }
     return studyRewards.earnings
   },
   useRoundLoadout: () => ref([])
@@ -364,14 +362,6 @@ describe('session-controller', () => {
       capturedPortsDeps.current.rewards.award(earned)
 
       expect(studyRewards.award).toHaveBeenCalledExactlyOnceWith(earned)
-      expect(capturedPortsDeps.current.rewards.enabled).toBe(studyRewards.enabled)
-    })
-
-    test("gates the earnings on the rewards port's switch", () => {
-      makeController()
-      studyRewards.enabled.mockReturnValueOnce(false)
-
-      expect(studyRewards.earnings_args.current.rewarding()).toBe(false)
     })
   })
 
