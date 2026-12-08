@@ -205,7 +205,7 @@ describe('SessionRound', () => {
       expect(getComputedStyle(wrapper.path_layer.element).display).not.toBe('none')
       expect(centreOf(wrapper.stops[2].element)).toBeCloseTo(centreOf(wrapper.path.element), 0)
       expect(lineShown(wrapper)).toBe(true)
-      expect(getComputedStyle(wrapper.line_layer.element).opacity).toBe('1')
+      await vi.waitFor(() => expect(getComputedStyle(wrapper.line_layer.element).opacity).toBe('1'))
     })
 
     test('the round screen shows the path and no hand', () => {

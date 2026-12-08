@@ -241,7 +241,11 @@ describe('AppFrame', () => {
         slots: {
           default: () =>
             h('div', { 'data-testid': 'bleed-parent', style: parent_style }, [
-              h('div', { 'data-testid': 'bleed-row', class: 'edge-bleed', style: row_style }),
+              h('div', {
+                'data-testid': 'bleed-row',
+                class: 'edge-bleed edge-fade',
+                style: row_style
+              }),
               h('div', { 'data-testid': 'plain-row' })
             ])
         }
