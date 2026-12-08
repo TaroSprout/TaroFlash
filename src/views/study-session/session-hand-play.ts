@@ -80,12 +80,12 @@ export function payment(record: SessionRecord, powerUp: HandPowerUp<HandKey>): P
   return { fortune, played: [...hand.played, key] }
 }
 
-export function playHand(record: SessionRecord, key: HandKey, rewarding: boolean): Transition {
+export function playHand(record: SessionRecord, key: HandKey): Transition {
   const powerUp = HAND_POWER_UP_BY_KEY[key]
   const card_id = activeId(record)
   const later = laterIds(record)
 
-  if (!rewarding || record.phase !== 'studying' || !record.hand) return unchanged(record)
+  if (record.phase !== 'studying' || !record.hand) return unchanged(record)
   if (card_id === null || openOfferOf(record) || later.length === 0) return unchanged(record)
   if (!payment(record, powerUp)) return unchanged(record)
 
@@ -110,16 +110,10 @@ export function dealOffer(record: SessionRecord, { key, card_id, rolls }: Dealt)
   return opened(record, { key, card_id, offered, open: true })
 }
 
-export function pickOffer(record: SessionRecord, card_id: number, rewarding: boolean): Transition {
+export function pickOffer(record: SessionRecord, card_id: number): Transition {
   const offer = openOfferOf(record)
 
-  if (
-    !rewarding ||
-    record.phase !== 'studying' ||
-    !offer ||
-    !record.hand ||
-    !offer.offered.includes(card_id)
-  ) {
+  if (record.phase !== 'studying' || !offer || !record.hand || !offer.offered.includes(card_id)) {
     return unchanged(record)
   }
 

@@ -35,10 +35,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const study = useStudySession(deck_ids, ports)
   const { view } = study
 
-  const session_earnings = useSessionEarnings(
-    () => view.session_clips.value,
-    () => rewards.enabled()
-  )
+  const session_earnings = useSessionEarnings(() => view.session_clips.value)
 
   const round_loadout = useRoundLoadout(rewards)
 

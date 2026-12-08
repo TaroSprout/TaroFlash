@@ -91,7 +91,7 @@ function _getApps() {
       <settings-app />
       <darkmode-app />
       <feedback-app />
-      <shop-app v-if="can.useShop.value" />
+      <shop-app />
       <admin-app v-if="can.moderateFeedback.value" />
       <logout-app />
     </div>

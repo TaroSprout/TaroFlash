@@ -6,7 +6,6 @@ import {
   sessionScoreOccasion,
   sessionSpendOccasion
 } from '@shared/rewards'
-import { useCapabilities } from '@/api/capabilities'
 import { usePaperclipStore } from '@/stores/paperclips'
 import { useInventoryStore } from '@/stores/inventory'
 import { useRewardStore } from '@/stores/rewards'
@@ -30,11 +29,6 @@ function perSession<Effect extends AwardEffect>(
 export function useStudyRewardsPort(): SessionPorts['rewards'] {
   const rewards = useRewardStore()
   const inventory = useInventoryStore()
-  const { isLive } = useCapabilities()
-
-  function enabled(): boolean {
-    return isLive('session_rewards', false)
-  }
 
   function loadout(): readonly SlottedKey[] | null {
     return inventory.startingLoadout
@@ -64,19 +58,16 @@ export function useStudyRewardsPort(): SessionPorts['rewards'] {
     inventory.spendCharges([key], occasion)
   }
 
-  return { enabled, loadout, loadoutSettled, award, spend, charges, play }
+  return { loadout, loadoutSettled, award, spend, charges, play }
 }
 
-export function useSessionEarnings(
-  clips: () => number | null,
-  rewarding: () => boolean
-): ComputedRef<PayoutEarnings | null> {
+export function useSessionEarnings(clips: () => number | null): ComputedRef<PayoutEarnings | null> {
   const paperclips = usePaperclipStore()
 
   return computed(() => {
     const balance = paperclips.balance
 
-    if (!rewarding() || balance === undefined) return null
+    if (balance === undefined) return null
 
     return {
       awards: { [sessionScore.key]: clips() ?? 0 },
@@ -88,5 +79,5 @@ export function useSessionEarnings(
 export function useRoundLoadout(
   rewards: SessionPorts['rewards']
 ): ComputedRef<readonly SlottedKey[]> {
-  return computed(() => (rewards.enabled() ? (rewards.loadout() ?? []) : []))
+  return computed(() => rewards.loadout() ?? [])
 }

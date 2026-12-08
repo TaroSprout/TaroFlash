@@ -40,8 +40,6 @@ export function useCan() {
   // Admin-only, no moderator or local-dev carve-out — changing a capability changes
   // production behavior for every member. Re-enforced server-side by
   // can_manage_capabilities(); this gate is UX.
-  const useShop = computed(() => isLive('session_rewards', false))
-
   const manageCapabilities = computed(() => member.role === 'admin')
 
   // Open to any signed-in member in a local dev build, so a solo developer can
@@ -66,7 +64,6 @@ export function useCan() {
     createDeck,
     useCardImages,
     useAudioReader,
-    useShop,
     manageCapabilities,
     moderateFeedback,
     addCards

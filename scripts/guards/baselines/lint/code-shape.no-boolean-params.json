@@ -23,8 +23,5 @@
   "src/utils/reader/spread.ts": 5,
   "src/views/admin/color-page/color-math.ts": 1,
   "src/views/deck/composables/list-controller.ts": 1,
-  "src/views/study-session/session-grading.ts": 1,
-  "src/views/study-session/session-hand-play.ts": 2,
-  "src/views/study-session/session-machine.ts": 1,
   "src/views/study-session/session-navigation.ts": 1
 }

@@ -30,7 +30,6 @@ export type SessionPorts = {
   random: { next(): number; uuid(): string }
   prefs: { ordering(): MultiDeckOrdering }
   rewards: {
-    enabled(): boolean
     loadout(): readonly SlottedKey[] | null
     loadoutSettled(): Promise<void>
     award(effect: BankEffect): void

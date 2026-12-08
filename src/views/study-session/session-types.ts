@@ -77,14 +77,14 @@ type DomainSettlement =
 
 export type SessionRequest =
   | { type: 'started'; loadout: readonly SlottedKey[]; charges: HandCharges }
-  | { type: 'graded'; scheduled: ScheduledGrade; rewarding: boolean }
+  | { type: 'graded'; scheduled: ScheduledGrade }
   | { type: 'left' }
   | { type: 'exited' }
   | { type: 'card-save-requested'; card_id: number; values: Partial<Card> }
   | { type: 'delete-requested'; card_ids: number[] }
   | { type: 'card-removed'; card_id: number }
-  | { type: 'hand-played'; key: HandKey; rewarding: boolean }
-  | { type: 'offer-picked'; card_id: number; rewarding: boolean }
+  | { type: 'hand-played'; key: HandKey }
+  | { type: 'offer-picked'; card_id: number }
   | { type: 'offer-cancelled' }
 
 export type SessionEvent = DomainSettlement | SessionRequest

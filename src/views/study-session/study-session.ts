@@ -80,15 +80,14 @@ function stepRecord(state: StudySession, event: RecordEvent): SessionTransition 
 
 function recordStepOf(event: RecordEvent): SessionStep {
   if (event.type === 'started') return (record) => start(record, event.loadout, event.charges)
-  if (event.type === 'graded') return (record) => grade(record, event.scheduled, event.rewarding)
+  if (event.type === 'graded') return (record) => grade(record, event.scheduled)
   if (event.type === 'card-removed') return (record) => drop(record, event.card_id)
   if (event.type === 'save-settled') return (record) => settleSave(record, event)
   if (event.type === 'hold-expired') return holdExpired
   if (event.type === 'close-confirmed') return closeConfirmed
-  if (event.type === 'hand-played') return (record) => playHand(record, event.key, event.rewarding)
+  if (event.type === 'hand-played') return (record) => playHand(record, event.key)
   if (event.type === 'offer-dealt') return (record) => dealOffer(record, event)
-  if (event.type === 'offer-picked')
-    return (record) => pickOffer(record, event.card_id, event.rewarding)
+  if (event.type === 'offer-picked') return (record) => pickOffer(record, event.card_id)
 
   return cancelOffer
 }
