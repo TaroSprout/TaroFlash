@@ -47,7 +47,7 @@ const sfx = computed<SfxOptions>(() => ({ press: open ? 'ui.deselect' : 'ui.sele
       <ui-clipped-chip
         v-if="show_badge"
         data-testid="session-header__pouch-badge"
-        class="pointer-events-none absolute -top-1.5 -right-2 flex h-4.5 min-w-4.5 items-center justify-center px-1.5 text-sm leading-none [--chip-cut-x:calc(--spacing(4.5)*0.22)] [--chip-cut-y:calc(--spacing(4.5)*0.22)]"
+        class="pointer-events-none absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center px-1.5 text-base leading-none [--chip-cut-x:calc(--spacing(5)*0.22)] [--chip-cut-y:calc(--spacing(5)*0.22)]"
       >
         <span data-testid="session-header__pouch-count" aria-hidden="true">
           {{ formatCount(count) }}
