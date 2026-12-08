@@ -157,7 +157,10 @@ const {
         summary_editing_card: summary_editing_card_ref,
         payout_tally: payout_tally_ref,
         session_score: ref(null),
-        session_loadout: ref([])
+        session_loadout: ref([]),
+        round_loadout: ref([]),
+        loading: ref(false),
+        can_start: ref(true)
       },
       dispatch: mockDispatch
     },
@@ -221,6 +224,11 @@ vi.mock('@/views/study-session/composables/session-prefs', () => ({
 }))
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
+
+const SessionRoundStub = defineComponent({
+  name: 'SessionRound',
+  setup: () => slotStub('session-round-stub')
+})
 
 const SessionStudyingStub = defineComponent({
   name: 'SessionStudying',
@@ -315,6 +323,7 @@ function makeWrapper({ close = vi.fn(), deck_ids = [1], real_transition = false 
       props: { deck_ids },
       global: {
         stubs: {
+          SessionRound: SessionRoundStub,
           SessionStudying: SessionStudyingStub,
           SessionPayout: SessionPayoutStub,
           SessionSummary: SessionSummaryStub,
@@ -504,12 +513,11 @@ describe('StudySession (index.vue)', () => {
     expect(wrapper.header_menu.exists()).toBe(true)
   })
 
-  test('the header menu renders on the cover, without the end option', () => {
+  test('header-end (menu) is absent on the cover', () => {
     position_ref.value = studyAt('cover')
     const { wrapper } = makeWrapper()
 
-    expect(wrapper.header_menu.exists()).toBe(true)
-    expect(wrapper.header_menu_component.props('ending')).toBe(false)
+    expect(wrapper.header_menu.exists()).toBe(false)
   })
 
   test('header-end (menu) is absent on the stats page', async () => {
@@ -543,12 +551,8 @@ describe('StudySession (index.vue)', () => {
     expect(close).not.toHaveBeenCalled()
   })
 
-  test.each([
-    ['studying', () => moveTo(studyAt('studying'))],
-    ['the cover', () => moveTo(studyAt('cover'))]
-  ])('on %s, menu edit/move/delete/settings delegate to the controller', async (_page, go) => {
+  test('menu edit/move/delete/settings delegate to the controller', async () => {
     const { wrapper } = makeWrapper()
-    await go()
 
     const menu = wrapper.header_menu_component
     menu.vm.$emit('edit')
@@ -849,22 +853,12 @@ describe('StudySession (index.vue)', () => {
     expect(close).toHaveBeenCalledOnce()
   })
 
-  test('the loading stage still renders the studying pane, not summary', async () => {
-    position_ref.value = studyAt('loading')
+  test.each(['loading', 'cover'])('the %s stage renders the round page, not studying', (stage) => {
+    position_ref.value = studyAt(stage)
     const { wrapper } = makeWrapper()
-    await nextTick()
 
-    expect(wrapper.studying_stub.exists()).toBe(true)
-    expect(wrapper.summary_stub.exists()).toBe(false)
-  })
-
-  test('the cover stage still renders the studying pane, not summary', async () => {
-    position_ref.value = studyAt('cover')
-    const { wrapper } = makeWrapper()
-    await nextTick()
-
-    expect(wrapper.studying_stub.exists()).toBe(true)
-    expect(wrapper.summary_stub.exists()).toBe(false)
+    expect(wrapper.round_stub.exists()).toBe(true)
+    expect(wrapper.studying_stub.exists()).toBe(false)
   })
 
   test('controller results are forwarded to session-payout and, on the stats page, session-summary', async () => {
@@ -978,7 +972,7 @@ describe('StudySession (index.vue)', () => {
 
   test('title equals sessionDecks[0].title when exactly one session deck is resolved', () => {
     session_decks_ref.value = [{ id: 1, title: 'My Deck' }]
-    position_ref.value = studyAt('cover')
+    position_ref.value = { phase: 'summary', view: { kind: 'stats' } }
     const { wrapper } = makeWrapper()
     expect(wrapper.header.title.text()).toBe('My Deck')
   })
@@ -988,7 +982,7 @@ describe('StudySession (index.vue)', () => {
       { id: 1, title: 'Deck One' },
       { id: 2, title: 'Deck Two' }
     ]
-    position_ref.value = studyAt('cover')
+    position_ref.value = { phase: 'summary', view: { kind: 'stats' } }
     const { wrapper } = makeWrapper({ deck_ids: [1, 2] })
 
     const title = wrapper.header.title.text()
@@ -999,7 +993,7 @@ describe('StudySession (index.vue)', () => {
 
   test('falls back to the multiple-decks i18n key before any session deck has resolved', () => {
     session_decks_ref.value = []
-    position_ref.value = studyAt('cover')
+    position_ref.value = { phase: 'summary', view: { kind: 'stats' } }
     const { wrapper } = makeWrapper()
     expect(wrapper.header.title.text()).toBe('Multiple Decks')
   })
@@ -1179,6 +1173,7 @@ describe('StudySession (index.vue)', () => {
         props: { deck_ids: [1] },
         global: {
           stubs: {
+            SessionRound: SessionRoundStub,
             SessionStudying: SessionStudyingStub,
             SessionPayout: SessionPayoutStub,
             SessionSummary: SessionSummaryStub,
@@ -1209,7 +1204,7 @@ describe('StudySession (index.vue)', () => {
     }
 
     test('renders absolute inset-x-0 top-0, contributing zero flow height', () => {
-      position_ref.value = studyAt('cover')
+      position_ref.value = studyAt('resuming')
       const wrapper = mountWithRealProgress()
       const classes = wrapper.progress.classes()
       expect(classes).toContain('absolute')
@@ -1217,8 +1212,8 @@ describe('StudySession (index.vue)', () => {
       expect(classes).toContain('top-0')
     })
 
-    test('is visible on the cover', () => {
-      position_ref.value = studyAt('cover')
+    test('is visible while a stored session resumes', () => {
+      position_ref.value = studyAt('resuming')
       const wrapper = mountWithRealProgress()
       expect(progressVisibility(wrapper)).toBe('visible')
     })

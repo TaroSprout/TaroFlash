@@ -98,6 +98,14 @@ const ProgressStub = defineComponent({
   }
 })
 
+const RoundSlotsStub = defineComponent({
+  name: 'RoundSlots',
+  props: ['loadout'],
+  setup(props) {
+    return () => h('div', { 'data-testid': 'round-slots', 'data-loadout': props.loadout })
+  }
+})
+
 const mounted = []
 
 afterEach(() => {
@@ -112,10 +120,11 @@ function mountHeader({
   can_edit = true,
   is_selecting = false,
   current_page = 'studying',
+  round_loadout = [],
   ...chrome
 } = {}) {
   mockSessionContext({
-    view: { can_edit, is_selecting },
+    view: { can_edit, is_selecting, round_loadout },
     chrome: {
       title: 'My Deck',
       nav_mode: 'menu',
@@ -134,7 +143,8 @@ function mountHeader({
         SessionHeaderMenu: MenuStub,
         SessionHeaderScore: ScoreStub,
         SummarySelectButton: SelectButtonStub,
-        SessionProgress: ProgressStub
+        SessionProgress: ProgressStub,
+        RoundSlots: RoundSlotsStub
       }
     }
   })
@@ -215,6 +225,14 @@ describe('SessionHeader', () => {
   test.each(['close', 'back'])('shows no score in %s nav mode', (nav_mode) => {
     const wrapper = mountHeader({ nav_mode })
     expect(SlotProbe.in(wrapper, 'header-score').exists).toBe(false)
+  })
+
+  test('the round page shows the round slots, with no menu or progress strip', () => {
+    const wrapper = mountHeader({ nav_mode: 'close', current_page: 'round', round_loadout: ['a'] })
+
+    expect(SlotProbe.in(wrapper.header.after, 'round-slots').attr('data-loadout')).toBe('a')
+    expect(SlotProbe.in(wrapper, 'header-progress').exists).toBe(false)
+    expect(SlotProbe.in(wrapper, 'header-menu').exists).toBe(false)
   })
 
   describe('studying page cover (close nav mode)', () => {

@@ -375,3 +375,14 @@ describe('session loadout', () => {
     expect(viewOf(engine.getState()).session_loadout).toEqual(['beginners_luck', 'steady_hand'])
   })
 })
+
+describe('round target', () => {
+  test('is null before the session is live, then the target the session was dealt', async () => {
+    const engine = await opened([1, 2].map((id) => ({ id, deck_id: 1, review: null })))
+    const { session } = engine.getState()
+
+    expect(sessionViewOf({ status: 'loading', decks: [] }).round_target).toBeNull()
+    expect(viewOf(engine.getState()).round_target).toEqual(expect.any(Number))
+    expect(viewOf(engine.getState()).round_target).toBe(session.record.target)
+  })
+})

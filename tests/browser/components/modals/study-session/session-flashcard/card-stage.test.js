@@ -256,17 +256,6 @@ describe('CardStage', () => {
 
   // ── event delegation straight to the injected controller ─────
 
-  test('study-card @started dispatches the start intent', () => {
-    const wrapper = mountCardStage({ loading: false, active_card: makeCard() })
-
-    wrapper.study_card.vm.$emit('started')
-
-    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({
-      type: 'intent',
-      intent: { kind: 'start' }
-    })
-  })
-
   test('study-card @side-changed dispatches the flip intent', () => {
     const wrapper = mountCardStage({ loading: false, active_card: makeCard() })
 

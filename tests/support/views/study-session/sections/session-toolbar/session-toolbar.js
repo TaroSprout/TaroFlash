@@ -23,6 +23,10 @@ export class SessionToolbar extends Section {
   static map = SESSION_TOOLBAR
   static component = SessionToolbarComponent
 
+  get start() {
+    return this.el('start')
+  }
+
   get settings_reset() {
     return new SessionToolbarSettings(this).el('reset')
   }

@@ -1,7 +1,7 @@
 export const SESSION_TOOLBAR = {
   block: 'session-toolbar',
   rootless: true,
-  elements: []
+  elements: ['start']
 }
 
 export const SESSION_TOOLBAR_SETTINGS = {

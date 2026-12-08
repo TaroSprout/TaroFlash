@@ -55,6 +55,7 @@ const category = (mode, name = 'new') => summary({ kind: 'category', category: n
 
 const POSITIONS = {
   loading: study('loading'),
+  resuming: study('resuming'),
   'loading + settings': study('loading', SETTINGS),
   cover: study('cover'),
   'cover + settings': study('cover', SETTINGS),
@@ -82,6 +83,7 @@ const NAMES = Object.keys(POSITIONS)
 describe('backFrom', () => {
   const EXPECTED = {
     loading: LEAVE,
+    resuming: LEAVE,
     'loading + settings': CLOSE_OVERLAY,
     cover: LEAVE,
     'cover + settings': CLOSE_OVERLAY,
@@ -108,6 +110,7 @@ describe('backFrom', () => {
 describe('dismissFrom', () => {
   const EXPECTED = {
     loading: LEAVE,
+    resuming: LEAVE,
     'loading + settings': EXIT,
     cover: LEAVE,
     'cover + settings': EXIT,
@@ -133,9 +136,10 @@ describe('dismissFrom', () => {
 
 describe('lookups', () => {
   const EXPECTED = {
-    loading: ['studying', 'close', 'rating'],
+    loading: ['round', 'close', 'rating'],
+    resuming: ['studying', 'close', 'rating'],
     'loading + settings': ['settings', 'back', 'settings-reset'],
-    cover: ['studying', 'close', 'rating'],
+    cover: ['round', 'close', 'rating'],
     'cover + settings': ['settings', 'back', 'settings-reset'],
     studying: ['studying', 'menu', 'rating'],
     'studying + edit': ['studying', 'menu', 'edit'],
@@ -182,8 +186,6 @@ describe('transitions', () => {
 
   const CASES = [
     ...table(settingsFrom, {
-      loading: { overlay: SETTINGS },
-      cover: { overlay: SETTINGS },
       studying: { overlay: SETTINGS },
       'studying + edit': { overlay: { kind: 'settings', resume_edit: 5 } }
     }).map((row) => ['settingsFrom', ...row]),
