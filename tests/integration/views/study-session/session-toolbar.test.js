@@ -22,11 +22,8 @@ vi.mock('@/views/study-session/composables/session-prefs', () => ({
   useInjectedSessionPrefs: () => ({ is_default, resetToDefaults: mockResetToDefaults })
 }))
 
-function mountToolbar(
-  variant,
-  { prefs_are_default = true, loading = false, can_start = !loading } = {}
-) {
-  mockSessionContext({ view: { loading, can_start }, chrome: { toolbar_variant: variant } })
+function mountToolbar(variant, { prefs_are_default = true } = {}) {
+  mockSessionContext({ chrome: { toolbar_variant: variant } })
   is_default.value = prefs_are_default
   return SessionToolbar.mount({
     shallow: true,
@@ -42,25 +39,6 @@ describe('session-toolbar', () => {
   beforeEach(() => {
     mockDispatch.mockClear()
     mockResetToDefaults.mockClear()
-  })
-
-  test('variant="start" renders the start button, and its press dispatches start', async () => {
-    const wrapper = mountToolbar('start')
-
-    await wrapper.start.trigger('press')
-
-    expect(wrapper.start.attributes('disabled')).toBe('false')
-    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent('start'))
-  })
-
-  test.each([
-    ['while loading', { loading: true }, 'true'],
-    ['when the session cannot start', { can_start: false }, 'false']
-  ])('the start button is disabled %s, spinning=%s', (_name, state, loading) => {
-    const start = mountToolbar('start', state).start
-
-    expect(start.attributes('disabled')).toBe('true')
-    expect(start.attributes('loading')).toBe(loading)
   })
 
   test('variant="rating" renders rating-buttons', () => {
@@ -126,7 +104,6 @@ describe('session-toolbar', () => {
     expect(wrapper.settings_reset.exists()).toBe(false)
     expect(wrapper.flip_done_footer.exists()).toBe(false)
     expect(wrapper.bulk_actions_bar.exists()).toBe(false)
-    expect(wrapper.start.exists()).toBe(false)
   })
 
   test('variant="summary-close" renders the summary close button', () => {

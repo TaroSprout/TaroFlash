@@ -1,7 +1,7 @@
 export const RATING_BUTTONS = {
   block: 'rating-buttons',
   rootless: true,
-  elements: ['group', 'advanced', 'simple', 'again', 'good', 'success-group']
+  elements: ['start', 'group', 'advanced', 'simple', 'again', 'good', 'success-group']
 }
 
 export const RATING_SUCCESS_GROUP = {

@@ -16,6 +16,14 @@ export class RatingButtons extends Section {
   static map = RATING_BUTTONS
   static component = RatingButtonsComponent
 
+  get start() {
+    return this.el('start')
+  }
+
+  get start_loading_dots() {
+    return this.el('start').find('[data-src="loading-dots"]')
+  }
+
   get group() {
     return this.el('group')
   }

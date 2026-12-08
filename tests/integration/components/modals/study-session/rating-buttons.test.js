@@ -84,6 +84,22 @@ describe('RatingButtons', () => {
     })
   })
 
+  // ── side: 'front' ──────────────────────────────────────────────────────────
+
+  describe('when side is "front"', () => {
+    let wrapper
+
+    beforeEach(() => {
+      wrapper = mountRatingButtons({ side: 'front' })
+    })
+
+    test('does not show the start button', () => {
+      expect(wrapper.start.exists()).toBe(false)
+    })
+  })
+
+  // ── side: 'back' + show_all_ratings: true → advanced ──────────
+
   describe('when side is "back" and show_all_ratings is true (advanced)', () => {
     let wrapper
 
@@ -101,6 +117,10 @@ describe('RatingButtons', () => {
 
     test('shows the Again button', () => {
       expect(wrapper.again.exists()).toBe(true)
+    })
+
+    test('does not show the start button', () => {
+      expect(wrapper.start.exists()).toBe(false)
     })
 
     test('clicking Again flings the active card with Rating.Again', async () => {
@@ -167,6 +187,91 @@ describe('RatingButtons', () => {
       const wrapper = mountRatingButtons({ side: 'back' })
       expect(wrapper.simple.exists()).toBe(true)
       expect(wrapper.advanced.exists()).toBe(false)
+    })
+  })
+
+  // ── side: 'cover' ──────────────────────────────────────────────────────────
+
+  describe('when side is "cover"', () => {
+    let wrapper
+
+    beforeEach(() => {
+      wrapper = mountRatingButtons({ side: 'cover' })
+    })
+
+    test('shows the start button', () => {
+      expect(wrapper.start.exists()).toBe(true)
+    })
+
+    test('does not show the Again button', () => {
+      expect(wrapper.again.exists()).toBe(false)
+    })
+
+    test('clicking the start button dispatches the start intent', async () => {
+      await wrapper.start.trigger('click')
+
+      expect(mockDispatch).toHaveBeenCalledTimes(1)
+      expect(mockDispatch).toHaveBeenCalledWith({ type: 'intent', intent: { kind: 'start' } })
+    })
+
+    test('start button shown regardless of show_all_ratings', () => {
+      const w = mountRatingButtons({ side: 'cover', show_all_ratings: true })
+      expect(w.start.exists()).toBe(true)
+    })
+
+    test('does NOT render the advanced subcomponent on cover side', () => {
+      expect(wrapper.advanced.exists()).toBe(false)
+    })
+
+    test('does NOT render the simple subcomponent on cover side', () => {
+      expect(wrapper.simple.exists()).toBe(false)
+    })
+  })
+
+  // ── side: 'cover' + loading prop ───────────────────────────────
+
+  describe('when side is "cover" and loading is true', () => {
+    test('clicking the start button does NOT dispatch start while loading', async () => {
+      const wrapper = mountRatingButtons({ side: 'cover', loading: true })
+      await wrapper.start.trigger('click')
+
+      expect(mockDispatch).not.toHaveBeenCalled()
+    })
+
+    test('the start button is disabled while loading', () => {
+      const wrapper = mountRatingButtons({ side: 'cover', loading: true })
+      expect(wrapper.start.attributes('aria-disabled')).toBe('true')
+    })
+  })
+
+  describe('when side is "cover" and the load failed', () => {
+    test('the start button is disabled without a loading spinner', () => {
+      const wrapper = mountRatingButtons({ side: 'cover', loading: false, can_start: false })
+      const start = wrapper.start
+
+      expect(start.attributes('aria-disabled')).toBe('true')
+      expect(wrapper.start_loading_dots.exists()).toBe(false)
+    })
+
+    test('clicking the start button does NOT dispatch start', async () => {
+      const wrapper = mountRatingButtons({ side: 'cover', loading: false, can_start: false })
+      await wrapper.start.trigger('click')
+
+      expect(mockDispatch).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('when side is "cover" and loading is false', () => {
+    test('clicking the start button dispatches start when not loading', async () => {
+      const wrapper = mountRatingButtons({ side: 'cover', loading: false })
+      await wrapper.start.trigger('click')
+
+      expect(mockDispatch).toHaveBeenCalledWith({ type: 'intent', intent: { kind: 'start' } })
+    })
+
+    test('the start button is not disabled when not loading', () => {
+      const wrapper = mountRatingButtons({ side: 'cover', loading: false })
+      expect(wrapper.start.attributes('aria-disabled')).toBeUndefined()
     })
   })
 
