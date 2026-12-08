@@ -64,13 +64,12 @@ describe('SessionRound', () => {
     expect(wrapper.line_content.value.text()).toBe('1,234')
   })
 
-  test("keeps the line's label hidden and shows no value while the session has no target", async () => {
+  test('shows no line content while the session has no target', async () => {
     const wrapper = mount({ round_target: null })
 
     await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
 
-    expect(wrapper.line_content.value.exists()).toBe(false)
-    expect(wrapper.line_content.label.classes()).toContain('invisible')
+    expect(wrapper.line.text()).toBe('')
   })
 
   test('tapping a finished round centres it and shows its score against its target', async () => {
@@ -84,7 +83,7 @@ describe('SessionRound', () => {
       )
     )
     await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
-    expect(wrapper.line_content.label.classes()).toContain('invisible')
+    expect(wrapper.line_content.label.exists()).toBe(false)
   })
 
   test('tapping the locked round shows only a lock', async () => {
@@ -93,20 +92,8 @@ describe('SessionRound', () => {
     await wrapper.stops[3].trigger('click')
 
     await vi.waitFor(() => expect(wrapper.line_content.lock.exists()).toBe(true))
-    expect(wrapper.line_content.label.classes()).toContain('invisible')
+    expect(wrapper.line_content.label.exists()).toBe(false)
     expect(wrapper.line_content.value.exists()).toBe(false)
-  })
-
-  test('keeps the line the same height whichever round is centred', async () => {
-    const wrapper = mount()
-
-    await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
-    const current_height = wrapper.line.element.offsetHeight
-
-    await wrapper.stops[0].trigger('click')
-    await vi.waitFor(() => expect(wrapper.line_content.value.text()).toBe('1,340 / 1,200'))
-
-    expect(wrapper.line.element.offsetHeight).toBe(current_height)
   })
 
   test('scrolling away from the centred round hides the line', async () => {

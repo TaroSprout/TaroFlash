@@ -31,7 +31,8 @@ function intend(intent: SessionIntent) {
         data-palette="purple"
         icon-left="triangle-eye"
         size="xl"
-        class="mx-auto w-63"
+        full-width
+        class="mx-auto max-w-63"
         :loading="loading"
         :disabled="!can_start"
         :sfx="{ tap_pre: 'ui.press' }"

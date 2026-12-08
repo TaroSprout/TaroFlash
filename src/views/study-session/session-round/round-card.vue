@@ -19,9 +19,9 @@ const { t } = useI18n()
       data-testid="round-card"
       :data-kind="kind"
       data-palette="red"
-      class="relative flex size-full flex-col items-center rounded-14 border-8 border-mat bg-card px-9.5 pt-4.5 pb-11 text-ink"
+      class="relative flex size-full flex-col items-center rounded-14 bg-card px-11.5 pt-6.5 pb-13 text-ink [box-shadow:calc(var(--bevel-lg)*var(--round-lift,0))_calc(var(--bevel-lg)*var(--round-lift,0))_0_0_var(--shadow-color)]"
     >
-      <div aria-hidden="true" class="absolute inset-2 rounded-10 border-2 border-line"></div>
+      <div aria-hidden="true" class="absolute inset-4 rounded-10 border-2 border-line"></div>
       <span data-testid="round-card__numeral" class="font-display text-2xl">
         {{ t('study-session.round.card-numeral') }}
       </span>

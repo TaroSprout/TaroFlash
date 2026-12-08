@@ -16,7 +16,12 @@ export function liftRoundCard(
 ): gsap.core.Tween {
   gsap.killTweensOf(el)
 
-  return gsap.to(el, { y: -LIFT_DISTANCE, duration: instant ? 0 : LIFT_DURATION, ease: 'spring' })
+  return gsap.to(el, {
+    y: -LIFT_DISTANCE,
+    '--round-lift': 1,
+    duration: instant ? 0 : LIFT_DURATION,
+    ease: 'spring'
+  })
 }
 
 export function dropRoundCard(
@@ -27,6 +32,7 @@ export function dropRoundCard(
 
   return gsap.to(el, {
     y: 0,
+    '--round-lift': 0,
     duration: instant ? 0 : DROP_DURATION,
     ease: 'out',
     clearProps: 'transform'

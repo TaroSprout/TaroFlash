@@ -33,26 +33,20 @@ const finished_score = computed(() => {
 
 <template>
   <div data-testid="round-line" class="flex flex-col items-center font-display text-ink">
-    <span
-      data-testid="round-line__label"
-      class="text-base tracking-wider uppercase"
-      :class="{ invisible: current_target === null }"
-    >
-      {{ t('study-session.round.target-label') }}
+    <template v-if="current_target !== null">
+      <span data-testid="round-line__label" class="text-base tracking-wider uppercase">
+        {{ t('study-session.round.target-label') }}
+      </span>
+      <span data-testid="round-line__value" class="text-6xl">{{ current_target }}</span>
+    </template>
+    <span v-else-if="finished_score !== null" data-testid="round-line__value" class="text-6xl">
+      {{ finished_score }}
     </span>
-    <div data-testid="round-line__slot" class="flex h-10 items-center">
-      <span v-if="current_target !== null" data-testid="round-line__value" class="text-6xl">
-        {{ current_target }}
-      </span>
-      <span v-else-if="finished_score !== null" data-testid="round-line__value" class="text-6xl">
-        {{ finished_score }}
-      </span>
-      <ui-icon
-        v-else-if="stop.kind === 'locked'"
-        data-testid="round-line__lock"
-        src="lock"
-        class="size-10"
-      />
-    </div>
+    <ui-icon
+      v-else-if="stop.kind === 'locked'"
+      data-testid="round-line__lock"
+      src="lock"
+      class="size-10"
+    />
   </div>
 </template>
