@@ -1,17 +1,21 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import HandTile from './hand-tile.vue'
 import { handTilesOf } from './hand-tiles'
 import { useStudySessionContext } from '../composables/study-session-context'
+import { useHandSight } from '../composables/hand-sight'
 
 const { view } = useStudySessionContext()
 const { cards, decks } = view
+const scroller = useTemplateRef<HTMLElement>('scroller')
+useHandSight(scroller)
 
 const tiles = computed(() => handTilesOf(cards.value, decks.value))
 </script>
 
 <template>
   <div
+    ref="scroller"
     data-testid="session-hand"
     class="edge-fade-y size-full overflow-y-auto overscroll-y-contain [--edge-fade-bottom:--spacing(43)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
   >

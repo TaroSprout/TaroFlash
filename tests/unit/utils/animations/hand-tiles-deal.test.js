@@ -17,6 +17,10 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
+function firstSeen(count) {
+  return (_root, tile) => Array.from(tile.parentElement.children).indexOf(tile) < count
+}
+
 describe('handTilesEnter', () => {
   test('raises the tiles from below in a quick stagger', () => {
     const { el, tiles } = hand()
@@ -81,6 +85,26 @@ describe('handTilesEnter', () => {
     handTilesEnter(el, { instant: true, tick })
 
     expect(ticks()).toBe(1)
+  })
+
+  test('raises and ticks only the tiles in sight', () => {
+    const { el, tiles } = hand(6)
+    const { tick, ticks } = ticker()
+
+    const rise = handTilesEnter(el, { tick, seen: firstSeen(3) })
+
+    expect(tilesTweenOf(rise).targets()).toEqual(tiles.slice(0, 3))
+    expect(gsap.getTweensOf(tiles[3])).toHaveLength(0)
+    rise.progress(1)
+    expect(ticks()).toBe(3)
+  })
+
+  test('spreads the stagger across the tiles in sight only', () => {
+    const { el } = hand(20)
+
+    const tween = tilesTweenOf(handTilesEnter(el, { seen: firstSeen(3) }))
+
+    expect(tween.vars.stagger).toBe(TILE_STAGGER)
   })
 
   test('stays silent with no tiles to raise', () => {
@@ -151,6 +175,26 @@ describe('handTilesLeave', () => {
 
     drop.progress(1)
     expect(ticks()).toBe(3)
+  })
+
+  test('drops and ticks only the tiles in sight', () => {
+    const { el, tiles } = hand(6)
+    const { tick, ticks } = ticker()
+
+    const drop = handTilesLeave(el, { tick, seen: firstSeen(3) })
+
+    expect(tilesTweenOf(drop).targets()).toEqual(tiles.slice(0, 3))
+    drop.progress(1)
+    expect(ticks()).toBe(3)
+  })
+
+  test('hides the tiles out of sight at once', () => {
+    const { el, tiles } = hand(6)
+
+    handTilesLeave(el, { seen: firstSeen(3) }).time(0.001)
+
+    expect(tiles[5].style.opacity).toBe('0')
+    expect(tiles[0].style.opacity).not.toBe('0')
   })
 
   test('ticks once, not once per tile, when instant', () => {

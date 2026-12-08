@@ -14,11 +14,13 @@ export const TILE_RISE_DELAY = FLY_AWAY_DURATION / 2
 const TILE = '[data-deal-tile]'
 
 export type Tick = () => void
+export type Sight = (root: HTMLElement, tile: HTMLElement) => boolean
 
 export type HandTilesOptions = {
   instant?: boolean
   delay?: number
   tick?: Tick
+  seen?: Sight
 }
 
 type TileTicks = {
@@ -30,14 +32,14 @@ type TileTicks = {
 
 export function handTilesEnter(
   el: HTMLElement,
-  { instant = false, delay = TILE_RISE_DELAY, tick = silent }: HandTilesOptions = {}
+  { instant = false, delay = TILE_RISE_DELAY, tick = silent, seen = always }: HandTilesOptions = {}
 ): gsap.core.Timeline {
-  const tiles = tilesOf(el)
-  const each = instant ? 0 : staggerFor(tiles.length, TILE_STAGGER, TILE_STAGGER_SPREAD)
+  const { shown } = tilesOf(el, seen)
+  const each = instant ? 0 : staggerFor(shown.length, TILE_STAGGER, TILE_STAGGER_SPREAD)
   const start = instant ? 0 : delay
 
   const rise = gsap.fromTo(
-    tiles,
+    shown,
     { y: TILE_TRAVEL, opacity: 0 },
     {
       y: 0,
@@ -50,17 +52,19 @@ export function handTilesEnter(
     }
   )
 
-  return tickingTiles(rise, tiles.length, { tick, start, each, instant })
+  const timeline = gsap.timeline().add(rise, 0)
+
+  return tickingTiles(timeline, shown.length, { tick, start, each, instant })
 }
 
 export function handTilesLeave(
   el: HTMLElement,
-  { instant = false, tick = silent }: HandTilesOptions = {}
+  { instant = false, tick = silent, seen = always }: HandTilesOptions = {}
 ): gsap.core.Timeline {
-  const tiles = tilesOf(el)
-  const each = instant ? 0 : staggerFor(tiles.length, TILE_LEAVE_STAGGER, TILE_LEAVE_STAGGER_SPREAD)
+  const { shown, hidden } = tilesOf(el, seen)
+  const each = instant ? 0 : staggerFor(shown.length, TILE_LEAVE_STAGGER, TILE_LEAVE_STAGGER_SPREAD)
 
-  const drop = gsap.to(tiles, {
+  const drop = gsap.to(shown, {
     y: TILE_TRAVEL,
     opacity: 0,
     duration: instant ? 0 : TILE_DROP_DURATION,
@@ -68,19 +72,27 @@ export function handTilesLeave(
     stagger: { each, from: 'end' }
   })
 
-  return tickingTiles(drop, tiles.length, { tick, start: 0, each, instant })
+  const timeline = gsap.timeline().add(drop, 0)
+
+  if (hidden.length > 0) timeline.set(hidden, { opacity: 0 }, 0)
+
+  return tickingTiles(timeline, shown.length, { tick, start: 0, each, instant })
 }
 
-function tilesOf(el: HTMLElement): NodeListOf<HTMLElement> {
-  return el.querySelectorAll<HTMLElement>(TILE)
+function tilesOf(el: HTMLElement, seen: Sight) {
+  const found = el.querySelectorAll<HTMLElement>(TILE)
+  const tiles = Array.from(found)
+  const shown = tiles.filter((tile) => seen(el, tile))
+  const hidden = tiles.filter((tile) => !shown.includes(tile))
+
+  return { shown, hidden }
 }
 
 function tickingTiles(
-  tween: gsap.core.Tween,
+  timeline: gsap.core.Timeline,
   count: number,
   { tick, start, each, instant }: TileTicks
 ): gsap.core.Timeline {
-  const timeline = gsap.timeline().add(tween, 0)
   const ticks = instant ? Math.min(count, 1) : count
 
   for (let index = 0; index < ticks; index++) {
@@ -93,6 +105,10 @@ function tickingTiles(
 }
 
 function silent() {}
+
+function always() {
+  return true
+}
 
 function staggerFor(count: number, each: number, spread: number): number {
   if (count < 2) return each

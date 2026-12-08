@@ -16,7 +16,7 @@ describe('handDealSwaps', () => {
   }
 
   function cues(overrides = {}) {
-    return { tick: vi.fn(), returning: vi.fn(), ...overrides }
+    return { tick: vi.fn(), returning: vi.fn(), seen: () => true, ...overrides }
   }
 
   function returnOf(stops) {
@@ -144,6 +144,18 @@ describe('handDealSwaps', () => {
     gsap.ticker.tick()
 
     expect(returning).not.toHaveBeenCalled()
+  })
+
+  test('deals and drops only the tiles the stage sees', () => {
+    const { hand } = stage(4)
+    const seen = (_root, tile) => tile !== hand.tiles[3]
+    const swaps = handDealSwaps(() => false, cues({ seen }))
+
+    swaps.hand.onEnter(hand.el, vi.fn())
+    expect(tweenOf(hand.tiles[0]).targets()).toEqual(hand.tiles.slice(0, 3))
+
+    swaps.hand.onLeave(hand.el, vi.fn())
+    expect(tweenOf(hand.tiles[0]).targets()).toEqual(hand.tiles.slice(0, 3))
   })
 
   test('reads reduced motion at play time', () => {

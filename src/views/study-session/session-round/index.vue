@@ -6,6 +6,7 @@ import SessionHand from '../session-hand/index.vue'
 import { currentIndexOf, roundPathOf } from './round-path'
 import { useRoundCarousel } from '../composables/round-carousel'
 import { useStudySessionContext } from '../composables/study-session-context'
+import { tileInSight } from '../composables/hand-sight'
 import { useMotionStore } from '@/stores/motion'
 import {
   dropRoundCard,
@@ -22,7 +23,8 @@ const { current_page } = chrome
 const motion = useMotionStore()
 const { path: path_swap, hand: hand_swap } = handDealSwaps(() => motion.prefers_reduced_motion, {
   tick: () => emitSfx('hand.tile'),
-  returning: () => emitSfx('hand.deal')
+  returning: () => emitSfx('hand.deal'),
+  seen: tileInSight
 })
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
