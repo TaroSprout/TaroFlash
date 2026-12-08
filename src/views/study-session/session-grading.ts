@@ -78,11 +78,7 @@ export function previewGrades(card: Card, scheduler: FSRS, now: Date): RecordLog
   return scheduler.repeat(prior, now)
 }
 
-export function grade(
-  record: SessionRecord,
-  scheduled: ScheduledGrade,
-  rewarding: boolean
-): Transition {
+export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transition {
   const { card_id } = scheduled.result
 
   if (!canGrade(record, card_id)) return noChange(record)
@@ -107,7 +103,7 @@ export function grade(
     before_interval,
     target_retention
   }
-  const loadout = rewarding ? loadoutOf(record.loadout) : []
+  const loadout = loadoutOf(record.loadout)
   const score = scoreAnswer(record.score, answer, loadout)
   const graded: SessionRecord = { ...record, entries: [...others, entry], score }
 

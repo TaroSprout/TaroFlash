@@ -19,7 +19,7 @@ export function step(state: StudyState, event: StudyEvent, ctx: StudyContext): S
   if (input.requests.length === 0) return { state: withUi(state, input.ui), effects: input.effects }
 
   const reduced = reduceAll(state.session, input.requests)
-  const { facts, awards } = gateRewards(reduced, ctx.rewarding)
+  const { facts, awards } = gateRewards(reduced)
   const session = reduced.state
   const effects = [...input.effects, ...awards, ...reduced.effects]
 
@@ -34,9 +34,7 @@ export function step(state: StudyState, event: StudyEvent, ctx: StudyContext): S
 
 type GatedRewards = { facts: SessionFact[]; awards: AwardEffect[] }
 
-function gateRewards(reduced: SessionTransition, rewarding: boolean): GatedRewards {
-  if (!rewarding) return { facts: reduced.facts.filter((fact) => !isAwardFact(fact)), awards: [] }
-
+function gateRewards(reduced: SessionTransition): GatedRewards {
   const { facts } = reduced
   const session_id = recordOf(reduced.state)?.session_id
 

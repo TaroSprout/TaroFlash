@@ -27,7 +27,7 @@ function card(id, review = null) {
   return { id, deck_id: 1, front_text: `front ${id}`, review }
 }
 
-function fakePorts(cards, { rewarding, save = () => Promise.resolve('saved') }) {
+function fakePorts(cards, { save = () => Promise.resolve('saved') }) {
   return {
     api: {
       fetchBootstrap: vi.fn().mockResolvedValue({ decks: DECKS, cards, top_up: [] }),
@@ -42,7 +42,6 @@ function fakePorts(cards, { rewarding, save = () => Promise.resolve('saved') }) 
     random: { next: () => 0.25, uuid: () => 'sess-1' },
     prefs: { ordering: () => 'sequential' },
     rewards: {
-      enabled: () => rewarding,
       loadout: () => [],
       loadoutSettled: () => Promise.resolve(),
       charges: () => ({}),
@@ -55,9 +54,9 @@ function fakePorts(cards, { rewarding, save = () => Promise.resolve('saved') }) 
   }
 }
 
-async function studying(cards, { rewarding = true, save } = {}) {
+async function studying(cards, { save } = {}) {
   const ports = {
-    ...fakePorts(cards, { rewarding, save }),
+    ...fakePorts(cards, { save }),
     card: { fling: vi.fn() },
     sfx: vi.fn(),
     prompts: {}
@@ -110,14 +109,6 @@ describe('a grade through the real engine', () => {
     engine.dispatch({ type: 'flip-in-done' })
 
     expect(phaseOf(engine)).toBe('idle')
-  })
-
-  test('skips straight to the flip-in when rewards are off', async () => {
-    const { engine } = await studying([card(1, FORGOTTEN), card(2)], { rewarding: false })
-
-    fling(engine)
-
-    expect(phaseOf(engine)).toBe('flipping-in')
   })
 
   test('the grade intent reaches the card through the fling port', async () => {

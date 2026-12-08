@@ -30,8 +30,8 @@ function handRecord({
   return { ...record, score, hand: { charges, played, offer } }
 }
 
-function played(record, rewarding = true) {
-  return playHand(record, 'draw_again', rewarding)
+function played(record) {
+  return playHand(record, 'draw_again')
 }
 
 function dealt(record, rolls = ROLLS) {
@@ -88,12 +88,6 @@ describe('playHand', () => {
     expect(played(spent).effects).toEqual([])
   })
 
-  test('is refused with rewards off', () => {
-    const before = handRecord()
-
-    expect(played(before, false)).toEqual({ record: before, effects: [], facts: [] })
-  })
-
   test('is refused off the studying phase', () => {
     expect(played(handRecord({ phase: 'cover' })).effects).toEqual([])
   })
@@ -142,7 +136,7 @@ describe('dealOffer', () => {
 describe('pickOffer', () => {
   test('swaps the picked card into the active slot and pays for the play', () => {
     const open = openOffered(handRecord())
-    const { record, facts } = pickOffer(open, 3, true)
+    const { record, facts } = pickOffer(open, 3)
 
     expect(record.queue).toEqual([3, 2, 1, 4, 5, 6])
     expect(record.score.fortune).toBe(1)
@@ -156,7 +150,7 @@ describe('pickOffer', () => {
 
   test('leaves both swapped cards unserved', () => {
     const open = openOffered(handRecord())
-    const { record } = pickOffer(open, 3, true)
+    const { record } = pickOffer(open, 3)
 
     expect(activeId(record)).toBe(3)
     expect(laterIds(record)).toContain(1)
@@ -165,20 +159,14 @@ describe('pickOffer', () => {
   test('is refused for a card outside the offer', () => {
     const open = openOffered(handRecord())
 
-    expect(pickOffer(open, 6, true).record).toBe(open)
-  })
-
-  test('is refused with rewards off', () => {
-    const open = openOffered(handRecord())
-
-    expect(pickOffer(open, 3, false)).toEqual({ record: open, effects: [], facts: [] })
+    expect(pickOffer(open, 6).record).toBe(open)
   })
 
   test('is refused once the session has ended', () => {
     const open = openOffered(handRecord())
     const { record: ended } = stop(open)
 
-    expect(pickOffer(ended, 3, true)).toEqual({ record: ended, effects: [], facts: [] })
+    expect(pickOffer(ended, 3)).toEqual({ record: ended, effects: [], facts: [] })
   })
 
   test('records the play after the answers before it', () => {
@@ -186,7 +174,7 @@ describe('pickOffer', () => {
     const before = handRecord()
     const score = { ...before.score, history: [answered] }
     const open = openOffered({ ...before, score })
-    const { record } = pickOffer(open, 3, true)
+    const { record } = pickOffer(open, 3)
 
     expect(record.score.history).toEqual([
       answered,
@@ -196,7 +184,7 @@ describe('pickOffer', () => {
 
   test('numbers a second play after the first', () => {
     const open = openOffered(handRecord({ charges: { draw_again: 2 }, played: ['draw_again'] }))
-    const { facts } = pickOffer(open, 3, true)
+    const { facts } = pickOffer(open, 3)
 
     expect(facts[0]).toEqual({ kind: 'spend-play', key: 'draw_again', play: 1 })
   })

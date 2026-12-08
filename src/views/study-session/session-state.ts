@@ -20,7 +20,6 @@ export type StudyState = { session: StudySession; ui: StudyUi }
 
 export type StudyContext = {
   at: Date
-  rewarding: boolean
   loadout: readonly SlottedKey[] | null
   charges: HandCharges
 }

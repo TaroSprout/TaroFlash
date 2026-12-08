@@ -16,12 +16,9 @@ vi.mock('@/stores/shortcuts', () => ({
   })
 }))
 
-// Off by default so the arrow-key/hover suites below keep their fixed
-// 4-tile indices; the launcher-gate suite flips this per test.
 const moderateFeedback = ref(false)
-const useShop = ref(false)
 vi.mock('@/composables/can', () => ({
-  useCan: () => ({ moderateFeedback, useShop })
+  useCan: () => ({ moderateFeedback })
 }))
 
 function makeAppStub(name) {
@@ -53,7 +50,6 @@ function makeWrapper() {
 
 beforeEach(() => {
   moderateFeedback.value = false
-  useShop.value = false
   for (const key of Object.keys(handlers)) delete handlers[key]
 })
 
@@ -203,15 +199,9 @@ describe('AppLauncher — admin app is gated by can.moderateFeedback', () => {
   })
 })
 
-describe('AppLauncher — shop app is gated by can.useShop', () => {
-  test('renders the shop app when useShop is true', () => {
-    useShop.value = true
+describe('AppLauncher — shop app', () => {
+  test('renders the shop app for every member', () => {
     const launcher = makeWrapper()
     expect(launcher.app('ShopApp').exists()).toBe(true)
-  })
-
-  test('does not render the shop app when useShop is false', () => {
-    const launcher = makeWrapper()
-    expect(launcher.app('ShopApp').exists()).toBe(false)
   })
 })

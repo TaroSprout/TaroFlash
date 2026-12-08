@@ -99,7 +99,7 @@ function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext)
   const { session, ui } = state
 
   if (HELD_BY_OFFER.has(intent.kind) && isOfferOpen(session)) return stepped(ui, {})
-  if (isHandIntent(intent)) return handIntentStep(state, intent, ctx)
+  if (isHandIntent(intent)) return handIntentStep(state, intent)
   if (intent.kind === 'grade') return gradeIntentStep(state, intent.grade, ctx)
   if (isCategoryIntent(intent)) return categoryIntentStep(state, intent)
   if (intent.kind === 'flip') return flipIntentStep(state)
@@ -146,26 +146,22 @@ function loadoutSettledStep(ui: StudyUi, { loadout, charges }: StudyContext): In
   return startIntentStep(released, loadout ?? [], charges)
 }
 
-function handIntentStep(state: StudyState, intent: HandIntent, ctx: StudyContext): InputStep {
-  if (intent.kind === 'play-hand') return playIntentStep(state, intent.key, ctx)
+function handIntentStep(state: StudyState, intent: HandIntent): InputStep {
+  if (intent.kind === 'play-hand') return playIntentStep(state, intent.key)
   if (intent.kind === 'cancel-offer') return requesting(state.ui, [OFFER_CANCELLED])
 
-  const picked: SessionRequest = {
-    type: 'offer-picked',
-    card_id: intent.card_id,
-    rewarding: ctx.rewarding
-  }
+  const picked: SessionRequest = { type: 'offer-picked', card_id: intent.card_id }
 
   return requesting(state.ui, [picked])
 }
 
-function playIntentStep({ session, ui }: StudyState, key: HandKey, ctx: StudyContext): InputStep {
+function playIntentStep({ session, ui }: StudyState, key: HandKey): InputStep {
   const active = activeCardOf(session)
   const idle = ui.handoff.phase === 'idle' && isBareStudying(ui.position)
 
   if (!idle || !active || ui.flip?.card_id === active.id) return stepped(ui, {})
 
-  return requesting(ui, [{ type: 'hand-played', key, rewarding: ctx.rewarding }])
+  return requesting(ui, [{ type: 'hand-played', key }])
 }
 
 function promptIntentStep({ session, ui }: StudyState, intent: PromptIntent): InputStep {
@@ -241,7 +237,7 @@ function gradedRequests(session: StudySession, grade: Grade, ctx: StudyContext):
   const scheduler = indexDecks(session.decks).schedulerFor(card.deck_id)
   const scheduled = scheduleGrade(card, scheduler, grade, ctx.at)
 
-  return [{ type: 'graded', scheduled, rewarding: ctx.rewarding }]
+  return [{ type: 'graded', scheduled }]
 }
 
 function stageOf({ handoff }: StudyUi): Stage {

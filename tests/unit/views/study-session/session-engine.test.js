@@ -50,7 +50,6 @@ function snapshot(overrides = {}) {
 function fakePorts({
   cards = [card(1), card(2)],
   stored,
-  rewarding = true,
   loadout = [],
   charges = {},
   pending = false
@@ -95,7 +94,6 @@ function fakePorts({
       random: { next: vi.fn(() => 0.25), uuid: vi.fn(() => SESSION_ID) },
       prefs: { ordering: vi.fn(() => 'sequential') },
       rewards: {
-        enabled: vi.fn(() => rewarding),
         loadout: vi.fn(() => inventory.loadout),
         loadoutSettled: vi.fn(() => (pending ? settled : Promise.resolve())),
         award: vi.fn(),
@@ -707,20 +705,6 @@ describe('awards', () => {
     )
   })
 
-  test('bank nothing while rewards are off, though the record still marks every card as paid', async () => {
-    const cards = Array.from({ length: 12 }, (_, i) => card(i + 1))
-    const { engine, ports } = await studyingEngine({ cards, rewarding: false })
-
-    for (const _ of cards) {
-      grade(engine)
-      await flushPromises()
-    }
-
-    expect(ports.rewards.award).not.toHaveBeenCalled()
-    expect(recordOf(engine).entries).toHaveLength(12)
-    expect(recordOf(engine).score.scored).toHaveLength(12)
-  })
-
   async function finishedEngine(options) {
     const made = await studyingEngine(options)
 
@@ -750,13 +734,6 @@ describe('awards', () => {
         cleared: true
       }
     })
-  })
-
-  test('record the round while rewards are off', async () => {
-    const { ports } = await finishedEngine({ cards: twelveCards(), rewarding: false })
-
-    expect(ports.api.recordRound).toHaveBeenCalledOnce()
-    expect(roundOf(ports).cleared).toBe(true)
   })
 
   test('fix the same target with or without a loadout', async () => {
@@ -826,24 +803,6 @@ describe('the loadout', () => {
     expect(ports.rewards.award).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ kind: 'bank-score', clips: 38 })
     )
-  })
-
-  test('with rewards off, locks an empty loadout, keeps Fortune at 1 and banks nothing', async () => {
-    const cards = Array.from({ length: 12 }, (_, i) => card(i + 1))
-    const { engine, ports } = await studyingEngine({
-      cards,
-      rewarding: false,
-      loadout: ['beginners_luck']
-    })
-
-    for (const _ of cards) {
-      grade(engine)
-      await flushPromises()
-    }
-
-    expect(recordOf(engine).loadout).toEqual([])
-    expect(recordOf(engine).score.fortune).toBe(1)
-    expect(ports.rewards.award).not.toHaveBeenCalled()
   })
 })
 
@@ -929,17 +888,6 @@ describe('a start before the inventory loads', () => {
 
     expect(recordOf(engine).phase).toBe('studying')
     expect(recordOf(engine).loadout).toEqual([])
-  })
-
-  test('with rewards off, starts at once without waiting', async () => {
-    const { engine, ports } = await openedEngine({ pending: true, rewarding: false })
-
-    intend(engine, { kind: 'start' })
-
-    expect(engine.getState().ui.start_held).toBe(false)
-    expect(recordOf(engine).phase).toBe('studying')
-    expect(recordOf(engine).loadout).toEqual([])
-    expect(ports.rewards.loadoutSettled).not.toHaveBeenCalled()
   })
 
   test('a second tap while held waits once and starts once', async () => {

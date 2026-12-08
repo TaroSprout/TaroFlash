@@ -13,7 +13,7 @@ const DECKS = [
   { id: 3, title: 'Random deck', starting_side: 'random' }
 ]
 
-const CTX = { at: NOW, rewarding: true, loadout: [] }
+const CTX = { at: NOW, loadout: [] }
 
 function live(
   phase = 'studying',

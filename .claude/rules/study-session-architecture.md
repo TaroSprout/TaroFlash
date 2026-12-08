@@ -86,11 +86,6 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
   notify → run effects** — a dispatch nested inside an effect builds on the committed state.
 - **Subscribe Vue only through `useStudySession` (`composables/use-study-session.ts`)** — never
   mirror `StudyState` in a second ref or call the engine from a component.
-- **Gate rewards once, in `step`'s reward gate on `ctx.rewarding`** — never re-check
-  `rewards.enabled()` in a slice, the runner, or a component.
-- **Read the reward switch outside the machine only through the `rewards` port's `enabled()`**, as
-  `session-controller.ts` hands it to `useSessionEarnings` — never through `useCapabilities`
-  outside `useStudyRewardsPort`.
 
 ## Position
 

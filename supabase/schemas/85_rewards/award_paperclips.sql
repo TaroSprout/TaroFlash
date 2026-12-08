@@ -7,7 +7,6 @@ CREATE FUNCTION public.award_paperclips(p_awards jsonb) RETURNS bigint
 DECLARE
   v_member uuid := public.active_member_id();
   v_balance bigint;
-  v_study_live boolean;
 BEGIN
   IF v_member IS NULL THEN
     RAISE EXCEPTION 'Not authenticated';
@@ -20,8 +19,6 @@ BEGIN
   IF jsonb_array_length(p_awards) > 100 THEN
     RAISE EXCEPTION 'Too many awards: %', jsonb_array_length(p_awards) USING errcode = 'program_limit_exceeded';
   END IF;
-
-  v_study_live := public.capability_is_live_for('session_rewards', v_member);
 
   INSERT INTO public.paperclip_ledger (member_id, amount, rule_key, occasion)
   SELECT v_member, a.amount, r.rule_key, a.occasion
@@ -37,7 +34,6 @@ BEGIN
     ) AS r(rule_key) ON r.rule_key = a.rule_key
    WHERE a.occasion IS NOT NULL
      AND a.amount > 0
-     AND (v_study_live OR r.rule_key NOT LIKE 'study.%')
    ORDER BY a.ord
   ON CONFLICT (member_id, rule_key, occasion) WHERE occasion IS NOT NULL DO NOTHING;
 

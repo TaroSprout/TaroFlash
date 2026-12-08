@@ -156,7 +156,7 @@ describe('target retention', () => {
       scheduleGrade({ id: i + 1, deck_id: i + 1 }, scheduler, grades[i], NOW)
     )
     const last = graded.reduce(
-      (from, next) => grade(from, next, true).record,
+      (from, next) => grade(from, next).record,
       record('studying', [1, 2, 3, 4])
     )
 
@@ -550,10 +550,10 @@ describe('grade', () => {
 describe('grade with a loadout', () => {
   const BANKED = { points: 1000, fortune: 1, scored: [], firings: [], history: [] }
 
-  function graded(loadout, facts, rewarding = true) {
+  function graded(loadout, facts) {
     const from = { ...record('studying', [1, 2]), score: BANKED, loadout }
 
-    return grade(from, scheduled(1, facts), rewarding).record.score
+    return grade(from, scheduled(1, facts)).record.score
   }
 
   test("Beginner's Luck on a new pass lifts Fortune to 1.1 and the banked clips with it", () => {
@@ -588,13 +588,6 @@ describe('grade with a loadout', () => {
 
   test('a failed long-held card leaves Fortune alone', () => {
     const score = graded(['steady_hand'], { passed: false, before_interval: 90 })
-
-    expect(score.fortune).toBe(1)
-    expect(score.firings).toEqual([])
-  })
-
-  test('with rewards off, a saved loadout raises no Fortune', () => {
-    const score = graded(['beginners_luck'], { is_new: true }, false)
 
     expect(score.fortune).toBe(1)
     expect(score.firings).toEqual([])

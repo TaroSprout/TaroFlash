@@ -28,7 +28,7 @@ const STUDYING_1 = live('studying')
 const STUDYING_2 = live('studying', { entries: [entry(1)] })
 const SUMMARY = live('summary', { entries: [entry(1), entry(2, { is_new: false })] })
 
-const CTX = { at: NOW, rewarding: true, loadout: [] }
+const CTX = { at: NOW, loadout: [] }
 
 const EXIT = { kind: 'exit' }
 

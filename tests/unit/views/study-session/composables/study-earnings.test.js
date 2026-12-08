@@ -39,10 +39,6 @@ vi.mock('@/stores/paperclips', () => ({ usePaperclipStore: () => paperclipStore 
 
 vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => inventoryStore }))
 
-const { isLiveMock } = vi.hoisted(() => ({ isLiveMock: vi.fn() }))
-
-vi.mock('@/api/capabilities', () => ({ useCapabilities: () => ({ isLive: isLiveMock }) }))
-
 vi.mock('@/stores/notice-store', () => ({
   useNoticeStore: () => ({ error: vi.fn(), success: vi.fn(), warn: vi.fn() })
 }))
@@ -90,7 +86,7 @@ function makeSession() {
   const port = useStudyRewardsPort()
   const rewards = {
     ...port,
-    earnings: useSessionEarnings(() => viewOf(presented.value).session_clips, port.enabled)
+    earnings: useSessionEarnings(() => viewOf(presented.value).session_clips)
   }
   let mounted
 
@@ -134,7 +130,6 @@ async function passThenRegradeAgain() {
 beforeEach(() => {
   saveMock.mockReset().mockResolvedValue('saved')
   rewardStore.award = vi.fn()
-  isLiveMock.mockReset().mockReturnValue(true)
   vi.spyOn(Math, 'random').mockReturnValue(0)
 })
 
@@ -162,15 +157,5 @@ describe('a first pass stays in the score', () => {
 
     expect(rewards.earnings.value.awards['study.session_score']).toBe(7)
     expect(rewardStore.award).not.toHaveBeenCalled()
-  })
-})
-
-describe('while session rewards are off', () => {
-  test('a finished session banks nothing and shows no earnings', async () => {
-    isLiveMock.mockReturnValue(false)
-    const { rewards } = await passThenRegradeAgain()
-
-    expect(rewardStore.award).not.toHaveBeenCalled()
-    expect(rewards.earnings.value).toBeNull()
   })
 })
