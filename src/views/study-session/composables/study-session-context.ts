@@ -1,4 +1,5 @@
 import { provide, type ComputedRef, type InjectionKey } from 'vue'
+import type { SlottedKey } from '@shared/powerups'
 import { injectRequired } from '@/composables/inject-required'
 import type { DeckResolution } from '../deck-resolution'
 import type { StudyInput } from '../session-inputs'
@@ -8,6 +9,7 @@ import type { ActiveCardHandles, StudyViewRefs } from './use-study-session'
 
 export type SessionView = StudyViewRefs & {
   rating_times: ComputedRef<RatingTimes>
+  round_loadout: ComputedRef<readonly SlottedKey[]>
 }
 
 export type SessionChrome = ReturnType<typeof useSessionChrome>

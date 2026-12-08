@@ -84,3 +84,9 @@ export function useSessionEarnings(
     }
   })
 }
+
+export function useRoundLoadout(
+  rewards: SessionPorts['rewards']
+): ComputedRef<readonly SlottedKey[]> {
+  return computed(() => (rewards.enabled() ? (rewards.loadout() ?? []) : []))
+}

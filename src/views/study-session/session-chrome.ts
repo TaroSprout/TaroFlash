@@ -2,7 +2,13 @@ import { modeKindOf, type CategoryMode } from './category-view'
 import { categoryViewOf, editCardOf, type SessionPosition } from './session-position'
 import type { SummaryCategory } from './session-summary/aggregate'
 
-export type SessionPageName = 'settings' | 'studying' | 'payout' | 'stats' | 'summary-category'
+export type SessionPageName =
+  | 'round'
+  | 'settings'
+  | 'studying'
+  | 'payout'
+  | 'stats'
+  | 'summary-category'
 
 export type SessionToolbarVariant =
   | 'rating'
@@ -27,7 +33,9 @@ export function categoryModeOf(position: SessionPosition): CategoryMode['kind'] 
 
 export function pageFor(position: SessionPosition): SessionPageName {
   if (position.phase === 'study') {
-    return position.overlay?.kind === 'settings' ? 'settings' : 'studying'
+    if (position.overlay?.kind === 'settings') return 'settings'
+
+    return position.stage === 'loading' || position.stage === 'cover' ? 'round' : 'studying'
   }
 
   if (position.view.kind === 'category') return 'summary-category'

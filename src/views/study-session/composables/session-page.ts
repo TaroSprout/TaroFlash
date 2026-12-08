@@ -23,6 +23,7 @@ function resolveTitle(
 ): string {
   const category = openCategoryOf(position)
 
+  if (page === 'round') return t('study-session.round.title')
   if (page === 'settings') return t('study-session.settings.title')
   if (category) return t(`session-summary.category.${category}-title`)
 

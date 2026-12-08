@@ -160,6 +160,38 @@ describe('step / starting position', () => {
   })
 })
 
+describe('step / resuming a stored session', () => {
+  const CARDS = [1, 2].map((id) => ({ id, deck_id: 1, front_text: `front ${id}` }))
+  const STORED = {
+    version: 5,
+    session_id: 'r',
+    deck_ids: [1],
+    queue: [1, 2],
+    entries: [],
+    sides: {}
+  }
+
+  function opened(stored) {
+    return send(INITIAL, { type: 'opened', deck_ids: [1], stored }).state
+  }
+
+  test('opening without a stored snapshot waits on the loading stage', () => {
+    expect(opened(undefined).ui.position).toEqual(study('loading'))
+  })
+
+  test('a stored snapshot holds the resuming stage until it lands on studying', () => {
+    const draft = { session_id: 'fresh', cards: CARDS, sides: {} }
+    const loaded = { type: 'bootstrap-loaded', attempt: 1, decks: [{ id: 1 }], draft, at: NOW }
+    const fetching = send(opened({ ...STORED, closed: false, completed: false }), loaded)
+
+    expect(fetching.state.ui.position).toEqual(study('resuming'))
+
+    const restored = { type: 'restore-loaded', attempt: 1, cards: CARDS, at: NOW }
+
+    expect(send(fetching.state, restored).state.ui.position).toEqual(study('studying'))
+  })
+})
+
 describe('step / leave and exit', () => {
   test.each([
     ['loading', LOADING, study('loading')],

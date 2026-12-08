@@ -49,10 +49,6 @@ const card_view = computed<'loading' | 'edit' | 'read'>(() => {
   return 'read'
 })
 
-function startSession() {
-  dispatch({ type: 'intent', intent: { kind: 'start' } })
-}
-
 function flipCurrentCard() {
   dispatch({ type: 'intent', intent: { kind: 'flip' } })
 }
@@ -132,7 +128,6 @@ onUnmounted(() => cover_tween?.kill())
         :rating_labels="show_card_preview ? rating_times.label : undefined"
         :show_all_ratings="show_all_ratings"
         :cover_override="current_cover"
-        @started="startSession"
         @side-changed="flipCurrentCard"
         @drag-progress="onDragProgress"
         @drag-rating="onDragRating"

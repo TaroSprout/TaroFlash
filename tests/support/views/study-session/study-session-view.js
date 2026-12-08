@@ -95,6 +95,10 @@ export class StudySessionView extends View {
     return this.wrapper.findComponent({ name: 'SessionSummaryCategory' })
   }
 
+  get round_stub() {
+    return this.wrapper.find(stub('session-round-stub'))
+  }
+
   get studying_stub() {
     return this.wrapper.find(stub('session-studying-stub'))
   }

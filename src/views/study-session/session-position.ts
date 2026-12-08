@@ -8,6 +8,7 @@ import {
 } from './category-view'
 import { NO_EFFECTS, type SfxEffect, type SliceInput, type Step } from './session-effects'
 import { activeCardOf, lifecycleOf, type SessionState } from './session-progress'
+import { isRestoring } from './session-boot'
 import { IDLE, type Handoff } from './session-handoff'
 import type { SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './session-types'
@@ -19,7 +20,11 @@ export type StudyOverlay =
 export type SummaryView = { kind: 'payout' } | { kind: 'stats' } | CategoryView
 
 export type SessionPosition =
-  | { phase: 'study'; stage: 'loading' | 'cover'; overlay: { kind: 'settings' } | null }
+  | {
+      phase: 'study'
+      stage: 'loading' | 'resuming' | 'cover'
+      overlay: { kind: 'settings' } | null
+    }
   | { phase: 'study'; stage: 'studying'; overlay: StudyOverlay | null }
   | { phase: 'summary'; view: SummaryView }
 
@@ -48,6 +53,7 @@ export function positionOn(
   const state = lifecycleOf(session)
 
   if (state === 'summary') return summaryOn(position, session)
+  if (state === 'loading' && isRestoring(session)) return studyPosition('resuming', null)
 
   const overlay = position.phase === 'study' ? position.overlay : null
   const active_card_id = activeCardOf(session)?.id
@@ -70,7 +76,7 @@ function withView(position: SessionPosition, view: SummaryView): SessionPosition
 }
 
 function studyPosition(
-  state: Exclude<SessionState, 'summary'>,
+  state: Exclude<SessionState, 'summary'> | 'resuming',
   overlay: StudyOverlay | null
 ): SessionPosition {
   if (state === 'studying') return { phase: 'study', stage: state, overlay }
@@ -136,7 +142,7 @@ export function dismissFrom(position: SessionPosition): NavStep {
 }
 
 export function settingsFrom(position: SessionPosition): NavStep | null {
-  if (position.phase !== 'study') return null
+  if (position.phase !== 'study' || position.stage !== 'studying') return null
   if (position.overlay === null) return { overlay: { kind: 'settings' } }
   if (position.overlay.kind !== 'edit') return null
 

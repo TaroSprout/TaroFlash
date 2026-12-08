@@ -3,13 +3,14 @@ import SessionHeaderNavButton from './session-header-nav-button.vue'
 import SessionHeaderMenu from './session-header-menu.vue'
 import SessionHeaderScore from './session-header-score.vue'
 import SessionProgress from './session-studying/session-progress.vue'
+import RoundSlots from './session-round/round-slots.vue'
 import SummarySelectButton from './session-summary/summary-select-button.vue'
 import { DialogCardHeader } from '@/components/layout-kit/dialog-card'
 import { useStudySessionContext } from './composables/study-session-context'
 import type { SessionIntent } from './session-inputs'
 
 const { view, chrome, dispatch } = useStudySessionContext()
-const { can_edit, is_selecting } = view
+const { can_edit, is_selecting, round_loadout } = view
 const { title, nav_mode, header_page, show_summary_select_button } = chrome
 
 const card_menu_handlers = {
@@ -55,7 +56,9 @@ function intend(intent: SessionIntent) {
     </template>
 
     <template v-if="nav_mode !== 'menu'" #after>
+      <round-slots v-if="header_page === 'round'" :loadout="round_loadout" />
       <session-progress
+        v-else
         class="absolute inset-x-0 top-0"
         :class="{ invisible: header_page !== 'studying' }"
       />

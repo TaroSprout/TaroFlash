@@ -36,7 +36,7 @@ import {
 import type { Handoff } from './session-handoff'
 import type { StudyState } from './session-state'
 import type { PreviewAt } from './rating-preview'
-import type { FaceSide, SessionScore } from './session-record-types'
+import type { FaceSide, SessionRecord, SessionScore } from './session-record-types'
 import { aggregateSession, type SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './session-types'
 
@@ -54,6 +54,7 @@ export type SessionFacet = {
   session_score: SessionScore | null
   session_clips: number | null
   session_loadout: readonly SlottedKey[]
+  round_target: number | null
   hand_offer: OfferedCard[] | null
   hand_charges: HandCharges
 }
@@ -78,7 +79,26 @@ export type StudyView = SessionFacet &
     rating_preview: RecordLog | undefined
   }
 
+type RecordFacet = Pick<
+  SessionFacet,
+  | 'current_index'
+  | 'session_score'
+  | 'session_clips'
+  | 'session_loadout'
+  | 'round_target'
+  | 'hand_charges'
+>
+
 const NO_CHARGES: HandCharges = {}
+
+const NO_RECORD: RecordFacet = {
+  current_index: 0,
+  session_score: null,
+  session_clips: null,
+  session_loadout: [],
+  round_target: null,
+  hand_charges: NO_CHARGES
+}
 
 type Flinging = Extract<Handoff, { phase: 'flinging' }>
 
@@ -111,17 +131,26 @@ export function sessionViewOf(session: StudySession): SessionFacet {
     active_card: cards.find((card) => card.id === active_id),
     results,
     decks,
-    current_index: record ? currentIndex(record) : 0,
     is_cover: lifecycle === 'loading' || lifecycle === 'cover',
     can_start: lifecycle === 'cover',
     loading: session.status === 'loading',
     saving: session.status === 'live' && session.saving,
     payout_tally: payoutTallyOf(results, decks),
-    session_score: record ? record.score : null,
-    session_clips: record ? bankedClips(record.score) : null,
-    session_loadout: record ? record.loadout : [],
     hand_offer: offeredCardsOf(session),
-    hand_charges: record ? handChargesOf(record) : NO_CHARGES
+    ...recordFacetOf(record)
+  }
+}
+
+function recordFacetOf(record: SessionRecord | null): RecordFacet {
+  if (!record) return NO_RECORD
+
+  return {
+    current_index: currentIndex(record),
+    session_score: record.score,
+    session_clips: bankedClips(record.score),
+    session_loadout: record.loadout,
+    round_target: record.target,
+    hand_charges: handChargesOf(record)
   }
 }
 

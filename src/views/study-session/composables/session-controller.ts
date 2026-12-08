@@ -5,7 +5,7 @@ import { useRatingTimes } from './rating-times'
 import { useSessionChrome } from './session-page'
 import { provideStudySessionContext, type StudySessionContext } from './study-session-context'
 import { buildDeckResolution } from '../deck-resolution'
-import { useSessionEarnings, useStudyRewardsPort } from './use-study-rewards'
+import { useRoundLoadout, useSessionEarnings, useStudyRewardsPort } from './use-study-rewards'
 
 type UseStudySessionControllerOptions = {
   deck_ids: number[]
@@ -40,6 +40,8 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     () => rewards.enabled()
   )
 
+  const round_loadout = useRoundLoadout(rewards)
+
   const decks = buildDeckResolution(() => view.decks.value)
 
   const rating_times = useRatingTimes(view.rating_preview)
@@ -47,7 +49,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const chrome = useSessionChrome(view.position, view.decks)
 
   const context: StudySessionContext = {
-    view: { ...view, rating_times },
+    view: { ...view, rating_times, round_loadout },
     dispatch: study.dispatch,
     decks,
     handles: study.handles,

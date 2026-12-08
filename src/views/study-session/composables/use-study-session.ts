@@ -1,4 +1,4 @@
-import { computed, onMounted, onScopeDispose, shallowRef, type ComputedRef } from 'vue'
+import { computed, onScopeDispose, shallowRef, type ComputedRef } from 'vue'
 import type { Grade } from 'ts-fsrs'
 import { emitSfx } from '@/sfx/bus'
 import { useCardMutations } from '@/composables/card'
@@ -58,7 +58,7 @@ export function useStudySession(deck_ids: number[], ports: SessionPorts) {
   }
 
   const unsubscribe = engine.subscribe((next) => (state.value = next))
-  onMounted(engine.open)
+  engine.open()
   onScopeDispose(() => {
     unsubscribe()
     engine.dispose()

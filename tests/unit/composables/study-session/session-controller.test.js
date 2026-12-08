@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { createApp, h, nextTick } from 'vue'
+import { createApp, h, nextTick, ref } from 'vue'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 import { studyState } from '@tests/fixtures/study-session'
@@ -205,7 +205,8 @@ vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
   useSessionEarnings: (clips, rewarding) => {
     studyRewards.earnings_args.current = { clips, rewarding }
     return studyRewards.earnings
-  }
+  },
+  useRoundLoadout: () => ref([])
 }))
 
 vi.mock('vue-i18n', () => ({

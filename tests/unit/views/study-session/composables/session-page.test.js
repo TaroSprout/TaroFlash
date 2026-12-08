@@ -40,7 +40,8 @@ describe('useSessionChrome / live values', () => {
       'summary-category',
       'back',
       'summary-edit'
-    ]
+    ],
+    ['cover', study('cover'), 'round', 'close', 'rating']
   ])('%s → page, nav mode, toolbar', (_name, position, page, nav_mode, toolbar) => {
     const chrome = chromeOf(position)
 
@@ -53,9 +54,17 @@ describe('useSessionChrome / live values', () => {
   test('nav mode is close on the cover', () => {
     expect(chromeOf(study('cover')).nav_mode.value).toBe('close')
   })
+
+  test('the header shows the round page on the cover', () => {
+    expect(chromeOf(study('cover')).header_page.value).toBe('round')
+  })
 })
 
 describe('useSessionChrome / title', () => {
+  test('is the round title on the round page', () => {
+    expect(chromeOf(study('cover')).title.value).toBe('study-session.round.title')
+  })
+
   test('is the settings title on the settings page', () => {
     expect(chromeOf(SETTINGS).title.value).toBe('study-session.settings.title')
   })
