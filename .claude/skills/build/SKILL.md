@@ -12,7 +12,7 @@ arguments:
     description: Cut a new branch from `master` and build on it — in the user's checkout, or in a fresh worktree with `--w`.
   - name: --b
     description: Check out `<branch>` in the user's checkout and build on it; with `--w`, cut a new branch from it in a fresh worktree.
-lastUpdated: 2026-12-04T00:00:00Z
+lastUpdated: 2026-12-07T00:00:00Z
 ---
 
 ## Args
@@ -65,6 +65,17 @@ plan, build, sign-off, or feedback settles something, write it to the epic per
 [`epic-authoring`](../../rules/epic-authoring.md) before the next step:
 
 - **A decision** → an unchecked `Decided` item, even when the user stated it.
+  - **`Decided` is append-only: a new item goes at the end of the list**, never between existing
+    ones.
+  - **Changing a decision deletes the old item and appends the new one** — never edit an item in
+    place.
+  - **Before appending, read the whole list for items the new one conflicts with**, and delete each.
+  - **A later item overrides an earlier one it conflicts with**, so a conflict missed on append is
+    settled by order, not fog.
+  - **Collapse the log on every write: items that state one decision merge into one appended
+    item**, and the originals are deleted.
+  - **A merged item stays checked only when every item it replaces was checked and it adds
+    nothing**; a merge that changes meaning goes in unchecked.
 - **A change to how the feature hangs together** → `Shape`.
 - **Work ruled past the epic's goal** → `Graveyard`.
 - **A cleared patch of fog** → delete its `Not specified` bullet.
