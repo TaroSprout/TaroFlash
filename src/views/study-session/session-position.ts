@@ -12,6 +12,7 @@ import { isRestoring } from './session-boot'
 import { IDLE, type Handoff } from './session-handoff'
 import type { SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './session-types'
+import { isBareStage, isStage } from './study-stage'
 
 export type StudyOverlay =
   | { kind: 'settings'; resume_edit?: number }
@@ -55,7 +56,7 @@ export function positionOn(
   { session }: Pick<SliceInput, 'session'>,
   handoff: Handoff = IDLE
 ): SessionPosition {
-  if (handoff.phase === 'flinging' && isStudyingStage(position)) return position
+  if (handoff.phase === 'flinging' && isStage(position, 'studying')) return position
 
   const state = lifecycleOf(session)
 
@@ -70,7 +71,7 @@ function studyOn(
   session: StudySession,
   state: Exclude<SessionState, 'summary'>
 ): SessionPosition {
-  if (state === 'cover' && isHand(position)) return position
+  if (state === 'cover' && isStage(position, 'hand')) return position
 
   const overlay = position.phase === 'study' ? position.overlay : null
   const active_card_id = activeCardOf(session)?.id
@@ -88,11 +89,11 @@ export function positionAfter(position: SessionPosition, step: PositionStep): Se
 }
 
 function dealtFrom(position: SessionPosition): SessionPosition {
-  return isBareCover(position) ? HAND_POSITION : position
+  return isBareStage(position, 'cover') ? HAND_POSITION : position
 }
 
 function undealtFrom(position: SessionPosition): SessionPosition {
-  return isHand(position) ? studyPosition('cover', null) : position
+  return isStage(position, 'hand') ? studyPosition('cover', null) : position
 }
 
 function withView(position: SessionPosition, view: SummaryView): SessionPosition {
@@ -181,7 +182,7 @@ export function editFrom(
   position: SessionPosition,
   active_card_id: number | undefined
 ): NavStep | null {
-  if (!isBareStudying(position) || active_card_id === undefined) return null
+  if (!isBareStage(position, 'studying') || active_card_id === undefined) return null
 
   return { overlay: { kind: 'edit', card_id: active_card_id } }
 }
@@ -238,22 +239,6 @@ export function categoryStepFrom(
   if (step.state === view) return { state: position, effects: NO_EFFECTS }
 
   return { state: withView(position, step.state), effects: step.effects }
-}
-
-function isStudyingStage(position: SessionPosition): boolean {
-  return position.phase === 'study' && position.stage === 'studying'
-}
-
-function isBareCover(position: SessionPosition): boolean {
-  return position.phase === 'study' && position.stage === 'cover' && position.overlay === null
-}
-
-function isHand(position: SessionPosition): boolean {
-  return position.phase === 'study' && position.stage === 'hand'
-}
-
-export function isBareStudying(position: SessionPosition): boolean {
-  return position.phase === 'study' && position.stage === 'studying' && position.overlay === null
 }
 
 export function editCardOf(position: SessionPosition): number | undefined {

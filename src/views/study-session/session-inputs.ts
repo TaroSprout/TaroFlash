@@ -3,11 +3,11 @@ import type { HandCharges, HandKey, SlottedKey } from '@shared/powerups'
 import {
   categoryStepFrom,
   categoryViewOf,
-  isBareStudying,
   positionAfter,
   positionOn,
   type NavStep
 } from './session-position'
+import { isBareStage } from './study-stage'
 import { navStepFor, type NavIntent } from './session-navigation'
 import {
   IDLE,
@@ -158,7 +158,7 @@ function handIntentStep(state: StudyState, intent: HandIntent): InputStep {
 
 function playIntentStep({ session, ui }: StudyState, key: HandKey): InputStep {
   const active = activeCardOf(session)
-  const idle = ui.handoff.phase === 'idle' && isBareStudying(ui.position)
+  const idle = ui.handoff.phase === 'idle' && isBareStage(ui.position, 'studying')
 
   if (!idle || !active || ui.flip?.card_id === active.id) return stepped(ui, {})
 
@@ -193,7 +193,7 @@ function flipIntentStep({ session, ui }: StudyState): InputStep {
 
 function gradeIntentStep({ session, ui }: StudyState, grade: Grade, ctx: StudyContext): InputStep {
   const outgoing = activeCardOf(session)
-  const idle = ui.handoff.phase === 'idle' && isBareStudying(ui.position)
+  const idle = ui.handoff.phase === 'idle' && isBareStage(ui.position, 'studying')
 
   if (!idle || !outgoing || !isGradable(session)) return stepped(ui, {})
 

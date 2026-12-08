@@ -7,12 +7,12 @@ import {
   dismissFrom,
   editCardOf,
   editFrom,
-  isBareStudying,
   positionAfter,
   settingsFrom,
   statsFrom,
   stopEditFrom
 } from '@/views/study-session/session-position'
+import { isBareStage, isStage } from '@/views/study-session/study-stage'
 import {
   categoryModeOf,
   navModeFor,
@@ -177,7 +177,12 @@ describe('lookups', () => {
     expect(openCategoryOf(position)).toBe(in_category ? 'new' : null)
     expect(categoryModeOf(position)).toBe(in_category ? position.view.mode.kind : null)
     expect(editCardOf(position)).toBe(name === 'studying + edit' ? 5 : undefined)
-    expect(isBareStudying(position)).toBe(name === 'studying')
+    expect(isBareStage(position, 'studying')).toBe(name === 'studying')
+  })
+
+  test('isStage matches the study stage whatever the overlay', () => {
+    expect(isStage(POSITIONS['studying + edit'], 'studying')).toBe(true)
+    expect(isBareStage(POSITIONS['studying + edit'], 'studying')).toBe(false)
   })
 
   test('openCategoryOf names the category that is open', () => {

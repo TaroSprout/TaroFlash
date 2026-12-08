@@ -10,6 +10,7 @@ import {
   type SessionToolbarVariant
 } from '../session-chrome'
 import type { SessionPosition } from '../session-position'
+import { isStage } from '../study-stage'
 
 function holdWhile<T>(hidden: Ref<boolean>, derive: () => T) {
   return computed<T>((held) => (hidden.value && held !== undefined ? held : derive()))
@@ -23,16 +24,12 @@ function resolveTitle(
   const category = openCategoryOf(position)
 
   if (page === 'settings') return t('study-session.settings.title')
-  if (page === 'round' || isResuming(position)) return t('study-session.round.title')
+  if (page === 'round' || isStage(position, 'resuming')) return t('study-session.round.title')
   if (page === 'hand') return t('study-session.hand.title')
   if (page === 'stats') return t('session-summary.stats-title')
   if (category) return t(`session-summary.category.${category}-title`)
 
   return ''
-}
-
-function isResuming(position: SessionPosition) {
-  return position.phase === 'study' && position.stage === 'resuming'
 }
 
 export function useSessionChrome(position: Ref<SessionPosition>) {

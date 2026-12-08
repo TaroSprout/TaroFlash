@@ -18,9 +18,9 @@ import { openCategoryOf } from './session-chrome'
 import {
   categoryViewOf,
   editCardOf,
-  isBareStudying,
   type SessionPosition
 } from './session-position'
+import { isBareStage } from './study-stage'
 import {
   activeCardOf,
   activeId,
@@ -164,7 +164,7 @@ export function uiFacetOf(state: StudyState): UiFacet {
   return {
     ...selection,
     position,
-    can_edit: isBareStudying(position) && handoff.phase === 'idle',
+    can_edit: isBareStage(position, 'studying') && handoff.phase === 'idle',
     editing: editCardOf(position) !== undefined,
     is_selecting: modeKindOf(category) === 'selecting',
     open_category: openCategoryOf(position),
