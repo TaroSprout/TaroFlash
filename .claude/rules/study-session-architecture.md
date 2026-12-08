@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-30T00:00:00Z
+lastUpdated: 2026-12-08T00:00:00Z
 paths:
   - 'src/views/study-session/**'
   - 'src/composables/study-session/**'
@@ -94,6 +94,8 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - **Change the position only through a pure step in `session-position.ts`** — a new page or mode is
   a new `SessionPosition` variant plus its `backFrom` / `dismissFrom` rows, not an `if` ladder in a
   component.
+- **Put a step that moves within the hand stage — deal, undeal, the pouch — in `hand-position.ts`**,
+  applied through `positionAfter`.
 - **Change a category view's mode only through a `CategoryView → CategoryView` step in
   `category-view.ts`, applied to the position through `categoryStepFrom`.**
 - **Add a new category mode as a `CategoryMode` variant plus its `categoryStep` row.**
