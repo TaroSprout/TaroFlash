@@ -14,12 +14,8 @@ import {
   type CategorySelection,
   type SummaryEditor
 } from './category-view'
-import { openCategoryOf } from './session-chrome'
-import {
-  categoryViewOf,
-  editCardOf,
-  type SessionPosition
-} from './session-position'
+import { isPouchOpen, openCategoryOf } from './session-chrome'
+import { categoryViewOf, editCardOf, type SessionPosition } from './session-position'
 import { isBareStage } from './study-stage'
 import {
   activeCardOf,
@@ -65,6 +61,7 @@ export type UiFacet = CategorySelection &
     can_edit: boolean
     editing: boolean
     is_selecting: boolean
+    pouch_open: boolean
     open_category: SummaryCategory | null
     handing_off: boolean
     preview_card: StudyCard | undefined
@@ -167,6 +164,7 @@ export function uiFacetOf(state: StudyState): UiFacet {
     can_edit: isBareStage(position, 'studying') && handoff.phase === 'idle',
     editing: editCardOf(position) !== undefined,
     is_selecting: modeKindOf(category) === 'selecting',
+    pouch_open: isPouchOpen(position),
     open_category: openCategoryOf(position),
     ...summaryEditorOf(state.session, category),
     handing_off,

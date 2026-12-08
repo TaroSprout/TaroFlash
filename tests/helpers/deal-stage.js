@@ -18,14 +18,18 @@ export function pathLayer({ centred = 2, count = 4 } = {}) {
   return { layer, stops, line }
 }
 
+export function marked(el, attribute, count = 3) {
+  return Array.from({ length: count }, () => {
+    const child = document.createElement('div')
+    child.setAttribute(attribute, '')
+    el.append(child)
+    return child
+  })
+}
+
 export function hand(count = 3) {
   const el = document.createElement('div')
-  const tiles = Array.from({ length: count }, () => {
-    const tile = document.createElement('div')
-    tile.setAttribute('data-deal-tile', '')
-    el.append(tile)
-    return tile
-  })
+  const tiles = marked(el, 'data-deal-tile', count)
   document.body.append(el)
 
   return { el, tiles }

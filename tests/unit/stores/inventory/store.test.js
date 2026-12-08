@@ -348,6 +348,39 @@ describe('useInventoryStore', () => {
       expect(store.equipped).toEqual(['steady_hand'])
     })
 
+    test('the pouch holds owned slotted power-ups not in the loadout, in power-up order', async () => {
+      await owning({ hot_hand: 1, beginners_luck: 2, steady_hand: 1, draw_again: 1 }, [
+        'steady_hand'
+      ])
+
+      expect(store.pouched).toEqual(['beginners_luck', 'hot_hand'])
+    })
+
+    test('the pouch leaves out power-ups with no charge', async () => {
+      await owning({ beginners_luck: 1, steady_hand: 0 })
+
+      expect(store.pouched).toEqual(['beginners_luck'])
+    })
+
+    test('equipping moves a power-up out of the pouch at once', async () => {
+      await owning({ beginners_luck: 1, steady_hand: 1 })
+
+      store.equip('beginners_luck')
+
+      expect(store.pouched).toEqual(['steady_hand'])
+    })
+
+    test('the loadout is full once every slot holds a power-up', async () => {
+      shared.slots = 2
+      await owning({ beginners_luck: 1, steady_hand: 1, hot_hand: 1 }, ['beginners_luck'])
+
+      expect(store.loadoutFull).toBe(false)
+
+      store.equip('steady_hand')
+
+      expect(store.loadoutFull).toBe(true)
+    })
+
     test('refuses to unequip a key that is not equipped', async () => {
       await owning({ beginners_luck: 1 })
 

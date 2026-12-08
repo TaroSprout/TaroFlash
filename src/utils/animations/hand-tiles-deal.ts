@@ -1,6 +1,7 @@
 import { gsap } from 'gsap'
 import { DURATIONS, TRAVEL } from '@/utils/motion/vocabulary'
 import { FLY_AWAY_DURATION } from './round-path-deal'
+import { staggerIn, staggerOut } from './stagger-deal'
 
 const TILE_RISE_DURATION = DURATIONS[200].s
 export const TILE_DROP_DURATION = DURATIONS[150].s
@@ -13,6 +14,7 @@ const CLEARED_SHARE = 0.85
 export const TILE_RISE_DELAY = FLY_AWAY_DURATION * CLEARED_SHARE
 
 const TILE = '[data-deal-tile]'
+const SLOT = '[data-deal-slot]'
 
 export type Tick = () => void
 export type Sight = (root: HTMLElement, tile: HTMLElement) => boolean
@@ -39,21 +41,18 @@ export function handTilesEnter(
   const each = instant ? 0 : staggerFor(shown.length, TILE_STAGGER, TILE_STAGGER_SPREAD)
   const start = instant ? 0 : delay
 
-  const rise = gsap.fromTo(
-    shown,
-    { y: TILE_TRAVEL, opacity: 0 },
-    {
-      y: 0,
-      opacity: 1,
-      duration: instant ? 0 : TILE_RISE_DURATION,
-      ease: 'spring',
-      delay: start,
-      stagger: each,
-      clearProps: 'transform,opacity'
-    }
-  )
+  const rise = staggerIn(shown, {
+    travel: TILE_TRAVEL,
+    duration: TILE_RISE_DURATION,
+    each,
+    delay: start,
+    instant
+  })
 
   const timeline = gsap.timeline().add(rise, 0)
+  const descend = descendSlots(el, { instant, start })
+
+  if (descend) timeline.add(descend, 0)
 
   return tickingTiles(timeline, shown.length, { tick, start, each, instant })
 }
@@ -65,19 +64,56 @@ export function handTilesLeave(
   const { shown, hidden } = tilesOf(el, seen)
   const each = instant ? 0 : staggerFor(shown.length, TILE_LEAVE_STAGGER, TILE_LEAVE_STAGGER_SPREAD)
 
-  const drop = gsap.to(shown, {
-    y: TILE_TRAVEL,
-    opacity: 0,
-    duration: instant ? 0 : TILE_DROP_DURATION,
-    ease: 'out',
-    stagger: { each, from: 'end' }
+  const drop = staggerOut(shown, {
+    travel: TILE_TRAVEL,
+    duration: TILE_DROP_DURATION,
+    each,
+    instant
   })
 
   const timeline = gsap.timeline().add(drop, 0)
+  const ascend = ascendSlots(el, { instant })
 
   if (hidden.length > 0) timeline.set(hidden, { opacity: 0 }, 0)
+  if (ascend) timeline.add(ascend, 0)
 
   return tickingTiles(timeline, shown.length, { tick, start: 0, each, instant })
+}
+
+function descendSlots(
+  el: HTMLElement,
+  { instant, start }: { instant: boolean; start: number }
+): gsap.core.Tween | null {
+  const slots = slotsOf(el)
+
+  if (slots.length === 0) return null
+
+  return staggerIn(slots, {
+    travel: -TILE_TRAVEL,
+    duration: TILE_RISE_DURATION,
+    each: TILE_STAGGER,
+    delay: start,
+    instant
+  })
+}
+
+function ascendSlots(el: HTMLElement, { instant }: { instant: boolean }): gsap.core.Tween | null {
+  const slots = slotsOf(el)
+
+  if (slots.length === 0) return null
+
+  return staggerOut(slots, {
+    travel: -TILE_TRAVEL,
+    duration: TILE_DROP_DURATION,
+    each: TILE_LEAVE_STAGGER,
+    instant
+  })
+}
+
+function slotsOf(el: HTMLElement): HTMLElement[] {
+  const found = el.querySelectorAll<HTMLElement>(SLOT)
+
+  return Array.from(found)
 }
 
 function tilesOf(el: HTMLElement, seen: Sight) {

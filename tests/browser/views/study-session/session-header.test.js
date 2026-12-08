@@ -1,7 +1,7 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, reactive } from 'vue'
 import { SessionHeader } from '@tests/support/views/study-session/sections/session-header/session-header.js'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 import { setupTestPinia } from '@tests/fixtures/pinia'
@@ -16,6 +16,10 @@ vi.mock(
   '@/views/study-session/composables/study-session-context',
   () => import('@tests/helpers/study-session-context-mock')
 )
+
+const inventory = vi.hoisted(() => ({ store: null }))
+
+vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => inventory.store }))
 
 const HeaderStub = defineComponent({
   name: 'DialogCardHeader',
@@ -129,16 +133,18 @@ afterEach(() => {
 beforeEach(() => {
   setupTestPinia()
   mockDispatch.mockClear()
+  inventory.store = reactive({ pouched: ['beginners_luck'], loadoutFull: false })
 })
 
 function mountHeader({
   can_edit = true,
   is_selecting = false,
+  pouch_open = false,
   current_page = 'studying',
   ...chrome
 } = {}) {
   mockSessionContext({
-    view: { can_edit, is_selecting },
+    view: { can_edit, is_selecting, pouch_open },
     chrome: {
       title: 'My Deck',
       nav_mode: 'menu',
@@ -276,6 +282,73 @@ describe('SessionHeader', () => {
 
       expect(SlotProbe.in(pouch.root, 'tooltip-text').text()).toBe('Pouch')
       expect(SlotProbe.in(wrapper, 'round-settings').exists).toBe(false)
+    })
+
+    function pouchOf(wrapper) {
+      return SlotProbe.in(wrapper.header.end, 'session-header__pouch')
+    }
+
+    function badgeOf(wrapper) {
+      return SlotProbe.in(wrapper.header.end, 'session-header__pouch-badge')
+    }
+
+    test('badges the pouch with how many power-ups are ready to equip', () => {
+      inventory.store.pouched = ['beginners_luck', 'hot_hand']
+      const wrapper = mountHeader({ nav_mode, current_page })
+      const badge = badgeOf(wrapper)
+
+      expect(SlotProbe.in(badge, 'session-header__pouch-count').text()).toBe('2')
+      expect(SlotProbe.in(badge, 'session-header__pouch-count').attr('aria-hidden')).toBe('true')
+      expect(SlotProbe.in(badge, 'session-header__pouch-sr').text()).toBe('2 ready to equip')
+    })
+
+    test('hides the badge once the loadout is full', () => {
+      inventory.store.loadoutFull = true
+      const wrapper = mountHeader({ nav_mode, current_page })
+
+      expect(badgeOf(wrapper).exists).toBe(false)
+    })
+
+    test('hides the badge and disables the pouch with nothing to equip', async () => {
+      inventory.store.pouched = []
+      const wrapper = mountHeader({ nav_mode, current_page })
+
+      await pouchOf(wrapper).trigger('click')
+
+      expect(badgeOf(wrapper).exists).toBe(false)
+      expect(pouchOf(wrapper).attr('aria-disabled')).toBe('true')
+      expect(mockDispatch).not.toHaveBeenCalled()
+    })
+
+    test('keeps an open pouch closable once it empties', async () => {
+      inventory.store.pouched = []
+      const wrapper = mountHeader({ nav_mode, current_page, pouch_open: true })
+
+      await pouchOf(wrapper).trigger('click')
+
+      expect(pouchOf(wrapper).attr('aria-disabled')).toBeUndefined()
+      await vi.waitFor(() =>
+        expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'toggle-pouch' }))
+      )
+    })
+
+    test('pressing the pouch dispatches toggle-pouch', async () => {
+      const wrapper = mountHeader({ nav_mode, current_page })
+
+      await pouchOf(wrapper).trigger('click')
+
+      await vi.waitFor(() =>
+        expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'toggle-pouch' }))
+      )
+    })
+
+    test.each([
+      [false, 'false'],
+      [true, 'true']
+    ])('marks the pouch expanded=%s from the pouch state', (pouch_open, expected) => {
+      const wrapper = mountHeader({ nav_mode, current_page, pouch_open })
+
+      expect(pouchOf(wrapper).attr('aria-expanded')).toBe(expected)
     })
   })
 

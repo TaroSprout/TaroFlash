@@ -12,9 +12,11 @@ import {
   statsFrom,
   stopEditFrom
 } from '@/views/study-session/session-position'
+import { pouchFrom } from '@/views/study-session/hand-position'
 import { isBareStage, isStage } from '@/views/study-session/study-stage'
 import {
   categoryModeOf,
+  isPouchOpen,
   navModeFor,
   openCategoryOf,
   pageFor,
@@ -23,6 +25,7 @@ import {
 import { emptySessionScore } from '@/views/study-session/session-powerups'
 
 const SETTINGS = { kind: 'settings' }
+const POUCH = { kind: 'pouch' }
 const BROWSING = { kind: 'browsing' }
 const SELECTING = { kind: 'selecting', selected: [] }
 
@@ -61,6 +64,7 @@ const POSITIONS = {
   cover: study('cover'),
   'cover + settings': study('cover', SETTINGS),
   hand: study('hand'),
+  'hand + pouch': study('hand', POUCH),
   studying: study('studying'),
   'studying + edit': study('studying', { kind: 'edit', card_id: 5 }),
   'studying + settings': study('studying', SETTINGS),
@@ -91,6 +95,7 @@ describe('backFrom', () => {
     cover: LEAVE,
     'cover + settings': CLOSE_OVERLAY,
     hand: TO_COVER,
+    'hand + pouch': TO_COVER,
     studying: LEAVE,
     'studying + edit': LEAVE,
     'studying + settings': CLOSE_OVERLAY,
@@ -119,6 +124,7 @@ describe('dismissFrom', () => {
     cover: LEAVE,
     'cover + settings': EXIT,
     hand: TO_COVER,
+    'hand + pouch': TO_COVER,
     studying: LEAVE,
     'studying + edit': LEAVE,
     'studying + settings': CLOSE_OVERLAY,
@@ -147,6 +153,7 @@ describe('lookups', () => {
     cover: ['round', 'close', 'deal'],
     'cover + settings': ['settings', 'back', 'settings-reset'],
     hand: ['hand', 'back', 'begin'],
+    'hand + pouch': ['hand', 'back', 'begin'],
     studying: ['studying', 'menu', 'rating'],
     'studying + edit': ['studying', 'menu', 'edit'],
     'studying + settings': ['settings', 'back', 'settings-reset'],
@@ -178,6 +185,7 @@ describe('lookups', () => {
     expect(categoryModeOf(position)).toBe(in_category ? position.view.mode.kind : null)
     expect(editCardOf(position)).toBe(name === 'studying + edit' ? 5 : undefined)
     expect(isBareStage(position, 'studying')).toBe(name === 'studying')
+    expect(isPouchOpen(position)).toBe(name === 'hand + pouch')
   })
 
   test('isStage matches the study stage whatever the overlay', () => {
@@ -217,7 +225,11 @@ describe('transitions', () => {
       'category browsing': TO_STATS,
       'category selecting': TO_STATS,
       'category editing': TO_STATS
-    }).map((row) => ['closeCategoryFrom', ...row])
+    }).map((row) => ['closeCategoryFrom', ...row]),
+    ...table(pouchFrom, {
+      hand: { pouch: true },
+      'hand + pouch': { pouch: false }
+    }).map((row) => ['pouchFrom', ...row])
   ]
 
   test.each(CASES)('%s from %s', (_label, name, stepFrom, expected) => {
@@ -264,7 +276,7 @@ describe('transitions', () => {
 
 describe('positionAfter / the hand step', () => {
   const DEALT = { cover: study('hand') }
-  const UNDEALT = { hand: study('cover') }
+  const UNDEALT = { hand: study('cover'), 'hand + pouch': study('cover') }
 
   test.each(NAMES)('dealing from %s', (name) => {
     const position = POSITIONS[name]
@@ -280,5 +292,22 @@ describe('positionAfter / the hand step', () => {
 
   test('an overlay step leaves the hand as it is', () => {
     expect(positionAfter(study('hand'), { overlay: SETTINGS })).toEqual(study('hand'))
+  })
+})
+
+describe('positionAfter / the pouch step', () => {
+  const OPENED = { hand: study('hand', POUCH), 'hand + pouch': study('hand', POUCH) }
+  const CLOSED = { hand: study('hand'), 'hand + pouch': study('hand') }
+
+  test.each(NAMES)('opening the pouch from %s', (name) => {
+    const position = POSITIONS[name]
+
+    expect(positionAfter(position, { pouch: true })).toEqual(OPENED[name] ?? position)
+  })
+
+  test.each(NAMES)('closing the pouch from %s', (name) => {
+    const position = POSITIONS[name]
+
+    expect(positionAfter(position, { pouch: false })).toEqual(CLOSED[name] ?? position)
   })
 })

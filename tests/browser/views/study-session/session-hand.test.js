@@ -1,0 +1,155 @@
+import '@/styles/main.css'
+
+import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
+import { nextTick, reactive } from 'vue'
+import { SessionHand } from '@tests/support/views/study-session/sections/session-hand/session-hand.js'
+import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
+import { motionStoreStub } from '@tests/fixtures/motion'
+
+vi.mock(
+  '@/views/study-session/composables/study-session-context',
+  () => import('@tests/helpers/study-session-context-mock')
+)
+
+const motion = vi.hoisted(() => ({ reduced: true }))
+
+vi.mock('@/stores/motion', () => ({
+  useMotionStore: () => motionStoreStub({ prefers_reduced_motion: motion.reduced })
+}))
+
+const inventory = vi.hoisted(() => ({ store: null }))
+
+vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => inventory.store }))
+
+const mounted = []
+
+beforeEach(() => {
+  inventory.store = inventoryStub()
+})
+
+afterEach(() => {
+  motion.reduced = true
+  while (mounted.length > 0) mounted.pop().unmount()
+})
+
+function inventoryStub({ loadout = [], pouched = [], full = false } = {}) {
+  const store = reactive({
+    effectiveLoadout: loadout,
+    pouched,
+    loadoutFull: full,
+    equip: vi.fn((key) => {
+      store.effectiveLoadout = [...store.effectiveLoadout, key]
+      store.pouched = store.pouched.filter((pouched_key) => pouched_key !== key)
+      return true
+    }),
+    unequip: vi.fn((key) => {
+      store.effectiveLoadout = store.effectiveLoadout.filter((equipped) => equipped !== key)
+      store.pouched = [...store.pouched, key]
+      return true
+    })
+  })
+
+  return store
+}
+
+function mount({ pouch_open = false } = {}) {
+  mockSessionContext({ view: { cards: [], decks: [], pouch_open } })
+
+  const wrapper = SessionHand.mount({
+    attachTo: document.body,
+    global: { stubs: { transition: false } }
+  })
+  mounted.push(wrapper)
+  return wrapper
+}
+
+describe('SessionHand loadout', () => {
+  test('shows three slots, the equipped power-ups first, then empty outlines', () => {
+    inventory.store = inventoryStub({ loadout: ['steady_hand'] })
+    const { loadout } = mount()
+
+    expect(loadout.slots).toHaveLength(3)
+    expect(loadout.slots.map((slot) => slot.attributes('data-key') ?? null)).toEqual([
+      'steady_hand',
+      null,
+      null
+    ])
+    expect(loadout.empties).toHaveLength(2)
+    expect(loadout.empties[0].text()).toBe('Empty slot')
+    expect(loadout.root.attributes('aria-label')).toBe('Loadout')
+  })
+
+  test('names each filled slot as an unequip button', () => {
+    inventory.store = inventoryStub({ loadout: ['steady_hand'] })
+    const { loadout } = mount()
+
+    expect(loadout.cards[0].attributes('aria-label')).toBe('Unequip Steady Hand')
+  })
+
+  test('tapping a filled slot unequips its power-up', async () => {
+    inventory.store = inventoryStub({ loadout: ['steady_hand', 'hot_hand'] })
+    const { loadout } = mount()
+
+    await loadout.cards[1].trigger('click')
+
+    expect(inventory.store.unequip).toHaveBeenCalledExactlyOnceWith('hot_hand')
+  })
+
+  test('the slots deal in with the hand tiles', () => {
+    inventory.store = inventoryStub({ loadout: ['steady_hand'] })
+    const { loadout } = mount()
+
+    expect(loadout.slots.every((slot) => slot.attributes('data-deal-slot') === '')).toBe(true)
+  })
+})
+
+describe('SessionHand pouch list', () => {
+  test('stays hidden while the pouch is closed', () => {
+    inventory.store = inventoryStub({ pouched: ['beginners_luck'] })
+    const { pouch_list } = mount()
+
+    expect(pouch_list.exists).toBe(false)
+  })
+
+  test('lists the pouched power-ups as equip buttons when the pouch is open', () => {
+    inventory.store = inventoryStub({ pouched: ['beginners_luck', 'hot_hand'] })
+    const { pouch_list } = mount({ pouch_open: true })
+
+    expect(pouch_list.root.attributes('aria-label')).toBe('Pouch')
+    expect(pouch_list.cards.map((card) => card.attributes('data-key'))).toEqual([
+      'beginners_luck',
+      'hot_hand'
+    ])
+    expect(pouch_list.cards[1].attributes('aria-label')).toBe('Equip Hot Hand')
+    expect(pouch_list.full.exists()).toBe(false)
+  })
+
+  test('tapping a pouched power-up equips it into the next slot', async () => {
+    inventory.store = inventoryStub({ pouched: ['beginners_luck', 'hot_hand'] })
+    const { pouch_list, loadout } = mount({ pouch_open: true })
+
+    await pouch_list.cards[1].trigger('click')
+
+    expect(inventory.store.equip).toHaveBeenCalledExactlyOnceWith('hot_hand')
+    expect(loadout.slots[0].attributes('data-key')).toBe('hot_hand')
+    expect(pouch_list.cards.map((card) => card.attributes('data-key'))).toEqual(['beginners_luck'])
+  })
+
+  test('dims the pouch and ignores taps once the loadout is full', async () => {
+    inventory.store = inventoryStub({
+      loadout: ['beginners_luck', 'steady_hand', 'hot_hand'],
+      pouched: ['redemption'],
+      full: true
+    })
+    const { pouch_list } = mount({ pouch_open: true })
+    const [card] = pouch_list.cards
+
+    await card.trigger('click')
+
+    expect(card.attributes('data-dimmed')).toBe('true')
+    expect(card.attributes('aria-disabled')).toBe('true')
+    expect(getComputedStyle(card.element).opacity).toBe('0.5')
+    expect(pouch_list.full.text()).toBe('Loadout full')
+    expect(inventory.store.equip).not.toHaveBeenCalled()
+  })
+})

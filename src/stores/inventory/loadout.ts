@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { equipOp, useLedgerStore } from '@/stores/ledger'
-import { isSlottedKey, LOADOUT_SLOTS, type SlottedKey } from '@shared/powerups'
+import { isSlottedKey, LOADOUT_SLOTS, SLOTTED_POWER_UPS, type SlottedKey } from '@shared/powerups'
 
 type OwnedCount = (key: SlottedKey) => number
 
@@ -10,6 +10,14 @@ export function useLoadout(ownedCountOf: OwnedCount) {
   const equipped = computed<readonly SlottedKey[]>(() => ledger.visible.loadout ?? [])
 
   const effectiveLoadout = computed(() => equipped.value.filter((key) => ownedCountOf(key) > 0))
+
+  const loadoutFull = computed(() => effectiveLoadout.value.length >= LOADOUT_SLOTS)
+
+  const pouched = computed<readonly SlottedKey[]>(() =>
+    SLOTTED_POWER_UPS.map(({ item }) => item.key).filter(
+      (key) => ownedCountOf(key) > 0 && !effectiveLoadout.value.includes(key)
+    )
+  )
 
   const statuses = computed(() => [ledger.statuses.owned, ledger.statuses.loadout])
 
@@ -63,6 +71,8 @@ export function useLoadout(ownedCountOf: OwnedCount) {
   return {
     equipped,
     effectiveLoadout,
+    loadoutFull,
+    pouched,
     loadoutSettled,
     startingLoadout,
     loadoutReady,
