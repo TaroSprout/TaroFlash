@@ -72,6 +72,10 @@ plan, build, sign-off, or feedback settles something, write it to the epic per
   - **Before appending, read the whole list for items the new one conflicts with**, and delete each.
   - **A later item overrides an earlier one it conflicts with**, so a conflict missed on append is
     settled by order, not fog.
+  - **Collapse the log on every write: items that state one decision merge into one appended
+    item**, and the originals are deleted.
+  - **A merged item stays checked only when every item it replaces was checked and it adds
+    nothing**; a merge that changes meaning goes in unchecked.
 - **A change to how the feature hangs together** → `Shape`.
 - **Work ruled past the epic's goal** → `Graveyard`.
 - **A cleared patch of fog** → delete its `Not specified` bullet.
