@@ -73,7 +73,7 @@ function intend(intent: SessionIntent) {
           <h1
             :key="title"
             data-testid="session-header__title"
-            class="truncate text-center font-display text-6xl text-ink [grid-area:1/1]"
+            class="truncate text-center font-display text-4xl text-ink [grid-area:1/1]"
             :data-header-page="header_page"
           >
             {{ title }}
