@@ -8,6 +8,7 @@ import { liveSession, studyEntry, studyState } from '@tests/fixtures/study-sessi
 const NOW = new Date('2026-03-01T12:00:00Z')
 
 const SETTINGS = { kind: 'settings' }
+const POUCH = { kind: 'pouch' }
 const EDIT_1 = { kind: 'edit', card_id: 1 }
 const BROWSING = { kind: 'browsing' }
 const PAYOUT = { kind: 'payout' }
@@ -291,6 +292,50 @@ describe('step / the hand stage', () => {
     const hand = dealt()
 
     expect(intend(hand, { kind: 'open-settings' }).state).toBe(hand)
+  })
+
+  test('toggle-pouch opens the pouch over the hand, and again closes it', () => {
+    const opened = intend(dealt(), { kind: 'toggle-pouch' }).state
+
+    expect(opened.ui.position).toEqual(study('hand', POUCH))
+    expect(viewOf(opened).pouch_open).toBe(true)
+
+    const closed = intend(opened, { kind: 'toggle-pouch' }).state
+
+    expect(closed.ui.position).toEqual(HAND)
+    expect(viewOf(closed).pouch_open).toBe(false)
+  })
+
+  test.each([
+    ['the round screen', COVER, study('cover')],
+    ['the study stage', STUDYING_1, study('studying')]
+  ])('toggle-pouch from %s does nothing', (_name, session, position) => {
+    const start = stateAt(session, position)
+
+    expect(intend(start, { kind: 'toggle-pouch' }).state).toBe(start)
+  })
+
+  test.each(['back', 'dismiss'])('%s with the pouch open leaves the hand and the pouch', (kind) => {
+    const pouched = intend(dealt(), { kind: 'toggle-pouch' }).state
+    const { state } = intend(pouched, { kind })
+
+    expect(state.ui.position).toEqual(study('cover'))
+    expect(viewOf(state).pouch_open).toBe(false)
+  })
+
+  test('a session change keeps the pouch open', () => {
+    const pouched = intend(dealt(), { kind: 'toggle-pouch' }).state
+    const { state } = send(pouched, { type: 'cards-moved', card_ids: [2], deck_id: 9 })
+
+    expect(state.ui.position).toEqual(study('hand', POUCH))
+  })
+
+  test('start with the pouch open begins studying and drops the pouch', () => {
+    const pouched = intend(dealt(), { kind: 'toggle-pouch' }).state
+    const { state } = intend(pouched, { kind: 'start' })
+
+    expect(state.session.record.phase).toBe('studying')
+    expect(state.ui.position).toEqual(study('studying'))
   })
 })
 

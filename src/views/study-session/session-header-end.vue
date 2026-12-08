@@ -7,7 +7,7 @@ import { useStudySessionContext } from './composables/study-session-context'
 import { useSessionHeaderSwap } from './composables/session-header-swap'
 
 const { view, chrome } = useStudySessionContext()
-const { can_edit, is_selecting } = view
+const { can_edit, is_selecting, pouch_open } = view
 const { header_page, show_summary_select_button } = chrome
 const { swap, intend, card_menu_handlers } = useSessionHeaderSwap()
 </script>
@@ -35,6 +35,8 @@ const { swap, intend, card_menu_handlers } = useSessionHeaderSwap()
         key="hand"
         class="[grid-area:1/1]"
         :data-header-page="header_page"
+        :open="pouch_open"
+        @press="intend({ kind: 'toggle-pouch' })"
       />
       <summary-select-button
         v-else-if="show_summary_select_button"

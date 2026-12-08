@@ -10,6 +10,7 @@ import {
   type NavStep,
   type SessionPosition
 } from './session-position'
+import { pouchFrom } from './hand-position'
 import { activeCardOf } from './session-progress'
 import type { SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './session-types'
@@ -26,10 +27,13 @@ export type NavIntent =
   | { kind: 'show-stats' }
   | { kind: 'open-category'; category: SummaryCategory }
   | { kind: 'close-category' }
+  | { kind: 'toggle-pouch' }
 
 type PositionIntent = Extract<
   NavIntent,
-  { kind: 'stop-edit' | 'back' | 'dismiss' | 'show-stats' | 'close-category' }
+  {
+    kind: 'stop-edit' | 'back' | 'dismiss' | 'show-stats' | 'close-category' | 'toggle-pouch'
+  }
 >
 
 type StepFrom = (position: SessionPosition) => NavStep | null
@@ -39,7 +43,8 @@ const POSITION_STEPS: Record<PositionIntent['kind'], StepFrom> = {
   back: backFrom,
   dismiss: dismissFrom,
   'show-stats': statsFrom,
-  'close-category': closeCategoryFrom
+  'close-category': closeCategoryFrom,
+  'toggle-pouch': pouchFrom
 }
 
 const LEAVE: NavStep = { leave: true }

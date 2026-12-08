@@ -1,5 +1,6 @@
+import SessionHandComponent from '@/views/study-session/session-hand/index.vue'
 import { Section } from '@tests/support/vtu/section'
-import { HAND_TILE, SESSION_HAND } from './selectors.js'
+import { HAND_LOADOUT, HAND_POUCH_LIST, HAND_TILE, SESSION_HAND } from './selectors.js'
 
 export class HandTile extends Section {
   static map = HAND_TILE
@@ -13,8 +14,41 @@ export class HandTile extends Section {
   }
 }
 
+export class HandLoadout extends Section {
+  static map = HAND_LOADOUT
+
+  get slots() {
+    return this.all('slot')
+  }
+
+  get cards() {
+    return this.all('card')
+  }
+
+  get empties() {
+    return this.all('empty')
+  }
+}
+
+export class HandPouchList extends Section {
+  static map = HAND_POUCH_LIST
+
+  get cards() {
+    return this.all('card')
+  }
+
+  get full() {
+    return this.el('full')
+  }
+}
+
 export class SessionHand extends Section {
   static map = SESSION_HAND
+  static component = SessionHandComponent
+
+  get scroller() {
+    return this.el('scroller')
+  }
 
   get grid() {
     return this.el('grid')
@@ -22,5 +56,13 @@ export class SessionHand extends Section {
 
   get tiles() {
     return HandTile.every(this)
+  }
+
+  get loadout() {
+    return new HandLoadout(this)
+  }
+
+  get pouch_list() {
+    return new HandPouchList(this)
   }
 }

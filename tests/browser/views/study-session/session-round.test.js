@@ -20,6 +20,16 @@ vi.mock('@/stores/motion', () => ({
   useMotionStore: () => motionStoreStub({ prefers_reduced_motion: motion.reduced })
 }))
 
+vi.mock('@/stores/inventory', () => ({
+  useInventoryStore: () => ({
+    effectiveLoadout: ['steady_hand'],
+    pouched: [],
+    loadoutFull: false,
+    equip: vi.fn(),
+    unequip: vi.fn()
+  })
+}))
+
 const mounted = []
 
 afterEach(() => {
@@ -28,7 +38,10 @@ afterEach(() => {
 })
 
 function mount({ round_target = 1234.9, current_page = 'round', cards = [], decks = [] } = {}) {
-  mockSessionContext({ view: { round_target, cards, decks }, chrome: { current_page } })
+  mockSessionContext({
+    view: { round_target, cards, decks, pouch_open: false },
+    chrome: { current_page }
+  })
 
   const wrapper = SessionRound.mount({
     attachTo: document.body,
@@ -176,6 +189,27 @@ describe('SessionRound', () => {
       expect(lineShown(wrapper)).toBe(true)
       expect(wrapper.stops[0].element.style.transform).toBe('')
       expect(wrapper.lift(0).element.style.transform).toContain('-36')
+    })
+
+    test('deals the loadout slots in with the tiles', () => {
+      const wrapper = mount({ current_page: 'hand', cards, decks })
+
+      expect(wrapper.hand.loadout.slots).toHaveLength(3)
+      expect(wrapper.hand.loadout.slots[0].attributes('data-key')).toBe('steady_hand')
+    })
+
+    test('a Deal drops the slots in from above as the tiles rise', async () => {
+      motion.reduced = false
+      const wrapper = mount({ cards, decks })
+      const { current_page } = useStudySessionContext().chrome
+
+      await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
+      current_page.value = 'hand'
+
+      await vi.waitFor(() => expect(wrapper.hand.loadout.slots).toHaveLength(3))
+      const [slot] = wrapper.hand.loadout.slots
+      await vi.waitFor(() => expect(slot.element.style.transform).toMatch(/translate.*-/))
+      await vi.waitFor(() => expect(slot.element.style.transform).toBe(''), { timeout: 3000 })
     })
 
     test('the Deal sounds one tile tick under reduced motion', async () => {

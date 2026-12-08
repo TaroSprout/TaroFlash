@@ -206,3 +206,60 @@ describe('handTilesLeave', () => {
     expect(ticks()).toBe(1)
   })
 })
+
+function withSlots(el, count = 3) {
+  const slots = Array.from({ length: count }, () => {
+    const slot = document.createElement('div')
+    slot.setAttribute('data-deal-slot', '')
+    el.prepend(slot)
+    return slot
+  })
+
+  return slots
+}
+
+describe('the loadout slots', () => {
+  test('drop in from above alongside the tiles', () => {
+    const { el } = hand()
+    const slots = withSlots(el)
+
+    handTilesEnter(el)
+
+    const tween = tweenOf(slots[0])
+    expect(tween.targets()).toEqual(slots)
+    expect(tween.vars.startAt).toMatchObject({ opacity: 0 })
+    expect(tween.vars.startAt.y).toBeLessThan(0)
+    expect(tween.vars).toMatchObject({ y: 0, opacity: 1, ease: 'spring', delay: TILE_RISE_DELAY })
+  })
+
+  test('lift away upward as the tiles drop', () => {
+    const { el } = hand()
+    const slots = withSlots(el)
+
+    handTilesLeave(el)
+
+    const tween = tweenOf(slots[0])
+    expect(tween.targets()).toEqual(slots)
+    expect(tween.vars.y).toBeLessThan(0)
+    expect(tween.vars).toMatchObject({ opacity: 0, ease: 'out' })
+  })
+
+  test('land and leave at once when instant', () => {
+    const { el } = hand()
+    const slots = withSlots(el)
+
+    handTilesEnter(el, { instant: true })
+    expect(slots[0].style.opacity).toBe('')
+
+    handTilesLeave(el, { instant: true })
+    expect(slots[0].style.opacity).toBe('0')
+  })
+
+  test('leave the tile tween first in the timeline', () => {
+    const { el, tiles } = hand()
+    withSlots(el)
+
+    expect(tilesTweenOf(handTilesEnter(el)).targets()).toEqual(tiles)
+    expect(tilesTweenOf(handTilesLeave(el)).targets()).toEqual(tiles)
+  })
+})

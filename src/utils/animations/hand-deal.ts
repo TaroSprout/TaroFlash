@@ -1,6 +1,7 @@
 import type { gsap } from 'gsap'
 import { motionTransition, type Play } from '@/utils/motion/transition'
 import { roundPathEnter, roundPathLeave, type Reach } from './round-path-deal'
+import { pouchListLeave } from './pouch-list'
 import {
   TILE_DROP_DURATION,
   handTilesEnter,
@@ -43,7 +44,9 @@ export function handDealSwaps(instant: Instant, { tick, returning, seen, reach }
   }
 
   function leaveGrid(el: HTMLElement, options: DealOptions): gsap.core.Animation {
-    grid_leave = handTilesLeave(el, options)
+    const pouch_leave = pouchListLeave(el, options)
+
+    grid_leave = handTilesLeave(el, options).add(pouch_leave, 0)
 
     return grid_leave
   }

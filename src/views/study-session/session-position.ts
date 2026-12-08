@@ -6,6 +6,7 @@ import {
   type CategoryAction,
   type CategoryView
 } from './category-view'
+import { handPositionAfter, type HandStep } from './hand-position'
 import { NO_EFFECTS, type SfxEffect, type SliceInput, type Step } from './session-effects'
 import { activeCardOf, lifecycleOf, type SessionState } from './session-progress'
 import { isRestoring } from './session-boot'
@@ -18,6 +19,8 @@ export type StudyOverlay =
   | { kind: 'settings'; resume_edit?: number }
   | { kind: 'edit'; card_id: number }
 
+type HandOverlay = { kind: 'pouch' }
+
 export type SummaryView = { kind: 'payout' } | { kind: 'stats' } | CategoryView
 
 export type SessionPosition =
@@ -26,28 +29,26 @@ export type SessionPosition =
       stage: 'loading' | 'resuming' | 'cover'
       overlay: { kind: 'settings' } | null
     }
-  | { phase: 'study'; stage: 'hand'; overlay: null }
+  | { phase: 'study'; stage: 'hand'; overlay: HandOverlay | null }
   | { phase: 'study'; stage: 'studying'; overlay: StudyOverlay | null }
   | { phase: 'summary'; view: SummaryView }
 
 export type NavStep =
   | { overlay: StudyOverlay | null }
   | { view: SummaryView }
-  | { hand: boolean }
+  | HandStep
   | { leave: true }
   | { exit: true }
 
 type PositionStep = Extract<
   NavStep,
-  { overlay: StudyOverlay | null } | { view: SummaryView } | { hand: boolean }
+  { overlay: StudyOverlay | null } | { view: SummaryView } | HandStep
 >
 
 export const PAYOUT_VIEW: SummaryView = { kind: 'payout' }
 
 const STATS_VIEW: SummaryView = { kind: 'stats' }
 const SETTINGS = { kind: 'settings' } as const
-
-const HAND_POSITION: SessionPosition = { phase: 'study', stage: 'hand', overlay: null }
 
 export const START_POSITION: SessionPosition = { phase: 'study', stage: 'loading', overlay: null }
 
@@ -73,7 +74,7 @@ function studyOn(
 ): SessionPosition {
   if (state === 'cover' && isStage(position, 'hand')) return position
 
-  const overlay = position.phase === 'study' ? position.overlay : null
+  const overlay = studyOverlayOf(position)
   const active_card_id = activeCardOf(session)?.id
   const live = liveStudyOverlay(overlay, active_card_id)
 
@@ -82,18 +83,16 @@ function studyOn(
 
 export function positionAfter(position: SessionPosition, step: PositionStep): SessionPosition {
   if ('view' in step) return withView(position, step.view)
-  if ('hand' in step) return step.hand ? dealtFrom(position) : undealtFrom(position)
+  if ('hand' in step || 'pouch' in step) return handPositionAfter(position, step)
   if (position.phase !== 'study' || position.stage === 'hand') return position
 
   return studyPosition(position.stage, step.overlay)
 }
 
-function dealtFrom(position: SessionPosition): SessionPosition {
-  return isBareStage(position, 'cover') ? HAND_POSITION : position
-}
+function studyOverlayOf(position: SessionPosition): StudyOverlay | null {
+  if (position.phase !== 'study' || position.stage === 'hand') return null
 
-function undealtFrom(position: SessionPosition): SessionPosition {
-  return isStage(position, 'hand') ? studyPosition('cover', null) : position
+  return position.overlay
 }
 
 function withView(position: SessionPosition, view: SummaryView): SessionPosition {

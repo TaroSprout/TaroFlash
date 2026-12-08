@@ -13,6 +13,7 @@ const CLEARED_SHARE = 0.85
 export const TILE_RISE_DELAY = FLY_AWAY_DURATION * CLEARED_SHARE
 
 const TILE = '[data-deal-tile]'
+const SLOT = '[data-deal-slot]'
 
 export type Tick = () => void
 export type Sight = (root: HTMLElement, tile: HTMLElement) => boolean
@@ -54,6 +55,9 @@ export function handTilesEnter(
   )
 
   const timeline = gsap.timeline().add(rise, 0)
+  const descend = descendSlots(el, { instant, start })
+
+  if (descend) timeline.add(descend, 0)
 
   return tickingTiles(timeline, shown.length, { tick, start, each, instant })
 }
@@ -74,10 +78,55 @@ export function handTilesLeave(
   })
 
   const timeline = gsap.timeline().add(drop, 0)
+  const ascend = ascendSlots(el, { instant })
 
   if (hidden.length > 0) timeline.set(hidden, { opacity: 0 }, 0)
+  if (ascend) timeline.add(ascend, 0)
 
   return tickingTiles(timeline, shown.length, { tick, start: 0, each, instant })
+}
+
+function descendSlots(
+  el: HTMLElement,
+  { instant, start }: { instant: boolean; start: number }
+): gsap.core.Tween | null {
+  const slots = slotsOf(el)
+
+  if (slots.length === 0) return null
+
+  return gsap.fromTo(
+    slots,
+    { y: -TILE_TRAVEL, opacity: 0 },
+    {
+      y: 0,
+      opacity: 1,
+      duration: instant ? 0 : TILE_RISE_DURATION,
+      ease: 'spring',
+      delay: start,
+      stagger: instant ? 0 : TILE_STAGGER,
+      clearProps: 'transform,opacity'
+    }
+  )
+}
+
+function ascendSlots(el: HTMLElement, { instant }: { instant: boolean }): gsap.core.Tween | null {
+  const slots = slotsOf(el)
+
+  if (slots.length === 0) return null
+
+  return gsap.to(slots, {
+    y: -TILE_TRAVEL,
+    opacity: 0,
+    duration: instant ? 0 : TILE_DROP_DURATION,
+    ease: 'out',
+    stagger: { each: instant ? 0 : TILE_LEAVE_STAGGER, from: 'end' }
+  })
+}
+
+function slotsOf(el: HTMLElement): HTMLElement[] {
+  const found = el.querySelectorAll<HTMLElement>(SLOT)
+
+  return Array.from(found)
 }
 
 function tilesOf(el: HTMLElement, seen: Sight) {

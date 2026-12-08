@@ -32,6 +32,12 @@ export function openCategoryOf(position: SessionPosition): SummaryCategory | nul
   return categoryViewOf(position)?.category ?? null
 }
 
+export function isPouchOpen(position: SessionPosition): boolean {
+  if (position.phase !== 'study' || position.stage !== 'hand') return false
+
+  return position.overlay?.kind === 'pouch'
+}
+
 export function categoryModeOf(position: SessionPosition): CategoryMode['kind'] | null {
   const view = categoryViewOf(position)
 
