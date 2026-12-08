@@ -1,10 +1,7 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
-import {
-  RoundSlots,
-  SessionRound
-} from '@tests/support/views/study-session/sections/session-round/session-round.js'
+import { SessionRound } from '@tests/support/views/study-session/sections/session-round/session-round.js'
 import {
   mockSessionContext,
   sessionDispatch as mockDispatch
@@ -42,18 +39,5 @@ describe('SessionRound', () => {
 
   test('hides the target until the session has one', () => {
     expect(mount(SessionRound, { round_target: null }).target.exists()).toBe(false)
-  })
-})
-
-describe('RoundSlots', () => {
-  test('fills a slot per loadout key in slot order, leaving the rest empty and inert', async () => {
-    const wrapper = mount(RoundSlots, { loadout: ['beginners_luck', 'steady_hand'] })
-    const keys = wrapper.slots.map((slot) => slot.attributes('data-key'))
-
-    await wrapper.slots[2].trigger('click')
-
-    expect(keys).toEqual(['beginners_luck', 'steady_hand', undefined])
-    expect(wrapper.slots[2].text()).toBe('')
-    expect(mockDispatch).not.toHaveBeenCalled()
   })
 })

@@ -1,7 +1,6 @@
 import SessionRoundComponent from '@/views/study-session/session-round/index.vue'
-import RoundSlotsComponent from '@/views/study-session/session-round/round-slots.vue'
 import { Section } from '@tests/support/vtu/section'
-import { ROUND_CARD, ROUND_SLOTS, SESSION_ROUND } from './selectors.js'
+import { ROUND_CARD, SESSION_ROUND } from './selectors.js'
 
 export class RoundCard extends Section {
   static map = ROUND_CARD
@@ -12,15 +11,6 @@ export class RoundCard extends Section {
 
   get name() {
     return this.el('name')
-  }
-}
-
-export class RoundSlots extends Section {
-  static map = ROUND_SLOTS
-  static component = RoundSlotsComponent
-
-  get slots() {
-    return this.all('slot')
   }
 }
 

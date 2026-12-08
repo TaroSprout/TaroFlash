@@ -98,11 +98,11 @@ const ProgressStub = defineComponent({
   }
 })
 
-const RoundSlotsStub = defineComponent({
-  name: 'RoundSlots',
-  props: ['loadout'],
-  setup(props) {
-    return () => h('div', { 'data-testid': 'round-slots', 'data-loadout': props.loadout })
+const RoundSettingsButtonStub = defineComponent({
+  name: 'RoundSettingsButton',
+  emits: ['press'],
+  setup(_props, { emit }) {
+    return () => h('button', { 'data-testid': 'round-settings', onClick: () => emit('press') })
   }
 })
 
@@ -120,11 +120,10 @@ function mountHeader({
   can_edit = true,
   is_selecting = false,
   current_page = 'studying',
-  round_loadout = [],
   ...chrome
 } = {}) {
   mockSessionContext({
-    view: { can_edit, is_selecting, round_loadout },
+    view: { can_edit, is_selecting },
     chrome: {
       title: 'My Deck',
       nav_mode: 'menu',
@@ -144,7 +143,7 @@ function mountHeader({
         SessionHeaderScore: ScoreStub,
         SummarySelectButton: SelectButtonStub,
         SessionProgress: ProgressStub,
-        RoundSlots: RoundSlotsStub
+        RoundSettingsButton: RoundSettingsButtonStub
       }
     }
   })
@@ -227,12 +226,20 @@ describe('SessionHeader', () => {
     expect(SlotProbe.in(wrapper, 'header-score').exists).toBe(false)
   })
 
-  test('the round page shows the round slots, with no menu or progress strip', () => {
-    const wrapper = mountHeader({ nav_mode: 'close', current_page: 'round', round_loadout: ['a'] })
+  test('the round page shows the settings button in the header end, with no menu or visible progress strip', () => {
+    const wrapper = mountHeader({ nav_mode: 'close', current_page: 'round' })
 
-    expect(SlotProbe.in(wrapper.header.after, 'round-slots').attr('data-loadout')).toBe('a')
-    expect(SlotProbe.in(wrapper, 'header-progress').exists).toBe(false)
+    expect(SlotProbe.in(wrapper.header.end, 'round-settings').exists).toBe(true)
+    expect(SlotProbe.in(wrapper, 'header-progress').classes('invisible')).toBe(true)
     expect(SlotProbe.in(wrapper, 'header-menu').exists).toBe(false)
+  })
+
+  test('the round page settings button dispatches open-settings', async () => {
+    const wrapper = mountHeader({ nav_mode: 'close', current_page: 'round' })
+
+    await SlotProbe.in(wrapper, 'round-settings').trigger('click')
+
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'open-settings' }))
   })
 
   describe('studying page cover (close nav mode)', () => {

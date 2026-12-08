@@ -7,8 +7,3 @@ export const ROUND_CARD = {
   block: 'round-card',
   elements: ['numeral', 'name']
 }
-
-export const ROUND_SLOTS = {
-  block: 'round-slots',
-  elements: ['slot']
-}
