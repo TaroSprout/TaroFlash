@@ -52,6 +52,10 @@ export function open(state: StudySession, deck_ids: number[], stored: unknown): 
   return { state: { ...opened, pending_restore: snapshot }, effects: [fetch], facts: [] }
 }
 
+export function isRestoring(session: StudySession): boolean {
+  return session.status !== 'live' && session.status !== 'released' && !!session.pending_restore
+}
+
 export function retry(state: StudySession): SessionTransition {
   if (state.status !== 'load-failed') return unchanged(state)
 

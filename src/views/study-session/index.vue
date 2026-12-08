@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SessionStudying from './session-studying/index.vue'
+import SessionRound from './session-round/index.vue'
 import { REWARD_FINISHES, SessionPayout } from '@/components/rewards'
 import { useFinishWarmup } from '@/components/ui-kit/finish-layer'
 import SessionSummary from './session-summary/index.vue'
@@ -51,6 +52,7 @@ function intend(intent: SessionIntent) {
 
 function onPaneEnterStart() {
   const enter_sfx = {
+    round: 'ui.press',
     settings: 'dialog.open',
     studying: 'ui.press',
     stats: 'ui.press',
@@ -80,6 +82,7 @@ function onPaneEnterStart() {
           key="settings"
           class="absolute inset-0 z-10"
         />
+        <session-round v-else-if="current_page === 'round'" key="round" />
         <session-studying v-else-if="current_page === 'studying'" key="studying" />
         <session-summary-category
           v-else-if="open_category"
