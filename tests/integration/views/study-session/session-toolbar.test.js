@@ -56,6 +56,11 @@ describe('session-toolbar', () => {
     expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent('deal'))
   })
 
+  test('deal hand button sounds the deal on press', () => {
+    const wrapper = mountToolbar('deal')
+    expect(wrapper.deal_hand_button.props('sfx')).toEqual({ tap_pre: 'hand.deal' })
+  })
+
   test('variant="begin" renders the begin button in place of deal hand', () => {
     const wrapper = mountToolbar('begin')
     expect(wrapper.begin.exists()).toBe(true)

@@ -28,9 +28,19 @@ const TILE = '[data-deal-tile]'
 export type HandDealOptions = {
   instant?: boolean
   delay?: number
+  tick?: Tick
 }
 
 type Instant = () => boolean
+
+type Tick = () => void
+
+type TileTicks = {
+  tick: Tick
+  start: number
+  each: number
+  instant: boolean
+}
 
 type DealPlay = (el: HTMLElement, options: HandDealOptions) => gsap.core.Animation
 
@@ -86,12 +96,13 @@ export function roundPathEnter(
 
 export function handTilesEnter(
   el: HTMLElement,
-  { instant = false, delay = TILE_RISE_DELAY }: HandDealOptions = {}
-): gsap.core.Tween {
+  { instant = false, delay = TILE_RISE_DELAY, tick = silent }: HandDealOptions = {}
+): gsap.core.Timeline {
   const tiles = tilesOf(el)
   const each = instant ? 0 : staggerFor(tiles.length, TILE_STAGGER, TILE_STAGGER_SPREAD)
+  const start = instant ? 0 : delay
 
-  return gsap.fromTo(
+  const rise = gsap.fromTo(
     tiles,
     { y: TILE_TRAVEL, opacity: 0 },
     {
@@ -99,30 +110,34 @@ export function handTilesEnter(
       opacity: 1,
       duration: instant ? 0 : TILE_RISE_DURATION,
       ease: 'spring',
-      delay: instant ? 0 : delay,
+      delay: start,
       stagger: each,
       clearProps: 'transform,opacity'
     }
   )
+
+  return tickingTiles(rise, tiles.length, { tick, start, each, instant })
 }
 
 export function handTilesLeave(
   el: HTMLElement,
-  { instant = false }: HandDealOptions = {}
-): gsap.core.Tween {
+  { instant = false, tick = silent }: HandDealOptions = {}
+): gsap.core.Timeline {
   const tiles = tilesOf(el)
   const each = instant ? 0 : staggerFor(tiles.length, TILE_LEAVE_STAGGER, TILE_LEAVE_STAGGER_SPREAD)
 
-  return gsap.to(tiles, {
+  const drop = gsap.to(tiles, {
     y: TILE_TRAVEL,
     opacity: 0,
     duration: instant ? 0 : TILE_DROP_DURATION,
     ease: 'out',
     stagger: { each, from: 'end' }
   })
+
+  return tickingTiles(drop, tiles.length, { tick, start: 0, each, instant })
 }
 
-export function handDealSwaps(instant: Instant) {
+export function handDealSwaps(instant: Instant, tick: Tick) {
   let grid_leave: gsap.core.Animation | null = null
 
   function returnDelay(): number {
@@ -147,17 +162,17 @@ export function handDealSwaps(instant: Instant) {
 
   const path_enter = playing(enterPath, instant)
   const path_leave = playing(roundPathLeave, instant)
-  const tiles_enter = playing(handTilesEnter, instant)
-  const tiles_leave = playing(leaveGrid, instant)
+  const tiles_enter = playing(handTilesEnter, instant, tick)
+  const tiles_leave = playing(leaveGrid, instant, tick)
   const path = motionTransition(path_enter, path_leave)
   const hand = motionTransition(tiles_enter, tiles_leave)
 
   return { path, hand }
 }
 
-function playing(play: DealPlay, instant: Instant): Play {
+function playing(play: DealPlay, instant: Instant, tick?: Tick): Play {
   return (el) => {
-    const options = { instant: instant() }
+    const options = { instant: instant(), tick }
 
     return play(el, options)
   }
@@ -179,6 +194,25 @@ function linesOf(el: HTMLElement): NodeListOf<HTMLElement> {
 function tilesOf(el: HTMLElement): NodeListOf<HTMLElement> {
   return el.querySelectorAll<HTMLElement>(TILE)
 }
+
+function tickingTiles(
+  tween: gsap.core.Tween,
+  count: number,
+  { tick, start, each, instant }: TileTicks
+): gsap.core.Timeline {
+  const timeline = gsap.timeline().add(tween, 0)
+  const ticks = instant ? Math.min(count, 1) : count
+
+  for (let index = 0; index < ticks; index++) {
+    timeline.call(tick, undefined, start + index * each)
+  }
+
+  if (instant) timeline.progress(1)
+
+  return timeline
+}
+
+function silent() {}
 
 function staggerFor(count: number, each: number, spread: number): number {
   if (count < 2) return each

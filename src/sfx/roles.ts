@@ -14,6 +14,8 @@ type RoleDef = {
 // Suppresses the repeat when someone leans on a control that won't move.
 const REJECTED_DEBOUNCE_MS = 40
 
+const HAND_TILE_PITCH_JITTER = 0.06
+
 const PURCHASE_JINGLES: SoundKey[] = [
   'jingle_stick_2',
   'jingle_stick_3',
@@ -64,6 +66,9 @@ export const ROLES = {
 
   'nav.page-forward': { sound: 'slide_up' },
   'nav.page-back': { sound: 'slide_left' },
+
+  'hand.deal': { sound: 'slide_up' },
+  'hand.tile': { sound: 'tap_05', debounce: 0, pitch_jitter: HAND_TILE_PITCH_JITTER },
 
   'session.intro': { sound: 'music_plink_chordyes' },
   'session.complete': { sound: 'music_pizz_duo_hi' },

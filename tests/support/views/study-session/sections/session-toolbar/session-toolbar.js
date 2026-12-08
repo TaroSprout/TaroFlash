@@ -27,6 +27,10 @@ export class SessionToolbar extends Section {
     return this.el('deal-hand')
   }
 
+  get deal_hand_button() {
+    return this.child(`[data-testid="${this.testid('deal-hand')}"]`)
+  }
+
   get begin() {
     return this.el('begin')
   }

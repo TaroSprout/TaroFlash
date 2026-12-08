@@ -35,7 +35,7 @@ function intend(intent: SessionIntent) {
         class="mx-auto max-w-63"
         :loading="loading"
         :disabled="!can_start"
-        :sfx="{ tap_pre: 'ui.press' }"
+        :sfx="{ tap_pre: 'hand.deal' }"
         @press="intend({ kind: 'deal' })"
       >
         {{ t('study-session.round.deal-hand-button') }}

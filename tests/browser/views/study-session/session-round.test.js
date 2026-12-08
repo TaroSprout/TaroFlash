@@ -7,6 +7,7 @@ import {
   useStudySessionContext
 } from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { emitSfx } from '@/sfx/bus'
 
 vi.mock(
   '@/views/study-session/composables/study-session-context',
@@ -175,6 +176,18 @@ describe('SessionRound', () => {
       expect(lineShown(wrapper)).toBe(true)
       expect(wrapper.stops[0].element.style.transform).toBe('')
       expect(wrapper.lift(0).element.style.transform).toContain('-36')
+    })
+
+    test('the Deal sounds one tile tick under reduced motion', async () => {
+      const wrapper = mount({ cards, decks })
+      const { current_page } = useStudySessionContext().chrome
+      vi.mocked(emitSfx).mockClear()
+
+      current_page.value = 'hand'
+      await vi.waitFor(() => expect(wrapper.hand.tiles).toHaveLength(3))
+
+      const ticks = vi.mocked(emitSfx).mock.calls.filter(([role]) => role === 'hand.tile')
+      expect(ticks).toHaveLength(1)
     })
 
     test('a Back mid-Deal still returns to the round the player left', async () => {

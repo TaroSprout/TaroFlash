@@ -16,12 +16,16 @@ import {
   showRoundLine
 } from '@/utils/animations/round-path'
 import { handDealSwaps } from '@/utils/animations/hand-deal'
+import { emitSfx } from '@/sfx/bus'
 
 const { view, chrome } = useStudySessionContext()
 const { round_target, cards, decks } = view
 const { current_page } = chrome
 const motion = useMotionStore()
-const { path: path_swap, hand: hand_swap } = handDealSwaps(() => motion.prefers_reduced_motion)
+const { path: path_swap, hand: hand_swap } = handDealSwaps(
+  () => motion.prefers_reduced_motion,
+  () => emitSfx('hand.tile')
+)
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
 const line = useTemplateRef<HTMLElement>('line')
