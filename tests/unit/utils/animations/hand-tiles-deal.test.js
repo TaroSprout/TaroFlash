@@ -1,6 +1,6 @@
 import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { gsap } from 'gsap'
-import { hand, ticker, tilesTweenOf, tweenOf } from '@tests/helpers/deal-stage'
+import { hand, marked, ticker, tilesTweenOf, tweenOf } from '@tests/helpers/deal-stage'
 import { FLY_AWAY_DURATION } from '@/utils/animations/round-path-deal'
 import {
   TILE_LEAVE_STAGGER,
@@ -208,14 +208,7 @@ describe('handTilesLeave', () => {
 })
 
 function withSlots(el, count = 3) {
-  const slots = Array.from({ length: count }, () => {
-    const slot = document.createElement('div')
-    slot.setAttribute('data-deal-slot', '')
-    el.prepend(slot)
-    return slot
-  })
-
-  return slots
+  return marked(el, 'data-deal-slot', count)
 }
 
 describe('the loadout slots', () => {

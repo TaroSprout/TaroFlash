@@ -1,6 +1,6 @@
 import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { gsap } from 'gsap'
-import { tweenOf } from '@tests/helpers/deal-stage'
+import { marked, tweenOf } from '@tests/helpers/deal-stage'
 import { pouchListEnter, pouchListLeave } from '@/utils/animations/pouch-list'
 
 afterEach(() => {
@@ -10,12 +10,7 @@ afterEach(() => {
 
 function pouch(count = 3) {
   const el = document.createElement('div')
-  const cards = Array.from({ length: count }, () => {
-    const card = document.createElement('button')
-    card.setAttribute('data-pouch-card', '')
-    el.append(card)
-    return card
-  })
+  const cards = marked(el, 'data-pouch-card', count)
   document.body.append(el)
 
   return { el, cards }

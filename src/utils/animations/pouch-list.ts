@@ -1,5 +1,6 @@
 import { gsap } from 'gsap'
 import { DURATIONS, TRAVEL } from '@/utils/motion/vocabulary'
+import { staggerIn, staggerOut } from './stagger-deal'
 
 const CARD = '[data-pouch-card]'
 const POUCH_TRAVEL = TRAVEL[24]
@@ -20,18 +21,12 @@ export function pouchListEnter(
 
   if (cards.length === 0) return timeline
 
-  const drop = gsap.fromTo(
-    cards,
-    { y: -POUCH_TRAVEL, opacity: 0 },
-    {
-      y: 0,
-      opacity: 1,
-      duration: instant ? 0 : POUCH_ENTER_DURATION,
-      ease: 'spring',
-      stagger: instant ? 0 : POUCH_STAGGER,
-      clearProps: 'transform,opacity'
-    }
-  )
+  const drop = staggerIn(cards, {
+    travel: -POUCH_TRAVEL,
+    duration: POUCH_ENTER_DURATION,
+    each: POUCH_STAGGER,
+    instant
+  })
 
   timeline.add(drop, 0)
 
@@ -49,12 +44,11 @@ export function pouchListLeave(
 
   if (cards.length === 0) return timeline
 
-  const lift = gsap.to(cards, {
-    y: -POUCH_TRAVEL,
-    opacity: 0,
-    duration: instant ? 0 : POUCH_LEAVE_DURATION,
-    ease: 'out',
-    stagger: { each: instant ? 0 : POUCH_STAGGER, from: 'end' }
+  const lift = staggerOut(cards, {
+    travel: -POUCH_TRAVEL,
+    duration: POUCH_LEAVE_DURATION,
+    each: POUCH_STAGGER,
+    instant
   })
 
   timeline.add(lift, 0)
