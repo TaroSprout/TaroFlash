@@ -136,10 +136,10 @@ describe('dismissFrom', () => {
 
 describe('lookups', () => {
   const EXPECTED = {
-    loading: ['round', 'close', 'rating'],
+    loading: ['round', 'close', 'deal'],
     resuming: ['studying', 'close', 'rating'],
     'loading + settings': ['settings', 'back', 'settings-reset'],
-    cover: ['round', 'close', 'rating'],
+    cover: ['round', 'close', 'deal'],
     'cover + settings': ['settings', 'back', 'settings-reset'],
     studying: ['studying', 'menu', 'rating'],
     'studying + edit': ['studying', 'menu', 'edit'],

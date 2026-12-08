@@ -22,8 +22,11 @@ vi.mock('@/views/study-session/composables/session-prefs', () => ({
   useInjectedSessionPrefs: () => ({ is_default, resetToDefaults: mockResetToDefaults })
 }))
 
-function mountToolbar(variant, { prefs_are_default = true } = {}) {
-  mockSessionContext({ chrome: { toolbar_variant: variant } })
+function mountToolbar(
+  variant,
+  { prefs_are_default = true, loading = false, can_start = true } = {}
+) {
+  mockSessionContext({ view: { loading, can_start }, chrome: { toolbar_variant: variant } })
   is_default.value = prefs_are_default
   return SessionToolbar.mount({
     shallow: true,
@@ -39,6 +42,28 @@ describe('session-toolbar', () => {
   beforeEach(() => {
     mockDispatch.mockClear()
     mockResetToDefaults.mockClear()
+  })
+
+  test('variant="deal" renders the deal hand button', () => {
+    const wrapper = mountToolbar('deal')
+    expect(wrapper.deal_hand.exists()).toBe(true)
+    expect(wrapper.rating_buttons.exists()).toBe(false)
+  })
+
+  test('deal hand button press dispatches start', async () => {
+    const wrapper = mountToolbar('deal')
+    await wrapper.deal_hand.trigger('press')
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent('start'))
+  })
+
+  test('deal hand button is disabled until the session can start', () => {
+    const wrapper = mountToolbar('deal', { can_start: false })
+    expect(wrapper.deal_hand.attributes('disabled')).toBe('true')
+  })
+
+  test('deal hand button shows the loading state while the session loads', () => {
+    const wrapper = mountToolbar('deal', { loading: true })
+    expect(wrapper.deal_hand.attributes('loading')).toBe('true')
   })
 
   test('variant="rating" renders rating-buttons', () => {
@@ -99,6 +124,7 @@ describe('session-toolbar', () => {
 
   test('variant="rating" renders none of the page-specific buttons', () => {
     const wrapper = mountToolbar('rating')
+    expect(wrapper.deal_hand.exists()).toBe(false)
     expect(wrapper.summary_close.exists()).toBe(false)
     expect(wrapper.category_close.exists()).toBe(false)
     expect(wrapper.settings_reset.exists()).toBe(false)
