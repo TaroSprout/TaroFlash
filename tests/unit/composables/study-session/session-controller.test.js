@@ -503,9 +503,11 @@ describe('session-controller', () => {
     state.value = 'cover'
     const { context } = makeController()
 
+    intend(context, { kind: 'deal' })
     intend(context, { kind: 'start' })
 
-    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({
+    expect(mockDispatch).toHaveBeenCalledTimes(2)
+    expect(mockDispatch).toHaveBeenLastCalledWith({
       type: 'intent',
       intent: { kind: 'start' }
     })

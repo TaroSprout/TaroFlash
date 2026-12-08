@@ -27,6 +27,10 @@ export class SessionToolbar extends Section {
     return this.el('deal-hand')
   }
 
+  get begin() {
+    return this.el('begin')
+  }
+
   get settings_reset() {
     return new SessionToolbarSettings(this).el('reset')
   }

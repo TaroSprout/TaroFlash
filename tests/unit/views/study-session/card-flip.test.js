@@ -206,14 +206,17 @@ describe('flipOn', () => {
 
 describe('start intent', () => {
   test('plays the intro, then starts the session', () => {
-    const { state, effects } = intend(studyState(live('cover')), 'start')
+    const hand = intend(studyState(live('cover')), 'deal').state
+    const { state, effects } = intend(hand, 'start')
 
     expect(effects[0]).toEqual({ kind: 'sfx', id: 'session.intro' })
     expect(state.session.record.phase).toBe('studying')
   })
 
   test('drops any flip so the first card opens on its starting side', () => {
-    const flipped = intend(studyState(live()), 'flip').state
+    const hand = intend(studyState(live('cover')), 'deal').state
+    const flipped = intend(hand, 'flip').state
+    expect(flipped.ui.flip).not.toBeNull()
 
     const { state } = intend(flipped, 'start')
 

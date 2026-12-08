@@ -124,6 +124,7 @@ function startIntentStep(
   loadout: readonly SlottedKey[] | null,
   charges: HandCharges
 ): InputStep {
+  if (ui.position.phase !== 'study' || ui.position.stage !== 'hand') return stepped(ui, {})
   if (loadout === null) return holdStartStep(ui)
 
   const step = startStep()

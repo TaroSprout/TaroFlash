@@ -50,10 +50,27 @@ describe('session-toolbar', () => {
     expect(wrapper.rating_buttons.exists()).toBe(false)
   })
 
-  test('deal hand button press dispatches start', async () => {
+  test('deal hand button press dispatches deal', async () => {
     const wrapper = mountToolbar('deal')
     await wrapper.deal_hand.trigger('press')
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent('deal'))
+  })
+
+  test('variant="begin" renders the begin button in place of deal hand', () => {
+    const wrapper = mountToolbar('begin')
+    expect(wrapper.begin.exists()).toBe(true)
+    expect(wrapper.deal_hand.exists()).toBe(false)
+  })
+
+  test('begin button press dispatches start', async () => {
+    const wrapper = mountToolbar('begin')
+    await wrapper.begin.trigger('press')
     expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent('start'))
+  })
+
+  test('begin button is disabled until the session can start', () => {
+    const wrapper = mountToolbar('begin', { can_start: false })
+    expect(wrapper.begin.attributes('disabled')).toBe('true')
   })
 
   test('deal hand button is disabled until the session can start', () => {
@@ -125,6 +142,7 @@ describe('session-toolbar', () => {
   test('variant="rating" renders none of the page-specific buttons', () => {
     const wrapper = mountToolbar('rating')
     expect(wrapper.deal_hand.exists()).toBe(false)
+    expect(wrapper.begin.exists()).toBe(false)
     expect(wrapper.summary_close.exists()).toBe(false)
     expect(wrapper.category_close.exists()).toBe(false)
     expect(wrapper.settings_reset.exists()).toBe(false)

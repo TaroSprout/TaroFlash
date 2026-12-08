@@ -94,6 +94,7 @@ function makeStudySession() {
 async function studying() {
   const made = makeStudySession()
   await flushPromises()
+  made.study.dispatch({ type: 'intent', intent: { kind: 'deal' } })
   made.study.dispatch({ type: 'intent', intent: { kind: 'start' } })
   mockEmitSfx.mockClear()
 

@@ -8,6 +8,7 @@ import {
   editCardOf,
   editFrom,
   isBareStudying,
+  positionAfter,
   settingsFrom,
   statsFrom,
   stopEditFrom
@@ -59,6 +60,7 @@ const POSITIONS = {
   'loading + settings': study('loading', SETTINGS),
   cover: study('cover'),
   'cover + settings': study('cover', SETTINGS),
+  hand: study('hand'),
   studying: study('studying'),
   'studying + edit': study('studying', { kind: 'edit', card_id: 5 }),
   'studying + settings': study('studying', SETTINGS),
@@ -73,6 +75,7 @@ const POSITIONS = {
 const LEAVE = { leave: true }
 const EXIT = { exit: true }
 const CLOSE_OVERLAY = { overlay: null }
+const TO_COVER = { hand: false }
 const TO_PAYOUT = { view: { kind: 'payout' } }
 const TO_STATS = { view: { kind: 'stats' } }
 const toMode = (mode) => ({ view: { kind: 'category', category: 'new', mode } })
@@ -87,6 +90,7 @@ describe('backFrom', () => {
     'loading + settings': CLOSE_OVERLAY,
     cover: LEAVE,
     'cover + settings': CLOSE_OVERLAY,
+    hand: TO_COVER,
     studying: LEAVE,
     'studying + edit': LEAVE,
     'studying + settings': CLOSE_OVERLAY,
@@ -114,6 +118,7 @@ describe('dismissFrom', () => {
     'loading + settings': EXIT,
     cover: LEAVE,
     'cover + settings': EXIT,
+    hand: TO_COVER,
     studying: LEAVE,
     'studying + edit': LEAVE,
     'studying + settings': CLOSE_OVERLAY,
@@ -141,6 +146,7 @@ describe('lookups', () => {
     'loading + settings': ['settings', 'back', 'settings-reset'],
     cover: ['round', 'close', 'deal'],
     'cover + settings': ['settings', 'back', 'settings-reset'],
+    hand: ['hand', 'back', 'begin'],
     studying: ['studying', 'menu', 'rating'],
     'studying + edit': ['studying', 'menu', 'edit'],
     'studying + settings': ['settings', 'back', 'settings-reset'],
@@ -248,5 +254,26 @@ describe('transitions', () => {
 
   test('editFrom does nothing with no active card', () => {
     expect(editFrom(POSITIONS.studying, undefined)).toBeNull()
+  })
+})
+
+describe('positionAfter / the hand step', () => {
+  const DEALT = { cover: study('hand') }
+  const UNDEALT = { hand: study('cover') }
+
+  test.each(NAMES)('dealing from %s', (name) => {
+    const position = POSITIONS[name]
+
+    expect(positionAfter(position, { hand: true })).toEqual(DEALT[name] ?? position)
+  })
+
+  test.each(NAMES)('undealing from %s', (name) => {
+    const position = POSITIONS[name]
+
+    expect(positionAfter(position, { hand: false })).toEqual(UNDEALT[name] ?? position)
+  })
+
+  test('an overlay step leaves the hand as it is', () => {
+    expect(positionAfter(study('hand'), { overlay: SETTINGS })).toEqual(study('hand'))
   })
 })

@@ -16,6 +16,7 @@ import type { StudySession } from './session-types'
 
 export type NavIntent =
   | { kind: 'open-settings' }
+  | { kind: 'deal' }
   | { kind: 'edit' }
   | { kind: 'stop-edit' }
   | { kind: 'back' }
@@ -45,6 +46,8 @@ const LEAVE: NavStep = { leave: true }
 
 const EXIT: NavStep = { exit: true }
 
+const DEAL: NavStep = { hand: true }
+
 export function navStepFor(
   session: StudySession,
   position: SessionPosition,
@@ -54,6 +57,7 @@ export function navStepFor(
   if (intent.kind === 'leave') return LEAVE
   if (intent.kind === 'exit') return EXIT
   if (intent.kind === 'open-settings') return idle ? settingsFrom(position) : null
+  if (intent.kind === 'deal') return idle ? DEAL : null
   if (intent.kind === 'edit') return idle ? editOf(session, position) : null
   if (intent.kind === 'open-category') return categoryFrom(position, session, intent.category)
 

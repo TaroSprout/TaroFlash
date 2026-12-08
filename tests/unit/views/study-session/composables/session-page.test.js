@@ -41,7 +41,8 @@ describe('useSessionChrome / live values', () => {
       'back',
       'summary-edit'
     ],
-    ['cover', study('cover'), 'round', 'close', 'deal']
+    ['cover', study('cover'), 'round', 'close', 'deal'],
+    ['hand', study('hand'), 'hand', 'back', 'begin']
   ])('%s → page, nav mode, toolbar', (_name, position, page, nav_mode, toolbar) => {
     const chrome = chromeOf(position)
 
@@ -63,6 +64,10 @@ describe('useSessionChrome / live values', () => {
 describe('useSessionChrome / title', () => {
   test('is the round title on the round page', () => {
     expect(chromeOf(study('cover')).title.value).toBe('study-session.round.title')
+  })
+
+  test('is the hand title on the hand page', () => {
+    expect(chromeOf(study('hand')).title.value).toBe('study-session.hand.title')
   })
 
   test('is the settings title on the settings page', () => {

@@ -65,6 +65,7 @@ async function studying(cards, { save } = {}) {
 
   engine.open()
   await flushPromises()
+  engine.dispatch({ type: 'intent', intent: { kind: 'deal' } })
   engine.dispatch({ type: 'intent', intent: { kind: 'start' } })
   ports.sfx.mockClear()
 

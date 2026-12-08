@@ -116,6 +116,7 @@ async function passThenRegradeAgain() {
   saveMock.mockResolvedValueOnce('failed')
   const session = makeSession()
   await session.open(undefined)
+  session.send({ type: 'intent', intent: { kind: 'deal' } })
   session.send({ type: 'intent', intent: { kind: 'start' } })
 
   for (let pass = 0; pass < S1_FIRST_THRESHOLD; pass++) session.review(Rating.Good)

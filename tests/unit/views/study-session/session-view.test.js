@@ -343,6 +343,7 @@ describe('through the real engine', () => {
     const engine = await opened(cards, {
       save: () => (saves.shift() ?? (() => Promise.resolve('saved')))()
     })
+    engine.dispatch({ type: 'intent', intent: { kind: 'deal' } })
     engine.dispatch({ type: 'intent', intent: { kind: 'start' } })
 
     grade(engine)
@@ -369,6 +370,7 @@ describe('session loadout', () => {
     const cards = [1, 2].map((id) => ({ id, deck_id: 1, review: null }))
     const engine = await opened(cards, { loadout: ['beginners_luck', 'steady_hand'] })
 
+    engine.dispatch({ type: 'intent', intent: { kind: 'deal' } })
     engine.dispatch({ type: 'intent', intent: { kind: 'start' } })
 
     expect(viewOf(engine.getState()).session_loadout).toEqual(['beginners_luck', 'steady_hand'])
