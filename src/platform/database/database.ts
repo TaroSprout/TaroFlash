@@ -33,19 +33,31 @@ function transactionHandle(connection: Connection) {
   return { tx, finish: () => (open = false) }
 }
 
+type Handle = ReturnType<typeof transactionHandle>
+
+async function within<T>(handle: Handle, fn: (tx: Executor) => Promise<T>) {
+  try {
+    return await fn(handle.tx)
+  } finally {
+    handle.finish()
+  }
+}
+
 async function runTransaction<T>(connection: Connection, fn: (tx: Executor) => Promise<T>) {
-  const { tx, finish } = transactionHandle(connection)
+  const handle = transactionHandle(connection)
 
   await connection.run('BEGIN', [])
+
   try {
-    const value = await fn(tx)
+    const value = await within(handle, fn)
+
     await connection.run('COMMIT', [])
+
     return value
   } catch (error) {
     await connection.run('ROLLBACK', []).catch(() => undefined)
+
     throw error
-  } finally {
-    finish()
   }
 }
 

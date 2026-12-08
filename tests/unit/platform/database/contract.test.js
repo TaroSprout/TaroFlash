@@ -1,5 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
-import { openNodeDatabase } from '@tests/helpers/node-database.js'
+import { createDatabase } from '@/platform/database/database'
+import { nodeConnection, openNodeDatabase } from '@tests/helpers/node-database.js'
 
 let db
 
@@ -124,5 +125,38 @@ describe('late use', () => {
 
     await expect(escaped.exec("insert into notes (body) values ('late')")).rejects.toThrow()
     expect(await db.query('select * from notes')).toEqual([])
+  })
+
+  test('a tx handle is refused as soon as its callback fails, before the rollback lands', async () => {
+    const connection = nodeConnection()
+    const rollback_started = deferred()
+    const rollback_gate = deferred()
+    const gated = createDatabase({
+      ...connection,
+      run: async (sql, params) => {
+        if (sql === 'ROLLBACK') {
+          rollback_started.resolve()
+          await rollback_gate.promise
+        }
+        return connection.run(sql, params)
+      }
+    })
+    let escaped
+
+    await gated.exec('create table notes (id integer primary key, body text)')
+    const result = gated.transaction(async (tx) => {
+      escaped = tx
+      await tx.exec("insert into notes (body) values ('a')")
+      throw new Error('stop')
+    })
+    await rollback_started.promise
+
+    const late = escaped.exec("insert into notes (body) values ('late')")
+    rollback_gate.resolve()
+
+    await expect(late).rejects.toThrow()
+    await expect(result).rejects.toThrow('stop')
+    expect(await gated.query('select * from notes')).toEqual([])
+    await gated.close()
   })
 })
