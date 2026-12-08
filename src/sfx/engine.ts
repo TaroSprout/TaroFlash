@@ -97,7 +97,7 @@ async function decode(url: string): Promise<AudioBuffer> {
  * The fallback timer is load-bearing: a context that suspends mid-play never
  * fires `onended`, so without it the promise would hang.
  */
-async function play(buffer: AudioBuffer, volume: number, rate = 1): Promise<void> {
+async function play(buffer: AudioBuffer, volume: number): Promise<void> {
   const running = await resume()
 
   if (!running) return
@@ -108,7 +108,6 @@ async function play(buffer: AudioBuffer, volume: number, rate = 1): Promise<void
 
   const source = context.createBufferSource()
   source.buffer = buffer
-  source.playbackRate.value = rate
   const gain = context.createGain()
   gain.gain.value = volume
   source.connect(gain).connect(context.destination)

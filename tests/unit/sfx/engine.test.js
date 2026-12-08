@@ -36,7 +36,6 @@ function makeFakeContext(initialState = 'suspended') {
       return {
         buffer: null,
         onended: null,
-        playbackRate: { value: 1 },
         connect: vi.fn().mockReturnThis(),
         disconnect: vi.fn(),
         start: vi.fn()
@@ -440,21 +439,6 @@ describe('play()', () => {
     expect(resolved).toBe(true)
     expect(source.disconnect).toHaveBeenCalled()
     expect(gain_node.disconnect).toHaveBeenCalled()
-  })
-
-  test('plays at the natural rate unless given one', async () => {
-    const contexts = []
-    installCtor(makeCtorWithContexts(contexts, ['running']))
-    const engine = await loadFreshEngine()
-    engine.unlock()
-
-    void engine.play({ duration: 0.3 }, 0.75)
-    void engine.play({ duration: 0.3 }, 0.75, 1.04)
-    await Promise.resolve()
-
-    const [natural, shifted] = contexts[0].createBufferSource.mock.results.map((r) => r.value)
-    expect(natural.playbackRate.value).toBe(1)
-    expect(shifted.playbackRate.value).toBe(1.04)
   })
 
   test('disconnects both source and gain via the fallback timer when onended never fires', async () => {

@@ -6,7 +6,6 @@ export type PlayOptions = {
   debounce?: number
   // Overrides the sound's own bus, which otherwise falls back to 'interface'.
   bus?: Bus
-  pitch_jitter?: number
 }
 
 type LoadedSound = {
@@ -109,17 +108,7 @@ class AudioPlayer {
 
     if (volume <= 0) return
 
-    const rate = this._playbackRate(options)
-
-    return engine.play(sound.buffer, volume, rate)
-  }
-
-  private _playbackRate(options: PlayOptions): number {
-    const jitter = options.pitch_jitter ?? 0
-
-    if (jitter <= 0) return 1
-
-    return 1 + (Math.random() * 2 - 1) * jitter
+    return engine.play(sound.buffer, volume)
   }
 
   // 5 is the resting setting, so the divisor keeps a rested bus at 1.0× and

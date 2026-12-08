@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 
 vi.unmock('@/sfx/bus')
 
@@ -96,7 +96,7 @@ describe('audio_player.play', () => {
     await audio_player.play('click_04')
 
     // Default interface setting is 5; multiplier = 5/5 = 1.0, so volume is unchanged
-    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.3, 1)
+    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.3)
   })
 
   test('skips engine.play when the resolved bus is muted to 0 — hover bus', async () => {
@@ -124,63 +124,7 @@ describe('audio_player.play', () => {
     await audio_player.play('type_01', { bus: 'hover' })
 
     // multiplier = 2/5 = 0.4; resolved volume = 0.4 × 0.4 = 0.16
-    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.4 * (2 / 5), 1)
-  })
-})
-
-describe('audio_player — pitch jitter', () => {
-  beforeEach(() => {
-    engineMock.play.mockReset().mockResolvedValue(undefined)
-    engineMock.isUnlocked.mockReturnValue(true)
-    audio_player.loaded_sounds.clear()
-    audio_player.volume_settings = { ...BUS_DEFAULTS }
-  })
-
-  afterEach(() => {
-    vi.restoreAllMocks()
-  })
-
-  function rateFor(random, pitch_jitter) {
-    vi.spyOn(Math, 'random').mockReturnValue(random)
-    loadSound('tap_05')
-
-    return audio_player
-      .play('tap_05', { pitch_jitter })
-      .then(() => engineMock.play.mock.calls[0][2])
-  }
-
-  test('plays at the natural rate when the role sets no jitter', async () => {
-    vi.spyOn(Math, 'random')
-    loadSound('tap_05')
-
-    await audio_player.play('tap_05')
-
-    expect(engineMock.play.mock.calls[0][2]).toBe(1)
-    expect(Math.random).not.toHaveBeenCalled()
-  })
-
-  test('drops the rate by the full jitter at the bottom of the range', async () => {
-    expect(await rateFor(0, 0.06)).toBeCloseTo(0.94)
-  })
-
-  test('raises the rate by the full jitter at the top of the range', async () => {
-    expect(await rateFor(1, 0.06)).toBeCloseTo(1.06)
-  })
-
-  test('stays at the natural rate in the middle of the range', async () => {
-    expect(await rateFor(0.5, 0.06)).toBeCloseTo(1)
-  })
-
-  test('rolls a fresh rate on every play', async () => {
-    loadSound('tap_05')
-    vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValueOnce(1)
-
-    await audio_player.play('tap_05', { pitch_jitter: 0.1 })
-    await audio_player.play('tap_05', { pitch_jitter: 0.1 })
-
-    const rates = engineMock.play.mock.calls.map((call) => call[2])
-    expect(rates[0]).toBeCloseTo(0.9)
-    expect(rates[1]).toBeCloseTo(1.1)
+    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.4 * (2 / 5))
   })
 })
 
@@ -200,7 +144,7 @@ describe('audio_player — bus resolution', () => {
 
     await audio_player.play('select')
 
-    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.4, 1)
+    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.4)
   })
 
   test('type_01 (default_bus hover) routes to the hover bus setting when no options.bus is given', async () => {
@@ -209,7 +153,7 @@ describe('audio_player — bus resolution', () => {
 
     await audio_player.play('type_01')
 
-    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.2, 1)
+    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.2)
   })
 
   test("options.bus overrides the sound's own default_bus", async () => {
@@ -219,7 +163,7 @@ describe('audio_player — bus resolution', () => {
 
     await audio_player.play('select', { bus: 'interface' })
 
-    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.6, 1)
+    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.6)
   })
 
   test('a sound with default_bus hover ignores the interface setting', async () => {
@@ -229,7 +173,7 @@ describe('audio_player — bus resolution', () => {
 
     await audio_player.play('type_01')
 
-    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.2, 1)
+    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.2)
   })
 })
 
@@ -250,7 +194,7 @@ describe('audio_player.setVolumeConfig', () => {
     await audio_player.play('select')
 
     // multiplier = 10/5 = 2.0
-    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.6, 1)
+    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.6)
   })
 })
 
@@ -297,7 +241,7 @@ describe('audio_player.previewVolumeConfig / resetSettings', () => {
     const buffer = loadSound('select', { volume: 0.5 })
     await audio_player.play('select')
     // multiplier = 2/5 = 0.4; volume = 0.5 * 0.4 = 0.2
-    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.2, 1)
+    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.2)
   })
 
   test('previewVolumeConfig stores a copy — mutating the caller object does not change player state', () => {
@@ -321,7 +265,7 @@ describe('audio_player.previewVolumeConfig / resetSettings', () => {
     const buffer = loadSound('select', { volume: 0.5 })
     await audio_player.play('select')
     // multiplier = 10/5 = 2.0; volume = 0.5 * 2.0 = 1.0
-    expect(engineMock.play).toHaveBeenCalledWith(buffer, 1.0, 1)
+    expect(engineMock.play).toHaveBeenCalledWith(buffer, 1.0)
   })
 
   test('volume_settings and committed_volume_settings default to BUS_DEFAULTS, not hardcoded literals', async () => {
@@ -356,7 +300,7 @@ describe('audio_player — preview_bus routes a drag onto the bus the slider set
     await audio_player.play('tap_05', { bus: 'hover' })
 
     // multiplier = hover(2)/5 = 0.4
-    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.5 * 0.4, 1)
+    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.5 * 0.4)
   })
 })
 
