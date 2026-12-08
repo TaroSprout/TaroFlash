@@ -18,23 +18,24 @@ function holdWhile<T>(hidden: Ref<boolean>, derive: () => T) {
 function resolveTitle(
   t: ReturnType<typeof useI18n>['t'],
   page: SessionPageName,
-  position: SessionPosition,
-  decks: readonly { title?: string | null }[]
+  position: SessionPosition
 ): string {
   const category = openCategoryOf(position)
 
-  if (page === 'round') return t('study-session.round.title')
-  if (page === 'hand') return t('study-session.hand.title')
   if (page === 'settings') return t('study-session.settings.title')
+  if (page === 'round' || isResuming(position)) return t('study-session.round.title')
+  if (page === 'hand') return t('study-session.hand.title')
+  if (page === 'stats') return t('session-summary.stats-title')
   if (category) return t(`session-summary.category.${category}-title`)
 
-  return decks.length === 1 ? (decks[0]?.title ?? '') : t('study-session.multiple-decks-title')
+  return ''
 }
 
-export function useSessionChrome(
-  position: Ref<SessionPosition>,
-  sessionDecks: Ref<readonly { title?: string | null }[]>
-) {
+function isResuming(position: SessionPosition) {
+  return position.phase === 'study' && position.stage === 'resuming'
+}
+
+export function useSessionChrome(position: Ref<SessionPosition>) {
   const { t } = useI18n()
 
   const current_page = computed<SessionPageName>(() => pageFor(position.value))
@@ -46,7 +47,7 @@ export function useSessionChrome(
   const nav_mode = holdWhile(chrome_hidden, () => navModeFor(position.value))
 
   const title = holdWhile(chrome_hidden, () =>
-    resolveTitle(t, current_page.value, position.value, sessionDecks.value)
+    resolveTitle(t, current_page.value, position.value)
   )
 
   const show_summary_select_button = computed(() => {

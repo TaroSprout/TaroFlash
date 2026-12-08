@@ -209,7 +209,7 @@ vi.mock('@/views/study-session/composables/session-controller', async () => {
   return {
     provideStudySessionController: (options) => {
       capturedControllerOptions.current = options
-      controllerMock.context.chrome = useSessionChrome(position_ref, session_decks_ref)
+      controllerMock.context.chrome = useSessionChrome(position_ref)
       return controllerMock
     }
   }
@@ -970,32 +970,10 @@ describe('StudySession (index.vue)', () => {
     expect(wrapper.header.title.exists()).toBe(false)
   })
 
-  test('title equals sessionDecks[0].title when exactly one session deck is resolved', () => {
-    session_decks_ref.value = [{ id: 1, title: 'My Deck' }]
+  test('title is Session Complete on the stats page', () => {
     position_ref.value = { phase: 'summary', view: { kind: 'stats' } }
     const { wrapper } = makeWrapper()
-    expect(wrapper.header.title.text()).toBe('My Deck')
-  })
-
-  test('title is the multiple-decks i18n key when more than one session deck is resolved', () => {
-    session_decks_ref.value = [
-      { id: 1, title: 'Deck One' },
-      { id: 2, title: 'Deck Two' }
-    ]
-    position_ref.value = { phase: 'summary', view: { kind: 'stats' } }
-    const { wrapper } = makeWrapper({ deck_ids: [1, 2] })
-
-    const title = wrapper.header.title.text()
-    expect(title).not.toBe('Deck One')
-    expect(title).not.toBe('Deck Two')
-    expect(title.length).toBeGreaterThan(0)
-  })
-
-  test('falls back to the multiple-decks i18n key before any session deck has resolved', () => {
-    session_decks_ref.value = []
-    position_ref.value = { phase: 'summary', view: { kind: 'stats' } }
-    const { wrapper } = makeWrapper()
-    expect(wrapper.header.title.text()).toBe('Multiple Decks')
+    expect(wrapper.header.title.text()).toBe('Session Complete')
   })
 
   // ── emitStudySfx fires in pane enter's onStart, not at phase-flip ─

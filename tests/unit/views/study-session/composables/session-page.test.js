@@ -18,12 +18,11 @@ const SETTINGS = study('studying', { kind: 'settings' })
 const PAYOUT = summary({ kind: 'payout' })
 const STATS = summary({ kind: 'stats' })
 
-function chromeOf(start = STUDYING, decks = [{ title: 'Deck A' }]) {
+function chromeOf(start = STUDYING) {
   const position = ref(start)
-  const sessionDecks = ref(decks)
-  const { result, unmount } = withSetup(() => useSessionChrome(position, sessionDecks))
+  const { result, unmount } = withSetup(() => useSessionChrome(position))
   unmount()
-  return { position, sessionDecks, ...result }
+  return { position, ...result }
 }
 
 describe('useSessionChrome / live values', () => {
@@ -80,20 +79,16 @@ describe('useSessionChrome / title', () => {
     expect(chrome.title.value).toBe('session-summary.category.stuck-title')
   })
 
-  test('is the deck title for a single deck', () => {
-    expect(chromeOf().title.value).toBe('Deck A')
+  test('is the round title while a session resumes', () => {
+    expect(chromeOf(study('resuming')).title.value).toBe('study-session.round.title')
   })
 
-  test('is an empty string for a single untitled deck', () => {
-    expect(chromeOf(STUDYING, [{}]).title.value).toBe('')
+  test('is the stats title on the stats page', () => {
+    expect(chromeOf(STATS).title.value).toBe('session-summary.stats-title')
   })
 
-  test('is the multiple-decks title for several or no decks', () => {
-    const many = chromeOf(STUDYING, [{ title: 'A' }, { title: 'B' }])
-    const none = chromeOf(STUDYING, [])
-
-    expect(many.title.value).toBe('study-session.multiple-decks-title')
-    expect(none.title.value).toBe('study-session.multiple-decks-title')
+  test('is empty while studying', () => {
+    expect(chromeOf().title.value).toBe('')
   })
 })
 
@@ -105,20 +100,19 @@ describe('useSessionChrome / chrome_hidden', () => {
   })
 
   test('header_page, nav_mode, title and toolbar keep their pre-payout values while on the payout', () => {
-    const chrome = chromeOf(EDITING)
-    expect(chrome.header_page.value).toBe('studying')
-    expect(chrome.nav_mode.value).toBe('menu')
-    expect(chrome.title.value).toBe('Deck A')
-    expect(chrome.toolbar_variant.value).toBe('edit')
+    const chrome = chromeOf(SETTINGS)
+    expect(chrome.header_page.value).toBe('settings')
+    expect(chrome.nav_mode.value).toBe('back')
+    expect(chrome.title.value).toBe('study-session.settings.title')
+    expect(chrome.toolbar_variant.value).toBe('settings-reset')
 
     chrome.position.value = PAYOUT
-    chrome.sessionDecks.value = [{ title: 'Deck B' }, { title: 'Deck C' }]
 
     expect(chrome.current_page.value).toBe('payout')
-    expect(chrome.header_page.value).toBe('studying')
-    expect(chrome.nav_mode.value).toBe('menu')
-    expect(chrome.title.value).toBe('Deck A')
-    expect(chrome.toolbar_variant.value).toBe('edit')
+    expect(chrome.header_page.value).toBe('settings')
+    expect(chrome.nav_mode.value).toBe('back')
+    expect(chrome.title.value).toBe('study-session.settings.title')
+    expect(chrome.toolbar_variant.value).toBe('settings-reset')
   })
 
   test('the held values release once the payout is left', () => {
