@@ -1,9 +1,14 @@
 export const SESSION_ROUND = {
   block: 'session-round',
-  elements: ['target', 'target-label', 'target-value']
+  elements: ['path', 'stop', 'lift', 'line']
 }
 
 export const ROUND_CARD = {
   block: 'round-card',
-  elements: ['numeral', 'name']
+  elements: ['numeral', 'name', 'check']
+}
+
+export const ROUND_LINE = {
+  block: 'round-line',
+  elements: ['label', 'value', 'lock']
 }
