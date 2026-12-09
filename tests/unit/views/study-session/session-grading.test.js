@@ -1,9 +1,11 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { FSRS, Rating, State, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import {
+  difficultyOf,
   forecastOf,
   grade,
   passWeight,
+  recallChanceOf,
   saveConfirmed,
   saveFailed,
   scheduleGrade
@@ -417,6 +419,41 @@ describe('difficulty factor', () => {
 
     expect(pass.weight).toBeCloseTo(-Math.log(0.9))
     expect(next.record.score.points).toBeCloseTo(0.5 * POINTS_PER_PASS * -Math.log(0.9))
+  })
+})
+
+describe('recallChanceOf and difficultyOf', () => {
+  const DAY = 86_400_000
+
+  function reviewedCard(days, difficulty = 6.4) {
+    const review = {
+      ...createEmptyCard(NOW),
+      state: State.Review,
+      stability: 10,
+      difficulty,
+      reps: 3,
+      last_review: new Date(NOW.getTime() - days * DAY)
+    }
+
+    return { id: 7, deck_id: 1, review }
+  }
+
+  test.each([
+    ['a card with no review', { id: 7, deck_id: 1 }],
+    ['a new card', { id: 7, deck_id: 1, review: createEmptyCard(NOW) }]
+  ])('%s has no recall chance and no difficulty', (_, card) => {
+    expect(recallChanceOf(card, SCHEDULER, NOW)).toBeUndefined()
+    expect(difficultyOf(card)).toBeUndefined()
+  })
+
+  test('a reviewed card recalls at the forgetting curve value now', () => {
+    expect(recallChanceOf(reviewedCard(4), SCHEDULER, NOW)).toBeCloseTo(
+      SCHEDULER.forgetting_curve(4, 10)
+    )
+  })
+
+  test('a reviewed card passes its difficulty through', () => {
+    expect(difficultyOf(reviewedCard(4, 6.4))).toBe(6.4)
   })
 })
 
