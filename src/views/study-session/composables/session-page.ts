@@ -5,10 +5,11 @@ import { screenOf, type SessionScreen } from '../session-screen'
 import type { SessionMove } from '../session-screen-move'
 
 function moveOf(screen: ComputedRef<SessionScreen>) {
-  return computed<SessionMove>((prev) => {
+  const first: SessionMove = { from: null, to: screen.value }
+
+  return computed<SessionMove>((prev = first) => {
     const to = screen.value
 
-    if (prev === undefined) return { from: null, to }
     if (prev.to.name === to.name) return { from: prev.from, to }
 
     return { from: prev.to, to }

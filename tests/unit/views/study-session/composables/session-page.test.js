@@ -104,6 +104,16 @@ describe('useSessionChrome / screen and move', () => {
     expect(chrome.move.value.to.name).toBe('hand')
   })
 
+  test('the first change pairs with the opening screen even when nothing read the move before it', () => {
+    const chrome = chromeOf(study('cover'))
+
+    chrome.position.value = HAND
+
+    expect(chrome.move.value.from.name).toBe('round')
+    expect(chrome.chrome_move.value.from.name).toBe('round')
+    expect(chrome.chrome_move.value.to.name).toBe('hand')
+  })
+
   test('the move does not advance on a same-screen position change', () => {
     const chrome = chromeOf(study('cover'))
     expect(chrome.move.value.to.name).toBe('round')
