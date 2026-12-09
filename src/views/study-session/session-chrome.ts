@@ -5,7 +5,6 @@ import type { SummaryCategory } from './session-summary/aggregate'
 export type SessionPageName =
   | 'round'
   | 'hand'
-  | 'settings'
   | 'studying'
   | 'payout'
   | 'stats'
@@ -15,7 +14,6 @@ export type SessionToolbarVariant =
   | 'deal'
   | 'begin'
   | 'edit'
-  | 'settings-reset'
   | 'summary-edit'
   | 'bulk'
   | 'category-close'
@@ -46,7 +44,6 @@ export function categoryModeOf(position: SessionPosition): CategoryMode['kind'] 
 
 export function pageFor(position: SessionPosition): SessionPageName {
   if (position.phase === 'study') {
-    if (position.overlay?.kind === 'settings') return 'settings'
     if (position.stage === 'hand') return 'hand'
 
     return position.stage === 'loading' || position.stage === 'cover' ? 'round' : 'studying'
@@ -59,7 +56,6 @@ export function pageFor(position: SessionPosition): SessionPageName {
 
 export function navModeFor(position: SessionPosition): SessionNavMode {
   if (position.phase === 'summary') return position.view.kind === 'payout' ? 'close' : 'back'
-  if (position.overlay?.kind === 'settings') return 'back'
   if (position.stage === 'hand') return 'back'
 
   return position.stage === 'studying' ? 'menu' : 'close'
@@ -72,7 +68,6 @@ export function toolbarVariantFor(position: SessionPosition): SessionToolbarVari
 }
 
 function studyToolbarVariantFor(position: StudyPosition): SessionToolbarVariant {
-  if (position.overlay?.kind === 'settings') return 'settings-reset'
   if (position.overlay?.kind === 'edit') return 'edit'
   if (position.stage === 'hand') return 'begin'
 

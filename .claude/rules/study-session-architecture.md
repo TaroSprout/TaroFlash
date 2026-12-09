@@ -34,8 +34,8 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 ## The machine
 
 - **Hold every piece of session state in one `StudyState { session, ui }` (`session-state.ts`),
-  changed only by `step` in `session-machine.ts`** — position, handoff, flip, primed
-  grade, and rating-preview instant live in `StudyUi`, never in a ref or a second reducer.
+  changed only by `step` in `session-machine.ts`** — position, handoff, flip, and primed grade
+  live in `StudyUi`, never in a ref or a second reducer.
 - **Never import `vue` into `session-machine.ts`, `session-engine.ts`, `session-runner.ts`, or any
   module they import.**
 - **Read the clock and randomness only through the `clock` and `random` ports in the engine shell

@@ -5,13 +5,11 @@ import StudyFlipDoneFooter from './study-flip-done-footer.vue'
 import SummaryBulkActionsBar from './session-summary/bulk-actions-bar.vue'
 import { toolbarSwap } from '@/utils/animations/toolbar-swap'
 import { useStudySessionContext } from './composables/study-session-context'
-import { useInjectedSessionPrefs } from './composables/session-prefs'
 import type { SessionIntent } from './session-inputs'
 
 const { view, chrome, dispatch } = useStudySessionContext()
 const { loading, can_start } = view
 const { toolbar_variant } = chrome
-const { is_default, resetToDefaults } = useInjectedSessionPrefs()
 
 const { t } = useI18n()
 
@@ -61,21 +59,6 @@ function intend(intent: SessionIntent) {
         @flip="intend({ kind: 'flip' })"
         @done="intend({ kind: 'stop-edit' })"
       />
-      <ui-button
-        v-else-if="toolbar_variant === 'settings-reset'"
-        key="settings-reset"
-        neutral
-        data-testid="session-settings__reset"
-        icon-left="refresh"
-        full-width
-        size="xl"
-        class="mx-auto max-w-95"
-        :disabled="is_default"
-        :sfx="{ press: 'ui.press' }"
-        @press="resetToDefaults"
-      >
-        {{ t('study-session.settings.reset-button') }}
-      </ui-button>
       <study-flip-done-footer
         v-else-if="toolbar_variant === 'summary-edit'"
         key="summary-edit"

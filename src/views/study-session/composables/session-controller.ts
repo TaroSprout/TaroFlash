@@ -1,5 +1,4 @@
 import { useSessionPorts } from './use-session-ports'
-import { provideSessionPrefs, useSessionPrefs } from './session-prefs'
 import { useStudySession } from './use-study-session'
 import { useSessionChrome } from './session-page'
 import { provideStudySessionContext, type StudySessionContext } from './study-session-context'
@@ -15,13 +14,11 @@ export function provideStudySessionController(options: UseStudySessionController
   const session = useStudySessionController(options)
 
   provideStudySessionContext(session.context)
-  provideSessionPrefs(session.prefs)
 
   return session
 }
 
 function useStudySessionController({ deck_ids, onClosed }: UseStudySessionControllerOptions) {
-  const prefs = useSessionPrefs()
   const rewards = useStudyRewardsPort()
 
   const ports = useSessionPorts({
@@ -49,5 +46,5 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     chrome
   }
 
-  return { context, prefs, session_earnings }
+  return { context, session_earnings }
 }

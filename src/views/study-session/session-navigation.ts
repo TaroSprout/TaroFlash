@@ -2,9 +2,7 @@ import {
   backFrom,
   categoryFrom,
   closeCategoryFrom,
-  dismissFrom,
   editFrom,
-  settingsFrom,
   statsFrom,
   stopEditFrom,
   type NavStep,
@@ -16,7 +14,6 @@ import type { SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './session-types'
 
 export type NavIntent =
-  | { kind: 'open-settings' }
   | { kind: 'deal' }
   | { kind: 'edit' }
   | { kind: 'stop-edit' }
@@ -41,7 +38,7 @@ type StepFrom = (position: SessionPosition) => NavStep | null
 const POSITION_STEPS: Record<PositionIntent['kind'], StepFrom> = {
   'stop-edit': stopEditFrom,
   back: backFrom,
-  dismiss: dismissFrom,
+  dismiss: backFrom,
   'show-stats': statsFrom,
   'close-category': closeCategoryFrom,
   'toggle-pouch': pouchFrom
@@ -61,7 +58,6 @@ export function navStepFor(
 ): NavStep | null {
   if (intent.kind === 'leave') return LEAVE
   if (intent.kind === 'exit') return EXIT
-  if (intent.kind === 'open-settings') return idle ? settingsFrom(position) : null
   if (intent.kind === 'deal') return idle ? DEAL : null
   if (intent.kind === 'edit') return idle ? editOf(session, position) : null
   if (intent.kind === 'open-category') return categoryFrom(position, session, intent.category)

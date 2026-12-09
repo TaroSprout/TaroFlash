@@ -15,9 +15,7 @@ import type { SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './session-types'
 import { isBareStage, isStage } from './study-stage'
 
-export type StudyOverlay =
-  | { kind: 'settings'; resume_edit?: number }
-  | { kind: 'edit'; card_id: number }
+export type StudyOverlay = { kind: 'edit'; card_id: number }
 
 type HandOverlay = { kind: 'pouch' }
 
@@ -27,7 +25,7 @@ export type SessionPosition =
   | {
       phase: 'study'
       stage: 'loading' | 'resuming' | 'cover'
-      overlay: { kind: 'settings' } | null
+      overlay: null
     }
   | { phase: 'study'; stage: 'hand'; overlay: HandOverlay | null }
   | { phase: 'study'; stage: 'studying'; overlay: StudyOverlay | null }
@@ -48,7 +46,6 @@ type PositionStep = Extract<
 export const PAYOUT_VIEW: SummaryView = { kind: 'payout' }
 
 const STATS_VIEW: SummaryView = { kind: 'stats' }
-const SETTINGS = { kind: 'settings' } as const
 
 export const START_POSITION: SessionPosition = { phase: 'study', stage: 'loading', overlay: null }
 
@@ -107,7 +104,7 @@ function studyPosition(
 ): SessionPosition {
   if (state === 'studying') return { phase: 'study', stage: state, overlay }
 
-  return { phase: 'study', stage: state, overlay: overlay?.kind === 'settings' ? SETTINGS : null }
+  return { phase: 'study', stage: state, overlay: null }
 }
 
 function summaryOn(position: SessionPosition, session: StudySession): SessionPosition {
@@ -129,21 +126,14 @@ function liveStudyOverlay(
   overlay: StudyOverlay | null,
   active_card_id: number | undefined
 ): StudyOverlay | null {
-  if (overlay?.kind === 'edit') return overlay.card_id === active_card_id ? overlay : null
-  if (overlay?.resume_edit !== undefined && overlay.resume_edit !== active_card_id) {
-    return { kind: 'settings' }
-  }
-
-  return overlay
+  return overlay?.card_id === active_card_id ? overlay : null
 }
 
 export function backFrom(position: SessionPosition): NavStep {
   if (position.phase === 'summary') return backFromView(position.view)
   if (position.stage === 'hand') return { hand: false }
-  if (position.overlay?.kind !== 'settings') return { leave: true }
 
-  const resume_edit = 'resume_edit' in position.overlay ? position.overlay.resume_edit : undefined
-  return { overlay: resume_edit === undefined ? null : { kind: 'edit', card_id: resume_edit } }
+  return { leave: true }
 }
 
 function backFromView(view: SummaryView): NavStep {
@@ -155,26 +145,6 @@ function backFromView(view: SummaryView): NavStep {
   if (browsing !== view) return { view: browsing }
 
   return { view: STATS_VIEW }
-}
-
-export function dismissFrom(position: SessionPosition): NavStep {
-  const settings_before_start =
-    position.phase === 'study' &&
-    position.stage !== 'studying' &&
-    position.overlay?.kind === 'settings'
-
-  if (settings_before_start) return { exit: true }
-
-  return backFrom(position)
-}
-
-export function settingsFrom(position: SessionPosition): NavStep | null {
-  if (position.phase !== 'study') return null
-  if (position.stage === 'resuming' || position.stage === 'hand') return null
-  if (position.overlay === null) return { overlay: { kind: 'settings' } }
-  if (position.overlay.kind !== 'edit') return null
-
-  return { overlay: { kind: 'settings', resume_edit: position.overlay.card_id } }
 }
 
 export function editFrom(
