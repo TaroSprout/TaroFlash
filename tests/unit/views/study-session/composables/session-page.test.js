@@ -142,3 +142,70 @@ describe('useSessionChrome / show_summary_select_button', () => {
     expect(chromeOf(position).show_summary_select_button.value).toBe(shown)
   })
 })
+
+describe('useSessionChrome / screen and move', () => {
+  test('screen follows the live position', () => {
+    const chrome = chromeOf(HAND)
+    expect(chrome.screen.value.name).toBe('hand')
+
+    chrome.position.value = PAYOUT
+
+    expect(chrome.screen.value.name).toBe('payout')
+  })
+
+  test('the first move comes from nowhere', () => {
+    const chrome = chromeOf(study('cover'))
+
+    expect(chrome.move.value.from).toBeNull()
+    expect(chrome.move.value.to.name).toBe('round')
+  })
+
+  test('the move pairs the previous screen with the current one', () => {
+    const chrome = chromeOf(study('cover'))
+    expect(chrome.move.value.to.name).toBe('round')
+
+    chrome.position.value = HAND
+
+    expect(chrome.move.value.from.name).toBe('round')
+    expect(chrome.move.value.to.name).toBe('hand')
+  })
+
+  test('the move does not advance on a same-screen position change', () => {
+    const chrome = chromeOf(study('cover'))
+    expect(chrome.move.value.to.name).toBe('round')
+    chrome.position.value = HAND
+    expect(chrome.move.value.to.name).toBe('hand')
+
+    chrome.position.value = study('hand', { kind: 'pouch' })
+
+    expect(chrome.move.value.from.name).toBe('round')
+    expect(chrome.move.value.to.name).toBe('hand')
+  })
+})
+
+describe('useSessionChrome / chrome_screen', () => {
+  test('holds the last shown screen while on the payout', () => {
+    const chrome = chromeOf(HAND)
+    expect(chrome.chrome_screen.value.name).toBe('hand')
+
+    chrome.position.value = PAYOUT
+
+    expect(chrome.chrome_screen.value.name).toBe('hand')
+  })
+
+  test('releases once the payout is left', () => {
+    const chrome = chromeOf()
+    expect(chrome.chrome_move.value.to.name).toBe('studying')
+    chrome.position.value = PAYOUT
+    expect(chrome.chrome_move.value.to.name).toBe('studying')
+
+    chrome.position.value = STATS
+
+    expect(chrome.chrome_screen.value.name).toBe('stats')
+    expect(chrome.chrome_move.value.from.name).toBe('studying')
+  })
+
+  test('is the payout itself when the payout is the first screen', () => {
+    expect(chromeOf(PAYOUT).chrome_screen.value.name).toBe('payout')
+  })
+})

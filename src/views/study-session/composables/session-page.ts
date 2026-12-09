@@ -1,4 +1,4 @@
-import { computed, type Ref } from 'vue'
+import { computed, type ComputedRef, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   categoryModeOf,
@@ -10,10 +10,23 @@ import {
   type SessionToolbarVariant
 } from '../session-chrome'
 import type { SessionPosition } from '../session-position'
+import { screenOf, type SessionScreen } from '../session-screen'
+import type { SessionMove } from '../session-screen-move'
 import { isStage } from '../study-stage'
 
 function holdWhile<T>(hidden: Ref<boolean>, derive: () => T) {
   return computed<T>((held) => (hidden.value && held !== undefined ? held : derive()))
+}
+
+function moveOf(screen: ComputedRef<SessionScreen>) {
+  return computed<SessionMove>((prev) => {
+    const to = screen.value
+
+    if (prev === undefined) return { from: null, to }
+    if (prev.to.name === to.name) return { from: prev.from, to }
+
+    return { from: prev.to, to }
+  })
 }
 
 function resolveTitle(
@@ -33,6 +46,16 @@ function resolveTitle(
 
 export function useSessionChrome(position: Ref<SessionPosition>) {
   const { t } = useI18n()
+
+  const screen = computed(() => screenOf(position.value))
+
+  const move = moveOf(screen)
+
+  const chrome_screen = computed<SessionScreen>((held) =>
+    screen.value.chrome === 'hidden' && held !== undefined ? held : screen.value
+  )
+
+  const chrome_move = moveOf(chrome_screen)
 
   const current_page = computed<SessionPageName>(() => pageFor(position.value))
 
@@ -55,6 +78,10 @@ export function useSessionChrome(position: Ref<SessionPosition>) {
   )
 
   return {
+    screen,
+    move,
+    chrome_screen,
+    chrome_move,
     current_page,
     header_page,
     nav_mode,
