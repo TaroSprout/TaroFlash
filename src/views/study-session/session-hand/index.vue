@@ -55,6 +55,7 @@ function enterPouch(el: HTMLElement) {
         <div
           ref="scroller"
           data-testid="session-hand__scroller"
+          data-hand-scroller
           class="edge-fade [--hand-gap:--spacing(2)] [--hand-column:calc(100cqw-var(--dialog-inset-start)-var(--dialog-inset-end))] [--hand-tile-w:min(calc((100cqh-2*var(--hand-gap))/3*7/8),calc((var(--hand-column)-2*var(--hand-gap))/3))] [--hand-block-w:calc(3*var(--hand-tile-w)+2*var(--hand-gap))] [--hand-inset-start:calc(var(--dialog-inset-start)+(var(--hand-column)-var(--hand-block-w))/2)] [--hand-inset-end:calc(var(--dialog-inset-end)+(var(--hand-column)-var(--hand-block-w))/2)] [--edge-fade-start:var(--hand-inset-start)] [--edge-fade-end:var(--hand-inset-end)] absolute inset-0 flex touch-pan-x items-center overflow-x-auto overflow-y-hidden overscroll-x-contain pr-(--hand-inset-end) pl-(--hand-inset-start) [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <div
