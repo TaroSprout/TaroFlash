@@ -69,10 +69,10 @@ function unsettle() {
 </script>
 
 <template>
-  <div data-testid="session-round" class="h-full w-full [--round-card-w:--spacing(80)]">
+  <div data-testid="session-round" class="h-full w-full [container-type:size]">
     <div
       data-testid="session-round__stage"
-      class="grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]"
+      class="grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] [--round-card-w:max(--spacing(40),min(--spacing(80),100cqw_-_2*(--spacing(6)),(50cqh_-_(--spacing(18)))*7/4))]"
     >
       <Transition :css="false" @enter="path_swap.onEnter" @leave="path_swap.onLeave">
         <div

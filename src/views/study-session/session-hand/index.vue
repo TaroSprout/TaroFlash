@@ -25,19 +25,16 @@ const tiles = computed(() => handTilesOf(cards.value, decks.value))
 </script>
 
 <template>
-  <div
-    data-testid="session-hand"
-    class="grid size-full [--hand-gutter:calc(var(--dialog-px)+--spacing(16)+2*--spacing(3.5))]"
-  >
+  <div data-testid="session-hand" class="@container/hand grid size-full">
     <div
       ref="scroller"
       data-testid="session-hand__scroller"
-      class="edge-fade-y size-full overflow-y-auto overscroll-y-contain [grid-area:1/1] [--edge-fade-bottom:--spacing(43)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      class="[--hand-gutter:calc(var(--dialog-px)+--spacing(16)+2*--spacing(3.5))] @max-[40rem]/hand:[--hand-gutter:var(--dialog-px)] edge-fade-y size-full overflow-y-auto overscroll-y-contain [grid-area:1/1] [--edge-fade-bottom:--spacing(43)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <hand-loadout class="px-(--hand-gutter) pt-1 pb-3.5" />
       <div
         data-testid="session-hand__grid"
-        class="grid grid-cols-3 gap-3.5 px-(--hand-gutter) pt-1 pb-(--edge-fade-bottom)"
+        class="grid grid-cols-3 @max-[24rem]/hand:grid-cols-2 gap-3.5 px-(--hand-gutter) pt-1 pb-(--edge-fade-bottom)"
       >
         <hand-tile v-for="tile in tiles" :key="tile.card_id" data-deal-tile :cover="tile.cover" />
       </div>
