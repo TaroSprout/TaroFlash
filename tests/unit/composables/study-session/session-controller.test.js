@@ -18,11 +18,6 @@ const { mockDispatch } = vi.hoisted(() => ({
   mockDispatch: vi.fn()
 }))
 
-const { mockSaving } = await vi.hoisted(async () => {
-  const { ref } = await import('vue')
-  return { mockSaving: ref(false) }
-})
-
 const { capturedConnect, capturedPortsDeps, mockPorts, fakeEngine } = vi.hoisted(() => ({
   capturedConnect: { current: null },
   capturedPortsDeps: { current: null },
@@ -62,7 +57,7 @@ function sessionFor(lifecycle, card) {
   }
   const session_cards = new Map(card ? [[card.id, card]] : [])
 
-  return { status: 'live', record, cards: session_cards, decks: [], saving: mockSaving.value }
+  return { status: 'live', record, cards: session_cards, decks: [], saving: false }
 }
 
 function currentSession() {
@@ -209,7 +204,6 @@ describe('session-controller', () => {
   beforeEach(() => {
     state.value = 'studying'
     results.value = []
-    mockSaving.value = false
     active_card.value = { id: 1, deck_id: 1 }
     mockDispatch.mockReset()
     studyRewards.award.mockClear()
@@ -473,13 +467,6 @@ describe('session-controller', () => {
   })
 
   // ── getter wiring passed to sub-composables ─────────────────────────────────
-
-  test('the saving flag reads the live session', () => {
-    mockSaving.value = true
-    const { context } = makeController()
-
-    expect(context.view.saving.value).toBe(true)
-  })
 
   test('connects the engine to the deck_ids option through the session ports', () => {
     makeController({ deck_ids: [10, 20] })

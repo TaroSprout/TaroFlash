@@ -55,14 +55,11 @@ vi.mock('@/utils/animations/session-pane', () => ({
 const {
   position_ref,
   results_ref,
-  is_cover_ref,
   can_edit_ref,
   summary_editing_card_ref,
   selected_count_ref,
   session_decks_ref,
   editing_ref,
-  saving_ref,
-  current_index_ref,
   cards_ref,
   session_earnings_ref,
   payout_tally_ref,
@@ -83,14 +80,11 @@ const {
 
   const position_ref = ref({ phase: 'study', stage: 'studying', overlay: null })
   const results_ref = ref([])
-  const is_cover_ref = ref(false)
   const can_edit_ref = ref(true)
   const summary_editing_card_ref = ref(undefined)
   const selected_count_ref = ref(0)
   const session_decks_ref = ref([{ id: 1, title: 'My Deck' }])
   const editing_ref = ref(false)
-  const saving_ref = ref(false)
-  const current_index_ref = ref(0)
   const cards_ref = ref([])
   const session_earnings_ref = ref(null)
   const payout_tally_ref = ref({ correct: 0, total: 0, new_count: 0 })
@@ -141,10 +135,7 @@ const {
         open_category: computed(() => category_view.value?.category ?? null),
         results: results_ref,
         decks: session_decks_ref,
-        is_cover: is_cover_ref,
-        current_index: current_index_ref,
         cards: cards_ref,
-        saving: saving_ref,
         selected_count: selected_count_ref,
         all_selected: ref(false),
         summary_editing_card: summary_editing_card_ref,
@@ -163,14 +154,11 @@ const {
   return {
     position_ref,
     results_ref,
-    is_cover_ref,
     can_edit_ref,
     summary_editing_card_ref,
     selected_count_ref,
     session_decks_ref,
     editing_ref,
-    saving_ref,
-    current_index_ref,
     cards_ref,
     session_earnings_ref,
     payout_tally_ref,
@@ -374,14 +362,11 @@ describe('StudySession (index.vue)', () => {
     }
     position_ref.value = studyAt('studying')
     results_ref.value = []
-    is_cover_ref.value = false
     can_edit_ref.value = true
     summary_editing_card_ref.value = undefined
     selected_count_ref.value = 0
     session_decks_ref.value = [{ id: 1, title: 'My Deck' }]
     editing_ref.value = false
-    saving_ref.value = false
-    current_index_ref.value = 0
     cards_ref.value = []
     session_earnings_ref.value = null
     payout_tally_ref.value = { correct: 0, total: 0, new_count: 0 }

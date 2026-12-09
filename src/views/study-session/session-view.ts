@@ -20,7 +20,6 @@ import {
   activeCardOf,
   activeId,
   cardsOf,
-  currentIndex,
   decksOf,
   lifecycleOf,
   nextId,
@@ -39,11 +38,8 @@ export type SessionFacet = {
   active_card: StudyCard | undefined
   results: CardReviewResult[]
   decks: readonly SessionDeck[]
-  current_index: number
-  is_cover: boolean
   can_start: boolean
   loading: boolean
-  saving: boolean
   payout_tally: PayoutTally
   session_score: SessionScore | null
   session_clips: number | null
@@ -73,18 +69,12 @@ export type StudyView = SessionFacet & UiFacet
 
 type RecordFacet = Pick<
   SessionFacet,
-  | 'current_index'
-  | 'session_score'
-  | 'session_clips'
-  | 'session_loadout'
-  | 'round_target'
-  | 'hand_charges'
+  'session_score' | 'session_clips' | 'session_loadout' | 'round_target' | 'hand_charges'
 >
 
 const NO_CHARGES: HandCharges = {}
 
 const NO_RECORD: RecordFacet = {
-  current_index: 0,
   session_score: null,
   session_clips: null,
   session_loadout: [],
@@ -114,10 +104,8 @@ export function sessionViewOf(session: StudySession): SessionFacet {
     active_card: cards.find((card) => card.id === active_id),
     results,
     decks,
-    is_cover: lifecycle === 'loading' || lifecycle === 'cover',
     can_start: lifecycle === 'cover',
     loading: session.status === 'loading',
-    saving: session.status === 'live' && session.saving,
     payout_tally: payoutTallyOf(results, decks),
     hand_offer: offeredCardsOf(session),
     ...recordFacetOf(record)
@@ -128,7 +116,6 @@ function recordFacetOf(record: SessionRecord | null): RecordFacet {
   if (!record) return NO_RECORD
 
   return {
-    current_index: currentIndex(record),
     session_score: record.score,
     session_clips: bankedClips(record.score),
     session_loadout: record.loadout,
