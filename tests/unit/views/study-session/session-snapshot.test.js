@@ -111,6 +111,25 @@ describe('restoreInputOf', () => {
     expect(restored.score.fortune).toBe(1.2)
   })
 
+  test('keeps the points and foil answer of a card whose foil has since cleared', () => {
+    const answer = {
+      card_id: 1,
+      passed: true,
+      is_new: false,
+      before_interval: 0,
+      weight: 1,
+      difficulty_factor: 1,
+      target_retention: 0.9,
+      foil: true
+    }
+    const score = { ...SCORE, points: 30, history: [{ kind: 'answer', answer }] }
+    const refetched = new Map([[1, { id: 1, review: { difficulty: 4 }, mods: [] }]])
+
+    const input = restoreInputOf(parseSnapshot(snapshot({ score })), refetched, NOW)
+
+    expect(input.score).toEqual(score)
+  })
+
   test('keeps the identity, closed and completed flags, and queues only fetched cards', () => {
     const input = restoreInputOf(snapshot({ closed: true }), content, NOW)
 
@@ -409,7 +428,8 @@ describe('parseSnapshot', () => {
       before_interval: 0,
       weight: 1,
       difficulty_factor: 1,
-      target_retention: 0.9
+      target_retention: 0.9,
+      foil: false
     }
     const HISTORY = [
       { kind: 'answer', answer: ANSWER },
@@ -422,6 +442,23 @@ describe('parseSnapshot', () => {
       const written = JSON.parse(JSON.stringify(snapshotOf(live)))
 
       expect(parseSnapshot(written).score).toEqual(score)
+    })
+
+    test('reads answers stored without foil as not foil', () => {
+      const { foil: _foil, ...older } = ANSWER
+      const score = { ...SCORE, history: [{ kind: 'answer', answer: older }] }
+
+      expect(parseSnapshot(stored({ score })).score.history).toEqual([
+        { kind: 'answer', answer: ANSWER }
+      ])
+    })
+
+    test('a foil answer survives a round-trip through storage', () => {
+      const foil = { kind: 'answer', answer: { ...ANSWER, foil: true } }
+      const live = record({ score: { ...SCORE, history: [foil] } })
+      const written = JSON.parse(JSON.stringify(snapshotOf(live)))
+
+      expect(parseSnapshot(written).score.history).toEqual([foil])
     })
 
     test('restores an older score without a history as an empty one', () => {
@@ -438,6 +475,11 @@ describe('parseSnapshot', () => {
         [{ kind: 'answer', answer: { ...ANSWER, target_retention: NaN } }]
       ],
       ['an answer without its payload', [{ kind: 'answer' }]],
+      [
+        'an answer whose foil is a string',
+        [{ kind: 'answer', answer: { ...ANSWER, foil: 'yes' } }]
+      ],
+      ['an answer whose foil is a number', [{ kind: 'answer', answer: { ...ANSWER, foil: 1 } }]],
       ['a hand play of an unknown key', [{ ...HISTORY[1], key: 'beginners_luck' }]],
       ['a hand play without a picked card', [{ ...HISTORY[1], picked: undefined }]],
       ['an unknown kind', [{ kind: 'skip', card_id: 1 }]],

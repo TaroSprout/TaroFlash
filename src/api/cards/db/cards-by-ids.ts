@@ -10,7 +10,7 @@ export async function fetchCardsByIds(card_ids: number[]): Promise<Card[]> {
 
   const { data, error } = await supabase
     .from('cards')
-    .select('*, review:reviews(*)')
+    .select('*, review:reviews(*), mods:card_mods(key, temporary)')
     .in('id', card_ids)
 
   if (error) {

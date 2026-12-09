@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { hotHand, steadyHand, loadoutOf, beginnersLuck } from '@shared/powerups'
-import { bankedClips } from '@shared/rewards'
+import { bankedClips, FOIL_POINTS_FACTOR, POINTS_PER_CLIP } from '@shared/rewards'
 import {
   emptySessionScore,
   firedKeys,
@@ -24,6 +24,7 @@ function scoreOf(answers, loadout = []) {
 
 const NEW = { is_new: true }
 const LONG_HELD = { before_interval: 30 }
+const FOIL = { foil: true }
 
 describe('scoreAnswer', () => {
   test('is 0 with no answers', () => {
@@ -79,6 +80,31 @@ describe('scoreAnswer', () => {
 
   test('keeps the base fortune of 1', () => {
     expect(scoreOf([answer(1)]).fortune).toBe(1)
+  })
+})
+
+describe('scoreAnswer with foil', () => {
+  test('a foil pass scores the foil factor times its points', () => {
+    expect(scoreOf([answer(1, true, 0.5, FOIL)]).points).toBeCloseTo(10 * FOIL_POINTS_FACTOR)
+  })
+
+  test('a foil fail scores nothing', () => {
+    expect(scoreOf([answer(1, false, 1, FOIL)]).points).toBe(0)
+  })
+
+  test("a slotted power-up's Fortune change is the same for a foil and a plain answer", () => {
+    const plain = scoreOf([answer(1, true, 1, NEW)], [beginnersLuck])
+    const foil = scoreOf([answer(1, true, 1, { ...NEW, ...FOIL })], [beginnersLuck])
+
+    expect(foil.fortune).toBe(plain.fortune)
+    expect(foil.firings).toEqual(plain.firings)
+    expect(bankedClips(foil)).toBe(Math.floor((20 * FOIL_POINTS_FACTOR * 1.1) / POINTS_PER_CLIP))
+  })
+
+  test('the appended history entry carries foil', () => {
+    const foil = answer(1, true, 1, FOIL)
+
+    expect(scoreOf([foil]).history).toEqual([{ kind: 'answer', answer: foil }])
   })
 })
 
@@ -299,6 +325,20 @@ describe('replaying a saved history', () => {
       'answer'
     ])
     expect(live.score.fortune).toBe(1.3)
+    expect(replayed(history)).toEqual(live.score)
+  })
+
+  test('rebuilds the live points and Fortune of a foil pass', () => {
+    const { record } = liveSession({ queue: [1, 2, 3], loadout: LOADOUT })
+    const foiled = graded({ ...record, closed: false }, 1, { is_new: true, foil: true })
+    const plain = graded({ ...record, closed: false }, 1, { is_new: true })
+    const live = graded(foiled, 2, { is_new: true })
+    const saved = JSON.parse(JSON.stringify(snapshotOf(live)))
+    const { history } = parseSnapshot(saved).score
+
+    expect(history[0].answer.foil).toBe(true)
+    expect(foiled.score.points).toBe(plain.score.points * FOIL_POINTS_FACTOR)
+    expect(foiled.score.fortune).toBe(plain.score.fortune)
     expect(replayed(history)).toEqual(live.score)
   })
 })

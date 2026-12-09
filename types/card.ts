@@ -2,6 +2,10 @@ import { type CardInput as FSRSCard } from 'ts-fsrs'
 
 export type Review = FSRSCard
 
+export type CardModKey = 'foil'
+
+export type CardMod = { key: CardModKey; temporary: boolean }
+
 export type CardBase = {
   // Persisted columns on the `cards` table.
   id: number
@@ -27,6 +31,7 @@ export type CardBase = {
   // Joined relation from `reviews` (per-card review state). Optional for the
   // same reason as the view-derived fields above.
   review?: Review
+  mods?: CardMod[]
 }
 
 declare global {

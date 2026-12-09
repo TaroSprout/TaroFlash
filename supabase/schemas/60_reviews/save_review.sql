@@ -36,6 +36,9 @@ BEGIN
     END IF;
   END IF;
 
+  DELETE FROM public.card_mods
+  WHERE card_id = p_card_id AND member_id = v_uid AND temporary;
+
   INSERT INTO public.reviews (
     card_id, member_id,
     due, stability, difficulty, elapsed_days,

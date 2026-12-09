@@ -1,4 +1,4 @@
-import { POINTS_PER_PASS } from '@shared/rewards'
+import { FOIL_POINTS_FACTOR, POINTS_PER_PASS } from '@shared/rewards'
 import type { RoundResult } from '@type/study-session'
 import type { Forecast, RoundAnswer } from './session-record-types'
 
@@ -11,8 +11,10 @@ type RoundInput = {
   answers: readonly RoundAnswer[]
 }
 
-export function passPoints({ weight, difficulty_factor }: Forecast): number {
-  return weight * difficulty_factor * POINTS_PER_PASS
+export function passPoints({ weight, difficulty_factor, foil }: Forecast): number {
+  const factor = foil ? FOIL_POINTS_FACTOR : 1
+
+  return weight * difficulty_factor * POINTS_PER_PASS * factor
 }
 
 export function roundTarget(dealt: readonly Forecast[]): number {

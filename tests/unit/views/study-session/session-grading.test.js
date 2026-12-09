@@ -10,7 +10,7 @@ import {
 } from '@/views/study-session/session-grading'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
 import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
-import { bankedClips, POINTS_PER_CLIP, POINTS_PER_PASS } from '@shared/rewards'
+import { bankedClips, FOIL_POINTS_FACTOR, POINTS_PER_CLIP, POINTS_PER_PASS } from '@shared/rewards'
 import { scheduledGrade as scheduled } from '@tests/fixtures/study-session'
 
 const SESSION = { session_id: 's1', deck_ids: [1] }
@@ -32,7 +32,8 @@ const PLAIN_ANSWER = {
   before_interval: 0,
   weight: 1,
   difficulty_factor: 1,
-  target_retention: 0.9
+  target_retention: 0.9,
+  foil: false
 }
 
 function record(phase, queue, entries = []) {
@@ -134,6 +135,42 @@ describe('scheduleGrade', () => {
   })
 })
 
+describe('foil', () => {
+  const FOIL = [{ key: 'foil', temporary: true }]
+
+  test.each([
+    ['a temporary foil mod', FOIL, true],
+    ['no mods', undefined, false],
+    ['empty mods', [], false]
+  ])('scheduleGrade marks a card with %s as foil: %s', (_, mods, foil) => {
+    expect(scheduleGrade({ id: 7, mods }, SCHEDULER, Rating.Good, NOW).foil).toBe(foil)
+  })
+
+  test('forecastOf carries foil from the dealt card', () => {
+    expect(forecastOf({ id: 7, mods: FOIL }, SCHEDULER, NOW).foil).toBe(true)
+    expect(forecastOf({ id: 7 }, SCHEDULER, NOW).foil).toBe(false)
+  })
+
+  test.each([true, false])('grade records foil: %s on the history answer', (foil) => {
+    const next = grade(record('studying', [1, 2]), scheduled(1, { foil }))
+
+    expect(next.record.score.history.at(-1).answer.foil).toBe(foil)
+  })
+
+  test('a foil pass adds the foil factor times the points of the same plain pass', () => {
+    const plain = grade(record('studying', [1, 2]), scheduled(1)).record.score.points
+    const foil = grade(record('studying', [1, 2]), scheduled(1, { foil: true })).record.score.points
+
+    expect(foil).toBeCloseTo(plain * FOIL_POINTS_FACTOR)
+  })
+
+  test('a foil Again adds no points', () => {
+    const failed = scheduled(1, { foil: true, passed: false })
+
+    expect(grade(record('studying', [1, 2]), failed).record.score.points).toBe(0)
+  })
+})
+
 describe('target retention', () => {
   test.each([0.8, 0.9, 0.95])(
     'records a deck at %s retention as its target',
@@ -204,7 +241,7 @@ describe('recall and weight', () => {
     const card = cardOf()
     const { weight, difficulty_factor } = weighed(card)
 
-    expect(forecastOf(card, SCHEDULER, NOW)).toEqual({ weight, difficulty_factor })
+    expect(forecastOf(card, SCHEDULER, NOW)).toEqual({ weight, difficulty_factor, foil: false })
   })
   const weightAt = (recall) => -Math.log(recall)
   const recalling = (recall) => ({ ...UNSCHEDULED, forgetting_curve: () => recall })

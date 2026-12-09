@@ -53,7 +53,8 @@ export function scheduleGrade(
     retrievability,
     weight,
     difficulty_factor,
-    target_retention: target
+    target_retention: target,
+    foil: foilOf(card)
   }
 }
 
@@ -61,7 +62,11 @@ export function forecastOf(card: Card, scheduler: FSRS, now: Date): Forecast {
   const recall = recallAt(card, scheduler, now)
   const difficulty = priorDifficulty(card)
 
-  return { weight: passWeight(recall), difficulty_factor: difficultyFactor(difficulty) }
+  return {
+    weight: passWeight(recall),
+    difficulty_factor: difficultyFactor(difficulty),
+    foil: foilOf(card)
+  }
 }
 
 export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transition {
@@ -79,7 +84,7 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
   }
   const others = record.entries.filter((existing) => existing.card_id !== card_id)
   const { passed, is_new, before_interval } = scheduled.result
-  const { weight, difficulty_factor, target_retention } = scheduled
+  const { weight, difficulty_factor, target_retention, foil } = scheduled
   const answer = {
     card_id,
     passed,
@@ -87,7 +92,8 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
     difficulty_factor,
     is_new,
     before_interval,
-    target_retention
+    target_retention,
+    foil
   }
   const loadout = loadoutOf(record.loadout)
   const score = scoreAnswer(record.score, answer, loadout)
@@ -143,6 +149,10 @@ function recallAt(card: Card, scheduler: FSRS, now: Date): number | undefined {
   const recall = scheduler.forgetting_curve(elapsed_days, review.stability)
 
   return Number.isFinite(recall) ? recall : undefined
+}
+
+function foilOf(card: Card): boolean {
+  return card.mods?.some((mod) => mod.key === 'foil') ?? false
 }
 
 function priorDifficulty(card: Card): number | undefined {
