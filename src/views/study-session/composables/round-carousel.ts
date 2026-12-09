@@ -1,7 +1,7 @@
 import { onBeforeUnmount, onMounted, ref, type Ref, type ShallowRef } from 'vue'
 import { useEventListener } from '@/composables/ui'
 import { useMotionStore } from '@/stores/motion'
-import { centredIndexOf, scaleAt } from '../session-round/round-path'
+import { centreLineOf, centredIndexOf, scaleAt } from '../session-round/round-path'
 
 const SCROLL_IDLE_MS = 80
 const ALIGN_SLOP = 2
@@ -175,12 +175,26 @@ function useRoundCardFalloff(scroller: Readonly<ShallowRef<HTMLElement | null>>)
   return { restyle }
 }
 
-function leftOf(scroller: HTMLElement, cards: HTMLElement[], index: number): number {
+function leftOf(cards: HTMLElement[], index: number, centre: number): number {
   const card = cards[index]
 
   if (!card) return 0
 
-  return card.offsetLeft + card.offsetWidth / 2 - scroller.clientWidth / 2
+  return card.offsetLeft + card.offsetWidth / 2 - centre
+}
+
+function snapCentreOf(scroller: HTMLElement): number {
+  const style = getComputedStyle(scroller)
+  const pad_start = pixelsOf(style.scrollPaddingLeft)
+  const pad_end = pixelsOf(style.scrollPaddingRight)
+
+  return centreLineOf(scroller.clientWidth, pad_start, pad_end)
+}
+
+function pixelsOf(value: string): number {
+  const pixels = Number.parseFloat(value)
+
+  return Number.isFinite(pixels) ? pixels : 0
 }
 
 function cardsOf(scroller: HTMLElement): HTMLElement[] {
@@ -189,44 +203,49 @@ function cardsOf(scroller: HTMLElement): HTMLElement[] {
 
 function alignedTo(scroller: HTMLElement, index: number): boolean {
   const cards = cardsOf(scroller)
-  const left = leftOf(scroller, cards, index)
+  const centre = snapCentreOf(scroller)
+  const left = leftOf(cards, index, centre)
 
   return Math.abs(scroller.scrollLeft - left) <= ALIGN_SLOP
 }
 
 function jumpTo(scroller: HTMLElement, index: number) {
   const cards = cardsOf(scroller)
+  const centre = snapCentreOf(scroller)
 
-  scroller.scrollLeft = leftOf(scroller, cards, index)
+  scroller.scrollLeft = leftOf(cards, index, centre)
 }
 
 function glideTo(scroller: HTMLElement, index: number, { instant }: { instant: boolean }) {
   const cards = cardsOf(scroller)
-  const left = leftOf(scroller, cards, index)
+  const centre = snapCentreOf(scroller)
+  const left = leftOf(cards, index, centre)
   const behavior = instant ? 'instant' : 'smooth'
 
   scroller.scrollTo({ left, behavior })
 }
 
-function pitchOf(scroller: HTMLElement, cards: HTMLElement[]): number {
+function pitchOf(cards: HTMLElement[], centre: number): number {
   if (cards.length < 2) return 1
 
-  return leftOf(scroller, cards, 1) - leftOf(scroller, cards, 0)
+  return leftOf(cards, 1, centre) - leftOf(cards, 0, centre)
 }
 
 function nearestCardOf(scroller: HTMLElement, cards: HTMLElement[]): number {
-  const offset = scroller.scrollLeft - leftOf(scroller, cards, 0)
-  const pitch = pitchOf(scroller, cards)
+  const centre = snapCentreOf(scroller)
+  const offset = scroller.scrollLeft - leftOf(cards, 0, centre)
+  const pitch = pitchOf(cards, centre)
 
   return centredIndexOf(offset, pitch, cards.length)
 }
 
 function restyleCards(scroller: HTMLElement) {
   const cards = cardsOf(scroller)
-  const pitch = pitchOf(scroller, cards)
+  const centre = snapCentreOf(scroller)
+  const pitch = pitchOf(cards, centre)
 
   cards.forEach((card, index) => {
-    const left = leftOf(scroller, cards, index)
+    const left = leftOf(cards, index, centre)
     const distance = Math.abs(scroller.scrollLeft - left) / pitch
     const scale = scaleAt(distance)
 

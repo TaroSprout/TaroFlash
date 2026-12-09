@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
 import {
   SIDE_SCALE,
+  centreLineOf,
   centredIndexOf,
   currentIndexOf,
   roundPathOf,
@@ -72,5 +73,19 @@ describe('centredIndexOf', () => {
   test('answers the first stop with no pitch or no stops', () => {
     expect(centredIndexOf(500, 0, 4)).toBe(0)
     expect(centredIndexOf(500, 300, 0)).toBe(0)
+  })
+})
+
+describe('centreLineOf', () => {
+  test('sits at the middle of the width when the pads match', () => {
+    expect(centreLineOf(400, 20, 20)).toBe(200)
+  })
+
+  test('sits at the middle of the span between unequal pads', () => {
+    expect(centreLineOf(466, 14, 98)).toBe(191)
+  })
+
+  test('sits at half the width with no pads', () => {
+    expect(centreLineOf(390, 0, 0)).toBe(195)
   })
 })
