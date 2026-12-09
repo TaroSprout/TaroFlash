@@ -1,7 +1,6 @@
 import { positionOn } from './session-position'
 import { stageOn } from './session-handoff'
 import { flipOn } from './card-flip'
-import { previewOn } from './rating-preview'
 import { isAwardFact, type SessionFact } from './session-facts'
 import { recordOf } from './session-progress'
 import { reduceAll } from './study-session'
@@ -50,9 +49,8 @@ function settleUi(ui: StudyUi, input: SliceInput): Step<StudyUi, SfxEffect> {
   const position = positionOn(ui.position, input, handoff)
   const stage = stageOn({ handoff }, input)
   const flip = flipOn(ui.flip, input)
-  const preview_at = previewOn(ui.preview_at, input)
 
-  return { state: { ...ui, position, ...stage.state, flip, preview_at }, effects: stage.effects }
+  return { state: { ...ui, position, ...stage.state, flip }, effects: stage.effects }
 }
 
 function withUi(state: StudyState, ui: StudyUi): StudyState {

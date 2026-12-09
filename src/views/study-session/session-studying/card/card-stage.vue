@@ -9,16 +9,13 @@ import { coverCardBeforeEnter, coverCardEnter } from '@/utils/animations/session
 import { useCoverCarousel } from '@/views/study-session/composables/cover-carousel'
 import { useCardPreview } from '@/views/study-session/composables/card-preview'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
-import { useInjectedSessionPrefs } from '@/views/study-session/composables/session-prefs'
 import type { FaceSide } from '@/views/study-session/session-record-types'
 
 const { view, dispatch, handles, decks: resolution } = useStudySessionContext()
-const { show_card_preview } = useInjectedSessionPrefs()
 const {
   editing,
   loading,
   active_card,
-  rating_times,
   display_side,
   preview_card,
   departing,
@@ -125,7 +122,6 @@ onUnmounted(() => cover_tween?.kill())
         :card="stage_card"
         :departing="departing !== null"
         :side="display_side"
-        :rating_labels="show_card_preview ? rating_times.label : undefined"
         :cover_override="current_cover"
         @side-changed="flipCurrentCard"
         @drag-progress="onDragProgress"

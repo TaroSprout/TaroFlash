@@ -1,16 +1,14 @@
 <script setup lang="ts">
 import UiIcon from '@/components/ui-kit/icon.vue'
 import { computed } from 'vue'
-import { type Grade, Rating } from 'ts-fsrs'
 import { useI18n } from 'vue-i18n'
 import { SWIPE_DISTANCE_THRESHOLD } from '@/views/study-session/composables/card-drag'
 
 type StudyCardReviewLabelsProps = {
   offset: number
-  rating_labels?: Record<Grade, string>
 }
 
-const { offset, rating_labels } = defineProps<StudyCardReviewLabelsProps>()
+const { offset } = defineProps<StudyCardReviewLabelsProps>()
 
 const { t } = useI18n()
 
@@ -31,7 +29,6 @@ const fail_visible = computed(() => offset < -SWIPE_DISTANCE_THRESHOLD)
     >
       <ui-icon src="dislike" class="size-14" />
       {{ t('study.flashcard.rating.fail-feedback') }}
-      <p v-if="rating_labels" class="text-sm">{{ rating_labels[Rating.Again] }}</p>
     </div>
     <div
       data-testid="review-label--pass"
@@ -40,7 +37,6 @@ const fail_visible = computed(() => offset < -SWIPE_DISTANCE_THRESHOLD)
     >
       <ui-icon src="like" class="size-14" />
       {{ t('study.flashcard.rating.pass-feedback') }}
-      <p v-if="rating_labels" class="text-sm">{{ rating_labels[Rating.Good] }}</p>
     </div>
   </div>
 </template>

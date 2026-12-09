@@ -1,11 +1,10 @@
-import type { Grade, RecordLog } from 'ts-fsrs'
+import type { Grade } from 'ts-fsrs'
 import type { HandCharges, SlottedKey } from '@shared/powerups'
 import { bankedClips } from '@shared/rewards'
 import type { PayoutTally } from '@/components/rewards'
 import type { CardReviewResult } from '@type/study-session'
 import { displaySideOf } from './card-flip'
 import { indexDecks } from './deck-index'
-import { previewGrades } from './session-grading'
 import { handChargesOf, offeredCardsOf, type OfferedCard } from './session-hand-play'
 import {
   categorySelectionOf,
@@ -31,7 +30,6 @@ import {
 } from './session-progress'
 import type { Handoff } from './session-handoff'
 import type { StudyState } from './session-state'
-import type { PreviewAt } from './rating-preview'
 import type { FaceSide, SessionRecord, SessionScore } from './session-record-types'
 import { aggregateSession, type SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './session-types'
@@ -71,10 +69,7 @@ export type UiFacet = CategorySelection &
     departing: Departing | null
   }
 
-export type StudyView = SessionFacet &
-  UiFacet & {
-    rating_preview: RecordLog | undefined
-  }
+export type StudyView = SessionFacet & UiFacet
 
 type RecordFacet = Pick<
   SessionFacet,
@@ -97,22 +92,13 @@ const NO_RECORD: RecordFacet = {
   hand_charges: NO_CHARGES
 }
 
-type Flinging = Extract<Handoff, { phase: 'flinging' }>
-
 type Departing = { card: StudyCard; side: FaceSide }
-
-type PreviewSource = { session: StudySession; preview_at: PreviewAt | null; handoff: Handoff }
 
 export function viewOf(state: StudyState): StudyView {
   const session = sessionViewOf(state.session)
   const ui = uiFacetOf(state)
-  const rating_preview = ratingPreviewOf({
-    session: state.session,
-    preview_at: state.ui.preview_at,
-    handoff: state.ui.handoff
-  })
 
-  return { ...session, ...ui, rating_preview }
+  return { ...session, ...ui }
 }
 
 export function sessionViewOf(session: StudySession): SessionFacet {
@@ -176,20 +162,6 @@ export function uiFacetOf(state: StudyState): UiFacet {
   }
 }
 
-export function ratingPreviewOf({
-  session,
-  preview_at,
-  handoff
-}: PreviewSource): RecordLog | undefined {
-  if (handoff.phase === 'flinging') return outgoingPreviewOf(session, handoff)
-
-  const active = activeCardOf(session)
-
-  if (!active || preview_at?.card_id !== active.id) return undefined
-
-  return previewFor(session, active, preview_at.at)
-}
-
 function payoutTallyOf(results: CardReviewResult[], decks: readonly SessionDeck[]): PayoutTally {
   const { thresholdFor } = indexDecks(decks)
   const tally = aggregateSession(results, thresholdFor)
@@ -199,19 +171,6 @@ function payoutTallyOf(results: CardReviewResult[], decks: readonly SessionDeck[
     total: tally.total,
     new_count: tally.groups.new.length
   }
-}
-
-function outgoingPreviewOf(session: StudySession, handoff: Flinging): RecordLog | undefined {
-  if (!handoff.preview_at) return undefined
-
-  return previewFor(session, handoff.outgoing, handoff.preview_at.at)
-}
-
-function previewFor(session: StudySession, card: StudyCard, at: Date): RecordLog {
-  const decks = decksOf(session)
-  const scheduler = indexDecks(decks).schedulerFor(card.deck_id)
-
-  return previewGrades(card, scheduler, at)
 }
 
 function departingOf(handoff: Handoff): Departing | null {

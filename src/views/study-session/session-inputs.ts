@@ -198,7 +198,7 @@ function gradeIntentStep({ session, ui }: StudyState, grade: Grade, ctx: StudyCo
   if (!idle || !outgoing || !isGradable(session)) return stepped(ui, {})
 
   const side = faceSideOf(session, ui.flip)
-  const handoff: Handoff = { phase: 'flinging', outgoing, side, preview_at: ui.preview_at }
+  const handoff: Handoff = { phase: 'flinging', outgoing, side }
   const flinging = stepped(ui, { handoff, primed: null, flip: null }, [{ kind: 'fling', grade }])
 
   return { ...flinging, requests: gradedRequests(session, grade, ctx) }

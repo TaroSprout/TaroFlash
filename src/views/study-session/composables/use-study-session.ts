@@ -5,7 +5,7 @@ import { createImageWarmer } from '@/utils/image-warmer'
 import { useCardMutations } from '@/composables/card'
 import { useCardPrompts } from '@/composables/card-prompts'
 import type { MoveTargetPrompt, SessionPrompts } from '../session-prompts'
-import { uiFacetOf, ratingPreviewOf, sessionViewOf, type StudyView } from '../session-view'
+import { uiFacetOf, sessionViewOf, type StudyView } from '../session-view'
 import { createStudySession } from '../session-engine'
 import type { SessionPorts, StudyPorts } from '../session-ports'
 import type { StudyInput } from '../session-inputs'
@@ -42,21 +42,11 @@ export function useStudySession(deck_ids: number[], ports: SessionPorts) {
   const state = shallowRef(initial)
 
   const session = computed(() => state.value.session)
-  const preview_at = computed(() => state.value.ui.preview_at)
-  const handoff = computed(() => state.value.ui.handoff)
   const session_facet = computed(() => sessionViewOf(session.value))
   const ui_facet = computed(() => uiFacetOf(state.value))
-  const rating_preview = computed(() =>
-    ratingPreviewOf({
-      session: session.value,
-      preview_at: preview_at.value,
-      handoff: handoff.value
-    })
-  )
   const view: StudyViewRefs = {
     ...refsOf(session_facet),
-    ...refsOf(ui_facet),
-    rating_preview
+    ...refsOf(ui_facet)
   }
 
   const unsubscribe = engine.subscribe((next) => (state.value = next))

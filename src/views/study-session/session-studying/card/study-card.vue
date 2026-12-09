@@ -18,19 +18,11 @@ import { useCardDrag } from '@/views/study-session/composables/card-drag'
 type StudyCardProps = {
   card?: Card
   side: CardSide
-  /** Projected next-review label per grade, frozen per active card upstream so it doesn't drift mid-drag. */
-  rating_labels?: Record<Grade, string>
   cover_override?: DeckCover
   departing?: boolean
 }
 
-const {
-  card,
-  side,
-  rating_labels,
-  cover_override,
-  departing = false
-} = defineProps<StudyCardProps>()
+const { card, side, cover_override, departing = false } = defineProps<StudyCardProps>()
 
 const { decks: resolution, handles, dispatch } = useStudySessionContext()
 const { registerActiveCard, unregisterActiveCard } = handles
@@ -226,7 +218,7 @@ function onRested() {
       :card_attributes="appearance.card_attributes"
       @flip-out-complete="is_flipping = false"
     >
-      <study-card-review-labels class="z-10" :offset="card_offset" :rating_labels="rating_labels" />
+      <study-card-review-labels class="z-10" :offset="card_offset" />
     </card>
   </div>
 </template>

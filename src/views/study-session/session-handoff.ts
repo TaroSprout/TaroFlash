@@ -1,13 +1,12 @@
 import { startingSideOf } from './card-flip'
 import { activeCardOf, isEnding, lifecycleOf, type StudyCard } from './session-progress'
 import type { FaceSide } from './session-record-types'
-import type { PreviewAt } from './rating-preview'
 import type { StudySession } from './session-types'
 import { NO_EFFECTS, type SliceInput, type SfxEffect, type Step } from './session-effects'
 
 export type Handoff =
   | { phase: 'idle' }
-  | { phase: 'flinging'; outgoing: StudyCard; side: FaceSide; preview_at: PreviewAt | null }
+  | { phase: 'flinging'; outgoing: StudyCard; side: FaceSide }
   | { phase: 'flipping-in'; incoming_id: number; side: FaceSide }
 
 export type Stage = { handoff: Handoff }
