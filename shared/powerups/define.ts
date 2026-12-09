@@ -8,6 +8,7 @@ export type AnswerFacts = {
   is_new: boolean
   before_interval: number
   target_retention: number
+  foil: boolean
 }
 
 export type HistoryEntry =

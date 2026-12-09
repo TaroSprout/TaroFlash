@@ -21,6 +21,7 @@ export type ScheduledGrade = {
   weight: number
   difficulty_factor: number
   target_retention: number
+  foil: boolean
 }
 
 export type QueueSeed = { session_id: string; cards: Card[]; sides: RolledSides }

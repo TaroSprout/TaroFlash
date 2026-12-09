@@ -159,7 +159,13 @@ function parsedScore(score: unknown): SessionScore | undefined {
 function parsedHistory(history: unknown): HistoryEntry[] {
   if (!Array.isArray(history) || !history.every(isHistoryEntry)) return []
 
-  return history
+  return history.map(withFoil)
+}
+
+function withFoil(entry: HistoryEntry): HistoryEntry {
+  if (entry.kind !== 'answer') return entry
+
+  return { ...entry, answer: { ...entry.answer, foil: entry.answer.foil === true } }
 }
 
 function isHistoryEntry(value: unknown): value is HistoryEntry {
@@ -181,8 +187,13 @@ function isHistoryAnswer(value: unknown): boolean {
     isId(card_id) &&
     typeof passed === 'boolean' &&
     typeof is_new === 'boolean' &&
-    measures.every(isFiniteNumber)
+    measures.every(isFiniteNumber) &&
+    isFoilFlag(value.foil)
   )
+}
+
+function isFoilFlag(value: unknown): boolean {
+  return value === undefined || typeof value === 'boolean'
 }
 
 function isHandPlay({ key, card_id, picked }: Record<string, unknown>): boolean {
