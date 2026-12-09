@@ -20,7 +20,6 @@ type StudyCardProps = {
   side: CardSide
   /** Projected next-review label per grade, frozen per active card upstream so it doesn't drift mid-drag. */
   rating_labels?: Record<Grade, string>
-  show_all_ratings?: boolean
   cover_override?: DeckCover
   departing?: boolean
 }
@@ -29,7 +28,6 @@ const {
   card,
   side,
   rating_labels,
-  show_all_ratings,
   cover_override,
   departing = false
 } = defineProps<StudyCardProps>()
@@ -48,10 +46,9 @@ const FLIP_THRESHOLD = 10
 
 const card_ref = ref<InstanceType<typeof Card> | null>(null)
 const drag = useCardDrag({
-  show_all_ratings: () => show_all_ratings,
   onPrimed: (grade) => emit('drag-rating', grade)
 })
-const { card_offset, drag_rating } = drag
+const { card_offset } = drag
 
 const is_dragging = ref(false)
 const is_flipping = ref(false)
@@ -71,7 +68,7 @@ onMounted(() => {
 
   register(el, {
     onStart: () => startDrag(el),
-    onMove: ({ dx, dy }) => handleDrag(el, dx, dy),
+    onMove: ({ dx }) => handleDrag(el, dx),
     onEnd: (result) => endDrag(el, result),
     onCancel: () => snapBack(el)
   })
@@ -139,13 +136,13 @@ function startDrag(el: HTMLElement) {
 }
 
 /** Tracks the card position and tilt while the user is dragging. */
-function handleDrag(el: HTMLElement, dx: number, dy: number) {
+function handleDrag(el: HTMLElement, dx: number) {
   if (departing || side === 'cover') return
 
   is_dragging.value = Math.abs(dx) > FLIP_THRESHOLD
   el.style.transform = `translateX(${dx}px) rotate(${dx / 10}deg)`
 
-  const progress = drag.track(dx, dy)
+  const progress = drag.track(dx)
 
   emit('drag-progress', progress, 0)
 }
@@ -229,13 +226,7 @@ function onRested() {
       :card_attributes="appearance.card_attributes"
       @flip-out-complete="is_flipping = false"
     >
-      <study-card-review-labels
-        class="z-10"
-        :offset="card_offset"
-        :drag_rating="drag_rating"
-        :rating_labels="rating_labels"
-        :show_all_ratings="show_all_ratings"
-      />
+      <study-card-review-labels class="z-10" :offset="card_offset" :rating_labels="rating_labels" />
     </card>
   </div>
 </template>

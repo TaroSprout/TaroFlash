@@ -43,9 +43,7 @@ export function useSessionChrome(position: Ref<SessionPosition>) {
 
   const nav_mode = holdWhile(chrome_hidden, () => navModeFor(position.value))
 
-  const title = holdWhile(chrome_hidden, () =>
-    resolveTitle(t, current_page.value, position.value)
-  )
+  const title = holdWhile(chrome_hidden, () => resolveTitle(t, current_page.value, position.value))
 
   const show_summary_select_button = computed(() => {
     const mode = categoryModeOf(position.value)
@@ -54,7 +52,7 @@ export function useSessionChrome(position: Ref<SessionPosition>) {
   })
 
   const toolbar_variant = computed<SessionToolbarVariant>((held) =>
-    current_page.value === 'payout' ? (held ?? 'rating') : toolbarVariantFor(position.value)
+    current_page.value === 'payout' ? (held ?? 'none') : toolbarVariantFor(position.value)
   )
 
   return {

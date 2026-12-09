@@ -14,13 +14,13 @@ export type SessionPageName =
 export type SessionToolbarVariant =
   | 'deal'
   | 'begin'
-  | 'rating'
   | 'edit'
   | 'settings-reset'
   | 'summary-edit'
   | 'bulk'
   | 'category-close'
   | 'summary-close'
+  | 'none'
 
 export type SessionNavMode = 'close' | 'menu' | 'back'
 
@@ -76,7 +76,7 @@ function studyToolbarVariantFor(position: StudyPosition): SessionToolbarVariant 
   if (position.overlay?.kind === 'edit') return 'edit'
   if (position.stage === 'hand') return 'begin'
 
-  return position.stage === 'loading' || position.stage === 'cover' ? 'deal' : 'rating'
+  return position.stage === 'loading' || position.stage === 'cover' ? 'deal' : 'none'
 }
 
 function summaryToolbarVariantFor(position: SummaryPosition): SessionToolbarVariant {
@@ -86,5 +86,5 @@ function summaryToolbarVariantFor(position: SummaryPosition): SessionToolbarVari
   if (mode === 'selecting') return 'bulk'
   if (mode === 'browsing') return 'category-close'
 
-  return position.view.kind === 'stats' ? 'summary-close' : 'rating'
+  return position.view.kind === 'stats' ? 'summary-close' : 'none'
 }

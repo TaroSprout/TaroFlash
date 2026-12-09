@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button/index.vue'
-import RatingButtons from './session-studying/rating-buttons/index.vue'
 import StudyFlipDoneFooter from './study-flip-done-footer.vue'
 import SummaryBulkActionsBar from './session-summary/bulk-actions-bar.vue'
 import { toolbarSwap } from '@/utils/animations/toolbar-swap'
@@ -56,11 +55,6 @@ function intend(intent: SessionIntent) {
       >
         {{ t('study-session.hand.begin-button') }}
       </ui-button>
-      <rating-buttons
-        v-else-if="toolbar_variant === 'rating'"
-        key="rating"
-        class="mx-auto max-w-117"
-      />
       <study-flip-done-footer
         v-else-if="toolbar_variant === 'edit'"
         key="edit"

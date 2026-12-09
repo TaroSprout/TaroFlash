@@ -13,7 +13,7 @@ import { useInjectedSessionPrefs } from '@/views/study-session/composables/sessi
 import type { FaceSide } from '@/views/study-session/session-record-types'
 
 const { view, dispatch, handles, decks: resolution } = useStudySessionContext()
-const { show_all_ratings, show_card_preview } = useInjectedSessionPrefs()
+const { show_card_preview } = useInjectedSessionPrefs()
 const {
   editing,
   loading,
@@ -126,7 +126,6 @@ onUnmounted(() => cover_tween?.kill())
         :departing="departing !== null"
         :side="display_side"
         :rating_labels="show_card_preview ? rating_times.label : undefined"
-        :show_all_ratings="show_all_ratings"
         :cover_override="current_cover"
         @side-changed="flipCurrentCard"
         @drag-progress="onDragProgress"

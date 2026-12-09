@@ -30,9 +30,11 @@ const { context, session_earnings } = provideStudySessionController({
 })
 const { view, dispatch } = context
 const { open_category, results, payout_tally } = view
-const { current_page, chrome_hidden } = context.chrome
+const { current_page, chrome_hidden, toolbar_variant } = context.chrome
 
 const summary_seen = ref(false)
+
+const toolbar_hidden = computed(() => chrome_hidden.value || toolbar_variant.value === 'none')
 
 /** The textured backdrop reads as busy behind the settings form, so drop it there. */
 const bgx_class = computed(() =>
@@ -110,7 +112,7 @@ function onPaneEnterStart() {
     </div>
 
     <Transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
-      <dialog-card-toolbar v-show="!chrome_hidden" :inert="chrome_hidden">
+      <dialog-card-toolbar v-show="!toolbar_hidden" :inert="toolbar_hidden">
         <session-toolbar />
       </dialog-card-toolbar>
     </Transition>
