@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { defineComponent, h, nextTick, shallowRef } from 'vue'
 import { mount } from '@vue/test-utils'
 import { settleFrames } from '@tests/helpers/settle'
+import { styledEl } from '@tests/helpers/styled-el'
 
 const RealResizeObserver = window.ResizeObserver
 
@@ -26,9 +27,7 @@ class SpyResizeObserver extends RealResizeObserver {
 }
 
 function column(width, padding = '0') {
-  const host = document.createElement('div')
-  host.style.cssText = `width: ${width}px; padding: 0 ${padding}; box-sizing: content-box`
-  document.body.appendChild(host)
+  const host = styledEl(`width: ${width}px; padding: 0 ${padding}; box-sizing: content-box`)
   hosts.push(host)
 
   return host

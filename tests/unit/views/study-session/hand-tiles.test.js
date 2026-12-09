@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { FSRS, State, createEmptyCard, generatorParameters } from 'ts-fsrs'
+import { FSRS, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import {
   handCoverImagesOf,
   handTilesOf,
@@ -8,6 +8,7 @@ import {
   tileStatsOf,
   tileTiltOf
 } from '@/views/study-session/session-hand/hand-tiles'
+import { reviewedCard } from '@tests/helpers/reviewed-card'
 
 const GREEN = { palette: 'green' }
 const PINK = { palette: 'pink' }
@@ -67,20 +68,10 @@ describe('handCoverImagesOf', () => {
 })
 
 const NOW = new Date('2026-01-01T00:00:00Z')
-const DAY = 86_400_000
 const SCHEDULER = new FSRS(generatorParameters())
 
-function reviewed({ days = 4, stability = 10, difficulty = 5, last_review } = {}) {
-  const review = {
-    ...createEmptyCard(NOW),
-    state: State.Review,
-    stability,
-    difficulty,
-    reps: 3,
-    last_review: last_review === undefined ? new Date(NOW.getTime() - days * DAY) : last_review
-  }
-
-  return { id: 7, deck_id: 1, review }
+function reviewed(options) {
+  return reviewedCard(NOW, options)
 }
 
 const recalling = (recall) => ({ forgetting_curve: () => recall })

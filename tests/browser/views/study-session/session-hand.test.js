@@ -2,10 +2,13 @@ import '@/styles/main.css'
 
 import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
 import { computed, nextTick, reactive, ref, shallowRef } from 'vue'
-import { FSRS, State, createEmptyCard, generatorParameters } from 'ts-fsrs'
+import { FSRS, generatorParameters } from 'ts-fsrs'
 import { SessionHand } from '@tests/support/views/study-session/sections/session-hand/session-hand.js'
 import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { buildList } from '@tests/helpers/pluck'
+import { reviewedCard } from '@tests/helpers/reviewed-card'
+import { styledEl } from '@tests/helpers/styled-el'
 import { dialogCardLaneKey } from '@/components/layout-kit/dialog-card/dialog-card-lane.ts'
 import { measureLaneKeyOffset } from '@/layout-context'
 
@@ -58,9 +61,7 @@ function inventoryStub({ loadout = [], pouched = [], full = false } = {}) {
 }
 
 function laneKeys() {
-  const keys = document.createElement('div')
-  keys.style.cssText = 'position: fixed; top: 40px; right: 10px; width: 44px; height: 100px'
-  document.body.append(keys)
+  const keys = styledEl('position: fixed; top: 40px; right: 10px; width: 44px; height: 100px')
   stray.push(keys)
 
   return keys
@@ -77,9 +78,9 @@ const DESKTOP = { width: 600, height: 700, start: 0, end: 0 }
 const DUO = { width: 352, height: 560, start: 14, end: 92 }
 
 function host({ width, height, start, end }) {
-  const el = document.createElement('div')
-  el.style.cssText = `display: grid; width: ${width}px; height: ${height}px; --dialog-inset-start: ${start}px; --dialog-inset-end: ${end}px`
-  document.body.append(el)
+  const el = styledEl(
+    `display: grid; width: ${width}px; height: ${height}px; --dialog-inset-start: ${start}px; --dialog-inset-end: ${end}px`
+  )
   stray.push(el)
 
   return el
@@ -89,21 +90,8 @@ function newCard(id) {
   return { id, deck_id: 1 }
 }
 
-function knownCard(id, { days = 4, difficulty = 3.6 } = {}) {
-  const review = {
-    ...createEmptyCard(NOW),
-    state: State.Review,
-    stability: 10,
-    difficulty,
-    reps: 3,
-    last_review: new Date(NOW.getTime() - days * 86_400_000)
-  }
-
-  return { id, deck_id: 1, review }
-}
-
-function dealt(count) {
-  return Array.from({ length: count }, (_, index) => newCard(index + 1))
+function knownCard(id) {
+  return reviewedCard(NOW, { id, difficulty: 3.6 })
 }
 
 function mount({ pouch_open = ref(false), lane, cards = [], frame } = {}) {
@@ -131,7 +119,7 @@ function tileWidthOf(wrapper) {
 
 describe('SessionHand tile block', () => {
   test('fills each column top to bottom before starting the next', () => {
-    const wrapper = mount({ cards: dealt(9), frame: DESKTOP })
+    const wrapper = mount({ cards: buildList(9, newCard), frame: DESKTOP })
     const [first, second, third, fourth] = wrapper.tiles.map((tile) => tile.root.element)
 
     expect(second.offsetLeft).toBe(first.offsetLeft)
@@ -142,7 +130,7 @@ describe('SessionHand tile block', () => {
   })
 
   test('sizes three rows of tiles to the lane height', () => {
-    const wrapper = mount({ cards: dealt(9), frame: DESKTOP })
+    const wrapper = mount({ cards: buildList(9, newCard), frame: DESKTOP })
     const lane = rectOf(wrapper.lane)
     const expected = ((lane.height - 16) / 3) * (7 / 8)
 
@@ -150,13 +138,13 @@ describe('SessionHand tile block', () => {
   })
 
   test('caps the tiles so three columns fit the content width', () => {
-    const wrapper = mount({ cards: dealt(9), frame: { ...DESKTOP, width: 240 } })
+    const wrapper = mount({ cards: buildList(9, newCard), frame: { ...DESKTOP, width: 240 } })
 
     expect(tileWidthOf(wrapper)).toBeCloseTo((240 - 16) / 3, 0)
   })
 
   test('centres the first three columns in the content width on desktop', () => {
-    const wrapper = mount({ cards: dealt(20), frame: DESKTOP })
+    const wrapper = mount({ cards: buildList(20, newCard), frame: DESKTOP })
     const lane = rectOf(wrapper.lane)
     const block = 3 * tileWidthOf(wrapper) + 16
     const style = getComputedStyle(wrapper.scroller.element)
@@ -167,7 +155,7 @@ describe('SessionHand tile block', () => {
   })
 
   test('bleeds the lane under the dock and centres the block in the column on the Duo', () => {
-    const wrapper = mount({ cards: dealt(20), frame: DUO })
+    const wrapper = mount({ cards: buildList(20, newCard), frame: DUO })
     const lane = rectOf(wrapper.lane)
     const block = 3 * tileWidthOf(wrapper) + 16
     const side = (DUO.width - block) / 2
@@ -179,7 +167,7 @@ describe('SessionHand tile block', () => {
   })
 
   test('leaves equal space above and below the block', () => {
-    const wrapper = mount({ cards: dealt(9), frame: { ...DESKTOP, width: 240 } })
+    const wrapper = mount({ cards: buildList(9, newCard), frame: { ...DESKTOP, width: 240 } })
     const lane = rectOf(wrapper.lane)
     const grid = rectOf(wrapper.grid)
 
@@ -237,7 +225,7 @@ describe('SessionHand tiles', () => {
   })
 
   test('hides the tiles from assistive tech', () => {
-    const wrapper = mount({ cards: dealt(3), frame: DESKTOP })
+    const wrapper = mount({ cards: buildList(3, newCard), frame: DESKTOP })
 
     expect(wrapper.tiles.every((tile) => tile.root.attributes('aria-hidden') === 'true')).toBe(true)
   })

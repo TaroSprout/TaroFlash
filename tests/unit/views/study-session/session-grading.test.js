@@ -14,6 +14,7 @@ import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
 import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
 import { bankedClips, FOIL_POINTS_FACTOR, POINTS_PER_CLIP, POINTS_PER_PASS } from '@shared/rewards'
 import { scheduledGrade as scheduled } from '@tests/fixtures/study-session'
+import { reviewedCard } from '@tests/helpers/reviewed-card'
 
 const SESSION = { session_id: 's1', deck_ids: [1] }
 const NOW = new Date('2026-01-01T00:00:00Z')
@@ -210,18 +211,8 @@ describe('recall and weight', () => {
   const DAY = 86_400_000
   const STABILITY = 10
 
-  function reviewed(state, { days, stability = STABILITY, difficulty = 5, last_review } = {}) {
-    const at = last_review === undefined ? new Date(NOW.getTime() - days * DAY) : last_review
-    const review = {
-      ...createEmptyCard(NOW),
-      state,
-      stability,
-      difficulty,
-      reps: 3,
-      last_review: at
-    }
-
-    return { id: 7, deck_id: 1, review }
+  function reviewed(state, options) {
+    return reviewedCard(NOW, { state, ...options })
   }
 
   function weighed(card, scheduler = SCHEDULER) {
@@ -366,17 +357,7 @@ describe('recall and weight', () => {
 
 describe('difficulty factor', () => {
   function reviewedAt(difficulty) {
-    const review = {
-      ...createEmptyCard(NOW),
-      state: State.Review,
-      stability: 10,
-      difficulty,
-      reps: 3,
-      scheduled_days: 10,
-      last_review: new Date(NOW.getTime() - 10 * 86_400_000)
-    }
-
-    return { id: 7, deck_id: 1, review }
+    return reviewedCard(NOW, { difficulty, days: 10, scheduled_days: 10 })
   }
 
   test('a reviewed card at the top difficulty scores at full factor', () => {
@@ -423,19 +404,8 @@ describe('difficulty factor', () => {
 })
 
 describe('recallChanceOf and difficultyOf', () => {
-  const DAY = 86_400_000
-
-  function reviewedCard(days, difficulty = 6.4) {
-    const review = {
-      ...createEmptyCard(NOW),
-      state: State.Review,
-      stability: 10,
-      difficulty,
-      reps: 3,
-      last_review: new Date(NOW.getTime() - days * DAY)
-    }
-
-    return { id: 7, deck_id: 1, review }
+  function reviewedFor(days, difficulty = 6.4) {
+    return reviewedCard(NOW, { days, difficulty })
   }
 
   test.each([
@@ -447,13 +417,13 @@ describe('recallChanceOf and difficultyOf', () => {
   })
 
   test('a reviewed card recalls at the forgetting curve value now', () => {
-    expect(recallChanceOf(reviewedCard(4), SCHEDULER, NOW)).toBeCloseTo(
+    expect(recallChanceOf(reviewedFor(4), SCHEDULER, NOW)).toBeCloseTo(
       SCHEDULER.forgetting_curve(4, 10)
     )
   })
 
   test('a reviewed card passes its difficulty through', () => {
-    expect(difficultyOf(reviewedCard(4, 6.4))).toBe(6.4)
+    expect(difficultyOf(reviewedFor(4, 6.4))).toBe(6.4)
   })
 })
 
