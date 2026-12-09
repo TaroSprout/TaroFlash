@@ -9,6 +9,7 @@ import { dialogCardLaneKey } from '@/components/layout-kit/dialog-card/dialog-ca
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 import { DialogCardHeader } from '@tests/support/components/layout-kit/dialog-card/dialog-card-header/dialog-card-header'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
+import { DialogCardClose } from '@tests/support/components/layout-kit/dialog-card/dialog-card-close/dialog-card-close'
 
 enableAutoUnmount(afterEach)
 
@@ -122,8 +123,8 @@ describe('DialogCardHeader lane rail', () => {
     const header = mountWith(undefined)
 
     expect(getComputedStyle(header.lane.element).display).toBe('contents')
-    expect(header.start.find('[data-testid="start-key"]').exists()).toBe(true)
-    expect(header.end.find('[data-testid="end-key"]').exists()).toBe(true)
+    expect(SlotProbe.in(() => header.start, 'start-key').root.exists()).toBe(true)
+    expect(SlotProbe.in(() => header.end, 'end-key').root.exists()).toBe(true)
   })
 
   test('puts the start key left of the title and the end key right of it while inactive', () => {
@@ -162,7 +163,7 @@ describe('DialogCardHeader lane rail', () => {
   test('keeps the default close key in the rail while active', () => {
     const header = mountWith(laneOf(true), {})
 
-    expect(header.lane.find('[data-testid="dialog-card__close"]').exists()).toBe(true)
+    expect(new DialogCardClose(() => header.lane).close.exists()).toBe(true)
   })
 
   test('hands the end key group to the lane', () => {
@@ -175,12 +176,12 @@ describe('DialogCardHeader lane rail', () => {
   test('keeps the same key nodes when the lane turns off', async () => {
     const lane = laneOf(true)
     const header = mountWith(lane)
-    const key = header.start.find('[data-testid="start-key"]').element
+    const key = SlotProbe.in(() => header.start, 'start-key').root.element
 
     lane.active.value = false
     await nextTick()
 
-    expect(header.start.find('[data-testid="start-key"]').element).toBe(key)
+    expect(SlotProbe.in(() => header.start, 'start-key').root.element).toBe(key)
     expect(getComputedStyle(header.lane.element).display).toBe('contents')
     expect(railOf(header).width).toBe(0)
   })
