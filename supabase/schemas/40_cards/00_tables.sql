@@ -132,6 +132,7 @@ ALTER TABLE public.card_mods ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Members can view their own card mods" ON public.card_mods FOR SELECT TO authenticated USING ((( SELECT public.active_member_id() AS active_member_id) = member_id));
 
 
-GRANT ALL ON TABLE public.card_mods TO anon;
-GRANT ALL ON TABLE public.card_mods TO authenticated;
+REVOKE ALL ON TABLE public.card_mods FROM anon;
+REVOKE ALL ON TABLE public.card_mods FROM authenticated;
+GRANT SELECT ON TABLE public.card_mods TO authenticated;
 GRANT ALL ON TABLE public.card_mods TO service_role;
