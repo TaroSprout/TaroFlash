@@ -60,7 +60,6 @@ function fakePorts() {
     storage: { read: vi.fn(), write: vi.fn(), clear: vi.fn() },
     clock: { now: () => NOW, after: vi.fn(() => () => undefined) },
     random: { next: () => 0.25, uuid: () => 's1' },
-    prefs: { ordering: () => 'sequential' },
     rewards: {
       loadout: () => [],
       loadoutSettled: () => Promise.resolve(),
@@ -290,14 +289,11 @@ describe('view refs', () => {
     expect(mockEmitSfx).toHaveBeenCalledExactlyOnceWith('nav.page-forward')
   })
 
-  test('priming a grade reuses the rating preview', async () => {
+  test('priming a grade shows on the primed view', async () => {
     const { study } = await studying()
-    const before = study.view.rating_preview.value
 
-    study.dispatch({ type: 'grade-primed', grade: Rating.Easy })
+    study.dispatch({ type: 'grade-primed', grade: Rating.Good })
 
-    expect(study.view.primed.value).toBe(Rating.Easy)
-    expect(before).toBeDefined()
-    expect(study.view.rating_preview.value).toBe(before)
+    expect(study.view.primed.value).toBe(Rating.Good)
   })
 })

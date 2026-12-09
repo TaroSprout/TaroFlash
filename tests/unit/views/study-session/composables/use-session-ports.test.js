@@ -62,10 +62,9 @@ const VARS = { card_id: 1, deck_id: 1, card: {}, log: {}, session_id: 's' }
 function makePorts() {
   const rewards = { award: vi.fn(), spend: vi.fn() }
   const exit = vi.fn()
-  const ordering = vi.fn(() => 'even_spread')
-  const ports = useSessionPorts({ deck_ids: [1, 2], ordering, rewards, exit })
+  const ports = useSessionPorts({ deck_ids: [1, 2], rewards, exit })
 
-  return { ports, rewards, exit, ordering }
+  return { ports, rewards, exit }
 }
 
 beforeEach(() => {
@@ -303,15 +302,6 @@ describe('random', () => {
     const { ports } = makePorts()
 
     expect(ports.random.uuid()).toBe('minted')
-  })
-})
-
-describe('prefs', () => {
-  test('ordering reads the given ordering', () => {
-    const { ports, ordering } = makePorts()
-
-    expect(ports.prefs.ordering()).toBe('even_spread')
-    expect(ordering).toHaveBeenCalledOnce()
   })
 })
 

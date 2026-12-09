@@ -1,12 +1,4 @@
-import {
-  createEmptyCard,
-  Rating,
-  State,
-  TypeConvert,
-  type FSRS,
-  type Grade,
-  type RecordLog
-} from 'ts-fsrs'
+import { createEmptyCard, Rating, State, TypeConvert, type FSRS, type Grade } from 'ts-fsrs'
 import { loadoutOf } from '@shared/powerups'
 import { difficultyFactor } from '@shared/rewards'
 import type { CardReviewResult } from '@type/study-session'
@@ -70,12 +62,6 @@ export function forecastOf(card: Card, scheduler: FSRS, now: Date): Forecast {
   const difficulty = priorDifficulty(card)
 
   return { weight: passWeight(recall), difficulty_factor: difficultyFactor(difficulty) }
-}
-
-export function previewGrades(card: Card, scheduler: FSRS, now: Date): RecordLog {
-  const prior = priorOf(card, now)
-
-  return scheduler.repeat(prior, now)
 }
 
 export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transition {

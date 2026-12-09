@@ -2,9 +2,7 @@ import { describe, test, expect, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { FSRS, Rating, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import { step } from '@/views/study-session/session-machine'
-import { ratingPreviewOf, sessionViewOf, viewOf } from '@/views/study-session/session-view'
-import { previewGrades } from '@/views/study-session/session-grading'
-import { indexDecks } from '@/views/study-session/deck-index'
+import { sessionViewOf, viewOf } from '@/views/study-session/session-view'
 import { createStudySession } from '@/views/study-session/session-engine'
 import { activeCardOf } from '@/views/study-session/session-progress'
 import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
@@ -31,91 +29,9 @@ function live({ queue = [1, 2], served = [] } = {}) {
   return { ...session, cards }
 }
 
-function withEntries(queue, entries, phase = 'studying') {
-  const session = liveSession({ phase, queue, entries, decks: DECKS })
-  const cards = new Map(queue.map((id) => [id, { id, deck_id: 1, review: null }]))
-
-  return { ...session, cards }
-}
-
 function send(state, event, at) {
   return step(state, event, { at, loadout: [] }).state
 }
-
-function graded(state, at) {
-  const flinging = send(
-    state,
-    { type: 'intent', intent: { kind: 'grade', grade: Rating.Good } },
-    at
-  )
-
-  return send(flinging, { type: 'fling-landed' }, at)
-}
-
-function previewOf(state) {
-  return ratingPreviewOf({
-    session: state.session,
-    preview_at: state.ui.preview_at,
-    handoff: state.ui.handoff
-  })
-}
-
-function expectedPreview(card_id, at) {
-  const scheduler = indexDecks(DECKS).schedulerFor(1)
-
-  return previewGrades(
-    { id: card_id, deck_id: 1, review: null, state: 'unreviewed' },
-    scheduler,
-    at
-  )
-}
-
-describe('rating preview instant', () => {
-  test('freezes at the moment the card becomes active', () => {
-    const state = studyState(live(), {}, ACTIVATED)
-
-    expect(state.ui.preview_at).toEqual({ card_id: 1, at: ACTIVATED })
-    expect(previewOf(state)).toEqual(expectedPreview(1, ACTIVATED))
-  })
-
-  test('stays frozen while the same card stays active', () => {
-    const initial = studyState({ ...live(), saving: true }, {}, ACTIVATED)
-    const settled = { type: 'card-save-settled', card_id: 1, values: { front_text: 'x' }, ok: true }
-
-    const state = send(initial, settled, LATER)
-
-    expect(state.session).not.toBe(initial.session)
-    expect(state.ui.preview_at).toBe(initial.ui.preview_at)
-  })
-
-  test('re-freezes when the next card becomes active', () => {
-    const initial = studyState(live(), {}, ACTIVATED)
-
-    const state = graded(initial, LATER)
-
-    expect(state.ui.preview_at).toEqual({ card_id: 2, at: LATER })
-    expect(previewOf(state)).toEqual(expectedPreview(2, LATER))
-  })
-
-  test('re-freezes when dropping the active card while ending moves the active card', () => {
-    const ending = withEntries([1, 2, 3], [{ ...studyEntry(3), save: 'pending' }], 'ending')
-    const initial = studyState(ending, {}, ACTIVATED)
-
-    const state = send(initial, { type: 'cards-moved', card_ids: [1], deck_id: 9 }, LATER)
-
-    expect(activeCardOf(state.session)?.id).toBe(2)
-    expect(state.ui.preview_at).toEqual({ card_id: 2, at: LATER })
-  })
-
-  test('clears when no card is active', () => {
-    const initial = studyState(live({ served: [1] }), {}, ACTIVATED)
-
-    const state = graded(initial, LATER)
-
-    expect(state.ui.preview_at).toBeNull()
-    expect(previewOf(state)).toBeUndefined()
-  })
-})
 
 describe('while the graded card is in flight', () => {
   function flying() {
@@ -133,10 +49,6 @@ describe('while the graded card is in flight', () => {
 
   test('shows the departing card on the side it was graded on', () => {
     expect(viewOf(flying()).display_side).toBe('back')
-  })
-
-  test('previews the departing card at the instant it became active', () => {
-    expect(viewOf(flying()).rating_preview).toEqual(expectedPreview(1, ACTIVATED))
   })
 
   test('drops the departing card once it lands', () => {
@@ -243,13 +155,12 @@ describe('session reads', () => {
     expect(view.session_clips).toBe(20)
   })
 
-  test('the study view carries the session reads and the rating preview', () => {
+  test('the study view carries the session reads', () => {
     const state = studyState(live(), {}, ACTIVATED)
 
     const view = viewOf(state)
 
     expect(view.cards).toEqual(sessionViewOf(state.session).cards)
-    expect(view.rating_preview).toEqual(previewOf(state))
   })
 })
 
@@ -274,7 +185,6 @@ function enginePorts(cards, { save, stored, random = 0.25, loadout } = {}) {
     storage: { read: vi.fn(() => stored), write: vi.fn(), clear: vi.fn() },
     clock: { now: () => ACTIVATED, after: vi.fn(() => () => undefined) },
     random: { next: () => random, uuid: () => 's1' },
-    prefs: { ordering: () => 'sequential' },
     rewards: {
       loadout: () => loadout ?? [],
       loadoutSettled: () => Promise.resolve(),

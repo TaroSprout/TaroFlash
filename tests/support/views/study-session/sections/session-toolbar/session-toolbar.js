@@ -1,15 +1,6 @@
 import SessionToolbarComponent from '@/views/study-session/session-toolbar.vue'
 import { Section } from '@tests/support/vtu/section'
-import {
-  SESSION_TOOLBAR,
-  SESSION_TOOLBAR_CATEGORY,
-  SESSION_TOOLBAR_SETTINGS,
-  SESSION_TOOLBAR_SUMMARY
-} from './selectors.js'
-
-class SessionToolbarSettings extends Section {
-  static map = SESSION_TOOLBAR_SETTINGS
-}
+import { SESSION_TOOLBAR, SESSION_TOOLBAR_CATEGORY, SESSION_TOOLBAR_SUMMARY } from './selectors.js'
 
 class SessionToolbarSummary extends Section {
   static map = SESSION_TOOLBAR_SUMMARY
@@ -39,20 +30,12 @@ export class SessionToolbar extends Section {
     return this.child(`[data-testid="${this.testid('begin')}"]`)
   }
 
-  get settings_reset() {
-    return new SessionToolbarSettings(this).el('reset')
-  }
-
   get summary_close() {
     return new SessionToolbarSummary(this).el('close')
   }
 
   get category_close() {
     return new SessionToolbarCategory(this).el('close')
-  }
-
-  get rating_buttons() {
-    return this.child({ name: 'RatingButtons' })
   }
 
   get flip_done_footer() {

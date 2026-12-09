@@ -1,7 +1,6 @@
 import type { Grade } from 'ts-fsrs'
 import type { HandCharges, SlottedKey } from '@shared/powerups'
 import type { Flip } from './card-flip'
-import type { PreviewAt } from './rating-preview'
 import { UNOPENED } from './session-boot'
 import { IDLE, type Handoff } from './session-handoff'
 import { START_POSITION, type SessionPosition } from './session-position'
@@ -12,7 +11,6 @@ export type StudyUi = {
   handoff: Handoff
   flip: Flip | null
   primed: Grade | null
-  preview_at: PreviewAt | null
   start_held: boolean
 }
 
@@ -31,7 +29,6 @@ export const INITIAL: StudyState = {
     handoff: IDLE,
     flip: null,
     primed: null,
-    preview_at: null,
     start_held: false
   }
 }

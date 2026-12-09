@@ -7,7 +7,6 @@ import { liveSession, studyEntry, studyState } from '@tests/fixtures/study-sessi
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
-const SETTINGS = { kind: 'settings' }
 const POUCH = { kind: 'pouch' }
 const EDIT_1 = { kind: 'edit', card_id: 1 }
 const BROWSING = { kind: 'browsing' }
@@ -52,8 +51,6 @@ describe('positionOn', () => {
 
   test.each([
     ['loading', study('loading')],
-    ['cover settings', study('cover', SETTINGS)],
-    ['studying settings', study('studying', SETTINGS)],
     ['bare studying', study('studying')]
   ])('the first summary arrival opens the payout from %s', (_name, at) => {
     expect(positionOn(at, { session: SUMMARY })).toEqual(summary(PAYOUT))
@@ -103,33 +100,6 @@ describe('positionOn', () => {
     expect(positionOn(study('studying', EDIT_1), { session: STUDYING_2 })).toEqual(
       study('studying')
     )
-  })
-
-  test('settings over the editor drops its resume edit when the active card changes', () => {
-    const at = study('studying', { kind: 'settings', resume_edit: 1 })
-
-    expect(positionOn(at, { session: STUDYING_2 })).toEqual(study('studying', SETTINGS))
-  })
-
-  test('settings over the editor keeps its resume edit while the card is active', () => {
-    const at = study('studying', { kind: 'settings', resume_edit: 1 })
-
-    expect(positionOn(at, { session: STUDYING_1 })).toEqual(at)
-  })
-
-  test('starting keeps settings open over the study stage', () => {
-    expect(positionOn(study('cover', SETTINGS), { session: STUDYING_1 })).toEqual(
-      study('studying', SETTINGS)
-    )
-  })
-
-  test.each([
-    ['loading', LOADING],
-    ['cover', COVER]
-  ])('%s keeps settings but drops a resume edit', (stage, session) => {
-    const at = study('studying', { kind: 'settings', resume_edit: 1 })
-
-    expect(positionOn(at, { session })).toEqual(study(stage, SETTINGS))
   })
 
   test.each([
@@ -215,19 +185,12 @@ describe('step / leave and exit', () => {
     expect(state.session.status).toBe('released')
   })
 
-  test('dismiss from settings over the cover exits', () => {
-    const { state, effects } = intend(stateAt(COVER, study('cover', SETTINGS)), {
-      kind: 'dismiss'
+  test('a position step leaves the state with no effects', () => {
+    const { state, effects } = intend(stateAt(STUDYING_1, study('studying', EDIT_1)), {
+      kind: 'stop-edit'
     })
 
-    expect(state.session.status).toBe('released')
-    expect(effects).toContainEqual(EXIT)
-  })
-
-  test('a position step leaves the state with no effects', () => {
-    const { state, effects } = intend(stateAt(COVER, study('cover', SETTINGS)), { kind: 'back' })
-
-    expect(state.ui.position).toEqual(study('cover'))
+    expect(state.ui.position).toEqual(study('studying'))
     expect(effects).toEqual([])
   })
 
@@ -250,7 +213,6 @@ describe('step / the hand stage', () => {
   })
 
   test.each([
-    ['settings over the cover', COVER, study('cover', SETTINGS)],
     ['the loading stage', LOADING, study('loading')],
     ['the study stage', STUDYING_1, study('studying')]
   ])('deal from %s does nothing', (_name, session, position) => {
@@ -286,12 +248,6 @@ describe('step / the hand stage', () => {
 
     expect(state.session.status).toBe('live')
     expect(state.ui.position).toEqual(study('cover'))
-  })
-
-  test('settings cannot open over the hand', () => {
-    const hand = dealt()
-
-    expect(intend(hand, { kind: 'open-settings' }).state).toBe(hand)
   })
 
   test('toggle-pouch opens the pouch over the hand, and again closes it', () => {
@@ -372,23 +328,6 @@ describe('step / study overlays', () => {
     expect(viewOf(state).editing).toBe(false)
   })
 
-  test('settings opened over the editor returns to it on back', () => {
-    const editing = intend(stateAt(STUDYING_1, study('studying')), { kind: 'edit' }).state
-    const settings = intend(editing, { kind: 'open-settings' }).state
-
-    expect(viewOf(settings).editing).toBe(false)
-    expect(viewOf(intend(settings, { kind: 'back' }).state).editing).toBe(true)
-  })
-
-  test('dismiss from settings mid-study returns to studying', () => {
-    const { state, effects } = intend(stateAt(STUDYING_1, study('studying', SETTINGS)), {
-      kind: 'dismiss'
-    })
-
-    expect(state.ui.position).toEqual(study('studying'))
-    expect(effects).toEqual([])
-  })
-
   test('stop-edit closes the study editor', () => {
     const { state } = intend(stateAt(STUDYING_1, study('studying', EDIT_1)), { kind: 'stop-edit' })
 
@@ -405,8 +344,7 @@ describe('step / can_edit', () => {
     ['loading', LOADING, study('loading')],
     ['cover', COVER, study('cover')],
     ['summary', SUMMARY, summary(PAYOUT)],
-    ['editing', STUDYING_1, study('studying', EDIT_1)],
-    ['settings', STUDYING_1, study('studying', SETTINGS)]
+    ['editing', STUDYING_1, study('studying', EDIT_1)]
   ])('is false on %s', (_name, session, position) => {
     expect(viewOf(stateAt(session, position)).can_edit).toBe(false)
   })

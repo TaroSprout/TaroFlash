@@ -4,12 +4,10 @@ import {
   forecastOf,
   grade,
   passWeight,
-  previewGrades,
   saveConfirmed,
   saveFailed,
   scheduleGrade
 } from '@/views/study-session/session-grading'
-import { studyCardOf } from '@/views/study-session/session-progress'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
 import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
 import { bankedClips, POINTS_PER_CLIP, POINTS_PER_PASS } from '@shared/rewards'
@@ -409,36 +407,6 @@ describe('passWeight', () => {
   test('no recall weighs a finite amount', () => {
     expect(Number.isFinite(passWeight(0))).toBe(true)
     expect(passWeight(0)).toBeGreaterThan(passWeight(0.01))
-  })
-})
-
-describe('previewGrades', () => {
-  const GRADES = [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy]
-  const reviewed = SCHEDULER.next(createEmptyCard(NOW), NOW, Rating.Good).card
-  const relanded = SCHEDULER.next(reviewed, NOW, Rating.Easy).card
-  const failed = {
-    card_id: 7,
-    result: { card_id: 7, passed: true },
-    review: relanded,
-    prior: reviewed,
-    save: 'failed'
-  }
-  const CARDS = {
-    'a new card': { id: 7, deck_id: 1 },
-    'a reviewed card': { id: 7, deck_id: 1, review: reviewed },
-    'a card whose save failed': studyCardOf({ id: 7, deck_id: 1, review: relanded }, failed)
-  }
-
-  test.each(Object.keys(CARDS))('previews what the grade schedules for %s', (name) => {
-    const card = CARDS[name]
-
-    const preview = previewGrades(card, SCHEDULER, NOW)
-
-    for (const rating of GRADES) {
-      const { review } = scheduleGrade(card, SCHEDULER, rating, NOW)
-
-      expect(preview[rating].card).toEqual(review)
-    }
   })
 })
 

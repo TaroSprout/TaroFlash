@@ -55,7 +55,7 @@ const flippingIn = (incoming_id = 2, side = 'front') => ({
 
 const GRADED = live('studying', { served: [1] })
 
-const SETTINGS_OPEN = { phase: 'study', stage: 'studying', overlay: { kind: 'settings' } }
+const EDITOR_OPEN = { phase: 'study', stage: 'studying', overlay: { kind: 'edit', card_id: 1 } }
 
 describe('fling-landed', () => {
   test('flips the incoming card in once the graded card lands', () => {
@@ -180,7 +180,7 @@ describe('grade intent', () => {
     ['mid-fling', () => flung()],
     ['on the cover', () => stateAt(live('cover'))],
     ['in the ending hold', () => stateAt(live('ending'))],
-    ['over settings', () => stateAt(live(), { position: SETTINGS_OPEN })]
+    ['over the editor', () => stateAt(live(), { position: EDITOR_OPEN })]
   ])('is refused %s', (_name, at) => {
     const state = at()
 
@@ -192,12 +192,11 @@ describe('gating card actions while a handoff runs', () => {
   test.each([
     ['flinging', () => flung()],
     ['flipping in', () => stateAt(live(), { handoff: flippingIn() })]
-  ])('%s blocks edit, move, delete, and settings', (_name, stateOf) => {
+  ])('%s blocks edit, move, and delete', (_name, stateOf) => {
     const at = stateOf()
 
     expect(viewOf(at).can_edit).toBe(false)
     expect(intend(at, { kind: 'edit' }).state).toBe(at)
-    expect(intend(at, { kind: 'open-settings' }).state).toBe(at)
   })
 
   test.each([
@@ -224,8 +223,9 @@ describe('gating card actions while a handoff runs', () => {
     const at = stateAt(live())
 
     expect(viewOf(at).can_edit).toBe(true)
-    expect(intend(at, { kind: 'open-settings' }).state.ui.position.overlay).toEqual({
-      kind: 'settings'
+    expect(intend(at, { kind: 'edit' }).state.ui.position.overlay).toEqual({
+      kind: 'edit',
+      card_id: 1
     })
   })
 })

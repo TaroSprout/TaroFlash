@@ -28,7 +28,6 @@ export type SessionPorts = {
   storage: { read(): unknown; write(snapshot: PersistedSession): void; clear(): void }
   clock: { now(): Date; after(ms: number, fn: () => void): () => void }
   random: { next(): number; uuid(): string }
-  prefs: { ordering(): MultiDeckOrdering }
   rewards: {
     loadout(): readonly SlottedKey[] | null
     loadoutSettled(): Promise<void>

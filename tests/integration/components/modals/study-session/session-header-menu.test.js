@@ -57,34 +57,23 @@ describe('SessionHeaderMenu', () => {
     expect(wrapper.menu.exists()).toBe(true)
   })
 
-  // ── options: edit, move, delete, settings — no toggle-ratings ─
-
-  test('provides exactly four options: edit, move, delete, settings — no toggle-ratings', () => {
+  test('provides exactly three options: edit, move, delete', () => {
     mountMenu()
-    expect(capturedOptions).toHaveLength(4)
-    expect(capturedOptions.map((o) => o.value)).toEqual(['edit', 'move', 'delete', 'settings'])
+    expect(capturedOptions.map((o) => o.value)).toEqual(['edit', 'move', 'delete'])
   })
 
   // ── can_edit gates edit/move/delete only ──────────────────────
 
   test('edit/move/delete options are disabled when can_edit is false', () => {
     mountMenu({ can_edit: false })
-    const action_options = capturedOptions.filter((o) => o.value !== 'settings')
-    expect(action_options).toHaveLength(3)
-    expect(action_options.every((o) => o.disabled === true)).toBe(true)
+    expect(capturedOptions).toHaveLength(3)
+    expect(capturedOptions.every((o) => o.disabled === true)).toBe(true)
   })
 
   test('edit/move/delete options are enabled when can_edit is true', () => {
     mountMenu({ can_edit: true })
-    const action_options = capturedOptions.filter((o) => o.value !== 'settings')
-    expect(action_options).toHaveLength(3)
-    expect(action_options.every((o) => o.disabled === false)).toBe(true)
-  })
-
-  test('settings option carries no disabled flag regardless of can_edit', () => {
-    mountMenu({ can_edit: false })
-    const settings_option = capturedOptions.find((o) => o.value === 'settings')
-    expect(settings_option.disabled).toBeUndefined()
+    expect(capturedOptions).toHaveLength(3)
+    expect(capturedOptions.every((o) => o.disabled === false)).toBe(true)
   })
 
   // ── selecting each option emits the matching event ──────────
@@ -107,12 +96,6 @@ describe('SessionHeaderMenu', () => {
     expect(wrapper.emitted('delete')).toHaveLength(1)
   })
 
-  test('selecting settings emits "settings"', async () => {
-    const wrapper = mountMenu()
-    await wrapper.option('settings').trigger('click')
-    expect(wrapper.emitted('settings')).toHaveLength(1)
-  })
-
   test('without ending, the trigger is the ghost hammer anchored at the end', () => {
     mountMenu()
     expect(capturedTrigger).toEqual({
@@ -133,15 +116,9 @@ describe('SessionHeaderMenu', () => {
     })
   })
 
-  test('with ending, the end option leads the four card options', () => {
+  test('with ending, the end option leads the three card options', () => {
     mountMenu({ ending: true })
-    expect(capturedOptions.map((o) => o.value)).toEqual([
-      'end',
-      'edit',
-      'move',
-      'delete',
-      'settings'
-    ])
+    expect(capturedOptions.map((o) => o.value)).toEqual(['end', 'edit', 'move', 'delete'])
   })
 
   test('the end option carries the stop icon and is never disabled', () => {

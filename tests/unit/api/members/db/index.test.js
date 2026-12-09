@@ -149,10 +149,10 @@ describe('upsertMember', () => {
 
   test('never calls .upsert() — a partial payload would violate NOT NULL constraints', async () => {
     mocks.updateEqMock.mockResolvedValue({ error: null })
-    await upsertMember({ id: 'user-1', preferences: { study: { show_all_ratings: true } } })
+    await upsertMember({ id: 'user-1', preferences: { audio: { muted: true } } })
 
     expect(mocks.updateMock).toHaveBeenCalledWith({
-      preferences: { study: { show_all_ratings: true } }
+      preferences: { audio: { muted: true } }
     })
     expect(mocks.updateEqMock).toHaveBeenCalledWith('id', 'user-1')
   })

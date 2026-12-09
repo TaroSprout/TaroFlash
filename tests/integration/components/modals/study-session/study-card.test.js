@@ -620,7 +620,7 @@ describe('StudyCard', () => {
     expect(landedGrades()[0]).toBe(Rating.Again)
   })
 
-  test('the fling lands with Rating.Good when rating_labels prop is not passed', async () => {
+  test('rating Good lands the fling with Rating.Good', async () => {
     const wrapper = mountStudyCard({ side: 'back' })
     await flushPromises()
 
@@ -1000,125 +1000,6 @@ describe('StudyCard', () => {
     expect(el.style.transition).toBe('none')
   })
 
-  // ── toDragRating boundary values ──────────────────────────────
-  // toDragRating uses exclusive comparison (< / >), so dy === ±50 must stay Good.
-
-  test('toDragRating: dy === -50 returns Good (exclusive boundary, not Easy)', async () => {
-    const wrapper = mountStudyCard({ side: 'back', show_all_ratings: true })
-    await flushPromises()
-
-    const { callbacks } = getCallbacks()
-    // Enter the right zone with dy exactly at -VERTICAL_RATING_THRESHOLD (-50)
-    callbacks.onMove({ dx: 100, dy: -50 })
-    await flushPromises()
-
-    // primed_grade transitions from null → Good (not Easy); drag-rating emits Good
-    const events = wrapper.emitted('drag-rating')
-    expect(events).toBeTruthy()
-    expect(events[events.length - 1][0]).toBe(Rating.Good)
-  })
-
-  test('toDragRating: dy === +50 returns Good (exclusive boundary, not Hard)', async () => {
-    const wrapper = mountStudyCard({ side: 'back', show_all_ratings: true })
-    await flushPromises()
-
-    const { callbacks } = getCallbacks()
-    callbacks.onMove({ dx: 100, dy: 50 })
-    await flushPromises()
-
-    const events = wrapper.emitted('drag-rating')
-    expect(events).toBeTruthy()
-    expect(events[events.length - 1][0]).toBe(Rating.Good)
-  })
-
-  test('toDragRating: dy < -50 returns Easy', async () => {
-    const wrapper = mountStudyCard({ side: 'back', show_all_ratings: true })
-    await flushPromises()
-
-    const { callbacks } = getCallbacks()
-    // First move to enter right zone as Good
-    callbacks.onMove({ dx: 100, dy: 0 })
-    await flushPromises()
-    // Then move dy past Easy threshold
-    callbacks.onMove({ dx: 100, dy: -51 })
-    await flushPromises()
-
-    const events = wrapper.emitted('drag-rating')
-    expect(events[events.length - 1][0]).toBe(Rating.Easy)
-  })
-
-  test('toDragRating: dy > +50 returns Hard', async () => {
-    const wrapper = mountStudyCard({ side: 'back', show_all_ratings: true })
-    await flushPromises()
-
-    const { callbacks } = getCallbacks()
-    callbacks.onMove({ dx: 100, dy: 0 })
-    await flushPromises()
-    callbacks.onMove({ dx: 100, dy: 51 })
-    await flushPromises()
-
-    const events = wrapper.emitted('drag-rating')
-    expect(events[events.length - 1][0]).toBe(Rating.Hard)
-  })
-
-  // ── drag_rating resets to Good when leaving the right zone ────
-
-  test('drag_rating resets to Good when dx drops back below SWIPE_DISTANCE_THRESHOLD', async () => {
-    const wrapper = mountStudyCard({ side: 'back', show_all_ratings: true })
-    await flushPromises()
-
-    const { callbacks } = getCallbacks()
-    // Enter right zone with Hard rating
-    callbacks.onMove({ dx: 100, dy: 51 })
-    await flushPromises()
-
-    // Verify Hard is primed
-    let events = wrapper.emitted('drag-rating')
-    expect(events[events.length - 1][0]).toBe(Rating.Hard)
-
-    // Return dx below threshold (neutral zone) — drag_rating must reset to Good
-    callbacks.onMove({ dx: 30, dy: 51 })
-    await flushPromises()
-
-    // primed_grade is now null (neutral zone), drag-rating emits null
-    events = wrapper.emitted('drag-rating')
-    expect(events[events.length - 1][0]).toBeNull()
-
-    // Re-enter the right zone at dy=0 (Good range); drag_rating is Good (reset confirmed)
-    callbacks.onMove({ dx: 100, dy: 0 })
-    await flushPromises()
-
-    events = wrapper.emitted('drag-rating')
-    expect(events[events.length - 1][0]).toBe(Rating.Good)
-  })
-
-  // ── drag_rating resets to Good on snapBack ───────────────────
-
-  test('drag_rating resets to Good on snapBack (onCancel)', async () => {
-    const wrapper = mountStudyCard({ side: 'back', show_all_ratings: true })
-    await flushPromises()
-
-    const { callbacks } = getCallbacks()
-    // Set drag_rating to Hard
-    callbacks.onMove({ dx: 100, dy: 51 })
-    await flushPromises()
-
-    // snapBack via onCancel
-    callbacks.onCancel()
-    await flushPromises()
-
-    // snap-back emits drag-rating(null) to signal primed reset
-    let events = wrapper.emitted('drag-rating')
-    expect(events[events.length - 1][0]).toBeNull()
-
-    // Re-enter the right zone with neutral dy — should emit Good (drag_rating was reset)
-    callbacks.onMove({ dx: 100, dy: 0 })
-    await flushPromises()
-
-    events = wrapper.emitted('drag-rating')
-    expect(events[events.length - 1][0]).toBe(Rating.Good)
-  })
-
   // ── primed_grade emits drag-rating on zone transitions ────────
 
   test('primed_grade emits drag-rating with current rating when entering right zone', async () => {
@@ -1163,81 +1044,11 @@ describe('StudyCard', () => {
     expect(events[events.length - 1][0]).toBeNull()
   })
 
-  test('primed_grade emits new drag-rating when drag_rating changes within the right zone', async () => {
-    const wrapper = mountStudyCard({ side: 'back', show_all_ratings: true })
-    await flushPromises()
-
-    const { callbacks } = getCallbacks()
-    // Enter right zone as Good
-    callbacks.onMove({ dx: 100, dy: 0 })
-    await flushPromises()
-    const after_good = wrapper.emitted('drag-rating').length
-
-    // Change dy to Easy range inside the right zone
-    callbacks.onMove({ dx: 100, dy: -51 })
-    await flushPromises()
-
-    const events = wrapper.emitted('drag-rating')
-    expect(events.length).toBeGreaterThan(after_good)
-    expect(events[events.length - 1][0]).toBe(Rating.Easy)
-  })
-
-  // ── endDrag grade selection with show_all_ratings ────────────
-
-  test('endDrag passes drag_rating.value (not always Good) when show_all_ratings=true', async () => {
-    const wrapper = mountStudyCard({ side: 'back', show_all_ratings: true })
-    await flushPromises()
-
-    const { callbacks } = getCallbacks()
-    // Enter right zone with Hard rating
-    callbacks.onMove({ dx: 100, dy: 51 })
-    await flushPromises()
-
-    // Fling right — should pass drag_rating.value (Hard)
-    callbacks.onEnd({ dx: 100, dy: 51 })
-    await flushPromises()
-
-    const cardEl = wrapper.card.element
-    cardEl.dispatchEvent(new Event('transitionend'))
-    await flushPromises()
-
-    expect(landedGrades()).toHaveLength(1)
-    expect(landedGrades()[0]).toBe(Rating.Hard)
-  })
-
-  // ── rating_labels passthrough ────────────────────────────────
-  // study-card no longer computes projected intervals itself — it renders
-  // whatever `rating_labels` the parent hands it verbatim. Freshness/freezing
-  // is the parent's (useRatingTimes) responsibility, covered by its own unit
-  // test — this only checks the render contract.
-
-  test('renders rating_labels[Again] in the fail label when provided', async () => {
-    const rating_labels = {
-      [Rating.Again]: 'Study again in 1 hour',
-      [Rating.Hard]: 'Study again in 1 day',
-      [Rating.Good]: 'Study again in 3 days',
-      [Rating.Easy]: 'Study again in 1 week'
-    }
-    const wrapper = mountStudyCard({ side: 'back', rating_labels })
-    await flushPromises()
-
-    expect(wrapper.fail_projected_review.text()).toBe('Study again in 1 hour')
-  })
-
-  test('does not render the rating-label paragraph when rating_labels is undefined', async () => {
+  test('endDrag grades a right fling Good whatever the vertical drag', async () => {
     const wrapper = mountStudyCard({ side: 'back' })
     await flushPromises()
 
-    expect(wrapper.fail_projected_review.exists()).toBe(false)
-    expect(wrapper.pass_projected_review.exists()).toBe(false)
-  })
-
-  test('endDrag always uses Rating.Good for right flings when show_all_ratings=false', async () => {
-    const wrapper = mountStudyCard({ side: 'back', show_all_ratings: false })
-    await flushPromises()
-
     const { callbacks } = getCallbacks()
-    // Even with dy in Hard range, drag_rating stays Good (show_all_ratings=false)
     callbacks.onMove({ dx: 100, dy: 51 })
     await flushPromises()
 

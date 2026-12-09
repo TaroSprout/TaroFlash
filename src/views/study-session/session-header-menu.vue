@@ -19,7 +19,6 @@ const emit = defineEmits<{
   (e: 'edit'): void
   (e: 'move'): void
   (e: 'delete'): void
-  (e: 'settings'): void
 }>()
 
 const { t } = useI18n()
@@ -49,11 +48,6 @@ const card_options = computed<DropdownOption[]>(() => [
     value: 'delete',
     icon: 'delete',
     disabled: !can_edit
-  },
-  {
-    label: t('study-session.flashcard.menu.settings'),
-    value: 'settings',
-    icon: 'screwdriver-wrench'
   }
 ])
 
@@ -70,7 +64,6 @@ function onSelect(option: DropdownOption) {
   if (option.value === 'edit') emit('edit')
   if (option.value === 'move') emit('move')
   if (option.value === 'delete') emit('delete')
-  if (option.value === 'settings') emit('settings')
 }
 </script>
 

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import SessionHeaderMenu from './session-header-menu.vue'
-import RoundSettingsButton from './session-round/round-settings-button.vue'
 import HandPouchButton from './session-hand/hand-pouch-button.vue'
 import SummarySelectButton from './session-summary/summary-select-button.vue'
 import { useStudySessionContext } from './composables/study-session-context'
@@ -22,13 +21,6 @@ const { swap, intend, card_menu_handlers } = useSessionHeaderSwap()
         :data-header-page="header_page"
         :can_edit="can_edit"
         v-on="card_menu_handlers"
-      />
-      <round-settings-button
-        v-else-if="header_page === 'round'"
-        key="round"
-        class="[grid-area:1/1]"
-        :data-header-page="header_page"
-        @press="intend({ kind: 'open-settings' })"
       />
       <hand-pouch-button
         v-else-if="header_page === 'hand'"

@@ -164,9 +164,8 @@ function createSessionLoader(ports: SessionPorts, report: (event: SessionSettlem
     { decks, cards, top_up }: SessionBootstrap
   ): SessionSettlement {
     const index = indexDecks(decks)
-    const ordering = ports.prefs.ordering()
     const at = ports.clock.now()
-    const queue = draftQueue(cards, top_up, index, ordering, () => ports.random.next(), at)
+    const queue = draftQueue(cards, top_up, index, () => ports.random.next(), at)
     const session_id = ports.random.uuid()
 
     return { type: 'bootstrap-loaded', attempt, decks, draft: { session_id, ...queue }, at }

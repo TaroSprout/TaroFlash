@@ -92,7 +92,6 @@ function fakePorts({
         })
       },
       random: { next: vi.fn(() => 0.25), uuid: vi.fn(() => SESSION_ID) },
-      prefs: { ordering: vi.fn(() => 'sequential') },
       rewards: {
         loadout: vi.fn(() => inventory.loadout),
         loadoutSettled: vi.fn(() => (pending ? settled : Promise.resolve())),
@@ -186,17 +185,6 @@ describe('opening', () => {
     expect(recordOf(engine).phase).toBe('cover')
   })
 
-  test('drafts the queue with the ordering pref read when the bootstrap arrives', async () => {
-    const { engine, ports } = makeEngine()
-    engine.open()
-
-    expect(ports.prefs.ordering).not.toHaveBeenCalled()
-
-    await flushPromises()
-
-    expect(ports.prefs.ordering).toHaveBeenCalledOnce()
-  })
-
   test('dates never-reviewed cards at the clock', async () => {
     const { engine } = await openedEngine()
 
@@ -278,7 +266,7 @@ describe('a refresh-resume', () => {
     expect(ports.api.fetchCards).toHaveBeenCalledExactlyOnceWith([10, 11, 12, 13])
   })
 
-  test('restores the fetched cards without drawing a roll, resuming studying', async () => {
+  test('restores the fetched cards in their stored order, resuming studying', async () => {
     const stored = snapshot({ queue: [10, 11, 12], entries: [studyEntry(10), studyEntry(11)] })
     const { engine, ports } = makeEngine({ stored })
     ports.api.fetchCards.mockResolvedValue([card(10), card(11), card(12)])
@@ -286,8 +274,11 @@ describe('a refresh-resume', () => {
     engine.open()
     await flushPromises()
 
-    expect(ports.random.next).not.toHaveBeenCalled()
-    expect(recordOf(engine)).toMatchObject({ session_id: 'sess-1', phase: 'studying' })
+    expect(recordOf(engine)).toMatchObject({
+      session_id: 'sess-1',
+      phase: 'studying',
+      queue: [10, 11, 12]
+    })
   })
 
   test('fetches nothing by id when the snapshot queue is empty', async () => {
@@ -335,6 +326,7 @@ describe('grading', () => {
 
   test('a confirmed save settles the entry as saved without rolling', async () => {
     const { engine, ports } = await studyingEngine()
+    ports.random.next.mockClear()
 
     grade(engine)
     await flushPromises()
@@ -346,6 +338,7 @@ describe('grading', () => {
   test('a failed save shows the save notice and leaves the card served', async () => {
     const { engine, ports } = await studyingEngine()
     ports.api.saveReview.mockResolvedValueOnce('failed')
+    ports.random.next.mockClear()
     const queue = recordOf(engine).queue
 
     grade(engine)
@@ -625,14 +618,14 @@ describe('re-entrant dispatch', () => {
     const heard = []
     engine.subscribe((state) => heard.push([state.session.record.phase, state.ui.position.overlay]))
     ports.sfx.mockImplementation((id) => {
-      if (id === 'session.intro') intend(engine, { kind: 'open-settings' })
+      if (id === 'session.intro') intend(engine, { kind: 'edit' })
     })
 
     intend(engine, { kind: 'start' })
 
     expect(heard).toEqual([
       ['studying', null],
-      ['studying', { kind: 'settings' }]
+      ['studying', { kind: 'edit', card_id: 1 }]
     ])
   })
 })

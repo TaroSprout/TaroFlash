@@ -10,13 +10,9 @@ import {
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
-const { preview_style, show_all_ratings, show_card_preview } = await vi.hoisted(async () => {
+const { preview_style } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
-  return {
-    preview_style: ref({}),
-    show_all_ratings: ref(false),
-    show_card_preview: ref(true)
-  }
+  return { preview_style: ref({}) }
 })
 
 const { mockOnDragProgress } = vi.hoisted(() => ({ mockOnDragProgress: vi.fn() }))
@@ -25,10 +21,6 @@ const loading = ref(false)
 const active_card = ref(undefined)
 const display_side = ref('front')
 const mock_active_card_el = ref(undefined)
-
-vi.mock('@/views/study-session/composables/session-prefs', () => ({
-  useInjectedSessionPrefs: () => ({ show_all_ratings, show_card_preview })
-}))
 
 vi.mock(
   '@/views/study-session/composables/study-session-context',
@@ -88,17 +80,13 @@ vi.mock('@/utils/animations/session-intro', () => ({
 
 const StudyCardStub = defineComponent({
   name: 'StudyCard',
-  props: ['card', 'side', 'rating_labels', 'show_all_ratings', 'cover_override', 'departing'],
+  props: ['card', 'side', 'cover_override', 'departing'],
   emits: ['started', 'side-changed', 'drag-progress', 'drag-rating'],
   setup(props, { expose }) {
     // useCoverCarousel reads the active card's element via el(); expose it so the
     // carousel's watcher doesn't blow up resolving the (idle) card element.
     expose({ rate: vi.fn(), el: () => undefined })
-    return () =>
-      h('div', {
-        'data-testid': 'study-card-stub',
-        'data-show-all-ratings': props.show_all_ratings ?? null
-      })
+    return () => h('div', { 'data-testid': 'study-card-stub' })
   }
 })
 
@@ -127,15 +115,12 @@ function mountCardStage(overrides = {}) {
   active_card.value = 'active_card' in overrides ? overrides.active_card : undefined
   display_side.value = overrides.display_side ?? 'front'
   const next_card = 'next_card' in overrides ? overrides.next_card : undefined
-  show_all_ratings.value = overrides.show_all_ratings ?? false
-  show_card_preview.value = overrides.show_card_preview ?? true
   mock_active_card_el.value = 'active_card_el' in overrides ? overrides.active_card_el : undefined
   mockSessionContext({
     view: {
       editing: overrides.editing ?? false,
       loading,
       active_card,
-      rating_times: overrides.rating_times ?? { bare: {}, label: {} },
       display_side,
       preview_card: 'preview_card' in overrides ? overrides.preview_card : next_card,
       departing: overrides.departing ?? null,
@@ -229,31 +214,6 @@ describe('CardStage', () => {
     expect(wrapper.preview.exists()).toBe(false)
   })
 
-  // ── rating_times.label forwarding, gated on show_card_preview ─
-
-  test('forwards rating_times.label as rating_labels when show_card_preview is true', () => {
-    const labels = { some: 'label-record' }
-    const wrapper = mountCardStage({
-      loading: false,
-      active_card: makeCard(),
-      rating_times: { bare: {}, label: labels },
-      show_card_preview: true
-    })
-
-    expect(wrapper.study_card.props('rating_labels')).toEqual(labels)
-  })
-
-  test('rating_labels is undefined on the active study-card when show_card_preview is false', () => {
-    const wrapper = mountCardStage({
-      loading: false,
-      active_card: makeCard(),
-      rating_times: { bare: {}, label: { some: 'label-record' } },
-      show_card_preview: false
-    })
-
-    expect(wrapper.study_card.props('rating_labels')).toBeUndefined()
-  })
-
   // ── event delegation straight to the injected controller ─────
 
   test('study-card @side-changed dispatches the flip intent', () => {
@@ -281,16 +241,6 @@ describe('CardStage', () => {
     wrapper.study_card.vm.$emit('drag-rating', 3)
 
     expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'grade-primed', grade: 3 })
-  })
-
-  test('forwards show_all_ratings from the prefs to study-card', () => {
-    const wrapper = mountCardStage({
-      loading: false,
-      active_card: makeCard(),
-      show_all_ratings: true
-    })
-
-    expect(wrapper.study_card.props('show_all_ratings')).toBe(true)
   })
 
   test('preview card @flip-complete dispatches flip-in-done', () => {

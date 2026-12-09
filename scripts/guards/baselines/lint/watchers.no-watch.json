@@ -77,6 +77,5 @@
   "src/views/settings/index.vue": 1,
   "src/views/settings/tab-app/audio-section.vue": 1,
   "src/views/study-session/composables/cover-carousel.ts": 1,
-  "src/views/study-session/composables/session-prefs.ts": 1,
   "src/views/welcome/section-features/index.vue": 1
 }

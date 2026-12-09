@@ -134,12 +134,4 @@ export class StudySessionView extends View {
   get summary_category_stub() {
     return this.wrapper.find(stub('session-summary-category-stub'))
   }
-
-  get settings_stub() {
-    return this.wrapper.find(stub('session-settings-stub'))
-  }
-
-  get rating_buttons_stub() {
-    return this.wrapper.find(stub('rating-buttons-stub'))
-  }
 }

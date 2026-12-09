@@ -1,7 +1,5 @@
 import { useSessionPorts } from './use-session-ports'
-import { provideSessionPrefs, useSessionPrefs } from './session-prefs'
 import { useStudySession } from './use-study-session'
-import { useRatingTimes } from './rating-times'
 import { useSessionChrome } from './session-page'
 import { provideStudySessionContext, type StudySessionContext } from './study-session-context'
 import { buildDeckResolution } from '../deck-resolution'
@@ -16,18 +14,15 @@ export function provideStudySessionController(options: UseStudySessionController
   const session = useStudySessionController(options)
 
   provideStudySessionContext(session.context)
-  provideSessionPrefs(session.prefs)
 
   return session
 }
 
 function useStudySessionController({ deck_ids, onClosed }: UseStudySessionControllerOptions) {
-  const prefs = useSessionPrefs()
   const rewards = useStudyRewardsPort()
 
   const ports = useSessionPorts({
     deck_ids,
-    ordering: () => prefs.multi_deck_ordering.value,
     rewards,
     exit: onClosed
   })
@@ -41,17 +36,15 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
   const decks = buildDeckResolution(() => view.decks.value)
 
-  const rating_times = useRatingTimes(view.rating_preview)
-
   const chrome = useSessionChrome(view.position)
 
   const context: StudySessionContext = {
-    view: { ...view, rating_times, round_loadout },
+    view: { ...view, round_loadout },
     dispatch: study.dispatch,
     decks,
     handles: study.handles,
     chrome
   }
 
-  return { context, prefs, session_earnings }
+  return { context, session_earnings }
 }

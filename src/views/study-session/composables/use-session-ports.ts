@@ -22,17 +22,11 @@ import type { RoundEffect } from '../session-types'
 
 type SessionPortsDeps = {
   deck_ids: number[]
-  ordering: () => MultiDeckOrdering
   rewards: SessionPorts['rewards']
   exit: () => void
 }
 
-export function useSessionPorts({
-  deck_ids,
-  ordering,
-  rewards,
-  exit
-}: SessionPortsDeps): SessionPorts {
+export function useSessionPorts({ deck_ids, rewards, exit }: SessionPortsDeps): SessionPorts {
   const api = useSessionApi(deck_ids)
   const notices = useSessionNotices()
 
@@ -47,7 +41,6 @@ export function useSessionPorts({
     storage: { read: readStoredSnapshot, write: writeStoredSnapshot, clear: clearPersistedSession },
     clock: { now: () => new Date(), after },
     random: { next: () => Math.random(), uuid: () => crypto.randomUUID() },
-    prefs: { ordering },
     rewards,
     notices,
     host: { exit }

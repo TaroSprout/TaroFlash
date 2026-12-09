@@ -236,7 +236,6 @@ describe('createSessionRunner — bootstrap', () => {
     return {
       ...portsWith(),
       api: { fetchBootstrap: vi.fn().mockResolvedValue(bootstrap) },
-      prefs: { ordering: () => 'sequential' },
       random: { next: () => 0, uuid: () => 'session-1' },
       clock: { now: () => new Date(0) }
     }

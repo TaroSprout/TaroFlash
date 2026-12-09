@@ -4,10 +4,6 @@ import { REVIEW_LABEL, STUDY_CARD_REVIEW_LABELS } from './selectors.js'
 
 export class ReviewLabel extends Section {
   static map = REVIEW_LABEL
-
-  get projected_review() {
-    return this.root.find('p')
-  }
 }
 
 export class StudyCardReviewLabels extends Section {

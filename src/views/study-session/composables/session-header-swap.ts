@@ -23,8 +23,7 @@ export function useSessionHeaderSwap() {
   const card_menu_handlers = {
     edit: () => intend({ kind: 'edit' }),
     move: () => intend({ kind: 'move-cards', target: { kind: 'active' } }),
-    delete: () => intend({ kind: 'delete-cards', target: { kind: 'active' } }),
-    settings: () => intend({ kind: 'open-settings' })
+    delete: () => intend({ kind: 'delete-cards', target: { kind: 'active' } })
   }
 
   return { swap, intend, card_menu_handlers }

@@ -5,7 +5,6 @@ import { REWARD_FINISHES, SessionPayout } from '@/components/rewards'
 import { useFinishWarmup } from '@/components/ui-kit/finish-layer'
 import SessionSummary from './session-summary/index.vue'
 import SessionSummaryCategory from './session-summary/category-page/index.vue'
-import SessionSettings from './session-settings/index.vue'
 import SessionHeader from './session-header.vue'
 import SessionToolbar from './session-toolbar.vue'
 import { computed, ref } from 'vue'
@@ -30,16 +29,11 @@ const { context, session_earnings } = provideStudySessionController({
 })
 const { view, dispatch } = context
 const { open_category, results, payout_tally } = view
-const { current_page, chrome_hidden } = context.chrome
+const { current_page, chrome_hidden, toolbar_variant } = context.chrome
 
 const summary_seen = ref(false)
 
-/** The textured backdrop reads as busy behind the settings form, so drop it there. */
-const bgx_class = computed(() =>
-  current_page.value === 'settings'
-    ? ''
-    : 'bgx-dot-grid bgx-size-15 bgx-opacity-25 dark:bgx-opacity-10 bgx-color-(--color-raised-pattern)'
-)
+const toolbar_hidden = computed(() => chrome_hidden.value || toolbar_variant.value === 'none')
 
 onCloseRequest(() => {
   intend({ kind: 'dismiss' })
@@ -54,7 +48,6 @@ function onPaneEnterStart() {
   const enter_sfx = {
     round: 'ui.press',
     hand: 'ui.press',
-    settings: 'dialog.open',
     studying: 'ui.press',
     stats: 'ui.press',
     'summary-category': 'dialog.open'
@@ -71,7 +64,10 @@ function onPaneEnterStart() {
 </script>
 
 <template>
-  <dialog-card data-testid="study-session" :class="bgx_class">
+  <dialog-card
+    data-testid="study-session"
+    class="bgx-dot-grid bgx-size-15 bgx-opacity-25 dark:bgx-opacity-10 bgx-color-(--color-raised-pattern)"
+  >
     <Transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
       <session-header v-show="!chrome_hidden" :inert="chrome_hidden" />
     </Transition>
@@ -82,15 +78,7 @@ function onPaneEnterStart() {
       :class="{ 'full-width': current_page === 'round' || current_page === 'hand' }"
     >
       <dialog-card-pager instant @enter-start="onPaneEnterStart">
-        <session-settings
-          v-if="current_page === 'settings'"
-          key="settings"
-          class="absolute inset-0 z-10"
-        />
-        <session-round
-          v-else-if="current_page === 'round' || current_page === 'hand'"
-          key="round"
-        />
+        <session-round v-if="current_page === 'round' || current_page === 'hand'" key="round" />
         <session-studying v-else-if="current_page === 'studying'" key="studying" />
         <session-summary-category
           v-else-if="open_category"
@@ -110,7 +98,7 @@ function onPaneEnterStart() {
     </div>
 
     <Transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
-      <dialog-card-toolbar v-show="!chrome_hidden" :inert="chrome_hidden">
+      <dialog-card-toolbar v-show="!toolbar_hidden" :inert="toolbar_hidden">
         <session-toolbar />
       </dialog-card-toolbar>
     </Transition>

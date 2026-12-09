@@ -26,12 +26,4 @@ export class StudyCard extends Section {
   get pass_label() {
     return this.review_labels.pass.root
   }
-
-  get fail_projected_review() {
-    return this.review_labels.fail.projected_review
-  }
-
-  get pass_projected_review() {
-    return this.review_labels.pass.projected_review
-  }
 }

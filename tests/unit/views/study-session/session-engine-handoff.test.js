@@ -40,7 +40,6 @@ function fakePorts(cards, { save = () => Promise.resolve('saved') }) {
     storage: { read: vi.fn(), write: vi.fn(), clear: vi.fn() },
     clock: { now: () => NOW, after: vi.fn(() => () => undefined) },
     random: { next: () => 0.25, uuid: () => 'sess-1' },
-    prefs: { ordering: () => 'sequential' },
     rewards: {
       loadout: () => [],
       loadoutSettled: () => Promise.resolve(),
@@ -152,11 +151,11 @@ describe('leaving mid-fling', () => {
 })
 
 describe('mid-handoff', () => {
-  test('settings stay shut while the handoff runs', async () => {
+  test('the editor stays shut while the handoff runs', async () => {
     const { engine } = await studying([card(1, FORGOTTEN), card(2)])
     fling(engine)
 
-    engine.dispatch({ type: 'intent', intent: { kind: 'open-settings' } })
+    engine.dispatch({ type: 'intent', intent: { kind: 'edit' } })
 
     expect(engine.getState().ui.position.overlay).toBeNull()
     expect(viewOf(engine.getState()).can_edit).toBe(false)
