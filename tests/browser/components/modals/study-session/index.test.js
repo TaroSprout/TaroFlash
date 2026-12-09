@@ -411,7 +411,7 @@ describe('StudySession (index.vue)', () => {
     expect(capturedControllerOptions.current.deck_ids).toEqual([4, 5])
   })
 
-  describe('header-start nav_mode', () => {
+  describe('header-start nav', () => {
     test('renders "close" on the cover', () => {
       position_ref.value = studyAt('cover')
       const { wrapper } = makeWrapper()
@@ -583,7 +583,7 @@ describe('StudySession (index.vue)', () => {
 
   // ── toolbar_variant resolves per page/state ───────────────────
 
-  describe('toolbar_variant', () => {
+  describe('toolbar', () => {
     test('studying: shows no flip/done footer', () => {
       const { wrapper } = makeWrapper()
 
@@ -704,7 +704,7 @@ describe('StudySession (index.vue)', () => {
     })
   })
 
-  test('current_page renders the summary-category pane when a category is open', async () => {
+  test('renders the summary-category pane when a category is open', async () => {
     const { wrapper } = makeWrapper()
     await finishSession([])
     await openCategoryPage('new')
@@ -1016,12 +1016,16 @@ describe('StudySession (index.vue)', () => {
       expect(wrapper.pagers.at(0).props('instant')).toBe(true)
     })
 
-    test('the payout pager is instant only once the payout has been seen', async () => {
+    test('the payout pager is instant only when the payout is entered from the stats page', async () => {
       const { wrapper } = makeWrapper({ real_transition: true })
       expect(wrapper.pagers.at(-1).props('instant')).toBe(false)
 
       await finishSession([])
       await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('session.complete'))
+      expect(wrapper.pagers.at(-1).props('instant')).toBe(false)
+
+      await openStatsPage(wrapper)
+      await moveTo({ phase: 'summary', view: { kind: 'payout' } })
 
       expect(wrapper.pagers.at(-1).props('instant')).toBe(true)
     })

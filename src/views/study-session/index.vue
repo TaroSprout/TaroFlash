@@ -7,11 +7,12 @@ import SessionSummary from './session-summary/index.vue'
 import SessionSummaryCategory from './session-summary/category-page/index.vue'
 import SessionHeader from './session-header.vue'
 import SessionToolbar from './session-toolbar.vue'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
 import { DialogCardPager, DialogCardToolbar } from '@/components/layout-kit/dialog-card'
 import { emitSfx } from '@/sfx/bus'
 import { provideStudySessionController } from './composables/session-controller'
+import { enterSfxOf, payoutEntry } from './session-screen-move'
 import type { SessionIntent } from './session-inputs'
 import { useLayerContext } from '@/overlay'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
@@ -29,11 +30,11 @@ const { context, session_earnings } = provideStudySessionController({
 })
 const { view, dispatch } = context
 const { open_category, results, payout_tally } = view
-const { current_page, chrome_hidden, toolbar_variant } = context.chrome
+const { screen, move, chrome_screen } = context.chrome
 
-const summary_seen = ref(false)
-
-const toolbar_hidden = computed(() => chrome_hidden.value || toolbar_variant.value === 'none')
+const chrome_hidden = computed(() => screen.value.chrome === 'hidden')
+const toolbar_hidden = computed(() => chrome_hidden.value || chrome_screen.value.toolbar === 'none')
+const payout_instant = computed(() => payoutEntry(move.value) === 'instant')
 
 onCloseRequest(() => {
   intend({ kind: 'dismiss' })
@@ -45,21 +46,9 @@ function intend(intent: SessionIntent) {
 }
 
 function onPaneEnterStart() {
-  const enter_sfx = {
-    round: 'ui.press',
-    hand: 'ui.press',
-    studying: 'ui.press',
-    stats: 'ui.press',
-    'summary-category': 'dialog.open'
-  } as const
+  const role = enterSfxOf(move.value)
 
-  if (current_page.value !== 'payout') {
-    emitSfx(enter_sfx[current_page.value])
-    return
-  }
-
-  emitSfx(summary_seen.value ? 'ui.press' : 'session.complete')
-  summary_seen.value = true
+  emitSfx(role)
 }
 </script>
 
@@ -75,20 +64,20 @@ function onPaneEnterStart() {
     <div
       data-testid="study-session__outlet"
       class="relative w-full h-full"
-      :class="{ 'full-width': current_page === 'round' || current_page === 'hand' }"
+      :class="{ 'full-width': screen.full_width }"
     >
       <dialog-card-pager instant @enter-start="onPaneEnterStart">
-        <session-round v-if="current_page === 'round' || current_page === 'hand'" key="round" />
-        <session-studying v-else-if="current_page === 'studying'" key="studying" />
+        <session-round v-if="screen.pane === 'round'" key="round" />
+        <session-studying v-else-if="screen.pane === 'studying'" key="studying" />
         <session-summary-category
-          v-else-if="open_category"
+          v-else-if="screen.pane === 'summary-category' && open_category"
           key="summary-category"
           class="absolute inset-0 z-10"
           :results="results"
           :category="open_category"
         />
         <session-summary
-          v-else-if="current_page === 'stats'"
+          v-else-if="screen.pane === 'stats'"
           key="stats"
           class="absolute inset-0 z-10"
           :results="results"
@@ -107,9 +96,9 @@ function onPaneEnterStart() {
       data-testid="study-session__payout-stage"
       class="pointer-events-none relative row-span-full"
     >
-      <dialog-card-pager :instant="summary_seen" @enter-start="onPaneEnterStart">
+      <dialog-card-pager :instant="payout_instant" @enter-start="onPaneEnterStart">
         <session-payout
-          v-if="current_page === 'payout'"
+          v-if="screen.pane === 'payout'"
           key="payout"
           class="pointer-events-auto absolute inset-0"
           :results="results"
