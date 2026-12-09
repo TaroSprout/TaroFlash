@@ -1,18 +1,15 @@
 import { useMotionStore } from '@/stores/motion'
 import { headerSwap } from '@/utils/animations/header-swap'
 import type { SessionIntent } from '../session-inputs'
-import type { SessionPageName } from '../session-chrome'
+import { headerFades } from '../session-screen-move'
 import { useStudySessionContext } from './study-session-context'
-
-const DEAL_PAGES: SessionPageName[] = ['round', 'hand']
 
 export function useSessionHeaderSwap() {
   const { chrome, dispatch } = useStudySessionContext()
   const motion = useMotionStore()
 
   const swap = headerSwap({
-    pages: DEAL_PAGES,
-    page: () => chrome.header_page.value,
+    fades: () => headerFades(chrome.chrome_move.value),
     instant: () => motion.prefers_reduced_motion
   })
 

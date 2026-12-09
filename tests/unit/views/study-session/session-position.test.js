@@ -12,14 +12,8 @@ import {
 } from '@/views/study-session/session-position'
 import { pouchFrom } from '@/views/study-session/hand-position'
 import { isBareStage, isStage } from '@/views/study-session/study-stage'
-import {
-  categoryModeOf,
-  isPouchOpen,
-  navModeFor,
-  openCategoryOf,
-  pageFor,
-  toolbarVariantFor
-} from '@/views/study-session/session-chrome'
+import { isPouchOpen, openCategoryOf } from '@/views/study-session/session-chrome'
+import { screenNameOf } from '@/views/study-session/session-screen'
 import { emptySessionScore } from '@/views/study-session/session-powerups'
 
 const POUCH = { kind: 'pouch' }
@@ -106,38 +100,33 @@ describe('backFrom', () => {
 
 describe('lookups', () => {
   const EXPECTED = {
-    loading: ['round', 'close', 'deal'],
-    resuming: ['studying', 'close', 'none'],
-    cover: ['round', 'close', 'deal'],
-    hand: ['hand', 'back', 'begin'],
-    'hand + pouch': ['hand', 'back', 'begin'],
-    studying: ['studying', 'menu', 'none'],
-    'studying + edit': ['studying', 'menu', 'edit'],
-    payout: ['payout', 'close', 'none'],
-    stats: ['stats', 'back', 'summary-close'],
-    'category browsing': ['summary-category', 'back', 'category-close'],
-    'category selecting': ['summary-category', 'back', 'bulk'],
-    'category editing': ['summary-category', 'back', 'summary-edit']
+    loading: 'round',
+    resuming: 'resuming',
+    cover: 'round',
+    hand: 'hand',
+    'hand + pouch': 'hand',
+    studying: 'studying',
+    'studying + edit': 'studying-edit',
+    payout: 'payout',
+    stats: 'stats',
+    'category browsing': 'category',
+    'category selecting': 'category-selecting',
+    'category editing': 'category-editing'
   }
 
   test('the table covers every position', () => {
     expect(Object.keys(EXPECTED)).toEqual(NAMES)
   })
 
-  test.each(NAMES)('%s → page, nav mode, toolbar variant', (name) => {
-    const position = POSITIONS[name]
-
-    expect([pageFor(position), navModeFor(position), toolbarVariantFor(position)]).toEqual(
-      EXPECTED[name]
-    )
+  test.each(NAMES)('%s → screen name', (name) => {
+    expect(screenNameOf(POSITIONS[name])).toBe(EXPECTED[name])
   })
 
-  test.each(NAMES)('%s → open category, mode, editing card, bare studying', (name) => {
+  test.each(NAMES)('%s → open category, editing card, bare studying', (name) => {
     const position = POSITIONS[name]
     const in_category = name.startsWith('category')
 
     expect(openCategoryOf(position)).toBe(in_category ? 'new' : null)
-    expect(categoryModeOf(position)).toBe(in_category ? position.view.mode.kind : null)
     expect(editCardOf(position)).toBe(name === 'studying + edit' ? 5 : undefined)
     expect(isBareStage(position, 'studying')).toBe(name === 'studying')
     expect(isPouchOpen(position)).toBe(name === 'hand + pouch')

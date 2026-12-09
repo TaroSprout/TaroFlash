@@ -21,8 +21,7 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - Write `status` and `record.phase` only through `reduce` / `reduceAll` in `study-session.ts`.
 - **Model boot and load failure as `StudySession` statuses (`loading`, `load-failed`,
   `released`), never as refs.**
-- Derive `is_cover` and `display_side` from the lifecycle projection, never track either as
-  separate state.
+- Derive `display_side` from the lifecycle projection, never track it as separate state.
 - **End a session only through a record transition** — `stop`, or the finish its own transitions
   reach — never by writing `phase` from outside one.
 - Decide stop vs. release on leave in `reduce` (`left`), never at the call site.

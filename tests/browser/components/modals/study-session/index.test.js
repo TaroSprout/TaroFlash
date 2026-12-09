@@ -55,14 +55,11 @@ vi.mock('@/utils/animations/session-pane', () => ({
 const {
   position_ref,
   results_ref,
-  is_cover_ref,
   can_edit_ref,
   summary_editing_card_ref,
   selected_count_ref,
   session_decks_ref,
   editing_ref,
-  saving_ref,
-  current_index_ref,
   cards_ref,
   session_earnings_ref,
   payout_tally_ref,
@@ -83,14 +80,11 @@ const {
 
   const position_ref = ref({ phase: 'study', stage: 'studying', overlay: null })
   const results_ref = ref([])
-  const is_cover_ref = ref(false)
   const can_edit_ref = ref(true)
   const summary_editing_card_ref = ref(undefined)
   const selected_count_ref = ref(0)
   const session_decks_ref = ref([{ id: 1, title: 'My Deck' }])
   const editing_ref = ref(false)
-  const saving_ref = ref(false)
-  const current_index_ref = ref(0)
   const cards_ref = ref([])
   const session_earnings_ref = ref(null)
   const payout_tally_ref = ref({ correct: 0, total: 0, new_count: 0 })
@@ -141,10 +135,7 @@ const {
         open_category: computed(() => category_view.value?.category ?? null),
         results: results_ref,
         decks: session_decks_ref,
-        is_cover: is_cover_ref,
-        current_index: current_index_ref,
         cards: cards_ref,
-        saving: saving_ref,
         selected_count: selected_count_ref,
         all_selected: ref(false),
         summary_editing_card: summary_editing_card_ref,
@@ -163,14 +154,11 @@ const {
   return {
     position_ref,
     results_ref,
-    is_cover_ref,
     can_edit_ref,
     summary_editing_card_ref,
     selected_count_ref,
     session_decks_ref,
     editing_ref,
-    saving_ref,
-    current_index_ref,
     cards_ref,
     session_earnings_ref,
     payout_tally_ref,
@@ -267,11 +255,6 @@ const SessionSummaryCategoryStub = defineComponent({
   setup: () => slotStub('session-summary-category-stub')
 })
 
-const SessionProgressStub = defineComponent({
-  name: 'SessionProgress',
-  setup: () => slotStub('session-progress-stub')
-})
-
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 let captured_veto
@@ -296,7 +279,6 @@ function makeWrapper({ close = vi.fn(), deck_ids = [1], real_transition = false 
           SessionPayout: SessionPayoutStub,
           SessionSummary: SessionSummaryStub,
           SessionSummaryCategory: SessionSummaryCategoryStub,
-          SessionProgress: SessionProgressStub,
           ...(real_transition ? { transition: false } : {})
         },
         provide: {
@@ -380,14 +362,11 @@ describe('StudySession (index.vue)', () => {
     }
     position_ref.value = studyAt('studying')
     results_ref.value = []
-    is_cover_ref.value = false
     can_edit_ref.value = true
     summary_editing_card_ref.value = undefined
     selected_count_ref.value = 0
     session_decks_ref.value = [{ id: 1, title: 'My Deck' }]
     editing_ref.value = false
-    saving_ref.value = false
-    current_index_ref.value = 0
     cards_ref.value = []
     session_earnings_ref.value = null
     payout_tally_ref.value = { correct: 0, total: 0, new_count: 0 }
@@ -411,7 +390,7 @@ describe('StudySession (index.vue)', () => {
     expect(capturedControllerOptions.current.deck_ids).toEqual([4, 5])
   })
 
-  describe('header-start nav_mode', () => {
+  describe('header-start nav', () => {
     test('renders "close" on the cover', () => {
       position_ref.value = studyAt('cover')
       const { wrapper } = makeWrapper()
@@ -577,13 +556,13 @@ describe('StudySession (index.vue)', () => {
       await openStatsPage(wrapper)
 
       expect(wrapper.summary_controls.bulk_actions.exists()).toBe(false)
-      expect(wrapper.session_toolbar.summary_close.exists()).toBe(true)
+      expect(wrapper.session_toolbar.close.exists()).toBe(true)
     })
   })
 
   // ── toolbar_variant resolves per page/state ───────────────────
 
-  describe('toolbar_variant', () => {
+  describe('toolbar', () => {
     test('studying: shows no flip/done footer', () => {
       const { wrapper } = makeWrapper()
 
@@ -608,7 +587,7 @@ describe('StudySession (index.vue)', () => {
       await finishSession([])
       await openStatsPage(wrapper)
 
-      expect(wrapper.session_toolbar.summary_close.exists()).toBe(true)
+      expect(wrapper.session_toolbar.close.exists()).toBe(true)
       expect(wrapper.flip_done_footer.root.exists()).toBe(false)
     })
 
@@ -617,7 +596,7 @@ describe('StudySession (index.vue)', () => {
       await finishSession([])
       await openCategoryPage()
 
-      const category_close = wrapper.session_toolbar.category_close
+      const category_close = wrapper.session_toolbar.close
       expect(category_close.exists()).toBe(true)
 
       await category_close.trigger('click')
@@ -630,7 +609,7 @@ describe('StudySession (index.vue)', () => {
       await finishSession([])
       await setCategoryMode({ kind: 'editing', card_id: 1, side: 'front' })
 
-      expect(wrapper.session_toolbar.category_close.exists()).toBe(false)
+      expect(wrapper.session_toolbar.close.exists()).toBe(false)
       expect(wrapper.flip_done_footer.root.exists()).toBe(true)
 
       await wrapper.flip_done_footer.flip.trigger('click')
@@ -646,7 +625,7 @@ describe('StudySession (index.vue)', () => {
       await setCategoryMode('selecting')
 
       expect(wrapper.summary_controls.bulk_actions.exists()).toBe(true)
-      expect(wrapper.session_toolbar.category_close.exists()).toBe(false)
+      expect(wrapper.session_toolbar.close.exists()).toBe(false)
     })
   })
 
@@ -677,7 +656,7 @@ describe('StudySession (index.vue)', () => {
       await finishSession([])
       await openStatsPage(wrapper)
 
-      await wrapper.session_toolbar.summary_close.trigger('click')
+      await wrapper.session_toolbar.close.trigger('click')
 
       expect(mockBack).not.toHaveBeenCalled()
       expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
@@ -704,7 +683,7 @@ describe('StudySession (index.vue)', () => {
     })
   })
 
-  test('current_page renders the summary-category pane when a category is open', async () => {
+  test('renders the summary-category pane when a category is open', async () => {
     const { wrapper } = makeWrapper()
     await finishSession([])
     await openCategoryPage('new')
@@ -821,15 +800,15 @@ describe('StudySession (index.vue)', () => {
   // The close button lives in study-session/index.vue's #toolbar now — moved
   // out of session-summary/index.vue, which no longer emits close.
 
-  test('renders a toolbar close button only on the summary stats page, not on a category page', async () => {
+  test('renders a toolbar close button on the summary stats page and on a category page', async () => {
     const { wrapper } = makeWrapper()
     await finishSession([])
     await openStatsPage(wrapper)
 
-    expect(wrapper.session_toolbar.summary_close.exists()).toBe(true)
+    expect(wrapper.session_toolbar.close.exists()).toBe(true)
 
     await openCategoryPage()
-    expect(wrapper.session_toolbar.summary_close.exists()).toBe(false)
+    expect(wrapper.session_toolbar.close.exists()).toBe(true)
   })
 
   test('the toolbar close button exits the session (no sfx of its own)', async () => {
@@ -837,7 +816,7 @@ describe('StudySession (index.vue)', () => {
 
     await finishSession([])
     await openStatsPage(wrapper)
-    await wrapper.session_toolbar.summary_close.trigger('click')
+    await wrapper.session_toolbar.close.trigger('click')
 
     expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
     expect(mockExit).toHaveBeenCalledOnce()
@@ -1016,12 +995,16 @@ describe('StudySession (index.vue)', () => {
       expect(wrapper.pagers.at(0).props('instant')).toBe(true)
     })
 
-    test('the payout pager is instant only once the payout has been seen', async () => {
+    test('the payout pager is instant only when the payout is entered from the stats page', async () => {
       const { wrapper } = makeWrapper({ real_transition: true })
       expect(wrapper.pagers.at(-1).props('instant')).toBe(false)
 
       await finishSession([])
       await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('session.complete'))
+      expect(wrapper.pagers.at(-1).props('instant')).toBe(false)
+
+      await openStatsPage(wrapper)
+      await moveTo({ phase: 'summary', view: { kind: 'payout' } })
 
       expect(wrapper.pagers.at(-1).props('instant')).toBe(true)
     })
@@ -1033,102 +1016,5 @@ describe('StudySession (index.vue)', () => {
     const { wrapper } = makeWrapper()
     const classes = wrapper.outlet.classes()
     expect(classes).not.toContain('overflow-hidden')
-  })
-
-  // ── header-after session-progress: floats out of flow, constant header height ─
-
-  describe('header-after session-progress floats out of flow', () => {
-    // Mounts the real session-progress (not the stub) so its own class bindings
-    // — set by this view, not by session-progress itself — are observable.
-    function progressVisibility(wrapper) {
-      return getComputedStyle(wrapper.progress.element).visibility
-    }
-
-    function mountWithRealProgress() {
-      return StudySessionView.mount({
-        props: { deck_ids: [1] },
-        global: {
-          stubs: {
-            SessionRound: SessionRoundStub,
-            SessionStudying: SessionStudyingStub,
-            SessionPayout: SessionPayoutStub,
-            SessionSummary: SessionSummaryStub,
-            SessionSummaryCategory: SessionSummaryCategoryStub,
-            UiProgressBar: defineComponent({
-              name: 'UiProgressBar',
-              props: ['value', 'max', 'label'],
-              setup(props) {
-                return () => h('div', { 'data-testid': 'progress-bar-stub' }, props.label ?? '')
-              }
-            })
-          },
-          provide: {
-            [OVERLAY_CONTEXT_KEY]: {
-              placement: ref('center'),
-              placement_option: ref(dialogCardPlacement('lg')),
-              close: vi.fn(),
-              dismiss: vi.fn(),
-              onCloseRequest: vi.fn(),
-              entered: Promise.resolve()
-            }
-          }
-        },
-        attachTo: document.body
-      })
-    }
-
-    test('renders absolute inset-x-0 top-0, contributing zero flow height', () => {
-      position_ref.value = studyAt('resuming')
-      const wrapper = mountWithRealProgress()
-      const classes = wrapper.progress.classes()
-      expect(classes).toContain('absolute')
-      expect(classes).toContain('inset-x-0')
-      expect(classes).toContain('top-0')
-    })
-
-    test('is visible while a stored session resumes', () => {
-      position_ref.value = studyAt('resuming')
-      const wrapper = mountWithRealProgress()
-      expect(progressVisibility(wrapper)).toBe('visible')
-    })
-
-    test('is absent while studying', () => {
-      const wrapper = mountWithRealProgress()
-      expect(wrapper.progress.exists()).toBe(false)
-    })
-
-    test('stays absent while the payout hides the header held from studying', async () => {
-      const wrapper = mountWithRealProgress()
-      await finishSession([])
-      expect(wrapper.progress.exists()).toBe(false)
-    })
-
-    test('is invisible on the stats page', async () => {
-      const wrapper = mountWithRealProgress()
-      await finishSession([])
-      await openStatsPage(wrapper)
-      expect(progressVisibility(wrapper)).toBe('hidden')
-    })
-
-    test('is invisible on a summary category page', async () => {
-      const wrapper = mountWithRealProgress()
-      await finishSession([])
-      await openCategoryPage()
-      expect(progressVisibility(wrapper)).toBe('hidden')
-    })
-
-    // Tailwind's stylesheet isn't loaded in this test's browser context (no
-    // global CSS import in setup-browser.js), so `invisible`'s visibility:hidden
-    // and `absolute`'s out-of-flow effect can't be measured via
-    // getComputedStyle/getBoundingClientRect here — only the class bindings
-    // driving them are assertable. See the Deferred coverage gap in the report.
-
-    test('session-progress never renders an interactive control that could leak a click through invisible', async () => {
-      const wrapper = mountWithRealProgress()
-      await finishSession([])
-      await openStatsPage(wrapper)
-
-      expect(wrapper.progress_controls).toHaveLength(0)
-    })
   })
 })

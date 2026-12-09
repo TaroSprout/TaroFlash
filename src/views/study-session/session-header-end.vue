@@ -1,40 +1,32 @@
 <script setup lang="ts">
-import SessionHeaderMenu from './session-header-menu.vue'
+import { computed } from 'vue'
 import HandPouchButton from './session-hand/hand-pouch-button.vue'
 import SummarySelectButton from './session-summary/summary-select-button.vue'
 import { useStudySessionContext } from './composables/study-session-context'
 import { useSessionHeaderSwap } from './composables/session-header-swap'
 
 const { view, chrome } = useStudySessionContext()
-const { can_edit, is_selecting, pouch_open } = view
-const { header_page, show_summary_select_button } = chrome
-const { swap, intend, card_menu_handlers } = useSessionHeaderSwap()
+const { is_selecting, pouch_open } = view
+const { chrome_screen } = chrome
+const { swap, intend } = useSessionHeaderSwap()
+
+const end = computed(() => chrome_screen.value.header.end)
 </script>
 
 <template>
   <div data-testid="session-header__end-swap" class="grid">
     <Transition :css="false" @enter="swap.onEnter" @leave="swap.onLeave">
-      <session-header-menu
-        v-if="header_page === 'studying'"
-        key="studying"
-        class="[grid-area:1/1]"
-        :data-header-page="header_page"
-        :can_edit="can_edit"
-        v-on="card_menu_handlers"
-      />
       <hand-pouch-button
-        v-else-if="header_page === 'hand'"
-        key="hand"
+        v-if="end === 'pouch'"
+        key="pouch"
         class="[grid-area:1/1]"
-        :data-header-page="header_page"
         :open="pouch_open"
         @press="intend({ kind: 'toggle-pouch' })"
       />
       <summary-select-button
-        v-else-if="show_summary_select_button"
-        key="summary-select"
+        v-else-if="end === 'select'"
+        key="select"
         class="[grid-area:1/1]"
-        :data-header-page="header_page"
         :is_selecting="is_selecting"
         @press="intend({ kind: 'toggle-selecting' })"
       />

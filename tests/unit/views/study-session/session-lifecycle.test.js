@@ -72,11 +72,8 @@ function readsOf(presented) {
     cards: read('cards'),
     active_card: read('active_card'),
     results: read('results'),
-    current_index: read('current_index'),
-    is_cover: read('is_cover'),
     can_start: read('can_start'),
-    loading: read('loading'),
-    saving: read('saving')
+    loading: read('loading')
   }
 }
 
@@ -236,7 +233,6 @@ describe('lifecycle', () => {
 
     expect(store.state.value).toBe('loading')
     expect(store.loading.value).toBe(true)
-    expect(store.is_cover.value).toBe(true)
     expect(store.can_start.value).toBe(false)
   })
 
@@ -247,7 +243,6 @@ describe('lifecycle', () => {
 
     expect(store.state.value).toBe('loading')
     expect(store.loading.value).toBe(false)
-    expect(store.is_cover.value).toBe(true)
     expect(store.can_start.value).toBe(false)
     expect(mockNotice.error).toHaveBeenCalledWith(
       'study-session.load-error',
@@ -261,7 +256,6 @@ describe('lifecycle', () => {
     await session.seed([makeCard({ deck_id: 1 })])
 
     expect(store.state.value).toBe('cover')
-    expect(store.is_cover.value).toBe(true)
     expect(store.can_start.value).toBe(true)
   })
 
@@ -271,7 +265,6 @@ describe('lifecycle', () => {
     await session.seed([])
 
     expect(store.state.value).toBe('summary')
-    expect(store.is_cover.value).toBe(false)
   })
 
   test('start moves the cover into studying', async () => {
@@ -281,7 +274,6 @@ describe('lifecycle', () => {
     session.start()
 
     expect(store.state.value).toBe('studying')
-    expect(store.is_cover.value).toBe(false)
   })
 
   test('reviewing the last card reaches the summary once its save settles', async () => {
@@ -347,7 +339,7 @@ describe('position reads', () => {
   test('read 0 / the second card before any review', async () => {
     const { store } = await startedSession([1001, 1002])
 
-    expect(store.current_index.value).toBe(0)
+    expect(store.active_card.value?.id).toBe(1001)
     expect(store.next_card.value?.id).toBe(1002)
   })
 
@@ -356,7 +348,7 @@ describe('position reads', () => {
 
     session.review(Rating.Good)
 
-    expect(store.current_index.value).toBe(1)
+    expect(store.active_card.value?.id).toBe(1005)
     expect(store.next_card.value).toBeUndefined()
   })
 })
@@ -503,7 +495,6 @@ describe('saving', () => {
     expect(scored.points).toBeGreaterThan(0)
     expect(store.active_card.value?.id).toBe(1022)
     expect(store.next_card.value?.id).toBe(1023)
-    expect(store.current_index.value).toBe(1)
 
     session.review(Rating.Good)
     session.review(Rating.Good)
@@ -948,18 +939,6 @@ describe('awards', () => {
 })
 
 describe('editing a card', () => {
-  test('reads saving from the live session until the save settles', async () => {
-    const { session, store } = makeSession()
-    await session.seed([makeCard({ id: 811, deck_id: 1 })])
-    session.start()
-
-    const edited = session.edit('front', 'Updated')
-
-    expect(store.saving.value).toBe(true)
-    await edited
-    expect(store.saving.value).toBe(false)
-  })
-
   test('patches the card and the active card', async () => {
     const { session, store } = makeSession()
     await session.seed([makeCard({ id: 801, deck_id: 1 })])

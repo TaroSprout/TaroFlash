@@ -1,5 +1,6 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { SessionToolbar } from '@tests/support/views/study-session/sections/session-toolbar/session-toolbar.js'
+import { screenOf } from '@/views/study-session/session-screen'
 import {
   intent as sessionIntent,
   mockSessionContext,
@@ -11,8 +12,25 @@ vi.mock(
   () => import('@tests/helpers/study-session-context-mock')
 )
 
-function mountToolbar(variant, { loading = false, can_start = true } = {}) {
-  mockSessionContext({ view: { loading, can_start }, chrome: { toolbar_variant: variant } })
+const study = (stage, overlay = null) => ({ phase: 'study', stage, overlay })
+const summary = (view) => ({ phase: 'summary', view })
+const category = (mode) => summary({ kind: 'category', category: 'new', mode })
+
+const POSITIONS = {
+  deal: study('cover'),
+  begin: study('hand'),
+  none: study('studying'),
+  'studying edit': study('studying', { kind: 'edit', card_id: 1 }),
+  'summary edit': category({ kind: 'editing', card_id: 1, side: 'front' }),
+  bulk: category({ kind: 'selecting', selected: [] }),
+  'category close': category({ kind: 'browsing' }),
+  'stats close': summary({ kind: 'stats' })
+}
+
+function mountToolbar(name, { loading = false, can_start = true } = {}) {
+  const chrome_screen = screenOf(POSITIONS[name])
+
+  mockSessionContext({ view: { loading, can_start }, chrome: { chrome_screen } })
   return SessionToolbar.mount({
     shallow: true,
     global: { renderStubDefaultSlot: true }
@@ -28,7 +46,7 @@ describe('session-toolbar', () => {
     mockDispatch.mockClear()
   })
 
-  test('variant="deal" renders the deal hand button', () => {
+  test('deal renders the deal hand button', () => {
     const wrapper = mountToolbar('deal')
     expect(wrapper.deal_hand.exists()).toBe(true)
     expect(wrapper.begin.exists()).toBe(false)
@@ -45,7 +63,7 @@ describe('session-toolbar', () => {
     expect(wrapper.deal_hand_button.props('sfx')).toEqual({ press: 'hand.deal' })
   })
 
-  test('variant="begin" renders the begin button in place of deal hand', () => {
+  test('begin renders the begin button in place of deal hand', () => {
     const wrapper = mountToolbar('begin')
     expect(wrapper.begin.exists()).toBe(true)
     expect(wrapper.deal_hand.exists()).toBe(false)
@@ -77,68 +95,40 @@ describe('session-toolbar', () => {
     expect(wrapper.deal_hand.attributes('loading')).toBe('true')
   })
 
-  test('edit footer flip/done dispatch flip and stop-edit', async () => {
-    const wrapper = mountToolbar('edit')
-    const footer = wrapper.flip_done_footer
-    await footer.vm.$emit('flip')
-    await footer.vm.$emit('done')
-    expect(mockDispatch).toHaveBeenNthCalledWith(1, intent('flip'))
-    expect(mockDispatch).toHaveBeenNthCalledWith(2, intent('stop-edit'))
-  })
+  test.each(['studying edit', 'summary edit'])(
+    '%s renders the flip/done footer, dispatching flip and stop-edit',
+    async (name) => {
+      const wrapper = mountToolbar(name)
+      const footer = wrapper.flip_done_footer
+      await footer.vm.$emit('flip')
+      await footer.vm.$emit('done')
+      expect(mockDispatch).toHaveBeenNthCalledWith(1, intent('flip'))
+      expect(mockDispatch).toHaveBeenNthCalledWith(2, intent('stop-edit'))
+    }
+  )
 
-  test('variant="edit" renders study-flip-done-footer', () => {
-    const wrapper = mountToolbar('edit')
-    expect(wrapper.flip_done_footer.exists()).toBe(true)
-  })
-
-  test('variant="summary-edit" renders study-flip-done-footer', () => {
-    const wrapper = mountToolbar('summary-edit')
-    expect(wrapper.flip_done_footer.exists()).toBe(true)
-  })
-
-  test('summary-edit footer flip/done dispatch flip and stop-edit', async () => {
-    const wrapper = mountToolbar('summary-edit')
-    const footer = wrapper.flip_done_footer
-    await footer.vm.$emit('flip')
-    await footer.vm.$emit('done')
-    expect(mockDispatch).toHaveBeenNthCalledWith(1, intent('flip'))
-    expect(mockDispatch).toHaveBeenNthCalledWith(2, intent('stop-edit'))
-  })
-
-  test('variant="bulk" renders summary-bulk-actions-bar', () => {
+  test('bulk renders summary-bulk-actions-bar', () => {
     const wrapper = mountToolbar('bulk')
     expect(wrapper.bulk_actions_bar.exists()).toBe(true)
   })
 
-  test('variant="category-close" renders its own close button', () => {
-    const wrapper = mountToolbar('category-close')
-    expect(wrapper.category_close.exists()).toBe(true)
-  })
-
-  test('variant="none" renders none of the page-specific buttons', () => {
+  test('none renders none of the page-specific buttons', () => {
     const wrapper = mountToolbar('none')
     expect(wrapper.deal_hand.exists()).toBe(false)
     expect(wrapper.begin.exists()).toBe(false)
-    expect(wrapper.summary_close.exists()).toBe(false)
-    expect(wrapper.category_close.exists()).toBe(false)
+    expect(wrapper.close.exists()).toBe(false)
     expect(wrapper.flip_done_footer.exists()).toBe(false)
     expect(wrapper.bulk_actions_bar.exists()).toBe(false)
   })
 
-  test('variant="summary-close" renders the summary close button', () => {
-    const wrapper = mountToolbar('summary-close')
-    expect(wrapper.summary_close.exists()).toBe(true)
-  })
+  test.each(['category close', 'stats close'])(
+    '%s renders the close button, dispatching exit',
+    async (name) => {
+      const wrapper = mountToolbar(name)
+      expect(wrapper.close.exists()).toBe(true)
 
-  test('category-close button press dispatches exit', async () => {
-    const wrapper = mountToolbar('category-close')
-    await wrapper.category_close.trigger('press')
-    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent('exit'))
-  })
-
-  test('summary-close button press dispatches exit', async () => {
-    const wrapper = mountToolbar('summary-close')
-    await wrapper.summary_close.trigger('press')
-    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent('exit'))
-  })
+      await wrapper.close.trigger('press')
+      expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent('exit'))
+    }
+  )
 })

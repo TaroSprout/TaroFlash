@@ -79,11 +79,8 @@ describe('session reads', () => {
       cards: [],
       active_card: undefined,
       results: [],
-      current_index: 0,
-      is_cover: true,
       can_start: false,
-      loading: true,
-      saving: false
+      loading: true
     })
   })
 
@@ -92,7 +89,6 @@ describe('session reads', () => {
 
     const view = sessionViewOf(session)
 
-    expect(view.is_cover).toBe(true)
     expect(view.can_start).toBe(true)
     expect(view.loading).toBe(false)
   })
@@ -101,14 +97,7 @@ describe('session reads', () => {
     const view = sessionViewOf(live({ served: [1] }))
 
     expect(view.active_card).toBe(view.cards[1])
-    expect(view.current_index).toBe(1)
     expect(view.results).toEqual([studyResult(1)])
-  })
-
-  test('saving reads the live session flag', () => {
-    const view = sessionViewOf({ ...live(), saving: true })
-
-    expect(view.saving).toBe(true)
   })
 
   test('the payout tally counts the correct, total, and new results', () => {

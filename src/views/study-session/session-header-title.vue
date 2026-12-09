@@ -3,7 +3,7 @@ import { useStudySessionContext } from './composables/study-session-context'
 import { useSessionHeaderSwap } from './composables/session-header-swap'
 
 const { chrome } = useStudySessionContext()
-const { title, header_page } = chrome
+const { title } = chrome
 const { swap } = useSessionHeaderSwap()
 </script>
 
@@ -14,7 +14,6 @@ const { swap } = useSessionHeaderSwap()
         :key="title"
         data-testid="session-header__title"
         class="truncate text-center font-display text-4xl text-ink [grid-area:1/1]"
-        :data-header-page="header_page"
       >
         {{ title }}
       </h1>
