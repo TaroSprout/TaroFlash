@@ -15,8 +15,6 @@ export type DialogCardLane = {
   end_keys: ShallowRef<HTMLElement | null>
 }
 
-export type LaneKeyOffset = { top: number; end: number }
-
 export const dialogCardLaneKey: InjectionKey<DialogCardLane> = Symbol('dialog-card.lane')
 
 export function provideDialogCardLane(viewport: ComputedRef<DialogCardViewport>): DialogCardLane {
@@ -36,8 +34,4 @@ function inactiveLane(): DialogCardLane {
 
 export function useDialogCardLane(): DialogCardLane {
   return inject(dialogCardLaneKey, inactiveLane, true)
-}
-
-export function laneKeyOffset(host: DOMRect, key: DOMRect, gap: number): LaneKeyOffset {
-  return { top: key.top - host.top, end: host.right - (key.left - gap) }
 }
