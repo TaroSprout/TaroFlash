@@ -3,6 +3,7 @@ import { inSight, observeSight, type Sighting, type SightWatch } from '@/layout-
 
 const TILE = '[data-deal-tile]'
 const SEEN = 'data-deal-seen'
+const SCROLLER = '[data-hand-scroller]'
 
 export function useHandSight(scroller: Readonly<ShallowRef<HTMLElement | null>>) {
   let sight: SightWatch | undefined
@@ -20,12 +21,12 @@ export function useHandSight(scroller: Readonly<ShallowRef<HTMLElement | null>>)
   }
 }
 
-export function tileInSight(scroller: HTMLElement, tile: HTMLElement): boolean {
+export function tileInSight(root: HTMLElement, tile: HTMLElement): boolean {
   const mark = tile.getAttribute(SEEN)
 
   if (mark !== null) return mark === 'true'
 
-  return inSight(scroller, tile)
+  return inSight(tile.closest(SCROLLER) ?? root, tile)
 }
 
 function markTile({ el, seen }: Sighting) {

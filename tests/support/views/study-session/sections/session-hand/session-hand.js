@@ -12,6 +12,30 @@ export class HandTile extends Section {
   get cover() {
     return this.root.find('[data-testid="card-cover"]')
   }
+
+  get stats() {
+    return this.el('stats')
+  }
+
+  get battery() {
+    return this.el('battery')
+  }
+
+  get torch() {
+    return this.el('torch')
+  }
+
+  get recall() {
+    return this.el('recall')
+  }
+
+  get difficulty() {
+    return this.el('difficulty')
+  }
+
+  get new_mark() {
+    return this.el('new')
+  }
 }
 
 export class HandLoadout extends Section {
@@ -45,6 +69,10 @@ export class HandPouchList extends Section {
 export class SessionHand extends Section {
   static map = SESSION_HAND
   static component = SessionHandComponent
+
+  get lane() {
+    return this.el('lane')
+  }
 
   get scroller() {
     return this.el('scroller')

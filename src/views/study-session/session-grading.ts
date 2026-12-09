@@ -28,10 +28,10 @@ export function scheduleGrade(
 ): ScheduledGrade {
   const prior = priorOf(card, now)
   const { card: review, log } = scheduler.next(prior, now, grade)
-  const retrievability = recallAt(card, scheduler, now)
+  const retrievability = recallChanceOf(card, scheduler, now)
   const target = targetOf(scheduler)
   const weight = passWeight(retrievability)
-  const difficulty = priorDifficulty(card)
+  const difficulty = difficultyOf(card)
   const difficulty_factor = difficultyFactor(difficulty)
 
   const result: CardReviewResult = {
@@ -59,8 +59,8 @@ export function scheduleGrade(
 }
 
 export function forecastOf(card: Card, scheduler: FSRS, now: Date): Forecast {
-  const recall = recallAt(card, scheduler, now)
-  const difficulty = priorDifficulty(card)
+  const recall = recallChanceOf(card, scheduler, now)
+  const difficulty = difficultyOf(card)
 
   return {
     weight: passWeight(recall),
@@ -137,7 +137,7 @@ function priorOf(card: Card, now: Date): Review {
   return card.review ?? (createEmptyCard(now) as Review)
 }
 
-function recallAt(card: Card, scheduler: FSRS, now: Date): number | undefined {
+export function recallChanceOf(card: Card, scheduler: FSRS, now: Date): number | undefined {
   const review = card.review
 
   if (!review || TypeConvert.state(review.state) === State.New) return undefined
@@ -155,7 +155,7 @@ function foilOf(card: Card): boolean {
   return card.mods?.some((mod) => mod.key === 'foil') ?? false
 }
 
-function priorDifficulty(card: Card): number | undefined {
+export function difficultyOf(card: Card): number | undefined {
   const review = card.review
 
   if (!review || TypeConvert.state(review.state) === State.New) return undefined

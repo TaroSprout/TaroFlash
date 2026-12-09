@@ -487,6 +487,7 @@
   "study-session.hand.loadout-label": "Loadout",
   "study-session.hand.loadout-unequip-label": "Unequip {name}",
   "study-session.hand.loadout-empty-slot-label": "Empty slot",
+  "study-session.hand.tile-new-label": "New",
   "session-summary.close-button": "Close",
   "session-summary.stats-title": "Session Complete",
   "session-payout.passed-label": "correct",

@@ -3,8 +3,6 @@ import { gsap } from 'gsap'
 import { hand, marked, ticker, tilesTweenOf, tweenOf } from '@tests/helpers/deal-stage'
 import { FLY_AWAY_DURATION } from '@/utils/animations/round-path-deal'
 import {
-  TILE_LEAVE_STAGGER,
-  TILE_LEAVE_STAGGER_SPREAD,
   TILE_RISE_DELAY,
   TILE_STAGGER,
   TILE_STAGGER_SPREAD,
@@ -16,6 +14,16 @@ afterEach(() => {
   gsap.globalTimeline.clear()
   document.body.innerHTML = ''
 })
+
+function ordered(orders) {
+  const { el, tiles } = hand(orders.length)
+  tiles.forEach((tile, index) => tile.setAttribute('data-deal-order', String(orders[index])))
+  const by_order = [...tiles].sort(
+    (a, b) => Number(a.dataset.dealOrder) - Number(b.dataset.dealOrder)
+  )
+
+  return { el, tiles, by_order }
+}
 
 function firstSeen(count) {
   return (_root, tile) => Array.from(tile.parentElement.children).indexOf(tile) < count
@@ -107,6 +115,12 @@ describe('handTilesEnter', () => {
     expect(tween.vars.stagger).toBe(TILE_STAGGER)
   })
 
+  test('raises the tiles in their deal order, not their place in the page', () => {
+    const { el, by_order } = ordered([0, 2, 4, 1, 3, 5])
+
+    expect(tilesTweenOf(handTilesEnter(el)).targets()).toEqual(by_order)
+  })
+
   test('stays silent with no tiles to raise', () => {
     const { el } = hand(0)
     const { tick, ticks } = ticker()
@@ -118,7 +132,7 @@ describe('handTilesEnter', () => {
 })
 
 describe('handTilesLeave', () => {
-  test('drops the tiles away bottom tile first, starting fast', () => {
+  test('drops the tiles away bottom tile first', () => {
     const { el, tiles } = hand()
 
     handTilesLeave(el)
@@ -128,14 +142,14 @@ describe('handTilesLeave', () => {
     expect(tween.vars).toMatchObject({
       opacity: 0,
       ease: 'out',
-      stagger: { each: TILE_LEAVE_STAGGER, from: 'end' }
+      stagger: { each: TILE_STAGGER, from: 'end' }
     })
   })
 
   test('leaves the last tile first and the first tile last', () => {
     const { el, tiles } = hand()
 
-    handTilesLeave(el).time(TILE_LEAVE_STAGGER * 1.5)
+    handTilesLeave(el).time(TILE_STAGGER * 1.5)
 
     const [first, middle, last] = tiles.map((tile) => gsap.getProperty(tile, 'opacity'))
     expect(last).toBeLessThan(middle)
@@ -143,17 +157,30 @@ describe('handTilesLeave', () => {
     expect(first).toBe(1)
   })
 
-  test('staggers the drop tighter than the rise', () => {
-    expect(TILE_LEAVE_STAGGER).toBeLessThan(TILE_STAGGER)
-    expect(TILE_LEAVE_STAGGER_SPREAD).toBeLessThan(TILE_STAGGER_SPREAD)
+  test('drops the tiles in the reverse of their deal order', () => {
+    const { el, by_order } = ordered([0, 2, 4, 1, 3, 5])
+
+    const drop = handTilesLeave(el)
+    drop.time(TILE_STAGGER * 1.5)
+
+    const [first, , , , fifth, last] = by_order.map((tile) => gsap.getProperty(tile, 'opacity'))
+    expect(tilesTweenOf(drop).targets()).toEqual(by_order)
+    expect(last).toBeLessThan(fifth)
+    expect(first).toBe(1)
   })
 
-  test('caps the stagger so a full hand still drops quickly', () => {
+  test('staggers the drop the same as the rise', () => {
     const { el } = hand(20)
 
-    expect(tilesTweenOf(handTilesLeave(el)).vars.stagger.each).toBeCloseTo(
-      TILE_LEAVE_STAGGER_SPREAD / 19
+    expect(tilesTweenOf(handTilesLeave(el)).vars.stagger.each).toBe(
+      tilesTweenOf(handTilesEnter(el)).vars.stagger
     )
+  })
+
+  test('caps the drop stagger the same as the rise for a full hand', () => {
+    const { el } = hand(20)
+
+    expect(tilesTweenOf(handTilesLeave(el)).vars.stagger.each).toBeCloseTo(TILE_STAGGER_SPREAD / 19)
   })
 
   test('drops the stagger when instant', () => {
@@ -170,7 +197,7 @@ describe('handTilesLeave', () => {
     drop.time(0.001)
     expect(ticks()).toBe(1)
 
-    drop.time(TILE_LEAVE_STAGGER + 0.001)
+    drop.time(TILE_STAGGER + 0.001)
     expect(ticks()).toBe(2)
 
     drop.progress(1)

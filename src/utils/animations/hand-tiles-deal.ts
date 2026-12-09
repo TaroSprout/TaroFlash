@@ -8,8 +8,7 @@ export const TILE_DROP_DURATION = DURATIONS[150].s
 const TILE_TRAVEL = TRAVEL[48]
 export const TILE_STAGGER = 0.035
 export const TILE_STAGGER_SPREAD = DURATIONS[300].s
-export const TILE_LEAVE_STAGGER = TILE_STAGGER / 2
-export const TILE_LEAVE_STAGGER_SPREAD = DURATIONS[150].s
+const SLOT_LEAVE_STAGGER = TILE_STAGGER / 2
 const CLEARED_SHARE = 0.85
 export const TILE_RISE_DELAY = FLY_AWAY_DURATION * CLEARED_SHARE
 
@@ -62,7 +61,7 @@ export function handTilesLeave(
   { instant = false, tick = silent, seen = always }: HandTilesOptions = {}
 ): gsap.core.Timeline {
   const { shown, hidden } = tilesOf(el, seen)
-  const each = instant ? 0 : staggerFor(shown.length, TILE_LEAVE_STAGGER, TILE_LEAVE_STAGGER_SPREAD)
+  const each = instant ? 0 : staggerFor(shown.length, TILE_STAGGER, TILE_STAGGER_SPREAD)
 
   const drop = staggerOut(shown, {
     travel: TILE_TRAVEL,
@@ -105,7 +104,7 @@ function ascendSlots(el: HTMLElement, { instant }: { instant: boolean }): gsap.c
   return staggerOut(slots, {
     travel: -TILE_TRAVEL,
     duration: TILE_DROP_DURATION,
-    each: TILE_LEAVE_STAGGER,
+    each: SLOT_LEAVE_STAGGER,
     instant
   })
 }
@@ -119,7 +118,8 @@ function slotsOf(el: HTMLElement): HTMLElement[] {
 function tilesOf(el: HTMLElement, seen: Sight) {
   const found = el.querySelectorAll<HTMLElement>(TILE)
   const tiles = Array.from(found)
-  const shown = tiles.filter((tile) => seen(el, tile))
+  const in_deal_order = byDealOrder(tiles)
+  const shown = tiles.filter((tile) => seen(el, tile)).sort(in_deal_order)
   const hidden = tiles.filter((tile) => !shown.includes(tile))
 
   return { shown, hidden }
@@ -139,6 +139,16 @@ function tickingTiles(
   if (instant) timeline.progress(1)
 
   return timeline
+}
+
+function byDealOrder(tiles: HTMLElement[]) {
+  return (a: HTMLElement, b: HTMLElement) => dealOrderOf(a, tiles) - dealOrderOf(b, tiles)
+}
+
+function dealOrderOf(tile: HTMLElement, tiles: HTMLElement[]): number {
+  const order = tile.dataset.dealOrder
+
+  return order ? Number(order) : tiles.indexOf(tile)
 }
 
 function silent() {}

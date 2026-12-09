@@ -13,6 +13,7 @@ vi.mock('@/layout-context', async (importOriginal) => ({
 }))
 
 import { useDockedPlacement } from '@/overlay/placement/docked'
+import { styledEl } from '@tests/helpers/styled-el'
 
 const GEOMETRY = {
   side_dock_pad: 10,
@@ -67,10 +68,10 @@ function place({ side = 'left', anchor, active = true } = {}) {
 }
 
 function anchorAt(left, top, { width = 80, height = 30 } = {}) {
-  const el = document.createElement('button')
-  el.style.cssText = `position: fixed; left: ${left}px; top: ${top}px; width: ${width}px; height: ${height}px;`
-  document.body.appendChild(el)
-  return el
+  return styledEl(
+    `position: fixed; left: ${left}px; top: ${top}px; width: ${width}px; height: ${height}px;`,
+    'button'
+  )
 }
 
 const rectOf = (floating) => floating.value.getBoundingClientRect()

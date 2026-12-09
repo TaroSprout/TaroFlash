@@ -25,7 +25,8 @@ const lane = useDialogCardLane()
 
 const inset_class = computed(() => {
   if (viewport.value !== 'mobile') return 'px-(--dialog-px) pt-(--dialog-px)'
-  if (align === 'start') return 'pt-[calc(env(safe-area-inset-top)+var(--dialog-px))]'
+  if (align === 'start' || lane.active.value)
+    return 'pt-[calc(env(safe-area-inset-top)+var(--dialog-px))]'
 
   return 'min-h-(--header-height) justify-center pt-[env(safe-area-inset-top)]'
 })
