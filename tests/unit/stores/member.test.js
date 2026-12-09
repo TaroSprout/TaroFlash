@@ -125,13 +125,6 @@ describe('useMemberStore', () => {
         muted: expect.any(Boolean),
         interface_sounds: expect.any(Number),
         hover_sounds: expect.any(Number)
-      },
-      study: {
-        show_all_ratings: false,
-        show_rating_buttons: true,
-        show_button_preview: false,
-        show_card_preview: true,
-        multi_deck_ordering: 'random'
       }
     })
   })
@@ -142,27 +135,19 @@ describe('useMemberStore', () => {
 
     const store = useMemberStore()
 
-    expect(store.preferences.study).toEqual({
-      show_all_ratings: false,
-      show_rating_buttons: true,
-      show_button_preview: false,
-      show_card_preview: true,
-      multi_deck_ordering: 'random'
-    })
+    expect(store.preferences.accessibility).toEqual({ left_hand: false })
   })
 
   test('preferences merges a partial payload with defaults, never dropping a field', () => {
     sessionUser.value = { id: 'user-1' }
-    memberRef.value = { id: 'user-1', preferences: { study: { show_all_ratings: false } } }
+    memberRef.value = { id: 'user-1', preferences: { audio: { muted: true } } }
 
     const store = useMemberStore()
 
-    expect(store.preferences.study).toEqual({
-      show_all_ratings: false,
-      show_rating_buttons: true,
-      show_button_preview: false,
-      show_card_preview: true,
-      multi_deck_ordering: 'random'
+    expect(store.preferences.audio).toEqual({
+      muted: true,
+      interface_sounds: expect.any(Number),
+      hover_sounds: expect.any(Number)
     })
     expect(store.preferences.accessibility).toEqual({ left_hand: false })
   })

@@ -14,7 +14,7 @@ const category = (mode, name = 'new') => summary({ kind: 'category', category: n
 
 const STUDYING = study('studying')
 const EDITING = study('studying', { kind: 'edit', card_id: 1 })
-const SETTINGS = study('studying', { kind: 'settings' })
+const HAND = study('hand')
 const PAYOUT = summary({ kind: 'payout' })
 const STATS = summary({ kind: 'stats' })
 
@@ -27,9 +27,8 @@ function chromeOf(start = STUDYING) {
 
 describe('useSessionChrome / live values', () => {
   test.each([
-    ['studying', STUDYING, 'studying', 'menu', 'rating'],
+    ['studying', STUDYING, 'studying', 'menu', 'none'],
     ['editing', EDITING, 'studying', 'menu', 'edit'],
-    ['settings', SETTINGS, 'settings', 'back', 'settings-reset'],
     ['stats', STATS, 'stats', 'back', 'summary-close'],
     ['category', category({ kind: 'browsing' }), 'summary-category', 'back', 'category-close'],
     ['selecting', category({ kind: 'selecting' }), 'summary-category', 'back', 'bulk'],
@@ -69,10 +68,6 @@ describe('useSessionChrome / title', () => {
     expect(chromeOf(study('hand')).title.value).toBe('study-session.hand.title')
   })
 
-  test('is the settings title on the settings page', () => {
-    expect(chromeOf(SETTINGS).title.value).toBe('study-session.settings.title')
-  })
-
   test('is the category title on a category page', () => {
     const chrome = chromeOf(category({ kind: 'browsing' }, 'stuck'))
 
@@ -100,19 +95,19 @@ describe('useSessionChrome / chrome_hidden', () => {
   })
 
   test('header_page, nav_mode, title and toolbar keep their pre-payout values while on the payout', () => {
-    const chrome = chromeOf(SETTINGS)
-    expect(chrome.header_page.value).toBe('settings')
+    const chrome = chromeOf(HAND)
+    expect(chrome.header_page.value).toBe('hand')
     expect(chrome.nav_mode.value).toBe('back')
-    expect(chrome.title.value).toBe('study-session.settings.title')
-    expect(chrome.toolbar_variant.value).toBe('settings-reset')
+    expect(chrome.title.value).toBe('study-session.hand.title')
+    expect(chrome.toolbar_variant.value).toBe('begin')
 
     chrome.position.value = PAYOUT
 
     expect(chrome.current_page.value).toBe('payout')
-    expect(chrome.header_page.value).toBe('settings')
+    expect(chrome.header_page.value).toBe('hand')
     expect(chrome.nav_mode.value).toBe('back')
-    expect(chrome.title.value).toBe('study-session.settings.title')
-    expect(chrome.toolbar_variant.value).toBe('settings-reset')
+    expect(chrome.title.value).toBe('study-session.hand.title')
+    expect(chrome.toolbar_variant.value).toBe('begin')
   })
 
   test('the held values release once the payout is left', () => {
@@ -132,7 +127,7 @@ describe('useSessionChrome / chrome_hidden', () => {
 
     expect(chrome.header_page.value).toBe('payout')
     expect(chrome.nav_mode.value).toBe('close')
-    expect(chrome.toolbar_variant.value).toBe('rating')
+    expect(chrome.toolbar_variant.value).toBe('none')
   })
 })
 

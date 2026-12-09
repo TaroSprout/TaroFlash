@@ -41,14 +41,7 @@ beforeEach(() => {
     plan: 'pro',
     preferences: {
       accessibility: { left_hand: false },
-      audio: { muted: false, interface_sounds: 5, hover_sounds: 5 },
-      study: {
-        show_all_ratings: true,
-        show_rating_buttons: true,
-        show_button_preview: false,
-        show_card_preview: true,
-        multi_deck_ordering: 'random'
-      }
+      audio: { muted: false, interface_sounds: 5, hover_sounds: 5 }
     },
     cover: { palette: 'green', pattern: 'bank-note' }
   })
@@ -81,14 +74,7 @@ describe('useMemberEditor', () => {
   test('seeds draft.preferences verbatim from the store (already resolved upstream)', () => {
     mockMember.preferences = {
       accessibility: { left_hand: true },
-      audio: { muted: false, interface_sounds: 2, hover_sounds: 3 },
-      study: {
-        show_all_ratings: false,
-        show_rating_buttons: true,
-        show_button_preview: false,
-        show_card_preview: true,
-        multi_deck_ordering: 'random'
-      }
+      audio: { muted: false, interface_sounds: 2, hover_sounds: 3 }
     }
     const editor = useMemberEditor()
     expect(editor.draft.preferences).toEqual(mockMember.preferences)
@@ -168,14 +154,7 @@ describe('useMemberEditor', () => {
       description: 'new desc',
       preferences: {
         accessibility: { left_hand: false },
-        audio: { muted: false, interface_sounds: 5, hover_sounds: 5 },
-        study: {
-          show_all_ratings: true,
-          show_rating_buttons: true,
-          show_button_preview: false,
-          show_card_preview: true,
-          multi_deck_ordering: 'random'
-        }
+        audio: { muted: false, interface_sounds: 5, hover_sounds: 5 }
       },
       cover_config: { palette: 'green', pattern: 'bank-note' }
     })
@@ -267,7 +246,7 @@ describe('useMemberEditor', () => {
       const editor = useMemberEditor()
 
       editor.draft.display_name = 'Renamed'
-      editor.draft.preferences.study.show_all_ratings = false
+      editor.draft.preferences.audio.muted = true
       editor.draft.cover_config.palette = 'red'
       expect(editor.is_dirty.value).toBe(true)
 

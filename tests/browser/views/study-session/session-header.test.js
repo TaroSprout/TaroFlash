@@ -54,7 +54,7 @@ const NavButtonStub = defineComponent({
 const MenuStub = defineComponent({
   name: 'SessionHeaderMenu',
   props: { can_edit: Boolean, ending: Boolean },
-  emits: ['end', 'edit', 'move', 'delete', 'settings'],
+  emits: ['end', 'edit', 'move', 'delete'],
   setup(props, { emit }) {
     return () =>
       h(
@@ -68,8 +68,7 @@ const MenuStub = defineComponent({
           h('button', { 'data-testid': 'menu-end', onClick: () => emit('end') }),
           h('button', { 'data-testid': 'menu-edit', onClick: () => emit('edit') }),
           h('button', { 'data-testid': 'menu-move', onClick: () => emit('move') }),
-          h('button', { 'data-testid': 'menu-delete', onClick: () => emit('delete') }),
-          h('button', { 'data-testid': 'menu-settings', onClick: () => emit('settings') })
+          h('button', { 'data-testid': 'menu-delete', onClick: () => emit('delete') })
         ]
       )
   }
@@ -101,14 +100,6 @@ const ProgressStub = defineComponent({
   inheritAttrs: false,
   setup(_props, { attrs }) {
     return () => h('div', { ...attrs, 'data-testid': 'header-progress' })
-  }
-})
-
-const RoundSettingsButtonStub = defineComponent({
-  name: 'RoundSettingsButton',
-  emits: ['press'],
-  setup(_props, { emit }) {
-    return () => h('button', { 'data-testid': 'round-settings', onClick: () => emit('press') })
   }
 })
 
@@ -164,7 +155,6 @@ function mountHeader({
         SessionHeaderScore: ScoreStub,
         SummarySelectButton: SelectButtonStub,
         SessionProgress: ProgressStub,
-        RoundSettingsButton: RoundSettingsButtonStub,
         UiTooltip: TooltipStub,
         transition: false
       }
@@ -213,8 +203,7 @@ describe('SessionHeader', () => {
       ['menu-end', { kind: 'back' }],
       ['menu-edit', { kind: 'edit' }],
       ['menu-move', { kind: 'move-cards', target: { kind: 'active' } }],
-      ['menu-delete', { kind: 'delete-cards', target: { kind: 'active' } }],
-      ['menu-settings', { kind: 'open-settings' }]
+      ['menu-delete', { kind: 'delete-cards', target: { kind: 'active' } }]
     ])('the %s action dispatches %o', async (testid, expected) => {
       const wrapper = mountHeader()
 
@@ -249,20 +238,11 @@ describe('SessionHeader', () => {
     expect(SlotProbe.in(wrapper, 'header-score').exists).toBe(false)
   })
 
-  test('the round page shows the settings button in the header end, with no menu or visible progress strip', () => {
+  test('the round page shows no menu and no visible progress strip', () => {
     const wrapper = mountHeader({ nav_mode: 'close', current_page: 'round' })
 
-    expect(SlotProbe.in(wrapper.header.end, 'round-settings').exists).toBe(true)
     expect(SlotProbe.in(wrapper, 'header-progress').classes('invisible')).toBe(true)
     expect(SlotProbe.in(wrapper, 'header-menu').exists).toBe(false)
-  })
-
-  test('the round page settings button dispatches open-settings', async () => {
-    const wrapper = mountHeader({ nav_mode: 'close', current_page: 'round' })
-
-    await SlotProbe.in(wrapper, 'round-settings').trigger('click')
-
-    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'open-settings' }))
   })
 
   describe('hand page', () => {
@@ -276,12 +256,11 @@ describe('SessionHeader', () => {
       expect(SlotProbe.in(wrapper.header.root, 'session-header__title').text()).toBe('Your Hand')
     })
 
-    test('shows the pouch button labelled Pouch in place of the settings button', () => {
+    test('shows the pouch button labelled Pouch', () => {
       const wrapper = mountHeader({ nav_mode, current_page })
       const pouch = SlotProbe.in(wrapper.header.end, 'session-header__pouch')
 
       expect(SlotProbe.in(pouch.root, 'tooltip-text').text()).toBe('Pouch')
-      expect(SlotProbe.in(wrapper, 'round-settings').exists).toBe(false)
     })
 
     function pouchOf(wrapper) {
@@ -365,7 +344,7 @@ describe('SessionHeader', () => {
       chrome.title.value = title
     }
 
-    test('cross-fades the nav button, title and end button on Deal Hand', async () => {
+    test('cross-fades the nav button and title on Deal Hand', async () => {
       const wrapper = mountHeader({ nav_mode: 'close', current_page: 'round', title: 'Round' })
 
       goTo('hand', 'back', 'Your Hand')
@@ -373,11 +352,9 @@ describe('SessionHeader', () => {
 
       expect(navButtons(wrapper).map((nav) => nav.attr('data-mode'))).toEqual(['close', 'back'])
       expect(wrapper.titles).toHaveLength(2)
-      expect(SlotProbe.in(wrapper, 'round-settings').exists).toBe(true)
       expect(SlotProbe.in(wrapper, 'session-header__pouch').exists).toBe(true)
 
       await vi.waitFor(() => expect(navButtons(wrapper)).toHaveLength(1))
-      expect(SlotProbe.in(wrapper, 'round-settings').exists).toBe(false)
     })
 
     test('cross-fades back on Back', async () => {
@@ -391,14 +368,13 @@ describe('SessionHeader', () => {
       expect(navButtons(wrapper)[0].attr('data-mode')).toBe('close')
     })
 
-    test('swaps instantly from the round page to its settings', async () => {
+    test('swaps instantly from the round page to studying', async () => {
       const wrapper = mountHeader({ nav_mode: 'close', current_page: 'round', title: 'Round' })
 
-      goTo('settings', 'back', 'Settings')
+      goTo('studying', 'menu', '')
       await nextTick()
 
-      expect(navButtons(wrapper).map((nav) => nav.attr('data-mode'))).toEqual(['back'])
-      expect(SlotProbe.in(wrapper, 'round-settings').exists).toBe(false)
+      expect(navButtons(wrapper)).toHaveLength(0)
     })
   })
 
@@ -416,8 +392,7 @@ describe('SessionHeader', () => {
     test.each([
       ['menu-edit', { kind: 'edit' }],
       ['menu-move', { kind: 'move-cards', target: { kind: 'active' } }],
-      ['menu-delete', { kind: 'delete-cards', target: { kind: 'active' } }],
-      ['menu-settings', { kind: 'open-settings' }]
+      ['menu-delete', { kind: 'delete-cards', target: { kind: 'active' } }]
     ])('the %s action dispatches %o', async (testid, expected) => {
       const wrapper = mountHeader({ nav_mode })
 

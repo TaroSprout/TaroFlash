@@ -64,7 +64,6 @@ const {
   saving_ref,
   current_index_ref,
   cards_ref,
-  prefs_are_default_ref,
   session_earnings_ref,
   payout_tally_ref,
   mockShowStats,
@@ -75,8 +74,6 @@ const {
   mockStartEdit,
   mockStopEdit,
   mockFlip,
-  mockOpenSettings,
-  mockResetToDefaults,
   mockToggleSelecting,
   mockExit,
   controllerMock,
@@ -95,7 +92,6 @@ const {
   const saving_ref = ref(false)
   const current_index_ref = ref(0)
   const cards_ref = ref([])
-  const prefs_are_default_ref = ref(true)
   const session_earnings_ref = ref(null)
   const payout_tally_ref = ref({ correct: 0, total: 0, new_count: 0 })
   const mockShowStats = vi.fn(() => {
@@ -108,8 +104,6 @@ const {
   const mockStartEdit = vi.fn()
   const mockStopEdit = vi.fn()
   const mockFlip = vi.fn()
-  const mockOpenSettings = vi.fn()
-  const mockResetToDefaults = vi.fn()
   const mockToggleSelecting = vi.fn()
   const captured_options = { current: null }
   const mockExit = vi.fn(() => captured_options.current.onClosed())
@@ -122,7 +116,6 @@ const {
   const intent_mocks = {
     edit: mockStartEdit,
     'stop-edit': mockStopEdit,
-    'open-settings': mockOpenSettings,
     'show-stats': mockShowStats,
     back: mockBack,
     dismiss: mockDismiss,
@@ -164,10 +157,6 @@ const {
       },
       dispatch: mockDispatch
     },
-    prefs: {
-      is_default: prefs_are_default_ref,
-      resetToDefaults: mockResetToDefaults
-    },
     session_earnings: session_earnings_ref
   }
 
@@ -183,7 +172,6 @@ const {
     saving_ref,
     current_index_ref,
     cards_ref,
-    prefs_are_default_ref,
     session_earnings_ref,
     payout_tally_ref,
     mockShowStats,
@@ -194,8 +182,6 @@ const {
     mockStartEdit,
     mockStopEdit,
     mockFlip,
-    mockOpenSettings,
-    mockResetToDefaults,
     mockToggleSelecting,
     controllerMock,
     mockExit,
@@ -217,10 +203,6 @@ vi.mock('@/views/study-session/composables/session-controller', async () => {
 
 vi.mock('@/views/study-session/composables/study-session-context', () => ({
   useStudySessionContext: () => controllerMock.context
-}))
-
-vi.mock('@/views/study-session/composables/session-prefs', () => ({
-  useInjectedSessionPrefs: () => controllerMock.prefs
 }))
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
@@ -285,20 +267,6 @@ const SessionSummaryCategoryStub = defineComponent({
   setup: () => slotStub('session-summary-category-stub')
 })
 
-const SessionSettingsStub = defineComponent({
-  name: 'SessionSettings',
-  setup: () => slotStub('session-settings-stub')
-})
-
-// Rating buttons and the progress bar reach several session-controller fields
-// this file's controllerMock doesn't hydrate (rating times, preview flags,
-// current card index) — each has its own dedicated test file, so it's
-// stubbed here rather than fully hydrated.
-const RatingButtonsStub = defineComponent({
-  name: 'RatingButtons',
-  setup: () => slotStub('rating-buttons-stub')
-})
-
 const SessionProgressStub = defineComponent({
   name: 'SessionProgress',
   setup: () => slotStub('session-progress-stub')
@@ -328,8 +296,6 @@ function makeWrapper({ close = vi.fn(), deck_ids = [1], real_transition = false 
           SessionPayout: SessionPayoutStub,
           SessionSummary: SessionSummaryStub,
           SessionSummaryCategory: SessionSummaryCategoryStub,
-          SessionSettings: SessionSettingsStub,
-          RatingButtons: RatingButtonsStub,
           SessionProgress: SessionProgressStub,
           ...(real_transition ? { transition: false } : {})
         },
@@ -378,10 +344,6 @@ async function openStatsPage(wrapper) {
   await nextFrames()
 }
 
-async function openSettingsPage() {
-  await moveTo(studyAt(position_ref.value.stage, { kind: 'settings' }))
-}
-
 async function openCategoryPage(category = 'stuck') {
   await moveTo(categoryAt('browsing', category))
 }
@@ -412,8 +374,6 @@ describe('StudySession (index.vue)', () => {
       mockStartEdit,
       mockStopEdit,
       mockFlip,
-      mockOpenSettings,
-      mockResetToDefaults,
       mockToggleSelecting
     ]) {
       mock.mockClear()
@@ -429,7 +389,6 @@ describe('StudySession (index.vue)', () => {
     saving_ref.value = false
     current_index_ref.value = 0
     cards_ref.value = []
-    prefs_are_default_ref.value = true
     session_earnings_ref.value = null
     payout_tally_ref.value = { correct: 0, total: 0, new_count: 0 }
     capturedControllerOptions.current = null
@@ -443,7 +402,6 @@ describe('StudySession (index.vue)', () => {
     expect(wrapper.studying_stub.exists()).toBe(true)
     expect(wrapper.summary_stub.exists()).toBe(false)
     expect(wrapper.payout_stub.exists()).toBe(false)
-    expect(wrapper.settings_stub.exists()).toBe(false)
   })
 
   // ── deck_ids wiring ────────────────────────────────────────────
@@ -486,16 +444,6 @@ describe('StudySession (index.vue)', () => {
       expect(wrapper.header_nav.close.exists()).toBe(false)
     })
 
-    test('renders "back" while the settings page is active, even mid-cover', async () => {
-      position_ref.value = studyAt('cover')
-      const { wrapper } = makeWrapper()
-
-      await openSettingsPage()
-
-      expect(wrapper.header_nav.back.exists()).toBe(true)
-      expect(wrapper.header_nav.close.exists()).toBe(false)
-    })
-
     test('renders "back" while a summary category page is open', async () => {
       const { wrapper } = makeWrapper()
       await finishSession([])
@@ -505,8 +453,6 @@ describe('StudySession (index.vue)', () => {
       expect(wrapper.header_nav.close.exists()).toBe(false)
     })
   })
-
-  // ── header-end menu: only during studying, never on settings ──
 
   test('the header menu renders during the studying phase', () => {
     const { wrapper } = makeWrapper()
@@ -524,12 +470,6 @@ describe('StudySession (index.vue)', () => {
     const { wrapper } = makeWrapper()
     await finishSession([])
     await openStatsPage(wrapper)
-    expect(wrapper.header_menu.exists()).toBe(false)
-  })
-
-  test('header-end (menu) is absent while the settings page is active', async () => {
-    const { wrapper } = makeWrapper()
-    await openSettingsPage()
     expect(wrapper.header_menu.exists()).toBe(false)
   })
 
@@ -551,14 +491,13 @@ describe('StudySession (index.vue)', () => {
     expect(close).not.toHaveBeenCalled()
   })
 
-  test('menu edit/move/delete/settings delegate to the controller', async () => {
+  test('menu edit/move/delete delegate to the controller', async () => {
     const { wrapper } = makeWrapper()
 
     const menu = wrapper.header_menu_component
     menu.vm.$emit('edit')
     menu.vm.$emit('move')
     menu.vm.$emit('delete')
-    menu.vm.$emit('settings')
 
     expect(mockStartEdit).toHaveBeenCalledOnce()
     expect(controllerMock.context.dispatch).toHaveBeenCalledWith({
@@ -569,7 +508,6 @@ describe('StudySession (index.vue)', () => {
       type: 'intent',
       intent: { kind: 'delete-cards', target: { kind: 'active' } }
     })
-    expect(mockOpenSettings).toHaveBeenCalledOnce()
   })
 
   // ── header-end select button: category page only ─────────────
@@ -646,10 +584,9 @@ describe('StudySession (index.vue)', () => {
   // ── toolbar_variant resolves per page/state ───────────────────
 
   describe('toolbar_variant', () => {
-    test('studying + rating: shows rating-buttons, not the flip/done footer', () => {
+    test('studying: shows no flip/done footer', () => {
       const { wrapper } = makeWrapper()
 
-      expect(wrapper.rating_buttons_stub.exists()).toBe(true)
       expect(wrapper.flip_done_footer.root.exists()).toBe(false)
     })
 
@@ -657,7 +594,6 @@ describe('StudySession (index.vue)', () => {
       const { wrapper } = makeWrapper()
       await moveTo(studyAt('studying', { kind: 'edit', card_id: 1 }))
 
-      expect(wrapper.rating_buttons_stub.exists()).toBe(false)
       expect(wrapper.flip_done_footer.root.exists()).toBe(true)
 
       await wrapper.flip_done_footer.flip.trigger('click')
@@ -665,29 +601,6 @@ describe('StudySession (index.vue)', () => {
 
       await wrapper.flip_done_footer.done.trigger('click')
       expect(mockStopEdit).toHaveBeenCalledOnce()
-    })
-
-    test('settings: shows the reset button, disabled per prefs_are_default, wired to resetToDefaults', async () => {
-      const { wrapper } = makeWrapper()
-      await openSettingsPage()
-      prefs_are_default_ref.value = false
-      await nextTick()
-
-      const reset = wrapper.session_toolbar.settings_reset
-      expect(reset.exists()).toBe(true)
-      expect(reset.attributes('aria-disabled')).toBeUndefined()
-
-      await reset.trigger('click')
-      expect(mockResetToDefaults).toHaveBeenCalledOnce()
-    })
-
-    test('settings: the reset button is disabled when prefs_are_default is true', async () => {
-      const { wrapper } = makeWrapper()
-      await openSettingsPage()
-      prefs_are_default_ref.value = true
-      await nextTick()
-
-      expect(wrapper.session_toolbar.settings_reset.attributes('aria-disabled')).toBe('true')
     })
 
     test('summary stats page: shows the summary close button', async () => {
@@ -740,7 +653,6 @@ describe('StudySession (index.vue)', () => {
   describe('header nav button', () => {
     test.each([
       ['the cover', 'close', () => moveTo(studyAt('cover'))],
-      ['settings', 'back', () => openSettingsPage()],
       ['the stats page', 'back', () => moveTo({ phase: 'summary', view: { kind: 'stats' } })],
       ['a category page', 'back', () => openCategoryPage()],
       [
@@ -777,8 +689,6 @@ describe('StudySession (index.vue)', () => {
   describe('useModalRequestClose (backdrop/esc)', () => {
     test.each([
       ['studying', () => moveTo(studyAt('studying'))],
-      ['settings over the cover', () => moveTo(studyAt('cover', { kind: 'settings' }))],
-      ['settings mid-session', () => openSettingsPage()],
       ['a category page', () => openCategoryPage()],
       ['the payout', () => finishSession([])]
     ])('on %s, calls dismiss and vetoes the close', async (_page, go) => {
@@ -792,16 +702,6 @@ describe('StudySession (index.vue)', () => {
       expect(mockBack).not.toHaveBeenCalled()
       expect(close).not.toHaveBeenCalled()
     })
-  })
-
-  // ── current_page: settings/category takes precedence over phase ─
-
-  test('current_page renders the settings pane when the settings overlay is open', async () => {
-    const { wrapper } = makeWrapper()
-    await openSettingsPage()
-
-    expect(wrapper.settings_stub.exists()).toBe(true)
-    expect(wrapper.studying_stub.exists()).toBe(false)
   })
 
   test('current_page renders the summary-category pane when a category is open', async () => {
@@ -944,17 +844,6 @@ describe('StudySession (index.vue)', () => {
     expect(close).toHaveBeenCalledOnce()
   })
 
-  // ── Title computation: settings vs category vs single-deck vs multi-deck ──
-
-  test('title is the settings i18n key while the settings page is active', async () => {
-    const { wrapper } = makeWrapper()
-    await openSettingsPage()
-
-    const title = wrapper.header.title.text()
-    expect(title.length).toBeGreaterThan(0)
-    expect(title).not.toBe('My Deck')
-  })
-
   test('title is the category-specific i18n key while a summary category page is open', async () => {
     const { wrapper } = makeWrapper()
     await finishSession([])
@@ -991,7 +880,7 @@ describe('StudySession (index.vue)', () => {
 
   test('a non-summary page (studying) plays its own light click, not the jingle', async () => {
     makeWrapper({ real_transition: true })
-    await openSettingsPage()
+    await moveTo(studyAt('cover'))
     mockEmitSfx.mockClear()
 
     await moveTo(studyAt('studying'))
@@ -1055,13 +944,22 @@ describe('StudySession (index.vue)', () => {
   })
 
   describe('payout stage', () => {
-    test('the header and toolbar are visible while studying', () => {
+    test('the header is visible and the toolbar hidden and inert while studying', () => {
       const { wrapper } = makeWrapper()
 
       const header = wrapper.header.root
       const toolbar = wrapper.toolbar
       expect(header.isVisible()).toBe(true)
       expect(header.attributes('inert')).toBeUndefined()
+      expect(toolbar.isVisible()).toBe(false)
+      expect(toolbar.attributes('inert')).toBeDefined()
+    })
+
+    test('the toolbar is visible on the round page', () => {
+      position_ref.value = studyAt('cover')
+      const { wrapper } = makeWrapper()
+
+      const toolbar = wrapper.toolbar
       expect(toolbar.isVisible()).toBe(true)
       expect(toolbar.attributes('inert')).toBeUndefined()
     })
@@ -1156,8 +1054,6 @@ describe('StudySession (index.vue)', () => {
             SessionPayout: SessionPayoutStub,
             SessionSummary: SessionSummaryStub,
             SessionSummaryCategory: SessionSummaryCategoryStub,
-            SessionSettings: SessionSettingsStub,
-            RatingButtons: RatingButtonsStub,
             UiProgressBar: defineComponent({
               name: 'UiProgressBar',
               props: ['value', 'max', 'label'],
@@ -1201,13 +1097,6 @@ describe('StudySession (index.vue)', () => {
       expect(wrapper.progress.exists()).toBe(false)
     })
 
-    test('is invisible while the settings page is active', async () => {
-      const wrapper = mountWithRealProgress()
-      position_ref.value = studyAt('studying', { kind: 'settings' })
-      await nextTick()
-      expect(progressVisibility(wrapper)).toBe('hidden')
-    })
-
     test('stays absent while the payout hides the header held from studying', async () => {
       const wrapper = mountWithRealProgress()
       await finishSession([])
@@ -1236,8 +1125,8 @@ describe('StudySession (index.vue)', () => {
 
     test('session-progress never renders an interactive control that could leak a click through invisible', async () => {
       const wrapper = mountWithRealProgress()
-      position_ref.value = studyAt('studying', { kind: 'settings' })
-      await nextTick()
+      await finishSession([])
+      await openStatsPage(wrapper)
 
       expect(wrapper.progress_controls).toHaveLength(0)
     })

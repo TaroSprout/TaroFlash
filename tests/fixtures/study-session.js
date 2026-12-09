@@ -1,6 +1,5 @@
 import { Rating } from 'ts-fsrs'
 import { START_POSITION, positionOn } from '@/views/study-session/session-position'
-import { previewOn } from '@/views/study-session/rating-preview'
 import { INITIAL } from '@/views/study-session/session-state'
 import { emptySessionScore } from '@/views/study-session/session-powerups'
 
@@ -52,9 +51,8 @@ export function liveSession({
 export function studyState(session, ui = {}, at = new Date('2026-03-01T12:00:00Z')) {
   const input = { session, facts: [], at }
   const position = positionOn(START_POSITION, input)
-  const preview_at = previewOn(null, input)
 
-  return { session, ui: { ...INITIAL.ui, position, preview_at, ...ui } }
+  return { session, ui: { ...INITIAL.ui, position, ...ui } }
 }
 
 export function categoryPosition(mode = { kind: 'browsing' }, category = 'correct') {

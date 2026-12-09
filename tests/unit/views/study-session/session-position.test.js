@@ -4,11 +4,9 @@ import {
   categoryFrom,
   categoryStepFrom,
   closeCategoryFrom,
-  dismissFrom,
   editCardOf,
   editFrom,
   positionAfter,
-  settingsFrom,
   statsFrom,
   stopEditFrom
 } from '@/views/study-session/session-position'
@@ -24,7 +22,6 @@ import {
 } from '@/views/study-session/session-chrome'
 import { emptySessionScore } from '@/views/study-session/session-powerups'
 
-const SETTINGS = { kind: 'settings' }
 const POUCH = { kind: 'pouch' }
 const BROWSING = { kind: 'browsing' }
 const SELECTING = { kind: 'selecting', selected: [] }
@@ -60,15 +57,11 @@ const category = (mode, name = 'new') => summary({ kind: 'category', category: n
 const POSITIONS = {
   loading: study('loading'),
   resuming: study('resuming'),
-  'loading + settings': study('loading', SETTINGS),
   cover: study('cover'),
-  'cover + settings': study('cover', SETTINGS),
   hand: study('hand'),
   'hand + pouch': study('hand', POUCH),
   studying: study('studying'),
   'studying + edit': study('studying', { kind: 'edit', card_id: 5 }),
-  'studying + settings': study('studying', SETTINGS),
-  'studying + settings over edit': study('studying', { kind: 'settings', resume_edit: 5 }),
   payout: summary({ kind: 'payout' }),
   stats: summary({ kind: 'stats' }),
   'category browsing': category(BROWSING),
@@ -77,7 +70,6 @@ const POSITIONS = {
 }
 
 const LEAVE = { leave: true }
-const EXIT = { exit: true }
 const CLOSE_OVERLAY = { overlay: null }
 const TO_COVER = { hand: false }
 const TO_PAYOUT = { view: { kind: 'payout' } }
@@ -91,15 +83,11 @@ describe('backFrom', () => {
   const EXPECTED = {
     loading: LEAVE,
     resuming: LEAVE,
-    'loading + settings': CLOSE_OVERLAY,
     cover: LEAVE,
-    'cover + settings': CLOSE_OVERLAY,
     hand: TO_COVER,
     'hand + pouch': TO_COVER,
     studying: LEAVE,
     'studying + edit': LEAVE,
-    'studying + settings': CLOSE_OVERLAY,
-    'studying + settings over edit': { overlay: { kind: 'edit', card_id: 5 } },
     payout: LEAVE,
     stats: TO_PAYOUT,
     'category browsing': TO_STATS,
@@ -116,49 +104,16 @@ describe('backFrom', () => {
   })
 })
 
-describe('dismissFrom', () => {
-  const EXPECTED = {
-    loading: LEAVE,
-    resuming: LEAVE,
-    'loading + settings': EXIT,
-    cover: LEAVE,
-    'cover + settings': EXIT,
-    hand: TO_COVER,
-    'hand + pouch': TO_COVER,
-    studying: LEAVE,
-    'studying + edit': LEAVE,
-    'studying + settings': CLOSE_OVERLAY,
-    'studying + settings over edit': { overlay: { kind: 'edit', card_id: 5 } },
-    payout: LEAVE,
-    stats: TO_PAYOUT,
-    'category browsing': TO_STATS,
-    'category selecting': TO_STATS,
-    'category editing': TO_BROWSING
-  }
-
-  test('the table covers every position', () => {
-    expect(Object.keys(EXPECTED)).toEqual(NAMES)
-  })
-
-  test.each(NAMES)('%s', (name) => {
-    expect(dismissFrom(POSITIONS[name])).toEqual(EXPECTED[name])
-  })
-})
-
 describe('lookups', () => {
   const EXPECTED = {
     loading: ['round', 'close', 'deal'],
-    resuming: ['studying', 'close', 'rating'],
-    'loading + settings': ['settings', 'back', 'settings-reset'],
+    resuming: ['studying', 'close', 'none'],
     cover: ['round', 'close', 'deal'],
-    'cover + settings': ['settings', 'back', 'settings-reset'],
     hand: ['hand', 'back', 'begin'],
     'hand + pouch': ['hand', 'back', 'begin'],
-    studying: ['studying', 'menu', 'rating'],
+    studying: ['studying', 'menu', 'none'],
     'studying + edit': ['studying', 'menu', 'edit'],
-    'studying + settings': ['settings', 'back', 'settings-reset'],
-    'studying + settings over edit': ['settings', 'back', 'settings-reset'],
-    payout: ['payout', 'close', 'rating'],
+    payout: ['payout', 'close', 'none'],
     stats: ['stats', 'back', 'summary-close'],
     'category browsing': ['summary-category', 'back', 'category-close'],
     'category selecting': ['summary-category', 'back', 'bulk'],
@@ -204,12 +159,6 @@ describe('transitions', () => {
   }
 
   const CASES = [
-    ...table(settingsFrom, {
-      loading: { overlay: SETTINGS },
-      cover: { overlay: SETTINGS },
-      studying: { overlay: SETTINGS },
-      'studying + edit': { overlay: { kind: 'settings', resume_edit: 5 } }
-    }).map((row) => ['settingsFrom', ...row]),
     ...table((position) => editFrom(position, 9), {
       studying: { overlay: { kind: 'edit', card_id: 9 } }
     }).map((row) => ['editFrom', ...row]),
@@ -291,7 +240,9 @@ describe('positionAfter / the hand step', () => {
   })
 
   test('an overlay step leaves the hand as it is', () => {
-    expect(positionAfter(study('hand'), { overlay: SETTINGS })).toEqual(study('hand'))
+    expect(positionAfter(study('hand'), { overlay: { kind: 'edit', card_id: 5 } })).toEqual(
+      study('hand')
+    )
   })
 })
 

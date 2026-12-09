@@ -61,7 +61,6 @@ describe('INITIAL', () => {
       handoff: { phase: 'idle' },
       flip: null,
       primed: null,
-      preview_at: null,
       start_held: false
     })
   })
@@ -88,15 +87,14 @@ describe('a grade', () => {
     expect(effects).toContainEqual({ kind: 'fling', grade: Rating.Good })
   })
 
-  test('holds the departing card on the side it showed, with its own rating preview', () => {
+  test('holds the departing card on the side it showed', () => {
     const before = idle()
     const { state } = graded(before)
 
     expect(state.ui.handoff).toEqual({
       phase: 'flinging',
       outgoing: sessionViewOf(before.session).active_card,
-      side: 'back',
-      preview_at: before.ui.preview_at
+      side: 'back'
     })
   })
 
@@ -111,15 +109,6 @@ describe('a grade', () => {
 
     expect(state.ui.primed).toBeNull()
     expect(state.ui.flip).toBeNull()
-  })
-
-  test('refreezes the rating preview on the incoming card', () => {
-    const later = { ...CTX, at: new Date('2026-03-02T12:00:00Z') }
-
-    expect(graded(idle(), Rating.Good, later).state.ui.preview_at).toEqual({
-      card_id: 2,
-      at: later.at
-    })
   })
 
   test('is refused while a card is still in flight', () => {

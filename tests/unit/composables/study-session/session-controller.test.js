@@ -129,10 +129,6 @@ vi.mock('@/views/study-session/composables/use-session-ports', () => ({
   }
 }))
 
-vi.mock('@/views/study-session/composables/rating-times', () => ({
-  useRatingTimes: () => ({ value: { bare: {}, label: {} } })
-}))
-
 vi.mock('@/sfx/bus', () => ({
   emitSfx: vi.fn(),
   emitHoverSfx: vi.fn()
@@ -148,45 +144,6 @@ vi.mock('@/composables/card-prompts', () => ({
 
 vi.mock('@/composables/card', () => ({
   useCardMutations: () => ({ moveCards: vi.fn() })
-}))
-
-const {
-  mockShowAllRatings,
-  mockShowRatingButtons,
-  mockShowButtonPreview,
-  mockShowCardPreview,
-  mockMultiDeckOrdering,
-  mockPrefsAreDefault,
-  mockToggleRatings,
-  mockResetToDefaults,
-  mockProvideSessionPrefs
-} = await vi.hoisted(async () => {
-  const { ref } = await import('vue')
-  return {
-    mockShowAllRatings: ref(false),
-    mockShowRatingButtons: ref(true),
-    mockShowButtonPreview: ref(false),
-    mockShowCardPreview: ref(true),
-    mockMultiDeckOrdering: ref('random'),
-    mockPrefsAreDefault: ref(true),
-    mockToggleRatings: vi.fn(),
-    mockResetToDefaults: vi.fn(),
-    mockProvideSessionPrefs: vi.fn()
-  }
-})
-
-vi.mock('@/views/study-session/composables/session-prefs', () => ({
-  provideSessionPrefs: mockProvideSessionPrefs,
-  useSessionPrefs: () => ({
-    show_all_ratings: mockShowAllRatings,
-    show_rating_buttons: mockShowRatingButtons,
-    show_button_preview: mockShowButtonPreview,
-    show_card_preview: mockShowCardPreview,
-    multi_deck_ordering: mockMultiDeckOrdering,
-    is_default: mockPrefsAreDefault,
-    toggleRatings: mockToggleRatings,
-    resetToDefaults: mockResetToDefaults
-  })
 }))
 
 const studyRewards = await vi.hoisted(async () => {
@@ -257,14 +214,6 @@ describe('session-controller', () => {
     mockDispatch.mockReset()
     studyRewards.award.mockClear()
     studyRewards.earnings.value = null
-    mockToggleRatings.mockClear()
-    mockResetToDefaults.mockClear()
-    mockShowAllRatings.value = false
-    mockShowRatingButtons.value = true
-    mockShowButtonPreview.value = false
-    mockShowCardPreview.value = true
-    mockMultiDeckOrdering.value = 'random'
-    mockPrefsAreDefault.value = true
     capturedConnect.current = null
     capturedPortsDeps.current = null
     localStorage.clear()
@@ -280,12 +229,6 @@ describe('session-controller', () => {
     const { controller, injected } = makeController()
 
     expect(injected).toBe(controller.context)
-  })
-
-  test('provides the prefs as their own context', () => {
-    const { controller } = makeController()
-
-    expect(mockProvideSessionPrefs).toHaveBeenCalledWith(controller.prefs)
   })
 
   test('useStudySessionContext throws when nothing was provided above it', () => {
@@ -384,20 +327,6 @@ describe('session-controller', () => {
     })
   })
 
-  // ── toggleRatings ──────────────────────────────────────────
-
-  test('toggleRatings delegates to the session-prefs seam', () => {
-    const { controller } = makeController()
-    controller.prefs.toggleRatings()
-    expect(mockToggleRatings).toHaveBeenCalledOnce()
-  })
-
-  test('resetToDefaults delegates to the session-prefs seam', () => {
-    const { controller } = makeController()
-    controller.prefs.resetToDefaults()
-    expect(mockResetToDefaults).toHaveBeenCalledOnce()
-  })
-
   test('position starts studying with no overlay', () => {
     const { context } = makeController()
 
@@ -412,18 +341,8 @@ describe('session-controller', () => {
     const { context } = makeController()
     expect(context.chrome.current_page.value).toBe('studying')
 
-    intend(context, { kind: 'open-settings' })
-    expect(context.chrome.current_page.value).toBe('settings')
-  })
-
-  test('openSettings opens the settings overlay and back closes it', () => {
-    const { context } = makeController()
-
-    intend(context, { kind: 'open-settings' })
-    expect(context.view.position.value.overlay).toEqual({ kind: 'settings' })
-
-    intend(context, { kind: 'back' })
-    expect(context.view.position.value.overlay).toBeNull()
+    intend(context, { kind: 'edit' })
+    expect(context.chrome.toolbar_variant.value).toBe('edit')
   })
 
   test('startEdit opens the editor on the active card and stopEdit closes it', () => {
@@ -445,17 +364,6 @@ describe('session-controller', () => {
     intend(context, { kind: 'open-category', category: 'correct' })
 
     expect(context.view.open_category.value).toBe('correct')
-  })
-
-  test('dismiss over the cover settings exits the session', () => {
-    state.value = 'cover'
-    const { context } = makeController()
-    intend(context, { kind: 'open-settings' })
-
-    intend(context, { kind: 'dismiss' })
-
-    expect(fakeEngine.current.getState().session.status).toBe('released')
-    expect(ranEffects()).toContainEqual({ kind: 'exit' })
   })
 
   function openSummaryCategory(context) {
@@ -581,13 +489,5 @@ describe('session-controller', () => {
       ports: expect.objectContaining(mockPorts)
     })
     expect(capturedPortsDeps.current.deck_ids).toEqual([10, 20])
-  })
-
-  test('the session ports read the multi_deck_ordering pref', () => {
-    makeController()
-
-    mockMultiDeckOrdering.value = 'sequential'
-
-    expect(capturedPortsDeps.current.ordering()).toBe('sequential')
   })
 })

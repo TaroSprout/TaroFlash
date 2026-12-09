@@ -4,12 +4,6 @@ export const SESSION_TOOLBAR = {
   elements: ['deal-hand', 'begin']
 }
 
-export const SESSION_TOOLBAR_SETTINGS = {
-  block: 'session-settings',
-  rootless: true,
-  elements: ['reset']
-}
-
 export const SESSION_TOOLBAR_SUMMARY = {
   block: 'session-summary',
   rootless: true,

@@ -29,20 +29,6 @@ vi.mock('@/api/cards', () => ({
   useDeleteCardsMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) })
 }))
 
-vi.mock('@/views/study-session/composables/session-prefs', () => ({
-  provideSessionPrefs: vi.fn(),
-  useSessionPrefs: () => ({
-    show_all_ratings: ref(false),
-    show_rating_buttons: ref(true),
-    show_button_preview: ref(false),
-    show_card_preview: ref(true),
-    multi_deck_ordering: ref('sequential'),
-    is_default: ref(true),
-    toggleRatings: vi.fn(),
-    resetToDefaults: vi.fn()
-  })
-}))
-
 const { mockFlushDeckReviews, mockSaveReview } = vi.hoisted(() => ({
   mockFlushDeckReviews: vi.fn(),
   mockSaveReview: vi.fn().mockResolvedValue(undefined)
@@ -212,12 +198,16 @@ describe('multi-deck merged session — each card resolves from its OWN deck', (
     controller.context.dispatch({ type: 'intent', intent: { kind: 'deal' } })
     controller.context.dispatch({ type: 'intent', intent: { kind: 'start' } })
 
-    expect(controller.context.view.display_side.value).toBe('front')
+    const view = controller.context.view
+    const sideOf = (card) => (card.deck_id === 1 ? 'front' : 'back')
+    const first = view.active_card.value
+
+    expect(view.display_side.value).toBe(sideOf(first))
 
     landFling(controller.context, Rating.Good)
 
-    expect(controller.context.view.active_card.value?.id).toBe(c2.id)
-    expect(controller.context.view.display_side.value).toBe('back')
+    expect(view.active_card.value?.id).not.toBe(first.id)
+    expect(view.display_side.value).toBe(sideOf(view.active_card.value))
   })
 })
 
