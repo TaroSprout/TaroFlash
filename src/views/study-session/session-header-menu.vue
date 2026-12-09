@@ -2,6 +2,8 @@
 import UiDropdownButton, {
   type DropdownOption
 } from '@/components/ui-kit/dropdown-button/index.vue'
+import { useDialogCardLane } from '@/components/layout-kit/dialog-card'
+import type { Placement } from '@floating-ui/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -21,6 +23,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const lane = useDialogCardLane()
 
 const end_option = computed<DropdownOption>(() => ({
   label: t('study-session.flashcard.menu.end-button'),
@@ -54,6 +57,10 @@ const card_options = computed<DropdownOption[]>(() => [
   }
 ])
 
+const lane_fallbacks = computed<Placement[] | undefined>(() =>
+  lane.active.value ? ['left-start', 'left-end', 'bottom-end'] : undefined
+)
+
 const menu_options = computed<DropdownOption[]>(() =>
   ending ? [end_option.value, ...card_options.value] : card_options.value
 )
@@ -74,7 +81,8 @@ function onSelect(option: DropdownOption) {
     trigger-only
     trigger-icon="more"
     :trigger-label="t('study-session.flashcard.menu.trigger-label')"
-    position="bottom-start"
+    :position="lane.active.value ? 'left-start' : 'bottom-start'"
+    :fallback-placements="lane_fallbacks"
     :options="menu_options"
     @select="onSelect"
   />
@@ -84,7 +92,8 @@ function onSelect(option: DropdownOption) {
     trigger-only
     trigger-icon="hammer"
     variant="ghost"
-    position="bottom-end"
+    :position="lane.active.value ? 'left-start' : 'bottom-end'"
+    :fallback-placements="lane_fallbacks"
     :options="menu_options"
     @select="onSelect"
   />
