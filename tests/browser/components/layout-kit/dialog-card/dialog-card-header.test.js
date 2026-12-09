@@ -3,15 +3,16 @@ import '@/styles/main.css'
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { enableAutoUnmount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
-import { h, ref } from 'vue'
+import { h, nextTick, ref, shallowRef } from 'vue'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
+import { dialogCardLaneKey } from '@/components/layout-kit/dialog-card/dialog-card-lane'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 import { DialogCardHeader } from '@tests/support/components/layout-kit/dialog-card/dialog-card-header/dialog-card-header'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 enableAutoUnmount(afterEach)
 
-function headerOptions(props = {}, viewport = 'desktop', slots = {}) {
+function headerOptions(props = {}, viewport = 'desktop', slots = {}, lane = undefined) {
   const host = document.createElement('div')
   host.style.setProperty('--dialog-px', '32px')
   host.style.setProperty('--header-height', '56px')
@@ -25,7 +26,8 @@ function headerOptions(props = {}, viewport = 'desktop', slots = {}) {
       plugins: [createTestingPinia({ createSpy: vi.fn })],
       provide: {
         [dialogCardViewportKey]: ref(viewport),
-        [OVERLAY_CONTEXT_KEY]: makeOverlayContext()
+        [OVERLAY_CONTEXT_KEY]: makeOverlayContext(),
+        ...(lane ? { [dialogCardLaneKey]: lane } : {})
       }
     }
   }
@@ -95,6 +97,92 @@ describe('DialogCardHeader layout', () => {
     const { start, center } = startAndCenterTops({ align: 'start' })
 
     expect(start).toBe(center)
+  })
+})
+
+describe('DialogCardHeader lane rail', () => {
+  const keys = {
+    start: () => h('button', { 'data-testid': 'start-key', style: 'width: 40px; height: 40px' }),
+    end: () => h('button', { 'data-testid': 'end-key', style: 'width: 40px; height: 40px' })
+  }
+
+  function laneOf(is_active) {
+    return { active: ref(is_active), end_keys: shallowRef(null) }
+  }
+
+  function mountWith(lane, slots = keys) {
+    return DialogCardHeader.mount(headerOptions({ title: 'x' }, 'mobile', slots, lane))
+  }
+
+  function railOf(header) {
+    return header.lane.element.getBoundingClientRect()
+  }
+
+  test('lays the keys out in the title row without a lane', () => {
+    const header = mountWith(undefined)
+
+    expect(getComputedStyle(header.lane.element).display).toBe('contents')
+    expect(header.start.find('[data-testid="start-key"]').exists()).toBe(true)
+    expect(header.end.find('[data-testid="end-key"]').exists()).toBe(true)
+  })
+
+  test('puts the start key left of the title and the end key right of it while inactive', () => {
+    const header = mountWith(laneOf(false))
+    const start = header.start.element.getBoundingClientRect()
+    const end = header.end.element.getBoundingClientRect()
+    const title = header.title.element.getBoundingClientRect()
+
+    expect(getComputedStyle(header.lane.element).display).toBe('contents')
+    expect(start.right).toBeLessThanOrEqual(title.left)
+    expect(end.left).toBeGreaterThanOrEqual(title.right)
+  })
+
+  test('stacks the start key above the end key in the rail while active', () => {
+    const header = mountWith(laneOf(true))
+    const start = header.start.element.getBoundingClientRect()
+    const end = header.end.element.getBoundingClientRect()
+
+    expect(getComputedStyle(header.lane.element).position).toBe('absolute')
+    expect(getComputedStyle(header.lane.element).flexDirection).toBe('column')
+    expect(start.bottom).toBeLessThanOrEqual(end.top)
+  })
+
+  test('keeps the title centred on the header while the keys sit in the rail', () => {
+    const header = mountWith(laneOf(true))
+    const header_box = header.root.element.getBoundingClientRect()
+    const title = header.title.element.getBoundingClientRect()
+
+    const header_mid = header_box.left + header_box.width / 2
+    const title_mid = title.left + title.width / 2
+
+    expect(Math.abs(title_mid - header_mid)).toBeLessThan(1)
+    expect(header.title.text()).toBe('x')
+  })
+
+  test('keeps the default close key in the rail while active', () => {
+    const header = mountWith(laneOf(true), {})
+
+    expect(header.lane.find('[data-testid="dialog-card__close"]').exists()).toBe(true)
+  })
+
+  test('hands the end key group to the lane', () => {
+    const lane = laneOf(true)
+    const header = mountWith(lane)
+
+    expect(lane.end_keys.value).toBe(header.end.element)
+  })
+
+  test('keeps the same key nodes when the lane turns off', async () => {
+    const lane = laneOf(true)
+    const header = mountWith(lane)
+    const key = header.start.find('[data-testid="start-key"]').element
+
+    lane.active.value = false
+    await nextTick()
+
+    expect(header.start.find('[data-testid="start-key"]').element).toBe(key)
+    expect(getComputedStyle(header.lane.element).display).toBe('contents')
+    expect(railOf(header).width).toBe(0)
   })
 })
 

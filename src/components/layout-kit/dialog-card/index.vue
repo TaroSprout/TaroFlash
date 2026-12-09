@@ -1,9 +1,20 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import { provideDialogCardViewport } from './dialog-card-viewport.ts'
+import { provideDialogCardLane } from './dialog-card-lane.ts'
 import { dialogCardSizeSpec, useLayerContext } from '@/overlay'
 import { useThemeStatusBarText } from '@/composables/ui'
 import { provideColumn } from '@/layout-context'
+
+const DESKTOP_INSETS = {
+  '--dialog-inset-start': '0px',
+  '--dialog-inset-end': '0px'
+}
+
+const MOBILE_INSETS = {
+  '--dialog-inset-start': 'var(--content-start)',
+  '--dialog-inset-end': 'var(--content-end)'
+}
 
 defineSlots<{
   default(): any
@@ -12,6 +23,7 @@ defineSlots<{
 const { placement_option } = useLayerContext()
 
 const viewport = provideDialogCardViewport()
+const lane = provideDialogCardLane(viewport)
 
 const content_column = useTemplateRef<HTMLElement>('content-column')
 
@@ -22,10 +34,13 @@ useThemeStatusBarText(() => viewport.value === 'mobile')
 
 const size_spec = computed(() => dialogCardSizeSpec(placement_option.value))
 
+const inset_style = computed(() => (viewport.value === 'mobile' ? MOBILE_INSETS : DESKTOP_INSETS))
+
 const content_grid_style = computed(() => ({
   '--content-grid-padding': viewport.value === 'mobile' ? '0px' : 'var(--dialog-px)',
   '--content-grid-max-width': size_spec.value.content_max_width,
-  '--content-grid-breakout-max-width': size_spec.value.content_breakout_max_width
+  '--content-grid-breakout-max-width': size_spec.value.content_breakout_max_width,
+  ...inset_style.value
 }))
 </script>
 
@@ -43,6 +58,7 @@ const content_grid_style = computed(() => ({
       data-testid="dialog-card__content"
       ref="content-column"
       data-column="dialog"
+      :data-dialog-lane="lane.active.value || undefined"
       class="content-grid relative h-full w-full grid-rows-[auto_minmax(0,1fr)_auto] [:where(&>*)]:row-start-2 [&>[data-floating]]:z-10 has-[[data-dialog-card-toolbar]]:[--dialog-body-pb:0px]"
       :class="
         viewport === 'mobile'
