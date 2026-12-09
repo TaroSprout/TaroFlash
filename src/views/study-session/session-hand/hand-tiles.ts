@@ -1,4 +1,5 @@
 import { State, TypeConvert, type FSRS } from 'ts-fsrs'
+import { clamp } from '@/utils/clamp'
 import { difficultyOf, recallChanceOf } from '../session-grading'
 
 export type HandTile = {
@@ -25,15 +26,15 @@ type TileCard = Pick<Card, 'id' | 'deck_id'>
 
 type TileDeck = Pick<SessionDeck, 'id' | 'cover_config'>
 
-type Range = { min: number; max: number }
+type Readout = { min: number; max: number; scale: number }
 
 const HAND_ROWS = 3
 const MIN_TILT_DEG = 0.3
 const TILT_SPAN_DEG = 0.7
 const UNIT_SCALE = 0x80000000
 const PERCENT = 100
-const RECALL_RANGE = { min: 0, max: PERCENT }
-const DIFFICULTY_RANGE = { min: 1, max: 10 }
+const RECALL_READOUT = { min: 0, max: PERCENT, scale: PERCENT }
+const DIFFICULTY_READOUT = { min: 1, max: 10, scale: 1 }
 const MIX_SHIFT_WIDE = 16
 const MIX_SHIFT_NARROW = 13
 const MIX_FIRST = 0x85ebca6b
@@ -79,8 +80,8 @@ export function tileStatsOf(card: Card, scheduler: FSRS, at: Date): TileStats {
 
   return {
     kind: 'known',
-    recall: recall === undefined ? null : clampRound(recall * PERCENT, RECALL_RANGE),
-    difficulty: difficulty === undefined ? null : clampRound(difficulty, DIFFICULTY_RANGE)
+    recall: readoutOf(recall, RECALL_READOUT),
+    difficulty: readoutOf(difficulty, DIFFICULTY_READOUT)
   }
 }
 
@@ -118,9 +119,10 @@ function fmix32(seed: number): number {
   return hash >>> 0
 }
 
-function clampRound(value: number, { min, max }: Range): number {
-  const rounded = Math.round(value)
-  const floored = Math.max(min, rounded)
+function readoutOf(value: number | undefined, { min, max, scale }: Readout): number | null {
+  if (value === undefined) return null
 
-  return Math.min(max, floored)
+  const rounded = Math.round(value * scale)
+
+  return clamp(rounded, min, max)
 }

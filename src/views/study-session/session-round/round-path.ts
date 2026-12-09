@@ -1,3 +1,5 @@
+import { clamp } from '@/utils/clamp'
+
 export type RoundStop =
   | { kind: 'finished'; score: number; target: number }
   | { kind: 'current'; target: number | null }
@@ -44,10 +46,4 @@ function towardSide(distance: number, side: number): number {
   const clamped = clamp(distance, 0, 1)
 
   return 1 - (1 - side) * clamped
-}
-
-function clamp(value: number, min: number, max: number): number {
-  if (value < min) return min
-
-  return value > max ? max : value
 }
