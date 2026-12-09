@@ -577,7 +577,7 @@ describe('StudySession (index.vue)', () => {
       await openStatsPage(wrapper)
 
       expect(wrapper.summary_controls.bulk_actions.exists()).toBe(false)
-      expect(wrapper.session_toolbar.summary_close.exists()).toBe(true)
+      expect(wrapper.session_toolbar.close.exists()).toBe(true)
     })
   })
 
@@ -608,7 +608,7 @@ describe('StudySession (index.vue)', () => {
       await finishSession([])
       await openStatsPage(wrapper)
 
-      expect(wrapper.session_toolbar.summary_close.exists()).toBe(true)
+      expect(wrapper.session_toolbar.close.exists()).toBe(true)
       expect(wrapper.flip_done_footer.root.exists()).toBe(false)
     })
 
@@ -617,7 +617,7 @@ describe('StudySession (index.vue)', () => {
       await finishSession([])
       await openCategoryPage()
 
-      const category_close = wrapper.session_toolbar.category_close
+      const category_close = wrapper.session_toolbar.close
       expect(category_close.exists()).toBe(true)
 
       await category_close.trigger('click')
@@ -630,7 +630,7 @@ describe('StudySession (index.vue)', () => {
       await finishSession([])
       await setCategoryMode({ kind: 'editing', card_id: 1, side: 'front' })
 
-      expect(wrapper.session_toolbar.category_close.exists()).toBe(false)
+      expect(wrapper.session_toolbar.close.exists()).toBe(false)
       expect(wrapper.flip_done_footer.root.exists()).toBe(true)
 
       await wrapper.flip_done_footer.flip.trigger('click')
@@ -646,7 +646,7 @@ describe('StudySession (index.vue)', () => {
       await setCategoryMode('selecting')
 
       expect(wrapper.summary_controls.bulk_actions.exists()).toBe(true)
-      expect(wrapper.session_toolbar.category_close.exists()).toBe(false)
+      expect(wrapper.session_toolbar.close.exists()).toBe(false)
     })
   })
 
@@ -677,7 +677,7 @@ describe('StudySession (index.vue)', () => {
       await finishSession([])
       await openStatsPage(wrapper)
 
-      await wrapper.session_toolbar.summary_close.trigger('click')
+      await wrapper.session_toolbar.close.trigger('click')
 
       expect(mockBack).not.toHaveBeenCalled()
       expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
@@ -821,15 +821,15 @@ describe('StudySession (index.vue)', () => {
   // The close button lives in study-session/index.vue's #toolbar now — moved
   // out of session-summary/index.vue, which no longer emits close.
 
-  test('renders a toolbar close button only on the summary stats page, not on a category page', async () => {
+  test('renders a toolbar close button on the summary stats page and on a category page', async () => {
     const { wrapper } = makeWrapper()
     await finishSession([])
     await openStatsPage(wrapper)
 
-    expect(wrapper.session_toolbar.summary_close.exists()).toBe(true)
+    expect(wrapper.session_toolbar.close.exists()).toBe(true)
 
     await openCategoryPage()
-    expect(wrapper.session_toolbar.summary_close.exists()).toBe(false)
+    expect(wrapper.session_toolbar.close.exists()).toBe(true)
   })
 
   test('the toolbar close button exits the session (no sfx of its own)', async () => {
@@ -837,7 +837,7 @@ describe('StudySession (index.vue)', () => {
 
     await finishSession([])
     await openStatsPage(wrapper)
-    await wrapper.session_toolbar.summary_close.trigger('click')
+    await wrapper.session_toolbar.close.trigger('click')
 
     expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
     expect(mockExit).toHaveBeenCalledOnce()

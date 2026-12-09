@@ -5,8 +5,4 @@ import { SESSION_SUMMARY } from './selectors.js'
 export class SessionSummary extends Section {
   static map = SESSION_SUMMARY
   static component = SessionSummaryComponent
-
-  get close() {
-    return this.el('close')
-  }
 }

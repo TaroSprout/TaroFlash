@@ -82,11 +82,6 @@ describe('SessionSummary (index.vue)', () => {
   // The close button moved up into study-session/index.vue's #toolbar;
   // session-summary no longer renders it or emits close.
 
-  test('does not render a close button', () => {
-    const wrapper = mountSummary()
-    expect(wrapper.close.exists()).toBe(false)
-  })
-
   test('does not emit close', () => {
     const wrapper = mountSummary()
     expect(wrapper.emitted('close')).toBeUndefined()
