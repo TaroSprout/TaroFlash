@@ -15,7 +15,6 @@
   "src/composables/card-prompts.ts": 1,
   "src/composables/ui/element-binding.ts": 1,
   "src/composables/ui/virtual-grid.ts": 1,
-  "src/layout-context/context.ts": 3,
   "src/layout-context/dock-geometry.ts": 1,
   "src/overlay/layer-transitions.ts": 1,
   "src/overlay/modals.ts": 1,

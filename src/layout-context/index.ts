@@ -6,6 +6,7 @@ export {
   openPaintGateAfterFirstRender,
   pickMeasurer,
   useDockGeometry,
+  useDockLane,
   useLayoutContext,
   useSafeInsets,
   useViewport
@@ -13,7 +14,7 @@ export {
 export type { StatusChip } from './context'
 export { dockPopoverClearance } from './dock-geometry'
 export type { DockPopoverClearance, Viewport } from './dock-geometry'
-export type { LayoutMode } from './frame-rule'
+export type { DockLane, LayoutMode } from './frame-rule'
 export { default as LayoutFrame } from './frame.vue'
 export { default as OverlayFrame } from './overlay-frame.vue'
 export { PASSIVE_LAYER, overlayTarget } from './overlay-layers'

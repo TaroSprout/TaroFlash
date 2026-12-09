@@ -138,6 +138,25 @@ describe('layout context', () => {
     expect(insets.value.bottom).toBe(20)
   })
 
+  test('the dock lane is null before the context is created', () => {
+    expect(mod.useDockLane().value).toBeNull()
+  })
+
+  test('the dock lane follows the answer once measured', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    const lane = mod.useDockLane()
+    expect(lane.value).toBeNull()
+
+    measurer.report(measurementOf(466, { right: 84, bottom: 34 }, { viewport_height: 844 }))
+    runFrames()
+    expect(lane.value).toBe('os')
+
+    measurer.report(measurementOf(390, { top: 47, bottom: 34 }, { viewport_height: 844 }))
+    runFrames()
+    expect(lane.value).toBe('none')
+  })
+
   test('the answer is null before any report', () => {
     mod.createLayoutContext(fakeMeasurer())
 
