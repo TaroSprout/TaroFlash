@@ -26,7 +26,6 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
   const ports = useSessionPorts({
     deck_ids,
-    ordering: () => prefs.multi_deck_ordering.value,
     rewards,
     exit: onClosed
   })

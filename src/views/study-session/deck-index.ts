@@ -59,11 +59,10 @@ export function draftQueue(
   cards: Card[],
   top_up: Card[],
   index: DeckIndex,
-  ordering: MultiDeckOrdering,
   random: Random,
   now: Date
 ): QueueDraft {
-  const ordered = orderCards(cards, index, ordering, random)
+  const ordered = orderCards(cards, index, random)
   const pile = selectHand(ordered, now)
   const hand = [...pile, ...top_up.slice(0, HAND_SIZE - pile.length)]
   const sides = rollSides(hand, index.startingSideFor, random)
@@ -166,18 +165,10 @@ function resolveDeck(deck: SessionDeck): ResolvedDeck {
   }
 }
 
-function orderCards(
-  cards: Card[],
-  index: DeckIndex,
-  ordering: MultiDeckOrdering,
-  random: Random
-): Card[] {
+function orderCards(cards: Card[], index: DeckIndex, random: Random): Card[] {
   const groups = groupByDeck(cards).map((group) =>
     index.shuffleFor(group[0]?.deck_id) ? fisherYates(group, random) : group
   )
-
-  if (ordering === 'sequential') return groups.flat()
-  if (ordering === 'even_spread') return evenSpread(groups)
 
   return randomMerge(groups, random)
 }
@@ -214,13 +205,6 @@ function groupByDeck(cards: Card[]): Card[][] {
     else groups.set(card.deck_id, [card])
   }
   return [...groups.values()]
-}
-
-function evenSpread(groups: Card[][]): Card[] {
-  return groups
-    .flatMap((group) => group.map((card, i) => ({ card, key: (i + 0.5) / group.length })))
-    .sort((a, b) => a.key - b.key)
-    .map((entry) => entry.card)
 }
 
 function randomMerge(groups: Card[][], random: Random): Card[] {
