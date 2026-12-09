@@ -95,4 +95,18 @@ describe('tileInSight', () => {
     expect(tileInSight(scroller, near)).toBe(true)
     expect(tileInSight(scroller, far)).toBe(false)
   })
+
+  test("measures against the tile's own scroller, not the narrower root it is handed", () => {
+    const root = document.createElement('div')
+    root.getBoundingClientRect = () => ({ top: 0, left: 0, bottom: 100, right: 100 })
+    const lane = document.createElement('div')
+    lane.setAttribute('data-hand-scroller', '')
+    lane.getBoundingClientRect = () => ({ top: 0, left: 0, bottom: 100, right: 200 })
+    const tile = document.createElement('div')
+    tile.getBoundingClientRect = () => ({ top: 0, left: 150, bottom: 100, right: 250 })
+    lane.append(tile)
+    root.append(lane)
+
+    expect(tileInSight(root, tile)).toBe(true)
+  })
 })
