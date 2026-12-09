@@ -119,6 +119,20 @@ describe('DialogCardHeader lane rail', () => {
     return header.lane.element.getBoundingClientRect()
   }
 
+  test('drops the header height and pads the top by the dialog inset under a lane', () => {
+    const header = mountWith(laneOf(true))
+    const style = getComputedStyle(header.root.element)
+
+    expect(style.paddingTop).toBe('32px')
+    expect(style.minHeight).toBe('0px')
+  })
+
+  test('keeps the header height on mobile without a lane', () => {
+    const header = mountWith(laneOf(false))
+
+    expect(getComputedStyle(header.root.element).minHeight).toBe('56px')
+  })
+
   test('lays the keys out in the title row without a lane', () => {
     const header = mountWith(undefined)
 
