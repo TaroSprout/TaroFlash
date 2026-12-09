@@ -119,7 +119,8 @@ function slotsOf(el: HTMLElement): HTMLElement[] {
 function tilesOf(el: HTMLElement, seen: Sight) {
   const found = el.querySelectorAll<HTMLElement>(TILE)
   const tiles = Array.from(found)
-  const shown = tiles.filter((tile) => seen(el, tile))
+  const in_deal_order = byDealOrder(tiles)
+  const shown = tiles.filter((tile) => seen(el, tile)).sort(in_deal_order)
   const hidden = tiles.filter((tile) => !shown.includes(tile))
 
   return { shown, hidden }
@@ -139,6 +140,16 @@ function tickingTiles(
   if (instant) timeline.progress(1)
 
   return timeline
+}
+
+function byDealOrder(tiles: HTMLElement[]) {
+  return (a: HTMLElement, b: HTMLElement) => dealOrderOf(a, tiles) - dealOrderOf(b, tiles)
+}
+
+function dealOrderOf(tile: HTMLElement, tiles: HTMLElement[]): number {
+  const order = tile.dataset.dealOrder
+
+  return order ? Number(order) : tiles.indexOf(tile)
 }
 
 function silent() {}
