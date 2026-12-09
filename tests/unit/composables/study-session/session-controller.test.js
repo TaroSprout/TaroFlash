@@ -339,10 +339,10 @@ describe('session-controller', () => {
 
   test('the context chrome tracks the position', () => {
     const { context } = makeController()
-    expect(context.chrome.current_page.value).toBe('studying')
+    expect(context.chrome.screen.value.name).toBe('studying')
 
     intend(context, { kind: 'edit' })
-    expect(context.chrome.toolbar_variant.value).toBe('edit')
+    expect(context.chrome.screen.value.toolbar).toBe('flip-done')
   })
 
   test('startEdit opens the editor on the active card and stopEdit closes it', () => {
