@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { POINTS_PER_PASS } from '@shared/rewards'
+import { FOIL_POINTS_FACTOR, POINTS_PER_PASS } from '@shared/rewards'
 import {
   passPoints,
   retentionFactor,
@@ -13,6 +13,18 @@ describe('passPoints', () => {
   test('scores a pass at its weight times its difficulty factor times the pass points', () => {
     expect(passPoints({ weight: 0.5, difficulty_factor: 0.25 })).toBe(0.5 * 0.25 * POINTS_PER_PASS)
   })
+
+  test('scores a foil pass at the foil factor times the same plain pass', () => {
+    const plain = { weight: 0.5, difficulty_factor: 0.25, foil: false }
+
+    expect(passPoints({ ...plain, foil: true })).toBe(passPoints(plain) * FOIL_POINTS_FACTOR)
+  })
+
+  test('scores a forecast without foil as not foil', () => {
+    const plain = { weight: 0.5, difficulty_factor: 0.25, foil: false }
+
+    expect(passPoints({ weight: 0.5, difficulty_factor: 0.25 })).toBe(passPoints(plain))
+  })
 })
 
 describe('roundTarget', () => {
@@ -24,6 +36,14 @@ describe('roundTarget', () => {
     const expected = recall(0.2) * passPoints(dealt[0]) + 0.5 * passPoints(dealt[1])
 
     expect(roundTarget(dealt)).toBeCloseTo(expected, 12)
+  })
+
+  test('counts a foil card at its recall times its foil pass points', () => {
+    const plain = { weight: 0.2, difficulty_factor: 1, foil: false }
+    const foil = { ...plain, foil: true }
+
+    expect(roundTarget([foil])).toBeCloseTo(roundTarget([plain]) * FOIL_POINTS_FACTOR, 12)
+    expect(roundTarget([foil])).toBeCloseTo(recall(0.2) * passPoints(foil), 12)
   })
 
   test('an empty deal sets no target', () => {

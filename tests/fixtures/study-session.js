@@ -3,7 +3,7 @@ import { START_POSITION, positionOn } from '@/views/study-session/session-positi
 import { INITIAL } from '@/views/study-session/session-state'
 import { emptySessionScore } from '@/views/study-session/session-powerups'
 
-export function scheduledGrade(card_id, { passed = true, ...result } = {}) {
+export function scheduledGrade(card_id, { passed = true, foil = false, ...result } = {}) {
   return {
     result: { card_id, deck_id: 1, passed, is_new: false, before_interval: 0, ...result },
     review: { difficulty: 1 },
@@ -11,7 +11,8 @@ export function scheduledGrade(card_id, { passed = true, ...result } = {}) {
     log: { rating: passed ? Rating.Good : Rating.Again },
     weight: 1,
     difficulty_factor: 1,
-    target_retention: 0.9
+    target_retention: 0.9,
+    foil
   }
 }
 
