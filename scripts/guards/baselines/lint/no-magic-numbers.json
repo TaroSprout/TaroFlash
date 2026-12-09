@@ -81,9 +81,8 @@
   "src/views/reader/page-skeleton.vue": 4,
   "src/views/reader/scrubber.vue": 2,
   "src/views/study-session/composables/card-preview.ts": 2,
-  "src/views/study-session/composables/relative-time.ts": 16,
   "src/views/study-session/composables/review-saver.ts": 3,
-  "src/views/study-session/deck-index.ts": 3,
+  "src/views/study-session/deck-index.ts": 2,
   "src/views/study-session/session-studying/card/study-card.vue": 1,
   "src/views/study-session/session-summary/aggregate.ts": 3
 }
