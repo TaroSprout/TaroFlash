@@ -8,8 +8,7 @@ export const TILE_DROP_DURATION = DURATIONS[150].s
 const TILE_TRAVEL = TRAVEL[48]
 export const TILE_STAGGER = 0.035
 export const TILE_STAGGER_SPREAD = DURATIONS[300].s
-export const TILE_LEAVE_STAGGER = TILE_STAGGER / 2
-export const TILE_LEAVE_STAGGER_SPREAD = DURATIONS[150].s
+const SLOT_LEAVE_STAGGER = TILE_STAGGER / 2
 const CLEARED_SHARE = 0.85
 export const TILE_RISE_DELAY = FLY_AWAY_DURATION * CLEARED_SHARE
 
@@ -62,7 +61,7 @@ export function handTilesLeave(
   { instant = false, tick = silent, seen = always }: HandTilesOptions = {}
 ): gsap.core.Timeline {
   const { shown, hidden } = tilesOf(el, seen)
-  const each = instant ? 0 : staggerFor(shown.length, TILE_LEAVE_STAGGER, TILE_LEAVE_STAGGER_SPREAD)
+  const each = instant ? 0 : staggerFor(shown.length, TILE_STAGGER, TILE_STAGGER_SPREAD)
 
   const drop = staggerOut(shown, {
     travel: TILE_TRAVEL,
@@ -105,7 +104,7 @@ function ascendSlots(el: HTMLElement, { instant }: { instant: boolean }): gsap.c
   return staggerOut(slots, {
     travel: -TILE_TRAVEL,
     duration: TILE_DROP_DURATION,
-    each: TILE_LEAVE_STAGGER,
+    each: SLOT_LEAVE_STAGGER,
     instant
   })
 }
