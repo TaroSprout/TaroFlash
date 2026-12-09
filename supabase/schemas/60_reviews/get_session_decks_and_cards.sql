@@ -45,7 +45,12 @@ CREATE FUNCTION public.get_session_decks_and_cards(p_deck_ids bigint[]) RETURNS 
         SELECT
           to_jsonb(sc.card) || jsonb_build_object(
             'review',
-            CASE WHEN r.id IS NULL THEN NULL ELSE to_jsonb(r) END
+            CASE WHEN r.id IS NULL THEN NULL ELSE to_jsonb(r) END,
+            'mods',
+            COALESCE((
+              SELECT jsonb_agg(jsonb_build_object('key', m.key, 'temporary', m.temporary) ORDER BY m.key)
+              FROM public.card_mods m WHERE m.card_id = (sc.card).id
+            ), '[]'::jsonb)
           ) AS card_json,
           sc.card_ord
         FROM (
@@ -60,7 +65,13 @@ CREATE FUNCTION public.get_session_decks_and_cards(p_deck_ids bigint[]) RETURNS 
       SELECT jsonb_agg(t.card_json ORDER BY t.ord) AS arr
       FROM (
         SELECT
-          to_jsonb(cwi) || jsonb_build_object('review', to_jsonb(r)) AS card_json,
+          to_jsonb(cwi) || jsonb_build_object(
+            'review', to_jsonb(r),
+            'mods', COALESCE((
+              SELECT jsonb_agg(jsonb_build_object('key', m.key, 'temporary', m.temporary) ORDER BY m.key)
+              FROM public.card_mods m WHERE m.card_id = cwi.id
+            ), '[]'::jsonb)
+          ) AS card_json,
           row_number() OVER (
             ORDER BY public.elapsed_stability_ratio(r.last_review, r.stability) DESC NULLS FIRST, r.due, cwi.rank
           ) AS ord
