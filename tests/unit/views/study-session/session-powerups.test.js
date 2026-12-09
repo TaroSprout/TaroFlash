@@ -327,6 +327,20 @@ describe('replaying a saved history', () => {
     expect(live.score.fortune).toBe(1.3)
     expect(replayed(history)).toEqual(live.score)
   })
+
+  test('rebuilds the live points and Fortune of a foil pass', () => {
+    const { record } = liveSession({ queue: [1, 2, 3], loadout: LOADOUT })
+    const foiled = graded({ ...record, closed: false }, 1, { is_new: true, foil: true })
+    const plain = graded({ ...record, closed: false }, 1, { is_new: true })
+    const live = graded(foiled, 2, { is_new: true })
+    const saved = JSON.parse(JSON.stringify(snapshotOf(live)))
+    const { history } = parseSnapshot(saved).score
+
+    expect(history[0].answer.foil).toBe(true)
+    expect(foiled.score.points).toBe(plain.score.points * FOIL_POINTS_FACTOR)
+    expect(foiled.score.fortune).toBe(plain.score.fortune)
+    expect(replayed(history)).toEqual(live.score)
+  })
 })
 
 describe('scoreAnswer with hot hand', () => {
