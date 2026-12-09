@@ -25,7 +25,7 @@ const MOBILE_CARD_ROOM =
 
 const { view, chrome } = useStudySessionContext()
 const { round_target } = view
-const { current_page } = chrome
+const { screen } = chrome
 const motion = useMotionStore()
 const viewport = useDialogCardViewport()
 const { path: path_swap, hand: hand_swap } = handDealSwaps(() => motion.prefers_reduced_motion, {
@@ -45,7 +45,7 @@ let lifted: HTMLElement | null = null
 const stops = computed(() => roundPathOf(round_target.value))
 const current_index = computed(() => currentIndexOf(stops.value))
 const line_stop = computed(() => stops.value[line_index.value ?? current_index.value])
-const dealt = computed(() => current_page.value === 'hand')
+const dealt = computed(() => screen.value.scene === 'hand')
 const card_room = computed(() =>
   viewport.value === 'mobile' ? MOBILE_CARD_ROOM : DESKTOP_CARD_ROOM
 )
