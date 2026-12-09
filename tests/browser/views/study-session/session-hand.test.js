@@ -2,6 +2,7 @@ import '@/styles/main.css'
 
 import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
 import { computed, nextTick, reactive, ref, shallowRef } from 'vue'
+import { FSRS, State, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import { SessionHand } from '@tests/support/views/study-session/sections/session-hand/session-hand.js'
 import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
@@ -69,32 +70,176 @@ function laneOf(end_keys) {
   return { active: computed(() => true), end_keys: shallowRef(end_keys) }
 }
 
-function mount({ pouch_open = ref(false), lane } = {}) {
-  mockSessionContext({ view: { cards: [], decks: [], pouch_open } })
+const SCHEDULER = new FSRS(generatorParameters())
+const NOW = new Date()
+const DECKS = [{ id: 1, cover_config: { palette: 'green' } }]
+const DESKTOP = { width: 600, height: 700, start: 0, end: 0 }
+const DUO = { width: 352, height: 560, start: 14, end: 92 }
+
+function host({ width, height, start, end }) {
+  const el = document.createElement('div')
+  el.style.cssText = `display: grid; width: ${width}px; height: ${height}px; --dialog-inset-start: ${start}px; --dialog-inset-end: ${end}px`
+  document.body.append(el)
+  stray.push(el)
+
+  return el
+}
+
+function newCard(id) {
+  return { id, deck_id: 1 }
+}
+
+function knownCard(id, { days = 4, difficulty = 3.6 } = {}) {
+  const review = {
+    ...createEmptyCard(NOW),
+    state: State.Review,
+    stability: 10,
+    difficulty,
+    reps: 3,
+    last_review: new Date(NOW.getTime() - days * 86_400_000)
+  }
+
+  return { id, deck_id: 1, review }
+}
+
+function dealt(count) {
+  return Array.from({ length: count }, (_, index) => newCard(index + 1))
+}
+
+function mount({ pouch_open = ref(false), lane, cards = [], frame } = {}) {
+  mockSessionContext({
+    view: { cards, decks: DECKS, pouch_open },
+    decks: { schedulerFor: () => SCHEDULER }
+  })
 
   const provide = lane ? { [dialogCardLaneKey]: lane } : {}
   const wrapper = SessionHand.mount({
-    attachTo: document.body,
+    attachTo: frame ? host(frame) : document.body,
     global: { stubs: { transition: false }, provide }
   })
   mounted.push(wrapper)
   return wrapper
 }
 
-describe('SessionHand grid', () => {
-  test('keeps three columns on a narrow hand', () => {
-    const wrapper = mount()
-    wrapper.root.element.style.width = '320px'
+function rectOf(wrapper) {
+  return wrapper.element.getBoundingClientRect()
+}
 
-    expect(wrapper.grid.classes()).toContain('grid-cols-3')
-    expect(getComputedStyle(wrapper.grid.element).gridTemplateColumns.split(' ')).toHaveLength(3)
+function tileWidthOf(wrapper) {
+  return wrapper.tiles[0].root.element.offsetWidth
+}
+
+describe('SessionHand tile block', () => {
+  test('fills each column top to bottom before starting the next', () => {
+    const wrapper = mount({ cards: dealt(9), frame: DESKTOP })
+    const [first, second, third, fourth] = wrapper.tiles.map((tile) => tile.root.element)
+
+    expect(second.offsetLeft).toBe(first.offsetLeft)
+    expect(third.offsetLeft).toBe(first.offsetLeft)
+    expect(second.offsetTop).toBeGreaterThan(first.offsetTop)
+    expect(fourth.offsetLeft).toBeGreaterThan(first.offsetLeft)
+    expect(fourth.offsetTop).toBe(first.offsetTop)
   })
 
-  test('narrows the gutter while the dialog lane is active', () => {
-    const { grid } = mount({ lane: laneOf(laneKeys()) })
-    const style = getComputedStyle(grid.element)
+  test('sizes three rows of tiles to the lane height', () => {
+    const wrapper = mount({ cards: dealt(9), frame: DESKTOP })
+    const lane = rectOf(wrapper.lane)
+    const expected = ((lane.height - 16) / 3) * (7 / 8)
 
-    expect([style.paddingLeft, style.paddingRight]).toEqual(['14px', '14px'])
+    expect(tileWidthOf(wrapper)).toBeCloseTo(expected, 0)
+  })
+
+  test('caps the tiles so three columns fit the content width', () => {
+    const wrapper = mount({ cards: dealt(9), frame: { ...DESKTOP, width: 240 } })
+
+    expect(tileWidthOf(wrapper)).toBeCloseTo((240 - 16) / 3, 0)
+  })
+
+  test('centres the first three columns in the content width on desktop', () => {
+    const wrapper = mount({ cards: dealt(20), frame: DESKTOP })
+    const lane = rectOf(wrapper.lane)
+    const block = 3 * tileWidthOf(wrapper) + 16
+    const style = getComputedStyle(wrapper.scroller.element)
+
+    expect(lane.width).toBe(DESKTOP.width)
+    expect(parseFloat(style.paddingLeft)).toBeCloseTo((DESKTOP.width - block) / 2, 0)
+    expect(parseFloat(style.paddingRight)).toBeCloseTo((DESKTOP.width - block) / 2, 0)
+  })
+
+  test('bleeds the lane under the dock and centres the block in the column on the Duo', () => {
+    const wrapper = mount({ cards: dealt(20), frame: DUO })
+    const lane = rectOf(wrapper.lane)
+    const block = 3 * tileWidthOf(wrapper) + 16
+    const side = (DUO.width - block) / 2
+    const style = getComputedStyle(wrapper.scroller.element)
+
+    expect(lane.width).toBe(DUO.width + DUO.start + DUO.end)
+    expect(parseFloat(style.paddingLeft)).toBeCloseTo(DUO.start + side, 0)
+    expect(parseFloat(style.paddingRight)).toBeCloseTo(DUO.end + side, 0)
+  })
+
+  test('leaves equal space above and below the block', () => {
+    const wrapper = mount({ cards: dealt(9), frame: { ...DESKTOP, width: 240 } })
+    const lane = rectOf(wrapper.lane)
+    const grid = rectOf(wrapper.grid)
+
+    expect(grid.top - lane.top).toBeCloseTo(lane.bottom - grid.bottom, 0)
+    expect(grid.top - lane.top).toBeGreaterThan(0)
+  })
+})
+
+describe('SessionHand tiles', () => {
+  test("shows a reviewed card's recall and difficulty", () => {
+    const wrapper = mount({ cards: [knownCard(1)], frame: DESKTOP })
+    const [tile] = wrapper.tiles
+    const recall = Math.round(SCHEDULER.forgetting_curve(4, 10) * 100)
+
+    expect(tile.recall.text()).toBe(String(recall))
+    expect(tile.difficulty.text()).toBe('4')
+    expect(tile.new_mark.exists()).toBe(false)
+  })
+
+  test('marks a card never reviewed as new', () => {
+    const wrapper = mount({ cards: [newCard(1)], frame: DESKTOP })
+    const [tile] = wrapper.tiles
+
+    expect(tile.new_mark.text()).toBe('New')
+    expect(tile.battery.exists()).toBe(false)
+  })
+
+  test('shows the battery without a number when the recall cannot be read', () => {
+    const card = knownCard(1)
+    card.review.last_review = null
+    const [tile] = mount({ cards: [card], frame: DESKTOP }).tiles
+
+    expect(tile.battery.exists()).toBe(true)
+    expect(tile.recall.exists()).toBe(false)
+    expect(tile.difficulty.text()).toBe('4')
+  })
+
+  test('colours the stats from the deck cover palette', () => {
+    const wrapper = mount({ cards: [knownCard(1)], frame: DESKTOP })
+
+    expect(wrapper.tiles[0].stats.attributes('data-palette')).toBe('green')
+  })
+
+  test('tilts each tile the same way after a remount', () => {
+    const cards = [knownCard(11), newCard(12)]
+    const tiltsOf = (wrapper) =>
+      wrapper.tiles.map((tile) => getComputedStyle(tile.root.element).rotate)
+
+    const first = tiltsOf(mount({ cards, frame: DESKTOP }))
+    mounted.pop().unmount()
+    const second = tiltsOf(mount({ cards, frame: DESKTOP }))
+
+    expect(second).toEqual(first)
+    expect(first.every((rotate) => rotate !== 'none')).toBe(true)
+  })
+
+  test('hides the tiles from assistive tech', () => {
+    const wrapper = mount({ cards: dealt(3), frame: DESKTOP })
+
+    expect(wrapper.tiles.every((tile) => tile.root.attributes('aria-hidden') === 'true')).toBe(true)
   })
 })
 

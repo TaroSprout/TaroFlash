@@ -1,11 +1,11 @@
 export const SESSION_HAND = {
   block: 'session-hand',
-  elements: ['scroller', 'grid']
+  elements: ['lane', 'scroller', 'grid']
 }
 
 export const HAND_TILE = {
   block: 'hand-tile',
-  elements: []
+  elements: ['stats', 'battery', 'torch', 'recall', 'difficulty', 'new']
 }
 
 export const HAND_LOADOUT = {

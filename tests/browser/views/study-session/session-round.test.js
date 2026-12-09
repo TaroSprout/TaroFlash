@@ -1,6 +1,7 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
+import { FSRS, generatorParameters } from 'ts-fsrs'
 import { SessionRound } from '@tests/support/views/study-session/sections/session-round/session-round.js'
 import {
   mockSessionContext,
@@ -35,6 +36,8 @@ vi.mock('@/stores/inventory', () => ({
 const ROUND = screenOf({ phase: 'study', stage: 'cover', overlay: null })
 const HAND = screenOf({ phase: 'study', stage: 'hand', overlay: null })
 
+const SCHEDULER = new FSRS(generatorParameters())
+
 const mounted = []
 const hosts = []
 
@@ -54,7 +57,8 @@ function mount({
 } = {}) {
   mockSessionContext({
     view: { round_target, cards, decks, pouch_open: false },
-    chrome: { screen }
+    chrome: { screen },
+    decks: { schedulerFor: () => SCHEDULER }
   })
 
   const host = dialogContentHost(insets)
@@ -200,15 +204,16 @@ describe('SessionRound', () => {
 
     test("renders each tile as its deck's card cover, sized to its grid column", () => {
       const wrapper = mount({ screen: HAND, cards, decks })
+      wrapper.root.element.parentElement.style.height = '600px'
       const [tile] = wrapper.hand.tiles
-      const tile_box = tile.root.element.getBoundingClientRect()
-      const card_box = tile.card.element.getBoundingClientRect()
+      const tile_el = tile.root.element
+      const card_el = tile.card.element
 
       expect(tile.root.attributes('aria-hidden')).toBe('true')
       expect(tile.cover.attributes('data-palette')).toBe('pink')
-      expect(card_box.width).toBeGreaterThan(0)
-      expect(card_box.width).toBeCloseTo(tile_box.width, 0)
-      expect(card_box.height).toBeCloseTo((card_box.width * 8) / 7, 0)
+      expect(card_el.offsetWidth).toBeGreaterThan(0)
+      expect(card_el.offsetWidth).toBeCloseTo(tile_el.offsetWidth, 0)
+      expect(card_el.offsetHeight).toBeCloseTo((card_el.offsetWidth * 8) / 7, 0)
     })
 
     test('hides the round path and makes it inert', () => {

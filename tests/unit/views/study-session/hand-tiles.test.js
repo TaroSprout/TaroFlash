@@ -1,5 +1,13 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { handCoverImagesOf, handTilesOf } from '@/views/study-session/session-hand/hand-tiles'
+import { FSRS, State, createEmptyCard, generatorParameters } from 'ts-fsrs'
+import {
+  handCoverImagesOf,
+  handTilesOf,
+  handTileViewsOf,
+  readingOrderOf,
+  tileStatsOf,
+  tileTiltOf
+} from '@/views/study-session/session-hand/hand-tiles'
 
 const GREEN = { palette: 'green' }
 const PINK = { palette: 'pink' }
@@ -55,5 +63,134 @@ describe('handCoverImagesOf', () => {
     const tiles = [{ card_id: 1 }, { card_id: 2, cover: GREEN }]
 
     expect(handCoverImagesOf(tiles)).toEqual([])
+  })
+})
+
+const NOW = new Date('2026-01-01T00:00:00Z')
+const DAY = 86_400_000
+const SCHEDULER = new FSRS(generatorParameters())
+
+function reviewed({ days = 4, stability = 10, difficulty = 5, last_review } = {}) {
+  const review = {
+    ...createEmptyCard(NOW),
+    state: State.Review,
+    stability,
+    difficulty,
+    reps: 3,
+    last_review: last_review === undefined ? new Date(NOW.getTime() - days * DAY) : last_review
+  }
+
+  return { id: 7, deck_id: 1, review }
+}
+
+const recalling = (recall) => ({ forgetting_curve: () => recall })
+
+describe('tileTiltOf', () => {
+  const ids = Array.from({ length: 200 }, (_, index) => index + 1)
+  const tilts = ids.map(tileTiltOf)
+
+  test('tilts every tile between 0.3 and 1 degree either way', () => {
+    for (const tilt of tilts) {
+      expect(Math.abs(tilt)).toBeGreaterThanOrEqual(0.3)
+      expect(Math.abs(tilt)).toBeLessThan(1)
+    }
+  })
+
+  test('gives the same card the same tilt every time', () => {
+    expect(ids.map(tileTiltOf)).toEqual(tilts)
+  })
+
+  test('tilts some tiles left and some right', () => {
+    expect(tilts.some((tilt) => tilt > 0)).toBe(true)
+    expect(tilts.some((tilt) => tilt < 0)).toBe(true)
+  })
+})
+
+describe('readingOrderOf', () => {
+  test('reads a full nine-card hand row by row across its columns', () => {
+    const orders = Array.from({ length: 9 }, (_, index) => readingOrderOf(index, 9))
+
+    expect(orders).toEqual([0, 3, 6, 1, 4, 7, 2, 5, 8])
+  })
+
+  test('reads a twenty-card hand across seven columns', () => {
+    const orders = Array.from({ length: 20 }, (_, index) => readingOrderOf(index, 20))
+
+    expect(orders.slice(0, 6)).toEqual([0, 7, 14, 1, 8, 15])
+    expect(orders[18]).toBe(6)
+    expect(orders[19]).toBe(13)
+  })
+})
+
+describe('tileStatsOf', () => {
+  test.each([
+    ['a card with no review', { id: 7, deck_id: 1 }],
+    ['a new card', { id: 7, deck_id: 1, review: createEmptyCard(NOW) }]
+  ])('marks %s as new', (_, card) => {
+    expect(tileStatsOf(card, SCHEDULER, NOW)).toEqual({ kind: 'new' })
+  })
+
+  test('reads a reviewed card as its recall percent and difficulty', () => {
+    const expected = Math.round(SCHEDULER.forgetting_curve(4, 10) * 100)
+
+    expect(tileStatsOf(reviewed({ difficulty: 6.6 }), SCHEDULER, NOW)).toEqual({
+      kind: 'known',
+      recall: expected,
+      difficulty: 7
+    })
+  })
+
+  test('leaves the recall unset when the curve cannot be read', () => {
+    expect(tileStatsOf(reviewed({ last_review: null }), SCHEDULER, NOW).recall).toBeNull()
+  })
+
+  test.each([
+    [1.2, 100],
+    [-0.3, 0],
+    [0.004, 0],
+    [0.995, 100]
+  ])('clamps and rounds a recall of %s to %s', (recall, percent) => {
+    expect(tileStatsOf(reviewed(), recalling(recall), NOW).recall).toBe(percent)
+  })
+
+  test.each([
+    [0.2, 1],
+    [12, 10],
+    [4.5, 5]
+  ])('clamps and rounds a difficulty of %s to %s', (difficulty, shown) => {
+    expect(tileStatsOf(reviewed({ difficulty }), SCHEDULER, NOW).difficulty).toBe(shown)
+  })
+})
+
+describe('handTileViewsOf', () => {
+  test('dresses each tile with its tilt, reading order and stats', () => {
+    const cards = [
+      { id: 1, deck_id: 1 },
+      { ...reviewed(), id: 2, deck_id: 2 }
+    ]
+
+    const views = handTileViewsOf(cards, decks, { schedulerFor: () => SCHEDULER, at: NOW })
+
+    expect(views.map((view) => view.card_id)).toEqual([1, 2])
+    expect(views.map((view) => view.cover)).toEqual([GREEN, PINK])
+    expect(views.map((view) => view.tilt)).toEqual([tileTiltOf(1), tileTiltOf(2)])
+    expect(views.map((view) => view.order)).toEqual([0, 1])
+    expect(views[0].stats).toEqual({ kind: 'new' })
+    expect(views[1].stats.kind).toBe('known')
+  })
+
+  test("reads each card's recall through its own deck's scheduler", () => {
+    const schedulers = { 1: recalling(0.2), 2: recalling(0.8) }
+    const cards = [
+      { ...reviewed(), id: 1, deck_id: 1 },
+      { ...reviewed(), id: 2, deck_id: 2 }
+    ]
+
+    const views = handTileViewsOf(cards, decks, {
+      schedulerFor: (deck_id) => schedulers[deck_id],
+      at: NOW
+    })
+
+    expect(views.map((view) => view.stats.recall)).toEqual([20, 80])
   })
 })
