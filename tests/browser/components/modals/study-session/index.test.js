@@ -267,11 +267,6 @@ const SessionSummaryCategoryStub = defineComponent({
   setup: () => slotStub('session-summary-category-stub')
 })
 
-const SessionProgressStub = defineComponent({
-  name: 'SessionProgress',
-  setup: () => slotStub('session-progress-stub')
-})
-
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 let captured_veto
@@ -296,7 +291,6 @@ function makeWrapper({ close = vi.fn(), deck_ids = [1], real_transition = false 
           SessionPayout: SessionPayoutStub,
           SessionSummary: SessionSummaryStub,
           SessionSummaryCategory: SessionSummaryCategoryStub,
-          SessionProgress: SessionProgressStub,
           ...(real_transition ? { transition: false } : {})
         },
         provide: {
@@ -1037,102 +1031,5 @@ describe('StudySession (index.vue)', () => {
     const { wrapper } = makeWrapper()
     const classes = wrapper.outlet.classes()
     expect(classes).not.toContain('overflow-hidden')
-  })
-
-  // ── header-after session-progress: floats out of flow, constant header height ─
-
-  describe('header-after session-progress floats out of flow', () => {
-    // Mounts the real session-progress (not the stub) so its own class bindings
-    // — set by this view, not by session-progress itself — are observable.
-    function progressVisibility(wrapper) {
-      return getComputedStyle(wrapper.progress.element).visibility
-    }
-
-    function mountWithRealProgress() {
-      return StudySessionView.mount({
-        props: { deck_ids: [1] },
-        global: {
-          stubs: {
-            SessionRound: SessionRoundStub,
-            SessionStudying: SessionStudyingStub,
-            SessionPayout: SessionPayoutStub,
-            SessionSummary: SessionSummaryStub,
-            SessionSummaryCategory: SessionSummaryCategoryStub,
-            UiProgressBar: defineComponent({
-              name: 'UiProgressBar',
-              props: ['value', 'max', 'label'],
-              setup(props) {
-                return () => h('div', { 'data-testid': 'progress-bar-stub' }, props.label ?? '')
-              }
-            })
-          },
-          provide: {
-            [OVERLAY_CONTEXT_KEY]: {
-              placement: ref('center'),
-              placement_option: ref(dialogCardPlacement('lg')),
-              close: vi.fn(),
-              dismiss: vi.fn(),
-              onCloseRequest: vi.fn(),
-              entered: Promise.resolve()
-            }
-          }
-        },
-        attachTo: document.body
-      })
-    }
-
-    test('renders absolute inset-x-0 top-0, contributing zero flow height', () => {
-      position_ref.value = studyAt('resuming')
-      const wrapper = mountWithRealProgress()
-      const classes = wrapper.progress.classes()
-      expect(classes).toContain('absolute')
-      expect(classes).toContain('inset-x-0')
-      expect(classes).toContain('top-0')
-    })
-
-    test('is invisible while a stored session resumes', () => {
-      position_ref.value = studyAt('resuming')
-      const wrapper = mountWithRealProgress()
-      expect(progressVisibility(wrapper)).toBe('hidden')
-    })
-
-    test('is absent while studying', () => {
-      const wrapper = mountWithRealProgress()
-      expect(wrapper.progress.exists()).toBe(false)
-    })
-
-    test('stays absent while the payout hides the header held from studying', async () => {
-      const wrapper = mountWithRealProgress()
-      await finishSession([])
-      expect(wrapper.progress.exists()).toBe(false)
-    })
-
-    test('is invisible on the stats page', async () => {
-      const wrapper = mountWithRealProgress()
-      await finishSession([])
-      await openStatsPage(wrapper)
-      expect(progressVisibility(wrapper)).toBe('hidden')
-    })
-
-    test('is invisible on a summary category page', async () => {
-      const wrapper = mountWithRealProgress()
-      await finishSession([])
-      await openCategoryPage()
-      expect(progressVisibility(wrapper)).toBe('hidden')
-    })
-
-    // Tailwind's stylesheet isn't loaded in this test's browser context (no
-    // global CSS import in setup-browser.js), so `invisible`'s visibility:hidden
-    // and `absolute`'s out-of-flow effect can't be measured via
-    // getComputedStyle/getBoundingClientRect here — only the class bindings
-    // driving them are assertable. See the Deferred coverage gap in the report.
-
-    test('session-progress never renders an interactive control that could leak a click through invisible', async () => {
-      const wrapper = mountWithRealProgress()
-      await finishSession([])
-      await openStatsPage(wrapper)
-
-      expect(wrapper.progress_controls).toHaveLength(0)
-    })
   })
 })

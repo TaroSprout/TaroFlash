@@ -32,8 +32,7 @@ const HeaderStub = defineComponent({
         slots.center
           ? slots.center()
           : h('h1', { 'data-testid': 'dialog-card-header__title' }, props.title),
-        h('div', { 'data-testid': 'dialog-card-header__end' }, slots.end?.()),
-        slots.after ? h('div', { 'data-testid': 'dialog-card-header__after' }, slots.after()) : null
+        h('div', { 'data-testid': 'dialog-card-header__end' }, slots.end?.())
       ])
   }
 })
@@ -93,14 +92,6 @@ const SelectButtonStub = defineComponent({
         'data-selecting': String(props.is_selecting),
         onClick: () => emit('press')
       })
-  }
-})
-
-const ProgressStub = defineComponent({
-  name: 'SessionProgress',
-  inheritAttrs: false,
-  setup(_props, { attrs }) {
-    return () => h('div', { ...attrs, 'data-testid': 'header-progress' })
   }
 })
 
@@ -165,7 +156,6 @@ function mountHeader({
         SessionHeaderMenu: MenuStub,
         SessionHeaderScore: ScoreStub,
         SummarySelectButton: SelectButtonStub,
-        SessionProgress: ProgressStub,
         UiTooltip: TooltipStub,
         transition: false
       }
@@ -201,13 +191,6 @@ describe('SessionHeader', () => {
       const wrapper = mountHeader()
       expect(wrapper.header.end.text()).toBe('')
       expect(SlotProbe.in(wrapper, 'select-button').exists).toBe(false)
-    })
-
-    test('shows no progress strip', () => {
-      const wrapper = mountHeader()
-
-      expect(wrapper.header.after.exists()).toBe(false)
-      expect(SlotProbe.in(wrapper, 'header-progress').exists).toBe(false)
     })
 
     test.each([
@@ -252,10 +235,9 @@ describe('SessionHeader', () => {
     expect(SlotProbe.in(wrapper, 'header-score').exists).toBe(false)
   })
 
-  test('the round page shows no menu and no visible progress strip', () => {
+  test('the round page shows no menu', () => {
     const wrapper = mountHeader({ position: COVER })
 
-    expect(SlotProbe.in(wrapper, 'header-progress').classes('invisible')).toBe(true)
     expect(SlotProbe.in(wrapper, 'header-menu').exists).toBe(false)
   })
 
@@ -404,13 +386,6 @@ describe('SessionHeader', () => {
       const wrapper = mountHeader({ position })
       expect(SlotProbe.in(wrapper, 'select-button').exists).toBe(false)
     })
-
-    test('hides the progress strip without removing it', () => {
-      const wrapper = mountHeader({ position })
-      const progress = SlotProbe.in(wrapper.header.after, 'header-progress').root
-
-      expect(getComputedStyle(progress.element).visibility).toBe('hidden')
-    })
   })
 
   describe.each([
@@ -421,13 +396,6 @@ describe('SessionHeader', () => {
     test('shows no menu', () => {
       const wrapper = mountHeader({ position })
       expect(SlotProbe.in(wrapper, 'header-menu').exists).toBe(false)
-    })
-
-    test('hides the progress strip without removing it', () => {
-      const wrapper = mountHeader({ position })
-      const progress = SlotProbe.in(wrapper, 'header-progress').root
-
-      expect(getComputedStyle(progress.element).visibility).toBe('hidden')
     })
   })
 

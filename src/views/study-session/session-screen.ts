@@ -20,8 +20,7 @@ export type SessionPane = 'round' | 'studying' | 'stats' | 'summary-category' | 
 export type SessionHeader = {
   nav: 'close' | 'back' | 'menu'
   center: 'score' | 'swap-title' | 'plain-title'
-  end: 'card-menu' | 'pouch' | 'select' | 'none'
-  progress: 'shown' | 'reserved' | 'absent'
+  end: 'pouch' | 'select' | 'none'
   group: 'deal' | null
 }
 
@@ -48,12 +47,11 @@ type TitleSpec = { key: string } | 'category' | null
 
 type ScreenRow = Omit<SessionScreen, 'name' | 'title_key'> & { title: TitleSpec }
 
-const DEAL_HEADER = { center: 'swap-title', progress: 'reserved', group: 'deal' } as const
+const DEAL_HEADER = { center: 'swap-title', group: 'deal' } as const
 
 const SUMMARY_HEADER = {
   nav: 'back',
   center: 'plain-title',
-  progress: 'reserved',
   group: null
 } as const
 
@@ -61,7 +59,6 @@ const STUDY_HEADER: SessionHeader = {
   nav: 'menu',
   center: 'score',
   end: 'none',
-  progress: 'absent',
   group: null
 }
 
@@ -103,13 +100,7 @@ const SCREENS: Record<SessionScreenName, ScreenRow> = {
   },
   resuming: {
     ...STUDYING_ROW,
-    header: {
-      nav: 'close',
-      center: 'plain-title',
-      end: 'none',
-      progress: 'reserved',
-      group: null
-    },
+    header: { nav: 'close', center: 'plain-title', end: 'none', group: null },
     title: { key: 'study-session.round.title' }
   },
   hand: {
@@ -129,7 +120,7 @@ const SCREENS: Record<SessionScreenName, ScreenRow> = {
     pane: 'payout',
     layer: 'payout',
     scene: null,
-    header: { nav: 'close', center: 'plain-title', end: 'none', progress: 'reserved', group: null },
+    header: { nav: 'close', center: 'plain-title', end: 'none', group: null },
     toolbar: 'none',
     title: null,
     enter_sfx: 'session.complete',

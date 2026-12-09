@@ -1,6 +1,6 @@
 export const STUDY_SESSION = {
   block: 'study-session',
-  elements: ['outlet', 'payout-stage', 'progress']
+  elements: ['outlet', 'payout-stage']
 }
 
 export const STUDY_SESSION_SUMMARY_CONTROLS = {

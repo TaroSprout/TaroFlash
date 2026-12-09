@@ -35,14 +35,6 @@ export class StudySessionView extends View {
     return this.el('payout-stage')
   }
 
-  get progress() {
-    return this.el('progress')
-  }
-
-  get progress_controls() {
-    return this.progress.findAll('button, a, input, [tabindex]')
-  }
-
   get header() {
     return new DialogCardHeader(this.wrapper)
   }

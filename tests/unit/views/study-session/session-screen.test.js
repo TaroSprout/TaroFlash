@@ -110,18 +110,18 @@ const EXPECTED = {
 }
 
 const HEADERS = {
-  loading: ['close', 'swap-title', 'none', 'reserved', 'deal'],
-  cover: ['close', 'swap-title', 'none', 'reserved', 'deal'],
-  resuming: ['close', 'plain-title', 'none', 'reserved', null],
-  hand: ['back', 'swap-title', 'pouch', 'reserved', 'deal'],
-  'hand + pouch': ['back', 'swap-title', 'pouch', 'reserved', 'deal'],
-  studying: ['menu', 'score', 'none', 'absent', null],
-  'studying + edit': ['menu', 'score', 'none', 'absent', null],
-  payout: ['close', 'plain-title', 'none', 'reserved', null],
-  stats: ['back', 'plain-title', 'none', 'reserved', null],
-  'category browsing': ['back', 'plain-title', 'select', 'reserved', null],
-  'category selecting': ['back', 'plain-title', 'select', 'reserved', null],
-  'category editing': ['back', 'plain-title', 'none', 'reserved', null]
+  loading: ['close', 'swap-title', 'none', 'deal'],
+  cover: ['close', 'swap-title', 'none', 'deal'],
+  resuming: ['close', 'plain-title', 'none', null],
+  hand: ['back', 'swap-title', 'pouch', 'deal'],
+  'hand + pouch': ['back', 'swap-title', 'pouch', 'deal'],
+  studying: ['menu', 'score', 'none', null],
+  'studying + edit': ['menu', 'score', 'none', null],
+  payout: ['close', 'plain-title', 'none', null],
+  stats: ['back', 'plain-title', 'none', null],
+  'category browsing': ['back', 'plain-title', 'select', null],
+  'category selecting': ['back', 'plain-title', 'select', null],
+  'category editing': ['back', 'plain-title', 'none', null]
 }
 
 const NAMES = Object.keys(POSITIONS)
@@ -153,9 +153,9 @@ describe('screenOf', () => {
   })
 
   test.each(NAMES)('%s → header', (name) => {
-    const { nav, center, end, progress, group } = screen(name).header
+    const { nav, center, end, group } = screen(name).header
 
-    expect([nav, center, end, progress, group]).toEqual(HEADERS[name])
+    expect([nav, center, end, group]).toEqual(HEADERS[name])
   })
 
   test('resolves the category title key from the open category', () => {
