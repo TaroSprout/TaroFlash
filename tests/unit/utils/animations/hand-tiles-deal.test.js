@@ -17,6 +17,16 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
+function ordered(orders) {
+  const { el, tiles } = hand(orders.length)
+  tiles.forEach((tile, index) => tile.setAttribute('data-deal-order', String(orders[index])))
+  const by_order = [...tiles].sort(
+    (a, b) => Number(a.dataset.dealOrder) - Number(b.dataset.dealOrder)
+  )
+
+  return { el, tiles, by_order }
+}
+
 function firstSeen(count) {
   return (_root, tile) => Array.from(tile.parentElement.children).indexOf(tile) < count
 }
@@ -107,6 +117,12 @@ describe('handTilesEnter', () => {
     expect(tween.vars.stagger).toBe(TILE_STAGGER)
   })
 
+  test('raises the tiles in their deal order, not their place in the page', () => {
+    const { el, by_order } = ordered([0, 2, 4, 1, 3, 5])
+
+    expect(tilesTweenOf(handTilesEnter(el)).targets()).toEqual(by_order)
+  })
+
   test('stays silent with no tiles to raise', () => {
     const { el } = hand(0)
     const { tick, ticks } = ticker()
@@ -140,6 +156,18 @@ describe('handTilesLeave', () => {
     const [first, middle, last] = tiles.map((tile) => gsap.getProperty(tile, 'opacity'))
     expect(last).toBeLessThan(middle)
     expect(middle).toBeLessThan(first)
+    expect(first).toBe(1)
+  })
+
+  test('drops the tiles in the reverse of their deal order', () => {
+    const { el, by_order } = ordered([0, 2, 4, 1, 3, 5])
+
+    const drop = handTilesLeave(el)
+    drop.time(TILE_LEAVE_STAGGER * 1.5)
+
+    const [first, , , , fifth, last] = by_order.map((tile) => gsap.getProperty(tile, 'opacity'))
+    expect(tilesTweenOf(drop).targets()).toEqual(by_order)
+    expect(last).toBeLessThan(fifth)
     expect(first).toBe(1)
   })
 
