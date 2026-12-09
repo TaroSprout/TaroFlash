@@ -6,6 +6,7 @@ export {
   openPaintGateAfterFirstRender,
   pickMeasurer,
   useDockGeometry,
+  useDockLane,
   useLayoutContext,
   useSafeInsets,
   useViewport
@@ -13,7 +14,7 @@ export {
 export type { StatusChip } from './context'
 export { dockPopoverClearance } from './dock-geometry'
 export type { DockPopoverClearance, Viewport } from './dock-geometry'
-export type { LayoutMode } from './frame-rule'
+export type { DockLane, LayoutMode } from './frame-rule'
 export { default as LayoutFrame } from './frame.vue'
 export { default as OverlayFrame } from './overlay-frame.vue'
 export { PASSIVE_LAYER, overlayTarget } from './overlay-layers'
@@ -23,6 +24,8 @@ export { observeElementSize, readElementSize } from './measurers/element-size'
 export type { ElementSize } from './measurers/element-size'
 export { clearanceFrom, inSight, observeSight } from './measurers/sight'
 export type { Clearance, Sighting, SightWatch } from './measurers/sight'
+export { measureLaneKeyOffset } from './measurers/lane-key'
+export type { LaneKeyOffset } from './measurers/lane-key'
 export { localPoint } from './measurers/surface'
 export type { SurfacePoint } from './measurers/surface'
 export type { ColumnWidth } from './column-width'

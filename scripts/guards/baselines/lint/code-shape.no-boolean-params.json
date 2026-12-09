@@ -6,7 +6,6 @@
   "src/components/rewards/session-payout/award-stack/use-stack-order.ts": 1,
   "src/components/taro-phone/app-launcher.vue": 1,
   "src/composables/dock/popovers.ts": 2,
-  "src/layout-context/context.ts": 2,
   "src/platform/scroll-lock.ts": 1,
   "src/utils/animations/aside-retract.ts": 1,
   "src/utils/animations/crossfade-resize.ts": 1,

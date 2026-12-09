@@ -161,3 +161,12 @@
     max(var(--content-padding), env(safe-area-inset-right)) + var(--frame-gutter)
   );
 }
+
+.layout-frame [data-dialog-lane] {
+  --content-start: max(calc(var(--spacing) * 3.5), env(safe-area-inset-left));
+  --content-end: calc(var(--dock-lane-width) + var(--spacing) * 3.5);
+}
+
+.layout-frame [data-dialog-lane-rail] {
+  z-index: 20;
+}

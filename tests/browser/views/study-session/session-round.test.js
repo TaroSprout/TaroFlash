@@ -8,6 +8,7 @@ import {
 } from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { emitSfx } from '@/sfx/bus'
+import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 
 vi.mock(
   '@/views/study-session/composables/study-session-context',
@@ -31,24 +32,50 @@ vi.mock('@/stores/inventory', () => ({
 }))
 
 const mounted = []
+const hosts = []
 
 afterEach(() => {
   motion.reduced = true
   while (mounted.length > 0) mounted.pop().unmount()
+  while (hosts.length > 0) hosts.pop().remove()
 })
 
-function mount({ round_target = 1234.9, current_page = 'round', cards = [], decks = [] } = {}) {
+function mount({
+  round_target = 1234.9,
+  current_page = 'round',
+  cards = [],
+  decks = [],
+  viewport = 'desktop',
+  insets = { start: 0, end: 0 }
+} = {}) {
   mockSessionContext({
     view: { round_target, cards, decks, pouch_open: false },
     chrome: { current_page }
   })
 
+  const host = dialogContentHost(insets)
   const wrapper = SessionRound.mount({
-    attachTo: document.body,
-    global: { stubs: { transition: false } }
+    attachTo: host,
+    global: {
+      stubs: { transition: false },
+      provide: { [dialogCardViewportKey]: { value: viewport } }
+    }
   })
   mounted.push(wrapper)
   return wrapper
+}
+
+function dialogContentHost({ start, end }) {
+  const host = document.createElement('div')
+
+  host.style.setProperty('--dialog-inset-start', `${start}px`)
+  host.style.setProperty('--dialog-inset-end', `${end}px`)
+  host.style.paddingLeft = `${start}px`
+  host.style.paddingRight = `${end}px`
+  document.body.append(host)
+  hosts.push(host)
+
+  return host
 }
 
 function centreOf(element) {
@@ -85,6 +112,25 @@ describe('SessionRound', () => {
     expect(centreOf(wrapper.stops[2].element)).toBeCloseTo(centreOf(wrapper.path.element), 0)
     expect(wrapper.line_content.label.text()).toBe('Score at least')
     expect(wrapper.line_content.value.text()).toBe('1,234')
+  })
+
+  test('centres the current round on the content area when its insets differ', async () => {
+    const wrapper = mount({ viewport: 'mobile', insets: { start: 14, end: 98 } })
+
+    await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
+
+    expect(wrapper.stops[2].attributes('data-centred')).toBeDefined()
+    expect(centreOf(wrapper.stops[2].element)).toBeCloseTo(centreOf(wrapper.root.element), 0)
+    expect(wrapper.stops[2].element.style.getPropertyValue('--round-scale')).toBe('1')
+  })
+
+  test('tapping a round centres it on the content area when its insets differ', async () => {
+    const wrapper = mount({ viewport: 'mobile', insets: { start: 14, end: 98 } })
+
+    await wrapper.stops[0].trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.stops[0].attributes('data-centred')).toBeDefined())
+    expect(centreOf(wrapper.stops[0].element)).toBeCloseTo(centreOf(wrapper.root.element), 0)
   })
 
   test('shows no line content while the session has no target', async () => {

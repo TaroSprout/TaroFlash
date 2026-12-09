@@ -36,6 +36,10 @@ export function centredIndexOf(scroll_left: number, pitch: number, count: number
   return clamp(nearest, 0, count - 1)
 }
 
+export function centreLineOf(width: number, pad_start: number, pad_end: number): number {
+  return pad_start + (width - pad_start - pad_end) / 2
+}
+
 function towardSide(distance: number, side: number): number {
   const clamped = clamp(distance, 0, 1)
 

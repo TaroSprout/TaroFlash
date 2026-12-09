@@ -23,6 +23,10 @@ export class DialogCardHeader extends Section {
     return this.el('after')
   }
 
+  get lane() {
+    return this.el('lane')
+  }
+
   get close() {
     return new DialogCardClose(this).close
   }

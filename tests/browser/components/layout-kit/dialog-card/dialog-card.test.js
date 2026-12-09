@@ -8,6 +8,13 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 // Captures the `active` getter dialog-card claims the status bar text with.
 vi.mock('@/composables/ui/theme-status-bar-text', () => ({ useThemeStatusBarText: vi.fn() }))
 
+const dock_lane = vi.hoisted(() => ({ value: null }))
+
+vi.mock('@/layout-context', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useDockLane: () => dock_lane
+}))
+
 const UiButtonStub = defineComponent({
   name: 'UiButton',
   inheritAttrs: false,
@@ -96,6 +103,7 @@ function mountCardInsideStation(ambient_station, props = {}) {
 
 beforeEach(() => {
   placement.value = 'center'
+  dock_lane.value = null
   vi.mocked(useThemeStatusBarText).mockClear()
 })
 
@@ -561,5 +569,56 @@ describe('DialogCard', () => {
       expect(classes).toContain('w-full!')
       expect(classes).toContain('rounded-none!')
     })
+  })
+
+  describe('dialog insets', () => {
+    test('are zero on desktop', () => {
+      const style = mountCard().content.attributes('style')
+
+      expect(style).toContain('--dialog-inset-start: 0px')
+      expect(style).toContain('--dialog-inset-end: 0px')
+    })
+
+    test('follow the content padding on mobile', () => {
+      placement.value = 'sheet'
+      const style = mountCard().content.attributes('style')
+
+      expect(style).toContain('--dialog-inset-start: var(--content-start)')
+      expect(style).toContain('--dialog-inset-end: var(--content-end)')
+    })
+
+    test('the content column never writes the frame content padding', () => {
+      placement.value = 'sheet'
+      dock_lane.value = 'os'
+      const style = mountCard().content.attributes('style')
+
+      expect(style).not.toMatch(/--content-start:/)
+      expect(style).not.toMatch(/--content-end:/)
+    })
+  })
+
+  describe('lane mode', () => {
+    test('marks the content column on mobile beside an OS lane', () => {
+      placement.value = 'sheet'
+      dock_lane.value = 'os'
+
+      expect(mountCard().content.attributes('data-dialog-lane')).toBe('true')
+    })
+
+    test('leaves the content column unmarked on desktop beside an OS lane', () => {
+      dock_lane.value = 'os'
+
+      expect(mountCard().content.attributes('data-dialog-lane')).toBeUndefined()
+    })
+
+    test.each(['app', 'none', null])(
+      'leaves the content column unmarked on mobile with a %s lane',
+      (lane) => {
+        placement.value = 'sheet'
+        dock_lane.value = lane
+
+        expect(mountCard().content.attributes('data-dialog-lane')).toBeUndefined()
+      }
+    )
   })
 })
