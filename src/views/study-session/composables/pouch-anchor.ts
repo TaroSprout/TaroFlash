@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef, type ShallowRef } from 'vue'
 import { useDialogCardLane } from '@/components/layout-kit/dialog-card'
+import { useEventListener } from '@/composables/ui'
 import { measureLaneKeyOffset, observeElementSize, type LaneKeyOffset } from '@/layout-context'
 
 const POUCH_GAP = 8
@@ -8,6 +9,8 @@ export function usePouchAnchor(host: Readonly<ShallowRef<HTMLElement | null>>) {
   const lane = useDialogCardLane()
   const offset = shallowRef<LaneKeyOffset | null>(null)
   let unobserve: (() => void) | undefined
+
+  useEventListener(() => lane.end_keys.value?.parentElement, 'transitionend', measure)
 
   const style = computed(() => (lane.active.value ? anchorStyle(offset.value) : {}))
 

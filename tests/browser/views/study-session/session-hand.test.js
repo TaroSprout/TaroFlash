@@ -216,4 +216,27 @@ describe('SessionHand pouch list beside the lane', () => {
     expect(pouch_list.root.element.style.getPropertyValue('--pouch-top')).toBe(`${offset.top}px`)
     expect(pouch_list.root.element.style.getPropertyValue('--pouch-end')).toBe(`${offset.end}px`)
   })
+
+  test('follows the lane keys after the rail finishes moving', async () => {
+    inventory.store = inventoryStub({ pouched: ['hot_hand'] })
+    const keys = laneKeys()
+    const rail = document.createElement('div')
+    rail.append(keys)
+    document.body.append(rail)
+    stray.push(rail)
+    const pouch_open = ref(false)
+    const wrapper = mount({ pouch_open, lane: laneOf(keys) })
+
+    pouch_open.value = true
+    await nextTick()
+
+    keys.style.top = '90px'
+    rail.dispatchEvent(new Event('transitionend'))
+    await nextTick()
+
+    const { pouch_list } = wrapper
+    const offset = measureLaneKeyOffset(wrapper.root.element, keys, 8)
+
+    expect(pouch_list.root.element.style.getPropertyValue('--pouch-top')).toBe(`${offset.top}px`)
+  })
 })
