@@ -1090,10 +1090,10 @@ describe('StudySession (index.vue)', () => {
       expect(classes).toContain('top-0')
     })
 
-    test('is visible while a stored session resumes', () => {
+    test('is invisible while a stored session resumes', () => {
       position_ref.value = studyAt('resuming')
       const wrapper = mountWithRealProgress()
-      expect(progressVisibility(wrapper)).toBe('visible')
+      expect(progressVisibility(wrapper)).toBe('hidden')
     })
 
     test('is absent while studying', () => {

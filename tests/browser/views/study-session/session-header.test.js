@@ -395,24 +395,9 @@ describe('SessionHeader', () => {
   describe('resuming a session (close nav mode)', () => {
     const position = RESUMING
 
-    test('shows the card menu in the header end, handing it can_edit', () => {
-      const wrapper = mountHeader({ position, can_edit: false })
-      const menu = SlotProbe.in(wrapper.header.end, 'header-menu')
-
-      expect(menu.attr('data-can-edit')).toBe('false')
-      expect(menu.attr('data-ending')).toBe('false')
-    })
-
-    test.each([
-      ['menu-edit', { kind: 'edit' }],
-      ['menu-move', { kind: 'move-cards', target: { kind: 'active' } }],
-      ['menu-delete', { kind: 'delete-cards', target: { kind: 'active' } }]
-    ])('the %s action dispatches %o', async (testid, expected) => {
+    test('shows no card menu', () => {
       const wrapper = mountHeader({ position })
-
-      await SlotProbe.in(wrapper, testid).trigger('click')
-
-      expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent(expected))
+      expect(SlotProbe.in(wrapper, 'header-menu').exists).toBe(false)
     })
 
     test('shows no select button', () => {
@@ -420,11 +405,11 @@ describe('SessionHeader', () => {
       expect(SlotProbe.in(wrapper, 'select-button').exists).toBe(false)
     })
 
-    test('shows the progress strip', () => {
+    test('hides the progress strip without removing it', () => {
       const wrapper = mountHeader({ position })
       const progress = SlotProbe.in(wrapper.header.after, 'header-progress').root
 
-      expect(getComputedStyle(progress.element).visibility).toBe('visible')
+      expect(getComputedStyle(progress.element).visibility).toBe('hidden')
     })
   })
 

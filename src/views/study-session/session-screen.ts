@@ -106,8 +106,8 @@ const SCREENS: Record<SessionScreenName, ScreenRow> = {
     header: {
       nav: 'close',
       center: 'plain-title',
-      end: 'card-menu',
-      progress: 'shown',
+      end: 'none',
+      progress: 'reserved',
       group: null
     },
     title: { key: 'study-session.round.title' }

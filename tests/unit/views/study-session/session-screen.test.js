@@ -112,7 +112,7 @@ const EXPECTED = {
 const HEADERS = {
   loading: ['close', 'swap-title', 'none', 'reserved', 'deal'],
   cover: ['close', 'swap-title', 'none', 'reserved', 'deal'],
-  resuming: ['close', 'plain-title', 'card-menu', 'shown', null],
+  resuming: ['close', 'plain-title', 'none', 'reserved', null],
   hand: ['back', 'swap-title', 'pouch', 'reserved', 'deal'],
   'hand + pouch': ['back', 'swap-title', 'pouch', 'reserved', 'deal'],
   studying: ['menu', 'score', 'none', 'absent', null],
