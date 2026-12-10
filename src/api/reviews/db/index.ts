@@ -1,9 +1,11 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
 import type { ReviewLog } from 'ts-fsrs'
-import type { RoundResult } from '@type/study-session'
+import type { RoundResult, Run } from '@type/study-session'
 
 export type RecordRoundVars = { session_id: string; round: RoundResult }
+
+export const FRESH_RUN: Run = { stage: 1, tier: 0 }
 
 export async function saveReview(
   card_id: number,
@@ -68,6 +70,17 @@ export async function recordRound({ session_id, round }: RecordRoundVars): Promi
     logger.error(error.message)
     throw new Error(error.message)
   }
+}
+
+export async function fetchRun(): Promise<Run> {
+  const { data, error } = await supabase.from('runs').select('stage, tier').maybeSingle()
+
+  if (error) {
+    logger.error(error.message)
+    throw new Error(error.message)
+  }
+
+  return data ?? FRESH_RUN
 }
 
 export async function resetDeckReviews(deck_id: number): Promise<void> {

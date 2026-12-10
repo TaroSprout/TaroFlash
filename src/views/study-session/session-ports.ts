@@ -2,6 +2,7 @@ import type { Grade } from 'ts-fsrs'
 import type { HandCharges, SlottedKey } from '@shared/powerups'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SfxRole } from '@/sfx/roles'
+import type { Run } from '@type/study-session'
 import type { ScorePlay } from './session-effects'
 import type { SessionPrompts } from './session-prompts'
 import type { SaveStatus } from './session-record-types'
@@ -13,7 +14,12 @@ import type {
   SpendEffect
 } from './session-types'
 
-export type SessionBootstrap = { decks: SessionDeck[]; cards: Card[]; top_up: Card[] }
+export type SessionBootstrap = {
+  decks: SessionDeck[]
+  cards: Card[]
+  top_up: Card[]
+  run: Run
+}
 
 export type SessionPorts = {
   api: {

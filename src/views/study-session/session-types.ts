@@ -21,7 +21,7 @@ export type ScheduledGrade = {
   retrievability?: number
 }
 
-export type QueueSeed = { session_id: string; cards: Card[]; sides: RolledSides }
+export type QueueSeed = { session_id: string; cards: Card[]; sides: RolledSides; tier: number }
 
 export type PersistedSession = Pick<
   SessionRecord,

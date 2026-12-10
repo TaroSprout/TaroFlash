@@ -6,9 +6,11 @@ import {
   useSessionBootstrapQuery
 } from '@/api/cards'
 import {
+  FRESH_RUN,
   useCloseStudySessionMutation,
   useFlushDeckReviews,
-  useRecordRoundMutation
+  useRecordRoundMutation,
+  useRunQuery
 } from '@/api/reviews'
 import {
   clearPersistedSession,
@@ -49,6 +51,7 @@ export function useSessionPorts({ deck_ids, rewards, exit }: SessionPortsDeps): 
 
 function useSessionApi(deck_ids: number[]): SessionPorts['api'] {
   const bootstrap_query = useSessionBootstrapQuery(() => deck_ids)
+  const run_query = useRunQuery()
   const restore_ids = ref<number[]>([])
   const restore_query = useCardsByIdsQuery(restore_ids)
   const saver = useReviewSaver()
@@ -59,14 +62,18 @@ function useSessionApi(deck_ids: number[]): SessionPorts['api'] {
   const delete_cards = useDeleteCardsMutation()
 
   async function fetchBootstrap() {
-    const bootstrap = await bootstrap_query.refetch()
+    const bootstrap_fetch = bootstrap_query.refetch()
+    const run_fetch = run_query.refetch()
+    const [bootstrap, run] = await Promise.all([bootstrap_fetch, run_fetch])
 
     if (bootstrap.status !== 'success') throw new Error('bootstrap', { cause: bootstrap.error })
+    if (run.status !== 'success') throw new Error('run', { cause: run.error })
 
     return {
       decks: bootstrap.data?.decks ?? [],
       cards: bootstrap.data?.cards ?? [],
-      top_up: bootstrap.data?.top_up ?? []
+      top_up: bootstrap.data?.top_up ?? [],
+      run: run.data ?? FRESH_RUN
     }
   }
 

@@ -20,3 +20,5 @@ export type RoundResult = {
   score: number
   cleared: boolean
 }
+
+export type Run = { stage: number; tier: number }
