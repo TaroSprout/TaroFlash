@@ -1,5 +1,6 @@
 import { shallowRef } from 'vue'
 import type { SlottedKey } from '@shared/powerups'
+import { dealSfx } from '@/components/rewards'
 import { useMotionScope } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 import { sweepCardScore, type CardScoreSlot } from '@/utils/animations/card-score'
@@ -28,14 +29,18 @@ export function useCardScoreSweep(options: CardScoreSweepOptions) {
 
     if (!points_el || !fortune_el) return null
 
-    const from = { points, fortune: 0 }
+    const base = { points, fortune: 0 }
     const slots = slotsOf(firings)
     const label = { points: points_el, fortune: fortune_el }
-    const hooks = { onPoints: tick, onFortune: (fortune: number) => shift({ fortune }) }
+    const hooks = {
+      onPoints: tick,
+      onFortune: (fortune: number) => shift({ fortune }),
+      onFire: deal
+    }
 
-    counting.value = from
+    counting.value = { ...base, points: 0 }
 
-    const animation = motions.add(() => sweepCardScore({ slots, from }, label, hooks))
+    const animation = motions.add(() => sweepCardScore({ slots, base }, label, hooks))
     const moved = slots.flatMap(({ card, floater }) => [card, floater])
 
     return { animation, targets: [points_el, fortune_el, ...moved] }
@@ -59,6 +64,12 @@ export function useCardScoreSweep(options: CardScoreSweepOptions) {
   function tick(points: number) {
     shift({ points })
     emitSfx('gesture.tick')
+  }
+
+  function deal(rung: number) {
+    const role = dealSfx(rung)
+
+    emitSfx(role)
   }
 
   function shift(change: Partial<ScoreShown>) {
