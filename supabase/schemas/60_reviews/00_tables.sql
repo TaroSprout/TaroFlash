@@ -30,7 +30,14 @@ CREATE TABLE public.review_logs (
     difficulty real,
     scheduled_days smallint,
     review timestamp with time zone NOT NULL,
-    session_id uuid
+    session_id uuid,
+    think_ms integer,
+    answer_ms integer,
+    flip_backs smallint,
+    swipe_crossed_fail boolean,
+    swipe_velocity real,
+    swipe_straightness real,
+    help_used boolean
 );
 
 

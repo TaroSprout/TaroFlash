@@ -46,7 +46,7 @@ SELECT lives_ok(
       )::public.review_card_state,
       p_log := ROW(
         3::smallint, 0::smallint, now(),
-        0.0, 0.0, 0::smallint, now()
+        0.0, 0.0, 0::smallint, now(), NULL, NULL, NULL, NULL, NULL, NULL, NULL
       )::public.review_log_entry,
       p_session_id := 'aaaaaaaa-0000-0000-0000-000000000001'::uuid
     )
@@ -102,7 +102,7 @@ SELECT lives_ok(
       )::public.review_card_state,
       p_log := ROW(
         4::smallint, 1::smallint, now() + interval '2 days',
-        0.1, 0.1, 1::smallint, now() + interval '1 minute'
+        0.1, 0.1, 1::smallint, now() + interval '1 minute', NULL, NULL, NULL, NULL, NULL, NULL, NULL
       )::public.review_log_entry,
       p_session_id := 'aaaaaaaa-0000-0000-0000-000000000001'::uuid
     )
@@ -122,7 +122,7 @@ SELECT lives_ok(
       )::public.review_card_state,
       p_log := ROW(
         3::smallint, 0::smallint, now(),
-        0.0, 0.0, 0::smallint, now() + interval '2 minutes'
+        0.0, 0.0, 0::smallint, now() + interval '2 minutes', NULL, NULL, NULL, NULL, NULL, NULL, NULL
       )::public.review_log_entry,
       p_session_id := 'aaaaaaaa-0000-0000-0000-000000000001'::uuid
     )
@@ -180,7 +180,7 @@ SELECT lives_ok(
       )::public.review_card_state,
       p_log := ROW(
         3::smallint, 0::smallint, now(),
-        0.0, 0.0, 0::smallint, now() + interval '3 minutes'
+        0.0, 0.0, 0::smallint, now() + interval '3 minutes', NULL, NULL, NULL, NULL, NULL, NULL, NULL
       )::public.review_log_entry
     )
   $$,
@@ -199,7 +199,7 @@ SELECT lives_ok(
       )::public.review_card_state,
       p_log := ROW(
         3::smallint, 0::smallint, now(),
-        0.0, 0.0, 0::smallint, now() + interval '4 minutes'
+        0.0, 0.0, 0::smallint, now() + interval '4 minutes', NULL, NULL, NULL, NULL, NULL, NULL, NULL
       )::public.review_log_entry,
       p_session_id := NULL
     )

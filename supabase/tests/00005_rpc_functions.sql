@@ -52,7 +52,7 @@ SELECT lives_ok(
       )::public.review_card_state,
       p_log := ROW(
         3::smallint, 0::smallint, now(),
-        0.0, 0.0, 0::smallint, now()
+        0.0, 0.0, 0::smallint, now(), NULL, NULL, NULL, NULL, NULL, NULL, NULL
       )::public.review_log_entry
     )
   $$,
@@ -89,7 +89,7 @@ SELECT throws_ok(
       )::public.review_card_state,
       p_log := ROW(
         3::smallint, 0::smallint, now(),
-        0.0, 0.0, 0::smallint, now()
+        0.0, 0.0, 0::smallint, now(), NULL, NULL, NULL, NULL, NULL, NULL, NULL
       )::public.review_log_entry
     )
   $$,

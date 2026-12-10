@@ -76,7 +76,14 @@ BEGIN
       stability      = (p_log).stability,
       difficulty     = (p_log).difficulty,
       scheduled_days = (p_log).scheduled_days,
-      review         = (p_log).review
+      review         = (p_log).review,
+      think_ms           = (p_log).think_ms,
+      answer_ms          = (p_log).answer_ms,
+      flip_backs         = (p_log).flip_backs,
+      swipe_crossed_fail = (p_log).swipe_crossed_fail,
+      swipe_velocity     = (p_log).swipe_velocity,
+      swipe_straightness = (p_log).swipe_straightness,
+      help_used          = (p_log).help_used
     WHERE id = v_log_id;
     RETURN;
   END IF;
@@ -87,7 +94,10 @@ BEGIN
     stability, difficulty,
     scheduled_days,
     review,
-    session_id
+    session_id,
+    think_ms, answer_ms, flip_backs,
+    swipe_crossed_fail, swipe_velocity, swipe_straightness,
+    help_used
   )
   VALUES (
     p_card_id, v_uid,
@@ -95,7 +105,10 @@ BEGIN
     (p_log).stability, (p_log).difficulty,
     (p_log).scheduled_days,
     (p_log).review,
-    p_session_id
+    p_session_id,
+    (p_log).think_ms, (p_log).answer_ms, (p_log).flip_backs,
+    (p_log).swipe_crossed_fail, (p_log).swipe_velocity, (p_log).swipe_straightness,
+    (p_log).help_used
   )
   ON CONFLICT (member_id, card_id, review) DO NOTHING;
 END;
