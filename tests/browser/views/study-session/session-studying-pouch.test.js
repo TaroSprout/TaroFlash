@@ -77,6 +77,21 @@ function orderOf(offer) {
   return offer.cards.map((card) => card.attributes('data-card-id'))
 }
 
+const TUCK_SHARE = 0.5
+
+function boxesOf(offer) {
+  const entries = offer.cards.map((card) => [
+    card.attributes('data-card-id'),
+    card.element.querySelector('[data-testid="hand-tile"]').getBoundingClientRect()
+  ])
+
+  return Object.fromEntries(entries)
+}
+
+function tappableOf(offer, id) {
+  return tileOf(offer, id).element
+}
+
 function tileOf(offer, id) {
   return offer.tiles[orderOf(offer).indexOf(id)]
 }
@@ -93,7 +108,8 @@ async function traceFrames(offer, id, ms) {
     await new Promise((resolve) => requestAnimationFrame(resolve))
     frames.push({
       order: orderOf(offer).join(),
-      top: riserOf(offer, id).getBoundingClientRect().top
+      top: riserOf(offer, id).getBoundingClientRect().top,
+      boxes: boxesOf(offer)
     })
   }
 
@@ -459,6 +475,56 @@ describe('SessionStudying pouch restack motion', () => {
     expect(Math.max(...steps.map(Math.abs))).toBeLessThan(8)
     expect(last.top).toBeCloseTo(rest, 1)
     expect(riserOf(offer, '4').style.transform).toBe('')
+  })
+
+  test.each([
+    [
+      'right',
+      '3',
+      '4,2,3',
+      [
+        ['4', '2'],
+        ['2', '3']
+      ]
+    ],
+    ['middle', '2', '3,4,2', [['4', '2']]]
+  ])(
+    'tapping the %s card tucks the cards that trade places half way clear before they restack',
+    async (_, id, order, neighbours) => {
+      const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+      const at_rest = boxesOf(offer)
+      const overlapOf = (boxes, [a, b]) => boxes[a].right - boxes[b].left
+
+      gsap.ticker.wake()
+      await tileOf(offer, id).trigger('click')
+      const frames = await traceFrames(offer, '4', 500)
+      const swap = frames.find((frame) => frame.order === order)
+      const shares = neighbours.map(
+        (pair) => 1 - overlapOf(swap.boxes, pair) / overlapOf(at_rest, pair)
+      )
+
+      expect(Math.min(...shares)).toBeCloseTo(TUCK_SHARE, 1)
+    }
+  )
+
+  test('darkens and unshadows the other cards once one is selected, easing in rather than snapping', async () => {
+    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const filterOf = (id) => getComputedStyle(tappableOf(offer, id)).filter
+    const at_rest = ['4', '2', '3'].map(filterOf)
+
+    await tileOf(offer, '3').trigger('click')
+    await traceFrames(offer, '4', 50)
+    const easing = filterOf('4')
+    await traceFrames(offer, '4', 400)
+
+    expect(at_rest.every((filter) => filter === at_rest[0])).toBe(true)
+    expect(at_rest[0]).toMatch(/^brightness\(1\) drop-shadow\(rgb/)
+    expect(easing).not.toBe(at_rest[0])
+    expect(easing).not.toBe(filterOf('4'))
+    expect(filterOf('4')).toBe('brightness(0.8) drop-shadow(oklab(0 0 0 / 0) 3px 3px 0px)')
+    expect(filterOf('2')).toBe(filterOf('4'))
+    expect(filterOf('3')).toBe(at_rest[0])
+    expect(getComputedStyle(tappableOf(offer, '4')).opacity).toBe('1')
   })
 
   test('a second tap during the dip wins and leaves no card lowered', async () => {

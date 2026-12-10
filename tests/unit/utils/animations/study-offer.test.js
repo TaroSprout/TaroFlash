@@ -149,19 +149,28 @@ describe('offerChooseLeave', () => {
 })
 
 describe('offerCardsRestack', () => {
-  test('dips the cards 16px, restacks them at the bottom, then settles them back to rest', () => {
+  test('dips the cards 16px and tucks them apart, restacks them at the bottom, then settles them back to rest', () => {
     const { cards } = offerRow(2)
     const at_bottom = []
     const onDone = vi.fn()
     const timeline = offerCardsRestack(cards, {
-      onBottom: () => at_bottom.push(gsap.getProperty(cards[0], 'y')),
+      apart: [-40, 40],
+      onBottom: () =>
+        at_bottom.push(
+          cards.map((card) => [gsap.getProperty(card, 'x'), gsap.getProperty(card, 'y')])
+        ),
       onDone
     })
 
     timeline.progress(1)
 
     expect(timeline.duration()).toBeCloseTo(0.3)
-    expect(at_bottom).toEqual([16])
+    expect(at_bottom).toEqual([
+      [
+        [-40, 16],
+        [40, 16]
+      ]
+    ])
     expect(onDone).toHaveBeenCalledOnce()
     expect(cards.map((card) => card.style.transform)).toEqual(['', ''])
   })
