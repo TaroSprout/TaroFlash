@@ -1,0 +1,90 @@
+import { describe, test, expect } from 'vite-plus/test'
+import { startPowerUps } from '@shared/powerups'
+import { parseRound } from '@shared/round'
+import { DEALT_CARD, testRound } from '@tests/fixtures/study-session'
+
+const VALID = testRound({
+  score: { points: 12, fortune: 1.2 },
+  answers: [
+    { card_id: 1, passed: true },
+    { card_id: 2, passed: false }
+  ],
+  powerups: startPowerUps(['beginners_luck'], { draw_again: 1 }),
+  dealt: { 1: DEALT_CARD, 2: { ...DEALT_CARD, foil: true } },
+  target: 30
+})
+
+function stored(round) {
+  return JSON.parse(JSON.stringify(round))
+}
+
+describe('parseRound', () => {
+  test('accepts a valid round as written', () => {
+    expect(parseRound(stored(VALID))).toEqual(VALID)
+  })
+
+  test.each([null, 'round', 7])('rejects %s', (value) => {
+    expect(parseRound(value)).toBeUndefined()
+  })
+
+  test.each([
+    ['missing', undefined],
+    ['without points', { fortune: 1 }],
+    ['with a non-finite fortune', { points: 1, fortune: null }]
+  ])('rejects a score %s', (_, score) => {
+    expect(parseRound({ ...stored(VALID), score })).toBeUndefined()
+  })
+
+  test.each([
+    ['missing', undefined],
+    ['not a list', {}],
+    ['with a fractional card id', [{ card_id: 1.5, passed: true }]],
+    ['without a pass flag', [{ card_id: 1 }]]
+  ])('rejects answers %s', (_, answers) => {
+    expect(parseRound({ ...stored(VALID), answers })).toBeUndefined()
+  })
+
+  test.each([
+    ['missing', undefined],
+    ['not a number', '30'],
+    ['not finite', Infinity]
+  ])('rejects a target %s', (_, target) => {
+    expect(parseRound({ ...stored(VALID), target })).toBeUndefined()
+  })
+
+  test.each([
+    ['missing', undefined],
+    ['a list', [DEALT_CARD]],
+    ['not an object', 'dealt']
+  ])('rejects dealt cards %s', (_, dealt) => {
+    expect(parseRound({ ...stored(VALID), dealt })).toBeUndefined()
+  })
+
+  test('keeps only the card id and pass flag of an answer', () => {
+    const answers = [{ card_id: 1, passed: true, points: 4 }]
+
+    expect(parseRound({ ...stored(VALID), answers }).answers).toEqual([
+      { card_id: 1, passed: true }
+    ])
+  })
+
+  test.each([
+    ['missing', undefined],
+    ['without plays', { equipped: [], charges: {} }],
+    ['not an object', 'powerups']
+  ])('falls back to no power-ups when they are %s', (_, powerups) => {
+    expect(parseRound({ ...stored(VALID), powerups }).powerups).toBeNull()
+  })
+
+  test('drops a single bad dealt card, keeping the rest', () => {
+    const dealt = { ...stored(VALID).dealt, 3: { ...DEALT_CARD, weight: 'heavy' } }
+
+    expect(parseRound({ ...stored(VALID), dealt }).dealt).toEqual(VALID.dealt)
+  })
+
+  test('drops a dealt card stored under a key that is not a card id', () => {
+    const dealt = { ...stored(VALID).dealt, first: DEALT_CARD }
+
+    expect(parseRound({ ...stored(VALID), dealt }).dealt).toEqual(VALID.dealt)
+  })
+})
