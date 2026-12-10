@@ -1,28 +1,26 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { isSlottedKey } from '@shared/powerups'
+import type { ItemKey } from '@shared/items'
 import HandTile from './hand-tile.vue'
 import HandLoadout from './hand-loadout.vue'
-import HandPouchList from './hand-pouch-list.vue'
+import HandPouchList, { type PouchListCard } from './hand-pouch-list.vue'
 import { handTileViewsOf } from './hand-tiles'
 import { useStudySessionContext } from '../composables/study-session-context'
 import { useHandSight } from '../composables/hand-sight'
 import { usePouchAnchor } from '../composables/pouch-anchor'
-import { useMotionStore } from '@/stores/motion'
-import { motionTransition } from '@/utils/motion/transition'
-import { pouchListEnter, pouchListLeave } from '@/utils/animations/pouch-list'
+import { useInventoryStore } from '@/stores/inventory'
 
 const { view, decks: resolution } = useStudySessionContext()
 const { cards, decks, pouch_open } = view
 const opened_at = new Date()
-const motion = useMotionStore()
+const inventory = useInventoryStore()
+const { t } = useI18n()
 const hand = useTemplateRef<HTMLElement>('hand')
 const scroller = useTemplateRef<HTMLElement>('scroller')
 const pouch = usePouchAnchor(hand)
 useHandSight(scroller)
-
-const pouch_swap = motionTransition(enterPouch, (el) =>
-  pouchListLeave(el, { instant: motion.prefers_reduced_motion })
-)
 
 const tiles = computed(() =>
   handTileViewsOf(cards.value, decks.value, {
@@ -31,16 +29,23 @@ const tiles = computed(() =>
   })
 )
 
-const pouch_list_class = computed(() =>
-  pouch.active.value
-    ? 'self-start justify-self-end mt-(--pouch-top) mr-(--pouch-end) [grid-area:1/1]'
-    : 'self-start justify-self-end pt-1 pr-(--dialog-px) [grid-area:1/1]'
+const pouch_cards = computed<PouchListCard[]>(() =>
+  inventory.pouched.map((key) => {
+    const name = t(`shop.item.${key}.name`)
+    const action_label = t('study-session.hand.pouch-equip-label', { name })
+
+    return { key, action_label, dimmed: inventory.loadoutFull }
+  })
 )
 
-function enterPouch(el: HTMLElement) {
-  pouch.measure()
+const pouch_status = computed(() =>
+  inventory.loadoutFull ? t('study-session.hand.pouch-full-sr-label') : undefined
+)
 
-  return pouchListEnter(el, { instant: motion.prefers_reduced_motion })
+function equip(key: ItemKey) {
+  if (!isSlottedKey(key) || inventory.loadoutFull) return
+
+  inventory.equip(key)
 }
 </script>
 
@@ -75,12 +80,16 @@ function enterPouch(el: HTMLElement) {
         </div>
       </div>
     </div>
-    <Transition :css="false" @enter="pouch_swap.onEnter" @leave="pouch_swap.onLeave">
+    <Transition :css="false" @enter="pouch.swap.onEnter" @leave="pouch.swap.onLeave">
       <hand-pouch-list
         v-if="pouch_open"
         class="relative"
-        :class="pouch_list_class"
+        :class="pouch.placement.value"
         :style="pouch.style.value"
+        :cards="pouch_cards"
+        :label="t('study-session.hand.pouch-list-label')"
+        :status_label="pouch_status"
+        @pick="equip"
       />
     </Transition>
   </div>

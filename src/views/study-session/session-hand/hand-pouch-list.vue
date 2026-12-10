@@ -1,60 +1,58 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
-import type { SlottedKey } from '@shared/powerups'
+import type { ItemKey } from '@shared/items'
 import UiTappable from '@/components/ui-kit/tappable.vue'
-import { PowerupCard, presentationOf, type ItemPresentation } from '@/components/items'
+import { PowerupCard, presentationOf } from '@/components/items'
 import type { SfxOptions } from '@/sfx/roles'
-import { useInventoryStore } from '@/stores/inventory'
 
-type PouchCard = ItemPresentation & { key: SlottedKey; name: string }
+export type PouchListCard = {
+  key: ItemKey
+  action_label: string
+  dimmed: boolean
+}
 
-const { t } = useI18n()
-const inventory = useInventoryStore()
+type HandPouchListProps = {
+  cards: PouchListCard[]
+  label: string
+  status_label?: string
+}
 
-const EQUIP_SFX: SfxOptions = { press: 'ui.select' }
+const { cards, label, status_label } = defineProps<HandPouchListProps>()
+
+const emit = defineEmits<{
+  (e: 'pick', key: ItemKey): void
+}>()
+
+const PICK_SFX: SfxOptions = { press: 'ui.select' }
 const DIMMED_SFX: SfxOptions = { hover: false, press: false }
 
-const full = computed(() => inventory.loadoutFull)
+const shown = computed(() => cards.map((card) => ({ ...card, ...presentationOf(card.key) })))
 
-const cards = computed<PouchCard[]>(() =>
-  inventory.pouched.map((key) => ({
-    key,
-    name: t(`shop.item.${key}.name`),
-    ...presentationOf(key)
-  }))
-)
+function onTap(card: PouchListCard) {
+  if (card.dimmed) return
 
-function onTap(key: SlottedKey) {
-  if (full.value) return
-
-  inventory.equip(key)
+  emit('pick', card.key)
 }
 </script>
 
 <template>
-  <div
-    data-testid="hand-pouch-list"
-    role="group"
-    :aria-label="t('study-session.hand.pouch-list-label')"
-    class="flex flex-col gap-2"
-  >
-    <span v-if="full" data-testid="hand-pouch-list__full" class="sr-only">
-      {{ t('study-session.hand.pouch-full-sr-label') }}
+  <div data-testid="hand-pouch-list" role="group" :aria-label="label" class="flex flex-col gap-2">
+    <span v-if="status_label" data-testid="hand-pouch-list__full" class="sr-only">
+      {{ status_label }}
     </span>
     <ui-tappable
-      v-for="card in cards"
+      v-for="card in shown"
       :key="card.key"
       data-testid="hand-pouch-list__card"
       data-pouch-card
       :data-key="card.key"
-      :data-dimmed="full"
-      :aria-disabled="full || undefined"
-      :aria-label="t('study-session.hand.pouch-equip-label', { name: card.name })"
+      :data-dimmed="card.dimmed"
+      :aria-disabled="card.dimmed || undefined"
+      :aria-label="card.action_label"
       :bgx="false"
-      :sfx="full ? DIMMED_SFX : EQUIP_SFX"
+      :sfx="card.dimmed ? DIMMED_SFX : PICK_SFX"
       class="block w-16 data-[dimmed=false]:cursor-pointer data-[dimmed=true]:opacity-50"
-      @tap="onTap(card.key)"
+      @tap="onTap(card)"
     >
       <powerup-card :division="card.division" :palette="card.palette" :icon="card.icon" />
     </ui-tappable>

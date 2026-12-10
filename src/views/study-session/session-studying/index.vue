@@ -2,16 +2,29 @@
 import CardStage from './card/card-stage.vue'
 import StudyCardScore from './study-card-score.vue'
 import StudyLoadout from './study-loadout.vue'
+import StudyOffer from './study-offer.vue'
+import StudyPouch from './study-pouch.vue'
 import { ref, useTemplateRef } from 'vue'
 import { useStudySessionContext } from '../composables/study-session-context'
 import { useCardScoreMotion } from '../composables/use-card-score-motion'
+import { usePouchAnchor } from '../composables/pouch-anchor'
+import { useMotionStore } from '@/stores/motion'
+import { motionTransition } from '@/utils/motion/transition'
+import { studyOfferEnter, studyOfferLeave } from '@/utils/animations/study-offer'
 
 const { view } = useStudySessionContext()
-const { active_card } = view
+const { active_card, pouch_open, hand_offer } = view
+const motion = useMotionStore()
 
+const host = useTemplateRef<HTMLElement>('host')
 const label = useTemplateRef<InstanceType<typeof StudyCardScore>>('label')
 const loadout = useTemplateRef<InstanceType<typeof StudyLoadout>>('loadout')
 const held_card_id = ref<number | null>(null)
+const pouch = usePouchAnchor(host)
+const offer_swap = motionTransition(
+  (el) => studyOfferEnter(el, { instant: motion.prefers_reduced_motion }),
+  studyOfferLeave
+)
 
 const { shown, visible } = useCardScoreMotion(
   {
@@ -33,21 +46,48 @@ function release() {
 </script>
 
 <template>
-  <div
-    data-testid="session-flashcard"
-    class="grid h-full w-full grid-rows-[minmax(0,1fr)_auto] gap-4 pb-(--dialog-foot-pb)"
-  >
-    <div data-testid="study-session__main" class="flex min-h-0 w-full items-center justify-center">
-      <div data-testid="study-session__card-area" class="relative w-full max-w-117">
-        <card-stage class="w-full" @drag-start="hold" @drag-cancel="release" @drag-end="release" />
-        <study-card-score
-          ref="label"
-          class="absolute top-full right-[calc(50%-var(--card-w-full)/2+--spacing(15))] mt-2"
-          :shown="shown"
-          :visible="visible"
-        />
+  <div ref="host" data-testid="session-studying" class="grid size-full">
+    <div
+      data-testid="session-flashcard"
+      class="grid h-full w-full grid-rows-[minmax(0,1fr)_auto] gap-4 pb-(--dialog-foot-pb) [grid-area:1/1]"
+    >
+      <div
+        data-testid="study-session__main"
+        class="flex min-h-0 w-full items-center justify-center"
+      >
+        <div data-testid="study-session__card-area" class="relative w-full max-w-117">
+          <card-stage
+            class="w-full"
+            @drag-start="hold"
+            @drag-cancel="release"
+            @drag-end="release"
+          />
+          <study-card-score
+            ref="label"
+            class="absolute top-full right-[calc(50%-var(--card-w-full)/2+--spacing(15))] mt-2"
+            :shown="shown"
+            :visible="visible"
+          />
+        </div>
+      </div>
+      <div data-testid="session-studying__foot" class="relative">
+        <Transition :css="false" @enter="offer_swap.onEnter" @leave="offer_swap.onLeave">
+          <study-offer
+            v-if="hand_offer"
+            class="absolute inset-x-0 bottom-full mb-4"
+            :offer="hand_offer"
+          />
+        </Transition>
+        <study-loadout ref="loadout" />
       </div>
     </div>
-    <study-loadout ref="loadout" />
+    <Transition :css="false" @enter="pouch.swap.onEnter" @leave="pouch.swap.onLeave">
+      <study-pouch
+        v-if="pouch_open"
+        class="relative"
+        :class="pouch.placement.value"
+        :style="pouch.style.value"
+      />
+    </Transition>
   </div>
 </template>

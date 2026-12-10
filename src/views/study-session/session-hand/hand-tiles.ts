@@ -70,6 +70,16 @@ export function handTileViewsOf(
   })
 }
 
+export function offerCardsOf<C extends Card>(
+  offer: readonly Pick<HandTile, 'card_id'>[],
+  cards: readonly C[]
+): C[] {
+  const entries = cards.map((card) => [card.id, card] as const)
+  const by_id = new Map(entries)
+
+  return offer.flatMap(({ card_id }) => by_id.get(card_id) ?? [])
+}
+
 export function tileStatsOf(card: Card, scheduler: FSRS, at: Date): TileStats {
   const review = card.review
 

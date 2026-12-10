@@ -1,15 +1,40 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import HandPouchButton from './session-hand/hand-pouch-button.vue'
+import { useInventoryStore } from '@/stores/inventory'
 import { useStudySessionContext } from './composables/study-session-context'
 import { useSessionHeaderSwap } from './composables/session-header-swap'
 
+type PouchBadge = { count: number; badge: boolean; badge_label: string }
+
 const { view, chrome } = useStudySessionContext()
-const { pouch_open } = view
+const { pouch_open, hand_charges } = view
 const { chrome_screen } = chrome
 const { swap, intend } = useSessionHeaderSwap()
+const { t } = useI18n()
+const inventory = useInventoryStore()
 
 const end = computed(() => chrome_screen.value.header.end)
+
+const pouch_badge = computed<PouchBadge>(() =>
+  chrome_screen.value.name === 'hand' ? equipBadge() : chargesBadge()
+)
+
+function equipBadge(): PouchBadge {
+  const count = inventory.pouched.length
+  const badge_label = t('study-session.hand.pouch-badge-sr-label', { count })
+
+  return { count, badge: count > 0 && !inventory.loadoutFull, badge_label }
+}
+
+function chargesBadge(): PouchBadge {
+  const charges = Object.values(hand_charges.value)
+  const count = charges.reduce((total, left) => total + Math.max(left, 0), 0)
+  const badge_label = t('study-session.studying.pouch-badge-sr-label', { count })
+
+  return { count, badge: count > 0, badge_label }
+}
 </script>
 
 <template>
@@ -20,6 +45,7 @@ const end = computed(() => chrome_screen.value.header.end)
         key="pouch"
         class="[grid-area:1/1]"
         :open="pouch_open"
+        v-bind="pouch_badge"
         @press="intend({ kind: 'toggle-pouch' })"
       />
     </Transition>

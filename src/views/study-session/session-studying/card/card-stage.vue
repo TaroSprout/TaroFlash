@@ -26,7 +26,8 @@ const {
   preview_card,
   departing,
   handing_off: handoff,
-  preview_side: next_card_side
+  preview_side: next_card_side,
+  hand_offer
 } = view
 const { activeCardEl } = handles
 
@@ -96,7 +97,11 @@ onUnmounted(() => cover_tween?.kill())
 </script>
 
 <template>
-  <div data-testid="study-card__container" class="relative flex items-center justify-center">
+  <div
+    data-testid="study-card__container"
+    class="relative flex items-center justify-center"
+    :inert="hand_offer !== null"
+  >
     <div
       v-if="!loading && preview_card"
       data-testid="study-card__preview"

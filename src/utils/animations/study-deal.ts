@@ -21,6 +21,10 @@ export type StudyDealCues = {
   seen?: Sight
 }
 
+type StudySlotsInOptions = {
+  instant: boolean
+}
+
 type StudyDealInOptions = {
   instant: boolean
   delay: number
@@ -62,18 +66,25 @@ export function studyDealSwap(instant: Instant, { tick, seen }: StudyDealCues = 
   return motionTransition(enter, leave)
 }
 
+export function studySlotsIn(
+  slots: HTMLElement[],
+  { instant }: StudySlotsInOptions
+): gsap.core.Tween {
+  return staggerIn(slots, {
+    travel: SLOT_TRAVEL,
+    duration: SLOT_RISE_DURATION,
+    each: SLOT_STAGGER,
+    instant
+  })
+}
+
 function studyDealIn(el: HTMLElement, { instant, delay }: StudyDealInOptions): gsap.core.Timeline {
   const timeline = gsap.timeline({ delay: instant ? 0 : delay })
   const slots = markedIn(el, SLOT)
   const cards = markedIn(el, CARD)
 
   if (slots.length > 0) {
-    const rise = staggerIn(slots, {
-      travel: SLOT_TRAVEL,
-      duration: SLOT_RISE_DURATION,
-      each: SLOT_STAGGER,
-      instant
-    })
+    const rise = studySlotsIn(slots, { instant })
 
     timeline.add(rise, 0)
   }
