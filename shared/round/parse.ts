@@ -30,7 +30,7 @@ function parsedScore(score: unknown): RoundScore | undefined {
   return { points, fortune }
 }
 
-function isRoundAnswer(value: unknown): value is RoundAnswer {
+export function isRoundAnswer(value: unknown): value is RoundAnswer {
   return isObject(value) && Number.isInteger(value.card_id) && typeof value.passed === 'boolean'
 }
 

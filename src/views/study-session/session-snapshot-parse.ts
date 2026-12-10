@@ -1,4 +1,4 @@
-import { parseRound, type RoundAnswer } from '@shared/round'
+import { isRoundAnswer, parseRound } from '@shared/round'
 import { SNAPSHOT_VERSION } from '@/composables/study-session'
 import type { FaceSide, ReviewEntry, RolledSides, SaveStatus } from './session-record-types'
 import type { PersistedSession } from './session-types'
@@ -63,15 +63,11 @@ function isEntry(value: unknown): value is ReviewEntry {
 
   return (
     Number.isInteger(card_id) &&
-    isAnswer(result) &&
+    isRoundAnswer(result) &&
     isObject(review) &&
     isObject(prior) &&
     isSaveStatus(save)
   )
-}
-
-function isAnswer(value: unknown): value is RoundAnswer {
-  return isObject(value) && Number.isInteger(value.card_id) && typeof value.passed === 'boolean'
 }
 
 function isSaveStatus(value: unknown): value is SaveStatus {

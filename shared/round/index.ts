@@ -40,4 +40,4 @@ export {
   targetOf
 } from './read.ts'
 
-export { parseRound } from './parse.ts'
+export { isRoundAnswer, parseRound } from './parse.ts'

@@ -220,7 +220,5 @@ function isBankFact(fact: SessionFact): boolean {
 }
 
 function shownOf({ round }: SessionRecord): ScoreShown {
-  const { points, fortune } = roundScore(round)
-
-  return { points, fortune }
+  return roundScore(round)
 }
