@@ -6,7 +6,14 @@ import { sessionViewOf, viewOf } from '@/views/study-session/session-view'
 import { createStudySession } from '@/views/study-session/session-engine'
 import { activeCardOf } from '@/views/study-session/session-progress'
 import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
-import { liveSession, studyEntry, studyResult, studyState } from '@tests/fixtures/study-session'
+import { POINTS_PER_PASS } from '@shared/rewards'
+import {
+  liveSession,
+  studyEntry,
+  studyResult,
+  studyState,
+  withDealt
+} from '@tests/fixtures/study-session'
 
 const ACTIVATED = new Date('2026-03-01T12:00:00Z')
 
@@ -285,5 +292,74 @@ describe('round target', () => {
     expect(sessionViewOf({ status: 'loading', decks: [] }).round_target).toBeNull()
     expect(viewOf(engine.getState()).round_target).toEqual(expect.any(Number))
     expect(viewOf(engine.getState()).round_target).toBe(session.record.target)
+  })
+})
+
+describe('arrival preview', () => {
+  const intent = (kind, rest = {}) => ({ type: 'intent', intent: { kind, ...rest } })
+
+  function studying(record = (session) => session.record) {
+    const session = live({ queue: [1, 2, 3] })
+
+    return studyState({ ...session, record: record(session) }, {}, ACTIVATED)
+  }
+
+  test("previews the active card's pass while studying", () => {
+    expect(viewOf(studying()).arrival_preview).toEqual({
+      card_id: 1,
+      points: POINTS_PER_PASS,
+      firings: []
+    })
+  })
+
+  test.each(['cover', 'summary'])('is absent on the %s', (phase) => {
+    const session = liveSession({ phase, queue: [1, 2] })
+
+    expect(sessionViewOf(session).arrival_preview).toBeNull()
+  })
+
+  test('is absent before the session is live', () => {
+    expect(sessionViewOf({ status: 'loading', decks: [] }).arrival_preview).toBeNull()
+  })
+
+  test('is absent for an active card with nothing dealt', () => {
+    const state = studying((session) => ({ ...session.record, dealt: {} }))
+
+    expect(viewOf(state).arrival_preview).toBeNull()
+  })
+
+  test('previews exactly the points and firings the pass then banks', () => {
+    const state = studying((session) => ({
+      ...withDealt(session.record, 1, { is_new: true, weight: 0.5 }),
+      loadout: ['beginners_luck']
+    }))
+    const preview = viewOf(state).arrival_preview
+
+    const graded = send(state, intent('grade', { grade: Rating.Good }), LATER)
+    const { score } = graded.session.record
+
+    expect(score.points).toBeCloseTo(preview.points)
+    expect(preview.firings).toEqual([{ key: 'beginners_luck', fortune: 0.1 }])
+    expect(score.fortune).toBeCloseTo(1 + 0.1)
+  })
+
+  test('moves to the card a Swap serves', () => {
+    const state = studying((session) => ({
+      ...withDealt(session.record, 3, { weight: 0.25 }),
+      score: { ...session.record.score, fortune: 1.2 },
+      hand: { charges: { draw_again: 1 }, played: [], offer: null }
+    }))
+    const played = send(state, intent('play-hand', { key: 'draw_again' }), ACTIVATED)
+    const dealt = { type: 'offer-dealt', key: 'draw_again', card_id: 1, rolls: [0, 0, 0] }
+    const offered = send(played, dealt, ACTIVATED)
+
+    const swapped = send(offered, intent('pick-offer', { card_id: 3 }), ACTIVATED)
+
+    expect(viewOf(state).arrival_preview.card_id).toBe(1)
+    expect(viewOf(swapped).arrival_preview).toEqual({
+      card_id: 3,
+      points: 0.25 * POINTS_PER_PASS,
+      firings: []
+    })
   })
 })
