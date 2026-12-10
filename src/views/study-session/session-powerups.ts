@@ -1,8 +1,6 @@
 import {
   applyChange,
-  HAND_POWER_UP_BY_KEY,
   loadoutOf,
-  spendFortune,
   type AnswerPlay,
   type HistoryEntry,
   type Loadout,
@@ -88,13 +86,8 @@ export function arrivalPreviewOf(record: SessionRecord): ArrivalPreview | null {
   return arrivalPreview(record.score, { ...dealt, card_id }, loadout)
 }
 
-export function scoreHandPlay(score: SessionScore, entry: HandPlayEntry): SessionScore | null {
-  const { cost } = HAND_POWER_UP_BY_KEY[entry.key]
-  const fortune = spendFortune(score.fortune, cost.fortune)
-
-  if (fortune === null) return null
-
-  return { ...score, fortune, history: [...score.history, entry] }
+export function scoreHandPlay(score: SessionScore, entry: HandPlayEntry): SessionScore {
+  return { ...score, history: [...score.history, entry] }
 }
 
 export function firedKeys({ firings }: Pick<SessionScore, 'firings'>): SlottedKey[] {

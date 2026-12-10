@@ -1,7 +1,6 @@
 import {
   HAND_POWER_UP_BY_KEY,
   HAND_POWER_UPS,
-  spendFortune,
   type HandCharges,
   type HandKey,
   type HandPowerUp
@@ -22,7 +21,7 @@ export type OfferedCard = {
   deck_id: Card['deck_id']
 }
 
-export type Payment = { fortune: number; played: readonly HandKey[] }
+export type Payment = { played: readonly HandKey[] }
 
 type Dealt = { key: HandKey; card_id: number; rolls: readonly number[] }
 
@@ -72,11 +71,7 @@ function payment(record: SessionRecord, powerUp: HandPowerUp<HandKey>): Payment 
 
   if (!hand || chargesLeft(hand, key) < powerUp.cost.charges) return null
 
-  const fortune = spendFortune(record.score.fortune, powerUp.cost.fortune)
-
-  if (fortune === null) return null
-
-  return { fortune, played: [...hand.played, key] }
+  return { played: [...hand.played, key] }
 }
 
 export function canPlayHand(record: SessionRecord, key: HandKey): boolean {
@@ -133,7 +128,7 @@ export function pickOffer(record: SessionRecord, card_id: number): Transition {
   } as const
   const score = scoreHandPlay(record.score, entry)
 
-  if (!paid || !score) return unchanged(record)
+  if (!paid) return unchanged(record)
 
   const queue = swapped(record.queue, offer.card_id, card_id)
   const hand: HandState = { ...record.hand, played: paid.played, offer: null }

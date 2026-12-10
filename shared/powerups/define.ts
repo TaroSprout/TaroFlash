@@ -30,7 +30,6 @@ export type PowerUpChange = { kind: 'raise-fortune'; by: Amount }
 export type HandChange = { kind: 'trade-card'; offers: number }
 
 export type PlayCost = {
-  fortune: number
   charges: number
 }
 
@@ -55,8 +54,6 @@ export function definePowerUp<const P extends PowerUp>(powerUp: P): P {
 }
 
 export const LOADOUT_SLOTS = 3
-
-const FORTUNE_FLOOR = 1
 
 function round1(value: number): number {
   return Math.round(value * 10) / 10
@@ -85,10 +82,4 @@ export function applyChange(fortune: number, change: PowerUpChange, play: Answer
 
 function amountOf(amount: Amount, play: AnswerPlay): number {
   return typeof amount === 'function' ? amount(play) : amount
-}
-
-export function spendFortune(fortune: number, cost: number): number | null {
-  if (round1(fortune) < round1(cost + FORTUNE_FLOOR)) return null
-
-  return round1(fortune - cost)
 }
