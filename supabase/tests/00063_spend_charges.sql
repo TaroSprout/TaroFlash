@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(23);
+SELECT plan(25);
 
 SELECT tests.create_user('63636363-6363-6363-6363-636363636301'::uuid, 'spend_member_alice');
 SELECT tests.create_user('63636363-6363-6363-6363-636363636302'::uuid, 'spend_member_bob');
@@ -58,13 +58,12 @@ SELECT is(
 
 SELECT is(
   public.spend_charges(jsonb_build_array(
-    jsonb_build_object('key', 'redemption', 'occasion', 'session:s3:spend'),
     jsonb_build_object('key', 'unknown', 'occasion', 'session:s3:spend'),
     jsonb_build_object('key', 'steady_hand', 'occasion', ''),
     jsonb_build_object('key', 'steady_hand', 'occasion', repeat('o', 129))
   )),
   '{"owned":{"steady_hand":1},"loadout":["steady_hand"]}'::jsonb,
-  'a non-power-up key, an unknown key and an empty or over-long occasion are ignored'
+  'an unknown key and an empty or over-long occasion are ignored'
 );
 
 SET LOCAL role = 'postgres';
@@ -237,6 +236,28 @@ SELECT is(
   public.spend_charges('[{"key":"hot_hand","occasion":"session:f1:spend"}]'::jsonb),
   '{"owned":{"hot_hand":1},"loadout":["hot_hand"]}'::jsonb,
   'spending a hot_hand charge leaves one and keeps it equipped'
+);
+
+SET LOCAL role = 'postgres';
+
+SELECT tests.create_user('63636363-6363-6363-6363-636363636307'::uuid, 'spend_member_grace');
+
+INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
+VALUES ('63636363-6363-6363-6363-636363636307'::uuid, 'redemption', 1, 'seed');
+
+SELECT tests.set_claims('63636363-6363-6363-6363-636363636307'::uuid);
+SET LOCAL role = 'authenticated';
+
+SELECT is(
+  public.set_loadout('["redemption"]'::jsonb),
+  '["redemption"]'::jsonb,
+  'grace equips redemption'
+);
+
+SELECT is(
+  public.spend_charges('[{"key":"redemption","occasion":"session:g1:spend"}]'::jsonb),
+  '{"owned":{},"loadout":[]}'::jsonb,
+  'spending the last redemption charge drops it from the loadout'
 );
 
 SET LOCAL role = 'postgres';

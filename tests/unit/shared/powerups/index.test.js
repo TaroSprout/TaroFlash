@@ -6,6 +6,7 @@ import {
   POWER_UPS,
   POWER_UP_BY_KEY,
   POWER_UP_FORTUNE,
+  REDEMPTION_FORTUNE,
   DRAW_AGAIN_COST,
   DRAW_AGAIN_OFFERS,
   SLOTTED_POWER_UPS,
@@ -19,20 +20,10 @@ import {
   beginnersLuck,
   raiseFortune,
   drawAgain,
+  redemption,
   tradeCard
 } from '@shared/powerups'
-
-function pass(facts = {}) {
-  const answer = {
-    passed: true,
-    is_new: false,
-    before_interval: 0,
-    target_retention: 0.9,
-    ...facts
-  }
-
-  return { answer, history: [] }
-}
+import { passPlay as pass } from '@tests/fixtures/power-up-play'
 
 const HOT_RUN = {
   ...pass(),
@@ -44,11 +35,11 @@ const HOT_RUN = {
 
 describe('power-ups', () => {
   test('POWER_UPS lists every power-up', () => {
-    expect(POWER_UPS).toEqual([beginnersLuck, steadyHand, hotHand, drawAgain])
+    expect(POWER_UPS).toEqual([beginnersLuck, steadyHand, hotHand, redemption, drawAgain])
   })
 
   test('SLOTTED_POWER_UPS lists only the slotted power-ups', () => {
-    expect(SLOTTED_POWER_UPS).toEqual([beginnersLuck, steadyHand, hotHand])
+    expect(SLOTTED_POWER_UPS).toEqual([beginnersLuck, steadyHand, hotHand, redemption])
   })
 
   test('HAND_POWER_UPS lists only the hand power-ups', () => {
@@ -137,21 +128,24 @@ describe('drawAgain', () => {
 })
 
 describe('isPowerUpKey', () => {
-  test.each(['beginners_luck', 'steady_hand', 'hot_hand', 'draw_again'])('accepts %s', (key) => {
-    expect(isPowerUpKey(key)).toBe(true)
-  })
+  test.each(['beginners_luck', 'steady_hand', 'hot_hand', 'redemption', 'draw_again'])(
+    'accepts %s',
+    (key) => {
+      expect(isPowerUpKey(key)).toBe(true)
+    }
+  )
 
-  test.each(['redemption', '', undefined, 1])('rejects %s', (value) => {
+  test.each(['retired', '', undefined, 1])('rejects %s', (value) => {
     expect(isPowerUpKey(value)).toBe(false)
   })
 })
 
 describe('isSlottedKey', () => {
-  test.each(['beginners_luck', 'steady_hand', 'hot_hand'])('accepts %s', (key) => {
+  test.each(['beginners_luck', 'steady_hand', 'hot_hand', 'redemption'])('accepts %s', (key) => {
     expect(isSlottedKey(key)).toBe(true)
   })
 
-  test.each(['draw_again', 'redemption', '', undefined])('rejects %s', (value) => {
+  test.each(['draw_again', 'retired', '', undefined])('rejects %s', (value) => {
     expect(isSlottedKey(value)).toBe(false)
   })
 })
@@ -173,11 +167,19 @@ describe('POWER_UP_FORTUNE', () => {
   test('pays redemption a tenth', () => {
     expect(POWER_UP_FORTUNE.redemption).toBe(0.1)
   })
+
+  test('pays redemption its own payoff', () => {
+    expect(POWER_UP_FORTUNE.redemption).toBe(REDEMPTION_FORTUNE)
+  })
 })
 
 describe('POWER_UP_BY_KEY', () => {
   test('finds hot hand by its key', () => {
     expect(POWER_UP_BY_KEY.hot_hand).toBe(hotHand)
+  })
+
+  test('finds redemption by its key', () => {
+    expect(POWER_UP_BY_KEY.redemption).toBe(redemption)
   })
 
   test('maps every slotted power-up by its key', () => {

@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(24);
+SELECT plan(26);
 
 SELECT tests.create_user('62626262-6262-6262-6262-626262626201'::uuid, 'loadout_member_alice');
 SELECT tests.create_user('62626262-6262-6262-6262-626262626202'::uuid, 'loadout_member_bob');
@@ -58,9 +58,9 @@ SELECT is(
 );
 
 SELECT is(
-  public.set_loadout('["redemption"]'::jsonb),
+  public.set_loadout('["draw_again"]'::jsonb),
   '["beginners_luck","steady_hand"]'::jsonb,
-  'an owned item that is not a power-up is refused'
+  'an owned item that is not a slotted power-up is refused'
 );
 
 SELECT is(
@@ -130,7 +130,7 @@ SELECT is(
 );
 
 SELECT is(
-  public.set_loadout('["redemption"]'::jsonb),
+  public.set_loadout('["draw_again"]'::jsonb),
   '[]'::jsonb,
   'a refused write with no stored loadout returns an empty loadout'
 );
@@ -187,6 +187,20 @@ SELECT is(
   public.set_loadout('["hot_hand"]'::jsonb),
   '[]'::jsonb,
   'a member with no hot_hand charge cannot equip it'
+);
+
+SELECT is(
+  public.set_loadout('["redemption"]'::jsonb),
+  '[]'::jsonb,
+  'a member with no redemption charge cannot equip it'
+);
+
+SELECT tests.set_claims('62626262-6262-6262-6262-626262626201'::uuid);
+
+SELECT is(
+  public.set_loadout('["beginners_luck","hot_hand","redemption"]'::jsonb),
+  '["beginners_luck","hot_hand","redemption"]'::jsonb,
+  'an owner of a redemption charge can equip it'
 );
 
 SELECT * FROM finish();

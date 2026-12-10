@@ -1,0 +1,57 @@
+import { describe, test, expect } from 'vite-plus/test'
+import { REDEMPTION_FORTUNE, applyChange, raiseFortune, redemption } from '@shared/powerups'
+import { passPlay as play } from '@tests/fixtures/power-up-play'
+
+function fortuneAfter(facts) {
+  const answered = play(facts)
+
+  if (!redemption.fires(answered)) return 0
+
+  return redemption.changes.reduce((fortune, change) => applyChange(fortune, change, answered), 0)
+}
+
+describe('redemption', () => {
+  test('is a slotted power-up', () => {
+    expect(redemption.play).toBe('slotted')
+  })
+
+  test('fires on a passed overdue card', () => {
+    expect(redemption.fires(play({ overdue: true }))).toBe(true)
+  })
+
+  test('fires on a passed lapsed card', () => {
+    expect(redemption.fires(play({ lapsed: true }))).toBe(true)
+  })
+
+  test('fires on a passed card that is both overdue and lapsed', () => {
+    expect(redemption.fires(play({ overdue: true, lapsed: true }))).toBe(true)
+  })
+
+  test('pays a tenth once for a card that is both overdue and lapsed', () => {
+    expect(fortuneAfter({ overdue: true, lapsed: true })).toBe(0.1)
+  })
+
+  test('pays its payoff for an overdue card', () => {
+    expect(fortuneAfter({ overdue: true })).toBe(REDEMPTION_FORTUNE)
+  })
+
+  test('does not fire on a failed overdue card', () => {
+    expect(redemption.fires(play({ passed: false, overdue: true }))).toBe(false)
+  })
+
+  test('does not fire on a failed lapsed card', () => {
+    expect(redemption.fires(play({ passed: false, lapsed: true }))).toBe(false)
+  })
+
+  test('does not fire on a pass that is neither overdue nor lapsed', () => {
+    expect(redemption.fires(play())).toBe(false)
+  })
+
+  test('does not fire on a new card the deal marked neither', () => {
+    expect(redemption.fires(play({ is_new: true }))).toBe(false)
+  })
+
+  test('raises fortune by its payoff', () => {
+    expect(redemption.changes).toEqual([raiseFortune(REDEMPTION_FORTUNE)])
+  })
+})

@@ -210,7 +210,7 @@ describe('parseOp', () => {
     ['an award with a fractional amount', { ...award, amount: 1.5 }],
     ['a buy with an unknown item', { ...buy, key: 'nope' }],
     ['a buy with a negative cost', { ...buy, cost: -1 }],
-    ['a spend with an unknown power-up', { ...spend, key: 'redemption' }],
+    ['a spend with an unknown power-up', { ...spend, key: 'nope' }],
     ['a spend with no occasion', { ...spend, occasion: undefined }],
     ['an equip with no id', { kind: 'equip', keys: [] }],
     ['an equip with an unknown key', { kind: 'equip', id: 'equip:1', keys: ['nope'] }],

@@ -33,6 +33,13 @@ describe('roundTarget', () => {
     expect(roundTarget(dealt, 0)).toBeCloseTo(expected, 12)
   })
 
+  test('counts an overdue or lapsed card the same as a plain one', () => {
+    const plain = { weight: 0.2, difficulty_factor: 1, foil: false, overdue: false, lapsed: false }
+    const flagged = { ...plain, overdue: true, lapsed: true }
+
+    expect(roundTarget([flagged], 0)).toBe(roundTarget([plain], 0))
+  })
+
   test('counts a foil card at its recall times its foil pass points', () => {
     const plain = { weight: 0.2, difficulty_factor: 1, foil: false }
     const foil = { ...plain, foil: true }
