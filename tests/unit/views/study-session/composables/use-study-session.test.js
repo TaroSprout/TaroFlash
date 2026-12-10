@@ -225,13 +225,33 @@ describe('score header handle', () => {
     expect(beatOf(engine)).toBe('sweep')
   })
 
-  test('with no header registered, a play completes at once', async () => {
-    const { engine } = await studying()
+  test('with no header registered, a play waits for the header', async () => {
+    const { study, engine } = makeStudySession()
+    await flushPromises()
 
-    expect(beatOf(engine)).toBe('pending')
+    study.dispatch({ type: 'intent', intent: { kind: 'deal' } })
+    study.dispatch({ type: 'intent', intent: { kind: 'start' } })
+
+    expect(beatOf(engine)).toBe('sweep')
   })
 
-  test('unregistering the header completes later plays at once', async () => {
+  test('a header registering after a play receives the held play', async () => {
+    const { study } = makeStudySession()
+    const header = { play: vi.fn() }
+    await flushPromises()
+
+    study.dispatch({ type: 'intent', intent: { kind: 'deal' } })
+    study.dispatch({ type: 'intent', intent: { kind: 'start' } })
+    study.handles.registerScoreHeader(header)
+
+    expect(header.play).toHaveBeenCalledExactlyOnceWith({
+      beat: 'sweep',
+      card_id: expect.any(Number),
+      firings: []
+    })
+  })
+
+  test('unregistering the header holds later plays', async () => {
     const { study, engine } = makeStudySession()
     const header = { play: vi.fn() }
     study.handles.registerScoreHeader(header)
@@ -242,7 +262,7 @@ describe('score header handle', () => {
     study.dispatch({ type: 'intent', intent: { kind: 'start' } })
 
     expect(header.play).not.toHaveBeenCalled()
-    expect(beatOf(engine)).toBe('pending')
+    expect(beatOf(engine)).toBe('sweep')
   })
 })
 
