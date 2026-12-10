@@ -1,7 +1,6 @@
 import {
   HAND_POWER_UP_BY_KEY,
   HAND_POWER_UPS,
-  spendFortune,
   type HandCharges,
   type HandKey,
   type HandPowerUp
@@ -20,10 +19,9 @@ export type HandIntent =
 export type OfferedCard = {
   card_id: number
   deck_id: Card['deck_id']
-  due: Review['due'] | undefined
 }
 
-export type Payment = { fortune: number; played: readonly HandKey[] }
+export type Payment = { played: readonly HandKey[] }
 
 type Dealt = { key: HandKey; card_id: number; rolls: readonly number[] }
 
@@ -39,7 +37,7 @@ export function isHandIntent<T extends { kind: string }>(
   return HAND_INTENT_KINDS.includes(intent.kind)
 }
 
-export function validOffer(record: SessionRecord): HandOffer | null {
+function validOffer(record: SessionRecord): HandOffer | null {
   const offer = record.hand?.offer ?? null
 
   if (!offer || offer.card_id !== activeId(record)) return null
@@ -61,23 +59,29 @@ export function isOfferOpen(session: StudySession): boolean {
   return record !== null && openOfferOf(record) !== null
 }
 
-export function chargesLeft(hand: HandState, key: HandKey): number {
+function chargesLeft(hand: HandState, key: HandKey): number {
   const played = hand.played.filter((playedKey) => playedKey === key)
 
   return (hand.charges[key] ?? 0) - played.length
 }
 
-export function payment(record: SessionRecord, powerUp: HandPowerUp<HandKey>): Payment | null {
+function payment(record: SessionRecord, powerUp: HandPowerUp<HandKey>): Payment | null {
   const { hand } = record
   const { key } = powerUp.item
 
   if (!hand || chargesLeft(hand, key) < powerUp.cost.charges) return null
 
-  const fortune = spendFortune(record.score.fortune, powerUp.cost.fortune)
+  return { played: [...hand.played, key] }
+}
 
-  if (fortune === null) return null
+export function canPlayHand(record: SessionRecord, key: HandKey): boolean {
+  const powerUp = HAND_POWER_UP_BY_KEY[key]
 
-  return { fortune, played: [...hand.played, key] }
+  if (record.phase !== 'studying' || !record.hand) return false
+  if (activeId(record) === null || openOfferOf(record)) return false
+  if (laterIds(record).length === 0) return false
+
+  return payment(record, powerUp) !== null
 }
 
 export function playHand(record: SessionRecord, key: HandKey): Transition {
@@ -85,9 +89,7 @@ export function playHand(record: SessionRecord, key: HandKey): Transition {
   const card_id = activeId(record)
   const later = laterIds(record)
 
-  if (record.phase !== 'studying' || !record.hand) return unchanged(record)
-  if (card_id === null || openOfferOf(record) || later.length === 0) return unchanged(record)
-  if (!payment(record, powerUp)) return unchanged(record)
+  if (card_id === null || !canPlayHand(record, key)) return unchanged(record)
 
   const stored = validOffer(record)
   const { offers } = powerUp.change
@@ -126,7 +128,7 @@ export function pickOffer(record: SessionRecord, card_id: number): Transition {
   } as const
   const score = scoreHandPlay(record.score, entry)
 
-  if (!paid || !score) return unchanged(record)
+  if (!paid) return unchanged(record)
 
   const queue = swapped(record.queue, offer.card_id, card_id)
   const hand: HandState = { ...record.hand, played: paid.played, offer: null }
@@ -159,7 +161,7 @@ export function offeredCardsOf(session: StudySession): OfferedCard[] | null {
 
     if (!card) return []
 
-    return [{ card_id, deck_id: card.deck_id, due: card.review?.due }]
+    return [{ card_id, deck_id: card.deck_id }]
   })
 }
 

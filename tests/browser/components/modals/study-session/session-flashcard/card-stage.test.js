@@ -6,8 +6,11 @@ import { slotStub } from '@tests/helpers/slot-stub'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 import {
   mockSessionContext,
-  sessionDispatch as mockDispatch
+  sessionDispatch as mockDispatch,
+  useStudySessionContext
 } from '@tests/helpers/study-session-context-mock'
+import { motionStoreStub } from '@tests/fixtures/motion'
+import { emitSfx } from '@/sfx/bus'
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
@@ -30,6 +33,10 @@ vi.mock(
   '@/views/study-session/composables/study-session-context',
   () => import('@tests/helpers/study-session-context-mock')
 )
+
+vi.mock('@/stores/motion', () => ({
+  useMotionStore: () => motionStoreStub({ prefers_reduced_motion: true })
+}))
 
 vi.mock('@/views/study-session/composables/card-preview', () => ({
   useCardPreview: (options) => {
@@ -95,7 +102,8 @@ const StudyCardStub = defineComponent({
     'drag-rating',
     'drag-start',
     'drag-cancel',
-    'drag-end'
+    'drag-end',
+    'flip-in-complete'
   ],
   setup(props, { emit, expose }) {
     // useCoverCarousel reads the active card's element via el(); expose it so the
@@ -105,7 +113,7 @@ const StudyCardStub = defineComponent({
       h(
         'div',
         { 'data-testid': 'study-card-stub' },
-        ['drag-start', 'drag-cancel', 'drag-end'].map((gesture) =>
+        ['drag-start', 'drag-cancel', 'drag-end', 'flip-in-complete'].map((gesture) =>
           h('button', {
             'data-testid': `study-card-stub__${gesture}`,
             onClick: () => emit(gesture)
@@ -150,7 +158,8 @@ function mountCardStage(overrides = {}) {
       preview_card: 'preview_card' in overrides ? overrides.preview_card : next_card,
       departing: overrides.departing ?? null,
       handing_off: overrides.handoff ?? false,
-      preview_side: overrides.next_card_side ?? 'cover'
+      preview_side: overrides.next_card_side ?? 'cover',
+      hand_offer: overrides.hand_offer ?? null
     },
     handles: { activeCardEl: () => mock_active_card_el.value },
     decks: { appearanceFor: () => ({}), covers: ref(overrides.covers ?? []) }
@@ -183,6 +192,7 @@ describe('CardStage', () => {
     mockDispatch.mockClear()
     mockCycleCoverCard.mockClear()
     mockResetCoverCard.mockClear()
+    emitSfx.mockClear()
   })
 
   // ── card_view computed ────────────────────────────────────────
@@ -205,6 +215,101 @@ describe('CardStage', () => {
     const wrapper = mountCardStage({ loading: false, editing: false, active_card: makeCard() })
 
     expect(wrapper.study_card.exists()).toBe(true)
+  })
+
+  test.each([
+    [null, false],
+    [[{ card_id: 2, deck_id: 1 }], true]
+  ])('with offer %j the stage is inert: %s', (hand_offer, inert) => {
+    const wrapper = mountCardStage({ active_card: makeCard(), hand_offer })
+
+    expect(wrapper.container.element.inert).toBe(inert)
+  })
+
+  test('stows the study card out of view while an offer is open', () => {
+    const wrapper = mountCardStage({
+      active_card: makeCard(),
+      hand_offer: [{ card_id: 2, deck_id: 1 }]
+    })
+
+    expect(wrapper.study_card.exists()).toBe(true)
+    expect(wrapper.stow.element.style.display).toBe('none')
+  })
+
+  test('keeps the returning card on its cover until it has risen back, then turns it', async () => {
+    const wrapper = mountCardStage({
+      active_card: makeCard(),
+      display_side: 'cover',
+      hand_offer: [{ card_id: 2, deck_id: 1 }]
+    })
+    const { view } = useStudySessionContext()
+
+    view.hand_offer.value = null
+    display_side.value = 'front'
+    await nextTick()
+
+    expect(wrapper.study_card.props('side')).toBe('cover')
+    await vi.waitFor(() => expect(wrapper.study_card.props('side')).toBe('front'))
+  })
+
+  test('reports the card stowed as soon as an offer sends it away', async () => {
+    const wrapper = mountCardStage({ active_card: makeCard() })
+    const { view } = useStudySessionContext()
+
+    view.hand_offer.value = [{ card_id: 2, deck_id: 1 }]
+    await nextTick()
+
+    expect(wrapper.emitted('stowed')).toHaveLength(1)
+  })
+
+  test('sounds the stow flip and the stow as the card stows', async () => {
+    mountCardStage({ active_card: makeCard() })
+    const { view } = useStudySessionContext()
+
+    view.hand_offer.value = [{ card_id: 2, deck_id: 1 }]
+    await nextTick()
+
+    expect(emitSfx.mock.calls.map(([role]) => role)).toEqual(['offer.stow-flip', 'offer.stow'])
+  })
+
+  test('sounds the return as the card rises back, then the return flip as it turns face-up', async () => {
+    const wrapper = mountCardStage({
+      active_card: makeCard(),
+      display_side: 'cover',
+      hand_offer: [{ card_id: 2, deck_id: 1 }]
+    })
+    const { view } = useStudySessionContext()
+
+    view.hand_offer.value = null
+    display_side.value = 'front'
+    await vi.waitFor(() => expect(wrapper.study_card.props('side')).toBe('front'))
+
+    expect(emitSfx.mock.calls.map(([role]) => role)).toEqual(['offer.return', 'offer.return-flip'])
+  })
+
+  test('reports the card returned only once it has risen back and flipped face-up', async () => {
+    const wrapper = mountCardStage({
+      active_card: makeCard(),
+      display_side: 'cover',
+      hand_offer: [{ card_id: 2, deck_id: 1 }]
+    })
+    const { view } = useStudySessionContext()
+
+    view.hand_offer.value = null
+    display_side.value = 'front'
+    await vi.waitFor(() => expect(wrapper.study_card.props('side')).toBe('front'))
+
+    expect(wrapper.emitted('returned')).toBeUndefined()
+
+    await SlotProbe.in(wrapper, 'study-card-stub__flip-in-complete').trigger('click')
+
+    expect(wrapper.emitted('returned')).toHaveLength(1)
+  })
+
+  test('shows the stowed study card with no offer open', () => {
+    const wrapper = mountCardStage({ active_card: makeCard() })
+
+    expect(wrapper.stow.element.style.display).toBe('')
   })
 
   test('renders nothing when loading overrides editing', () => {
@@ -380,6 +485,20 @@ describe('CardStage', () => {
     await nextFrames()
 
     expect(mockCycleCoverCard).toHaveBeenCalledWith(el, expect.any(Function))
+  })
+
+  test('the carousel holds while an offer turns the card to its cover', async () => {
+    const el = document.createElement('div')
+    mountCardStage({
+      display_side: 'cover',
+      active_card: makeCard(),
+      active_card_el: el,
+      covers: [{ id: 1 }, { id: 2 }],
+      hand_offer: [{ card_id: 2, deck_id: 1 }]
+    })
+    await nextFrames()
+
+    expect(mockCycleCoverCard).not.toHaveBeenCalled()
   })
 
   test('the carousel stops once the active card handle clears (activeCardEl returns undefined)', async () => {

@@ -4,29 +4,39 @@ import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import UiClippedChip from '@/components/ui-kit/clipped-chip.vue'
 import type { SfxOptions } from '@/sfx/roles'
-import { useInventoryStore } from '@/stores/inventory'
 import { formatCount } from '@/utils/number'
 
 type HandPouchButtonProps = {
   open?: boolean
+  cancels?: boolean
+  count: number
+  badge: boolean
+  badge_label: string
 }
 
-const { open = false } = defineProps<HandPouchButtonProps>()
+const {
+  open = false,
+  cancels = false,
+  count,
+  badge,
+  badge_label
+} = defineProps<HandPouchButtonProps>()
+
+const CANCEL_SFX: SfxOptions = { press: false }
 
 const emit = defineEmits<{
   (e: 'press'): void
 }>()
 
 const { t } = useI18n()
-const inventory = useInventoryStore()
 
-const count = computed(() => inventory.pouched.length)
+const disabled = computed(() => count === 0 && !open)
 
-const show_badge = computed(() => count.value > 0 && !inventory.loadoutFull)
+const sfx = computed<SfxOptions>(() => {
+  if (cancels) return CANCEL_SFX
 
-const disabled = computed(() => count.value === 0 && !open)
-
-const sfx = computed<SfxOptions>(() => ({ press: open ? 'ui.deselect' : 'ui.select' }))
+  return { press: open ? 'ui.deselect' : 'ui.select' }
+})
 </script>
 
 <template>
@@ -45,16 +55,14 @@ const sfx = computed<SfxOptions>(() => ({ press: open ? 'ui.deselect' : 'ui.sele
         {{ t('study-session.hand.pouch-button') }}
       </ui-button>
       <ui-clipped-chip
-        v-if="show_badge"
+        v-if="badge"
         data-testid="session-header__pouch-badge"
         class="pointer-events-none absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center px-1.5 text-base leading-none [--chip-cut-x:calc(--spacing(5)*0.22)] [--chip-cut-y:calc(--spacing(5)*0.22)]"
       >
         <span data-testid="session-header__pouch-count" aria-hidden="true">
           {{ formatCount(count) }}
         </span>
-        <span data-testid="session-header__pouch-sr" class="sr-only">{{
-          t('study-session.hand.pouch-badge-sr-label', { count })
-        }}</span>
+        <span data-testid="session-header__pouch-sr" class="sr-only">{{ badge_label }}</span>
       </ui-clipped-chip>
     </span>
   </span>

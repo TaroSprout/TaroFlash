@@ -22,6 +22,10 @@ const inventory = vi.hoisted(() => ({ store: null }))
 
 vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => inventory.store }))
 
+const sfx = vi.hoisted(() => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
+
+vi.mock('@/sfx/bus', () => sfx)
+
 const HeaderStub = defineComponent({
   name: 'DialogCardHeader',
   props: ['title'],
@@ -86,19 +90,22 @@ afterEach(() => {
 beforeEach(() => {
   setupTestPinia()
   mockDispatch.mockClear()
+  sfx.emitSfx.mockClear()
   inventory.store = reactive({ pouched: ['beginners_luck'], loadoutFull: false })
 })
 
 function mountHeader({
   can_edit = true,
   pouch_open = false,
+  hand_charges = {},
+  hand_offer = null,
   position = STUDYING,
   title = 'My Deck'
 } = {}) {
   const chrome_screen = screenOf(position)
 
   mockSessionContext({
-    view: { can_edit, pouch_open },
+    view: { can_edit, pouch_open, hand_charges, hand_offer },
     chrome: { title, chrome_screen, chrome_move: { from: null, to: chrome_screen } }
   })
 
@@ -145,6 +152,62 @@ describe('SessionHeader', () => {
     test('shows the pouch button in the header end', () => {
       const wrapper = mountHeader()
       expect(SlotProbe.in(wrapper.header.end, 'session-header__pouch').exists).toBe(true)
+    })
+
+    function badgeOf(wrapper) {
+      return SlotProbe.in(wrapper.header.end, 'session-header__pouch-badge')
+    }
+
+    test('badges the pouch with how many hand-played power-ups have charges left', () => {
+      inventory.store.pouched = ['beginners_luck', 'hot_hand', 'steady_hand']
+      const wrapper = mountHeader({ hand_charges: { draw_again: 10 } })
+      const badge = badgeOf(wrapper)
+
+      expect(SlotProbe.in(badge, 'session-header__pouch-count').text()).toBe('1')
+      expect(SlotProbe.in(badge, 'session-header__pouch-sr').text()).toBe('1 in your pouch')
+    })
+
+    test('hides the badge and disables the pouch with no charges left', async () => {
+      const wrapper = mountHeader({ hand_charges: { draw_again: 0 } })
+      const pouch = SlotProbe.in(wrapper.header.end, 'session-header__pouch')
+
+      await pouch.trigger('click')
+
+      expect(badgeOf(wrapper).exists).toBe(false)
+      expect(pouch.attr('aria-disabled')).toBe('true')
+      expect(mockDispatch).not.toHaveBeenCalled()
+    })
+
+    test.each([
+      ['closed', false, null, 'ui.select'],
+      ['open', true, null, 'ui.deselect']
+    ])('pressing the %s pouch sounds its own press', async (_, pouch_open, hand_offer, role) => {
+      const wrapper = mountHeader({ hand_charges: { draw_again: 1 }, pouch_open, hand_offer })
+
+      await SlotProbe.in(wrapper.header.end, 'session-header__pouch').trigger('click')
+
+      await vi.waitFor(() => expect(mockDispatch).toHaveBeenCalled())
+      expect(sfx.emitSfx).toHaveBeenCalledWith(role)
+    })
+
+    test('pressing the pouch while an offer is open leaves the cancel sound to the session', async () => {
+      const hand_offer = [{ card_id: 2, deck_id: 1 }]
+      const wrapper = mountHeader({ hand_charges: { draw_again: 1 }, pouch_open: true, hand_offer })
+
+      await SlotProbe.in(wrapper.header.end, 'session-header__pouch').trigger('click')
+
+      await vi.waitFor(() => expect(mockDispatch).toHaveBeenCalled())
+      expect(sfx.emitSfx).not.toHaveBeenCalled()
+    })
+
+    test('pressing the pouch dispatches toggle-pouch', async () => {
+      const wrapper = mountHeader({ hand_charges: { draw_again: 1 } })
+
+      await SlotProbe.in(wrapper.header.end, 'session-header__pouch').trigger('click')
+
+      await vi.waitFor(() =>
+        expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'toggle-pouch' }))
+      )
     })
   })
 
@@ -239,6 +302,28 @@ describe('SessionHeader', () => {
       await vi.waitFor(() =>
         expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'toggle-pouch' }))
       )
+    })
+
+    test.each([
+      ['closed', false, null, 'ui.select'],
+      ['open', true, null, 'ui.deselect']
+    ])('pressing the %s pouch sounds its own press', async (_, pouch_open, hand_offer, role) => {
+      const wrapper = mountHeader({ hand_charges: { draw_again: 1 }, pouch_open, hand_offer })
+
+      await SlotProbe.in(wrapper.header.end, 'session-header__pouch').trigger('click')
+
+      await vi.waitFor(() => expect(mockDispatch).toHaveBeenCalled())
+      expect(sfx.emitSfx).toHaveBeenCalledWith(role)
+    })
+
+    test('pressing the pouch while an offer is open leaves the cancel sound to the session', async () => {
+      const hand_offer = [{ card_id: 2, deck_id: 1 }]
+      const wrapper = mountHeader({ hand_charges: { draw_again: 1 }, pouch_open: true, hand_offer })
+
+      await SlotProbe.in(wrapper.header.end, 'session-header__pouch').trigger('click')
+
+      await vi.waitFor(() => expect(mockDispatch).toHaveBeenCalled())
+      expect(sfx.emitSfx).not.toHaveBeenCalled()
     })
 
     test('pressing the pouch dispatches toggle-pouch', async () => {

@@ -2,6 +2,7 @@ import '@/styles/main.css'
 
 import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
 import { computed, nextTick, reactive, ref, shallowRef } from 'vue'
+import { gsap } from 'gsap'
 import { FSRS, generatorParameters } from 'ts-fsrs'
 import { SessionHand } from '@tests/support/views/study-session/sections/session-hand/session-hand.js'
 import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
@@ -107,6 +108,12 @@ function mount({ pouch_open = ref(false), lane, cards = [], frame } = {}) {
   })
   mounted.push(wrapper)
   return wrapper
+}
+
+function effectiveOpacityOf(el, face) {
+  const outer = Number(getComputedStyle(el).opacity)
+
+  return outer * Number(getComputedStyle(face).opacity)
 }
 
 function rectOf(wrapper) {
@@ -316,9 +323,38 @@ describe('SessionHand pouch list', () => {
 
     expect(card.attributes('data-dimmed')).toBe('true')
     expect(card.attributes('aria-disabled')).toBe('true')
-    expect(getComputedStyle(card.element).opacity).toBe('0.5')
+    expect(getComputedStyle(pouch_list.faces[0].element).opacity).toBe('0.5')
     expect(pouch_list.full.text()).toBe('Loadout full')
     expect(inventory.store.equip).not.toHaveBeenCalled()
+  })
+
+  test('a dimmed card never shows above its dimmed opacity as the pouch opens', async () => {
+    motion.reduced = false
+    inventory.store = inventoryStub({ pouched: ['redemption'], full: true })
+    const pouch_open = ref(false)
+    const wrapper = mount({ pouch_open })
+
+    pouch_open.value = true
+    await nextTick()
+
+    const { pouch_list } = wrapper
+    const card = pouch_list.cards[0].element
+    const face = pouch_list.faces[0].element
+    const [rise] = gsap.getTweensOf(card)
+    const shown = [0, 0.5, 0.99].map((progress) => {
+      rise.progress(progress)
+
+      return effectiveOpacityOf(card, face)
+    })
+
+    expect(shown.every((opacity) => opacity <= 0.5)).toBe(true)
+  })
+
+  test('shows no charge count on the hand page', () => {
+    inventory.store = inventoryStub({ pouched: ['hot_hand'] })
+    const { pouch_list } = mount({ pouch_open: true })
+
+    expect(pouch_list.counts).toHaveLength(0)
   })
 })
 

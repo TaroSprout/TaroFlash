@@ -131,8 +131,8 @@ describe('drawAgain', () => {
     expect(HAND_POWER_UP_BY_KEY).toEqual({ draw_again: drawAgain })
   })
 
-  test('costs two tenths of Fortune and one charge', () => {
-    expect(DRAW_AGAIN_COST).toEqual({ fortune: 0.2, charges: 1 })
+  test('costs one charge and no Fortune', () => {
+    expect(DRAW_AGAIN_COST).toEqual({ charges: 1 })
   })
 })
 

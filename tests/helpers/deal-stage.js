@@ -27,9 +27,9 @@ export function marked(el, attribute, count = 3) {
   })
 }
 
-export function hand(count = 3) {
+export function hand(count = 3, attribute = 'data-deal-tile') {
   const el = document.createElement('div')
-  const tiles = marked(el, 'data-deal-tile', count)
+  const tiles = marked(el, attribute, count)
   document.body.append(el)
 
   return { el, tiles }

@@ -179,27 +179,21 @@ describe('the score beat', () => {
     expect(moved.ui.score.arrival).toEqual({ card_id: 1, beat: 'swept' })
   })
 
-  test('a swap pays Fortune, banking it while the card it served sweeps at once', () => {
+  test('a swap pays no Fortune, so nothing banks while the card it served sweeps at once', () => {
     const session = live({ queue: [1, 2, 3, 4, 5] })
-    const score = { ...session.record.score, fortune: 1.2 }
-    const record = { ...session.record, score, hand: HAND }
+    const record = { ...session.record, hand: HAND }
     const studying = studyState({ ...session, record })
     const played = intend(studying, { kind: 'play-hand', key: 'draw_again' })
     const dealt = { type: 'offer-dealt', key: 'draw_again', card_id: 1, rolls: [0, 0, 0] }
     const offered = send(played, dealt)
     const picked = intend(offered, { kind: 'pick-offer', card_id: 3 })
-    const banked = send(picked, BANKED)
 
-    expect(picked.ui.score).toMatchObject({
-      bank: 'counting',
-      arrival: { card_id: 3, beat: 'sweep' }
-    })
-    expect(banked.ui.score).toEqual({
+    expect(picked.ui.score).toEqual({
       bank: 'still',
       shown: scoreOf(picked),
       arrival: { card_id: 3, beat: 'sweep' }
     })
-    expect(banked.ui.score.shown.fortune).toBeLessThan(1.2)
+    expect(picked.ui.score.shown.fortune).toBe(studying.session.record.score.fortune)
   })
 })
 

@@ -205,7 +205,7 @@ function isArrival(
 }
 
 function isBankFact(fact: SessionFact): boolean {
-  return fact.kind === 'score-moved' || fact.kind === 'spend-play'
+  return fact.kind === 'score-moved'
 }
 
 function shownOf({ score }: SessionRecord): ScoreShown {

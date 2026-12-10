@@ -2,14 +2,16 @@ import SessionStudyingComponent from '@/views/study-session/session-studying/ind
 import { Section } from '@tests/support/vtu/section'
 import { StudyCardScore } from '../study-card-score/study-card-score.js'
 import { StudyLoadout } from '../study-loadout/study-loadout.js'
-import { SESSION_FLASHCARD, SESSION_STUDYING_MAIN } from './selectors.js'
+import { StudyOffer } from '../study-offer/study-offer.js'
+import { HandPouchList } from '../session-hand/session-hand.js'
+import { SESSION_STUDYING, SESSION_STUDYING_MAIN } from './selectors.js'
 
 export class SessionStudyingMain extends Section {
   static map = SESSION_STUDYING_MAIN
 }
 
 export class SessionStudying extends Section {
-  static map = SESSION_FLASHCARD
+  static map = SESSION_STUDYING
   static component = SessionStudyingComponent
 
   get main() {
@@ -26,5 +28,13 @@ export class SessionStudying extends Section {
 
   get loadout() {
     return new StudyLoadout(this)
+  }
+
+  get offer() {
+    return new StudyOffer(this)
+  }
+
+  get pouch_list() {
+    return new HandPouchList(this)
   }
 }

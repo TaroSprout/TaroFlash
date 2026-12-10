@@ -125,6 +125,9 @@ const {
         arrival_preview: ref(null),
         session_loadout: ref([]),
         round_loadout: ref([]),
+        hand_charges: ref({}),
+        hand_playable: ref({}),
+        hand_offer: ref(null),
         loading: ref(false),
         can_start: ref(true)
       },

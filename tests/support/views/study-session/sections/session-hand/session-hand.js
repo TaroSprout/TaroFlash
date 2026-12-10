@@ -61,6 +61,14 @@ export class HandPouchList extends Section {
     return this.all('card')
   }
 
+  get faces() {
+    return this.all('face')
+  }
+
+  get counts() {
+    return this.all('count')
+  }
+
   get full() {
     return this.el('full')
   }

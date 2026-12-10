@@ -4,7 +4,7 @@ import { motionTransition } from '@/utils/motion/transition'
 import { RETURN_OVERLAP, handDealOut } from './hand-deal'
 import type { Sight, Tick } from './hand-tiles-deal'
 import { pinOutOfFlow } from './pin-out-of-flow'
-import { staggerIn } from './stagger-deal'
+import { staggerIn, staggerOut } from './stagger-deal'
 
 const SLOT = '[data-study-slot]'
 const CARD = '[data-deal-card]'
@@ -12,13 +12,25 @@ const SLOT_TRAVEL = TRAVEL[24]
 const SLOT_RISE_DURATION = DURATIONS[200].s
 const SLOT_STAGGER = 0.04
 const CARD_TRAVEL = TRAVEL[96]
-const CARD_RISE_DURATION = DURATIONS[300].s
+export const STUDY_CARD_RISE_DURATION = DURATIONS[300].s
+
+export const STUDY_CARD_DROP_DURATION = DURATIONS[150].s
 
 type Instant = () => boolean
 
 export type StudyDealCues = {
   tick?: Tick
   seen?: Sight
+}
+
+type StudySlotsInOptions = {
+  instant: boolean
+}
+
+export type StudyCardsMotion = {
+  instant: boolean
+  delay: number
+  each: number
 }
 
 type StudyDealInOptions = {
@@ -62,29 +74,54 @@ export function studyDealSwap(instant: Instant, { tick, seen }: StudyDealCues = 
   return motionTransition(enter, leave)
 }
 
+export function studyCardsIn(
+  cards: HTMLElement[],
+  { instant, delay, each }: StudyCardsMotion
+): gsap.core.Tween {
+  return staggerIn(cards, {
+    travel: CARD_TRAVEL,
+    duration: STUDY_CARD_RISE_DURATION,
+    each,
+    delay,
+    instant
+  })
+}
+
+export function studyCardsOut(
+  cards: HTMLElement[],
+  { instant, delay, each }: StudyCardsMotion
+): gsap.core.Tween {
+  return staggerOut(cards, {
+    travel: CARD_TRAVEL,
+    duration: STUDY_CARD_DROP_DURATION,
+    each,
+    delay,
+    instant
+  })
+}
+
+function studySlotsIn(slots: HTMLElement[], { instant }: StudySlotsInOptions): gsap.core.Tween {
+  return staggerIn(slots, {
+    travel: SLOT_TRAVEL,
+    duration: SLOT_RISE_DURATION,
+    each: SLOT_STAGGER,
+    instant
+  })
+}
+
 function studyDealIn(el: HTMLElement, { instant, delay }: StudyDealInOptions): gsap.core.Timeline {
   const timeline = gsap.timeline({ delay: instant ? 0 : delay })
   const slots = markedIn(el, SLOT)
   const cards = markedIn(el, CARD)
 
   if (slots.length > 0) {
-    const rise = staggerIn(slots, {
-      travel: SLOT_TRAVEL,
-      duration: SLOT_RISE_DURATION,
-      each: SLOT_STAGGER,
-      instant
-    })
+    const rise = studySlotsIn(slots, { instant })
 
     timeline.add(rise, 0)
   }
 
   if (cards.length > 0) {
-    const rise = staggerIn(cards, {
-      travel: CARD_TRAVEL,
-      duration: CARD_RISE_DURATION,
-      each: 0,
-      instant
-    })
+    const rise = studyCardsIn(cards, { instant, delay: 0, each: 0 })
 
     timeline.add(rise)
   }
@@ -94,7 +131,7 @@ function studyDealIn(el: HTMLElement, { instant, delay }: StudyDealInOptions): g
   return timeline
 }
 
-function markedIn(el: Element, selector: string): HTMLElement[] {
+export function markedIn(el: Element, selector: string): HTMLElement[] {
   const found = el.querySelectorAll<HTMLElement>(selector)
 
   return Array.from(found)

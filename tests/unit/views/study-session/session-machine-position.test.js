@@ -35,6 +35,10 @@ function stateAt(session, position) {
   return studyState(session, { position })
 }
 
+function reachedBy(kind, session, stage) {
+  return intend(stateAt(session, study(stage)), { kind }).state
+}
+
 function send(state, event) {
   return step(state, event, CTX)
 }
@@ -184,7 +188,7 @@ describe('step / the hand stage', () => {
   const HAND = study('hand')
 
   function dealt() {
-    return intend(stateAt(COVER, study('cover')), { kind: 'deal' }).state
+    return reachedBy('deal', COVER, 'cover')
   }
 
   test('deal from the bare round screen opens the hand', () => {
@@ -241,11 +245,8 @@ describe('step / the hand stage', () => {
     expect(viewOf(closed).pouch_open).toBe(false)
   })
 
-  test.each([
-    ['the round screen', COVER, study('cover')],
-    ['the study stage', STUDYING_1, study('studying')]
-  ])('toggle-pouch from %s does nothing', (_name, session, position) => {
-    const start = stateAt(session, position)
+  test('toggle-pouch from the round screen does nothing', () => {
+    const start = stateAt(COVER, study('cover'))
 
     expect(intend(start, { kind: 'toggle-pouch' }).state).toBe(start)
   })
@@ -311,6 +312,54 @@ describe('step / study overlays', () => {
     const { state } = intend(stateAt(STUDYING_1, study('studying', EDIT_1)), { kind: 'stop-edit' })
 
     expect(viewOf(state).editing).toBe(false)
+  })
+})
+
+describe('step / the studying pouch', () => {
+  const POUCH_1 = { kind: 'pouch', card_id: 1 }
+
+  function pouched() {
+    return reachedBy('toggle-pouch', STUDYING_1, 'studying')
+  }
+
+  test('toggle-pouch opens the pouch over the active card, and again closes it', () => {
+    const opened = pouched()
+
+    expect(opened.ui.position).toEqual(study('studying', POUCH_1))
+    expect(viewOf(opened).pouch_open).toBe(true)
+
+    const closed = intend(opened, { kind: 'toggle-pouch' }).state
+
+    expect(closed.ui.position).toEqual(study('studying'))
+    expect(viewOf(closed).pouch_open).toBe(false)
+  })
+
+  test('dismiss closes the pouch and keeps studying', () => {
+    const { state, effects } = intend(pouched(), { kind: 'dismiss' })
+
+    expect(state.ui.position).toEqual(study('studying'))
+    expect(state.session.status).toBe('live')
+    expect(effects).toEqual([])
+  })
+
+  test('the pouch closes once its card stops being the active one', () => {
+    const { state } = send(pouched(), { type: 'cards-moved', card_ids: [1], deck_id: 9 })
+
+    expect(state.session.record.queue).toEqual([2])
+    expect(viewOf(state).pouch_open).toBe(false)
+  })
+
+  test('flipping leaves the pouch open', () => {
+    const { state } = intend(pouched(), { kind: 'flip' })
+
+    expect(state.ui.flip).toEqual({ card_id: 1, side: 'back' })
+    expect(viewOf(state).pouch_open).toBe(true)
+  })
+
+  test('edit does nothing while the pouch is open', () => {
+    const { state } = intend(pouched(), { kind: 'edit' })
+
+    expect(state.ui.position).toEqual(study('studying', POUCH_1))
   })
 })
 

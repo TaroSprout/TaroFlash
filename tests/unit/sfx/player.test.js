@@ -99,6 +99,23 @@ describe('audio_player.play', () => {
     expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.3)
   })
 
+  test("a role's own volume replaces the sound file's, still scaled by the bus", async () => {
+    audio_player.volume_settings = { ...BUS_DEFAULTS, interface: 2 }
+    const buffer = loadSound('type_01', { volume: 0.1 })
+
+    await audio_player.play('type_01', { volume: 0.5 })
+
+    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.5 * (2 / 5))
+  })
+
+  test("a role with no volume plays at the sound file's own volume", async () => {
+    const buffer = loadSound('type_01', { volume: 0.1 })
+
+    await audio_player.play('type_01', { volume: undefined })
+
+    expect(engineMock.play).toHaveBeenCalledWith(buffer, 0.1)
+  })
+
   test('skips engine.play when the resolved bus is muted to 0 — hover bus', async () => {
     audio_player.volume_settings = { ...BUS_DEFAULTS, hover: 0 }
     loadSound('tap_05', { volume: 0.1, default_bus: 'hover' })

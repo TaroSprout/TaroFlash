@@ -349,3 +349,27 @@ describe('arrival preview', () => {
     })
   })
 })
+
+describe('the studying pouch', () => {
+  function studying(hand = null) {
+    const session = live({ queue: [1, 2, 3] })
+    const record = hand ? { ...session.record, hand } : session.record
+
+    return studyState({ ...session, record }, {}, ACTIVATED)
+  }
+
+  test('is open once toggled while studying', () => {
+    const toggle = { type: 'intent', intent: { kind: 'toggle-pouch' } }
+    const opened = send(studying(), toggle, ACTIVATED)
+
+    expect(viewOf(studying()).pouch_open).toBe(false)
+    expect(viewOf(opened).pouch_open).toBe(true)
+  })
+
+  test('marks each hand power-up playable from the live hand', () => {
+    const hand = { charges: { draw_again: 1 }, played: [], offer: null }
+
+    expect(viewOf(studying(hand)).hand_playable).toEqual({ draw_again: true })
+    expect(viewOf(studying()).hand_playable).toEqual({ draw_again: false })
+  })
+})

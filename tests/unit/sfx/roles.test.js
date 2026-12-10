@@ -23,8 +23,17 @@ describe('roleDef', () => {
     expect(roleDef('ui.hover').bus).toBe('hover')
   })
 
-  test('hand.tile plays the hover set on the interface bus, undebounced', () => {
-    expect(roleDef('hand.tile')).toEqual({ ...roleDef('ui.hover'), bus: 'interface', debounce: 0 })
+  test('hand.tile plays the hover set on the interface bus, undebounced, at half volume', () => {
+    expect(roleDef('hand.tile')).toEqual({
+      ...roleDef('ui.hover'),
+      bus: 'interface',
+      debounce: 0,
+      volume: 0.3
+    })
+  })
+
+  test.each(['ui.hover', 'ui.focus'])('%s keeps its sound file volume', (role) => {
+    expect(roleDef(role).volume).toBeUndefined()
   })
 
   test('ui.rejected carries its own debounce, separate from the shared player debounce', () => {

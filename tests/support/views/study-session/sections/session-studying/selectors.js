@@ -1,5 +1,5 @@
-export const SESSION_FLASHCARD = {
-  block: 'session-flashcard',
+export const SESSION_STUDYING = {
+  block: 'session-studying',
   elements: []
 }
 

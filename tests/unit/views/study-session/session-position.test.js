@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
 import {
   backFrom,
+  dismissFrom,
   editCardOf,
   editFrom,
   positionAfter,
@@ -22,6 +23,7 @@ const POSITIONS = {
   'hand + pouch': study('hand', POUCH),
   studying: study('studying'),
   'studying + edit': study('studying', { kind: 'edit', card_id: 5 }),
+  'studying + pouch': study('studying', { kind: 'pouch', card_id: 5 }),
   payout: { phase: 'summary' }
 }
 
@@ -40,6 +42,7 @@ describe('backFrom', () => {
     'hand + pouch': TO_COVER,
     studying: LEAVE,
     'studying + edit': LEAVE,
+    'studying + pouch': LEAVE,
     payout: LEAVE
   }
 
@@ -52,6 +55,28 @@ describe('backFrom', () => {
   })
 })
 
+describe('dismissFrom', () => {
+  const EXPECTED = {
+    loading: LEAVE,
+    resuming: LEAVE,
+    cover: LEAVE,
+    hand: TO_COVER,
+    'hand + pouch': TO_COVER,
+    studying: LEAVE,
+    'studying + edit': LEAVE,
+    'studying + pouch': CLOSE_OVERLAY,
+    payout: LEAVE
+  }
+
+  test('the table covers every position', () => {
+    expect(Object.keys(EXPECTED)).toEqual(NAMES)
+  })
+
+  test.each(NAMES)('%s', (name) => {
+    expect(dismissFrom(POSITIONS[name])).toEqual(EXPECTED[name])
+  })
+})
+
 describe('lookups', () => {
   const EXPECTED = {
     loading: 'round',
@@ -61,6 +86,7 @@ describe('lookups', () => {
     'hand + pouch': 'hand',
     studying: 'studying',
     'studying + edit': 'studying-edit',
+    'studying + pouch': 'studying',
     payout: 'payout'
   }
 
@@ -77,7 +103,7 @@ describe('lookups', () => {
 
     expect(editCardOf(position)).toBe(name === 'studying + edit' ? 5 : undefined)
     expect(isBareStage(position, 'studying')).toBe(name === 'studying')
-    expect(isPouchOpen(position)).toBe(name === 'hand + pouch')
+    expect(isPouchOpen(position)).toBe(name === 'hand + pouch' || name === 'studying + pouch')
   })
 
   test('isStage matches the study stage whatever the overlay', () => {
@@ -98,9 +124,11 @@ describe('transitions', () => {
     ...table(stopEditFrom, {
       'studying + edit': CLOSE_OVERLAY
     }).map((row) => ['stopEditFrom', ...row]),
-    ...table(pouchFrom, {
+    ...table((position) => pouchFrom(position, 9), {
       hand: { pouch: true },
-      'hand + pouch': { pouch: false }
+      'hand + pouch': { pouch: false },
+      studying: { overlay: { kind: 'pouch', card_id: 9 } },
+      'studying + pouch': CLOSE_OVERLAY
     }).map((row) => ['pouchFrom', ...row])
   ]
 
@@ -110,6 +138,10 @@ describe('transitions', () => {
 
   test('editFrom does nothing with no active card', () => {
     expect(editFrom(POSITIONS.studying, undefined)).toBeNull()
+  })
+
+  test('pouchFrom opens no studying pouch with no active card', () => {
+    expect(pouchFrom(POSITIONS.studying, undefined)).toBeNull()
   })
 })
 

@@ -6,6 +6,7 @@ export type PlayOptions = {
   debounce?: number
   // Overrides the sound's own bus, which otherwise falls back to 'interface'.
   bus?: Bus
+  volume?: number
 }
 
 type LoadedSound = {
@@ -104,7 +105,8 @@ class AudioPlayer {
 
     // Bail before touching the context — waking it steals audio focus and
     // pauses whatever the person is listening to, even at zero volume.
-    const volume = sound.base_volume * this._getVolumeMultiplier(sound, options)
+    const base = options.volume ?? sound.base_volume
+    const volume = base * this._getVolumeMultiplier(sound, options)
 
     if (volume <= 0) return
 

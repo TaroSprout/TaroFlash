@@ -1,4 +1,4 @@
-import type { SessionPosition } from './session-position'
+import type { NavStep, SessionPosition } from './session-position'
 import { isBareStage, isStage } from './study-stage'
 
 export type HandStep = { hand: boolean } | { pouch: boolean }
@@ -19,10 +19,17 @@ export function handPositionAfter(position: SessionPosition, step: HandStep): Se
   return step.pouch ? pouchOpenedFrom(position) : pouchClosedFrom(position)
 }
 
-export function pouchFrom(position: SessionPosition): HandStep | null {
-  if (!isStage(position, 'hand')) return null
+export function pouchFrom(
+  position: SessionPosition,
+  active_card_id: number | undefined
+): NavStep | null {
+  if (position.phase !== 'study') return null
+  if (position.stage === 'hand') return { pouch: position.overlay === null }
+  if (position.stage !== 'studying') return null
+  if (position.overlay?.kind === 'pouch') return { overlay: null }
+  if (position.overlay !== null || active_card_id === undefined) return null
 
-  return { pouch: position.overlay === null }
+  return { overlay: { kind: 'pouch', card_id: active_card_id } }
 }
 
 function dealtFrom(position: SessionPosition): SessionPosition {

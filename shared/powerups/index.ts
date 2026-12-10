@@ -10,7 +10,6 @@ export {
   definePowerUp,
   LOADOUT_SLOTS,
   raiseFortune,
-  spendFortune,
   tradeCard,
   type Amount,
   type AnswerFacts,

@@ -24,7 +24,8 @@ type StudyCardProps = {
 
 const { card, side, cover_override, departing = false } = defineProps<StudyCardProps>()
 
-const { decks: resolution, handles, dispatch } = useStudySessionContext()
+const { view, decks: resolution, handles, dispatch } = useStudySessionContext()
+const { hand_offer } = view
 const { registerActiveCard, unregisterActiveCard } = handles
 
 const emit = defineEmits<{
@@ -35,6 +36,7 @@ const emit = defineEmits<{
   (e: 'drag-start'): void
   (e: 'drag-cancel'): void
   (e: 'drag-end'): void
+  (e: 'flip-in-complete'): void
 }>()
 
 const FLIP_THRESHOLD = 10
@@ -70,14 +72,18 @@ onMounted(() => {
   })
   el.addEventListener('mousedown', onCardMouseDown)
 
-  shortcuts.register({ combo: 'arrowright', handler: () => swipe(el, 1) })
-  shortcuts.register({ combo: 'arrowleft', handler: () => swipe(el, -1) })
-  shortcuts.register({ combo: 'space', handler: () => triggerCardFlip() })
+  shortcuts.register({ combo: 'arrowright', when: offerClosed, handler: () => swipe(el, 1) })
+  shortcuts.register({ combo: 'arrowleft', when: offerClosed, handler: () => swipe(el, -1) })
+  shortcuts.register({ combo: 'space', when: offerClosed, handler: () => triggerCardFlip() })
 
   registerActiveCard(card_handle)
 })
 
 onUnmounted(() => unregisterActiveCard(card_handle))
+
+function offerClosed() {
+  return hand_offer.value === null
+}
 
 function rate(grade: Grade) {
   const el = card_ref.value?.$el as HTMLElement | null
@@ -127,7 +133,7 @@ function onLanded() {
 }
 
 function startDrag(el: HTMLElement) {
-  if (departing) return
+  if (departing || !offerClosed()) return
 
   drag_started = false
   el.style.transition = 'none'
@@ -238,6 +244,7 @@ function onRested() {
       :cover_config="cover_override ?? appearance.cover_config"
       :card_attributes="appearance.card_attributes"
       @flip-out-complete="is_flipping = false"
+      @flip-complete="emit('flip-in-complete')"
     >
       <study-card-review-labels class="z-10" :offset="card_offset" />
     </card>

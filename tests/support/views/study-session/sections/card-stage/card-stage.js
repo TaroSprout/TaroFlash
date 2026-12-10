@@ -18,6 +18,10 @@ export class CardStage extends Section {
     return this.el('deal')
   }
 
+  get stow() {
+    return this.el('stow')
+  }
+
   get study_card() {
     return this.child({ name: 'StudyCard' })
   }

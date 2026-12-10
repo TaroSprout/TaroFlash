@@ -4,9 +4,11 @@ import {
   handCoverImagesOf,
   handTilesOf,
   handTileViewsOf,
+  offerCardsOf,
   readingOrderOf,
   tileStatsOf,
-  tileTiltOf
+  tileTiltOf,
+  tileJitterOf
 } from '@/views/study-session/session-hand/hand-tiles'
 import { reviewedCard } from '@tests/helpers/reviewed-card'
 
@@ -75,6 +77,28 @@ function reviewed(options) {
 }
 
 const recalling = (recall) => ({ forgetting_curve: () => recall })
+
+describe('tileJitterOf', () => {
+  const ids = Array.from({ length: 200 }, (_, index) => index + 1)
+  const jitters = ids.map(tileJitterOf)
+
+  test('nudges every card at most 4px across and 36px up or down', () => {
+    for (const { x, y } of jitters) {
+      expect(Math.abs(x)).toBeLessThanOrEqual(4)
+      expect(Math.abs(y)).toBeLessThanOrEqual(36)
+    }
+  })
+
+  test('gives the same card the same nudge every time', () => {
+    expect(ids.map(tileJitterOf)).toEqual(jitters)
+  })
+
+  test('nudges cards by differing amounts', () => {
+    const distinct = new Set(jitters.map(({ x, y }) => `${x},${y}`))
+
+    expect(distinct.size).toBeGreaterThan(10)
+  })
+})
 
 describe('tileTiltOf', () => {
   const ids = Array.from({ length: 200 }, (_, index) => index + 1)
@@ -183,5 +207,33 @@ describe('handTileViewsOf', () => {
     })
 
     expect(views.map((view) => view.stats.recall)).toEqual([20, 80])
+  })
+})
+
+describe('offerCardsOf', () => {
+  const cards = [
+    { id: 1, deck_id: 1 },
+    { id: 2, deck_id: 2 },
+    { id: 3, deck_id: 1 },
+    { id: 4, deck_id: 1 }
+  ]
+
+  test('lists the offered cards in offer order', () => {
+    const offer = [{ card_id: 4 }, { card_id: 2 }, { card_id: 3 }]
+
+    expect(offerCardsOf(offer, cards).map((card) => card.id)).toEqual([4, 2, 3])
+  })
+
+  test('skips an offered id with no card', () => {
+    const offer = [{ card_id: 9 }, { card_id: 1 }]
+
+    expect(offerCardsOf(offer, cards)).toEqual([cards[0]])
+  })
+
+  test('reads the offered tiles left to right', () => {
+    const offered = offerCardsOf([{ card_id: 3 }, { card_id: 1 }], cards)
+    const reading = { schedulerFor: () => new FSRS(generatorParameters()), at: new Date() }
+
+    expect(handTileViewsOf(offered, decks, reading).map((tile) => tile.order)).toEqual([0, 1])
   })
 })

@@ -13,7 +13,15 @@ const SHOWN_BEATS: ReadonlySet<string> = new Set(['sweep', 'swept'])
 
 export function useCardScoreMotion(targets: CardScoreTargets, held_card_id: () => number | null) {
   const { view, dispatch, handles } = useStudySessionContext()
-  const { score_beat, arrival_preview, session_loadout, active_card, handing_off, departing } = view
+  const {
+    score_beat,
+    arrival_preview,
+    session_loadout,
+    active_card,
+    handing_off,
+    departing,
+    hand_offer
+  } = view
   const motion = useMotionStore()
   const card_sweep = useCardScoreSweep({ ...targets, loadout: () => session_loadout.value })
   const playing = shallowRef<ScoreMotion | null>(null)
@@ -34,7 +42,7 @@ export function useCardScoreMotion(targets: CardScoreTargets, held_card_id: () =
     const card_id = active_card.value?.id
 
     if (!arrival || card_id === undefined || arrival.card_id !== card_id) return false
-    if (!SHOWN_BEATS.has(arrival.beat)) return false
+    if (!SHOWN_BEATS.has(arrival.beat) || hand_offer.value !== null) return false
 
     return !handing_off.value && departing.value === null && held_card_id() !== card_id
   })

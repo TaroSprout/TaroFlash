@@ -2,7 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { step } from '@/views/study-session/session-machine'
 import { INITIAL } from '@/views/study-session/session-state'
-import { sessionViewOf } from '@/views/study-session/session-view'
+import { sessionViewOf, viewOf } from '@/views/study-session/session-view'
 import { UNOPENED } from '@/views/study-session/session-boot'
 import { bankingScore, liveSession, studyEntry, studyState } from '@tests/fixtures/study-session'
 
@@ -49,8 +49,8 @@ function intend(state, intent, ctx = CTX) {
   return step(state, { type: 'intent', intent }, ctx)
 }
 
-function persistsOf(effects) {
-  return effects.filter((effect) => effect.kind === 'persist')
+function effectsOf(effects, kind) {
+  return effects.filter((effect) => effect.kind === kind)
 }
 
 describe('INITIAL', () => {
@@ -86,7 +86,7 @@ describe('a grade', () => {
 
     expect(state.session.record.entries).toMatchObject([{ card_id: 1, save: 'pending' }])
     expect(effects).toContainEqual(expect.objectContaining({ kind: 'save' }))
-    expect(persistsOf(effects)).toHaveLength(1)
+    expect(effectsOf(effects, 'persist')).toHaveLength(1)
     expect(effects).toContainEqual({ kind: 'fling', grade: Rating.Good })
   })
 
@@ -227,14 +227,10 @@ describe('session rewards', () => {
     return studyState(session)
   }
 
-  function awardsOf(effects) {
-    return effects.filter((effect) => effect.kind === 'bank-score')
-  }
-
   test('a grade hands out nothing mid-session', () => {
     const { effects } = graded(idle(), Rating.Good, CTX)
 
-    expect(awardsOf(effects)).toEqual([])
+    expect(effectsOf(effects, 'bank-score')).toEqual([])
   })
 
   test('ending the session banks its score once, ahead of the flush', () => {
@@ -242,7 +238,9 @@ describe('session rewards', () => {
     const kinds = effects.map((effect) => effect.kind)
 
     expect(state.session.record.phase).toBe('summary')
-    expect(awardsOf(effects)).toEqual([{ kind: 'bank-score', clips: 1, session_id: 's1' }])
+    expect(effectsOf(effects, 'bank-score')).toEqual([
+      { kind: 'bank-score', clips: 1, session_id: 's1' }
+    ])
     expect(kinds.indexOf('bank-score')).toBeLessThan(kinds.indexOf('flush'))
     expect(kinds.at(-1)).toBe('persist')
   })
@@ -250,11 +248,11 @@ describe('session rewards', () => {
   test('ending with a save still pending banks before persisting the completed snapshot', () => {
     const { state, effects } = graded(passed(), Rating.Good, CTX)
     const kinds = effects.map((effect) => effect.kind)
-    const [persist] = persistsOf(effects)
+    const [persist] = effectsOf(effects, 'persist')
 
     expect(state.session.record.phase).toBe('ending')
     expect(persist.snapshot.completed).toBe(true)
-    expect(awardsOf(effects)).toHaveLength(1)
+    expect(effectsOf(effects, 'bank-score')).toHaveLength(1)
     expect(kinds.indexOf('bank-score')).toBeLessThan(kinds.indexOf('persist'))
   })
 
@@ -282,7 +280,7 @@ describe('session rewards', () => {
     const { state, effects } = intend(studyState(session), { kind: 'leave' }, CTX)
 
     expect(state.session.status).toBe('released')
-    expect(awardsOf(effects)).toEqual([])
+    expect(effectsOf(effects, 'bank-score')).toEqual([])
     expect(effects).toContainEqual({
       kind: 'spend-charges',
       keys: ['beginners_luck'],
@@ -299,7 +297,7 @@ describe('leaving mid-fling', () => {
     expect(state.session.record.entries).toEqual(flying.session.record.entries)
     expect(state.session.record.phase).toBe('ending')
     expect(state.ui.handoff).toBe(flying.ui.handoff)
-    expect(persistsOf(effects)).toHaveLength(1)
+    expect(effectsOf(effects, 'persist')).toHaveLength(1)
   })
 })
 
@@ -334,7 +332,7 @@ describe('prompt answers', () => {
     )
 
     expect(state.session.record.queue).toEqual([1])
-    expect(persistsOf(effects)).toHaveLength(1)
+    expect(effectsOf(effects, 'persist')).toHaveLength(1)
   })
 })
 
@@ -403,13 +401,19 @@ describe('a held start', () => {
 
 describe('a hand play', () => {
   const HAND = { charges: { draw_again: 1 }, played: [], offer: null }
+  const PLAY = { kind: 'play-hand', key: 'draw_again' }
+  const STUDYING = { phase: 'study', stage: 'studying', overlay: null }
 
-  function handState(ui = {}) {
-    const session = live({ queue: [1, 2, 3, 4, 5] })
-    const score = { ...session.record.score, fortune: 1.2 }
+  function handState(ui = {}, { queue = [1, 2, 3, 4, 5], fortune = 1 } = {}) {
+    const session = live({ queue })
+    const score = { ...session.record.score, fortune }
     const record = { ...session.record, score, hand: HAND }
 
     return studyState({ ...session, record }, ui)
+  }
+
+  function offeredIds(state) {
+    return sessionViewOf(state.session).hand_offer?.map(({ card_id }) => card_id) ?? null
   }
 
   function offered(ctx = CTX) {
@@ -447,6 +451,153 @@ describe('a hand play', () => {
     const { state } = intend(cancelled, { kind: 'flip' })
 
     expect(state.ui.flip).toEqual({ card_id: 1, side: 'back' })
+  })
+
+  test('playing from the studying pouch keeps the pouch open and asks for an offer', () => {
+    const pouched = intend(handState(), { kind: 'toggle-pouch' }).state
+    const { state, effects } = intend(pouched, PLAY)
+
+    expect(viewOf(state).pouch_open).toBe(true)
+    expect(state.ui.position).toEqual(pouched.ui.position)
+    expect(effects).toEqual([{ kind: 'deal-offer', key: 'draw_again', card_id: 1, count: 3 }])
+  })
+
+  test('an open offer turns the card to its cover and names the played power-up', () => {
+    const view = viewOf(offered())
+
+    expect(view.display_side).toBe('cover')
+    expect(view.hand_offer_key).toBe('draw_again')
+  })
+
+  test('a grade with the studying pouch open flings the card', () => {
+    const pouched = intend(handState(), { kind: 'toggle-pouch' }).state
+    const { state, effects } = graded(pouched)
+
+    expect(state.ui.handoff.phase).toBe('flinging')
+    expect(effects).toContainEqual({ kind: 'fling', grade: Rating.Good })
+  })
+
+  test('a grade is refused while an offer is open', () => {
+    const open = offered()
+
+    expect(graded(open)).toEqual({ state: open, effects: [] })
+  })
+
+  test('dismissing an offer played from the pouch leaves the pouch open', () => {
+    const pouched = intend(handState(), { kind: 'toggle-pouch' }).state
+    const played = intend(pouched, PLAY).state
+    const dealt = { type: 'offer-dealt', key: 'draw_again', card_id: 1, rolls: [0, 0, 0] }
+    const open = step(played, dealt, CTX).state
+    const { state } = intend(open, { kind: 'dismiss' })
+
+    expect(offeredIds(open)).toEqual([2, 3, 4])
+    expect(offeredIds(state)).toBeNull()
+    expect(viewOf(state).pouch_open).toBe(true)
+  })
+
+  test.each([
+    [{ kind: 'cancel-offer' }],
+    [{ kind: 'dismiss' }],
+    [{ kind: 'toggle-pouch' }],
+    [PLAY],
+    [{ kind: 'pick-offer', card_id: 2 }]
+  ])('closing the offer with %j leaves its sounds to the cards', (intent) => {
+    const { effects } = intend(offered(), intent)
+
+    expect(effectsOf(effects, 'sfx')).toEqual([])
+  })
+
+  test('cancelling the offer turns the card back to its starting side', () => {
+    const { state } = intend(offered(), { kind: 'cancel-offer' })
+    const view = viewOf(state)
+
+    expect(view.display_side).toBe('front')
+    expect(view.hand_offer_key).toBeNull()
+  })
+
+  test('the dealt offer shows three later cards', () => {
+    expect(offeredIds(offered())).toEqual([2, 3, 4])
+  })
+
+  test('offers every later card when fewer than three are left', () => {
+    const short = handState({}, { queue: [1, 2, 3] })
+    const { state, effects } = intend(short, PLAY)
+
+    expect(effectsOf(effects, 'deal-offer')).toEqual([])
+    expect(offeredIds(state)).toEqual([2, 3])
+  })
+
+  test('is refused on the last card of the hand', () => {
+    const start = handState({}, { queue: [1] })
+    const { state, effects } = intend(start, PLAY)
+
+    expect(state).toBe(start)
+    expect(effects).toEqual([])
+    expect(offeredIds(state)).toBeNull()
+  })
+
+  test.each([
+    ['toggle-pouch', { kind: 'toggle-pouch' }],
+    ['dismiss', { kind: 'dismiss' }],
+    ['play-hand', { kind: 'play-hand', key: 'draw_again' }]
+  ])('%s with the offer open cancels it without paying', (_, intent) => {
+    const open = offered()
+    const { state } = intend(open, intent)
+    const { record } = state.session
+
+    expect(offeredIds(state)).toBeNull()
+    expect(record.hand.played).toEqual([])
+    expect(record.score.fortune).toBe(1)
+    expect(record.queue).toEqual([1, 2, 3, 4, 5])
+    expect(state.ui.position).toEqual(STUDYING)
+    expect(viewOf(state).hand_charges).toEqual({ draw_again: 1 })
+  })
+
+  test('playing again on the same card shows the same offer', () => {
+    const cancelled = intend(offered(), { kind: 'toggle-pouch' }).state
+    const { state, effects } = intend(cancelled, PLAY)
+
+    expect(effectsOf(effects, 'deal-offer')).toEqual([])
+    expect(offeredIds(state)).toEqual([2, 3, 4])
+  })
+
+  test('an open offer holds a swipe of the card', () => {
+    const open = offered()
+    const { state, effects } = intend(open, { kind: 'grade', grade: Rating.Again })
+
+    expect(state).toBe(open)
+    expect(effects).toEqual([])
+  })
+
+  test('a pick swaps the picked card in and spends a charge, no Fortune', () => {
+    const { state } = intend(offered(), { kind: 'pick-offer', card_id: 3 })
+    const view = viewOf(state)
+
+    expect(state.session.record.queue).toEqual([3, 2, 1, 4, 5])
+    expect(view.active_card.id).toBe(3)
+    expect(view.hand_offer).toBeNull()
+    expect(view.hand_charges).toEqual({ draw_again: 0 })
+    expect(state.session.record.score.fortune).toBe(1)
+  })
+
+  test('the pouch cannot open while a card is in flight', () => {
+    const flinging = graded(handState({ flip: { card_id: 1, side: 'back' } })).state
+    const { state } = intend(flinging, { kind: 'toggle-pouch' })
+
+    expect(flinging.ui.handoff.phase).toBe('flinging')
+    expect(viewOf(state).pouch_open).toBe(false)
+  })
+
+  test('marks Draw Again playable on an unrevealed card at the starting Fortune', () => {
+    expect(viewOf(handState()).hand_playable).toEqual({ draw_again: true })
+  })
+
+  test.each([
+    ['once the card has been flipped', handState({ flip: { card_id: 1, side: 'back' } })],
+    ['on the last card of the hand', handState({}, { queue: [1] })],
+    ['while an offer is open', offered()]
+  ])('marks Draw Again unplayable %s', (_, state) => {
+    expect(viewOf(state).hand_playable.draw_again ?? false).toBe(false)
   })
 
   test('a pick pays for the play under the session id', () => {
