@@ -1,6 +1,6 @@
 import { State, TypeConvert, type FSRS } from 'ts-fsrs'
 import { clamp } from '@/utils/clamp'
-import { difficultyOf, recallChanceOf } from '../session-grading'
+import { difficultyOf, isOverdue, recallChanceOf } from '../session-grading'
 
 export type HandTile = {
   card_id: number
@@ -9,7 +9,7 @@ export type HandTile = {
 
 export type TileStats =
   | { kind: 'new' }
-  | { kind: 'known'; recall: number | null; difficulty: number | null }
+  | { kind: 'known'; recall: number | null; difficulty: number | null; overdue: boolean }
 
 export type HandTileView = HandTile & {
   tilt: number
@@ -99,7 +99,8 @@ export function tileStatsOf(card: Card, scheduler: FSRS, at: Date): TileStats {
   return {
     kind: 'known',
     recall: readoutOf(recall, RECALL_READOUT),
-    difficulty: readoutOf(difficulty, DIFFICULTY_READOUT)
+    difficulty: readoutOf(difficulty, DIFFICULTY_READOUT),
+    overdue: isOverdue(card, at)
   }
 }
 

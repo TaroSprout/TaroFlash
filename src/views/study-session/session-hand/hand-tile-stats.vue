@@ -58,6 +58,12 @@ function labelOf(value: number | null): string | undefined {
           {{ difficulty_label }}
         </span>
       </div>
+      <ui-icon
+        v-if="stats.overdue"
+        data-testid="hand-tile__overdue"
+        src="stopwatch"
+        class="mt-[1.4px] size-5 text-(--color-on-accent)"
+      />
     </template>
   </div>
 </template>

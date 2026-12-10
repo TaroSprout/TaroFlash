@@ -140,7 +140,7 @@ function foilOf(card: Card): boolean {
   return card.mods?.some((mod) => mod.key === 'foil') ?? false
 }
 
-function isOverdue(card: Card, now: Date): boolean {
+export function isOverdue(card: Card, now: Date): boolean {
   if (!card.review?.due) return false
 
   const due = new Date(card.review.due)
