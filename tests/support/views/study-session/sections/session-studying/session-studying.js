@@ -4,23 +4,15 @@ import { StudyCardScore } from '../study-card-score/study-card-score.js'
 import { StudyLoadout } from '../study-loadout/study-loadout.js'
 import { StudyOffer } from '../study-offer/study-offer.js'
 import { HandPouchList } from '../session-hand/session-hand.js'
-import { SESSION_FLASHCARD, SESSION_STUDYING, SESSION_STUDYING_MAIN } from './selectors.js'
+import { SESSION_STUDYING, SESSION_STUDYING_MAIN } from './selectors.js'
 
 export class SessionStudyingMain extends Section {
   static map = SESSION_STUDYING_MAIN
 }
 
-export class SessionFlashcard extends Section {
-  static map = SESSION_FLASHCARD
-}
-
 export class SessionStudying extends Section {
   static map = SESSION_STUDYING
   static component = SessionStudyingComponent
-
-  get flashcard() {
-    return new SessionFlashcard(this).root
-  }
 
   get main() {
     return new SessionStudyingMain(this).root
