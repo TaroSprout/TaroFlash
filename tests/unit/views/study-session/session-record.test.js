@@ -246,7 +246,7 @@ describe('start', () => {
 
     expect(started.record.phase).toBe(EXPECTED[phase])
     expect(started.effects).toEqual([])
-    expect(started.facts).toEqual([])
+    expect(started.facts).toEqual(phase === 'cover' ? [{ kind: 'study-started', card_id: 1 }] : [])
   })
 
   test('locks the loadout it is given onto the record', () => {

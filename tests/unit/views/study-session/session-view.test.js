@@ -198,6 +198,7 @@ async function opened(cards, options) {
   const ports = {
     ...enginePorts(cards, options),
     card: { fling: vi.fn() },
+    score: { play: vi.fn() },
     covers: { warm: vi.fn() },
     sfx: vi.fn(),
     prompts: {}

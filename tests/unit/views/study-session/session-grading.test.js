@@ -30,6 +30,7 @@ const CLOSE = { kind: 'close', session_id: 's1' }
 const HOLD = { kind: 'hold', ms: SUMMARY_HOLD_MS }
 
 const served = (card_id) => ({ kind: 'card-served', card_id })
+const SCORE_MOVED = { kind: 'score-moved' }
 
 function entry(card_id, save = 'saved', passed = true) {
   return { card_id, result: { card_id, passed }, review: { difficulty: 1 }, save }
@@ -485,7 +486,7 @@ describe('grade', () => {
       )
     )
     expect(next.effects).toEqual([saveOf(graded)])
-    expect(next.facts).toEqual([served(2)])
+    expect(next.facts).toEqual([SCORE_MOVED, served(2)])
   })
 
   test('grading a not-yet-due card saves a review due later than before', () => {
@@ -523,7 +524,13 @@ describe('grade', () => {
     const next = grade(record('studying', [1, 2, 3, 4, 5, 6], passes), graded)
 
     expect(next.effects).toEqual([saveOf(graded)])
-    expect(next.facts).toEqual([served(6)])
+    expect(next.facts).toEqual([SCORE_MOVED, served(6)])
+  })
+
+  test('a fail that moves no score publishes only the card it serves next', () => {
+    const next = grade(record('studying', [1, 2]), scheduled(1, { passed: false }))
+
+    expect(next.facts).toEqual([served(2)])
   })
 
   test('an Again awards no clip', () => {
@@ -721,7 +728,7 @@ describe('a failed save', () => {
     const second = grade(failed.record, scheduled(2))
     const third = grade(second.record, scheduled(3))
 
-    expect(second.facts).toEqual([served(3)])
+    expect(second.facts).toEqual([SCORE_MOVED, served(3)])
     expect(third.facts).not.toContainEqual(served(1))
     expect(third.record.phase).not.toBe('studying')
   })

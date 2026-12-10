@@ -41,6 +41,7 @@ function live(queue, cards = queue.map((id) => card(id)), phase = 'studying') {
 const DECKS = [{ id: 1 }]
 
 const served = (card_id) => ({ kind: 'card-served', card_id })
+const SCORE_MOVED = { kind: 'score-moved' }
 
 const NO_COVERS = { kind: 'warm-covers', paths: [] }
 
@@ -152,7 +153,7 @@ describe('graded', () => {
   test('publishes the card it serves next', () => {
     const { facts } = reduce(live([1, 2]), { type: 'graded', scheduled: scheduledFor(1) })
 
-    expect(facts).toEqual([served(2)])
+    expect(facts).toEqual([SCORE_MOVED, served(2)])
   })
 
   test('a grade banks nothing mid-session', () => {
@@ -170,7 +171,7 @@ describe('graded', () => {
     )
 
     expect(effects[0].kind).toBe('save')
-    expect(facts).toEqual([served(6)])
+    expect(facts).toEqual([SCORE_MOVED, served(6)])
   })
 })
 
@@ -560,7 +561,7 @@ describe('restore-loaded', () => {
     expect(state.record.entries).toMatchObject([{ card_id: 1, save: 'saved' }])
     expect([...state.cards.keys()]).toEqual([1, 2])
     expect(effects).toEqual([NO_COVERS, persistOf(state)])
-    expect(facts).toEqual([served(2)])
+    expect(facts).toEqual([served(2), { kind: 'study-started', card_id: 2 }])
   })
 
   test('restores a hand holding a not-yet-due top-up card in its stored order', () => {
@@ -616,7 +617,7 @@ describe('restore-loaded', () => {
 
     expect(state.record.queue).toEqual([1, 2, 3])
     expect(state.record.entries).toMatchObject([{ card_id: 1, save: 'failed' }])
-    expect(facts).toEqual([served(2)])
+    expect(facts).toEqual([served(2), { kind: 'study-started', card_id: 2 }])
   })
 
   test('stays on the summary of a completed session, flushing and closing it', () => {

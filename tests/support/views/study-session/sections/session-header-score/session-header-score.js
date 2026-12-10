@@ -36,6 +36,14 @@ export class SessionHeaderScore extends Section {
     return this.all('loadout-card')
   }
 
+  get loadout_floaters() {
+    return this.all('loadout-floater')
+  }
+
+  loadout_floater_mark(index) {
+    return this.loadout_floaters[index].findComponent(FortuneMark)
+  }
+
   loadout_card(index) {
     return new PowerupCard(() => this.loadout_cards[index])
   }
