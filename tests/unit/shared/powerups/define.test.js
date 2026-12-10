@@ -1,10 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import {
-  addFortune,
-  applyChange,
-  definePowerUp,
-  raiseFortune
-} from '@shared/powerups'
+import { addFortune, applyChange, definePowerUp, raiseFortune } from '@shared/powerups'
 
 describe('definePowerUp', () => {
   test('returns the power-up it was given', () => {
