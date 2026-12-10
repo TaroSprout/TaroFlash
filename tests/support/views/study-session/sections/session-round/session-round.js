@@ -59,6 +59,10 @@ export class SessionRound extends Section {
     return this.all('lift')[index]
   }
 
+  fly(index) {
+    return this.all('fly')[index]
+  }
+
   card(index) {
     return new RoundCard(this, { index })
   }
