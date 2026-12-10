@@ -353,8 +353,7 @@ describe('arrival preview', () => {
 describe('the studying pouch', () => {
   function studying(hand = null) {
     const session = live({ queue: [1, 2, 3] })
-    const score = { ...session.record.score, fortune: 1.2 }
-    const record = hand ? { ...session.record, score, hand } : session.record
+    const record = hand ? { ...session.record, hand } : session.record
 
     return studyState({ ...session, record }, {}, ACTIVATED)
   }

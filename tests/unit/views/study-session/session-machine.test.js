@@ -406,7 +406,7 @@ describe('a hand play', () => {
   const PLAY = { kind: 'play-hand', key: 'draw_again' }
   const STUDYING = { phase: 'study', stage: 'studying', overlay: null }
 
-  function handState(ui = {}, { queue = [1, 2, 3, 4, 5], fortune = 1.2 } = {}) {
+  function handState(ui = {}, { queue = [1, 2, 3, 4, 5], fortune = 1 } = {}) {
     const session = live({ queue })
     const score = { ...session.record.score, fortune }
     const record = { ...session.record, score, hand: HAND }
@@ -480,10 +480,8 @@ describe('a hand play', () => {
     expect(offeredIds(state)).toEqual([2, 3])
   })
 
-  test.each([
-    ['the last card of the hand', handState({}, { queue: [1] })],
-    ['Fortune below the cost and floor', handState({}, { fortune: 1.1 })]
-  ])('is refused on %s', (_, start) => {
+  test('is refused on the last card of the hand', () => {
+    const start = handState({}, { queue: [1] })
     const { state, effects } = intend(start, PLAY)
 
     expect(state).toBe(start)
@@ -501,7 +499,7 @@ describe('a hand play', () => {
 
     expect(offeredIds(state)).toBeNull()
     expect(record.hand.played).toEqual([])
-    expect(record.score.fortune).toBe(1.2)
+    expect(record.score.fortune).toBe(1)
     expect(record.queue).toEqual([1, 2, 3, 4, 5])
     expect(state.ui.position).toEqual(STUDYING)
     expect(viewOf(state).hand_charges).toEqual({ draw_again: 1 })
@@ -523,7 +521,7 @@ describe('a hand play', () => {
     expect(effects).toEqual([])
   })
 
-  test('a pick swaps the picked card in, spends a charge and 0.2 Fortune', () => {
+  test('a pick swaps the picked card in and spends a charge, no Fortune', () => {
     const { state } = intend(offered(), { kind: 'pick-offer', card_id: 3 })
     const view = viewOf(state)
 
@@ -542,14 +540,13 @@ describe('a hand play', () => {
     expect(viewOf(state).pouch_open).toBe(false)
   })
 
-  test('marks Draw Again playable on an unrevealed card', () => {
+  test('marks Draw Again playable on an unrevealed card at the starting Fortune', () => {
     expect(viewOf(handState()).hand_playable).toEqual({ draw_again: true })
   })
 
   test.each([
     ['once the card has been flipped', handState({ flip: { card_id: 1, side: 'back' } })],
     ['on the last card of the hand', handState({}, { queue: [1] })],
-    ['with Fortune below the cost and floor', handState({}, { fortune: 1.1 })],
     ['while an offer is open', offered()]
   ])('marks Draw Again unplayable %s', (_, state) => {
     expect(viewOf(state).hand_playable.draw_again ?? false).toBe(false)

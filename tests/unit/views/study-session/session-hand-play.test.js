@@ -18,7 +18,7 @@ const ROLLS = [0, 0, 0]
 
 function handRecord({
   queue = [1, 2, 3, 4, 5, 6],
-  fortune = 1.2,
+  fortune = 1,
   charges = { draw_again: 1 },
   played = [],
   offer = null,
@@ -57,10 +57,12 @@ describe('playHand', () => {
     expect(facts).toEqual([])
   })
 
-  test('is refused with Fortune below the cost above the floor', () => {
-    const before = handRecord({ fortune: 1.1 })
+  test('is played at the starting Fortune', () => {
+    const { effects } = played(handRecord({ fortune: 1 }))
 
-    expect(played(before)).toEqual({ record: before, effects: [], facts: [] })
+    expect(effects).toEqual([
+      { kind: 'deal-offer', key: 'draw_again', card_id: 1, count: DRAW_AGAIN_OFFERS }
+    ])
   })
 
   test.each([
@@ -135,12 +137,12 @@ describe('dealOffer', () => {
 })
 
 describe('pickOffer', () => {
-  test('swaps the picked card into the active slot and pays for the play', () => {
-    const open = openOffered(handRecord())
+  test('swaps the picked card into the active slot and pays a charge, no Fortune', () => {
+    const open = openOffered(handRecord({ fortune: 1.4 }))
     const { record, facts } = pickOffer(open, 3)
 
     expect(record.queue).toEqual([3, 2, 1, 4, 5, 6])
-    expect(record.score.fortune).toBe(1)
+    expect(record.score.fortune).toBe(1.4)
     expect(record.hand.played).toEqual(['draw_again'])
     expect(record.hand.offer).toBeNull()
     expect(facts).toEqual([
@@ -226,13 +228,12 @@ describe('cancelOffer', () => {
 })
 
 describe('canPlayHand', () => {
-  test('is true on a later-card hand with a charge and enough Fortune', () => {
+  test('is true on a later-card hand with a charge at the starting Fortune', () => {
     expect(canPlayHand(handRecord(), 'draw_again')).toBe(true)
   })
 
   test.each([
     ['the last card', handRecord({ queue: [1, 2], entries: [studyEntry(1)] })],
-    ['Fortune below the cost above the floor', handRecord({ fortune: 1.1 })],
     ['no charge left', handRecord({ played: ['draw_again'] })],
     ['an offer already open', openOffered(handRecord())],
     ['the hand stage', handRecord({ phase: 'hand' })]

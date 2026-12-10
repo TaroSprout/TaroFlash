@@ -844,6 +844,7 @@ describe('a hand play', () => {
   test('rolls an offer, and a pick pays for the play through the rewards port once', async () => {
     const { engine, ports } = await luckyEngine()
 
+    const { fortune } = recordOf(engine).score
     intend(engine, { kind: 'play-hand', key: 'draw_again' })
     const { offered } = recordOf(engine).hand.offer
     intend(engine, { kind: 'pick-offer', card_id: offered[0] })
@@ -855,7 +856,7 @@ describe('a hand play', () => {
       play: 0,
       session_id: SESSION_ID
     })
-    expect(recordOf(engine).score.fortune).toBe(1)
+    expect(recordOf(engine).score.fortune).toBe(fortune)
   })
 
   test('charges raised mid-session allow no second play', async () => {

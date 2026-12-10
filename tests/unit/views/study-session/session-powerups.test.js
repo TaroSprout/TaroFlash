@@ -264,15 +264,18 @@ describe('scoreAnswer history', () => {
 describe('scoreHandPlay', () => {
   const PLAY = { kind: 'hand-play', key: 'draw_again', card_id: 1, picked: 3 }
 
-  test("spends the play's Fortune and records it", () => {
+  test('records the play, leaving Fortune as it is', () => {
     const score = scoreHandPlay({ ...emptySessionScore(), fortune: 1.3 }, PLAY)
 
-    expect(score.fortune).toBe(1.1)
+    expect(score.fortune).toBe(1.3)
     expect(score.history).toEqual([PLAY])
   })
 
-  test('is refused below the Fortune floor', () => {
-    expect(scoreHandPlay({ ...emptySessionScore(), fortune: 1.1 }, PLAY)).toBeNull()
+  test('records a play at the starting Fortune', () => {
+    const score = scoreHandPlay(emptySessionScore(), PLAY)
+
+    expect(score.fortune).toBe(1)
+    expect(score.history).toEqual([PLAY])
   })
 })
 
@@ -327,7 +330,7 @@ describe('replaying a saved history', () => {
       'answer',
       'answer'
     ])
-    expect(live.score.fortune).toBe(1.3)
+    expect(live.score.fortune).toBe(1.5)
     expect(replayed(history)).toEqual(live.score)
   })
 
