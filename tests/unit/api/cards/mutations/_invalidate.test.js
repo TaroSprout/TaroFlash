@@ -80,11 +80,6 @@ describe('invalidateAllCardCounts', () => {
     cache = makeCache()
   })
 
-  test('invalidates ["cards", "count"] so every member-card-count query refetches', () => {
-    invalidateAllCardCounts(cache)
-    expect(cache.invalidateQueries).toHaveBeenCalledWith({ key: ['cards', 'count'] })
-  })
-
   test('invalidates ["decks"] because decks_with_stats exposes card counts per deck', () => {
     invalidateAllCardCounts(cache)
     expect(cache.invalidateQueries).toHaveBeenCalledWith({ key: ['decks'], exact: true })

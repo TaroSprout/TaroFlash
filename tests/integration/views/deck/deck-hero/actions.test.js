@@ -55,7 +55,7 @@ function mount({
   if (mobile_editor !== undefined) provide[mobileCardEditorKey] = mobile_editor
   return DeckHeroActions.mount({
     shallow: true,
-    props: { deck: { id: 1, title: 'd', card_count: 10, due_count: 3, ...deck }, isSelecting },
+    props: { deck: { id: 1, title: 'd', card_count: 10, ...deck }, isSelecting },
     global: {
       stubs: { UiButton: false, UiTooltip: false, StudyButton: StudyButtonStub },
       plugins: [createTestingPinia({ createSpy: vi.fn })],

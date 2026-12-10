@@ -75,7 +75,6 @@ describe('useInsertCardMutation', () => {
     })
     expect(invalidateSpy).toHaveBeenCalledWith({ key: ['deck', 10] })
     expect(invalidateSpy).toHaveBeenCalledWith({ key: ['cards', 10] })
-    expect(invalidateSpy).toHaveBeenCalledWith({ key: ['cards', 'count'] })
     expect(invalidateSpy).toHaveBeenCalledWith({ key: ['decks'], exact: true })
   })
 

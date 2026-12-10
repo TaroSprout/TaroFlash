@@ -105,7 +105,6 @@ describe('useUpsertCardsMutation', () => {
     onSettled([], undefined, [{ id: 1, deck_id: 10 }])
 
     const keys = invalidatedKeys()
-    expect(keys).toContainEqual(['cards', 'count'])
     expect(keys).toContainEqual(['decks'])
   })
 
@@ -128,7 +127,6 @@ describe('useDeleteCardsMutation', () => {
     const keys = invalidatedKeys()
     expect(keys).toContainEqual(['deck', 10])
     expect(keys).toContainEqual(['deck', 20])
-    expect(keys).toContainEqual(['cards', 'count'])
     expect(keys).toContainEqual(['decks'])
   })
 
@@ -157,7 +155,6 @@ describe('useBulkInsertCardsInDeckMutation', () => {
     const keys = invalidatedKeys()
     expect(keys).toContainEqual(['deck', 10])
     expect(keys).toContainEqual(['cards', 10])
-    expect(keys).toContainEqual(['cards', 'count'])
     expect(keys).toContainEqual(['decks'])
   })
 
@@ -181,7 +178,6 @@ describe('useDeleteCardsInDeckMutation', () => {
     const keys = invalidatedKeys()
     expect(keys).toContainEqual(['deck', 10])
     expect(keys).toContainEqual(['cards', 10])
-    expect(keys).toContainEqual(['cards', 'count'])
     expect(keys).toContainEqual(['decks'])
   })
 })
@@ -199,7 +195,6 @@ describe('useMoveCardMutation', () => {
     const keys = invalidatedKeys()
     expect(keys).toContainEqual(['deck', 10])
     expect(keys).toContainEqual(['cards', 10])
-    expect(keys).not.toContainEqual(['cards', 'count'])
     expect(keys).not.toContainEqual(['decks'])
   })
 })
@@ -300,7 +295,6 @@ describe('useMoveCardsToDeckMutation', () => {
       source_deck_ids: [10]
     })
     const keys = invalidatedKeys()
-    expect(keys).toContainEqual(['cards', 'count'])
     expect(keys).toContainEqual(['decks'])
   })
 
@@ -313,7 +307,6 @@ describe('useMoveCardsToDeckMutation', () => {
       except_ids: [3]
     })
     const keys = invalidatedKeys()
-    expect(keys).toContainEqual(['cards', 'count'])
     expect(keys).toContainEqual(['decks'])
   })
 

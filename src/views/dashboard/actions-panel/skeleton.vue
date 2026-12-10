@@ -23,10 +23,6 @@ import { MemberPolaroid } from '@/components/member'
           data-testid="dashboard-actions-panel-skeleton__body-block"
           class="bg-skeleton rounded-4 shimmer relative h-5 w-full"
         ></div>
-        <div
-          data-testid="dashboard-actions-panel-skeleton__body-block"
-          class="bg-skeleton rounded-4 shimmer relative h-5 w-full"
-        ></div>
       </template>
     </dashboard-actions-panel-shell>
 

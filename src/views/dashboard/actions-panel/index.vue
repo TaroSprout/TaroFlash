@@ -6,20 +6,17 @@ import { MemberPolaroid, memberCoverBindings } from '@/components/member'
 import FieldRow from '@/components/layout-kit/field-row.vue'
 import { useMemberStore } from '@/stores/member'
 import { openModal } from '@/overlay'
-import { totalDueCardCount } from '@/utils/deck/due'
 
 type DashboardActionsPanelProps = {
-  due_decks: Deck[]
   deck_count: number
 }
 
-const { due_decks, deck_count } = defineProps<DashboardActionsPanelProps>()
+const { deck_count } = defineProps<DashboardActionsPanelProps>()
 
 const { t } = useI18n()
 const member_store = useMemberStore()
 
 const root_bindings = computed(() => memberCoverBindings(member_store.cover))
-const due_card_count = computed(() => totalDueCardCount(due_decks))
 
 function onOpenSettings() {
   openModal('settings')
@@ -62,14 +59,6 @@ function onOpenSettings() {
           :label="t('dashboard.actions-panel.deck-count-label')"
         >
           <span class="text-ink text-2xl font-semibold">{{ deck_count }}</span>
-        </field-row>
-
-        <field-row
-          data-testid="dashboard-actions-panel__due-count"
-          icon="book-flip-page"
-          :label="t('dashboard.actions-panel.due-count-label')"
-        >
-          <span class="text-ink text-2xl font-semibold">{{ due_card_count }}</span>
         </field-row>
       </div>
     </template>

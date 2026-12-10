@@ -17,8 +17,4 @@ export class DashboardActionsPanel extends Section {
   get deck_count() {
     return this.el('deck-count')
   }
-
-  get due_count() {
-    return this.el('due-count')
-  }
 }

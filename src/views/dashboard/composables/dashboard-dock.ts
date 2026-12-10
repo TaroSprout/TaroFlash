@@ -1,4 +1,4 @@
-import { computed, type Ref } from 'vue'
+import type { Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   useDockDeclaration,
@@ -7,11 +7,10 @@ import {
   type DockSlot
 } from '@/composables/dock'
 import { openModal } from '@/overlay'
-import { totalDueCardCount } from '@/utils/deck/due'
 import { useNewDeckAction } from './new-deck-action'
 
 export type DashboardDockState = {
-  due_decks: Readonly<Ref<Deck[]>>
+  study_decks: Readonly<Ref<Deck[]>>
   has_decks: Readonly<Ref<boolean>>
   editing_decks: Readonly<Ref<boolean>>
   loading: Readonly<Ref<boolean>>
@@ -22,33 +21,29 @@ export function useDashboardDock(state: DashboardDockState): void {
   const { t } = useI18n()
   const { creating_deck, createNewDeck } = useNewDeckAction()
 
-  const due_count = computed(() => totalDueCardCount(state.due_decks.value))
-
   useDockDeclaration(() => {
     const phone: DockSlot = { kind: 'taro-phone' }
     const more = moreSlot()
-    const bottom_main = mainSlot(due_count.value > 0 ? due_count.value : undefined)
-    const side_main = mainSlot(due_count.value)
+    const main = mainSlot()
 
     return {
-      bottom_dock: [phone, bottom_main, more],
-      side_dock: { top: [], foot: [side_main, more] }
+      bottom_dock: [phone, main, more],
+      side_dock: { top: [], foot: [main, more] }
     }
   })
 
   function studyAll() {
-    const deck_ids = state.due_decks.value.map((deck) => deck.id)
+    const deck_ids = state.study_decks.value.map((deck) => deck.id)
 
     openModal('study-session', { deck_ids })
   }
 
-  function studyKey(badge: number | undefined): DockKey {
+  function studyKey(): DockKey {
     return {
       icon: 'book-flip-page',
       label: t('dashboard.dock.study-label'),
       palette: 'brand',
-      badge,
-      disabled: state.loading.value || due_count.value === 0,
+      disabled: state.loading.value || state.study_decks.value.length === 0,
       loading: state.loading.value,
       onPress: studyAll
     }
@@ -64,9 +59,9 @@ export function useDashboardDock(state: DashboardDockState): void {
     }
   }
 
-  function mainSlot(study_badge: number | undefined): DockSlot {
+  function mainSlot(): DockSlot {
     const shows_new_deck = !state.loading.value && !state.has_decks.value
-    const key = shows_new_deck ? newDeckKey() : studyKey(study_badge)
+    const key = shows_new_deck ? newDeckKey() : studyKey()
 
     return { kind: 'key', main: true, key }
   }

@@ -10,11 +10,6 @@ const DashboardActionsPanelSkeletonStub = defineComponent({
   setup: () => slotStub('actions-panel-skeleton-stub')
 })
 
-const ReviewInboxSkeletonStub = defineComponent({
-  name: 'ReviewInboxSkeleton',
-  setup: () => slotStub('review-inbox-skeleton-stub')
-})
-
 const DeckGridSkeletonStub = defineComponent({
   name: 'DeckGridSkeleton',
   setup: () => slotStub('deck-grid-skeleton-stub')
@@ -26,7 +21,6 @@ function mountSkeleton(overrides = {}) {
     global: {
       stubs: {
         DashboardActionsPanelSkeleton: DashboardActionsPanelSkeletonStub,
-        ReviewInboxSkeleton: ReviewInboxSkeletonStub,
         DeckGridSkeleton: DeckGridSkeletonStub
       }
     }
@@ -81,13 +75,12 @@ describe('DashboardSkeleton (views/dashboard/skeleton.vue)', () => {
     expect(wrapper.tip_card.root.exists()).toBe(true)
   })
 
-  test('includes ReviewInboxSkeleton and DeckGridSkeleton in the right column', () => {
+  test('includes DeckGridSkeleton in the right column', () => {
     const wrapper = mountSkeleton()
-    expect(SlotProbe.in(wrapper, 'review-inbox-skeleton-stub').exists).toBe(true)
     expect(SlotProbe.in(wrapper, 'deck-grid-skeleton-stub').exists).toBe(true)
   })
 
-  test('renders both dashboard-section headers in loading state', () => {
+  test('renders the dashboard-section header in loading state', () => {
     const wrapper = mountSkeleton()
     const labels = wrapper.section_labels
     for (const label of labels) {

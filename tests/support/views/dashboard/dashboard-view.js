@@ -20,10 +20,6 @@ export class DashboardView extends View {
     return this.child({ name: 'DashboardActionsPanel' })
   }
 
-  get review_inbox() {
-    return this.child({ name: 'ReviewInbox' })
-  }
-
   get sections() {
     return this.children({ name: 'DashboardSection' })
   }

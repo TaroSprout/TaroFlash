@@ -109,7 +109,7 @@ function mount(props) {
   })
 }
 
-const DECK = { id: 1, title: 'Deck 1', due_count: 0 }
+const DECK = { id: 1, title: 'Deck 1' }
 
 beforeEach(() => {
   onSelectMock.mockClear()

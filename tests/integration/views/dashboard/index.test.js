@@ -3,6 +3,7 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { flushPromises } from '@vue/test-utils'
 import { slotOfKind } from '@tests/helpers/dock-slots'
+import { openModal } from '@/overlay/modals'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -101,12 +102,11 @@ const DashboardShellStub = defineComponent({
 
 const DashboardActionsPanelStub = defineComponent({
   name: 'DashboardActionsPanel',
-  props: ['due_decks', 'deck_count'],
+  props: ['deck_count'],
   setup(props) {
     return () =>
       h('div', {
         'data-testid': 'dashboard-actions-panel',
-        'data-due-count': props.due_decks.length,
         'data-deck-count': props.deck_count
       })
   }
@@ -121,15 +121,6 @@ const DashboardSectionStub = defineComponent({
         slots.subheader?.(),
         slots.default?.()
       ])
-  }
-})
-
-const ReviewInboxStub = defineComponent({
-  name: 'ReviewInbox',
-  props: ['due_decks'],
-  setup(props) {
-    return () =>
-      h('div', { 'data-testid': 'review-inbox', 'data-deck-count': props.due_decks.length })
   }
 })
 
@@ -176,8 +167,11 @@ import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
-function makeDeck(id, { due_count = 0, rank = id, created_at, updated_at, pending = false } = {}) {
-  return { id, title: `Deck ${id}`, due_count, rank, created_at, updated_at, pending }
+function makeDeck(
+  id,
+  { card_count = 1, is_locked = false, rank = id, created_at, updated_at, pending = false } = {}
+) {
+  return { id, title: `Deck ${id}`, card_count, is_locked, rank, created_at, updated_at, pending }
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -191,7 +185,6 @@ function mountDashboard() {
       DashboardShell: DashboardShellStub,
       DashboardActionsPanel: DashboardActionsPanelStub,
       DashboardSection: DashboardSectionStub,
-      ReviewInbox: ReviewInboxStub,
       DeckGrid: DeckGridStub,
       DeckGridSortOptions: DeckGridSortOptionsStub,
       AudioReaderSection: AudioReaderSectionStub,
@@ -389,50 +382,12 @@ describe('DashboardIndex — rearrange wiring', () => {
   })
 })
 
-describe('DashboardIndex — due decks derivation', () => {
-  test('passes only decks with due_count > 0 to actions-panel and review-inbox', () => {
-    decksDataRef.value = [
-      makeDeck(1, { due_count: 3 }),
-      makeDeck(2, { due_count: 0 }),
-      makeDeck(3, { due_count: 1 })
-    ]
-    const wrapper = mountDashboard()
-    expect(wrapper.actions_panel.props('due_decks')).toHaveLength(2)
-    expect(wrapper.review_inbox.props('due_decks')).toHaveLength(2)
-  })
-
-  test('sorts due decks by due_count descending', () => {
-    decksDataRef.value = [
-      makeDeck(1, { due_count: 2 }),
-      makeDeck(2, { due_count: 9 }),
-      makeDeck(3, { due_count: 5 })
-    ]
-    const wrapper = mountDashboard()
-    const ids = wrapper.review_inbox.props('due_decks').map((d) => d.id)
-    expect(ids).toEqual([2, 3, 1])
-  })
-})
-
 describe('DashboardIndex — actions panel stats', () => {
   test('passes the total deck count to the actions panel', () => {
-    decksDataRef.value = [makeDeck(1), makeDeck(2, { due_count: 4 }), makeDeck(3)]
+    decksDataRef.value = [makeDeck(1), makeDeck(2), makeDeck(3)]
     const wrapper = mountDashboard()
 
     expect(wrapper.actions_panel.props('deck_count')).toBe(3)
-  })
-})
-
-describe('DashboardIndex — review-inbox visibility', () => {
-  test('review-inbox section is rendered when there are due decks', () => {
-    decksDataRef.value = [makeDeck(1, { due_count: 3 })]
-    const wrapper = mountDashboard()
-    expect(wrapper.review_inbox.exists()).toBe(true)
-  })
-
-  test('review-inbox section is not rendered when there are no due decks', () => {
-    decksDataRef.value = [makeDeck(1, { due_count: 0 })]
-    const wrapper = mountDashboard()
-    expect(wrapper.review_inbox.exists()).toBe(false)
   })
 })
 
@@ -519,11 +474,28 @@ describe('DashboardIndex — dock declaration', () => {
 
   const mainKey = (declaration) => slotOfKind(declaration.bottom_dock, 'key').key
 
-  test('the main key is badged with the total due cards', () => {
-    decksDataRef.value = [makeDeck(1, { due_count: 3 }), makeDeck(2, { due_count: 2 })]
+  test('the main key studies every unlocked deck that has cards', () => {
+    decksDataRef.value = [
+      makeDeck(1),
+      makeDeck(2, { card_count: 0 }),
+      makeDeck(3, { is_locked: true }),
+      makeDeck(4)
+    ]
     mountDashboard()
 
-    expect(mainKey(dashboardDeclaration()).badge).toBe(5)
+    const key = mainKey(dashboardDeclaration())
+    key.onPress()
+
+    expect(key.badge).toBeUndefined()
+    expect(key.disabled).toBe(false)
+    expect(openModal).toHaveBeenCalledWith('study-session', { deck_ids: [1, 4] })
+  })
+
+  test('the main key is disabled when no deck is studyable', () => {
+    decksDataRef.value = [makeDeck(1, { card_count: 0 }), makeDeck(2, { is_locked: true })]
+    mountDashboard()
+
+    expect(mainKey(dashboardDeclaration()).disabled).toBe(true)
   })
 
   test('the main key is the loading study key while the decks query has no data', () => {

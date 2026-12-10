@@ -74,10 +74,10 @@ import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-prob
 
 const { t } = createI18n({ locale: 'en-us', legacy: false, messages }).global
 
-function mount(due_decks = [], deck_count = 0, global_overrides = {}) {
+function mount(deck_count = 0, global_overrides = {}) {
   return DashboardActionsPanel.mount({
     shallow: true,
-    props: { due_decks, deck_count },
+    props: { deck_count },
     global: {
       stubs: {
         DashboardActionsPanelShell: DashboardActionsPanelShellStub,
@@ -157,7 +157,7 @@ describe('DashboardActionsPanel — header', () => {
       mounted: (_el, binding) => (captured = binding.value),
       updated: (_el, binding) => (captured = binding.value)
     }
-    mount([], 0, { directives: { sfx: captureDirective } })
+    mount(0, { directives: { sfx: captureDirective } })
 
     expect(captured.hover).toBe('ui.hover')
     expect(captured.click).toBeUndefined()
@@ -166,50 +166,28 @@ describe('DashboardActionsPanel — header', () => {
 
 describe('DashboardActionsPanel — stats', () => {
   test('shows the deck count from the prop', () => {
-    const wrapper = mount([], 7)
+    const wrapper = mount(7)
 
     expect(wrapper.deck_count.text()).toBe('7')
   })
 
   test('shows a deck count of zero', () => {
-    const wrapper = mount([], 0)
+    const wrapper = mount(0)
 
     expect(wrapper.deck_count.text()).toBe('0')
   })
 
-  test('shows the due card count summed across the due decks', () => {
-    const wrapper = mount(
-      [
-        { id: 1, due_count: 3 },
-        { id: 2, due_count: 2 }
-      ],
-      2
-    )
-
-    expect(wrapper.due_count.text()).toBe('5')
-  })
-
-  test('shows a due card count of zero with no due decks', () => {
-    const wrapper = mount([], 3)
-
-    expect(wrapper.due_count.text()).toBe('0')
-  })
-
   test('labels each stat row with its own locale key', () => {
-    const wrapper = mount([], 1)
+    const wrapper = mount(1)
 
     expect(wrapper.deck_count.attributes('data-label')).toBe(
       t('dashboard.actions-panel.deck-count-label')
     )
-    expect(wrapper.due_count.attributes('data-label')).toBe(
-      t('dashboard.actions-panel.due-count-label')
-    )
   })
 
   test('leads each stat row with its own icon', () => {
-    const wrapper = mount([], 1)
+    const wrapper = mount(1)
 
     expect(wrapper.deck_count.attributes('data-icon')).toBe('card-deck')
-    expect(wrapper.due_count.attributes('data-icon')).toBe('book-flip-page')
   })
 })

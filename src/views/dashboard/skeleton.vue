@@ -5,7 +5,6 @@ import DashboardShell from './dashboard-shell.vue'
 import DashboardSection from './dashboard-section.vue'
 import DashboardActionsPanelSkeleton from './actions-panel/skeleton.vue'
 import DashboardTipCardSkeleton from './tip-card/skeleton.vue'
-import ReviewInboxSkeleton from './review-inbox/skeleton.vue'
 import DeckGridSkeleton from './deck-grid/skeleton.vue'
 
 const { t } = useI18n()
@@ -26,10 +25,6 @@ onUnmounted(() => (document.documentElement.style.overflow = ''))
       </template>
 
       <template #right>
-        <dashboard-section loading :label="t('dashboard.deck-filter.due-label')">
-          <review-inbox-skeleton />
-        </dashboard-section>
-
         <dashboard-section loading :label="t('dashboard.deck-filter.all-label')">
           <template #subheader>
             <div data-testid="deck-grid-sort-options-skeleton" class="flex gap-8">
