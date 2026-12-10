@@ -13,6 +13,7 @@ import {
   type TileJitter
 } from '../session-hand/hand-tiles'
 import type { OfferedCard } from '../session-hand-play'
+import { tuckOffsets, type TuckSize } from '@/utils/animations/offer-tuck'
 import type { SfxOptions } from '@/sfx/roles'
 import { useEventListener } from '@/composables/ui'
 import { useMotionStore } from '@/stores/motion'
@@ -42,6 +43,7 @@ const RIGHT_TIE_BREAK = 0.5
 const CHOOSE_SFX: SfxOptions = { press: 'ui.select' }
 const PLACED =
   'w-(--offer-card-w) translate-x-[calc(var(--offer-card-w)*var(--offer-shift)+var(--offer-jitter-x))] translate-y-(--offer-jitter-y) [grid-area:1/1]'
+const OFFER_CARD = '[data-offer-card]'
 const KEPT_PRESS = '[data-offer-card], [data-offer-choose], [data-pouch-card]'
 
 const { view, dispatch, decks: resolution } = useStudySessionContext()
@@ -114,21 +116,55 @@ function placementOf(card: OfferCardView): Record<string, string | number> {
 function choose(card_id: number) {
   chosen_id.value = card_id
 
-  const moved = movedBy(card_id).flatMap((id) => riserOf(id) ?? [])
-  const risers = [...new Set([...dipping, ...moved])]
+  const offsets = tuckOffsetsFor(card_id)
+  const risers = dippingWith(offsets)
 
   restack?.kill()
 
   if (motion.prefers_reduced_motion || risers.length === 0) return settleStack()
 
+  const apart = risers.map((riser) => apartOf(riser, offsets))
+
   dipping = risers
-  restack = offerCardsRestack(risers, { onBottom: applyStack, onDone: settleStack })
+  restack = offerCardsRestack(risers, { apart, onBottom: applyStack, onDone: settleStack })
 }
 
-function movedBy(card_id: number): number[] {
+function tuckOffsetsFor(card_id: number): Map<number, number> {
+  const tucks = offered.value.map((card) => ({ ...card, jitter_x: card.jitter.x }))
+  const before = stackIds(stacked.value)
   const next = stackFor(card_id)
+  const after = stackIds(next)
+  const size = cardSize()
 
-  return stacked.value.filter((card, index) => next[index] !== card).map((card) => card.card_id)
+  return tuckOffsets(tucks, { before, after }, size)
+}
+
+function dippingWith(offsets: Map<number, number>): HTMLElement[] {
+  const ids = [...offsets.keys()]
+  const tucked = ids.flatMap((id) => riserOf(id) ?? [])
+  const all = [...dipping, ...tucked]
+
+  return [...new Set(all)]
+}
+
+function apartOf(riser: HTMLElement, offsets: Map<number, number>): number {
+  const card_id = cardIdOf(riser)
+
+  return offsets.get(card_id) ?? 0
+}
+
+function stackIds(stack: OfferCardView[]): number[] {
+  return stack.map((card) => card.card_id)
+}
+
+function cardSize(): TuckSize {
+  const card = root.value?.querySelector<HTMLElement>(OFFER_CARD)
+
+  return { width: card?.offsetWidth ?? 0, height: card?.offsetHeight ?? 0 }
+}
+
+function cardIdOf(riser: HTMLElement): number {
+  return Number(riser.closest<HTMLElement>(OFFER_CARD)?.dataset.cardId)
 }
 
 function applyStack() {

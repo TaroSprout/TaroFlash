@@ -29,6 +29,7 @@ export type StudyOfferOptions = {
 }
 
 export type RestackHooks = {
+  apart: number[]
   onBottom: () => void
   onDone: () => void
 }
@@ -100,18 +101,32 @@ export function offerChooseLeave(el: HTMLElement, { instant }: StudyOfferOptions
 
 export function offerCardsRestack(
   risers: HTMLElement[],
-  { onBottom, onDone }: RestackHooks
+  { apart, onBottom, onDone }: RestackHooks
 ): gsap.core.Timeline {
   const settle = () => {
     gsap.set(risers, { clearProps: 'transform' })
     onDone()
   }
+  const timeline = gsap.timeline({ onComplete: settle })
+  const restackAtBottom = () => {
+    onBottom()
+    requestAnimationFrame(() => resumeUnlessKilled(timeline))
+  }
 
-  return gsap
-    .timeline({ onComplete: settle })
-    .to(risers, { y: DIP_TRAVEL, duration: DIP_LEG_DURATION, ease: 'out', overwrite: 'auto' })
-    .call(onBottom)
-    .to(risers, { y: 0, duration: DIP_LEG_DURATION, ease: 'out' })
+  return timeline
+    .to(risers, {
+      x: (index: number) => apart[index] ?? 0,
+      y: DIP_TRAVEL,
+      duration: DIP_LEG_DURATION,
+      ease: 'out',
+      overwrite: 'auto'
+    })
+    .addPause('>', restackAtBottom)
+    .to(risers, { x: 0, y: 0, duration: DIP_LEG_DURATION, ease: 'in-out' })
+}
+
+function resumeUnlessKilled(timeline: gsap.core.Timeline) {
+  if (timeline.parent) timeline.resume()
 }
 
 function playedBackwards(
