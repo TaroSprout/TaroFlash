@@ -2,7 +2,6 @@
   "src/api/capabilities/mutations/update-capability.ts": 1,
   "src/api/capabilities/queries/capabilities.ts": 1,
   "src/api/capabilities/queries/resolved.ts": 1,
-  "src/api/cards/db/fetch.ts": 1,
   "src/api/cards/db/member-card-index.ts": 1,
   "src/api/cards/db/update.ts": 1,
   "src/api/decks/db/index.ts": 1,

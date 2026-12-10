@@ -78,7 +78,6 @@ describe('useMoveCardsToDeckMutation — onSettled()', () => {
   test('invalidates card counts and the card index', () => {
     const { onSettled } = config()
     onSettled(undefined, undefined, { target_deck_id: 20, card_ids: [1], source_deck_ids: [5] })
-    expect(invalidateSpy).toHaveBeenCalledWith({ key: ['cards', 'count'] })
     expect(invalidateSpy).toHaveBeenCalledWith({ key: ['decks'], exact: true })
     expect(invalidateSpy).toHaveBeenCalledWith({ key: ['cards', 'index'] })
   })

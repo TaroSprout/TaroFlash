@@ -7,7 +7,6 @@ import {
   fetchCardsPageByDeckId,
   fetchCardsInDeck,
   fetchCardsByIds,
-  fetchMemberCardCount,
   fetchSessionBootstrap,
   moveCard,
   deleteCards,
@@ -87,20 +86,6 @@ describe('fetchCardsPageByDeckId (contract)', () => {
     expect(page).toHaveLength(2)
     expect(page[0].rank < page[1].rank).toBe(true)
     expect(page[0]).toHaveProperty('review')
-  })
-})
-
-describe('fetchMemberCardCount (contract)', () => {
-  test('counts cards owned by the current member', async () => {
-    expect(await fetchMemberCardCount({ only_due_cards: false })).toBe(0)
-    await bulkInsertCardsInDeck({
-      deck_id: deck.id,
-      cards: [
-        { front_text: 'a', back_text: 'a' },
-        { front_text: 'b', back_text: 'b' }
-      ]
-    })
-    expect(await fetchMemberCardCount({ only_due_cards: false })).toBe(2)
   })
 })
 

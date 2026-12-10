@@ -28,7 +28,6 @@ export function invalidateDeck(
 
 // `exact` keeps this off the deck *count*, which no card write can ever change.
 export function invalidateAllCardCounts(queryCache: QueryCache) {
-  queryCache.invalidateQueries({ key: ['cards', 'count'] })
   queryCache.invalidateQueries({ key: ['decks'], exact: true })
 }
 

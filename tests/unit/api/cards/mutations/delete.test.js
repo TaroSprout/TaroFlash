@@ -71,7 +71,6 @@ describe('useDeleteCardsMutation', () => {
     onSettled(undefined, undefined, [{ id: 1, deck_id: 10 }])
     expect(invalidateSpy).toHaveBeenCalledWith({ key: ['deck', 10] })
     expect(invalidateSpy).toHaveBeenCalledWith({ key: ['cards', 10] })
-    expect(invalidateSpy).toHaveBeenCalledWith({ key: ['cards', 'count'] })
     expect(invalidateSpy).toHaveBeenCalledWith({ key: ['decks'], exact: true })
   })
 
@@ -254,7 +253,6 @@ describe('useDeleteCardsInDeckMutation', () => {
     onSettled(undefined, undefined, { deck_id: 10, except_ids: [7] })
     expect(invalidateSpy).toHaveBeenCalledWith({ key: ['deck', 10] })
     expect(invalidateSpy).toHaveBeenCalledWith({ key: ['cards', 10] })
-    expect(invalidateSpy).toHaveBeenCalledWith({ key: ['cards', 'count'] })
     expect(invalidateSpy).toHaveBeenCalledWith({ key: ['decks'], exact: true })
   })
 
