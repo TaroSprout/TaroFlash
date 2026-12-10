@@ -92,11 +92,26 @@ function makeStudySession() {
   return { study: made.result, engine: engines.current, created, ports }
 }
 
+function start(study) {
+  study.dispatch({ type: 'intent', intent: { kind: 'deal' } })
+  study.dispatch({ type: 'intent', intent: { kind: 'start' } })
+}
+
+function dealIn(study) {
+  study.dispatch({ type: 'deal-in-done' })
+  study.dispatch({ type: 'flip-in-done' })
+}
+
+function pass(study) {
+  study.dispatch({ type: 'intent', intent: { kind: 'flip' } })
+  study.dispatch({ type: 'intent', intent: { kind: 'grade', grade: Rating.Good } })
+}
+
 async function studying() {
   const made = makeStudySession()
   await flushPromises()
-  made.study.dispatch({ type: 'intent', intent: { kind: 'deal' } })
-  made.study.dispatch({ type: 'intent', intent: { kind: 'start' } })
+  start(made.study)
+  dealIn(made.study)
   mockEmitSfx.mockClear()
 
   return made
@@ -196,75 +211,129 @@ describe('active card handle', () => {
 })
 
 describe('score header handle', () => {
-  function beatOf(engine) {
-    return engine.getState().ui.score.beat
+  const BANK = { beat: 'bank', from: expect.any(Object), to: expect.any(Object) }
+
+  function bankOf(engine) {
+    return engine.getState().ui.score.bank
   }
 
-  test('a score play reaches the registered header', async () => {
+  test('a bank play reaches the registered header', async () => {
+    const { study } = await studying()
+    const header = { play: vi.fn() }
+    study.handles.registerScoreHeader(header)
+
+    pass(study)
+
+    expect(header.play).toHaveBeenCalledExactlyOnceWith(BANK)
+  })
+
+  test('a sweep play never reaches the header', async () => {
     const { study } = makeStudySession()
     const header = { play: vi.fn() }
     study.handles.registerScoreHeader(header)
     await flushPromises()
 
-    study.dispatch({ type: 'intent', intent: { kind: 'deal' } })
-    study.dispatch({ type: 'intent', intent: { kind: 'start' } })
+    start(study)
+    dealIn(study)
 
-    expect(header.play).toHaveBeenCalledExactlyOnceWith({
-      beat: 'sweep',
-      card_id: expect.any(Number),
-      firings: []
-    })
+    expect(header.play).not.toHaveBeenCalled()
   })
 
-  test('the beat waits on the header until it reports the play done', async () => {
-    const { study, engine } = makeStudySession()
+  test('the bank counts until the header reports the play done', async () => {
+    const { study, engine } = await studying()
     study.handles.registerScoreHeader({ play: vi.fn() })
-    await flushPromises()
 
-    study.dispatch({ type: 'intent', intent: { kind: 'deal' } })
-    study.dispatch({ type: 'intent', intent: { kind: 'start' } })
+    pass(study)
 
-    expect(beatOf(engine)).toBe('sweep')
-  })
-
-  test('with no header registered, a play waits for the header', async () => {
-    const { study, engine } = makeStudySession()
-    await flushPromises()
-
-    study.dispatch({ type: 'intent', intent: { kind: 'deal' } })
-    study.dispatch({ type: 'intent', intent: { kind: 'start' } })
-
-    expect(beatOf(engine)).toBe('sweep')
+    expect(bankOf(engine)).toBe('counting')
   })
 
   test('a header registering after a play receives the held play', async () => {
-    const { study } = makeStudySession()
+    const { study } = await studying()
     const header = { play: vi.fn() }
-    await flushPromises()
 
-    study.dispatch({ type: 'intent', intent: { kind: 'deal' } })
-    study.dispatch({ type: 'intent', intent: { kind: 'start' } })
+    pass(study)
     study.handles.registerScoreHeader(header)
 
-    expect(header.play).toHaveBeenCalledExactlyOnceWith({
-      beat: 'sweep',
-      card_id: expect.any(Number),
-      firings: []
-    })
+    expect(header.play).toHaveBeenCalledExactlyOnceWith(BANK)
   })
 
   test('unregistering the header holds later plays', async () => {
-    const { study, engine } = makeStudySession()
+    const { study, engine } = await studying()
     const header = { play: vi.fn() }
     study.handles.registerScoreHeader(header)
     study.handles.unregisterScoreHeader(header)
-    await flushPromises()
 
-    study.dispatch({ type: 'intent', intent: { kind: 'deal' } })
-    study.dispatch({ type: 'intent', intent: { kind: 'start' } })
+    pass(study)
 
     expect(header.play).not.toHaveBeenCalled()
-    expect(beatOf(engine)).toBe('sweep')
+    expect(bankOf(engine)).toBe('counting')
+  })
+})
+
+describe('card score handle', () => {
+  const SWEEP = { beat: 'sweep', card_id: 1, points: expect.any(Number), firings: [] }
+
+  function arrivalOf(engine) {
+    return engine.getState().ui.score.arrival
+  }
+
+  test('a sweep play reaches the registered card score once the card flips in', async () => {
+    const { study } = makeStudySession()
+    const card_score = { play: vi.fn() }
+    study.handles.registerCardScore(card_score)
+    await flushPromises()
+
+    start(study)
+
+    expect(card_score.play).not.toHaveBeenCalled()
+
+    dealIn(study)
+
+    expect(card_score.play).toHaveBeenCalledExactlyOnceWith(SWEEP)
+  })
+
+  test('a bank play never reaches the card score', async () => {
+    const { study } = await studying()
+    const card_score = { play: vi.fn() }
+    study.handles.registerCardScore(card_score)
+    card_score.play.mockClear()
+
+    pass(study)
+
+    expect(card_score.play).not.toHaveBeenCalled()
+  })
+
+  test('the sweep waits on the card score until it reports the play done', async () => {
+    const { study, engine } = await studying()
+
+    expect(arrivalOf(engine)).toEqual({ card_id: 1, beat: 'sweep' })
+
+    study.dispatch({ type: 'score-swept' })
+
+    expect(arrivalOf(engine)).toEqual({ card_id: 1, beat: 'swept' })
+  })
+
+  test('a card score registering after a play receives the held play', async () => {
+    const { study } = await studying()
+    const card_score = { play: vi.fn() }
+
+    study.handles.registerCardScore(card_score)
+
+    expect(card_score.play).toHaveBeenCalledExactlyOnceWith(SWEEP)
+  })
+
+  test('unregistering the card score holds later plays', async () => {
+    const { study } = makeStudySession()
+    const card_score = { play: vi.fn() }
+    study.handles.registerCardScore(card_score)
+    study.handles.unregisterCardScore(card_score)
+    await flushPromises()
+
+    start(study)
+    dealIn(study)
+
+    expect(card_score.play).not.toHaveBeenCalled()
   })
 })
 
