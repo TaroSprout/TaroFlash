@@ -7,23 +7,32 @@ import {
   type Step
 } from './session-effects'
 import type { SessionFact } from './session-facts'
+import { IDLE, type Handoff } from './session-handoff'
 import { arrivalPreviewOf } from './session-powerups'
 import { activeId, recordOf } from './session-progress'
 import type { SessionRecord } from './session-record-types'
 import type { ScoreInput, StudySession } from './session-types'
 
+export type ScoreArrival = { card_id: number; beat: 'arriving' | 'sweep' | 'swept' }
+
 export type ScoreBeat = {
-  beat: 'sweep' | 'pending' | 'bank' | 'rest'
-  card_id: number | null
+  bank: 'counting' | 'still'
   shown: ScoreShown
+  arrival: ScoreArrival | null
 }
 
 export type ScoreStep = Step<ScoreBeat, ScoreEffect>
 
+type ScoreSlice = Pick<SliceInput, 'session' | 'facts'>
+
+type Arrivals = { facts: readonly SessionFact[]; handoff: Handoff }
+
+type ScoreContext = { session: StudySession; handoff: Handoff }
+
 export const SCORE_START: ScoreBeat = {
-  beat: 'rest',
-  card_id: null,
-  shown: { points: 0, fortune: sessionScore.base_fortune }
+  bank: 'still',
+  shown: { points: 0, fortune: sessionScore.base_fortune },
+  arrival: null
 }
 
 const SCORE_INPUTS: readonly string[] = [
@@ -39,71 +48,148 @@ export function isScoreInput<T extends { type: string }>(
   return SCORE_INPUTS.includes(event.type)
 }
 
-export function scoreOn(prev: ScoreBeat, { session, facts }: Omit<SliceInput, 'at'>): ScoreStep {
+export function scoreOn(
+  prev: ScoreBeat,
+  { session, facts }: ScoreSlice,
+  handoff: Handoff = IDLE
+): ScoreStep {
   const record = recordOf(session)
 
   if (!record || !SCORING_PHASES.has(record.phase)) return rested(prev, record)
 
-  const served = servedOf(facts)
+  const bank = bankOn(prev, record, facts)
+  const arrival = arrivalOn(bank.state, record, { facts, handoff })
 
-  if (facts.some(isBankFact)) return banking(prev, record, served)
-  if (served !== null) return sweeping(record, served)
-  if (record.phase === 'ending' && prev.beat !== 'bank') return rested(prev, record)
+  return chained(bank, arrival)
+}
+
+export function scoreAfter(
+  prev: ScoreBeat,
+  input: ScoreInput,
+  { session, handoff }: ScoreContext
+): ScoreStep {
+  const after = input.type === 'score-swept' ? sweptAfter(prev) : bankedAfter(prev, session)
+
+  if (handoff.phase !== 'idle') return after
+
+  const stranded = scoreSettled(after.state, session)
+
+  return chained(after, stranded)
+}
+
+export function scoreSettled(prev: ScoreBeat, session: StudySession): ScoreStep {
+  const { arrival } = prev
+  const record = recordOf(session)
+
+  if (arrival?.beat !== 'arriving' || !record) return still(prev)
+
+  return sweeping(prev, record, arrival.card_id)
+}
+
+function bankOn(prev: ScoreBeat, record: SessionRecord, facts: readonly SessionFact[]): ScoreStep {
+  if (facts.some(isBankFact)) return banking(prev, record)
+  if (record.phase === 'ending' && prev.bank !== 'counting') return synced(prev, record)
 
   return still(prev)
 }
 
-export function scoreAfter(prev: ScoreBeat, session: StudySession, input: ScoreInput): ScoreStep {
-  if (input.type === 'score-swept') return sweptAfter(prev)
-  if (prev.beat !== 'bank') return still(prev)
+function arrivalOn(
+  prev: ScoreBeat,
+  record: SessionRecord,
+  { facts, handoff }: Arrivals
+): ScoreStep {
+  if (record.phase !== 'studying') return withArrival(prev, null)
+
+  const served = servedOf(facts)
+
+  if (served === null) return resumed(prev, record)
+  if (handoff.phase === 'idle') return sweeping(prev, record, served)
+
+  return withArrival(prev, { card_id: served, beat: 'arriving' })
+}
+
+function resumed(prev: ScoreBeat, record: SessionRecord): ScoreStep {
+  const card_id = activeId(record)
+
+  if (card_id === null || prev.arrival?.card_id === card_id) return still(prev)
+
+  return withArrival(prev, { card_id, beat: 'swept' })
+}
+
+function sweptAfter(prev: ScoreBeat): ScoreStep {
+  const { arrival } = prev
+
+  if (arrival?.beat !== 'sweep') return still(prev)
+
+  return withArrival(prev, { ...arrival, beat: 'swept' })
+}
+
+function bankedAfter(prev: ScoreBeat, session: StudySession): ScoreStep {
+  if (prev.bank !== 'counting') return still(prev)
 
   const record = recordOf(session)
 
   if (!record) return rested(prev, record)
-  if (prev.card_id !== null) return sweeping(record, prev.card_id)
 
-  return bankedRest(record)
-}
-
-function sweptAfter(prev: ScoreBeat): ScoreStep {
-  if (prev.beat !== 'sweep') return still(prev)
-
-  return still({ ...prev, beat: 'pending' })
-}
-
-function bankedRest(record: SessionRecord): ScoreStep {
-  const card_id = activeId(record)
   const shown = shownOf(record)
 
-  return still({ beat: 'rest', card_id, shown })
+  return still({ ...prev, bank: 'still', shown })
 }
 
-function banking(prev: ScoreBeat, record: SessionRecord, served: number | null): ScoreStep {
+function banking(prev: ScoreBeat, record: SessionRecord): ScoreStep {
   const to = shownOf(record)
   const play: ScoreEffect = { kind: 'play-score', play: { beat: 'bank', from: prev.shown, to } }
 
-  return { state: { ...prev, beat: 'bank', card_id: served }, effects: [play] }
+  return { state: { ...prev, bank: 'counting' }, effects: [play] }
 }
 
-function sweeping(record: SessionRecord, card_id: number): ScoreStep {
+function sweeping(prev: ScoreBeat, record: SessionRecord, card_id: number): ScoreStep {
   const preview = arrivalPreviewOf(record)
-  const firings = preview?.card_id === card_id ? preview.firings : []
-  const play: ScoreEffect = { kind: 'play-score', play: { beat: 'sweep', card_id, firings } }
+  const arriving = preview?.card_id === card_id ? preview : null
+  const points = arriving?.points ?? 0
+  const firings = arriving?.firings ?? []
+  const play: ScoreEffect = {
+    kind: 'play-score',
+    play: { beat: 'sweep', card_id, points, firings }
+  }
+  const arrival: ScoreArrival = { card_id, beat: 'sweep' }
 
-  return { state: { beat: 'sweep', card_id, shown: shownOf(record) }, effects: [play] }
+  return { state: { ...prev, arrival }, effects: [play] }
+}
+
+function synced(prev: ScoreBeat, record: SessionRecord): ScoreStep {
+  const shown = shownOf(record)
+
+  if (isSameShown(prev.shown, shown)) return still(prev)
+
+  return still({ ...prev, shown })
 }
 
 function rested(prev: ScoreBeat, record: SessionRecord | null): ScoreStep {
   const shown = record ? shownOf(record) : SCORE_START.shown
-  const same = prev.shown.points === shown.points && prev.shown.fortune === shown.fortune
+  const same = isSameShown(prev.shown, shown)
 
-  if (prev.beat === 'rest' && prev.card_id === null && same) return still(prev)
+  if (prev.bank === 'still' && prev.arrival === null && same) return still(prev)
 
-  return still({ beat: 'rest', card_id: null, shown: same ? prev.shown : shown })
+  return still({ bank: 'still', shown: same ? prev.shown : shown, arrival: null })
+}
+
+function withArrival(prev: ScoreBeat, arrival: ScoreArrival | null): ScoreStep {
+  if (arrival === null && prev.arrival === null) return still(prev)
+
+  return still({ ...prev, arrival })
+}
+
+function chained(first: ScoreStep, second: ScoreStep): ScoreStep {
+  return { state: second.state, effects: [...first.effects, ...second.effects] }
 }
 
 function still(state: ScoreBeat): ScoreStep {
   return { state, effects: NO_EFFECTS }
+}
+
+function isSameShown(a: ScoreShown, b: ScoreShown): boolean {
+  return a.points === b.points && a.fortune === b.fortune
 }
 
 function servedOf(facts: readonly SessionFact[]): number | null {

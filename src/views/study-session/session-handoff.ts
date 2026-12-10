@@ -3,10 +3,12 @@ import { activeCardOf, isEnding, lifecycleOf, type StudyCard } from './session-p
 import type { FaceSide } from './session-record-types'
 import type { StudySession } from './session-types'
 import { NO_EFFECTS, type SliceInput, type SfxEffect, type Step } from './session-effects'
+import type { SessionFact } from './session-facts'
 
 export type Handoff =
   | { phase: 'idle' }
   | { phase: 'flinging'; outgoing: StudyCard; side: FaceSide }
+  | { phase: 'dealing-in'; incoming_id: number; side: FaceSide }
   | { phase: 'flipping-in'; incoming_id: number; side: FaceSide }
 
 export type Stage = { handoff: Handoff }
@@ -15,7 +17,7 @@ export type StageStep = Step<Stage, SfxEffect>
 
 type Incoming = Extract<Handoff, { incoming_id: number }>
 
-type StageInput = Pick<SliceInput, 'session'>
+type StageInput = Pick<SliceInput, 'session' | 'facts'>
 
 export const IDLE: Handoff = { phase: 'idle' }
 
@@ -38,13 +40,22 @@ export function flingLanded(stage: Stage, session: StudySession): StageStep {
 }
 
 export function stageOn(stage: Stage, input: StageInput): StageStep {
+  const started = startedOf(input.facts)
+
+  if (started !== null) return dealingIn(stage, input.session, started)
+
+  return reconciled(stage, input.session)
+}
+
+export function dealInDone(stage: Stage, session: StudySession): StageStep {
   const { handoff } = stage
 
-  if (handoff.phase === 'idle' || handoff.phase === 'flinging') return unchanged(stage)
-  if (!isStudying(input.session)) return withHandoff(stage, IDLE, NO_EFFECTS)
-  if (!isStillIncoming(input.session, handoff)) return withHandoff(stage, IDLE, NO_EFFECTS)
+  if (handoff.phase !== 'dealing-in') return unchanged(stage)
+  if (!isGradable(session) || !isStillIncoming(session, handoff)) {
+    return withHandoff(stage, IDLE, NO_EFFECTS)
+  }
 
-  return unchanged(stage)
+  return revealIncoming(stage, session, handoff.incoming_id)
 }
 
 export function flipInDone(stage: Stage): StageStep {
@@ -53,12 +64,36 @@ export function flipInDone(stage: Stage): StageStep {
   return withHandoff(stage, IDLE, NO_EFFECTS)
 }
 
+function dealingIn(stage: Stage, session: StudySession, incoming_id: number): StageStep {
+  const incoming = activeCardOf(session)
+  const side = startingSideOf(session, incoming)
+  const dealing: Handoff = { phase: 'dealing-in', incoming_id, side }
+
+  return reconciled({ ...stage, handoff: dealing }, session)
+}
+
+function reconciled(stage: Stage, session: StudySession): StageStep {
+  const { handoff } = stage
+
+  if (handoff.phase === 'idle' || handoff.phase === 'flinging') return unchanged(stage)
+  if (!isStudying(session)) return withHandoff(stage, IDLE, NO_EFFECTS)
+  if (!isStillIncoming(session, handoff)) return withHandoff(stage, IDLE, NO_EFFECTS)
+
+  return unchanged(stage)
+}
+
 function revealIncoming(stage: Stage, session: StudySession, incoming_id: number): StageStep {
   const incoming = activeCardOf(session)
   const side = startingSideOf(session, incoming)
   const flipping: Handoff = { phase: 'flipping-in', incoming_id, side }
 
   return withHandoff(stage, flipping, [FLIP_IN_SFX])
+}
+
+function startedOf(facts: readonly SessionFact[]): number | null {
+  const started = facts.flatMap((fact) => (fact.kind === 'study-started' ? [fact.card_id] : []))
+
+  return started.at(-1) ?? null
 }
 
 function isStudying(session: StudySession): boolean {

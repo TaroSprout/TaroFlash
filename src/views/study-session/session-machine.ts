@@ -53,7 +53,7 @@ function settleUi(ui: StudyUi, input: SliceInput): Step<StudyUi, SfxEffect | Sco
   const stage = stageOn({ handoff }, input)
   const flip = flipOn(ui.flip, input)
   const payout = payoutOn(ui.payout, input)
-  const score = scoreOn(ui.score, input)
+  const score = scoreOn(ui.score, input, stage.state.handoff)
 
   return {
     state: { ...ui, position, ...stage.state, flip, payout, score: score.state },

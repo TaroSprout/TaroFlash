@@ -53,6 +53,19 @@ const flippingIn = (incoming_id = 2, side = 'front') => ({
   side
 })
 
+const dealingIn = (incoming_id = 1, side = 'front') => ({
+  phase: 'dealing-in',
+  incoming_id,
+  side
+})
+
+function started(starting_side = 'front') {
+  const cover = stateAt(live('cover', { starting_side }))
+  const hand = intend(cover, { kind: 'deal' }).state
+
+  return intend(hand, { kind: 'start' }).state
+}
+
 const GRADED = live('studying', { served: [1], score: bankingScore() })
 
 const EDITOR_OPEN = { phase: 'study', stage: 'studying', overlay: { kind: 'edit', card_id: 1 } }
@@ -167,6 +180,38 @@ describe('flip-in-done', () => {
   })
 })
 
+describe('the start', () => {
+  test('deals the first card in on its starting side', () => {
+    expect(started('back').ui.handoff).toEqual(dealingIn(1, 'back'))
+  })
+
+  test('deal-in-done flips the dealt card in', () => {
+    const { state, effects } = send(started('back'), { type: 'deal-in-done' })
+
+    expect(state.ui.handoff).toEqual(flippingIn(1, 'back'))
+    expect(effects).toEqual([SFX])
+  })
+
+  test('deal-in-done is ignored outside a deal-in', () => {
+    const at = stateAt(GRADED)
+
+    expect(send(at, { type: 'deal-in-done' })).toEqual({ state: at, effects: [] })
+  })
+
+  test('ends the deal-in when the dealt card is moved away', () => {
+    const { state } = send(started(), { type: 'cards-moved', card_ids: [1], deck_id: 9 })
+
+    expect(state.session.record.queue).toEqual([2, 3])
+    expect(state.ui.handoff).toEqual(IDLE)
+  })
+
+  test('leaving mid-deal-in ends the handoff', () => {
+    const { state } = intend(started(), { kind: 'leave' })
+
+    expect(state.ui.handoff).toEqual(IDLE)
+  })
+})
+
 describe('grade intent', () => {
   test('flings the active card while idle', () => {
     expect(intend(stateAt(live()), { kind: 'grade', grade: Rating.Easy }).effects).toContainEqual({
@@ -177,6 +222,7 @@ describe('grade intent', () => {
 
   test.each([
     ['mid-handoff', () => stateAt(live(), { handoff: flippingIn() })],
+    ['mid-deal-in', () => started()],
     ['mid-fling', () => flung()],
     ['on the cover', () => stateAt(live('cover'))],
     ['in the ending hold', () => stateAt(live('ending'))],
@@ -191,6 +237,7 @@ describe('grade intent', () => {
 describe('gating card actions while a handoff runs', () => {
   test.each([
     ['flinging', () => flung()],
+    ['dealing in', () => started()],
     ['flipping in', () => stateAt(live(), { handoff: flippingIn() })]
   ])('%s blocks edit, move, and delete', (_name, stateOf) => {
     const at = stateOf()
@@ -201,6 +248,7 @@ describe('gating card actions while a handoff runs', () => {
 
   test.each([
     ['flinging', () => flung()],
+    ['dealing in', () => started()],
     ['flipping in', () => stateAt(GRADED, { handoff: flippingIn() })]
   ])('%s refuses a flip and a prompt on the active card', (_name, stateOf) => {
     const at = stateOf()
@@ -271,6 +319,14 @@ describe('preview view', () => {
 
     expect(view.preview_card?.id).toBe(2)
     expect(view.preview_side).toBe('back')
+    expect(view.handing_off).toBe(true)
+  })
+
+  test('previews the dealt card face down through the deal-in', () => {
+    const view = viewOf(started('back'))
+
+    expect(view.preview_card?.id).toBe(1)
+    expect(view.preview_side).toBe('cover')
     expect(view.handing_off).toBe(true)
   })
 

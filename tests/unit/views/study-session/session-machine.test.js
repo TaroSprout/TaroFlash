@@ -63,7 +63,7 @@ describe('INITIAL', () => {
       primed: null,
       start_held: false,
       payout: 'deal',
-      score: { beat: 'rest', card_id: null, shown: { points: 0, fortune: 1 } }
+      score: { bank: 'still', shown: { points: 0, fortune: 1 }, arrival: null }
     })
   })
 
