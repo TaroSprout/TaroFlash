@@ -305,8 +305,12 @@ describe('useShopStore', () => {
 
       store.buy(REDEMPTION)
 
-      expect(store.canAfford(REDEMPTION)).toBe(false)
       expect(store.canAfford(HOT_HAND)).toBe(true)
+
+      store.buy(HOT_HAND)
+
+      expect(store.canAfford(HOT_HAND)).toBe(false)
+      expect(store.canAfford(REDEMPTION)).toBe(false)
     })
   })
 
