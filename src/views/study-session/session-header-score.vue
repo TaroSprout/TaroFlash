@@ -55,7 +55,7 @@ function formatFortune(fortune: number): string {
 </script>
 
 <template>
-  <div data-testid="session-header-score" class="flex flex-col items-center gap-1.5">
+  <div data-testid="session-header-score" class="-mb-2 flex flex-col items-center gap-1.5">
     <div
       data-testid="session-header-score__tally"
       class="flex items-center gap-1.5 font-display text-ink"
