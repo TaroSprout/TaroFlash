@@ -2,8 +2,7 @@ import { step } from './session-machine'
 import { INITIAL, type StudyContext, type StudyState } from './session-state'
 import { createSessionRunner } from './session-runner'
 import type { StudyEvent } from './session-inputs'
-import type { SessionPorts, StudyPorts } from './session-ports'
-import type { PowerUpStart } from './session-record-types'
+import type { StudyPorts } from './session-ports'
 
 export type StudyListener = (state: StudyState) => void
 
@@ -52,7 +51,7 @@ export function createStudySession(
   }
 
   function contextOf(): StudyContext {
-    return { at: ports.clock.now(), powerups: powerUpsOf(ports.rewards) }
+    return { at: ports.clock.now(), powerups: ports.rewards.powerUps() }
   }
 
   function open() {
@@ -68,12 +67,4 @@ export function createStudySession(
   }
 
   return { getState, subscribe, dispatch, open, dispose }
-}
-
-function powerUpsOf(rewards: SessionPorts['rewards']): PowerUpStart | null {
-  const equipped = rewards.loadout()
-
-  if (equipped === null) return null
-
-  return { equipped, charges: rewards.charges() }
 }

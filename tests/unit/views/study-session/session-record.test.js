@@ -46,7 +46,7 @@ function passingEntries(count) {
 
 const bank = (clips) => ({ kind: 'bank-score', clips })
 const served = (card_id) => ({ kind: 'card-served', card_id })
-const spend = (keys) => ({ kind: 'spend-charges', keys })
+const spend = (key) => ({ kind: 'spend', key, at: { kind: 'finish' } })
 
 const BEGINNERS_LUCK_ON_1 = { card_id: 1, key: 'beginners_luck' }
 
@@ -318,14 +318,14 @@ describe('stop', () => {
 describe('spending charges on reaching the summary', () => {
   test('spends the fired power-ups even with no whole clip banked', () => {
     expect(stop(firedRecord('studying', [BEGINNERS_LUCK_ON_1])).facts).toEqual([
-      spend(['beginners_luck'])
+      spend('beginners_luck')
     ])
   })
 
   test('spends a power-up that fired on several cards once', () => {
     const firings = [BEGINNERS_LUCK_ON_1, { card_id: 2, key: 'beginners_luck' }]
 
-    expect(stop(firedRecord('studying', firings)).facts).toEqual([spend(['beginners_luck'])])
+    expect(stop(firedRecord('studying', firings)).facts).toEqual([spend('beginners_luck')])
   })
 
   test('spends nothing when the only new card was failed', () => {
@@ -345,7 +345,7 @@ describe('spending charges on reaching the summary', () => {
   test('banks the score and spends the fired power-ups side by side', () => {
     expect(stop(firedRecord('studying', [BEGINNERS_LUCK_ON_1], 100)).facts).toEqual([
       bank(1),
-      spend(['beginners_luck'])
+      spend('beginners_luck')
     ])
   })
 
@@ -356,14 +356,15 @@ describe('spending charges on reaching the summary', () => {
   test('with both equipped, spends only the one that fired', () => {
     const facts = stop(firedRecord('studying', [BEGINNERS_LUCK_ON_1])).facts
 
-    expect(facts.find((fact) => fact.kind === 'spend-charges').keys).toEqual(['beginners_luck'])
+    expect(facts.filter((fact) => fact.kind === 'spend')).toEqual([spend('beginners_luck')])
   })
 
   test('with both fired, spends both in the order they first fired', () => {
     const firings = [{ card_id: 1, key: 'steady_hand' }, BEGINNERS_LUCK_ON_1]
 
     expect(stop(firedRecord('studying', firings)).facts).toEqual([
-      spend(['steady_hand', 'beginners_luck'])
+      spend('steady_hand'),
+      spend('beginners_luck')
     ])
   })
 
@@ -383,7 +384,7 @@ describe('spending charges on reaching the summary', () => {
     const stopped = stop(started.record)
 
     expect(restored.facts).toEqual([served(2)])
-    expect(stopped.facts).toEqual([spend(['beginners_luck'])])
+    expect(stopped.facts).toEqual([spend('beginners_luck')])
   })
 })
 

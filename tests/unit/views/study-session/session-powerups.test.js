@@ -827,7 +827,7 @@ describe('playPowerUp choose', () => {
     expect(record.powerups.played).toEqual(['draw_again'])
     expect(record.powerups.pending).toBeNull()
     expect(facts).toEqual([
-      { kind: 'spend-play', key: 'draw_again', play: 0 },
+      { kind: 'spend', key: 'draw_again', at: { kind: 'play', play: 0, charge: 0 } },
       { kind: 'card-served', card_id: 3 }
     ])
   })
@@ -877,7 +877,11 @@ describe('playPowerUp choose', () => {
     const open = openOffered(handRecord({ charges: { draw_again: 2 }, played: ['draw_again'] }))
     const { facts } = picked(open, 3)
 
-    expect(facts[0]).toEqual({ kind: 'spend-play', key: 'draw_again', play: 1 })
+    expect(facts[0]).toEqual({
+      kind: 'spend',
+      key: 'draw_again',
+      at: { kind: 'play', play: 1, charge: 0 }
+    })
   })
 })
 

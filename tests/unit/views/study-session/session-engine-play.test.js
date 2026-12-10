@@ -33,10 +33,8 @@ function fakePorts(clock) {
     clock: { now: () => new Date(T0 + clock.ms), after: vi.fn(() => () => undefined) },
     random: { next: () => 0.25, uuid: () => 'sess-1' },
     rewards: {
-      loadout: () => [],
-      loadoutSettled: () => Promise.resolve(),
-      charges: () => ({}),
-      play: vi.fn(),
+      powerUps: () => ({ equipped: [], charges: {} }),
+      settled: () => Promise.resolve(),
       award: vi.fn(),
       spend: vi.fn()
     },

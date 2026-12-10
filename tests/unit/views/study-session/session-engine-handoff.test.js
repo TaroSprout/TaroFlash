@@ -44,10 +44,8 @@ function fakePorts(cards, { save = () => Promise.resolve('saved') }) {
     clock: { now: () => NOW, after: vi.fn(() => () => undefined) },
     random: { next: () => 0.25, uuid: () => 'sess-1' },
     rewards: {
-      loadout: () => [],
-      loadoutSettled: () => Promise.resolve(),
-      charges: () => ({}),
-      play: vi.fn(),
+      powerUps: () => ({ equipped: [], charges: {} }),
+      settled: () => Promise.resolve(),
       award: vi.fn(),
       spend: vi.fn()
     },

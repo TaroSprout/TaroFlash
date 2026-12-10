@@ -102,9 +102,7 @@ export type AwardEffect = AwardFact & { session_id: string }
 
 export type BankEffect = Extract<AwardEffect, { kind: 'bank-score' }>
 
-export type SpendEffect = Extract<AwardEffect, { kind: 'spend-charges' }>
-
-export type PlayEffect = Extract<AwardEffect, { kind: 'spend-play' }>
+export type SpendEffect = Extract<AwardEffect, { kind: 'spend' }>
 
 export type RoundEffect = Extract<SessionEffect, { kind: 'record-round' }>
 

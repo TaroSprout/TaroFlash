@@ -157,10 +157,8 @@ function enginePorts(cards, { save, stored, random = 0.25, loadout } = {}) {
     clock: { now: () => ACTIVATED, after: vi.fn(() => () => undefined) },
     random: { next: () => random, uuid: () => 's1' },
     rewards: {
-      loadout: () => loadout ?? [],
-      loadoutSettled: () => Promise.resolve(),
-      charges: () => ({}),
-      play: vi.fn(),
+      powerUps: () => ({ equipped: loadout ?? [], charges: {} }),
+      settled: () => Promise.resolve(),
       award: vi.fn(),
       spend: vi.fn()
     },

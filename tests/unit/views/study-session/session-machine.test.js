@@ -274,11 +274,12 @@ describe('session rewards', () => {
     const kinds = effects.map((effect) => effect.kind)
 
     expect(effects).toContainEqual({
-      kind: 'spend-charges',
-      keys: ['beginners_luck'],
+      kind: 'spend',
+      key: 'beginners_luck',
+      at: { kind: 'finish' },
       session_id: 's1'
     })
-    expect(kinds.indexOf('spend-charges')).toBe(kinds.lastIndexOf('spend-charges'))
+    expect(kinds.indexOf('spend')).toBe(kinds.lastIndexOf('spend'))
   })
 
   test('a finish that banks no clips still spends the fired power-ups', () => {
@@ -298,8 +299,9 @@ describe('session rewards', () => {
     expect(state.session.status).toBe('released')
     expect(effectsOf(effects, 'bank-score')).toEqual([])
     expect(effects).toContainEqual({
-      kind: 'spend-charges',
-      keys: ['beginners_luck'],
+      kind: 'spend',
+      key: 'beginners_luck',
+      at: { kind: 'finish' },
       session_id: 's1'
     })
   })
@@ -644,9 +646,9 @@ describe('a hand play', () => {
     })
 
     expect(effects).toContainEqual({
-      kind: 'spend-play',
+      kind: 'spend',
       key: 'draw_again',
-      play: 0,
+      at: { kind: 'play', play: 0, charge: 0 },
       session_id: 's1'
     })
     expect(state.session.record.queue).toEqual([3, 2, 1, 4, 5])

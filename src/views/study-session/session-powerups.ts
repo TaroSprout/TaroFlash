@@ -1,18 +1,16 @@
 import {
   addFortune,
   answer,
-  isHandKey,
   pendingOf,
   play,
   type PayoutFiring,
   type PendingChoice,
   type PlayAct,
   type PlayContext,
-  type PlayOutcome,
-  type Spend
+  type PlayOutcome
 } from '@shared/powerups'
 import { sessionScore } from '@shared/rewards'
-import type { SessionFact } from './session-facts'
+import { spendFact, type SessionFact } from './session-facts'
 import type {
   ArrivalPreview,
   ArrivingCard,
@@ -102,7 +100,7 @@ export function playPowerUp(record: SessionRecord, act: PlayAct): Transition {
 
   const ctx = playContextOf(record)
   const outcome = play(record.powerups, act, ctx)
-  const facts = [...outcome.spends.flatMap(spendFacts), ...servedFacts(outcome)]
+  const facts = [...outcome.spends.map(spendFact), ...servedFacts(outcome)]
   const effects = rollEffects(outcome)
 
   if (outcome.state === record.powerups && !outcome.swap) return { record, effects, facts }
@@ -126,12 +124,6 @@ function scorePass(score: SessionScore, card_id: number, earned: number): Sessio
     points: score.points + earned,
     scored: [...score.scored, card_id]
   }
-}
-
-function spendFacts({ key, at }: Spend): SessionFact[] {
-  if (at.kind !== 'play' || !isHandKey(key)) return []
-
-  return [{ kind: 'spend-play', key, play: at.play }]
 }
 
 function servedFacts({ served }: PlayOutcome): SessionFact[] {

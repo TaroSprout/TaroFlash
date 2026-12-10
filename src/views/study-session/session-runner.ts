@@ -95,8 +95,7 @@ function runRewardEffect(
   report: (event: SessionSettlement) => void
 ) {
   if (effect.kind === 'roll-power-up') return rollPowerUp(ports, effect, report)
-  if (effect.kind === 'spend-charges') return ports.rewards.spend(effect)
-  if (effect.kind === 'spend-play') return ports.rewards.play(effect)
+  if (effect.kind === 'spend') return ports.rewards.spend(effect)
 
   ports.rewards.award(effect)
 }

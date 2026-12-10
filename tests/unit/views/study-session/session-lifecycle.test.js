@@ -111,10 +111,8 @@ function makeSession({ draft = (cards) => cards, loadout = [] } = {}) {
       deck_ids: IDENTITY.deck_ids,
       presented,
       rewards: {
-        loadout: () => loadout,
-        loadoutSettled: () => Promise.resolve(),
-        charges: () => ({}),
-        play: vi.fn(),
+        powerUps: () => ({ equipped: loadout, charges: {} }),
+        settled: () => Promise.resolve(),
         award,
         spend: vi.fn()
       },

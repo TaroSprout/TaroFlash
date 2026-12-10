@@ -3,7 +3,7 @@ import { bankedClips } from '@shared/rewards'
 import { emptySessionScore } from './session-powerups'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
 import { roundResult } from './session-round'
-import type { SessionFact } from './session-facts'
+import { spendFact, type SessionFact } from './session-facts'
 import type {
   PowerUpStart,
   RestoreInput,
@@ -158,11 +158,9 @@ function enterSummary(record: SessionRecord): Transition {
 function bankFacts(record: SessionRecord): SessionFact[] {
   const clips = bankedClips(record.score)
   const spends = record.powerups ? finishPowerUps(record.powerups) : []
-  const keys = spends.map(({ key }) => key)
   const banked: SessionFact[] = clips > 0 ? [{ kind: 'bank-score', clips }] : []
-  const spent: SessionFact[] = keys.length > 0 ? [{ kind: 'spend-charges', keys }] : []
 
-  return [...banked, ...spent]
+  return [...banked, ...spends.map(spendFact)]
 }
 
 function roundEffects({ session_id, score, target, entries }: SessionRecord): SessionEffect[] {
