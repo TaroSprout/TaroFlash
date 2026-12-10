@@ -188,7 +188,12 @@ function mount({
       overdue_ids: []
     },
     decks: { schedulerFor: () => SCHEDULER },
-    handles: { registerCardScore: vi.fn(), unregisterCardScore: vi.fn() }
+    handles: {
+      registerCardScore: vi.fn(),
+      unregisterCardScore: vi.fn(),
+      registerLoadout: vi.fn(),
+      unregisterLoadout: vi.fn()
+    }
   })
 
   const wrapper = SessionStudying.mount({

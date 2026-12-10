@@ -31,11 +31,17 @@ export function useHeaderScoreMotion(targets: HeaderScoreTargets) {
 
     halt()
 
-    const started = motion.quiet ? null : score_bank.bank({ from, to: bank_play.to })
+    const started = motion.quiet ? null : bank(from, bank_play)
 
     if (!started) return complete(bank_play)
 
     finishWhenSettled(started, bank_play)
+  }
+
+  function bank(from: ScoreShown, { to, firings }: BankPlay): ScoreMotion | null {
+    const slots = handles.fireLoadout(firings)
+
+    return score_bank.bank({ from, to, slots })
   }
 
   function finishWhenSettled(started: ScoreMotion, bank_play: BankPlay) {

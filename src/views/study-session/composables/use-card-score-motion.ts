@@ -29,8 +29,10 @@ export function useCardScoreMotion(targets: CardScoreTargets, held_card_id: () =
 
   const settled_shown = computed<ScoreShown>(() => {
     const preview = arrival_preview.value
-    const points = preview?.points ?? 0
-    const fortune = (preview?.firings ?? []).reduce((sum, firing) => sum + firing.fortune, 0)
+    const firings = preview?.firings ?? []
+    const raised = firings.reduce((sum, firing) => sum + firing.points, 0)
+    const points = (preview?.points ?? 0) + raised
+    const fortune = firings.reduce((sum, firing) => sum + firing.fortune, 0)
 
     return { points, fortune: toTenths(fortune) }
   })

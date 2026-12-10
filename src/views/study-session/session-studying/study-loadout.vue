@@ -1,45 +1,74 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { SlottedKey } from '@shared/powerups'
+import type { PayoutFiring, SlottedKey } from '@shared/powerups'
 import { FortuneMark, PowerupCard, presentationOf } from '@/components/items'
 import { currentLocale } from '@/i18n'
+import { cardScoreSlots } from '@/utils/animations/card-score'
+import { formatCount } from '@/utils/number'
 import { useStudySessionContext } from '../composables/study-session-context'
+import type { LoadoutHandle } from '../composables/use-study-session'
+
+type Raise = Pick<PayoutFiring, 'fortune' | 'points'>
 
 defineExpose({
   cards: () => bySlot(card_els.value),
   floaters: () => bySlot(floater_els.value)
 })
 
-const { view } = useStudySessionContext()
+const { view, handles } = useStudySessionContext()
 const { session_loadout, arrival_preview } = view
 
 const { t } = useI18n()
 
 const card_els = useTemplateRef<HTMLElement[]>('cards')
 const floater_els = useTemplateRef<HTMLElement[]>('floaters')
+const fail_firings = shallowRef<readonly PayoutFiring[]>([])
+const loadout_handle: LoadoutHandle = { fire }
 
 const loadout = computed(() =>
   session_loadout.value.map((key, slot) => {
     const name = t(`shop.item.${key}.name`)
-    const fortune = raiseOf(key)
-    const raise = formatFortune(fortune)
+    const raised = raiseOf(key)
+    const pays_points = raised.points > 0
+    const raise = pays_points ? pointsLabel(raised.points) : fortuneLabel(raised.fortune)
 
-    return { key, slot, name, raise, ...presentationOf(key) }
+    return { key, slot, name, raise, pays_points, ...presentationOf(key) }
   })
 )
 
-function raiseOf(key: SlottedKey): number {
-  const firing = arrival_preview.value?.firings.find((fired) => fired.key === key)
+onMounted(() => handles.registerLoadout(loadout_handle))
 
-  return firing?.fortune ?? 0
+onBeforeUnmount(() => handles.unregisterLoadout(loadout_handle))
+
+function fire(firings: readonly PayoutFiring[]) {
+  const targets = { cards: bySlot(card_els.value), floaters: bySlot(floater_els.value) }
+
+  fail_firings.value = firings
+
+  return cardScoreSlots(session_loadout.value, targets, firings)
 }
 
-function formatFortune(fortune: number): string {
+function raiseOf(key: SlottedKey): Raise {
+  const failed = fail_firings.value.find((fired) => fired.key === key)
+  const previewed = arrival_preview.value?.firings.find((fired) => fired.key === key)
+
+  return failed ?? previewed ?? { fortune: 0, points: 0 }
+}
+
+function pointsLabel(points: number): string {
+  const whole_points = Math.floor(points)
+  const amount = formatCount(whole_points)
+
+  return t('study-session.score.points-raise-label', { amount })
+}
+
+function fortuneLabel(fortune: number): string {
   const locale = currentLocale()
   const formatter = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
+  const amount = formatter.format(fortune)
 
-  return formatter.format(fortune)
+  return t('study-session.score.fortune-raise-label', { amount })
 }
 
 function bySlot(els: HTMLElement[] | null): HTMLElement[] {
@@ -75,9 +104,8 @@ function bySlot(els: HTMLElement[] | null): HTMLElement[] {
         aria-hidden="true"
         class="pointer-events-none absolute inset-x-0 bottom-full text-center text-base whitespace-nowrap opacity-0"
       >
-        <fortune-mark data-palette="purple">
-          {{ t('study-session.score.fortune-raise-label', { amount: item.raise }) }}
-        </fortune-mark>
+        <template v-if="item.pays_points">{{ item.raise }}</template>
+        <fortune-mark v-else data-palette="purple">{{ item.raise }}</fortune-mark>
       </span>
     </div>
   </div>

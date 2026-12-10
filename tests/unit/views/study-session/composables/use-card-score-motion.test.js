@@ -25,10 +25,12 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub(motion
 
 vi.mock('@/sfx/bus', () => ({ emitSfx }))
 
-vi.mock('@/utils/animations/card-score', async () => {
+vi.mock('@/utils/animations/card-score', async (importOriginal) => {
   const { gsap } = await import('gsap')
+  const actual = await importOriginal()
 
   return {
+    ...actual,
     sweepCardScore: vi.fn((sweep, label, hooks) => {
       const timeline = gsap.timeline({ paused: true }).to({}, { duration: 1 })
 
@@ -45,8 +47,8 @@ const PREVIEW = {
   card_id: CARD.id,
   points: 40,
   firings: [
-    { key: 'steady_hand', fortune: 0.1 },
-    { key: 'hot_hand', fortune: 0.2 }
+    { key: 'steady_hand', fortune: 0.1, points: 0 },
+    { key: 'hot_hand', fortune: 0.2, points: 0 }
   ]
 }
 
@@ -62,7 +64,12 @@ function arrival(beat, card_id = CARD.id) {
   return { bank: 'still', shown: { points: 0, fortune: 1 }, arrival: { card_id, beat } }
 }
 
-function setup({ score_beat = arrival('sweep'), labelled = true, held = () => null } = {}) {
+function setup({
+  score_beat = arrival('sweep'),
+  labelled = true,
+  held = () => null,
+  arrival_preview = PREVIEW
+} = {}) {
   const handles = { registerCardScore: vi.fn(), unregisterCardScore: vi.fn() }
   const label = { points: el(), fortune: el() }
   const cards = [el(), el(), el()]
@@ -71,7 +78,7 @@ function setup({ score_beat = arrival('sweep'), labelled = true, held = () => nu
   mockSessionContext({
     view: {
       score_beat,
-      arrival_preview: PREVIEW,
+      arrival_preview,
       session_loadout: ['beginners_luck', 'steady_hand', 'hot_hand'],
       active_card: CARD,
       handing_off: false,
@@ -158,10 +165,40 @@ describe('useCardScoreMotion', () => {
     expect(sweep.base).toEqual({ points: 40, fortune: 0 })
     expect(counted_on).toEqual(label)
     expect(sweep.slots).toEqual([
-      { card: cards[0], floater: floaters[0], fires: false, firing: 0 },
-      { card: cards[1], floater: floaters[1], fires: true, firing: 0.1 },
-      { card: cards[2], floater: floaters[2], fires: true, firing: 0.2 }
+      { card: cards[0], floater: floaters[0], fires: false, firing: 0, points: 0 },
+      { card: cards[1], floater: floaters[1], fires: true, firing: 0.1, points: 0 },
+      { card: cards[2], floater: floaters[2], fires: true, firing: 0.2, points: 0 }
     ])
+  })
+
+  test("fires a points firing's slot with its points, keeping the base points apart", () => {
+    const points_firing = { key: 'steady_hand', fortune: 0, points: 12 }
+    const { card_score, cards, floaters } = setup()
+
+    card_score().play({ ...SWEEP, firings: [points_firing] })
+    const [{ sweep }] = sweeps
+
+    expect(sweep.base).toEqual({ points: 40, fortune: 0 })
+    expect(sweep.slots[1]).toEqual({
+      card: cards[1],
+      floater: floaters[1],
+      fires: true,
+      firing: 0,
+      points: 12
+    })
+  })
+
+  test("settles on the base points plus a points firing's raise", async () => {
+    const firings = [{ key: 'steady_hand', fortune: 0, points: 12 }]
+    const { card_score, result } = setup({
+      arrival_preview: { card_id: CARD.id, points: 40, firings }
+    })
+
+    card_score().play({ ...SWEEP, firings })
+    sweeps[0].timeline.progress(1)
+    await flushPromises()
+
+    expect(result.shown.value).toEqual({ points: 52, fortune: 0 })
   })
 
   test('reports done only once the sweep settles', async () => {

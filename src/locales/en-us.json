@@ -495,6 +495,7 @@
   "study-session.score.times-label": "×",
   "study-session.score.times-sr-label": "times",
   "study-session.score.fortune-raise-label": "+{amount}",
+  "study-session.score.points-raise-label": "+{amount}",
   "study-session.score.target-track-label": "Score toward {target}",
   "study-session.card-score.points-label": "+{amount}",
   "study-session.card-score.fortune-label": "+{amount}",

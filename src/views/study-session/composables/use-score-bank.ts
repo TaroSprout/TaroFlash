@@ -1,7 +1,9 @@
 import { shallowRef } from 'vue'
+import { dealSfx } from '@/components/rewards'
 import { useMotionScope } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
-import { bankScore, popCount } from '@/utils/animations/session-header-score'
+import { bankFiredScore, type FiredBank } from '@/utils/animations/card-score'
+import { popCount } from '@/utils/animations/session-header-score'
 import { handBack } from '@/utils/motion/interrupt'
 import type { ScoreShown } from '../session-effects'
 import type { ScoreMotion } from './score-motion'
@@ -11,14 +13,12 @@ type ScoreBankTargets = {
   fortune: () => HTMLElement | undefined
 }
 
-type Banked = { from: ScoreShown; to: ScoreShown }
-
 export function useScoreBank(targets: ScoreBankTargets) {
   const motions = useMotionScope()
   const counting = shallowRef<ScoreShown | null>(null)
   const pop = shallowRef<ScoreMotion | null>(null)
 
-  function bank(banked: Banked): ScoreMotion | null {
+  function bank(banked: FiredBank): ScoreMotion | null {
     const points_el = targets.points()
     const fortune_el = targets.fortune()
 
@@ -27,10 +27,15 @@ export function useScoreBank(targets: ScoreBankTargets) {
     counting.value = banked.from
 
     const bank_targets = { points: points_el, fortune: fortune_el }
-    const hooks = { onPoints: tick, onFortune: (fortune: number) => shift({ fortune }) }
-    const animation = motions.add(() => bankScore(banked, bank_targets, hooks))
+    const hooks = {
+      onPoints: tick,
+      onFortune: (fortune: number) => shift({ fortune }),
+      onFire: deal
+    }
+    const animation = motions.add(() => bankFiredScore(banked, bank_targets, hooks))
+    const moved = banked.slots.flatMap(({ card, floater }) => [card, floater])
 
-    return { animation, targets: [points_el, fortune_el] }
+    return { animation, targets: [points_el, fortune_el, ...moved] }
   }
 
   function tick(points: number) {
@@ -40,6 +45,12 @@ export function useScoreBank(targets: ScoreBankTargets) {
     emitSfx('gesture.tick')
 
     if (points_el) popPoints(points_el)
+  }
+
+  function deal(rung: number) {
+    const role = dealSfx(rung)
+
+    emitSfx(role)
   }
 
   function shift(change: Partial<ScoreShown>) {
