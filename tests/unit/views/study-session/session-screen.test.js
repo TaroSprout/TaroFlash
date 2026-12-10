@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { screenOf } from '@/views/study-session/session-screen'
-import { enterSfxOf, headerFades } from '@/views/study-session/session-screen-move'
+import { dealsIn, enterSfxOf, headerFades } from '@/views/study-session/session-screen-move'
 
 const study = (stage, overlay = null) => ({ phase: 'study', stage, overlay })
 
@@ -81,12 +81,27 @@ describe('headerFades', () => {
     ['cover', 'hand', true],
     ['hand', 'cover', true],
     ['cover', 'studying', false],
-    ['hand', 'studying', false],
+    ['hand', 'studying', true],
+    ['hand + pouch', 'studying', true],
     ['studying', 'payout', false],
     ['hand', 'hand + pouch', false],
     [null, 'cover', false]
   ])('%s → %s fades: %s', (from, to, fades) => {
     expect(headerFades(move(from, to))).toBe(fades)
+  })
+})
+
+describe('dealsIn', () => {
+  test.each([
+    ['hand', 'studying', true],
+    ['hand + pouch', 'studying', true],
+    ['resuming', 'studying', false],
+    ['cover', 'studying', false],
+    ['hand', 'studying + edit', false],
+    ['studying', 'payout', false],
+    [null, 'studying', false]
+  ])('%s → %s deals in: %s', (from, to, deals) => {
+    expect(dealsIn(move(from, to))).toBe(deals)
   })
 })
 
