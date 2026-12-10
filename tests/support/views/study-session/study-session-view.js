@@ -1,5 +1,4 @@
 import StudySession from '@/views/study-session/index.vue'
-import { Section } from '@tests/support/vtu/section'
 import { View } from '@tests/support/vtu/view'
 import { DialogCard } from '@tests/support/components/layout-kit/dialog-card/dialog-card.js'
 import { DialogCardHeader } from '@tests/support/components/layout-kit/dialog-card/dialog-card-header/dialog-card-header.js'
@@ -7,21 +6,7 @@ import { SessionHeaderMenu } from './sections/session-header-menu/session-header
 import { SessionHeaderNavButton } from './sections/session-header-nav-button/session-header-nav-button.js'
 import { SessionToolbar } from './sections/session-toolbar/session-toolbar.js'
 import { StudyFlipDoneFooter } from './sections/study-flip-done-footer/study-flip-done-footer.js'
-import { STUDY_SESSION, STUDY_SESSION_SUMMARY_CONTROLS } from './selectors.js'
-
-const stub = (id) => `[data-testid="${id}"]`
-
-class StudySessionSummaryControls extends Section {
-  static map = STUDY_SESSION_SUMMARY_CONTROLS
-
-  get select_button() {
-    return this.el('select-button')
-  }
-
-  get bulk_actions() {
-    return this.el('bulk-actions')
-  }
-}
+import { STUDY_SESSION } from './selectors.js'
 
 export class StudySessionView extends View {
   static map = STUDY_SESSION
@@ -63,10 +48,6 @@ export class StudySessionView extends View {
     return new SessionToolbar(this.wrapper)
   }
 
-  get summary_controls() {
-    return new StudySessionSummaryControls(this.wrapper)
-  }
-
   get flip_done_footer() {
     return new StudyFlipDoneFooter(this.wrapper)
   }
@@ -77,53 +58,5 @@ export class StudySessionView extends View {
 
   get payout_component() {
     return this.wrapper.findComponent({ name: 'SessionPayout' })
-  }
-
-  get summary_component() {
-    return this.wrapper.findComponent({ name: 'SessionSummary' })
-  }
-
-  get summary_category_component() {
-    return this.wrapper.findComponent({ name: 'SessionSummaryCategory' })
-  }
-
-  get round_stub() {
-    return this.wrapper.find(stub('session-round-stub'))
-  }
-
-  get studying_stub() {
-    return this.wrapper.find(stub('session-studying-stub'))
-  }
-
-  get summary_stub() {
-    return this.wrapper.find(stub('session-summary-stub'))
-  }
-
-  get summary_open_category_stub() {
-    return this.wrapper.find(stub('summary-open-category-btn'))
-  }
-
-  get payout_stub() {
-    return this.wrapper.find(stub('session-payout-stub'))
-  }
-
-  get payout_stats_stub() {
-    return this.wrapper.find(stub('session-payout__stats-button'))
-  }
-
-  get payout_close_stub() {
-    return this.wrapper.find(stub('payout-close-btn'))
-  }
-
-  get payout_stub_in_stage() {
-    return this.payout_stage.find(stub('session-payout-stub'))
-  }
-
-  get payout_stub_in_outlet() {
-    return this.outlet.find(stub('session-payout-stub'))
-  }
-
-  get summary_category_stub() {
-    return this.wrapper.find(stub('session-summary-category-stub'))
   }
 }

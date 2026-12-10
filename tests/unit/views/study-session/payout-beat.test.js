@@ -3,35 +3,25 @@ import {
   PAYOUT_START,
   isPayoutInput,
   payoutAfter,
-  payoutAt,
   payoutOn
 } from '@/views/study-session/payout-beat'
 import { liveSession } from '@tests/fixtures/study-session'
 import { UNOPENED } from '@/views/study-session/session-boot'
 
-const PAYOUT = { phase: 'summary', view: { kind: 'payout' } }
-const STATS = { phase: 'summary', view: { kind: 'stats' } }
-const CATEGORY = {
-  phase: 'summary',
-  view: { kind: 'category', category: 'correct', mode: { kind: 'browsing' } }
-}
+const PAYOUT = { phase: 'summary' }
 const STUDYING = { phase: 'study', stage: 'studying', overlay: null }
 
-const FILLED = { type: 'payout-filled', award_count: 2 }
-const FILLED_EMPTY = { type: 'payout-filled', award_count: 0 }
 const DEALT = { type: 'payout-dealt' }
-const SETTLED = { type: 'payout-settled' }
 
-const BEATS = ['score', 'deal', 'settle', 'rest']
-const INPUTS = [FILLED, DEALT, SETTLED]
+const BEATS = ['deal', 'rest']
 
 describe('isPayoutInput', () => {
-  test.each(INPUTS)('accepts $type', (input) => {
-    expect(isPayoutInput(input)).toBe(true)
+  test('accepts payout-dealt', () => {
+    expect(isPayoutInput(DEALT)).toBe(true)
   })
 
-  test('rejects any other input', () => {
-    expect(isPayoutInput({ type: 'flip-in-done' })).toBe(false)
+  test.each(['flip-in-done', 'payout-filled', 'payout-settled'])('rejects %s', (type) => {
+    expect(isPayoutInput({ type })).toBe(false)
   })
 })
 
@@ -51,43 +41,19 @@ describe('payoutOn', () => {
 })
 
 describe('payoutAfter', () => {
-  test.each([
-    ['score', FILLED, 'deal'],
-    ['score', FILLED_EMPTY, 'settle'],
-    ['deal', DEALT, 'rest'],
-    ['settle', SETTLED, 'rest']
-  ])('on the payout, %s + %o moves to %s', (beat, input, next) => {
-    expect(payoutAfter(beat, PAYOUT, input)).toBe(next)
+  test('starts on the deal', () => {
+    expect(PAYOUT_START).toBe('deal')
   })
 
-  const ADVANCING = new Set(['score:payout-filled', 'deal:payout-dealt', 'settle:payout-settled'])
-  const STRAY = BEATS.flatMap((beat) =>
-    INPUTS.filter((input) => !ADVANCING.has(`${beat}:${input.type}`)).map((input) => [
-      beat,
-      input.type,
-      input
-    ])
-  )
-
-  test.each(STRAY)('an out-of-order %s + %s leaves the beat alone', (beat, _type, input) => {
-    expect(payoutAfter(beat, PAYOUT, input)).toBe(beat)
+  test('on the payout, deal + payout-dealt moves to rest', () => {
+    expect(payoutAfter('deal', PAYOUT)).toBe('rest')
   })
 
-  test.each([STATS, CATEGORY, STUDYING])('is ignored off the payout view', (position) => {
-    expect(payoutAfter('score', position, FILLED)).toBe('score')
-    expect(payoutAfter('deal', position, DEALT)).toBe('deal')
-    expect(payoutAfter('settle', position, SETTLED)).toBe('settle')
-  })
-})
-
-describe('payoutAt', () => {
-  test.each(BEATS)('lands %s at rest on stats and on a category', (beat) => {
-    expect(payoutAt(beat, STATS)).toBe('rest')
-    expect(payoutAt(beat, CATEGORY)).toBe('rest')
+  test('a payout-dealt at rest leaves the beat alone', () => {
+    expect(payoutAfter('rest', PAYOUT)).toBe('rest')
   })
 
-  test.each(BEATS)('leaves %s alone on the payout and while studying', (beat) => {
-    expect(payoutAt(beat, PAYOUT)).toBe(beat)
-    expect(payoutAt(beat, STUDYING)).toBe(beat)
+  test('is ignored off the payout', () => {
+    expect(payoutAfter('deal', STUDYING)).toBe('deal')
   })
 })

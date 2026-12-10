@@ -3,7 +3,6 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import StudyFlipDoneFooter from './study-flip-done-footer.vue'
-import SummaryBulkActionsBar from './session-summary/bulk-actions-bar.vue'
 import { toolbarSwap } from '@/utils/animations/toolbar-swap'
 import { useStudySessionContext } from './composables/study-session-context'
 import type { SessionIntent } from './session-inputs'
@@ -63,20 +62,6 @@ function intend(intent: SessionIntent) {
         @flip="intend({ kind: 'flip' })"
         @done="intend({ kind: 'stop-edit' })"
       />
-      <summary-bulk-actions-bar v-else-if="toolbar === 'bulk'" :key="toolbar_key" />
-      <ui-button
-        v-else-if="toolbar === 'close'"
-        :key="toolbar_key"
-        neutral
-        data-testid="session-toolbar__close"
-        full-width
-        size="xl"
-        class="mx-auto max-w-95"
-        :sfx="{ press: 'nav.page-forward' }"
-        @press="intend({ kind: 'exit' })"
-      >
-        {{ t('session-summary.close-button') }}
-      </ui-button>
     </Transition>
   </div>
 </template>

@@ -25,16 +25,6 @@ const { capturedConnect, capturedPortsDeps, mockPorts, fakeEngine } = vi.hoisted
   fakeEngine: { current: null }
 }))
 
-const CORRECT_RESULT = {
-  card_id: 1,
-  deck_id: 1,
-  is_new: false,
-  passed: true,
-  lapses: 0,
-  before_interval: 1,
-  after_interval: 1
-}
-
 function sessionFor(lifecycle, card) {
   if (lifecycle === 'loading') return { status: 'loading', deck_ids: [], attempt: 1, decks: [] }
 
@@ -146,17 +136,13 @@ const studyRewards = await vi.hoisted(async () => {
   const { ref } = await import('vue')
   return {
     award: vi.fn(),
-    earnings: ref(null),
-    earnings_args: { current: null }
+    balance: ref(null)
   }
 })
 
 vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
   useStudyRewardsPort: () => ({ award: studyRewards.award }),
-  useSessionEarnings: (clips) => {
-    studyRewards.earnings_args.current = { clips }
-    return studyRewards.earnings
-  },
+  usePaperclipBalance: () => studyRewards.balance,
   useRoundLoadout: () => ref([])
 }))
 
@@ -208,7 +194,7 @@ describe('session-controller', () => {
     active_card.value = { id: 1, deck_id: 1 }
     mockDispatch.mockReset()
     studyRewards.award.mockClear()
-    studyRewards.earnings.value = null
+    studyRewards.balance.value = null
     capturedConnect.current = null
     capturedPortsDeps.current = null
     localStorage.clear()
@@ -256,41 +242,26 @@ describe('session-controller', () => {
   })
 
   describe('study rewards', () => {
-    test('session_earnings is the study rewards earnings', async () => {
+    test('paperclip_balance is the shown paperclip balance', async () => {
       const { controller } = makeController()
 
-      expect(controller.session_earnings.value).toBeNull()
+      expect(controller.paperclip_balance.value).toBeNull()
 
-      const earnings = {
-        awards: { 'study.session_score': 2 },
-        balance: 10
-      }
-      studyRewards.earnings.value = earnings
+      studyRewards.balance.value = 10
       await nextTick()
 
-      expect(controller.session_earnings.value).toEqual(earnings)
-    })
-
-    test('payout_tally counts the correct, total, and new results', () => {
-      results.value = [
-        { card_id: 1, passed: true, is_new: true, lapses: 0 },
-        { card_id: 2, passed: true, is_new: false, lapses: 0 },
-        { card_id: 3, passed: false, is_new: false, lapses: 0 }
-      ]
-      const { context } = makeController()
-
-      expect(context.view.payout_tally.value).toEqual({ correct: 2, total: 3, new_count: 1 })
+      expect(controller.paperclip_balance.value).toBe(10)
     })
 
     test('reads the session clips from the study view live', () => {
       state.value = 'loading'
-      makeController()
+      const { context } = makeController()
 
-      expect(studyRewards.earnings_args.current.clips()).toBeNull()
+      expect(context.view.session_clips.value).toBeNull()
 
       setLifecycle('summary')
 
-      expect(studyRewards.earnings_args.current.clips()).toBe(0)
+      expect(context.view.session_clips.value).toBe(0)
     })
 
     test('hands the study rewards port to the session ports', () => {
@@ -348,58 +319,6 @@ describe('session-controller', () => {
 
     intend(context, { kind: 'stop-edit' })
     expect(context.view.editing.value).toBe(false)
-  })
-
-  test('showStats and openCategory move through the summary', () => {
-    state.value = 'summary'
-    results.value = [CORRECT_RESULT]
-    const { context } = makeController()
-
-    intend(context, { kind: 'show-stats' })
-    intend(context, { kind: 'open-category', category: 'correct' })
-
-    expect(context.view.open_category.value).toBe('correct')
-  })
-
-  function openSummaryCategory(context) {
-    results.value = [CORRECT_RESULT]
-    setLifecycle('summary')
-    intend(context, { kind: 'show-stats' })
-    intend(context, { kind: 'open-category', category: 'correct' })
-  }
-
-  test('closeCategory returns the navigator to the stats', () => {
-    const { context } = makeController()
-    openSummaryCategory(context)
-
-    intend(context, { kind: 'close-category' })
-
-    expect(context.view.open_category.value).toBeNull()
-    expect(context.view.position.value.view).toEqual({ kind: 'stats' })
-  })
-
-  test('a selection picked through the study session reaches the view', () => {
-    const { context } = makeController()
-    openSummaryCategory(context)
-
-    intend(context, { kind: 'select-card', card_id: 1 })
-
-    expect(context.view.is_selecting.value).toBe(true)
-    expect(context.view.category_cards.value.map((card) => card.id)).toEqual([1])
-    expect(context.view.selected_ids.value).toEqual([1])
-  })
-
-  test('starting and stopping a summary card edit keeps the open category and projects the editing card', () => {
-    const { context } = makeController()
-    openSummaryCategory(context)
-
-    intend(context, { kind: 'summary-edit', card_id: 1 })
-    expect(context.view.open_category.value).toBe('correct')
-    expect(context.view.summary_editing_card.value?.id).toBe(1)
-
-    intend(context, { kind: 'stop-edit' })
-    expect(context.view.open_category.value).toBe('correct')
-    expect(context.view.summary_editing_card.value).toBeUndefined()
   })
 
   test('starting the session from the study context reaches the engine', () => {

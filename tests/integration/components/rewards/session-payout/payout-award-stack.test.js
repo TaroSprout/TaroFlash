@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { defineComponent, h } from 'vue'
-import { flushPromises } from '@vue/test-utils'
+import { config, flushPromises } from '@vue/test-utils'
 import PayoutAwardStack from '@/components/rewards/session-payout/payout-award-stack.vue'
 import { PayoutAwardStack as PayoutAwardStackSection } from '@tests/support/components/rewards/session-payout/payout-award-stack/payout-award-stack.js'
 
@@ -63,9 +63,9 @@ vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
 
 const { STACK_LABELS, STACK_APPEARANCES } = vi.hoisted(() => ({
   STACK_LABELS: {
-    'test.first': 'session-payout.legend.hard',
-    'test.second': 'session-payout.legend.good',
-    'test.third': 'session-payout.legend.easy'
+    'test.first': 'payout-award-stack-fixture.first',
+    'test.second': 'payout-award-stack-fixture.second',
+    'test.third': 'payout-award-stack-fixture.third'
   },
   STACK_APPEARANCES: {
     'test.first': { palette: 'teal', finish: 'plain' },
@@ -103,6 +103,12 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
 import { lowerStack, placeAward, releaseAward } from '@/utils/animations/payout-awards'
 import { tiltCard, untiltCard } from '@/utils/animations/card-tilt'
 import { emitHoverSfx, emitSfx } from '@/sfx/bus'
+
+const [i18n] = config.global.plugins
+
+i18n.global.mergeLocaleMessage('en-us', {
+  'payout-award-stack-fixture': { first: 'Tough', second: 'Good', third: 'Easy' }
+})
 
 const PASS_CLIP = { key: 'test.first', amount: 3 }
 const CLOSE_CALL = { key: 'test.second', amount: 2 }

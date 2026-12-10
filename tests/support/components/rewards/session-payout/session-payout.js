@@ -2,7 +2,6 @@ import SessionPayoutComponent from '@/components/rewards/session-payout/index.vu
 import { Section } from '@tests/support/vtu/section'
 import { PayoutAwardStack } from './payout-award-stack/payout-award-stack.js'
 import { PayoutFooter } from './payout-footer/payout-footer.js'
-import { PayoutScore } from './payout-score/payout-score.js'
 import { SESSION_PAYOUT } from './selectors.js'
 
 export class SessionPayout extends Section {
@@ -11,10 +10,6 @@ export class SessionPayout extends Section {
 
   get content() {
     return this.el('content')
-  }
-
-  get score() {
-    return new PayoutScore(this)
   }
 
   get footer() {

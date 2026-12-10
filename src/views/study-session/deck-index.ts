@@ -1,10 +1,5 @@
 import { FSRS, generatorParameters, type Steps } from 'ts-fsrs'
-import {
-  DEFAULT_LEECH_THRESHOLD,
-  FSRS_MAX_INTERVAL,
-  HAND_SIZE,
-  NEW_CARD_SLOTS
-} from '@/utils/review-pacing/defaults'
+import { FSRS_MAX_INTERVAL, HAND_SIZE, NEW_CARD_SLOTS } from '@/utils/review-pacing/defaults'
 import type { FaceSide, RolledSides } from './session-record-types'
 
 export type DeckAppearance = {
@@ -16,7 +11,6 @@ export type DeckIndex = {
   appearanceFor: (deck_id?: number) => DeckAppearance
   schedulerFor: (deck_id?: number) => FSRS
   startingSideFor: (deck_id?: number) => CardStartingSide
-  thresholdFor: (deck_id?: number) => number
   shuffleFor: (deck_id?: number) => boolean
   covers: DeckCover[]
 }
@@ -30,7 +24,6 @@ type ResolvedDeck = {
   appearance: DeckAppearance
   fsrs: FSRS
   starting_side: CardStartingSide
-  threshold: number
   shuffle: boolean
 }
 
@@ -137,7 +130,6 @@ function buildIndex(decks: readonly SessionDeck[]): DeckIndex {
     appearanceFor: (id) => lookup(id)?.appearance || {},
     schedulerFor: (id) => lookup(id)?.fsrs || FALLBACK_FSRS,
     startingSideFor: (id) => lookup(id)?.starting_side || 'front',
-    thresholdFor: (id) => lookup(id)?.threshold ?? DEFAULT_LEECH_THRESHOLD,
     shuffleFor: (id) => lookup(id)?.shuffle || false,
     covers
   }
@@ -160,7 +152,6 @@ function resolveDeck(deck: SessionDeck): ResolvedDeck {
     appearance: { cover_config: deck.cover_config, card_attributes: deck.card_attributes },
     fsrs: buildScheduler(deck),
     starting_side: deck.starting_side,
-    threshold: deck.leech_threshold,
     shuffle: deck.shuffle
   }
 }

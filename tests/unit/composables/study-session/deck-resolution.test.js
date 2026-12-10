@@ -30,14 +30,13 @@ describe('buildDeckResolution', () => {
   test('reads every accessor from the deck index', () => {
     const cover = { bg_color: 'blue-500' }
     const { resolution, decks_ref } = withDecks([
-      makeDeck({ id: 1, cover_config: cover, starting_side: 'back', leech_threshold: 4 })
+      makeDeck({ id: 1, cover_config: cover, starting_side: 'back' })
     ])
     const index = indexDecks(decks_ref.value)
 
     expect(resolution.appearanceFor(1)).toEqual(index.appearanceFor(1))
     expect(resolution.schedulerFor(1)).toBe(index.schedulerFor(1))
     expect(resolution.startingSideFor(1)).toBe('back')
-    expect(resolution.thresholdFor(1)).toBe(4)
     expect(resolution.covers.value).toEqual([cover])
   })
 

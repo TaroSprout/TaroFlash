@@ -1,4 +1,5 @@
 import { Rating } from 'ts-fsrs'
+import { POINTS_PER_CLIP } from '@shared/rewards'
 import { START_POSITION, positionOn } from '@/views/study-session/session-position'
 import { INITIAL } from '@/views/study-session/session-state'
 import { emptySessionScore } from '@/views/study-session/session-powerups'
@@ -80,6 +81,6 @@ export function studyState(session, ui = {}, at = new Date('2026-03-01T12:00:00Z
   return { session, ui: { ...INITIAL.ui, position, ...ui } }
 }
 
-export function categoryPosition(mode = { kind: 'browsing' }, category = 'correct') {
-  return { phase: 'summary', view: { kind: 'category', category, mode } }
+export function bankingScore(clips = 1) {
+  return { ...emptySessionScore(), points: clips * POINTS_PER_CLIP }
 }

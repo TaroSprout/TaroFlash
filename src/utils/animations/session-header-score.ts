@@ -1,6 +1,7 @@
 import { gsap } from 'gsap'
 import { driftFloater } from './balance-spend'
 import { bumpCount } from './count-bump'
+import type { Play } from '@/utils/motion/transition'
 
 export type ScoreValues = { points: number; fortune: number }
 
@@ -22,6 +23,9 @@ export const SWEEP_STEP = 0.18
 const COUNT_STEP = 0.06
 const COUNT_MAX = 0.9
 const TENTHS = 10
+const POP_DURATION = 0.288
+const POP_PEAK = 0.4
+const POP_SCALE = 1.35
 
 function noPeak() {}
 
@@ -109,4 +113,16 @@ export function bankScore(
 
 function toTenths(value: number): number {
   return Math.round(value * TENTHS) / TENTHS
+}
+
+export const popCount: Play = (el) => {
+  const timeline = gsap.timeline()
+  const rise = { scale: POP_SCALE, duration: POP_DURATION * POP_PEAK, ease: 'out' }
+  const fall = { scale: 1, duration: POP_DURATION * (1 - POP_PEAK), ease: 'in-out' }
+
+  timeline.fromTo(el, { scale: 1 }, rise)
+  timeline.to(el, fall)
+  timeline.set(el, { clearProps: 'transform,opacity' })
+
+  return timeline
 }

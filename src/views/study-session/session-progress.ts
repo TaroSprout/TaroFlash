@@ -1,4 +1,3 @@
-import type { CardReviewResult } from '@type/study-session'
 import type { ReviewEntry, SaveStatus, SessionRecord } from './session-record-types'
 import type { StudySession } from './session-types'
 
@@ -72,10 +71,6 @@ export function reviewedCount(record: SessionRecord): number {
 
 export function hasPendingSaves(record: SessionRecord): boolean {
   return record.entries.some((entry) => entry.save === 'pending')
-}
-
-export function resultsOf(record: SessionRecord): CardReviewResult[] {
-  return record.entries.map((entry) => entry.result)
 }
 
 export function cardsOf(session: StudySession): StudyCard[] {

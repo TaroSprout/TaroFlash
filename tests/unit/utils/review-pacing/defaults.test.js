@@ -4,7 +4,6 @@ import {
   RELEARNING_STEP_PRESETS,
   keyForSteps,
   FSRS_MAX_INTERVAL,
-  DEFAULT_LEECH_THRESHOLD,
   DESIRED_RETENTION_BOUNDS,
   LEECH_THRESHOLD_BOUNDS,
   MAX_INTERVAL_BOUNDS
@@ -13,10 +12,6 @@ import {
 describe('review-pacing constants', () => {
   test('FSRS_MAX_INTERVAL matches ts-fsrs default maximum_interval (~100 years)', () => {
     expect(FSRS_MAX_INTERVAL).toBe(36500)
-  })
-
-  test('DEFAULT_LEECH_THRESHOLD mirrors the system preset default', () => {
-    expect(DEFAULT_LEECH_THRESHOLD).toBe(8)
   })
 
   test('LEECH_THRESHOLD_BOUNDS has no 0/uncapped sentinel (min starts at 1)', () => {

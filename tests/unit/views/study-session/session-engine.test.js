@@ -4,7 +4,7 @@ import { Rating } from 'ts-fsrs'
 import { createStudySession } from '@/views/study-session/session-engine'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
 import { activeId, isServing } from '@/views/study-session/session-progress'
-import { studyEntry } from '@tests/fixtures/study-session'
+import { bankingScore, studyEntry } from '@tests/fixtures/study-session'
 
 const { transitions } = vi.hoisted(() => ({ transitions: { heard: null } }))
 
@@ -284,11 +284,21 @@ describe('a refresh-resume', () => {
 
   test('fetches nothing by id when the snapshot queue is empty', async () => {
     const { engine, ports } = await openedEngine({
-      stored: snapshot({ queue: [], completed: true })
+      stored: snapshot({ queue: [], completed: true, score: bankingScore() })
     })
 
     expect(ports.api.fetchCards).not.toHaveBeenCalled()
     expect(sessionOf(engine).status).toBe('live')
+  })
+
+  test('resuming a completed snapshot that banks no clips clears it and exits', async () => {
+    const { engine, ports } = await openedEngine({
+      stored: snapshot({ queue: [], completed: true })
+    })
+
+    expect(sessionOf(engine).status).toBe('released')
+    expect(ports.storage.clear).toHaveBeenCalled()
+    expect(ports.host.exit).toHaveBeenCalledOnce()
   })
 
   test('a failed card fetch lands on load-failed', async () => {

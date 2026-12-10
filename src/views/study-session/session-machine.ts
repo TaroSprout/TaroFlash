@@ -10,7 +10,7 @@ import { inputStep, type StudyEvent } from './session-inputs'
 import type { ScoreEffect, SliceInput, SfxEffect, Step } from './session-effects'
 import type { RunnerEffect } from './session-runner'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
-import type { AwardEffect, SessionTransition } from './session-types'
+import type { AwardEffect, SessionTransition, StudySession } from './session-types'
 
 export type StudyStep = Step<StudyState, RunnerEffect>
 
@@ -20,7 +20,7 @@ export function step(state: StudyState, event: StudyEvent, ctx: StudyContext): S
   if (input.requests.length === 0) return { state: withUi(state, input.ui), effects: input.effects }
 
   const reduced = reduceAll(state.session, input.requests)
-  const { facts, awards } = gateRewards(reduced)
+  const { facts, awards } = gateRewards(state.session, reduced)
   const session = reduced.state
   const effects = [...input.effects, ...awards, ...reduced.effects]
 
@@ -35,9 +35,10 @@ export function step(state: StudyState, event: StudyEvent, ctx: StudyContext): S
 
 type GatedRewards = { facts: SessionFact[]; awards: AwardEffect[] }
 
-function gateRewards(reduced: SessionTransition): GatedRewards {
+function gateRewards(before: StudySession, reduced: SessionTransition): GatedRewards {
   const { facts } = reduced
-  const session_id = recordOf(reduced.state)?.session_id
+  const record = recordOf(reduced.state) ?? recordOf(before)
+  const session_id = record?.session_id
 
   if (session_id === undefined) return { facts, awards: [] }
 

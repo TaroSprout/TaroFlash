@@ -1,21 +1,11 @@
 import type { Grade } from 'ts-fsrs'
 import type { HandCharges, SlottedKey } from '@shared/powerups'
 import { bankedClips } from '@shared/rewards'
-import type { PayoutTally } from '@/components/rewards'
-import type { CardReviewResult } from '@type/study-session'
 import { displaySideOf } from './card-flip'
-import { indexDecks } from './deck-index'
 import { handChargesOf, offeredCardsOf, type OfferedCard } from './session-hand-play'
 import { arrivalPreviewOf } from './session-powerups'
-import {
-  categorySelectionOf,
-  modeKindOf,
-  summaryEditorOf,
-  type CategorySelection,
-  type SummaryEditor
-} from './category-view'
-import { isPouchOpen, openCategoryOf } from './session-chrome'
-import { categoryViewOf, editCardOf, type SessionPosition } from './session-position'
+import { isPouchOpen } from './session-chrome'
+import { editCardOf, type SessionPosition } from './session-position'
 import { isBareStage } from './study-stage'
 import {
   activeCardOf,
@@ -25,7 +15,6 @@ import {
   lifecycleOf,
   nextId,
   recordOf,
-  resultsOf,
   type StudyCard
 } from './session-progress'
 import type { Handoff } from './session-handoff'
@@ -33,17 +22,14 @@ import type { PayoutBeat } from './payout-beat'
 import type { ScoreBeat } from './score-beat'
 import type { StudyState } from './session-state'
 import type { ArrivalPreview, FaceSide, SessionRecord, SessionScore } from './session-record-types'
-import { aggregateSession, type SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './session-types'
 
 export type SessionFacet = {
   cards: StudyCard[]
   active_card: StudyCard | undefined
-  results: CardReviewResult[]
   decks: readonly SessionDeck[]
   can_start: boolean
   loading: boolean
-  payout_tally: PayoutTally
   session_score: SessionScore | null
   session_clips: number | null
   session_loadout: readonly SlottedKey[]
@@ -53,23 +39,20 @@ export type SessionFacet = {
   hand_charges: HandCharges
 }
 
-export type UiFacet = CategorySelection &
-  SummaryEditor & {
-    position: SessionPosition
-    can_edit: boolean
-    editing: boolean
-    is_selecting: boolean
-    pouch_open: boolean
-    open_category: SummaryCategory | null
-    handing_off: boolean
-    preview_card: StudyCard | undefined
-    preview_side: CardSide
-    display_side: CardSide
-    primed: Grade | null
-    departing: Departing | null
-    payout_beat: PayoutBeat
-    score_beat: ScoreBeat
-  }
+export type UiFacet = {
+  position: SessionPosition
+  can_edit: boolean
+  editing: boolean
+  pouch_open: boolean
+  handing_off: boolean
+  preview_card: StudyCard | undefined
+  preview_side: CardSide
+  display_side: CardSide
+  primed: Grade | null
+  departing: Departing | null
+  payout_beat: PayoutBeat
+  score_beat: ScoreBeat
+}
 
 export type StudyView = SessionFacet & UiFacet
 
@@ -108,17 +91,14 @@ export function sessionViewOf(session: StudySession): SessionFacet {
   const lifecycle = lifecycleOf(session)
   const cards = cardsOf(session)
   const active_id = record ? activeId(record) : null
-  const results = record ? resultsOf(record) : []
   const decks = decksOf(session)
 
   return {
     cards,
     active_card: cards.find((card) => card.id === active_id),
-    results,
     decks,
     can_start: lifecycle === 'cover',
     loading: session.status === 'loading',
-    payout_tally: payoutTallyOf(results, decks),
     hand_offer: offeredCardsOf(session),
     ...recordFacetOf(record)
   }
@@ -141,18 +121,12 @@ export function uiFacetOf(state: StudyState): UiFacet {
   const { position, handoff } = state.ui
   const handing_off = isHandingOff(handoff)
   const departing = departingOf(handoff)
-  const category = categoryViewOf(position)
-  const selection = categorySelectionOf(state.session, category)
 
   return {
-    ...selection,
     position,
     can_edit: isBareStage(position, 'studying') && handoff.phase === 'idle',
     editing: editCardOf(position) !== undefined,
-    is_selecting: modeKindOf(category) === 'selecting',
     pouch_open: isPouchOpen(position),
-    open_category: openCategoryOf(position),
-    ...summaryEditorOf(state.session, category),
     handing_off,
     preview_card: handoff.phase !== 'idle' ? activeCardOf(state.session) : nextCardOf(state),
     preview_side: handoff.phase === 'flipping-in' ? handoff.side : 'cover',
@@ -161,17 +135,6 @@ export function uiFacetOf(state: StudyState): UiFacet {
     departing,
     payout_beat: state.ui.payout,
     score_beat: state.ui.score
-  }
-}
-
-function payoutTallyOf(results: CardReviewResult[], decks: readonly SessionDeck[]): PayoutTally {
-  const { thresholdFor } = indexDecks(decks)
-  const tally = aggregateSession(results, thresholdFor)
-
-  return {
-    correct: tally.groups.correct.length,
-    total: tally.total,
-    new_count: tally.groups.new.length
   }
 }
 

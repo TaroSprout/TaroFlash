@@ -143,25 +143,6 @@ describe('startingSideFor', () => {
   })
 })
 
-describe('thresholdFor', () => {
-  test('returns each deck own leech_threshold', () => {
-    const index = indexDecks([
-      makeDeck({ id: 1, leech_threshold: 4 }),
-      makeDeck({ id: 2, leech_threshold: 16 })
-    ])
-
-    expect(index.thresholdFor(1)).toBe(4)
-    expect(index.thresholdFor(2)).toBe(16)
-  })
-
-  test('falls back to DEFAULT_LEECH_THRESHOLD for an unknown/undefined deck_id', () => {
-    const index = indexDecks([makeDeck({ id: 1, leech_threshold: 4 })])
-
-    expect(index.thresholdFor(999)).toBe(8)
-    expect(index.thresholdFor(undefined)).toBe(8)
-  })
-})
-
 describe('covers', () => {
   test('lists truthy cover_configs in deck order', () => {
     const cover1 = { bg_color: 'red-500' }

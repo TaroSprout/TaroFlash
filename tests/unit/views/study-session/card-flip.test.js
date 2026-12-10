@@ -161,21 +161,6 @@ describe('flip intent', () => {
     expect(state).toBe(initial)
     expect(effects).toEqual([])
   })
-
-  test('with a summary editor open it turns the editor, not the study card', () => {
-    const editing = { kind: 'editing', card_id: 1, side: 'front' }
-    const position = {
-      phase: 'summary',
-      view: { kind: 'category', category: 'new', mode: editing }
-    }
-    const initial = studyState(live('summary'), { position })
-
-    const { state, effects } = intend(initial, 'flip')
-
-    expect(state.ui.position.view.mode).toEqual({ ...editing, side: 'back' })
-    expect(state.ui.flip).toBeNull()
-    expect(effects).toEqual([{ kind: 'sfx', id: 'card.flip-away' }])
-  })
 })
 
 describe('flipStep', () => {

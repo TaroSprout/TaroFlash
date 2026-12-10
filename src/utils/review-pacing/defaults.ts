@@ -5,10 +5,6 @@ export type RelearningStepsKey = '10m' | '1hr' | '1d' | '1m-10m'
 // hundred years, which is the scheduler's own idea of unlimited.
 export const FSRS_MAX_INTERVAL = 36500
 
-// A fallback only. The system preset carries the real value; if you're reading
-// this one, something upstream failed to resolve.
-export const DEFAULT_LEECH_THRESHOLD = 8
-
 export const HAND_SIZE = 20
 
 export const NEW_CARD_SLOTS = 5

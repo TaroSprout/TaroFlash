@@ -8,6 +8,7 @@ import { viewOf } from '@/views/study-session/session-view'
 import { isEnding, lifecycleOf, nextId, recordOf } from '@/views/study-session/session-progress'
 import { card } from '../../../fixtures/card'
 import { mountSession } from '@tests/helpers/session-harness'
+import { bankingScore } from '@tests/fixtures/study-session'
 import { settleMicrotasks } from '@tests/helpers/settle'
 
 const { saveMock } = vi.hoisted(() => ({
@@ -52,6 +53,8 @@ const SNAPSHOT = { version: 5, ...IDENTITY, sides: {}, closed: false }
 
 const OTHER_DECK_ID = 2
 
+const BANKING = bankingScore()
+
 const apps = []
 
 function readsOf(presented) {
@@ -71,7 +74,8 @@ function readsOf(presented) {
     }),
     cards: read('cards'),
     active_card: read('active_card'),
-    results: read('results'),
+    status: computed(() => session.value.status),
+    results: computed(() => record.value?.entries.map((entry) => entry.result) ?? []),
     can_start: read('can_start'),
     loading: read('loading')
   }
@@ -82,6 +86,7 @@ function makeSession({ draft = (cards) => cards, loadout = [] } = {}) {
   const persist = vi.fn()
   const presented = shallowRef(INITIAL)
   const store = readsOf(presented)
+  const exits = []
   let mounted
 
   function adaptPorts({ bootstrap, cards = [], stored }) {
@@ -114,6 +119,7 @@ function makeSession({ draft = (cards) => cards, loadout = [] } = {}) {
       adapt: adaptPorts(sources)
     })
     apps.push(mounted.app)
+    exits.push(mounted.exit)
   }
 
   async function seed(cards) {
@@ -152,15 +158,6 @@ function makeSession({ draft = (cards) => cards, loadout = [] } = {}) {
     intend({ kind: 'stop-edit' })
   }
 
-  async function editFromSummary(card_id, side, text) {
-    intend({ kind: 'show-stats' })
-    intend({ kind: 'open-category', category: 'correct' })
-    intend({ kind: 'summary-edit', card_id })
-    if (side === 'back') intend({ kind: 'flip' })
-    intend({ kind: 'edit-face', side, text })
-    await flushPromises()
-  }
-
   const session = {
     seed,
     restore,
@@ -173,8 +170,10 @@ function makeSession({ draft = (cards) => cards, loadout = [] } = {}) {
     leave: () => intend({ kind: 'leave' }),
     drop: (card_id) => send({ type: 'cards-moved', card_ids: [card_id], deck_id: OTHER_DECK_ID }),
     edit,
-    editFromSummary,
-    review: (rating) => mounted?.grade(rating)
+    review: (rating) => mounted?.grade(rating),
+    finishWithClips: () => mounted?.finishWithClips(),
+    finishWithoutClips: () => mounted?.finishWithoutClips(),
+    exited: () => exits.at(-1)
   }
   return { session, store, persist, award }
 }
@@ -259,12 +258,13 @@ describe('lifecycle', () => {
     expect(store.can_start.value).toBe(true)
   })
 
-  test('an empty seed lands on the summary', async () => {
+  test('an empty seed banks no clips, so it releases and exits', async () => {
     const { session, store } = makeSession()
 
     await session.seed([])
 
-    expect(store.state.value).toBe('summary')
+    expect(store.status.value).toBe('released')
+    expect(session.exited()).toHaveBeenCalledOnce()
   })
 
   test('start moves the cover into studying', async () => {
@@ -285,11 +285,37 @@ describe('lifecycle', () => {
     expect(store.state.value).toBe('summary')
   })
 
+  test('a finish that banks clips stays on the summary and does not exit', async () => {
+    const { session, store, award } = await startedSession([1001, 1002])
+
+    session.finishWithClips()
+    await flushPromises()
+
+    expect(store.state.value).toBe('summary')
+    expect(store.record.value.score.points).toBeGreaterThan(0)
+    expect(award).toHaveBeenCalled()
+    expect(session.exited()).not.toHaveBeenCalled()
+  })
+
+  test('a finish that banks no clips flushes, closes, releases, and exits', async () => {
+    const { session, store, award } = await startedSession([1001, 1002])
+
+    session.finishWithoutClips()
+    await flushPromises()
+
+    expect(store.status.value).toBe('released')
+    expect(store.record.value).toBeNull()
+    expect(award).not.toHaveBeenCalled()
+    expect(mockFlushDeckReviews).toHaveBeenCalled()
+    expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
+    expect(session.exited()).toHaveBeenCalledOnce()
+  })
+
   test.each([
-    ['completed', { queue: [1], entries: [], completed: true }, 'summary'],
+    ['completed', { queue: [1], entries: [], completed: true, score: BANKING }, 'summary'],
     [
       'with nothing left unreviewed',
-      { queue: [1], entries: [savedEntry(1)], completed: false },
+      { queue: [1], entries: [savedEntry(1)], completed: false, score: BANKING },
       'summary'
     ],
     ['mid-session', { queue: [1], entries: [], completed: false }, 'studying']
@@ -299,6 +325,19 @@ describe('lifecycle', () => {
     await session.restore([makeCard({ id: 1, deck_id: 1 })], persisted)
 
     expect(store.state.value).toBe(expected)
+  })
+
+  test('a restore of a completed session that banks no clips releases and exits', async () => {
+    const { session, store } = makeSession()
+
+    await session.restore([makeCard({ id: 1, deck_id: 1 })], {
+      queue: [1],
+      entries: [savedEntry(1)],
+      completed: true
+    })
+
+    expect(store.status.value).toBe('released')
+    expect(session.exited()).toHaveBeenCalledOnce()
   })
 
   test('dispatching before any seed changes nothing', async () => {
@@ -382,7 +421,7 @@ describe('persist — writes after every record change', () => {
   })
 
   test('a drop', async () => {
-    const { session, persist } = await startedSession([1001])
+    const { session, persist } = await startedSession()
 
     session.drop(1001)
 
@@ -613,13 +652,13 @@ describe('dropping', () => {
     expect(store.active_card.value?.id).toBe(702)
   })
 
-  test('dropping the last card reaches the summary', async () => {
+  test('dropping the last card of a session that banks no clips releases it', async () => {
     const { session, store } = makeSession()
     await session.seed([makeCard({ id: 703, deck_id: 1 })])
 
     session.drop(703)
 
-    expect(store.state.value).toBe('summary')
+    expect(store.status.value).toBe('released')
     expect(store.active_card.value).toBeUndefined()
   })
 })
@@ -969,17 +1008,5 @@ describe('editing a card', () => {
 
     expect(store.active_card.value).toBe(store.cards.value[0])
     expect(store.active_card.value.front_text).toBe('Edited')
-  })
-
-  test('editing a reviewed card from the summary patches its queue entry', async () => {
-    const { session, store } = await startedSession([1221])
-    session.review(Rating.Good)
-    await flushPromises()
-
-    await session.editFromSummary(1221, 'back', 'Fixed')
-
-    expect(store.state.value).toBe('summary')
-    expect(store.cards.value[0]).toMatchObject({ id: 1221, back_text: 'Fixed', state: 'saved' })
-    expect(store.active_card.value).toBeUndefined()
   })
 })

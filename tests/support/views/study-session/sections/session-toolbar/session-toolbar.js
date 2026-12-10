@@ -22,15 +22,7 @@ export class SessionToolbar extends Section {
     return this.child(`[data-testid="${this.testid('begin')}"]`)
   }
 
-  get close() {
-    return this.el('close')
-  }
-
   get flip_done_footer() {
     return this.child({ name: 'StudyFlipDoneFooter' })
-  }
-
-  get bulk_actions_bar() {
-    return this.child({ name: 'SummaryBulkActionsBar' })
   }
 }

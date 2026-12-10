@@ -3,7 +3,7 @@ import { indexDecks, type DeckIndex } from './deck-index'
 
 export type DeckResolution = Pick<
   DeckIndex,
-  'appearanceFor' | 'schedulerFor' | 'startingSideFor' | 'thresholdFor'
+  'appearanceFor' | 'schedulerFor' | 'startingSideFor'
 > & {
   covers: ComputedRef<DeckCover[]>
 }
@@ -22,7 +22,6 @@ export function buildDeckResolution(
     appearanceFor: (id) => index.value.appearanceFor(id),
     schedulerFor: (id) => index.value.schedulerFor(id),
     startingSideFor: (id) => index.value.startingSideFor(id),
-    thresholdFor: (id) => index.value.thresholdFor(id),
     covers
   }
 }

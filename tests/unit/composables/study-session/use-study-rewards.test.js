@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowRef } from 'vue'
 
 const { rewardStore, paperclipStore, inventoryStore } = await vi.hoisted(async () => {
   const { reactive } = await import('vue')
@@ -23,24 +22,17 @@ vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => inventoryStore }
 
 import { sessionScore } from '@shared/rewards'
 import {
-  useSessionEarnings,
+  usePaperclipBalance,
   useStudyRewardsPort
 } from '@/views/study-session/composables/use-study-rewards'
 
-const ZERO = {
-  awards: { 'study.session_score': 0 },
-  balance: 10
-}
-
 let award
-let clips
 
 beforeEach(() => {
   award = vi.fn()
   rewardStore.award = award
   paperclipStore.balance = 10
   inventoryStore.startingLoadout = []
-  clips = shallowRef(0)
 })
 
 describe('useStudyRewardsPort', () => {
@@ -135,50 +127,22 @@ describe('useStudyRewardsPort', () => {
   })
 })
 
-describe('useSessionEarnings', () => {
-  let rewards
+describe('usePaperclipBalance', () => {
+  test('is null until the balance is known', () => {
+    paperclipStore.balance = undefined
 
-  beforeEach(() => {
-    rewards = { earnings: useSessionEarnings(() => clips.value) }
+    expect(usePaperclipBalance().value).toBeNull()
   })
 
-  describe('earnings', () => {
-    test('is null until the balance is known', () => {
-      paperclipStore.balance = undefined
+  test('reads the shown balance', () => {
+    expect(usePaperclipBalance().value).toBe(10)
+  })
 
-      expect(rewards.earnings.value).toBeNull()
-    })
+  test('follows the shown balance', () => {
+    const balance = usePaperclipBalance()
 
-    test('starts at zero with the shown balance', () => {
-      expect(rewards.earnings.value).toEqual(ZERO)
-    })
+    paperclipStore.balance = 14
 
-    test('is zero before the record exists', () => {
-      clips.value = null
-
-      expect(rewards.earnings.value).toEqual(ZERO)
-    })
-
-    test('awards the clips it is given', () => {
-      clips.value = 3
-
-      expect(rewards.earnings.value).toEqual({
-        awards: { 'study.session_score': 3 },
-        balance: 10
-      })
-    })
-
-    test('a new clip figure replaces the earlier earnings', () => {
-      clips.value = 2
-      clips.value = 0
-
-      expect(rewards.earnings.value).toEqual(ZERO)
-    })
-
-    test('follows the shown balance', () => {
-      paperclipStore.balance = 14
-
-      expect(rewards.earnings.value).toMatchObject({ balance: 14 })
-    })
+    expect(balance.value).toBe(14)
   })
 })

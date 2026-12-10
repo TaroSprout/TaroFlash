@@ -136,7 +136,7 @@ describe('leaving mid-fling', () => {
 
     engine.dispatch({ type: 'fling-landed' })
 
-    expect(engine.getState().ui.position).toEqual({ phase: 'summary', view: { kind: 'payout' } })
+    expect(engine.getState().ui.position).toEqual({ phase: 'summary' })
     expect(phaseOf(engine)).toBe('idle')
   })
 
