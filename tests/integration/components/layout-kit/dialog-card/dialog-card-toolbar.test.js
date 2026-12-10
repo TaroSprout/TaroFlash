@@ -15,4 +15,10 @@ describe('DialogCardToolbar', () => {
 
     expect(toolbar.toolbar.attributes('data-dialog-card-toolbar')).toBe('')
   })
+
+  test('sits on the shared foot padding of the card', () => {
+    const toolbar = DialogCardToolbar.mount({ slots: { default: slotStub('toolbar-content') } })
+
+    expect(toolbar.toolbar.classes()).toContain('pb-(--dialog-foot-pb)')
+  })
 })

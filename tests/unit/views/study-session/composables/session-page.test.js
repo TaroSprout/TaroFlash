@@ -15,11 +15,12 @@ const EDITING = study('studying', { kind: 'edit', card_id: 1 })
 const HAND = study('hand')
 const PAYOUT = { phase: 'summary' }
 
-function chromeOf(start = STUDYING) {
+function chromeOf(start = STUDYING, from = null) {
   const position = ref(start)
-  const { result, unmount } = withSetup(() => useSessionChrome(position))
+  const came_from = ref(from)
+  const { result, unmount } = withSetup(() => useSessionChrome(position, came_from))
   unmount()
-  return { position, ...result }
+  return { position, came_from, ...result }
 }
 
 describe('useSessionChrome / title', () => {
@@ -79,36 +80,33 @@ describe('useSessionChrome / screen and move', () => {
     expect(chrome.move.value.to.name).toBe('round')
   })
 
-  test('the move pairs the previous screen with the current one', () => {
-    const chrome = chromeOf(study('cover'))
-    expect(chrome.move.value.to.name).toBe('round')
-
-    chrome.position.value = HAND
+  test('the move pairs the screen it came from with the current one', () => {
+    const chrome = chromeOf(HAND, study('cover'))
 
     expect(chrome.move.value.from.name).toBe('round')
     expect(chrome.move.value.to.name).toBe('hand')
   })
 
-  test('the first change pairs with the opening screen even when nothing read the move before it', () => {
+  test('the move follows a screen change nothing read in between', () => {
+    const chrome = chromeOf(study('cover'))
+    expect(chrome.move.value.to.name).toBe('round')
+
+    chrome.came_from.value = study('cover')
+    chrome.position.value = HAND
+    chrome.came_from.value = HAND
+    chrome.position.value = STUDYING
+
+    expect(chrome.move.value.from.name).toBe('hand')
+    expect(chrome.move.value.to.name).toBe('studying')
+  })
+
+  test('the first chrome change pairs with the opening screen even when nothing read it before', () => {
     const chrome = chromeOf(study('cover'))
 
     chrome.position.value = HAND
 
-    expect(chrome.move.value.from.name).toBe('round')
     expect(chrome.chrome_move.value.from.name).toBe('round')
     expect(chrome.chrome_move.value.to.name).toBe('hand')
-  })
-
-  test('the move does not advance on a same-screen position change', () => {
-    const chrome = chromeOf(study('cover'))
-    expect(chrome.move.value.to.name).toBe('round')
-    chrome.position.value = HAND
-    expect(chrome.move.value.to.name).toBe('hand')
-
-    chrome.position.value = study('hand', { kind: 'pouch' })
-
-    expect(chrome.move.value.from.name).toBe('round')
-    expect(chrome.move.value.to.name).toBe('hand')
   })
 })
 

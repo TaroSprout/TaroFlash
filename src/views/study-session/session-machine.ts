@@ -3,6 +3,7 @@ import { stageOn } from './session-handoff'
 import { flipOn } from './card-flip'
 import { payoutOn } from './payout-beat'
 import { scoreOn } from './score-beat'
+import { cameFromOn } from './session-screen'
 import { isAwardFact, type SessionFact } from './session-facts'
 import { recordOf } from './session-progress'
 import { reduceAll } from './study-session'
@@ -17,7 +18,8 @@ export type StudyStep = Step<StudyState, RunnerEffect>
 export function step(state: StudyState, event: StudyEvent, ctx: StudyContext): StudyStep {
   const input = inputStep(state, event, ctx)
 
-  if (input.requests.length === 0) return { state: withUi(state, input.ui), effects: input.effects }
+  if (input.requests.length === 0)
+    return { state: withUi(state, state.session, input.ui), effects: input.effects }
 
   const reduced = reduceAll(state.session, input.requests)
   const { facts, awards } = gateRewards(state.session, reduced)
@@ -25,12 +27,12 @@ export function step(state: StudyState, event: StudyEvent, ctx: StudyContext): S
   const effects = [...input.effects, ...awards, ...reduced.effects]
 
   if (session === state.session && facts.length === 0) {
-    return { state: withUi(state, input.ui), effects }
+    return { state: withUi(state, state.session, input.ui), effects }
   }
 
   const settled = settleUi(input.ui, { session, facts, at: ctx.at })
 
-  return { state: { session, ui: settled.state }, effects: [...effects, ...settled.effects] }
+  return { state: withUi(state, session, settled.state), effects: [...effects, ...settled.effects] }
 }
 
 type GatedRewards = { facts: SessionFact[]; awards: AwardEffect[] }
@@ -53,7 +55,7 @@ function settleUi(ui: StudyUi, input: SliceInput): Step<StudyUi, SfxEffect | Sco
   const stage = stageOn({ handoff }, input)
   const flip = flipOn(ui.flip, input)
   const payout = payoutOn(ui.payout, input)
-  const score = scoreOn(ui.score, input)
+  const score = scoreOn(ui.score, input, stage.state.handoff)
 
   return {
     state: { ...ui, position, ...stage.state, flip, payout, score: score.state },
@@ -61,6 +63,16 @@ function settleUi(ui: StudyUi, input: SliceInput): Step<StudyUi, SfxEffect | Sco
   }
 }
 
-function withUi(state: StudyState, ui: StudyUi): StudyState {
-  return ui === state.ui ? state : { ...state, ui }
+function withUi(state: StudyState, session: StudySession, ui: StudyUi): StudyState {
+  const stamped = withCameFrom(state.ui, ui)
+
+  if (session === state.session && stamped === state.ui) return state
+
+  return { session, ui: stamped }
+}
+
+function withCameFrom(before: StudyUi, ui: StudyUi): StudyUi {
+  const came_from = cameFromOn(ui.came_from, before.position, ui.position)
+
+  return came_from === ui.came_from ? ui : { ...ui, came_from }
 }

@@ -10,6 +10,7 @@ import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
 import { DialogCardPager, DialogCardToolbar } from '@/components/layout-kit/dialog-card'
 import { emitSfx } from '@/sfx/bus'
 import { provideStudySessionController } from './composables/session-controller'
+import { useSessionPaneSwap } from './composables/session-pane-swap'
 import { enterSfxOf } from './session-screen-move'
 import type { SessionIntent } from './session-inputs'
 import { useLayerContext } from '@/overlay'
@@ -29,6 +30,9 @@ const { context, paperclip_balance } = provideStudySessionController({
 const { view, dispatch } = context
 const { session_clips, payout_beat } = view
 const { screen, move, chrome_screen } = context.chrome
+const pane_swap = useSessionPaneSwap(context)
+
+const studying_key = computed(() => (screen.value.name === 'resuming' ? 'resuming' : 'studying'))
 
 const chrome_hidden = computed(() => screen.value.chrome === 'hidden')
 const toolbar_hidden = computed(() => chrome_hidden.value || chrome_screen.value.toolbar === 'none')
@@ -63,10 +67,15 @@ function onPaneEnterStart() {
       class="relative w-full h-full"
       :class="{ 'full-width': screen.full_width }"
     >
-      <dialog-card-pager instant @enter-start="onPaneEnterStart">
+      <Transition
+        :css="false"
+        @before-enter="pane_swap.onBeforeEnter"
+        @enter="pane_swap.onEnter"
+        @leave="pane_swap.onLeave"
+      >
         <session-round v-if="screen.pane === 'round'" key="round" />
-        <session-studying v-else-if="screen.pane === 'studying'" key="studying" />
-      </dialog-card-pager>
+        <session-studying v-else-if="screen.pane === 'studying'" :key="studying_key" />
+      </Transition>
     </div>
 
     <Transition :css="false" @enter="fadeEnter" @leave="fadeLeave">

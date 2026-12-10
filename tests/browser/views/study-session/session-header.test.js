@@ -51,29 +51,6 @@ const NavButtonStub = defineComponent({
   }
 })
 
-const MenuStub = defineComponent({
-  name: 'SessionHeaderMenu',
-  props: { can_edit: Boolean, ending: Boolean },
-  emits: ['end', 'edit', 'move', 'delete'],
-  setup(props, { emit }) {
-    return () =>
-      h(
-        'div',
-        {
-          'data-testid': 'header-menu',
-          'data-can-edit': String(props.can_edit),
-          'data-ending': String(props.ending)
-        },
-        [
-          h('button', { 'data-testid': 'menu-end', onClick: () => emit('end') }),
-          h('button', { 'data-testid': 'menu-edit', onClick: () => emit('edit') }),
-          h('button', { 'data-testid': 'menu-move', onClick: () => emit('move') }),
-          h('button', { 'data-testid': 'menu-delete', onClick: () => emit('delete') })
-        ]
-      )
-  }
-})
-
 const ScoreStub = defineComponent({
   name: 'SessionHeaderScore',
   setup() {
@@ -99,7 +76,6 @@ const STUDYING = study('studying')
 const RESUMING = study('resuming')
 const COVER = study('cover')
 const HAND = study('hand')
-const PAYOUT = { phase: 'summary' }
 
 const mounted = []
 
@@ -132,7 +108,6 @@ function mountHeader({
       stubs: {
         DialogCardHeader: HeaderStub,
         SessionHeaderNavButton: NavButtonStub,
-        SessionHeaderMenu: MenuStub,
         SessionHeaderScore: ScoreStub,
         UiTooltip: TooltipStub,
         transition: false
@@ -144,18 +119,20 @@ function mountHeader({
 }
 
 describe('SessionHeader', () => {
-  describe('while studying (menu nav mode)', () => {
-    test('puts the ending menu in the header start, handing it can_edit', () => {
-      const wrapper = mountHeader({ can_edit: false })
-      const menu = SlotProbe.in(wrapper.header.start, 'header-menu')
+  describe('while studying (stop nav mode)', () => {
+    test('puts the stop button in the header start', () => {
+      const wrapper = mountHeader()
+      const nav = SlotProbe.in(wrapper.header.start, 'nav-button')
 
-      expect(menu.attr('data-ending')).toBe('true')
-      expect(menu.attr('data-can-edit')).toBe('false')
+      expect(nav.attr('data-mode')).toBe('stop')
     })
 
-    test('shows no nav button', () => {
+    test('pressing stop dispatches back', async () => {
       const wrapper = mountHeader()
-      expect(SlotProbe.in(wrapper, 'nav-button').exists).toBe(false)
+
+      await SlotProbe.in(wrapper, 'nav-button').trigger('click')
+
+      expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'back' }))
     })
 
     test('shows the score in place of the title', () => {
@@ -165,22 +142,9 @@ describe('SessionHeader', () => {
       expect(wrapper.header.title.exists()).toBe(false)
     })
 
-    test('leaves the header end empty', () => {
+    test('shows the pouch button in the header end', () => {
       const wrapper = mountHeader()
-      expect(wrapper.header.end.text()).toBe('')
-    })
-
-    test.each([
-      ['menu-end', { kind: 'back' }],
-      ['menu-edit', { kind: 'edit' }],
-      ['menu-move', { kind: 'move-cards' }],
-      ['menu-delete', { kind: 'delete-cards' }]
-    ])('the %s action dispatches %o', async (testid, expected) => {
-      const wrapper = mountHeader()
-
-      await SlotProbe.in(wrapper, testid).trigger('click')
-
-      expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent(expected))
+      expect(SlotProbe.in(wrapper.header.end, 'session-header__pouch').exists).toBe(true)
     })
   })
 
@@ -210,12 +174,6 @@ describe('SessionHeader', () => {
   ])('shows no score in %s nav mode', (_nav, position) => {
     const wrapper = mountHeader({ position })
     expect(SlotProbe.in(wrapper, 'header-score').exists).toBe(false)
-  })
-
-  test('the round page shows no menu', () => {
-    const wrapper = mountHeader({ position: COVER })
-
-    expect(SlotProbe.in(wrapper, 'header-menu').exists).toBe(false)
   })
 
   describe('hand page', () => {
@@ -341,29 +299,46 @@ describe('SessionHeader', () => {
       expect(navButtons(wrapper)[0].attr('data-mode')).toBe('close')
     })
 
+    test('cross-fades the title into the score as the hand deals into studying', async () => {
+      const wrapper = mountHeader({ position: HAND, title: 'Your Hand' })
+
+      goTo(STUDYING, '')
+      await nextTick()
+
+      expect(SlotProbe.in(wrapper.center_swap, 'header-score').exists).toBe(true)
+      expect(wrapper.titles).toHaveLength(1)
+      await vi.waitFor(() => expect(wrapper.titles).toHaveLength(0))
+      expect(SlotProbe.in(wrapper.center_swap, 'header-score').exists).toBe(true)
+    })
+
+    test('keeps the pouch in place as the hand deals into studying', async () => {
+      const wrapper = mountHeader({ position: HAND, title: 'Your Hand' })
+      const pouches = () => SlotProbe.every(wrapper.header.end, { block: 'session-header__pouch' })
+
+      goTo(STUDYING, '')
+      await nextTick()
+
+      expect(pouches()).toHaveLength(1)
+    })
+
+    test('cross-fades the back button into the stop button as the hand deals into studying', async () => {
+      const wrapper = mountHeader({ position: HAND, title: 'Your Hand' })
+
+      goTo(STUDYING, '')
+      await nextTick()
+
+      expect(navButtons(wrapper).map((nav) => nav.attr('data-mode'))).toEqual(['back', 'stop'])
+      await vi.waitFor(() => expect(navButtons(wrapper)).toHaveLength(1))
+      expect(navButtons(wrapper)[0].attr('data-mode')).toBe('stop')
+    })
+
     test('swaps instantly from the round page to studying', async () => {
       const wrapper = mountHeader({ position: COVER, title: 'Round' })
 
       goTo(STUDYING, '')
       await nextTick()
 
-      expect(navButtons(wrapper)).toHaveLength(0)
-    })
-  })
-
-  describe('resuming a session (close nav mode)', () => {
-    const position = RESUMING
-
-    test('shows no card menu', () => {
-      const wrapper = mountHeader({ position })
-      expect(SlotProbe.in(wrapper, 'header-menu').exists).toBe(false)
-    })
-  })
-
-  describe('payout page', () => {
-    test('shows no menu', () => {
-      const wrapper = mountHeader({ position: PAYOUT })
-      expect(SlotProbe.in(wrapper, 'header-menu').exists).toBe(false)
+      expect(navButtons(wrapper).map((nav) => nav.attr('data-mode'))).toEqual(['stop'])
     })
   })
 })

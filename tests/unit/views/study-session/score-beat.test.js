@@ -34,8 +34,24 @@ function started(queue = [1, 2, 3]) {
   return intend(hand, { kind: 'start' })
 }
 
+function flippedIn(state) {
+  return send(state, { type: 'flip-in-done' })
+}
+
+function dealtIn(state) {
+  const dealt = send(state, { type: 'deal-in-done' })
+
+  return flippedIn(dealt)
+}
+
 function swept(queue) {
-  return send(started(queue), SWEPT)
+  return send(dealtIn(started(queue)), SWEPT)
+}
+
+function landed(state) {
+  const fallen = send(state, { type: 'fling-landed' })
+
+  return flippedIn(fallen)
 }
 
 function graded(state, grade = Rating.Good) {
@@ -48,6 +64,10 @@ function scoreOf(state) {
   const { points, fortune } = state.session.record.score
 
   return { points, fortune }
+}
+
+function arriving(card_id) {
+  return { card_id, beat: 'arriving' }
 }
 
 describe('isScoreInput', () => {
@@ -67,45 +87,67 @@ describe('the score beat', () => {
     expect(cover.ui.score).toEqual(SCORE_START)
   })
 
-  test('sweeps the loadout over the first card once the session starts', () => {
-    expect(started().ui.score).toEqual({ ...SCORE_START, beat: 'sweep', card_id: 1 })
+  test('holds the first card arriving while it deals in', () => {
+    const dealing = started()
+    const flipping = send(dealing, { type: 'deal-in-done' })
+
+    expect(dealing.ui.score).toEqual({ ...SCORE_START, arrival: arriving(1) })
+    expect(flipping.ui.score).toEqual(dealing.ui.score)
   })
 
-  test('a finished sweep leaves the card pending', () => {
-    expect(swept().ui.score).toEqual({ ...SCORE_START, beat: 'pending', card_id: 1 })
+  test('sweeps the first card once it has flipped in', () => {
+    const sweeping = dealtIn(started())
+
+    expect(sweeping.ui.score).toEqual({ ...SCORE_START, arrival: { card_id: 1, beat: 'sweep' } })
+  })
+
+  test('a finished sweep leaves the card swept', () => {
+    expect(swept().ui.score).toEqual({ ...SCORE_START, arrival: { card_id: 1, beat: 'swept' } })
   })
 
   test('a stray completion leaves the beat alone', () => {
-    const pending = swept()
+    const settled = swept()
 
-    expect(send(pending, SWEPT).ui.score).toBe(pending.ui.score)
-    expect(send(pending, BANKED).ui.score).toBe(pending.ui.score)
+    expect(send(settled, SWEPT).ui.score).toBe(settled.ui.score)
+    expect(send(settled, BANKED).ui.score).toBe(settled.ui.score)
   })
 
-  test('a pass banks, holding the shown score until the bank completes', () => {
+  test('a pass counts the bank, holding the shown score, while the next card arrives', () => {
     const banking = graded(swept())
 
-    expect(banking.ui.score).toEqual({ ...SCORE_START, beat: 'bank', card_id: 2 })
+    expect(banking.ui.score).toEqual({ ...SCORE_START, bank: 'counting', arrival: arriving(2) })
   })
 
-  test('a finished bank shows the record score and sweeps the card it served', () => {
+  test('a finished bank shows the record score and leaves the arrival to its own lane', () => {
     const banking = graded(swept())
     const banked = send(banking, BANKED)
 
-    expect(banked.ui.score).toEqual({ beat: 'sweep', card_id: 2, shown: scoreOf(banking) })
+    expect(banked.ui.score).toEqual({
+      bank: 'still',
+      shown: scoreOf(banking),
+      arrival: arriving(2)
+    })
     expect(banked.ui.score.shown.points).toBeGreaterThan(0)
   })
 
-  test('a grade arriving mid-sweep jumps to the bank', () => {
-    const banking = graded(started())
+  test('the next card sweeps once it flips in, while the bank still counts', () => {
+    const sweeping = landed(graded(swept()))
 
-    expect(banking.ui.score.beat).toBe('bank')
+    expect(sweeping.ui.score.bank).toBe('counting')
+    expect(sweeping.ui.score.arrival).toEqual({ card_id: 2, beat: 'sweep' })
   })
 
-  test('a fail with nothing to bank sweeps the next card', () => {
+  test('a grade arriving mid-sweep starts the bank', () => {
+    const banking = graded(dealtIn(started()))
+
+    expect(banking.ui.score.bank).toBe('counting')
+    expect(banking.ui.score.arrival).toEqual(arriving(2))
+  })
+
+  test('a fail with nothing to bank only holds the next card arriving', () => {
     const failed = graded(swept(), Rating.Again)
 
-    expect(failed.ui.score).toEqual({ ...SCORE_START, beat: 'sweep', card_id: 2 })
+    expect(failed.ui.score).toEqual({ ...SCORE_START, arrival: arriving(2) })
   })
 
   test('a fail on the last card rests', () => {
@@ -118,8 +160,8 @@ describe('the score beat', () => {
     const banking = graded(swept([1]))
     const banked = send(banking, BANKED)
 
-    expect(banking.ui.score.beat).toBe('bank')
-    expect(banked.ui.score).toEqual({ beat: 'rest', card_id: null, shown: scoreOf(banking) })
+    expect(banking.ui.score).toMatchObject({ bank: 'counting', arrival: null })
+    expect(banked.ui.score).toEqual({ bank: 'still', shown: scoreOf(banking), arrival: null })
   })
 
   test('leaving the study stage mid-bank rests on the record score', () => {
@@ -127,10 +169,17 @@ describe('the score beat', () => {
     const summary = send(banking, { type: 'save-settled', card_id: 1, outcome: 'saved' })
 
     expect(summary.session.record.phase).toBe('summary')
-    expect(summary.ui.score).toEqual({ beat: 'rest', card_id: null, shown: scoreOf(banking) })
+    expect(summary.ui.score).toEqual({ bank: 'still', shown: scoreOf(banking), arrival: null })
   })
 
-  test('a swap pays Fortune, banking it before sweeping the card it served', () => {
+  test('a studying record with no arrival shows its active card already swept', () => {
+    const studying = studyState(live())
+    const moved = send(studying, { type: 'cards-moved', card_ids: [3], deck_id: 9 })
+
+    expect(moved.ui.score.arrival).toEqual({ card_id: 1, beat: 'swept' })
+  })
+
+  test('a swap pays Fortune, banking it while the card it served sweeps at once', () => {
     const session = live({ queue: [1, 2, 3, 4, 5] })
     const score = { ...session.record.score, fortune: 1.2 }
     const record = { ...session.record, score, hand: HAND }
@@ -141,8 +190,15 @@ describe('the score beat', () => {
     const picked = intend(offered, { kind: 'pick-offer', card_id: 3 })
     const banked = send(picked, BANKED)
 
-    expect(picked.ui.score).toMatchObject({ beat: 'bank', card_id: 3 })
-    expect(banked.ui.score).toEqual({ beat: 'sweep', card_id: 3, shown: scoreOf(picked) })
+    expect(picked.ui.score).toMatchObject({
+      bank: 'counting',
+      arrival: { card_id: 3, beat: 'sweep' }
+    })
+    expect(banked.ui.score).toEqual({
+      bank: 'still',
+      shown: scoreOf(picked),
+      arrival: { card_id: 3, beat: 'sweep' }
+    })
     expect(banked.ui.score.shown.fortune).toBeLessThan(1.2)
   })
 })
@@ -156,23 +212,34 @@ describe('the score plays', () => {
     return step(state, event, ctx)
   }
 
-  test('the start asks the header to sweep the loadout over the first card', () => {
+  test('the start and its deal-in ask for nothing', () => {
     const cover = studyState(live({ phase: 'cover' }))
     const hand = intend(cover, { kind: 'deal' })
+    const starting = stepped(hand, { type: 'intent', intent: { kind: 'start' } })
 
-    expect(playsOf(stepped(hand, { type: 'intent', intent: { kind: 'start' } }))).toEqual([
-      { beat: 'sweep', card_id: 1, firings: [] }
+    expect(playsOf(starting)).toEqual([])
+    expect(playsOf(stepped(starting.state, { type: 'deal-in-done' }))).toEqual([])
+  })
+
+  test('the first flip-in asks the card to sweep its loadout', () => {
+    const flipping = send(started(), { type: 'deal-in-done' })
+
+    expect(playsOf(stepped(flipping, { type: 'flip-in-done' }))).toEqual([
+      { beat: 'sweep', card_id: 1, points: expect.any(Number), firings: [] }
     ])
   })
 
-  test("a sweep carries the arriving card's firings in slot order", () => {
+  test("a sweep carries the arriving card's points and firings in slot order", () => {
     const session = live({ phase: 'cover' })
     const record = withDealt(session.record, 1, { is_new: true })
     const hand = intend(studyState({ ...session, record }), { kind: 'deal' })
     const ctx = { ...CTX, loadout: ['beginners_luck'] }
+    const starting = step(hand, { type: 'intent', intent: { kind: 'start' } }, ctx).state
+    const flipping = send(starting, { type: 'deal-in-done' })
 
-    const [play] = playsOf(stepped(hand, { type: 'intent', intent: { kind: 'start' } }, ctx))
+    const [play] = playsOf(stepped(flipping, { type: 'flip-in-done' }))
 
+    expect(play.points).toBeGreaterThan(0)
     expect(play.firings).toEqual([{ key: 'beginners_luck', fortune: expect.any(Number) }])
     expect(play.firings[0].fortune).toBeGreaterThan(0)
   })
@@ -189,23 +256,29 @@ describe('the score plays', () => {
     ])
   })
 
-  test('a finished bank asks for the sweep of the card it served', () => {
-    const banking = graded(swept())
-
-    expect(playsOf(stepped(banking, BANKED))).toEqual([{ beat: 'sweep', card_id: 2, firings: [] }])
+  test('a finished bank asks for nothing', () => {
+    expect(playsOf(stepped(graded(swept()), BANKED))).toEqual([])
   })
 
-  test("a fail asks only for the next card's sweep", () => {
+  test("a fail asks for the next card's sweep only once it flips in", () => {
     const flipped = intend(swept(), { kind: 'flip' })
     const failing = stepped(flipped, {
       type: 'intent',
       intent: { kind: 'grade', grade: Rating.Again }
     })
+    const fallen = send(failing.state, { type: 'fling-landed' })
 
-    expect(playsOf(failing)).toEqual([{ beat: 'sweep', card_id: 2, firings: [] }])
+    expect(playsOf(failing)).toEqual([])
+    expect(playsOf(stepped(fallen, { type: 'flip-in-done' }))).toEqual([
+      { beat: 'sweep', card_id: 2, points: expect.any(Number), firings: [] }
+    ])
+  })
+
+  test('a stray flip-in-done asks for nothing', () => {
+    expect(playsOf(stepped(started(), { type: 'flip-in-done' }))).toEqual([])
   })
 
   test('a finished sweep asks for nothing', () => {
-    expect(playsOf(stepped(started(), SWEPT))).toEqual([])
+    expect(playsOf(stepped(dealtIn(started()), SWEPT))).toEqual([])
   })
 })

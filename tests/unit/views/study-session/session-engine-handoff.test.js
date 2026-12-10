@@ -70,6 +70,8 @@ async function studying(cards, { save } = {}) {
   await flushPromises()
   engine.dispatch({ type: 'intent', intent: { kind: 'deal' } })
   engine.dispatch({ type: 'intent', intent: { kind: 'start' } })
+  engine.dispatch({ type: 'deal-in-done' })
+  engine.dispatch({ type: 'flip-in-done' })
   ports.sfx.mockClear()
 
   return { engine, ports }

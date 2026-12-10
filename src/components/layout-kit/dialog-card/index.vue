@@ -11,6 +11,8 @@ const DESKTOP_INSETS = {
   '--dialog-inset-end': '0px'
 }
 
+const LANE_FOOT_PB = 'max(0px, calc(var(--dialog-px) - env(safe-area-inset-bottom)))'
+
 const MOBILE_INSETS = {
   '--dialog-inset-start': 'var(--content-start)',
   '--dialog-inset-end': 'var(--content-end)'
@@ -38,6 +40,7 @@ const inset_style = computed(() => (viewport.value === 'mobile' ? MOBILE_INSETS 
 
 const content_grid_style = computed(() => ({
   '--content-grid-padding': viewport.value === 'mobile' ? '0px' : 'var(--dialog-px)',
+  '--dialog-foot-pb': lane.active.value ? LANE_FOOT_PB : 'var(--dialog-px)',
   '--content-grid-max-width': size_spec.value.content_max_width,
   '--content-grid-breakout-max-width': size_spec.value.content_breakout_max_width,
   ...inset_style.value

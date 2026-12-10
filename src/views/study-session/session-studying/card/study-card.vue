@@ -32,6 +32,9 @@ const emit = defineEmits<{
   (e: 'side-changed'): void
   (e: 'drag-progress', progress: number, duration: number): void
   (e: 'drag-rating', grade: Grade | null): void
+  (e: 'drag-start'): void
+  (e: 'drag-cancel'): void
+  (e: 'drag-end'): void
 }>()
 
 const FLIP_THRESHOLD = 10
@@ -45,6 +48,7 @@ const { card_offset } = drag
 const is_dragging = ref(false)
 const is_flipping = ref(false)
 let fling_answered = false
+let drag_started = false
 
 const { register } = useGestures()
 const shortcuts = useShortcuts('study-card')
@@ -112,6 +116,7 @@ function flingCard(el: HTMLElement, grade: Grade) {
 
   flingCardAway(el, direction, distance, onLanded)
   emit('drag-progress', 1, CARD_FLING_DURATION)
+  emit('drag-end')
 
   emitSfx(grade === Rating.Again ? 'card.grade-again' : 'card.grade-good')
 }
@@ -124,6 +129,7 @@ function onLanded() {
 function startDrag(el: HTMLElement) {
   if (departing) return
 
+  drag_started = false
   el.style.transition = 'none'
 }
 
@@ -132,6 +138,7 @@ function handleDrag(el: HTMLElement, dx: number) {
   if (departing || side === 'cover') return
 
   is_dragging.value = Math.abs(dx) > FLIP_THRESHOLD
+  if (is_dragging.value) announceDragStart()
   el.style.transform = `translateX(${dx}px) rotate(${dx / 10}deg)`
 
   const progress = drag.track(dx)
@@ -151,6 +158,8 @@ function endDrag(el: HTMLElement, { dx, dy }: { dx: number; dy: number }) {
   if (departing || is_flipping.value) return
 
   if (isTap(dx, dy)) {
+    releaseDrag()
+
     // Skip the flip only for a real surviving selection — a plain tap already collapsed it on mousedown.
     const sel = window.getSelection()
 
@@ -191,6 +200,17 @@ function swipe(el: HTMLElement, direction: number) {
   requestGrade(el, direction > 0 ? Rating.Good : Rating.Again)
 }
 
+function announceDragStart() {
+  if (drag_started) return
+
+  drag_started = true
+  emit('drag-start')
+}
+
+function releaseDrag() {
+  if (drag_started) emit('drag-cancel')
+}
+
 /** Animates the card back to its resting position and clears drag state. */
 function snapBack(el: HTMLElement) {
   if (departing) return
@@ -198,6 +218,7 @@ function snapBack(el: HTMLElement) {
   snapCardBack(el, onRested)
   drag.settle()
   emit('drag-progress', 0, CARD_SNAP_BACK_DURATION)
+  emit('drag-cancel')
 }
 
 function onRested() {

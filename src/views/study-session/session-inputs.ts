@@ -5,6 +5,7 @@ import { isBareStage, isStage } from './study-stage'
 import { navStepFor, type NavIntent } from './session-navigation'
 import {
   IDLE,
+  dealInDone,
   flingLanded,
   flipInDone,
   isGradable,
@@ -21,7 +22,7 @@ import { activeCardOf } from './session-progress'
 import { isHandIntent, isOfferOpen, type HandIntent } from './session-hand-play'
 import type { RunnerEffect } from './session-runner'
 import { isPayoutInput, payoutAfter } from './payout-beat'
-import { isScoreInput, scoreAfter } from './score-beat'
+import { isScoreInput, scoreAfter, scoreSettled } from './score-beat'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
 import type {
   LoadoutWaitEffect,
@@ -45,6 +46,7 @@ export type SessionIntent =
 export type StudyInput =
   | { type: 'intent'; intent: SessionIntent }
   | { type: 'fling-landed' }
+  | { type: 'deal-in-done' }
   | { type: 'flip-in-done' }
   | { type: 'grade-primed'; grade: Grade | null }
   | PayoutInput
@@ -81,7 +83,8 @@ export function inputStep(state: StudyState, event: StudyEvent, ctx: StudyContex
   if (event.type === 'intent') return intentStep(state, event.intent, ctx)
   if (event.type === 'fling-landed') return landingStep(state)
   if (event.type === 'grade-primed') return stepped(ui, { primed: event.grade })
-  if (event.type === 'flip-in-done') return flipInDoneStep(ui)
+  if (event.type === 'deal-in-done') return dealInDoneStep(state)
+  if (event.type === 'flip-in-done') return flipInDoneStep(state)
   if (event.type === 'loadout-settled') return loadoutSettledStep(ui, ctx)
   if (isPayoutInput(event)) return payoutStep(ui)
   if (isScoreInput(event)) return scoreStep(state, event)
@@ -99,16 +102,27 @@ function payoutStep(ui: StudyUi): InputStep {
 }
 
 function scoreStep({ session, ui }: StudyState, input: ScoreInput): InputStep {
-  const score = scoreAfter(ui.score, session, input)
+  const score = scoreAfter(ui.score, input, { session, handoff: ui.handoff })
 
   return stepped(ui, { score: score.state }, score.effects)
 }
 
-function flipInDoneStep(ui: StudyUi): InputStep {
+function dealInDoneStep({ session, ui }: StudyState): InputStep {
   const stage = stageOf(ui)
-  const step = flipInDone(stage)
+  const step = dealInDone(stage, session)
 
   return stepped(ui, step.state, step.effects)
+}
+
+function flipInDoneStep({ session, ui }: StudyState): InputStep {
+  if (ui.handoff.phase !== 'flipping-in') return stepped(ui, {})
+
+  const stage = stageOf(ui)
+  const flipped = flipInDone(stage)
+  const score = scoreSettled(ui.score, session)
+  const effects = [...flipped.effects, ...score.effects]
+
+  return stepped(ui, { ...flipped.state, score: score.state }, effects)
 }
 
 function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext): InputStep {

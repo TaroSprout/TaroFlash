@@ -36,7 +36,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
   const decks = buildDeckResolution(() => view.decks.value)
 
-  const chrome = useSessionChrome(view.position)
+  const chrome = useSessionChrome(view.position, view.came_from)
 
   const context: StudySessionContext = {
     view: { ...view, round_loadout },

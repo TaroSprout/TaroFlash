@@ -1,5 +1,7 @@
 import SessionStudyingComponent from '@/views/study-session/session-studying/index.vue'
 import { Section } from '@tests/support/vtu/section'
+import { StudyCardScore } from '../study-card-score/study-card-score.js'
+import { StudyLoadout } from '../study-loadout/study-loadout.js'
 import { SESSION_FLASHCARD, SESSION_STUDYING_MAIN } from './selectors.js'
 
 export class SessionStudyingMain extends Section {
@@ -16,5 +18,13 @@ export class SessionStudying extends Section {
 
   get card_stage() {
     return this.root.findComponent({ name: 'CardStage' })
+  }
+
+  get card_score() {
+    return new StudyCardScore(this)
+  }
+
+  get loadout() {
+    return new StudyLoadout(this)
   }
 }

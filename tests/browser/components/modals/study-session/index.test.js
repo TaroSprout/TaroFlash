@@ -10,8 +10,8 @@ import { motionStoreStub } from '@tests/fixtures/motion'
 import { nextFrames } from '@tests/helpers/settle'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { slotStub } from '@tests/helpers/slot-stub'
-import { DropdownButton } from '@tests/support/components/ui-kit/dropdown-button/dropdown-button.js'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
+import { cameFromOn } from '@/views/study-session/session-screen'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 // DialogCard claims the status bar text; stubbed so it doesn't need the theme store.
@@ -55,6 +55,7 @@ vi.mock('@/utils/animations/session-pane', () => ({
 // controller's own orchestration is unit-tested directly elsewhere.
 const {
   position_ref,
+  came_from_ref,
   can_edit_ref,
   session_decks_ref,
   editing_ref,
@@ -75,6 +76,7 @@ const {
   const { ref } = await import('vue')
 
   const position_ref = ref({ phase: 'study', stage: 'studying', overlay: null })
+  const came_from_ref = ref(null)
   const can_edit_ref = ref(true)
   const session_decks_ref = ref([{ id: 1, title: 'My Deck' }])
   const editing_ref = ref(false)
@@ -110,6 +112,7 @@ const {
     context: {
       view: {
         position: position_ref,
+        came_from: came_from_ref,
         can_edit: can_edit_ref,
         editing: editing_ref,
         decks: session_decks_ref,
@@ -117,7 +120,8 @@ const {
         payout_beat: payout_beat_ref,
         session_clips: session_clips_ref,
         session_score: ref(null),
-        score_beat: ref({ beat: 'rest', card_id: null, shown: { points: 0, fortune: 1 } }),
+        score_beat: ref({ bank: 'still', shown: { points: 0, fortune: 1 }, arrival: null }),
+        round_target: ref(null),
         arrival_preview: ref(null),
         session_loadout: ref([]),
         round_loadout: ref([]),
@@ -132,6 +136,7 @@ const {
 
   return {
     position_ref,
+    came_from_ref,
     can_edit_ref,
     session_decks_ref,
     editing_ref,
@@ -157,7 +162,7 @@ vi.mock('@/views/study-session/composables/session-controller', async () => {
   return {
     provideStudySessionController: (options) => {
       capturedControllerOptions.current = options
-      controllerMock.context.chrome = useSessionChrome(position_ref)
+      controllerMock.context.chrome = useSessionChrome(position_ref, came_from_ref)
       return controllerMock
     }
   }
@@ -214,6 +219,7 @@ function makeWrapper({ close = vi.fn(), deck_ids = [1], real_transition = false 
           SessionRound: SessionRoundStub,
           SessionStudying: SessionStudyingStub,
           SessionPayout: SessionPayoutStub,
+          HandPouchButton: true,
           ...(real_transition ? { transition: false } : {})
         },
         provide: {
@@ -239,6 +245,7 @@ function studyAt(stage, overlay = null) {
 }
 
 async function moveTo(position) {
+  came_from_ref.value = cameFromOn(came_from_ref.value, position_ref.value, position)
   position_ref.value = position
   await nextTick()
   await nextFrames()
@@ -272,6 +279,7 @@ describe('StudySession (index.vue)', () => {
       mock.mockClear()
     }
     position_ref.value = studyAt('studying')
+    came_from_ref.value = null
     can_edit_ref.value = true
     session_decks_ref.value = [{ id: 1, title: 'My Deck' }]
     editing_ref.value = false
@@ -305,71 +313,40 @@ describe('StudySession (index.vue)', () => {
       expect(wrapper.header_nav.close.exists()).toBe(true)
     })
 
-    test('renders the ending menu and no nav button while studying', () => {
+    test('renders the stop button and no close or back while studying', () => {
       const { wrapper } = makeWrapper()
 
-      expect(wrapper.header_menu_component.props('ending')).toBe(true)
+      expect(wrapper.header_nav.stop.exists()).toBe(true)
       expect(wrapper.header_nav.close.exists()).toBe(false)
       expect(wrapper.header_nav.back.exists()).toBe(false)
     })
 
-    test('keeps the pre-payout menu while the payout hides the header', async () => {
+    test('keeps the pre-payout stop button while the payout hides the header', async () => {
       const { wrapper } = makeWrapper()
 
       await finishSession()
 
-      expect(wrapper.header_menu_component.props('ending')).toBe(true)
+      expect(wrapper.header_nav.stop.exists()).toBe(true)
       expect(wrapper.header_nav.close.exists()).toBe(false)
     })
   })
 
-  test('the header menu renders during the studying phase', () => {
-    const { wrapper } = makeWrapper()
-    expect(wrapper.header_menu.exists()).toBe(true)
-  })
-
-  test('header-end (menu) is absent on the cover', () => {
+  test('the stop button is absent on the cover', () => {
     position_ref.value = studyAt('cover')
     const { wrapper } = makeWrapper()
 
-    expect(wrapper.header_menu.exists()).toBe(false)
+    expect(wrapper.header_nav.stop.exists()).toBe(false)
   })
 
-  // ── header-end menu delegates to the controller ────────────────────────────
-
-  test('the menu end calls back — never exits directly', async () => {
+  test('the stop button calls back — never exits directly', async () => {
     const { wrapper, close } = makeWrapper()
 
-    const dropdown = new DropdownButton(() => wrapper.header_menu, { rootless: true })
-    await dropdown.button.trigger('click')
-    await nextFrames()
-
-    const end_option = dropdown.popup.options.find((option) => option.text() === 'End session')
-    await end_option.trigger('click')
+    await wrapper.header_nav.stop.trigger('click')
 
     expect(mockBack).toHaveBeenCalledOnce()
     expect(mockDismiss).not.toHaveBeenCalled()
     expect(mockExit).not.toHaveBeenCalled()
     expect(close).not.toHaveBeenCalled()
-  })
-
-  test('menu edit/move/delete delegate to the controller', async () => {
-    const { wrapper } = makeWrapper()
-
-    const menu = wrapper.header_menu_component
-    menu.vm.$emit('edit')
-    menu.vm.$emit('move')
-    menu.vm.$emit('delete')
-
-    expect(mockStartEdit).toHaveBeenCalledOnce()
-    expect(controllerMock.context.dispatch).toHaveBeenCalledWith({
-      type: 'intent',
-      intent: { kind: 'move-cards' }
-    })
-    expect(controllerMock.context.dispatch).toHaveBeenCalledWith({
-      type: 'intent',
-      intent: { kind: 'delete-cards' }
-    })
   })
 
   describe('toolbar', () => {
@@ -575,13 +552,78 @@ describe('StudySession (index.vue)', () => {
       expect(SlotProbe.in(wrapper.payout_stage, 'session-payout-stub').exists).toBe(false)
     })
 
-    test('the outlet pager is always instant, including on arrival at the payout', async () => {
+    test('the payout stage is the only pager; the outlet swaps panes itself', () => {
       const { wrapper } = makeWrapper()
-      expect(wrapper.pagers.at(0).props('instant')).toBe(true)
 
-      await finishSession()
+      expect(wrapper.pagers).toHaveLength(1)
+      expect(SlotProbe.in(wrapper.outlet, 'session-studying-stub').exists).toBe(true)
+    })
+  })
 
-      expect(wrapper.pagers.at(0).props('instant')).toBe(true)
+  describe('the outlet pane swap', () => {
+    function dealtIn() {
+      return controllerMock.context.dispatch.mock.calls.filter(
+        ([input]) => input.type === 'deal-in-done'
+      )
+    }
+
+    beforeEach(() => {
+      controllerMock.context.dispatch.mockClear()
+      mockSessionPaneEnter.mockClear()
+    })
+
+    test('pops the studying pane in with no delay, then reports the deal-in done', async () => {
+      makeWrapper({ real_transition: true })
+      await moveTo(studyAt('cover'))
+      controllerMock.context.dispatch.mockClear()
+
+      await moveTo(studyAt('studying'))
+
+      expect(mockSessionPaneEnter).toHaveBeenCalledWith(expect.objectContaining({ instant: true }))
+      await vi.waitFor(() => expect(dealtIn().length).toBeGreaterThan(0))
+    })
+
+    test('deals the studying pane in from the hand, then reports the deal-in done', async () => {
+      makeWrapper({ real_transition: true })
+      await moveTo(studyAt('hand'))
+      mockSessionPaneEnter.mockClear()
+      controllerMock.context.dispatch.mockClear()
+
+      await moveTo(studyAt('studying'))
+
+      await vi.waitFor(() => expect(dealtIn().length).toBeGreaterThan(0))
+      expect(mockSessionPaneEnter).not.toHaveBeenCalled()
+    })
+
+    test('deals the studying pane in when the hand was dealt from the round page', async () => {
+      position_ref.value = studyAt('cover')
+      makeWrapper({ real_transition: true })
+      await moveTo(studyAt('hand'))
+      mockSessionPaneEnter.mockClear()
+      controllerMock.context.dispatch.mockClear()
+
+      await moveTo(studyAt('studying'))
+
+      await vi.waitFor(() => expect(dealtIn().length).toBeGreaterThan(0))
+      expect(mockSessionPaneEnter).not.toHaveBeenCalled()
+    })
+
+    test('reports the deal-in done once a resumed session reaches studying', async () => {
+      position_ref.value = studyAt('resuming')
+      makeWrapper({ real_transition: true })
+
+      await moveTo(studyAt('studying'))
+
+      await vi.waitFor(() => expect(dealtIn().length).toBeGreaterThan(0))
+    })
+
+    test('reports no deal-in when the round pane enters', async () => {
+      makeWrapper({ real_transition: true })
+
+      await moveTo(studyAt('cover'))
+      await nextFrames()
+
+      expect(dealtIn()).toEqual([])
     })
   })
 

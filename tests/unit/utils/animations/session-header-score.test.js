@@ -1,57 +1,9 @@
 import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
 import { gsap } from 'gsap'
-import {
-  SWEEP_STEP,
-  bankScore,
-  countScore,
-  popFortune,
-  sweepLoadout
-} from '@/utils/animations/session-header-score'
-
-function slot(fires) {
-  return {
-    card: document.createElement('div'),
-    floater: document.createElement('span'),
-    fires
-  }
-}
+import { bankScore, countScore, popFortune } from '@/utils/animations/session-header-score'
 
 afterEach(() => {
   gsap.globalTimeline.clear()
-})
-
-describe('sweepLoadout', () => {
-  test('gives a quiet slot a silent beat of its own', () => {
-    const timeline = sweepLoadout([slot(false), slot(false), slot(false)])
-
-    expect(timeline.duration()).toBeCloseTo(3 * SWEEP_STEP)
-  })
-
-  test('bumps a firing card and drifts its floater at its own slot', () => {
-    const quiet = slot(false)
-    const firing = slot(true)
-    const timeline = sweepLoadout([quiet, firing])
-
-    timeline.progress((SWEEP_STEP + 0.05) / timeline.duration())
-
-    expect(firing.card.style.transform).not.toBe('')
-    expect(Number(firing.floater.style.opacity)).toBeGreaterThan(0)
-    expect(quiet.card.style.transform).toBe('')
-    expect(quiet.floater.style.opacity).toBe('')
-  })
-
-  test('leaves a firing slot untouched before its beat', () => {
-    const firing = slot(true)
-    const timeline = sweepLoadout([slot(false), firing])
-
-    timeline.progress((SWEEP_STEP - 0.05) / timeline.duration())
-
-    expect(firing.card.style.transform).toBe('')
-  })
-
-  test('sweeps an empty loadout in no time', () => {
-    expect(sweepLoadout([]).duration()).toBe(0)
-  })
 })
 
 describe('countScore', () => {

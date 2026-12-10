@@ -1,7 +1,6 @@
 import SessionHeaderScoreComponent from '@/views/study-session/session-header-score.vue'
 import { FortuneMark } from '@/components/items'
 import { Section } from '@tests/support/vtu/section'
-import { PowerupCard } from '@tests/support/components/items/powerup-card/powerup-card.js'
 import { SESSION_HEADER_SCORE } from './selectors.js'
 
 export class SessionHeaderScore extends Section {
@@ -28,23 +27,19 @@ export class SessionHeaderScore extends Section {
     return this.child(FortuneMark)
   }
 
-  get loadout() {
-    return this.el('loadout')
+  get target() {
+    return this.el('target')
   }
 
-  get loadout_cards() {
-    return this.all('loadout-card')
+  get track() {
+    return this.el('track')
   }
 
-  get loadout_floaters() {
-    return this.all('loadout-floater')
+  get fill() {
+    return this.el('fill')
   }
 
-  loadout_floater_mark(index) {
-    return this.loadout_floaters[index].findComponent(FortuneMark)
-  }
-
-  loadout_card(index) {
-    return new PowerupCard(() => this.loadout_cards[index])
+  get target_label() {
+    return this.el('target-label')
   }
 }

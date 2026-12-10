@@ -171,6 +171,8 @@ function makeSession({ draft = (cards) => cards, loadout = [] } = {}) {
     start: () => {
       intend({ kind: 'deal' })
       intend({ kind: 'start' })
+      send({ type: 'deal-in-done' })
+      send({ type: 'flip-in-done' })
     },
     leave: () => intend({ kind: 'leave' }),
     drop: (card_id) => send({ type: 'cards-moved', card_ids: [card_id], deck_id: OTHER_DECK_ID }),

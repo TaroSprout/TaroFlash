@@ -189,6 +189,11 @@ async function opened(cards, options) {
   return engine
 }
 
+function dealIn(engine) {
+  engine.dispatch({ type: 'deal-in-done' })
+  engine.dispatch({ type: 'flip-in-done' })
+}
+
 function grade(engine) {
   engine.dispatch({ type: 'intent', intent: { kind: 'grade', grade: Rating.Good } })
   engine.dispatch({ type: 'fling-landed' })
@@ -218,6 +223,7 @@ describe('through the real engine', () => {
 
     expect(activeCardOf(engine.getState().session)?.id).toBe(2)
 
+    dealIn(engine)
     grade(engine)
 
     expect(activeCardOf(engine.getState().session)).toBeUndefined()
@@ -231,6 +237,7 @@ describe('through the real engine', () => {
     })
     engine.dispatch({ type: 'intent', intent: { kind: 'deal' } })
     engine.dispatch({ type: 'intent', intent: { kind: 'start' } })
+    dealIn(engine)
 
     grade(engine)
     await flushPromises()

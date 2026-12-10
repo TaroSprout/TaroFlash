@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { screenOf } from '@/views/study-session/session-screen'
-import { enterSfxOf, headerFades } from '@/views/study-session/session-screen-move'
+import { dealsIn, enterSfxOf, headerFades } from '@/views/study-session/session-screen-move'
 
 const study = (stage, overlay = null) => ({ phase: 'study', stage, overlay })
 
@@ -21,10 +21,10 @@ const HAND_TITLE = 'study-session.hand.title'
 const EXPECTED = {
   loading: ['round', 'round', 'path', 'deal', ROUND_TITLE, 'ui.press', true, 'shown'],
   cover: ['round', 'round', 'path', 'deal', ROUND_TITLE, 'ui.press', true, 'shown'],
-  resuming: ['resuming', 'studying', null, 'none', ROUND_TITLE, 'ui.press', false, 'shown'],
+  resuming: ['resuming', 'studying', null, 'none', ROUND_TITLE, 'ui.press', true, 'shown'],
   hand: ['hand', 'round', 'hand', 'begin', HAND_TITLE, 'ui.press', true, 'shown'],
   'hand + pouch': ['hand', 'round', 'hand', 'begin', HAND_TITLE, 'ui.press', true, 'shown'],
-  studying: ['studying', 'studying', null, 'none', null, 'ui.press', false, 'shown'],
+  studying: ['studying', 'studying', null, 'none', null, 'ui.press', true, 'shown'],
   'studying + edit': [
     'studying-edit',
     'studying',
@@ -32,7 +32,7 @@ const EXPECTED = {
     'flip-done',
     null,
     'ui.press',
-    false,
+    true,
     'shown'
   ],
   payout: ['payout', 'payout', null, 'none', null, 'session.complete', false, 'hidden']
@@ -44,8 +44,8 @@ const HEADERS = {
   resuming: ['close', 'plain-title', 'none', null],
   hand: ['back', 'swap-title', 'pouch', 'deal'],
   'hand + pouch': ['back', 'swap-title', 'pouch', 'deal'],
-  studying: ['menu', 'score', 'none', null],
-  'studying + edit': ['menu', 'score', 'none', null],
+  studying: ['stop', 'score', 'pouch', null],
+  'studying + edit': ['stop', 'score', 'pouch', null],
   payout: ['close', 'plain-title', 'none', null]
 }
 
@@ -81,12 +81,27 @@ describe('headerFades', () => {
     ['cover', 'hand', true],
     ['hand', 'cover', true],
     ['cover', 'studying', false],
-    ['hand', 'studying', false],
+    ['hand', 'studying', true],
+    ['hand + pouch', 'studying', true],
     ['studying', 'payout', false],
     ['hand', 'hand + pouch', false],
     [null, 'cover', false]
   ])('%s → %s fades: %s', (from, to, fades) => {
     expect(headerFades(move(from, to))).toBe(fades)
+  })
+})
+
+describe('dealsIn', () => {
+  test.each([
+    ['hand', 'studying', true],
+    ['hand + pouch', 'studying', true],
+    ['resuming', 'studying', false],
+    ['cover', 'studying', false],
+    ['hand', 'studying + edit', false],
+    ['studying', 'payout', false],
+    [null, 'studying', false]
+  ])('%s → %s deals in: %s', (from, to, deals) => {
+    expect(dealsIn(move(from, to))).toBe(deals)
   })
 })
 

@@ -10,9 +10,16 @@ export type SfxEffect = { kind: 'sfx'; id: SfxRole }
 
 export type ScoreShown = { points: number; fortune: number }
 
-export type ScorePlay =
-  | { beat: 'sweep'; card_id: number; firings: readonly PayoutFiring[] }
-  | { beat: 'bank'; from: ScoreShown; to: ScoreShown }
+export type SweepPlay = {
+  beat: 'sweep'
+  card_id: number
+  points: number
+  firings: readonly PayoutFiring[]
+}
+
+export type BankPlay = { beat: 'bank'; from: ScoreShown; to: ScoreShown }
+
+export type ScorePlay = SweepPlay | BankPlay
 
 export type ScoreEffect = { kind: 'play-score'; play: ScorePlay }
 

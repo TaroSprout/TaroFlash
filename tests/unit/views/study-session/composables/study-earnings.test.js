@@ -113,6 +113,8 @@ async function passThenRegradeAgain() {
   await session.open(undefined)
   session.send({ type: 'intent', intent: { kind: 'deal' } })
   session.send({ type: 'intent', intent: { kind: 'start' } })
+  session.send({ type: 'deal-in-done' })
+  session.send({ type: 'flip-in-done' })
 
   for (let pass = 0; pass < S1_FIRST_THRESHOLD; pass++) session.review(Rating.Good)
   await flushPromises()
