@@ -358,6 +358,14 @@ describe('spending charges on reaching the summary', () => {
     expect(facts.find((fact) => fact.kind === 'spend-charges').keys).toEqual(['beginners_luck'])
   })
 
+  test('with both fired, spends both in the order they first fired', () => {
+    const firings = [{ card_id: 1, key: 'steady_hand' }, BEGINNERS_LUCK_ON_1]
+
+    expect(stop(firedRecord('studying', firings)).facts).toEqual([
+      spend(['steady_hand', 'beginners_luck'])
+    ])
+  })
+
   test('a restored summary emits no bank or spend facts', () => {
     const { score, loadout } = firedRecord('summary', [BEGINNERS_LUCK_ON_1], 100)
     const input = { ...SESSION, queue: [1], entries: [], score, loadout, completed: true }

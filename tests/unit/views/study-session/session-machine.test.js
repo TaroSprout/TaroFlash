@@ -453,6 +453,17 @@ describe('a hand play', () => {
     expect(intend(open, intent)).toEqual({ state: open, effects: [] })
   })
 
+  test('an open offer holds an edit-face', () => {
+    const open = offered()
+    const position = { ...STUDYING, overlay: { kind: 'edit', card_id: 1 } }
+    const editing = { ...open, ui: { ...open.ui, position } }
+
+    expect(intend(editing, { kind: 'edit-face', side: 'back', text: 'Answer' })).toEqual({
+      state: editing,
+      effects: []
+    })
+  })
+
   test('cancelling the offer frees the flip again', () => {
     const cancelled = intend(offered(), { kind: 'cancel-offer' }).state
     const { state } = intend(cancelled, { kind: 'flip' })

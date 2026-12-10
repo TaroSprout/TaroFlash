@@ -102,6 +102,22 @@ describe('useStudyRewardsPort', () => {
 
       expect(spendCharges).toHaveBeenCalledExactlyOnceWith(['beginners_luck'], 'session:s1:spend')
     })
+
+    test('spends every fired key under the one session spend occasion', () => {
+      const spendCharges = vi.fn()
+      inventoryStore.spendCharges = spendCharges
+
+      rewards.spend({
+        kind: 'spend-charges',
+        keys: ['beginners_luck', 'steady_hand'],
+        session_id: 's1'
+      })
+
+      expect(spendCharges).toHaveBeenCalledExactlyOnceWith(
+        ['beginners_luck', 'steady_hand'],
+        'session:s1:spend'
+      )
+    })
   })
 
   describe('charges', () => {

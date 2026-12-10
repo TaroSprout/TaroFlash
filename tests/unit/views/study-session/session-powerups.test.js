@@ -1,5 +1,12 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { hotHand, steadyHand, loadoutOf, beginnersLuck, redemption } from '@shared/powerups'
+import {
+  addFortune,
+  hotHand,
+  steadyHand,
+  loadoutOf,
+  beginnersLuck,
+  redemption
+} from '@shared/powerups'
 import { bankedClips, FOIL_POINTS_FACTOR, POINTS_PER_CLIP, POINTS_PER_PASS } from '@shared/rewards'
 import {
   arrivalPreview,
@@ -371,6 +378,81 @@ describe('scoreAnswer with hot hand', () => {
 
   test('a session that fires lists hot_hand once', () => {
     expect(firedKeys(scoreOf(run(8, 0.9), [hotHand]))).toEqual(['hot_hand'])
+  })
+})
+
+describe('fortune folding', () => {
+  function played(answers, loadout) {
+    return answers.reduce(
+      ({ score, payouts }, next) => {
+        const { score: after, payout } = playAnswer(score, next, loadout)
+
+        return { score: after, payouts: [...payouts, payout] }
+      },
+      { score: emptySessionScore(), payouts: [] }
+    )
+  }
+
+  function folded(payouts) {
+    const deltas = payouts.flatMap(({ firings }) => firings.map(({ fortune }) => fortune))
+
+    return deltas.reduce(addFortune, emptySessionScore().fortune)
+  }
+
+  function run(count) {
+    return Array.from({ length: count }, (_, i) =>
+      answer(i + 1, true, 1, { target_retention: 0.9 })
+    )
+  }
+
+  test.each([
+    [5, 1, []],
+    [6, 1.1, [{ key: 'hot_hand', fortune: 0.1 }]],
+    [10, 1.5, [{ key: 'hot_hand', fortune: 0.1 }]],
+    [11, 1.7, [{ key: 'hot_hand', fortune: 0.2 }]],
+    [16, 2.8, [{ key: 'hot_hand', fortune: 0.3 }]],
+    [20, 4, [{ key: 'hot_hand', fortune: 0.3 }]]
+  ])('a %i-pass Hot Hand run ends at Fortune %d', (count, fortune, last) => {
+    const { score, payouts } = played(run(count), [hotHand])
+
+    expect(score.fortune).toBe(fortune)
+    expect(payouts.at(-1).firings).toEqual(last)
+    expect(folded(payouts)).toBe(score.fortune)
+  })
+
+  test('a 20-pass Hot Hand run at 80% folds its firings to Fortune 6.7', () => {
+    const answers = Array.from({ length: 20 }, (_, i) =>
+      answer(i + 1, true, 1, { target_retention: 0.8 })
+    )
+    const { score, payouts } = played(answers, [hotHand])
+
+    expect(score.fortune).toBe(6.7)
+    expect(folded(payouts)).toBe(6.7)
+  })
+
+  test('Steady Hand and Redemption on one answer each pay a tenth', () => {
+    const pass = answer(1, true, 1, { ...LONG_HELD, overdue: true })
+    const { score, payouts } = played([pass], [steadyHand, redemption])
+
+    expect(score.fortune).toBe(1.2)
+    expect(payouts[0].firings).toEqual([
+      { key: 'steady_hand', fortune: 0.1 },
+      { key: 'redemption', fortune: 0.1 }
+    ])
+    expect(folded(payouts)).toBe(1.2)
+  })
+
+  test('Hot Hand, Steady Hand and Redemption on one answer fold to the tenth', () => {
+    const pass = answer(11, true, 1, { ...LONG_HELD, overdue: true, target_retention: 0.9 })
+    const { score, payouts } = played([...run(10), pass], [hotHand, steadyHand, redemption])
+
+    expect(score.fortune).toBe(1.9)
+    expect(payouts.at(-1).firings).toEqual([
+      { key: 'hot_hand', fortune: 0.2 },
+      { key: 'steady_hand', fortune: 0.1 },
+      { key: 'redemption', fortune: 0.1 }
+    ])
+    expect(folded(payouts)).toBe(1.9)
   })
 })
 

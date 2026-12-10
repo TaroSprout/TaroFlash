@@ -78,6 +78,26 @@ describe('playHand', () => {
     expect(record.hand.offer).toEqual({ key: 'draw_again', card_id: 1, offered, open: true })
   })
 
+  test('offers the whole pool without a roll when it is exactly the offer count', () => {
+    const { record, effects } = played(handRecord({ queue: [1, 2, 3, 4] }))
+
+    expect(effects).toEqual([])
+    expect(record.hand.offer).toEqual({
+      key: 'draw_again',
+      card_id: 1,
+      offered: [2, 3, 4],
+      open: true
+    })
+  })
+
+  test('asks for a roll once the pool is one bigger than the offer count', () => {
+    const { effects } = played(handRecord({ queue: [1, 2, 3, 4, 5] }))
+
+    expect(effects).toEqual([
+      { kind: 'deal-offer', key: 'draw_again', card_id: 1, count: DRAW_AGAIN_OFFERS }
+    ])
+  })
+
   test('is refused on the last card', () => {
     const last = handRecord({ queue: [1, 2], entries: [studyEntry(1)] })
 
@@ -165,6 +185,13 @@ describe('pickOffer', () => {
     expect(pickOffer(open, 6).record).toBe(open)
   })
 
+  test('is refused once an offered card has left the later pool', () => {
+    const open = openOffered(handRecord())
+    const shrunk = { ...open, queue: [1, 2, 3, 5, 6] }
+
+    expect(pickOffer(shrunk, 2).record).toBe(shrunk)
+  })
+
   test('is refused once the session has ended', () => {
     const open = openOffered(handRecord())
     const { record: ended } = stop(open)
@@ -218,6 +245,27 @@ describe('cancelOffer', () => {
 
     expect(effects).toEqual([])
     expect(record.hand.offer).toEqual({ ...cancelled.hand.offer, open: true })
+  })
+
+  test('a replay rolls afresh once the active card has changed', () => {
+    const cancelled = cancelOffer(openOffered(handRecord())).record
+    const moved = { ...cancelled, entries: [studyEntry(1)] }
+    const { record, effects } = played(moved)
+
+    expect(record).toBe(moved)
+    expect(effects).toEqual([
+      { kind: 'deal-offer', key: 'draw_again', card_id: 2, count: DRAW_AGAIN_OFFERS }
+    ])
+  })
+
+  test('a replay rolls afresh once an offered card has left the later pool', () => {
+    const cancelled = cancelOffer(openOffered(handRecord())).record
+    const shrunk = { ...cancelled, queue: [1, 2, 3, 5, 6] }
+    const { effects } = played(shrunk)
+
+    expect(effects).toEqual([
+      { kind: 'deal-offer', key: 'draw_again', card_id: 1, count: DRAW_AGAIN_OFFERS }
+    ])
   })
 
   test('changes nothing with no offer open', () => {
