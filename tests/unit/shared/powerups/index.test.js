@@ -2,7 +2,6 @@ import { describe, test, expect } from 'vite-plus/test'
 import { drawAgainItem } from '@shared/items'
 import {
   HAND_POWER_UPS,
-  HAND_POWER_UP_BY_KEY,
   POWER_UPS,
   POWER_UP_BY_KEY,
   POWER_UP_FORTUNE,
@@ -118,8 +117,8 @@ describe('drawAgain', () => {
     expect(drawAgain.change).toEqual({ kind: 'trade-card', offers: 3 })
   })
 
-  test('is found by its key among the hand power-ups', () => {
-    expect(HAND_POWER_UP_BY_KEY).toEqual({ draw_again: drawAgain })
+  test('is found by its key among the power-ups', () => {
+    expect(POWER_UP_BY_KEY.draw_again).toBe(drawAgain)
   })
 
   test('costs one charge and no Fortune', () => {

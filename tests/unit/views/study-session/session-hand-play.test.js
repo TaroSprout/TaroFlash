@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { DRAW_AGAIN_OFFERS } from '@shared/powerups'
+import { DRAW_AGAIN_OFFERS, startPowerUps } from '@shared/powerups'
 import {
   canPlayHand,
   cancelOffer,
@@ -21,14 +21,16 @@ function handRecord({
   fortune = 1,
   charges = { draw_again: 1 },
   played = [],
-  offer = null,
+  pending = null,
   entries = [],
   phase = 'studying'
 } = {}) {
   const { record } = liveSession({ queue, entries, phase })
   const score = { ...emptySessionScore(), fortune }
 
-  return { ...record, score, hand: { charges, played, offer } }
+  const powerups = { ...startPowerUps([], charges), played, pending }
+
+  return { ...record, score, powerups }
 }
 
 function played(record) {
@@ -75,17 +77,24 @@ describe('playHand', () => {
     const { record, effects } = played(handRecord({ queue }))
 
     expect(effects).toEqual([])
-    expect(record.hand.offer).toEqual({ key: 'draw_again', card_id: 1, offered, open: true })
+    expect(record.powerups.pending).toEqual({
+      key: 'draw_again',
+      kind: 'trade-card',
+      card_id: 1,
+      options: offered,
+      open: true
+    })
   })
 
   test('offers the whole pool without a roll when it is exactly the offer count', () => {
     const { record, effects } = played(handRecord({ queue: [1, 2, 3, 4] }))
 
     expect(effects).toEqual([])
-    expect(record.hand.offer).toEqual({
+    expect(record.powerups.pending).toEqual({
       key: 'draw_again',
+      kind: 'trade-card',
       card_id: 1,
-      offered: [2, 3, 4],
+      options: [2, 3, 4],
       open: true
     })
   })
@@ -126,10 +135,11 @@ describe('dealOffer', () => {
   test('opens an offer of distinct later cards from the rolls', () => {
     const record = openOffered(handRecord())
 
-    expect(record.hand.offer).toEqual({
+    expect(record.powerups.pending).toEqual({
       key: 'draw_again',
+      kind: 'trade-card',
       card_id: 1,
-      offered: [2, 3, 4],
+      options: [2, 3, 4],
       open: true
     })
   })
@@ -137,7 +147,7 @@ describe('dealOffer', () => {
   test('draws each roll from the cards still left', () => {
     const record = dealt(handRecord(), [0.99, 0.99, 0])
 
-    expect(record.hand.offer.offered).toEqual([6, 5, 2])
+    expect(record.powerups.pending.options).toEqual([6, 5, 2])
   })
 
   test('spends nothing', () => {
@@ -145,7 +155,7 @@ describe('dealOffer', () => {
     const record = dealt(before)
 
     expect(record.score).toEqual(before.score)
-    expect(record.hand.played).toEqual([])
+    expect(record.powerups.played).toEqual([])
   })
 
   test('is ignored once its card is no longer active', () => {
@@ -163,8 +173,8 @@ describe('pickOffer', () => {
 
     expect(record.queue).toEqual([3, 2, 1, 4, 5, 6])
     expect(record.score.fortune).toBe(1.4)
-    expect(record.hand.played).toEqual(['draw_again'])
-    expect(record.hand.offer).toBeNull()
+    expect(record.powerups.played).toEqual(['draw_again'])
+    expect(record.powerups.pending).toBeNull()
     expect(facts).toEqual([
       { kind: 'spend-play', key: 'draw_again', play: 0 },
       { kind: 'card-served', card_id: 3 }
@@ -202,11 +212,11 @@ describe('pickOffer', () => {
   test('records the play after the answers before it', () => {
     const answered = { kind: 'answer', answer: { card_id: 9, passed: true } }
     const before = handRecord()
-    const score = { ...before.score, history: [answered] }
-    const open = openOffered({ ...before, score })
+    const powerups = { ...before.powerups, history: [answered] }
+    const open = openOffered({ ...before, powerups })
     const { record } = pickOffer(open, 3)
 
-    expect(record.score.history).toEqual([
+    expect(record.powerups.history).toEqual([
       answered,
       { kind: 'hand-play', key: 'draw_again', card_id: 1, picked: 3 }
     ])
@@ -225,9 +235,9 @@ describe('cancelOffer', () => {
     const before = handRecord()
     const { record, facts } = cancelOffer(openOffered(before))
 
-    expect(record.hand.offer.open).toBe(false)
+    expect(record.powerups.pending.open).toBe(false)
     expect(record.score).toEqual(before.score)
-    expect(record.hand.played).toEqual([])
+    expect(record.powerups.played).toEqual([])
     expect(facts).toEqual([])
   })
 
@@ -235,8 +245,8 @@ describe('cancelOffer', () => {
     const cancelled = cancelOffer(openOffered(handRecord())).record
     const reopened = played(cancelled).record
 
-    expect(cancelled.score.history).toEqual([])
-    expect(reopened.score.history).toEqual([])
+    expect(cancelled.powerups.history).toEqual([])
+    expect(reopened.powerups.history).toEqual([])
   })
 
   test('a replay reopens the very same cards without a new roll', () => {
@@ -244,7 +254,7 @@ describe('cancelOffer', () => {
     const { record, effects } = played(cancelled)
 
     expect(effects).toEqual([])
-    expect(record.hand.offer).toEqual({ ...cancelled.hand.offer, open: true })
+    expect(record.powerups.pending).toEqual({ ...cancelled.powerups.pending, open: true })
   })
 
   test('a replay rolls afresh once the active card has changed', () => {
@@ -320,20 +330,19 @@ describe('handChargesOf', () => {
 })
 
 describe('start', () => {
-  test('keeps a hand already on the record', () => {
-    const hand = { charges: { draw_again: 2 }, played: ['draw_again'], offer: null }
-    const cover = { ...handRecord({ phase: 'cover' }), hand }
+  test('keeps the power-ups already on the record', () => {
+    const cover = handRecord({ phase: 'cover', charges: { draw_again: 2 }, played: ['draw_again'] })
+    const charges = { draw_again: 5 }
 
-    expect(start(cover, [], { draw_again: 5 }).record.hand).toBe(hand)
+    expect(start(cover, { equipped: [], charges }).record.powerups).toBe(cover.powerups)
   })
 
-  test('opens a fresh hand from the charges owned at start', () => {
+  test('opens fresh power-ups from the charges owned at start', () => {
     const { record } = liveSession({ phase: 'cover' })
+    const charges = { draw_again: 2 }
 
-    expect(start(record, [], { draw_again: 2 }).record.hand).toEqual({
-      charges: { draw_again: 2 },
-      played: [],
-      offer: null
-    })
+    expect(start(record, { equipped: [], charges }).record.powerups).toEqual(
+      startPowerUps([], { draw_again: 2 })
+    )
   })
 })

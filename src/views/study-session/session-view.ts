@@ -85,10 +85,12 @@ const NO_PLAYS: HandPlayable = {}
 
 const NO_IDS: readonly number[] = []
 
+const NO_KEYS: readonly SlottedKey[] = []
+
 const NO_RECORD: RecordFacet = {
   session_score: null,
   session_clips: null,
-  session_loadout: [],
+  session_loadout: NO_KEYS,
   round_target: null,
   arrival_preview: null,
   hand_charges: NO_CHARGES,
@@ -135,7 +137,7 @@ function recordFacetOf(record: SessionRecord | null): RecordFacet {
   return {
     session_score: record.score,
     session_clips: bankedClips(record.score),
-    session_loadout: record.loadout,
+    session_loadout: record.powerups?.equipped ?? NO_KEYS,
     round_target: record.target,
     arrival_preview: arrivalPreviewOf(record),
     hand_charges: handChargesOf(record),

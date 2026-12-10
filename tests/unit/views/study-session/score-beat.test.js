@@ -1,3 +1,4 @@
+import { startPowerUps } from '@shared/powerups'
 import { describe, test, expect } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { step } from '@/views/study-session/session-machine'
@@ -13,7 +14,7 @@ const DECKS = [{ id: 1, title: 'Deck', starting_side: 'front' }]
 const SWEPT = { type: 'score-swept' }
 const BANKED = { type: 'score-banked' }
 
-const HAND = { charges: { draw_again: 1 }, played: [], offer: null }
+const HAND = startPowerUps([], { draw_again: 1 })
 
 function live({ phase = 'studying', queue = [1, 2, 3] } = {}) {
   return liveSession({ phase, queue, decks: DECKS })
@@ -181,7 +182,7 @@ describe('the score beat', () => {
 
   test('a swap pays no Fortune, so nothing banks while the card it served sweeps at once', () => {
     const session = live({ queue: [1, 2, 3, 4, 5] })
-    const record = { ...session.record, hand: HAND }
+    const record = { ...session.record, powerups: HAND }
     const studying = studyState({ ...session, record })
     const played = intend(studying, { kind: 'play-hand', key: 'draw_again' })
     const dealt = { type: 'offer-dealt', key: 'draw_again', card_id: 1, rolls: [0, 0, 0] }

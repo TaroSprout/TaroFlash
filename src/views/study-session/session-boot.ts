@@ -181,7 +181,7 @@ function warmCovers(
 function resume(restored: Transition): Transition {
   if (restored.record.phase === 'summary') return restored
 
-  const started = start(restored.record, restored.record.loadout, {})
+  const started = start(restored.record, { equipped: [], charges: {} })
 
   return {
     record: started.record,

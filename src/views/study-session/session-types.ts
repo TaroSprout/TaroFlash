@@ -1,11 +1,10 @@
 import type { ReviewLog } from 'ts-fsrs'
-import type { HandCharges, HandKey, SlottedKey } from '@shared/powerups'
+import type { HandCharges, HandKey, PowerUpState, SlottedKey } from '@shared/powerups'
 import type { CardReviewResult, ReviewPlay } from '@type/study-session'
 import type { SNAPSHOT_VERSION } from '@/composables/study-session'
 import type { AwardFact, SessionFact } from './session-facts'
 import type {
   DealtCard,
-  HandState,
   RolledSides,
   SaveStatus,
   SessionEffect,
@@ -31,8 +30,7 @@ export type PersistedSession = Pick<
   version: typeof SNAPSHOT_VERSION
   completed: boolean
   score?: SessionScore
-  loadout?: SlottedKey[]
-  hand?: HandState
+  powerups?: PowerUpState
   target?: number
   dealt?: Readonly<Record<number, DealtCard>>
 }

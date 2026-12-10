@@ -1,3 +1,4 @@
+import { startPowerUps } from '@shared/powerups'
 import { describe, test, expect } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { step } from '@/views/study-session/session-machine'
@@ -228,8 +229,9 @@ describe('session rewards', () => {
   function passed(firings = []) {
     const queue = [1, 2, 3, 4, 5, 6]
     const entries = [1, 2, 3, 4, 5].map((card_id) => studyEntry(card_id))
-    const score = { points: 100, fortune: 1, scored: [1, 2, 3, 4, 5], firings, history: [] }
-    const session = liveSession({ queue, entries, score, decks: DECKS })
+    const score = { points: 100, fortune: 1, scored: [1, 2, 3, 4, 5] }
+    const powerups = { ...startPowerUps([], {}), firings }
+    const session = liveSession({ queue, entries, score, powerups, decks: DECKS })
 
     return studyState(session)
   }
@@ -281,8 +283,15 @@ describe('session rewards', () => {
 
   test('a finish that banks no clips still spends the fired power-ups', () => {
     const firings = [{ card_id: 1, key: 'beginners_luck' }]
-    const score = { points: 0, fortune: 1, scored: [1], firings, history: [] }
-    const session = liveSession({ queue: [1, 2], entries: [studyEntry(1)], score, decks: DECKS })
+    const score = { points: 0, fortune: 1, scored: [1] }
+    const powerups = { ...startPowerUps([], {}), firings }
+    const session = liveSession({
+      queue: [1, 2],
+      entries: [studyEntry(1)],
+      score,
+      powerups,
+      decks: DECKS
+    })
 
     const { state, effects } = intend(studyState(session), { kind: 'leave' }, CTX)
 
@@ -407,14 +416,14 @@ describe('a held start', () => {
 })
 
 describe('a hand play', () => {
-  const HAND = { charges: { draw_again: 1 }, played: [], offer: null }
+  const HAND = startPowerUps([], { draw_again: 1 })
   const PLAY = { kind: 'play-hand', key: 'draw_again' }
   const STUDYING = { phase: 'study', stage: 'studying', overlay: null }
 
   function handState(ui = {}, { queue = [1, 2, 3, 4, 5], fortune = 1 } = {}) {
     const session = live({ queue })
     const score = { ...session.record.score, fortune }
-    const record = { ...session.record, score, hand: HAND }
+    const record = { ...session.record, score, powerups: HAND }
 
     return studyState({ ...session, record }, ui)
   }
@@ -564,7 +573,7 @@ describe('a hand play', () => {
     const { record } = state.session
 
     expect(offeredIds(state)).toBeNull()
-    expect(record.hand.played).toEqual([])
+    expect(record.powerups.played).toEqual([])
     expect(record.score.fortune).toBe(1)
     expect(record.queue).toEqual([1, 2, 3, 4, 5])
     expect(state.ui.position).toEqual(STUDYING)
@@ -638,11 +647,7 @@ describe('a start', () => {
     const hand = intend(cover, { kind: 'deal' }).state
     const { state } = intend(hand, { kind: 'start' }, ctx)
 
-    expect(state.session.record.hand).toEqual({
-      charges: { draw_again: 2 },
-      played: [],
-      offer: null
-    })
+    expect(state.session.record.powerups).toEqual(startPowerUps([], { draw_again: 2 }))
   })
 
   test('remembers the hand as the screen studying came from', () => {

@@ -1,20 +1,19 @@
-import { describe, test, expect } from 'vite-plus/test'
+import { afterEach, describe, test, expect, vi } from 'vite-plus/test'
 import {
   addFortune,
+  finish,
   hotHand,
   steadyHand,
-  loadoutOf,
   beginnersLuck,
-  redemption
+  redemption,
+  startPowerUps
 } from '@shared/powerups'
 import { bankedClips, FOIL_POINTS_FACTOR, POINTS_PER_CLIP, POINTS_PER_PASS } from '@shared/rewards'
 import {
   arrivalPreview,
   emptySessionScore,
-  firedKeys,
   playAnswer,
-  scoreAnswer,
-  scoreHandPlay
+  scoreAnswer
 } from '@/views/study-session/session-powerups'
 import { grade } from '@/views/study-session/session-grading'
 import { dealOffer, pickOffer, playHand } from '@/views/study-session/session-hand-play'
@@ -28,9 +27,49 @@ function answer(card_id, passed = true, weight = 1, facts = {}) {
   return { ...PLAIN, card_id, passed, weight, ...facts }
 }
 
-function scoreOf(answers, loadout = []) {
-  return answers.reduce((score, next) => scoreAnswer(score, next, loadout), emptySessionScore())
+function asScoring({ points, fortune, scored, firings = [], history = [] }, loadout = []) {
+  const equipped = loadout.map(({ item }) => item.key)
+  const powerups = { ...startPowerUps(equipped, {}), firings, history }
+
+  return { score: { points, fortune, scored }, powerups }
 }
+
+function flatOf({ score, powerups }) {
+  return { ...score, firings: powerups.firings, history: powerups.history }
+}
+
+function scoredWith(score, next, loadout) {
+  const scoring = asScoring(score, loadout)
+
+  return flatOf(scoreAnswer(scoring, next))
+}
+
+function playedWith(score, next, loadout) {
+  const scoring = asScoring(score, loadout)
+  const { payout, ...played } = playAnswer(scoring, next)
+
+  return { score: flatOf(played), payout }
+}
+
+function previewWith(score, arriving, loadout) {
+  const scoring = asScoring(score, loadout)
+
+  return arrivalPreview(scoring, arriving)
+}
+
+function firedKeys(score) {
+  const { powerups } = asScoring(score)
+
+  return finish(powerups).map(({ key }) => key)
+}
+
+function scoreOf(answers, loadout = []) {
+  return answers.reduce((score, next) => scoredWith(score, next, loadout), emptySessionScore())
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 const NEW = { is_new: true }
 const LONG_HELD = { before_interval: 30 }
@@ -155,8 +194,8 @@ describe('scoreAnswer with a loadout', () => {
   })
 
   test('a power-up that fires on a fail applies its change and records the firing', () => {
-    const onFail = { ...beginnersLuck, fires: ({ answer }) => !answer.passed }
-    const score = scoreOf([answer(1, false)], [onFail])
+    vi.spyOn(beginnersLuck, 'fires').mockImplementation(({ answer }) => !answer.passed)
+    const score = scoreOf([answer(1, false)], [beginnersLuck])
 
     expect(score.points).toBe(0)
     expect(score.fortune).toBe(1.1)
@@ -253,36 +292,15 @@ describe('scoreAnswer history', () => {
 
   test('shows a power-up the earlier entries, without the current answer', () => {
     const seen = []
-    const watcher = {
-      ...beginnersLuck,
-      fires: (play) => {
-        seen.push(play.history.length)
+    vi.spyOn(beginnersLuck, 'fires').mockImplementation((play) => {
+      seen.push(play.history.length)
 
-        return false
-      }
-    }
+      return false
+    })
 
-    scoreOf([answer(1), answer(2, false), answer(3)], [watcher])
+    scoreOf([answer(1), answer(2, false), answer(3)], [beginnersLuck])
 
     expect(seen).toEqual([0, 1, 2])
-  })
-})
-
-describe('scoreHandPlay', () => {
-  const PLAY = { kind: 'hand-play', key: 'draw_again', card_id: 1, picked: 3 }
-
-  test('records the play, leaving Fortune as it is', () => {
-    const score = scoreHandPlay({ ...emptySessionScore(), fortune: 1.3 }, PLAY)
-
-    expect(score.fortune).toBe(1.3)
-    expect(score.history).toEqual([PLAY])
-  })
-
-  test('records a play at the starting Fortune', () => {
-    const score = scoreHandPlay(emptySessionScore(), PLAY)
-
-    expect(score.fortune).toBe(1)
-    expect(score.history).toEqual([PLAY])
   })
 })
 
@@ -294,16 +312,16 @@ describe('replaying a saved history', () => {
   }
 
   function picked(record, card_id) {
-    const played = playHand(record, 'draw_again', true).record
+    const played = playHand(record, 'draw_again').record
     const dealt = dealOffer(played, { key: 'draw_again', card_id: 3, rolls: [0, 0, 0] }).record
 
-    return pickOffer(dealt, card_id, true).record
+    return pickOffer(dealt, card_id).record
   }
 
   function played() {
-    const { record } = liveSession({ queue: [1, 2, 3, 4, 5, 6], loadout: LOADOUT })
-    const hand = { charges: { draw_again: 1 }, played: [], offer: null }
-    const first = graded({ ...record, closed: false, hand }, 1, { is_new: true })
+    const { record } = liveSession({ queue: [1, 2, 3, 4, 5, 6] })
+    const powerups = startPowerUps(LOADOUT, { draw_again: 1 })
+    const first = graded({ ...record, closed: false, powerups }, 1, { is_new: true })
     const second = graded(first, 2, { is_new: true, before_interval: 30 })
     const swapped = picked(second, 5)
     const third = graded(swapped, 5, { before_interval: 30 })
@@ -312,22 +330,22 @@ describe('replaying a saved history', () => {
     return graded(fourth, 3, { is_new: true })
   }
 
-  function replayed(history) {
-    const loadout = loadoutOf(LOADOUT)
+  function replayedEntry({ score, powerups }, entry) {
+    if (entry.kind === 'answer') return scoreAnswer({ score, powerups }, entry.answer)
 
-    return history.reduce(
-      (score, entry) =>
-        entry.kind === 'answer'
-          ? scoreAnswer(score, entry.answer, loadout)
-          : scoreHandPlay(score, entry),
-      emptySessionScore()
-    )
+    return { score, powerups: { ...powerups, history: [...powerups.history, entry] } }
+  }
+
+  function replayed(history) {
+    const unplayed = { score: emptySessionScore(), powerups: startPowerUps(LOADOUT, {}) }
+
+    return flatOf(history.reduce(replayedEntry, unplayed))
   }
 
   test('rebuilds the live points, Fortune, firings and history, Draw Again included', () => {
     const live = played()
     const saved = JSON.parse(JSON.stringify(snapshotOf(live)))
-    const { history } = parseSnapshot(saved).score
+    const { history } = parseSnapshot(saved).powerups
 
     expect(history.map(({ kind }) => kind)).toEqual([
       'answer',
@@ -338,7 +356,7 @@ describe('replaying a saved history', () => {
       'answer'
     ])
     expect(live.score.fortune).toBe(1.5)
-    expect(replayed(history)).toEqual(live.score)
+    expect(replayed(history)).toEqual(flatOf(live))
   })
 
   test('rebuilds the live points and Fortune of a foil pass', () => {
@@ -347,12 +365,12 @@ describe('replaying a saved history', () => {
     const plain = graded({ ...record, closed: false }, 1, { is_new: true })
     const live = graded(foiled, 2, { is_new: true })
     const saved = JSON.parse(JSON.stringify(snapshotOf(live)))
-    const { history } = parseSnapshot(saved).score
+    const { history } = parseSnapshot(saved).powerups
 
     expect(history[0].answer.foil).toBe(true)
     expect(foiled.score.points).toBe(plain.score.points * FOIL_POINTS_FACTOR)
     expect(foiled.score.fortune).toBe(plain.score.fortune)
-    expect(replayed(history)).toEqual(live.score)
+    expect(replayed(history)).toEqual(flatOf(live))
   })
 })
 
@@ -385,7 +403,7 @@ describe('fortune folding', () => {
   function played(answers, loadout) {
     return answers.reduce(
       ({ score, payouts }, next) => {
-        const { score: after, payout } = playAnswer(score, next, loadout)
+        const { score: after, payout } = playedWith(score, next, loadout)
 
         return { score: after, payouts: [...payouts, payout] }
       },
@@ -464,14 +482,14 @@ describe('playAnswer', () => {
     const next = answer(2, true, 0.5, NEW_LONG_HELD)
     const loadout = [beginnersLuck, steadyHand]
 
-    expect(playAnswer(from, next, loadout).score).toEqual(scoreAnswer(from, next, loadout))
+    expect(playedWith(from, next, loadout).score).toEqual(scoredWith(from, next, loadout))
   })
 
   test('pays out the pass points and each firing with its Fortune raise, in slot order', () => {
     const pass = answer(1, true, 0.5, NEW_LONG_HELD)
 
-    const forward = playAnswer(emptySessionScore(), pass, [steadyHand, beginnersLuck]).payout
-    const reverse = playAnswer(emptySessionScore(), pass, [beginnersLuck, steadyHand]).payout
+    const forward = playedWith(emptySessionScore(), pass, [steadyHand, beginnersLuck]).payout
+    const reverse = playedWith(emptySessionScore(), pass, [beginnersLuck, steadyHand]).payout
 
     expect(forward).toEqual({
       points: 0.5 * POINTS_PER_PASS,
@@ -486,7 +504,7 @@ describe('playAnswer', () => {
   test('a fail pays out nothing', () => {
     const fail = answer(1, false, 1, NEW_LONG_HELD)
 
-    const { payout } = playAnswer(emptySessionScore(), fail, [beginnersLuck, steadyHand])
+    const { payout } = playedWith(emptySessionScore(), fail, [beginnersLuck, steadyHand])
 
     expect(payout).toEqual({ points: 0, firings: [] })
   })
@@ -494,7 +512,7 @@ describe('playAnswer', () => {
   test('a card already scored pays out nothing', () => {
     const from = scoreOf([answer(1)])
 
-    expect(playAnswer(from, answer(1), [beginnersLuck]).payout).toEqual({ points: 0, firings: [] })
+    expect(playedWith(from, answer(1), [beginnersLuck]).payout).toEqual({ points: 0, firings: [] })
   })
 })
 
@@ -508,8 +526,8 @@ describe('arrivalPreview', () => {
     const from = scoreOf([answer(1, true, 1, NEW)], loadout)
     const card = arriving(2, { ...NEW, ...LONG_HELD, weight: 0.4 })
 
-    const preview = arrivalPreview(from, card, loadout)
-    const banked = scoreAnswer(from, { ...card, passed: true }, loadout)
+    const preview = previewWith(from, card, loadout)
+    const banked = scoredWith(from, { ...card, passed: true }, loadout)
     const raised = preview.firings.reduce((sum, { fortune }) => sum + fortune, 0)
 
     expect(preview.card_id).toBe(2)
@@ -523,8 +541,8 @@ describe('arrivalPreview', () => {
   test('fires Hot Hand only once the run so far fills it', () => {
     const run = Array.from({ length: 5 }, (_, i) => answer(i + 1))
 
-    const cold = arrivalPreview(emptySessionScore(), arriving(9), [hotHand])
-    const hot = arrivalPreview(scoreOf(run, [hotHand]), arriving(9), [hotHand])
+    const cold = previewWith(emptySessionScore(), arriving(9), [hotHand])
+    const hot = previewWith(scoreOf(run, [hotHand]), arriving(9), [hotHand])
 
     expect(cold.firings).toEqual([])
     expect(hot.firings).toEqual([{ key: 'hot_hand', fortune: 0.1 }])
@@ -535,20 +553,20 @@ describe('arrivalPreview', () => {
     ['a lapsed', { lapsed: true }],
     ['an overdue and lapsed', { overdue: true, lapsed: true }]
   ])('shows one Redemption firing of a tenth for %s arriving card', (_, facts) => {
-    const preview = arrivalPreview(emptySessionScore(), arriving(9, facts), [redemption])
+    const preview = previewWith(emptySessionScore(), arriving(9, facts), [redemption])
 
     expect(preview.firings).toEqual([{ key: 'redemption', fortune: 0.1 }])
   })
 
   test('shows no Redemption firing for a card neither overdue nor lapsed', () => {
-    expect(arrivalPreview(emptySessionScore(), arriving(9), [redemption]).firings).toEqual([])
+    expect(previewWith(emptySessionScore(), arriving(9), [redemption]).firings).toEqual([])
   })
 
   test('leaves the running score untouched', () => {
     const from = scoreOf([answer(1)])
     const before = structuredClone(from)
 
-    arrivalPreview(from, arriving(2), [beginnersLuck])
+    previewWith(from, arriving(2), [beginnersLuck])
 
     expect(from).toEqual(before)
   })

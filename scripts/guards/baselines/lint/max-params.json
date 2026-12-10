@@ -45,6 +45,5 @@
   "src/views/shop/composables/use-balance-spend.ts": 1,
   "src/views/study-session/deck-index.ts": 1,
   "src/views/study-session/session-grading.ts": 1,
-  "src/views/study-session/session-navigation.ts": 1,
-  "src/views/study-session/session-powerups.ts": 1
+  "src/views/study-session/session-navigation.ts": 1
 }

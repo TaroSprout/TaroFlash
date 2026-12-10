@@ -9,7 +9,7 @@ import {
   stop,
   SUMMARY_HOLD_MS
 } from '@/views/study-session/session-record'
-import { beginnersLuck } from '@shared/powerups'
+import { startPowerUps } from '@shared/powerups'
 import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
 
 const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false, target: null }
@@ -23,20 +23,21 @@ function entry(card_id, save = 'saved', { passed = true, difficulty = 1 } = {}) 
 }
 
 function scoreFrom(entries) {
-  return entries.reduce(
+  const unscored = { score: emptySessionScore(), powerups: null }
+  const { score } = entries.reduce(
     (running, { card_id, result }) =>
-      scoreAnswer(
-        running,
-        { card_id, passed: result.passed, weight: 0.1, difficulty_factor: 1 },
-        []
-      ),
-    emptySessionScore()
+      scoreAnswer(running, { card_id, passed: result.passed, weight: 0.1, difficulty_factor: 1 }),
+    unscored
   )
+
+  return score
 }
 
 function record(phase, queue, entries = []) {
-  return { ...SESSION, queue, phase, entries, score: scoreFrom(entries), loadout: [] }
+  return { ...SESSION, queue, phase, entries, score: scoreFrom(entries), powerups: null }
 }
+
+const NO_POWER_UPS = { equipped: [], charges: {} }
 
 function passingEntries(count) {
   return Array.from({ length: count }, (_, index) => entry(index + 1))
@@ -49,9 +50,10 @@ const spend = (keys) => ({ kind: 'spend-charges', keys })
 const BEGINNERS_LUCK_ON_1 = { card_id: 1, key: 'beginners_luck' }
 
 function firedRecord(phase, firings, points = 0) {
-  const score = { ...emptySessionScore(), points, firings }
+  const score = { ...emptySessionScore(), points }
+  const powerups = { ...startPowerUps(['beginners_luck', 'steady_hand'], {}), firings }
 
-  return { ...record(phase, [1, 2], [entry(1)]), score, loadout: ['beginners_luck', 'steady_hand'] }
+  return { ...record(phase, [1, 2], [entry(1)]), score, powerups }
 }
 
 describe('seed', () => {
@@ -185,16 +187,17 @@ describe('restore', () => {
     expect(restore({ ...input, score }).record.score).toEqual(score)
   })
 
-  test('keeps the loadout it is given', () => {
+  test('keeps the power-ups it is given', () => {
     const input = { ...SESSION, queue: [1, 2], entries: [], completed: false }
+    const powerups = startPowerUps(['steady_hand'], {})
 
-    expect(restore({ ...input, loadout: ['steady_hand'] }).record.loadout).toEqual(['steady_hand'])
+    expect(restore({ ...input, powerups }).record.powerups).toBe(powerups)
   })
 
-  test('without a loadout, restores an empty one', () => {
+  test('without power-ups, restores none started', () => {
     const input = { ...SESSION, queue: [1, 2], entries: [], completed: false }
 
-    expect(restore(input).record.loadout).toEqual([])
+    expect(restore(input).record.powerups).toBeNull()
   })
 
   test('without a score, starts at the empty score and banks nothing', () => {
@@ -242,7 +245,7 @@ describe('start', () => {
   const EXPECTED = { cover: 'studying', studying: 'studying', ending: 'ending', summary: 'summary' }
 
   test.each(Object.keys(EXPECTED))('from %s', (phase) => {
-    const started = start(record(phase, [1]), [])
+    const started = start(record(phase, [1]), NO_POWER_UPS)
 
     expect(started.record.phase).toBe(EXPECTED[phase])
     expect(started.effects).toEqual([])
@@ -250,17 +253,18 @@ describe('start', () => {
   })
 
   test('locks the loadout it is given onto the record', () => {
-    const started = start(record('cover', [1]), ['beginners_luck', 'steady_hand'])
+    const equipped = ['beginners_luck', 'steady_hand']
+    const started = start(record('cover', [1]), { equipped, charges: {} })
 
-    expect(started.record.loadout).toEqual(['beginners_luck', 'steady_hand'])
+    expect(started.record.powerups.equipped).toEqual(['beginners_luck', 'steady_hand'])
   })
 
   test('a second start keeps the loadout locked by the first', () => {
-    const first = start(record('cover', [1]), ['beginners_luck'])
-    const second = start(first.record, ['steady_hand'])
+    const first = start(record('cover', [1]), { equipped: ['beginners_luck'], charges: {} })
+    const second = start(first.record, { equipped: ['steady_hand'], charges: {} })
 
     expect(second.record).toBe(first.record)
-    expect(second.record.loadout).toEqual(['beginners_luck'])
+    expect(second.record.powerups.equipped).toEqual(['beginners_luck'])
   })
 })
 
@@ -324,21 +328,17 @@ describe('spending charges on reaching the summary', () => {
   })
 
   test('spends nothing when the only new card was failed', () => {
-    const from = { ...record('studying', [1, 2]), loadout: ['beginners_luck'] }
-    const graded = scoreAnswer(
-      from.score,
-      {
-        card_id: 1,
-        passed: false,
-        weight: 1,
-        difficulty_factor: 1,
-        is_new: true,
-        before_interval: 0
-      },
-      [beginnersLuck]
-    )
+    const from = { ...record('studying', [1, 2]), powerups: startPowerUps(['beginners_luck'], {}) }
+    const graded = scoreAnswer(from, {
+      card_id: 1,
+      passed: false,
+      weight: 1,
+      difficulty_factor: 1,
+      is_new: true,
+      before_interval: 0
+    })
 
-    expect(stop({ ...from, score: graded }).facts).toEqual([])
+    expect(stop({ ...from, ...graded }).facts).toEqual([])
   })
 
   test('banks the score and spends the fired power-ups side by side', () => {
@@ -367,18 +367,18 @@ describe('spending charges on reaching the summary', () => {
   })
 
   test('a restored summary emits no bank or spend facts', () => {
-    const { score, loadout } = firedRecord('summary', [BEGINNERS_LUCK_ON_1], 100)
-    const input = { ...SESSION, queue: [1], entries: [], score, loadout, completed: true }
+    const { score, powerups } = firedRecord('summary', [BEGINNERS_LUCK_ON_1], 100)
+    const input = { ...SESSION, queue: [1], entries: [], score, powerups, completed: true }
 
     expect(restore({ ...input }).facts).toEqual([])
   })
 
   test('a mid-session restore spends once, live, when it finishes', () => {
-    const { score, loadout } = firedRecord('cover', [BEGINNERS_LUCK_ON_1])
-    const input = { ...SESSION, queue: [1, 2], entries: [entry(1)], score, loadout }
+    const { score, powerups } = firedRecord('cover', [BEGINNERS_LUCK_ON_1])
+    const input = { ...SESSION, queue: [1, 2], entries: [entry(1)], score, powerups }
 
     const restored = restore({ ...input, completed: false })
-    const started = start(restored.record, loadout)
+    const started = start(restored.record, NO_POWER_UPS)
     const stopped = stop(started.record)
 
     expect(restored.facts).toEqual([served(2)])

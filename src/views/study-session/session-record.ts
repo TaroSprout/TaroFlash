@@ -1,10 +1,11 @@
-import type { HandCharges, SlottedKey } from '@shared/powerups'
+import { finish as finishPowerUps, startPowerUps } from '@shared/powerups'
 import { bankedClips } from '@shared/rewards'
-import { emptySessionScore, firedKeys } from './session-powerups'
+import { emptySessionScore } from './session-powerups'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
 import { roundResult } from './session-round'
 import type { SessionFact } from './session-facts'
 import type {
+  PowerUpStart,
   RestoreInput,
   ReviewEntry,
   SeedInput,
@@ -27,7 +28,7 @@ export function seed({ session_id, deck_ids, queue, sides, target, dealt }: Seed
     score: emptySessionScore(),
     sides,
     closed: false,
-    loadout: [],
+    powerups: null,
     target,
     dealt
   }
@@ -40,7 +41,7 @@ export function seed({ session_id, deck_ids, queue, sides, target, dealt }: Seed
 export function restore({
   entries,
   score,
-  loadout,
+  powerups,
   completed,
   target,
   dealt,
@@ -51,7 +52,7 @@ export function restore({
     phase: 'cover',
     entries: entries.map(failIfPending),
     score: score ?? emptySessionScore(),
-    loadout: loadout ?? [],
+    powerups: powerups ?? null,
     target: target ?? null,
     dealt: dealt ?? {}
   }
@@ -61,16 +62,11 @@ export function restore({
   return served(record, [])
 }
 
-export function start(
-  record: SessionRecord,
-  loadout: readonly SlottedKey[],
-  charges: HandCharges
-): Transition {
+export function start(record: SessionRecord, { equipped, charges }: PowerUpStart): Transition {
   if (record.phase !== 'cover') return noChange(record)
 
-  const hand = record.hand ?? { charges: { ...charges }, played: [], offer: null }
-
-  const studying: SessionRecord = { ...record, phase: 'studying', loadout: [...loadout], hand }
+  const powerups = record.powerups ?? startPowerUps([...equipped], { ...charges })
+  const studying: SessionRecord = { ...record, phase: 'studying', powerups }
   const card_id = activeId(studying)
   const facts: SessionFact[] = card_id === null ? [] : [{ kind: 'study-started', card_id }]
 
@@ -161,7 +157,8 @@ function enterSummary(record: SessionRecord): Transition {
 
 function bankFacts(record: SessionRecord): SessionFact[] {
   const clips = bankedClips(record.score)
-  const keys = firedKeys(record.score)
+  const spends = record.powerups ? finishPowerUps(record.powerups) : []
+  const keys = spends.map(({ key }) => key)
   const banked: SessionFact[] = clips > 0 ? [{ kind: 'bank-score', clips }] : []
   const spent: SessionFact[] = keys.length > 0 ? [{ kind: 'spend-charges', keys }] : []
 

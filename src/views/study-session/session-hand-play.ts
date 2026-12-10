@@ -1,14 +1,15 @@
 import {
-  HAND_POWER_UP_BY_KEY,
-  HAND_POWER_UPS,
+  canPlay,
+  chargesLeft,
+  pendingOf,
   type HandCharges,
   type HandKey,
-  type HandPowerUp
+  type PendingChoice,
+  type PlayAct
 } from '@shared/powerups'
-import { activeId, laterIds, recordOf } from './session-progress'
-import { scoreHandPlay } from './session-powerups'
-import type { SessionFact } from './session-facts'
-import type { HandOffer, HandState, SessionRecord, Transition } from './session-record-types'
+import { recordOf } from './session-progress'
+import { playContextOf, playPowerUp } from './session-powerups'
+import type { SessionRecord, Transition } from './session-record-types'
 import type { StudySession } from './session-types'
 
 export type HandIntent =
@@ -20,8 +21,6 @@ export type OfferedCard = {
   card_id: number
   deck_id: Card['deck_id']
 }
-
-export type Payment = { played: readonly HandKey[] }
 
 type Dealt = { key: HandKey; card_id: number; rolls: readonly number[] }
 
@@ -37,20 +36,12 @@ export function isHandIntent<T extends { kind: string }>(
   return HAND_INTENT_KINDS.includes(intent.kind)
 }
 
-function validOffer(record: SessionRecord): HandOffer | null {
-  const offer = record.hand?.offer ?? null
+export function openOfferOf(record: SessionRecord): PendingChoice | null {
+  if (!record.powerups) return null
 
-  if (!offer || offer.card_id !== activeId(record)) return null
+  const ctx = playContextOf(record)
 
-  const later = laterIds(record)
-
-  return offer.offered.every((id) => later.includes(id)) ? offer : null
-}
-
-export function openOfferOf(record: SessionRecord): HandOffer | null {
-  const offer = validOffer(record)
-
-  return offer?.open ? offer : null
+  return pendingOf(record.powerups, ctx)
 }
 
 export function isOfferOpen(session: StudySession): boolean {
@@ -59,95 +50,28 @@ export function isOfferOpen(session: StudySession): boolean {
   return record !== null && openOfferOf(record) !== null
 }
 
-function chargesLeft(hand: HandState, key: HandKey): number {
-  const played = hand.played.filter((playedKey) => playedKey === key)
-
-  return (hand.charges[key] ?? 0) - played.length
-}
-
-function payment(record: SessionRecord, powerUp: HandPowerUp<HandKey>): Payment | null {
-  const { hand } = record
-  const { key } = powerUp.item
-
-  if (!hand || chargesLeft(hand, key) < powerUp.cost.charges) return null
-
-  return { played: [...hand.played, key] }
-}
-
 export function canPlayHand(record: SessionRecord, key: HandKey): boolean {
-  const powerUp = HAND_POWER_UP_BY_KEY[key]
+  if (record.phase !== 'studying' || !record.powerups) return false
 
-  if (record.phase !== 'studying' || !record.hand) return false
-  if (activeId(record) === null || openOfferOf(record)) return false
-  if (laterIds(record).length === 0) return false
+  const ctx = playContextOf(record)
 
-  return payment(record, powerUp) !== null
+  return canPlay(record.powerups, key, ctx)
 }
 
 export function playHand(record: SessionRecord, key: HandKey): Transition {
-  const powerUp = HAND_POWER_UP_BY_KEY[key]
-  const card_id = activeId(record)
-  const later = laterIds(record)
-
-  if (card_id === null || !canPlayHand(record, key)) return unchanged(record)
-
-  const stored = validOffer(record)
-  const { offers } = powerUp.change
-
-  if (stored?.key === key) return opened(record, { ...stored, open: true })
-  if (later.length <= offers) return opened(record, { key, card_id, offered: later, open: true })
-
-  return { record, effects: [{ kind: 'deal-offer', key, card_id, count: offers }], facts: [] }
+  return whileStudying(record, { kind: 'play', key })
 }
 
 export function dealOffer(record: SessionRecord, { key, card_id, rolls }: Dealt): Transition {
-  if (record.phase !== 'studying' || !record.hand) return unchanged(record)
-  if (activeId(record) !== card_id || openOfferOf(record)) return unchanged(record)
-
-  const pool = laterIds(record)
-  const offered = drawn(pool, rolls)
-
-  if (offered.length === 0) return unchanged(record)
-
-  return opened(record, { key, card_id, offered, open: true })
+  return whileStudying(record, { kind: 'rolled', key, card_id, rolls })
 }
 
 export function pickOffer(record: SessionRecord, card_id: number): Transition {
-  const offer = openOfferOf(record)
-
-  if (record.phase !== 'studying' || !offer || !record.hand || !offer.offered.includes(card_id)) {
-    return unchanged(record)
-  }
-
-  const paid = payment(record, HAND_POWER_UP_BY_KEY[offer.key])
-  const entry = {
-    kind: 'hand-play',
-    key: offer.key,
-    card_id: offer.card_id,
-    picked: card_id
-  } as const
-  const score = scoreHandPlay(record.score, entry)
-
-  if (!paid) return unchanged(record)
-
-  const queue = swapped(record.queue, offer.card_id, card_id)
-  const hand: HandState = { ...record.hand, played: paid.played, offer: null }
-  const facts: SessionFact[] = [
-    { kind: 'spend-play', key: offer.key, play: paid.played.length - 1 },
-    { kind: 'card-served', card_id }
-  ]
-
-  return { record: { ...record, queue, score, hand }, effects: [], facts }
+  return whileStudying(record, { kind: 'choose', option: card_id })
 }
 
 export function cancelOffer(record: SessionRecord): Transition {
-  const offer = openOfferOf(record)
-
-  if (!offer || !record.hand) return unchanged(record)
-
-  const hand: HandState = { ...record.hand, offer: { ...offer, open: false } }
-
-  return unchanged({ ...record, hand })
+  return playPowerUp(record, { kind: 'dismiss' })
 }
 
 export function offeredCardsOf(session: StudySession): OfferedCard[] | null {
@@ -156,7 +80,7 @@ export function offeredCardsOf(session: StudySession): OfferedCard[] | null {
 
   if (!offer || session.status !== 'live') return null
 
-  return offer.offered.flatMap((card_id): OfferedCard[] => {
+  return offer.options.flatMap((card_id): OfferedCard[] => {
     const card = session.cards.get(card_id)
 
     if (!card) return []
@@ -166,41 +90,11 @@ export function offeredCardsOf(session: StudySession): OfferedCard[] | null {
 }
 
 export function handChargesOf(record: SessionRecord): HandCharges {
-  const { hand } = record
-
-  if (!hand) return {}
-
-  const left = HAND_POWER_UPS.map(({ item }) => [item.key, chargesLeft(hand, item.key)])
-
-  return Object.fromEntries(left)
+  return record.powerups ? chargesLeft(record.powerups) : {}
 }
 
-function opened(record: SessionRecord, offer: HandOffer): Transition {
-  if (!record.hand) return unchanged(record)
+function whileStudying(record: SessionRecord, act: PlayAct): Transition {
+  if (record.phase !== 'studying') return { record, effects: [], facts: [] }
 
-  return unchanged({ ...record, hand: { ...record.hand, offer } })
-}
-
-function drawn(pool: readonly number[], rolls: readonly number[]): number[] {
-  const left = [...pool]
-
-  return rolls.flatMap((roll) => {
-    const scaled = Math.floor(roll * left.length)
-    const index = Math.min(scaled, left.length - 1)
-
-    return left.length === 0 ? [] : left.splice(index, 1)
-  })
-}
-
-function swapped(queue: readonly number[], from: number, to: number): number[] {
-  return queue.map((id) => {
-    if (id === from) return to
-    if (id === to) return from
-
-    return id
-  })
-}
-
-function unchanged(record: SessionRecord): Transition {
-  return { record, effects: [], facts: [] }
+  return playPowerUp(record, act)
 }

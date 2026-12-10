@@ -53,10 +53,6 @@ export { beginnersLuck } from './beginners-luck.ts'
 
 export { REDEMPTION_FORTUNE, redemption } from './redemption.ts'
 
-import type { HandPowerUp } from './define.ts'
-import { drawAgain } from './draw-again.ts'
-import type { HandKey } from './registry.ts'
-
 export { DRAW_AGAIN_COST, DRAW_AGAIN_OFFERS, drawAgain } from './draw-again.ts'
 
 export {
@@ -75,7 +71,3 @@ export {
   type PowerUpKey,
   type SlottedKey
 } from './registry.ts'
-
-export const HAND_POWER_UP_BY_KEY: Readonly<Record<HandKey, HandPowerUp<HandKey>>> = {
-  [drawAgain.item.key]: drawAgain
-}

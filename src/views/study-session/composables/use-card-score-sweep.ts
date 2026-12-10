@@ -1,11 +1,10 @@
 import { shallowRef } from 'vue'
-import type { SlottedKey } from '@shared/powerups'
+import type { PayoutFiring, SlottedKey } from '@shared/powerups'
 import { dealSfx } from '@/components/rewards'
 import { useMotionScope } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 import { sweepCardScore, type CardScoreSlot } from '@/utils/animations/card-score'
 import type { ScoreShown, SweepPlay } from '../session-effects'
-import type { PayoutFiring } from '../session-record-types'
 import type { ScoreMotion } from './score-motion'
 
 export type CardScoreTargets = {

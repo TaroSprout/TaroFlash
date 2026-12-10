@@ -1,4 +1,5 @@
 import { Rating } from 'ts-fsrs'
+import { startPowerUps } from '@shared/powerups'
 import { POINTS_PER_CLIP } from '@shared/rewards'
 import { START_POSITION, positionOn } from '@/views/study-session/session-position'
 import { INITIAL } from '@/views/study-session/session-state'
@@ -60,6 +61,7 @@ export function liveSession({
   score = emptySessionScore(),
   sides = {},
   loadout = [],
+  powerups = phase === 'cover' ? null : startPowerUps(loadout, {}),
   decks = [],
   deckOf = () => 1
 } = {}) {
@@ -73,7 +75,7 @@ export function liveSession({
     entries,
     score,
     sides,
-    loadout,
+    powerups,
     dealt
   }
 

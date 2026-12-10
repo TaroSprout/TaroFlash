@@ -117,7 +117,7 @@ describe('step / starting position', () => {
 describe('step / resuming a stored session', () => {
   const CARDS = [1, 2].map((id) => ({ id, deck_id: 1, front_text: `front ${id}` }))
   const STORED = {
-    version: 5,
+    version: 6,
     session_id: 'r',
     deck_ids: [1],
     queue: [1, 2],

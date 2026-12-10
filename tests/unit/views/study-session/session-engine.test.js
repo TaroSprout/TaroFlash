@@ -35,7 +35,7 @@ function card(id, overrides = {}) {
 
 function snapshot(overrides = {}) {
   return {
-    version: 5,
+    version: 6,
     session_id: 'sess-1',
     deck_ids: [1],
     queue: [],
@@ -807,7 +807,7 @@ describe('the loadout', () => {
   test('is read from the rewards port when the session starts', async () => {
     const { engine } = await studyingEngine({ loadout: ['beginners_luck'] })
 
-    expect(recordOf(engine).loadout).toEqual(['beginners_luck'])
+    expect(recordOf(engine).powerups.equipped).toEqual(['beginners_luck'])
   })
 
   test('a loadout change mid-session leaves Fortune as the start locked it', async () => {
@@ -817,7 +817,7 @@ describe('the loadout', () => {
     grade(engine)
     await flushPromises()
 
-    expect(recordOf(engine).loadout).toEqual([])
+    expect(recordOf(engine).powerups.equipped).toEqual([])
     expect(recordOf(engine).score.fortune).toBe(1)
   })
 
@@ -859,7 +859,7 @@ describe('a hand play', () => {
 
     const { fortune } = recordOf(engine).score
     intend(engine, { kind: 'play-hand', key: 'draw_again' })
-    const { offered } = recordOf(engine).hand.offer
+    const { options: offered } = recordOf(engine).powerups.pending
     intend(engine, { kind: 'pick-offer', card_id: offered[0] })
 
     expect(offered).toHaveLength(3)
@@ -875,7 +875,7 @@ describe('a hand play', () => {
   test('times the picked card, so its saved review carries its play', async () => {
     const { engine, ports } = await luckyEngine()
     intend(engine, { kind: 'play-hand', key: 'draw_again' })
-    const [picked] = recordOf(engine).hand.offer.offered
+    const [picked] = recordOf(engine).powerups.pending.options
 
     intend(engine, { kind: 'pick-offer', card_id: picked })
     fling(engine)
@@ -902,7 +902,7 @@ describe('a hand play', () => {
 
     intend(engine, { kind: 'play-hand', key: 'draw_again' })
 
-    expect(recordOf(engine).hand.offer).toBeNull()
+    expect(recordOf(engine).powerups.pending).toBeNull()
     expect(ports.rewards.play).toHaveBeenCalledOnce()
   })
 })
@@ -927,7 +927,7 @@ describe('a start before the inventory loads', () => {
 
     expect(engine.getState().ui.start_held).toBe(false)
     expect(recordOf(engine).phase).toBe('studying')
-    expect(recordOf(engine).loadout).toEqual(['beginners_luck'])
+    expect(recordOf(engine).powerups.equipped).toEqual(['beginners_luck'])
     expect(introsOf(ports)).toHaveLength(1)
   })
 
@@ -940,7 +940,7 @@ describe('a start before the inventory loads', () => {
     await flushPromises()
 
     expect(recordOf(engine).phase).toBe('studying')
-    expect(recordOf(engine).loadout).toEqual([])
+    expect(recordOf(engine).powerups.equipped).toEqual([])
   })
 
   test('a second tap while held waits once and starts once', async () => {
@@ -957,7 +957,7 @@ describe('a start before the inventory loads', () => {
     settleLoadout(['beginners_luck'])
     await flushPromises()
 
-    expect(recordOf(engine).loadout).toEqual(['beginners_luck'])
+    expect(recordOf(engine).powerups.equipped).toEqual(['beginners_luck'])
     expect(introsOf(ports)).toHaveLength(1)
   })
 
