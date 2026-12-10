@@ -9,6 +9,8 @@ export type AnswerFacts = {
   before_interval: number
   target_retention: number
   foil: boolean
+  overdue: boolean
+  lapsed: boolean
 }
 
 export type HistoryEntry =
