@@ -321,6 +321,39 @@ describe('StudyCard', () => {
     expect(landedGrades()[0]).toBe(Rating.Again)
   })
 
+  test('a swiped grade carries the swipe it was given with', async () => {
+    mountStudyCard({ side: 'back' })
+    await flushPromises()
+
+    const { callbacks } = getCallbacks()
+    callbacks.onMove({ dx: -80, dy: 0 })
+    callbacks.onMove({ dx: 80, dy: 0 })
+    callbacks.onEnd({ dx: 80, dy: 0 })
+    await flushPromises()
+
+    expect(mockDispatch).toHaveBeenCalledWith({
+      type: 'intent',
+      intent: {
+        kind: 'grade',
+        grade: Rating.Good,
+        swipe: { crossed_fail: true, velocity: expect.any(Number), straightness: 80 / 240 }
+      }
+    })
+  })
+
+  test('an arrow-key grade carries no swipe', async () => {
+    mountStudyCard({ side: 'back' })
+    await flushPromises()
+
+    capturedShortcuts['arrowright']()
+    await flushPromises()
+
+    const [graded] = mockDispatch.mock.calls.find(([input]) => input.intent?.kind === 'grade')
+
+    expect(graded.intent).toMatchObject({ grade: Rating.Good })
+    expect(graded.intent.swipe).toBeUndefined()
+  })
+
   // ── Review labels ──────────────────────────────────────────────────────────
 
   test('pass label gets review-label--visible class when dragged right past threshold', async () => {
