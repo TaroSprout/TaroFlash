@@ -2,7 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { step } from '@/views/study-session/session-machine'
 import { INITIAL } from '@/views/study-session/session-state'
-import { sessionViewOf } from '@/views/study-session/session-view'
+import { sessionViewOf, viewOf } from '@/views/study-session/session-view'
 import { UNOPENED } from '@/views/study-session/session-boot'
 import { bankingScore, liveSession, studyEntry, studyState } from '@tests/fixtures/study-session'
 
@@ -403,13 +403,23 @@ describe('a held start', () => {
 
 describe('a hand play', () => {
   const HAND = { charges: { draw_again: 1 }, played: [], offer: null }
+  const PLAY = { kind: 'play-hand', key: 'draw_again' }
+  const STUDYING = { phase: 'study', stage: 'studying', overlay: null }
 
-  function handState(ui = {}) {
-    const session = live({ queue: [1, 2, 3, 4, 5] })
-    const score = { ...session.record.score, fortune: 1.2 }
+  function handState(ui = {}, { queue = [1, 2, 3, 4, 5], fortune = 1.2 } = {}) {
+    const session = live({ queue })
+    const score = { ...session.record.score, fortune }
     const record = { ...session.record, score, hand: HAND }
 
     return studyState({ ...session, record }, ui)
+  }
+
+  function dealsOf(effects) {
+    return effects.filter((effect) => effect.kind === 'deal-offer')
+  }
+
+  function offeredIds(state) {
+    return sessionViewOf(state.session).hand_offer?.map(({ card_id }) => card_id) ?? null
   }
 
   function offered(ctx = CTX) {
@@ -447,6 +457,102 @@ describe('a hand play', () => {
     const { state } = intend(cancelled, { kind: 'flip' })
 
     expect(state.ui.flip).toEqual({ card_id: 1, side: 'back' })
+  })
+
+  test('playing from the studying pouch closes the pouch and asks for an offer', () => {
+    const pouched = intend(handState(), { kind: 'toggle-pouch' }).state
+    const { state, effects } = intend(pouched, PLAY)
+
+    expect(viewOf(pouched).pouch_open).toBe(true)
+    expect(state.ui.position).toEqual(STUDYING)
+    expect(effects).toEqual([{ kind: 'deal-offer', key: 'draw_again', card_id: 1, count: 3 }])
+  })
+
+  test('the dealt offer shows three later cards', () => {
+    expect(offeredIds(offered())).toEqual([2, 3, 4])
+  })
+
+  test('offers every later card when fewer than three are left', () => {
+    const short = handState({}, { queue: [1, 2, 3] })
+    const { state, effects } = intend(short, PLAY)
+
+    expect(dealsOf(effects)).toEqual([])
+    expect(offeredIds(state)).toEqual([2, 3])
+  })
+
+  test.each([
+    ['the last card of the hand', handState({}, { queue: [1] })],
+    ['Fortune below the cost and floor', handState({}, { fortune: 1.1 })]
+  ])('is refused on %s', (_, start) => {
+    const { state, effects } = intend(start, PLAY)
+
+    expect(state).toBe(start)
+    expect(effects).toEqual([])
+    expect(offeredIds(state)).toBeNull()
+  })
+
+  test.each([
+    ['toggle-pouch', { kind: 'toggle-pouch' }],
+    ['dismiss', { kind: 'dismiss' }]
+  ])('%s with the offer open cancels it without paying', (_, intent) => {
+    const open = offered()
+    const { state } = intend(open, intent)
+    const { record } = state.session
+
+    expect(offeredIds(state)).toBeNull()
+    expect(record.hand.played).toEqual([])
+    expect(record.score.fortune).toBe(1.2)
+    expect(record.queue).toEqual([1, 2, 3, 4, 5])
+    expect(state.ui.position).toEqual(STUDYING)
+    expect(viewOf(state).hand_charges).toEqual({ draw_again: 1 })
+  })
+
+  test('playing again on the same card shows the same offer', () => {
+    const cancelled = intend(offered(), { kind: 'toggle-pouch' }).state
+    const { state, effects } = intend(cancelled, PLAY)
+
+    expect(dealsOf(effects)).toEqual([])
+    expect(offeredIds(state)).toEqual([2, 3, 4])
+  })
+
+  test('an open offer holds a swipe of the card', () => {
+    const open = offered()
+    const { state, effects } = intend(open, { kind: 'grade', grade: Rating.Again })
+
+    expect(state).toBe(open)
+    expect(effects).toEqual([])
+  })
+
+  test('a pick swaps the picked card in, spends a charge and 0.2 Fortune', () => {
+    const { state } = intend(offered(), { kind: 'pick-offer', card_id: 3 })
+    const view = viewOf(state)
+
+    expect(state.session.record.queue).toEqual([3, 2, 1, 4, 5])
+    expect(view.active_card.id).toBe(3)
+    expect(view.hand_offer).toBeNull()
+    expect(view.hand_charges).toEqual({ draw_again: 0 })
+    expect(state.session.record.score.fortune).toBe(1)
+  })
+
+  test('the pouch cannot open while a card is in flight', () => {
+    const flinging = graded(handState({ flip: { card_id: 1, side: 'back' } })).state
+    const { state } = intend(flinging, { kind: 'toggle-pouch' })
+
+    expect(flinging.ui.handoff.phase).toBe('flinging')
+    expect(viewOf(state).pouch_open).toBe(false)
+  })
+
+  test('marks Draw Again playable on an unrevealed card', () => {
+    expect(viewOf(handState()).hand_playable).toEqual({ draw_again: true })
+  })
+
+  test.each([
+    ['once the card has been flipped', handState({ flip: { card_id: 1, side: 'back' } })],
+    ['on the last card of the hand', handState({}, { queue: [1] })],
+    ['with Fortune below the cost and floor', handState({}, { fortune: 1.1 })],
+    ['while an offer is open', offered()]
+  ])('marks Draw Again unplayable %s', (_, state) => {
+    expect(viewOf(state).hand_playable.draw_again ?? false).toBe(false)
   })
 
   test('a pick pays for the play under the session id', () => {

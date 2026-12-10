@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { DRAW_AGAIN_OFFERS } from '@shared/powerups'
 import {
+  canPlayHand,
   cancelOffer,
   dealOffer,
   handChargesOf,
@@ -224,17 +225,33 @@ describe('cancelOffer', () => {
   })
 })
 
+describe('canPlayHand', () => {
+  test('is true on a later-card hand with a charge and enough Fortune', () => {
+    expect(canPlayHand(handRecord(), 'draw_again')).toBe(true)
+  })
+
+  test.each([
+    ['the last card', handRecord({ queue: [1, 2], entries: [studyEntry(1)] })],
+    ['Fortune below the cost above the floor', handRecord({ fortune: 1.1 })],
+    ['no charge left', handRecord({ played: ['draw_again'] })],
+    ['an offer already open', openOffered(handRecord())],
+    ['the hand stage', handRecord({ phase: 'hand' })]
+  ])('is false on %s', (_, record) => {
+    expect(canPlayHand(record, 'draw_again')).toBe(false)
+  })
+})
+
 describe('offeredCardsOf', () => {
-  test('lists each offered card with its deck and due date', () => {
+  test('lists each offered card with its deck, never its due date', () => {
     const session = liveSession({ queue: [1, 2, 3, 4, 5] })
     const record = openOffered(handRecord({ queue: [1, 2, 3, 4, 5] }))
     const cards = new Map(session.cards)
     cards.set(2, { id: 2, deck_id: 1, review: { due: '2026-03-02T00:00:00Z' } })
 
     expect(offeredCardsOf({ ...session, cards, record })).toEqual([
-      { card_id: 2, deck_id: 1, due: '2026-03-02T00:00:00Z' },
-      { card_id: 3, deck_id: 1, due: undefined },
-      { card_id: 4, deck_id: 1, due: undefined }
+      { card_id: 2, deck_id: 1 },
+      { card_id: 3, deck_id: 1 },
+      { card_id: 4, deck_id: 1 }
     ])
   })
 

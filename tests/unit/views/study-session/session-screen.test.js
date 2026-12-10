@@ -12,6 +12,7 @@ const POSITIONS = {
   'hand + pouch': study('hand', { kind: 'pouch' }),
   studying: study('studying'),
   'studying + edit': study('studying', { kind: 'edit', card_id: 5 }),
+  'studying + pouch': study('studying', { kind: 'pouch', card_id: 5 }),
   payout: { phase: 'summary' }
 }
 
@@ -35,6 +36,7 @@ const EXPECTED = {
     true,
     'shown'
   ],
+  'studying + pouch': ['studying', 'studying', null, 'none', null, 'ui.press', true, 'shown'],
   payout: ['payout', 'payout', null, 'none', null, 'session.complete', false, 'hidden']
 }
 
@@ -46,6 +48,7 @@ const HEADERS = {
   'hand + pouch': ['back', 'swap-title', 'pouch', 'deal'],
   studying: ['stop', 'score', 'pouch', null],
   'studying + edit': ['stop', 'score', 'pouch', null],
+  'studying + pouch': ['stop', 'score', 'pouch', null],
   payout: ['close', 'plain-title', 'none', null]
 }
 
