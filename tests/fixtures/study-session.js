@@ -3,16 +3,29 @@ import { START_POSITION, positionOn } from '@/views/study-session/session-positi
 import { INITIAL } from '@/views/study-session/session-state'
 import { emptySessionScore } from '@/views/study-session/session-powerups'
 
-export function scheduledGrade(card_id, { passed = true, foil = false, ...result } = {}) {
+export const DEALT_CARD = {
+  weight: 1,
+  difficulty_factor: 1,
+  is_new: false,
+  before_interval: 0,
+  target_retention: 0.9,
+  foil: false
+}
+
+export function dealtFor(queue) {
+  return Object.fromEntries(queue.map((id) => [id, DEALT_CARD]))
+}
+
+export function withDealt(record, card_id, facts = {}) {
+  return { ...record, dealt: { ...record.dealt, [card_id]: { ...DEALT_CARD, ...facts } } }
+}
+
+export function scheduledGrade(card_id, { passed = true, ...result } = {}) {
   return {
     result: { card_id, deck_id: 1, passed, is_new: false, before_interval: 0, ...result },
     review: { difficulty: 1 },
     prior: { difficulty: 0 },
-    log: { rating: passed ? Rating.Good : Rating.Again },
-    weight: 1,
-    difficulty_factor: 1,
-    target_retention: 0.9,
-    foil
+    log: { rating: passed ? Rating.Good : Rating.Again }
   }
 }
 
@@ -44,7 +57,18 @@ export function liveSession({
   deckOf = () => 1
 } = {}) {
   const cards = new Map(queue.map((id) => [id, { id, deck_id: deckOf(id) }]))
-  const record = { session_id: 's1', deck_ids: [1], queue, phase, entries, score, sides, loadout }
+  const dealt = dealtFor(queue)
+  const record = {
+    session_id: 's1',
+    deck_ids: [1],
+    queue,
+    phase,
+    entries,
+    score,
+    sides,
+    loadout,
+    dealt
+  }
 
   return { status: 'live', record, cards, decks }
 }

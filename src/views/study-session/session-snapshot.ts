@@ -11,6 +11,7 @@ import {
 import { SNAPSHOT_VERSION } from '@/composables/study-session'
 import { isServing } from './session-progress'
 import type {
+  DealtCard,
   FaceSide,
   Firing,
   HandOffer,
@@ -40,7 +41,8 @@ export function snapshotOf(record: SessionRecord): PersistedSession {
     score: record.score,
     loadout: [...record.loadout],
     hand: record.hand,
-    target: record.target ?? undefined
+    target: record.target ?? undefined,
+    dealt: record.dealt
   }
 }
 
@@ -75,6 +77,10 @@ export function parseSnapshot(value: unknown): PersistedSession | undefined {
 
   if (hand) snapshot.hand = hand
 
+  const dealt = parsedDealt(value.dealt)
+
+  if (dealt) snapshot.dealt = dealt
+
   const target = parsedTarget(value.target)
 
   return { ...snapshot, ...target }
@@ -99,7 +105,8 @@ export function restoreInputOf(
     score: snapshot.score,
     loadout: snapshot.loadout,
     hand: snapshot.hand,
-    target: snapshot.target
+    target: snapshot.target,
+    dealt: snapshot.dealt
   }
 }
 
@@ -133,6 +140,40 @@ function parsedSides(sides: Record<string, unknown>): RolledSides {
   }
 
   return parsed
+}
+
+function parsedDealt(dealt: unknown): Record<number, DealtCard> | undefined {
+  if (!isObject(dealt) || Array.isArray(dealt)) return undefined
+
+  const parsed: Record<number, DealtCard> = {}
+
+  for (const [key, card] of Object.entries(dealt)) {
+    const card_id = Number(key)
+
+    if (Number.isInteger(card_id) && isDealtCard(card)) parsed[card_id] = dealtCardOf(card)
+  }
+
+  return parsed
+}
+
+function isDealtCard(value: unknown): value is DealtCard {
+  if (!isObject(value)) return false
+
+  const { weight, difficulty_factor, before_interval, target_retention, is_new, foil } = value
+  const measures = [weight, difficulty_factor, before_interval, target_retention]
+
+  return measures.every(isFiniteNumber) && typeof is_new === 'boolean' && typeof foil === 'boolean'
+}
+
+function dealtCardOf({
+  weight,
+  difficulty_factor,
+  before_interval,
+  target_retention,
+  is_new,
+  foil
+}: DealtCard): DealtCard {
+  return { weight, difficulty_factor, before_interval, target_retention, is_new, foil }
 }
 
 function parsedTarget(target: unknown): Pick<PersistedSession, 'target'> {

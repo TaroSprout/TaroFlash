@@ -6,11 +6,12 @@ import { activeId, entryOf, isServing } from './session-progress'
 import { scoreAnswer } from './session-powerups'
 import { advance, noChange, settleEnding } from './session-record'
 import type {
-  Forecast,
+  DealtCard,
   ReviewEntry,
   SaveStatus,
   SessionEffect,
   SessionRecord,
+  SessionScore,
   Transition
 } from './session-record-types'
 import type { ScheduledGrade } from './session-types'
@@ -29,10 +30,6 @@ export function scheduleGrade(
   const prior = priorOf(card, now)
   const { card: review, log } = scheduler.next(prior, now, grade)
   const retrievability = recallChanceOf(card, scheduler, now)
-  const target = targetOf(scheduler)
-  const weight = passWeight(retrievability)
-  const difficulty = difficultyOf(card)
-  const difficulty_factor = difficultyFactor(difficulty)
 
   const result: CardReviewResult = {
     card_id: card.id,
@@ -45,27 +42,21 @@ export function scheduleGrade(
     rating: grade
   }
 
-  return {
-    result,
-    review,
-    prior,
-    log,
-    retrievability,
-    weight,
-    difficulty_factor,
-    target_retention: target,
-    foil: foilOf(card)
-  }
+  return { result, review, prior, log, retrievability }
 }
 
-export function forecastOf(card: Card, scheduler: FSRS, now: Date): Forecast {
+export function forecastOf(card: Card, scheduler: FSRS, now: Date): DealtCard {
+  const prior = priorOf(card, now)
   const recall = recallChanceOf(card, scheduler, now)
   const difficulty = difficultyOf(card)
 
   return {
     weight: passWeight(recall),
     difficulty_factor: difficultyFactor(difficulty),
-    foil: foilOf(card)
+    foil: foilOf(card),
+    is_new: (prior.reps ?? 0) === 0,
+    before_interval: prior.scheduled_days ?? 0,
+    target_retention: targetOf(scheduler)
   }
 }
 
@@ -83,20 +74,7 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
     retrievability: scheduled.retrievability
   }
   const others = record.entries.filter((existing) => existing.card_id !== card_id)
-  const { passed, is_new, before_interval } = scheduled.result
-  const { weight, difficulty_factor, target_retention, foil } = scheduled
-  const answer = {
-    card_id,
-    passed,
-    weight,
-    difficulty_factor,
-    is_new,
-    before_interval,
-    target_retention,
-    foil
-  }
-  const loadout = loadoutOf(record.loadout)
-  const score = scoreAnswer(record.score, answer, loadout)
+  const score = scoredPass(record, scheduled.result)
   const graded: SessionRecord = { ...record, entries: [...others, entry], score }
 
   const save = saveEffects(graded, scheduled)
@@ -171,6 +149,16 @@ function targetOf(scheduler: FSRS): number {
 
 function canGrade(record: SessionRecord, card_id: number): boolean {
   return isServing(record) && activeId(record) === card_id
+}
+
+function scoredPass(record: SessionRecord, { card_id, passed }: CardReviewResult): SessionScore {
+  const dealt = record.dealt[card_id]
+
+  if (!dealt) return record.score
+
+  const loadout = loadoutOf(record.loadout)
+
+  return scoreAnswer(record.score, { ...dealt, card_id, passed }, loadout)
 }
 
 function saveEffects(record: SessionRecord, scheduled: ScheduledGrade): SessionEffect[] {

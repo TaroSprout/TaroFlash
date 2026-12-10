@@ -17,7 +17,7 @@ export const SUMMARY_HOLD_MS = 1000
 
 const HOLD: SessionEffect = { kind: 'hold', ms: SUMMARY_HOLD_MS }
 
-export function seed({ session_id, deck_ids, queue, sides, target }: SeedInput): Transition {
+export function seed({ session_id, deck_ids, queue, sides, target, dealt }: SeedInput): Transition {
   const record: SessionRecord = {
     session_id,
     deck_ids,
@@ -28,7 +28,8 @@ export function seed({ session_id, deck_ids, queue, sides, target }: SeedInput):
     sides,
     closed: false,
     loadout: [],
-    target
+    target,
+    dealt
   }
 
   if (activeId(record) !== null) return served(record, [])
@@ -42,6 +43,7 @@ export function restore({
   loadout,
   completed,
   target,
+  dealt,
   ...seeded
 }: RestoreInput): Transition {
   const record: SessionRecord = {
@@ -50,7 +52,8 @@ export function restore({
     entries: entries.map(failIfPending),
     score: score ?? emptySessionScore(),
     loadout: loadout ?? [],
-    target: target ?? null
+    target: target ?? null,
+    dealt: dealt ?? {}
   }
 
   if (completed || activeId(record) === null) return enterSummary(record)

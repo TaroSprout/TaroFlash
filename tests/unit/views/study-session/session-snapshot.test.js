@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { parseSnapshot, restoreInputOf, snapshotOf } from '@/views/study-session/session-snapshot'
 import { grade } from '@/views/study-session/session-grading'
-import { scheduledGrade } from '@tests/fixtures/study-session'
+import { DEALT_CARD, scheduledGrade } from '@tests/fixtures/study-session'
 import { restore, start, stop } from '@/views/study-session/session-record'
 import { openOfferOf } from '@/views/study-session/session-hand-play'
 import { activeId } from '@/views/study-session/session-progress'
@@ -395,6 +395,40 @@ describe('parseSnapshot', () => {
     expect(restore(input).record.target).toBeNull()
   })
 
+  test('round-trips the dealt pass facts through its snapshot and storage', () => {
+    const dealt = { 1: DEALT_CARD, 2: { ...DEALT_CARD, weight: 2.5, is_new: true, foil: true } }
+    const written = JSON.parse(JSON.stringify(snapshotOf(record({ dealt }))))
+    const parsed = parseSnapshot(written)
+
+    expect(parsed.dealt).toEqual(dealt)
+    expect(restore(restoreInputOf(parsed, new Map(), NOW)).record.dealt).toEqual(dealt)
+  })
+
+  test.each([
+    ['a key that is not a card id', { x: DEALT_CARD }],
+    ['a measure that is not finite', { 1: { ...DEALT_CARD, weight: Infinity } }],
+    ['a missing measure', { 1: { ...DEALT_CARD, target_retention: undefined } }],
+    ['a new flag that is not a boolean', { 1: { ...DEALT_CARD, is_new: 'yes' } }],
+    ['a foil flag that is not a boolean', { 1: { ...DEALT_CARD, foil: 1 } }]
+  ])('drops a dealt card with %s, keeping the rest', (_, bad) => {
+    const parsed = parseSnapshot(stored({ dealt: { ...bad, 2: DEALT_CARD } }))
+
+    expect(parsed.dealt).toEqual({ 2: DEALT_CARD })
+  })
+
+  test('keeps only the pass facts of a dealt card', () => {
+    const parsed = parseSnapshot(stored({ dealt: { 1: { ...DEALT_CARD, extra: true } } }))
+
+    expect(parsed.dealt).toEqual({ 1: DEALT_CARD })
+  })
+
+  test('leaves out dealt facts the snapshot does not carry, restoring none', () => {
+    const parsed = parseSnapshot(stored({ dealt: [DEALT_CARD] }))
+
+    expect(parsed).not.toHaveProperty('dealt')
+    expect(restore(restoreInputOf(parsed, new Map(), NOW)).record.dealt).toEqual({})
+  })
+
   test('keeps the stored loadout', () => {
     expect(parseSnapshot(stored({ loadout: ['beginners_luck', 'steady_hand'] })).loadout).toEqual([
       'beginners_luck',
@@ -600,7 +634,8 @@ describe('a mid-session restore', () => {
       sides: {},
       closed: false,
       score,
-      loadout: ['beginners_luck']
+      loadout: ['beginners_luck'],
+      dealt: { 2: { ...DEALT_CARD, is_new: true }, 3: DEALT_CARD }
     }
     const content = new Map([1, 2, 3].map((id) => [id, { id, review: null }]))
 

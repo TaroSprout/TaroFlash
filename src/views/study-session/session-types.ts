@@ -4,6 +4,7 @@ import type { CardReviewResult } from '@type/study-session'
 import type { SNAPSHOT_VERSION } from '@/composables/study-session'
 import type { AwardFact, SessionFact } from './session-facts'
 import type {
+  DealtCard,
   HandState,
   RolledSides,
   SaveStatus,
@@ -18,10 +19,6 @@ export type ScheduledGrade = {
   prior: Review
   log: ReviewLog
   retrievability?: number
-  weight: number
-  difficulty_factor: number
-  target_retention: number
-  foil: boolean
 }
 
 export type QueueSeed = { session_id: string; cards: Card[]; sides: RolledSides }
@@ -36,6 +33,7 @@ export type PersistedSession = Pick<
   loadout?: SlottedKey[]
   hand?: HandState
   target?: number
+  dealt?: Readonly<Record<number, DealtCard>>
 }
 
 type Boot = {

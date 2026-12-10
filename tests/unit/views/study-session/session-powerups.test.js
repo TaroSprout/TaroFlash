@@ -10,7 +10,7 @@ import {
 import { grade } from '@/views/study-session/session-grading'
 import { dealOffer, pickOffer, playHand } from '@/views/study-session/session-hand-play'
 import { parseSnapshot, snapshotOf } from '@/views/study-session/session-snapshot'
-import { liveSession, scheduledGrade } from '@tests/fixtures/study-session'
+import { liveSession, scheduledGrade, withDealt } from '@tests/fixtures/study-session'
 
 const PLAIN = { difficulty_factor: 1, is_new: false, before_interval: 0, target_retention: 0.9 }
 
@@ -276,8 +276,8 @@ describe('scoreHandPlay', () => {
 describe('replaying a saved history', () => {
   const LOADOUT = ['beginners_luck', 'steady_hand']
 
-  function graded(record, card_id, facts) {
-    return grade(record, scheduledGrade(card_id, facts), true).record
+  function graded(record, card_id, { passed, ...facts }) {
+    return grade(withDealt(record, card_id, facts), scheduledGrade(card_id, { passed })).record
   }
 
   function picked(record, card_id) {

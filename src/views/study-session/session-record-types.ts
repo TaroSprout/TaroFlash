@@ -9,6 +9,8 @@ export type ScoredAnswer = AnswerFacts & {
   difficulty_factor: number
 }
 
+export type DealtCard = Omit<ScoredAnswer, 'card_id' | 'passed'>
+
 export type Firing = {
   card_id: number
   key: SlottedKey
@@ -64,6 +66,7 @@ export type SessionRecord = {
   loadout: readonly SlottedKey[]
   hand?: HandState
   target: number | null
+  dealt: Readonly<Record<number, DealtCard>>
 }
 
 export type SessionEffect =
@@ -89,10 +92,12 @@ export type SeedInput = {
   queue: number[]
   sides: RolledSides
   target: number
+  dealt: Readonly<Record<number, DealtCard>>
 }
 
-export type RestoreInput = Omit<SeedInput, 'target'> & {
+export type RestoreInput = Omit<SeedInput, 'target' | 'dealt'> & {
   target?: number
+  dealt?: Readonly<Record<number, DealtCard>>
   entries: ReviewEntry[]
   closed: boolean
   completed: boolean
