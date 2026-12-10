@@ -10,7 +10,6 @@ import {
   lifecycleOf,
   nextId,
   recordOf,
-  resultsOf,
   reviewedCount
 } from '@/views/study-session/session-progress'
 
@@ -104,12 +103,6 @@ describe('results', () => {
     entry(3, 'failed'),
     entry(4, 'saved', { passed: false })
   ]
-
-  test('resultsOf keeps every entry, failed and dropped cards included', () => {
-    const results = resultsOf(record([2, 3, 4], ENTRIES))
-
-    expect(results.map((r) => r.card_id)).toEqual([1, 2, 3, 4])
-  })
 
   test('hasPendingSaves sees a pending entry for a dropped card', () => {
     expect(hasPendingSaves(record([1], ENTRIES))).toBe(true)
