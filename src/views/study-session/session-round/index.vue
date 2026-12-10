@@ -50,12 +50,17 @@ const card_room = computed(() =>
   viewport.value === 'mobile' ? MOBILE_CARD_ROOM : DESKTOP_CARD_ROOM
 )
 
-const { centre, centred } = useRoundCarousel({
+const { centre, centred, realign } = useRoundCarousel({
   scroller,
   initial: current_index.value,
   onMoveStart: unsettle,
   onSettle: settle
 })
+
+function onPathEnter(el: Element, done: () => void) {
+  realign()
+  path_swap.onEnter(el, done)
+}
 
 function settle(index: number, card: HTMLElement) {
   const lift = card.firstElementChild
@@ -86,7 +91,7 @@ function unsettle() {
       :class="card_room"
       :style="stage_style"
     >
-      <Transition :css="false" @enter="path_swap.onEnter" @leave="path_swap.onLeave">
+      <Transition :css="false" @enter="onPathEnter" @leave="path_swap.onLeave">
         <div
           v-show="!dealt"
           data-testid="session-round__path-layer"
@@ -105,12 +110,13 @@ function unsettle() {
               data-testid="session-round__stop"
               :data-kind="stop.kind"
               :data-centred="index === centred || undefined"
-              data-deal-stop
               class="w-(--round-card-w) shrink-0 cursor-pointer snap-center snap-always [scale:var(--round-scale,1)]"
               @click="centre(index)"
             >
               <div data-testid="session-round__lift">
-                <round-card :kind="stop.kind" />
+                <div data-testid="session-round__fly" data-deal-stop>
+                  <round-card :kind="stop.kind" />
+                </div>
               </div>
             </button>
           </div>

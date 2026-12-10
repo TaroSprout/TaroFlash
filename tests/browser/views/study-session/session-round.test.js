@@ -224,6 +224,19 @@ describe('SessionRound', () => {
       expect(layer.inert).toBe(true)
     })
 
+    test('a Deal flies the cards away without moving the stops the path snaps to', async () => {
+      const wrapper = mount({ cards, decks })
+      const { screen } = useStudySessionContext().chrome
+
+      await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
+      screen.value = HAND
+      await vi.waitFor(() => expect(wrapper.hand.tiles).toHaveLength(3))
+
+      expect(wrapper.stops.map((stop) => stop.element.style.transform)).toEqual(['', '', '', ''])
+      expect(wrapper.fly(0).element.style.transform).toMatch(/translate\(-?\d/)
+      expect(wrapper.fly(2).element.style.transform).toMatch(/translate\(0px, -\d/)
+    })
+
     test('Back returns to the round the player left, lifted, with its line showing', async () => {
       const wrapper = mount({ cards, decks })
       const { screen } = useStudySessionContext().chrome
@@ -242,8 +255,28 @@ describe('SessionRound', () => {
       expect(wrapper.stops[0].attributes('data-centred')).toBe('true')
       expect(wrapper.line_content.value.text()).toBe('1,340 / 1,200')
       expect(lineShown(wrapper)).toBe(true)
-      expect(wrapper.stops[0].element.style.transform).toBe('')
+      expect(wrapper.fly(0).element.style.transform).toBe('')
       expect(wrapper.lift(0).element.style.transform).toContain('-36')
+    })
+
+    test('Back returns to the round the player left after the path is laid out afresh behind the hand', async () => {
+      const wrapper = mount({ cards, decks })
+      const { screen } = useStudySessionContext().chrome
+      const stage = wrapper.path_layer.element.parentElement
+
+      await wrapper.stops[1].trigger('click')
+      await vi.waitFor(() => expect(wrapper.stops[1].attributes('data-centred')).toBe('true'))
+      await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
+
+      screen.value = HAND
+      await vi.waitFor(() => expect(wrapper.hand.tiles).toHaveLength(3))
+      stage.style.setProperty('--round-gap', '2000px')
+      screen.value = ROUND
+      await vi.waitFor(() => expect(wrapper.hand.exists).toBe(false))
+
+      expect(centreOf(wrapper.stops[1].element)).toBeCloseTo(centreOf(wrapper.path.element), 0)
+      expect(wrapper.stops[1].attributes('data-centred')).toBe('true')
+      expect(wrapper.fly(1).element.style.transform).toBe('')
     })
 
     test('deals the loadout slots in with the tiles', () => {
@@ -286,11 +319,11 @@ describe('SessionRound', () => {
 
       await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
       screen.value = HAND
-      await vi.waitFor(() => expect(wrapper.stops[2].element.style.transform).not.toBe(''))
+      await vi.waitFor(() => expect(wrapper.fly(2).element.style.transform).not.toBe(''))
       screen.value = ROUND
 
       await vi.waitFor(() => expect(wrapper.hand.exists).toBe(false))
-      await vi.waitFor(() => expect(wrapper.stops[2].element.style.transform).toBe(''))
+      await vi.waitFor(() => expect(wrapper.fly(2).element.style.transform).toBe(''))
       expect(getComputedStyle(wrapper.path_layer.element).display).not.toBe('none')
       expect(centreOf(wrapper.stops[2].element)).toBeCloseTo(centreOf(wrapper.path.element), 0)
       expect(lineShown(wrapper)).toBe(true)

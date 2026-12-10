@@ -1,6 +1,6 @@
 export const SESSION_ROUND = {
   block: 'session-round',
-  elements: ['path-layer', 'path', 'stop', 'lift', 'line-layer', 'line']
+  elements: ['path-layer', 'path', 'stop', 'lift', 'fly', 'line-layer', 'line']
 }
 
 export const ROUND_CARD = {

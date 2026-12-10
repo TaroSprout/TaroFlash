@@ -63,7 +63,7 @@ function returned() {
   <div ref="host" data-testid="session-studying" class="grid size-full">
     <div
       data-testid="session-flashcard"
-      class="grid h-full w-full grid-rows-[minmax(0,1fr)_auto] gap-(--study-main-gap) pb-(--dialog-foot-pb) [--study-main-gap:--spacing(4)] [grid-area:1/1]"
+      class="isolate grid h-full w-full grid-rows-[minmax(0,1fr)_auto] gap-(--study-main-gap) pb-(--dialog-foot-pb) [--study-main-gap:--spacing(4)] [grid-area:1/1]"
     >
       <div
         data-testid="study-session__main"

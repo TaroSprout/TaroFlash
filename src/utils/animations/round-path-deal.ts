@@ -97,10 +97,11 @@ function past(clip: HTMLElement, reach: Reach, edge: keyof Clearance) {
 function stopsAround(el: HTMLElement) {
   const found = el.querySelectorAll<HTMLElement>(STOP)
   const stops = Array.from(found)
-  const centred = el.querySelector<HTMLElement>(`${STOP}${CENTRED}`)
-  const index = centred ? stops.indexOf(centred) : stops.length
+  const index = stops.findIndex((stop) => stop.closest(CENTRED))
+  const centred = stops[index] ?? null
+  const split = index === -1 ? stops.length : index
 
-  return { centred, left: stops.slice(0, index), right: stops.slice(index + 1) }
+  return { centred, left: stops.slice(0, split), right: stops.slice(split + 1) }
 }
 
 function linesOf(el: HTMLElement): NodeListOf<HTMLElement> {
