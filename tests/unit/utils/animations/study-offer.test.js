@@ -142,18 +142,20 @@ function chooseSlot() {
 }
 
 describe('studyOfferLeave ticks', () => {
-  test('ticks once per card as each one starts to fall, last card first', () => {
+  test('ticks once per card as each one finishes falling, last card first', () => {
     const { el } = offerRow(3)
     const tick = vi.fn()
     const fall = studyOfferLeave(el, { instant: false, tick })
-
-    fall.time(BEAT)
-    const first = tick.mock.calls.length
-    fall.time(0.05 + BEAT)
-    const second = tick.mock.calls.length
+    const span = fall.duration()
+    const checks = [span - 0.1 - BEAT, span - 0.1 + BEAT, span - 0.05 + BEAT, span - BEAT]
+    const counts = checks.map((at) => {
+      fall.time(at)
+      return tick.mock.calls.length
+    })
     fall.progress(1)
 
-    expect([first, second]).toEqual([1, 2])
+    expect(span).toBeCloseTo(FALL_SPAN)
+    expect(counts).toEqual([0, 1, 2, 2])
     expect(tick).toHaveBeenCalledTimes(3)
   })
 
