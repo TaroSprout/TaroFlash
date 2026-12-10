@@ -36,6 +36,7 @@ const emit = defineEmits<{
   (e: 'drag-start'): void
   (e: 'drag-cancel'): void
   (e: 'drag-end'): void
+  (e: 'flip-in-complete'): void
 }>()
 
 const FLIP_THRESHOLD = 10
@@ -243,6 +244,7 @@ function onRested() {
       :cover_config="cover_override ?? appearance.cover_config"
       :card_attributes="appearance.card_attributes"
       @flip-out-complete="is_flipping = false"
+      @flip-complete="emit('flip-in-complete')"
     >
       <study-card-review-labels class="z-10" :offset="card_offset" />
     </card>

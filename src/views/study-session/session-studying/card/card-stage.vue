@@ -18,6 +18,8 @@ const emit = defineEmits<{
   (e: 'drag-start'): void
   (e: 'drag-cancel'): void
   (e: 'drag-end'): void
+  (e: 'stowed'): void
+  (e: 'returned'): void
 }>()
 
 const { view, dispatch, handles, decks: resolution } = useStudySessionContext()
@@ -36,6 +38,7 @@ const { activeCardEl } = handles
 const motion = useMotionStore()
 
 const returning = ref(false)
+let awaiting_flip = false
 const stow = motionTransition(
   (el) => stageCardReturn(el, { instant: motion.prefers_reduced_motion }),
   (el) => stageCardStow(el, { instant: motion.prefers_reduced_motion })
@@ -69,13 +72,35 @@ const card_view = computed<'loading' | 'edit' | 'read'>(() => {
 function onStowEnter(el: Element, done: () => void) {
   returning.value = true
   stow.onEnter(el, () => {
-    returning.value = false
     done()
+    onReturned()
   })
+}
+
+function onReturned() {
+  returning.value = false
+
+  if (display_side.value === 'cover') return emit('returned')
+
+  awaiting_flip = true
+}
+
+function onFlippedBack() {
+  if (!awaiting_flip) return
+
+  awaiting_flip = false
+  emit('returned')
+}
+
+function onStowLeave(el: Element, done: () => void) {
+  emit('stowed')
+  stow.onLeave(el, done)
 }
 
 function onStowEnterCancelled() {
   returning.value = false
+  awaiting_flip = false
+  emit('returned')
 }
 
 function flipCurrentCard() {
@@ -149,7 +174,7 @@ onUnmounted(() => cover_tween?.kill())
       :css="false"
       @enter="onStowEnter"
       @enter-cancelled="onStowEnterCancelled"
-      @leave="stow.onLeave"
+      @leave="onStowLeave"
     >
       <div v-show="hand_offer === null" data-testid="study-card__stow">
         <transition
@@ -174,6 +199,7 @@ onUnmounted(() => cover_tween?.kill())
             @drag-start="emit('drag-start')"
             @drag-cancel="emit('drag-cancel')"
             @drag-end="emit('drag-end')"
+            @flip-in-complete="onFlippedBack"
           />
         </transition>
       </div>
