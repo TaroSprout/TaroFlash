@@ -2,6 +2,7 @@ import type { PayoutEntrance } from '@/components/rewards'
 import type { SliceInput } from './session-effects'
 import { lifecycleOf } from './session-progress'
 import type { SessionPosition } from './session-position'
+import { isSummaryView } from './study-stage'
 
 export type PayoutBeat = PayoutEntrance
 
@@ -33,7 +34,7 @@ export function payoutAfter(
   position: SessionPosition,
   input: PayoutInput
 ): PayoutBeat {
-  if (!isOnPayout(position)) return beat
+  if (!isSummaryView(position, 'payout')) return beat
 
   if (beat === 'score' && input.type === 'payout-filled') {
     return input.award_count > 0 ? 'deal' : 'settle'
@@ -45,11 +46,7 @@ export function payoutAfter(
 }
 
 export function payoutAt(beat: PayoutBeat, position: SessionPosition): PayoutBeat {
-  if (position.phase !== 'summary' || isOnPayout(position)) return beat
+  if (position.phase !== 'summary' || isSummaryView(position, 'payout')) return beat
 
   return 'rest'
-}
-
-function isOnPayout(position: SessionPosition): boolean {
-  return position.phase === 'summary' && position.view.kind === 'payout'
 }
