@@ -168,7 +168,8 @@ function mount({
       hand_charges,
       hand_playable,
       hand_offer,
-      hand_offer_key
+      hand_offer_key,
+      overdue_ids: []
     },
     decks: { schedulerFor: () => SCHEDULER },
     handles: { registerCardScore: vi.fn(), unregisterCardScore: vi.fn() }

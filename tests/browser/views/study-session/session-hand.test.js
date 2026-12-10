@@ -95,9 +95,9 @@ function knownCard(id) {
   return reviewedCard(NOW, { id, difficulty: 3.6 })
 }
 
-function mount({ pouch_open = ref(false), lane, cards = [], frame } = {}) {
+function mount({ pouch_open = ref(false), lane, cards = [], overdue_ids = [], frame } = {}) {
   mockSessionContext({
-    view: { cards, decks: DECKS, pouch_open },
+    view: { cards, decks: DECKS, pouch_open, overdue_ids },
     decks: { schedulerFor: () => SCHEDULER }
   })
 
@@ -202,15 +202,13 @@ describe('SessionHand tiles', () => {
     expect(tile.battery.exists()).toBe(false)
   })
 
-  test('shows the stopwatch on a card due on an earlier day', () => {
-    const card = knownCard(1)
-    card.review.due = new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() - 2)
-    const [tile] = mount({ cards: [card], frame: DESKTOP }).tiles
+  test('shows the stopwatch on a card dealt overdue', () => {
+    const [tile] = mount({ cards: [knownCard(1)], overdue_ids: [1], frame: DESKTOP }).tiles
 
     expect(tile.overdue.exists()).toBe(true)
   })
 
-  test('leaves the stopwatch off a card that is not overdue', () => {
+  test('leaves the stopwatch off a card not dealt overdue', () => {
     const [tile] = mount({ cards: [knownCard(1)], frame: DESKTOP }).tiles
 
     expect(tile.overdue.exists()).toBe(false)

@@ -70,6 +70,7 @@ describe('handCoverImagesOf', () => {
 })
 
 const NOW = new Date('2026-01-01T00:00:00Z')
+const READING = { at: NOW, overdue_ids: [] }
 const SCHEDULER = new FSRS(generatorParameters())
 
 function reviewed(options) {
@@ -142,13 +143,13 @@ describe('tileStatsOf', () => {
     ['a card with no review', { id: 7, deck_id: 1 }],
     ['a new card', { id: 7, deck_id: 1, review: createEmptyCard(NOW) }]
   ])('marks %s as new', (_, card) => {
-    expect(tileStatsOf(card, SCHEDULER, NOW)).toEqual({ kind: 'new' })
+    expect(tileStatsOf(card, SCHEDULER, READING)).toEqual({ kind: 'new' })
   })
 
   test('reads a reviewed card as its recall percent and difficulty', () => {
     const expected = Math.round(SCHEDULER.forgetting_curve(4, 10) * 100)
 
-    expect(tileStatsOf(reviewed({ difficulty: 6.6 }), SCHEDULER, NOW)).toEqual({
+    expect(tileStatsOf(reviewed({ difficulty: 6.6 }), SCHEDULER, READING)).toEqual({
       kind: 'known',
       recall: expected,
       difficulty: 7,
@@ -156,24 +157,20 @@ describe('tileStatsOf', () => {
     })
   })
 
-  test('marks a reviewed card due on an earlier local day as overdue', () => {
-    const at = new Date(2026, 0, 2, 9, 0)
-    const card = reviewedCard(at)
-    card.review.due = new Date(2026, 0, 1, 23, 59)
+  test('marks a reviewed card dealt overdue as overdue', () => {
+    const reading = { at: NOW, overdue_ids: [7] }
 
-    expect(tileStatsOf(card, SCHEDULER, at).overdue).toBe(true)
+    expect(tileStatsOf(reviewed(), SCHEDULER, reading).overdue).toBe(true)
   })
 
-  test('leaves a reviewed card due earlier the same local day not overdue', () => {
-    const at = new Date(2026, 0, 2, 9, 0)
-    const card = reviewedCard(at)
-    card.review.due = new Date(2026, 0, 2, 0, 1)
+  test('leaves a reviewed card not dealt overdue without the mark', () => {
+    const reading = { at: NOW, overdue_ids: [8] }
 
-    expect(tileStatsOf(card, SCHEDULER, at).overdue).toBe(false)
+    expect(tileStatsOf(reviewed(), SCHEDULER, reading).overdue).toBe(false)
   })
 
   test('leaves the recall unset when the curve cannot be read', () => {
-    expect(tileStatsOf(reviewed({ last_review: null }), SCHEDULER, NOW).recall).toBeNull()
+    expect(tileStatsOf(reviewed({ last_review: null }), SCHEDULER, READING).recall).toBeNull()
   })
 
   test.each([
@@ -182,7 +179,7 @@ describe('tileStatsOf', () => {
     [0.004, 0],
     [0.995, 100]
   ])('clamps and rounds a recall of %s to %s', (recall, percent) => {
-    expect(tileStatsOf(reviewed(), recalling(recall), NOW).recall).toBe(percent)
+    expect(tileStatsOf(reviewed(), recalling(recall), READING).recall).toBe(percent)
   })
 
   test.each([
@@ -190,7 +187,7 @@ describe('tileStatsOf', () => {
     [12, 10],
     [4.5, 5]
   ])('clamps and rounds a difficulty of %s to %s', (difficulty, shown) => {
-    expect(tileStatsOf(reviewed({ difficulty }), SCHEDULER, NOW).difficulty).toBe(shown)
+    expect(tileStatsOf(reviewed({ difficulty }), SCHEDULER, READING).difficulty).toBe(shown)
   })
 })
 
@@ -201,7 +198,7 @@ describe('handTileViewsOf', () => {
       { ...reviewed(), id: 2, deck_id: 2 }
     ]
 
-    const views = handTileViewsOf(cards, decks, { schedulerFor: () => SCHEDULER, at: NOW })
+    const views = handTileViewsOf(cards, decks, { schedulerFor: () => SCHEDULER, ...READING })
 
     expect(views.map((view) => view.card_id)).toEqual([1, 2])
     expect(views.map((view) => view.cover)).toEqual([GREEN, PINK])
@@ -220,7 +217,7 @@ describe('handTileViewsOf', () => {
 
     const views = handTileViewsOf(cards, decks, {
       schedulerFor: (deck_id) => schedulers[deck_id],
-      at: NOW
+      ...READING
     })
 
     expect(views.map((view) => view.stats.recall)).toEqual([20, 80])
@@ -249,7 +246,11 @@ describe('offerCardsOf', () => {
 
   test('reads the offered tiles left to right', () => {
     const offered = offerCardsOf([{ card_id: 3 }, { card_id: 1 }], cards)
-    const reading = { schedulerFor: () => new FSRS(generatorParameters()), at: new Date() }
+    const reading = {
+      schedulerFor: () => new FSRS(generatorParameters()),
+      at: new Date(),
+      overdue_ids: []
+    }
 
     expect(handTileViewsOf(offered, decks, reading).map((tile) => tile.order)).toEqual([0, 1])
   })
