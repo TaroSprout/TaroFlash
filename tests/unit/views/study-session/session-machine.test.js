@@ -49,8 +49,8 @@ function intend(state, intent, ctx = CTX) {
   return step(state, { type: 'intent', intent }, ctx)
 }
 
-function persistsOf(effects) {
-  return effects.filter((effect) => effect.kind === 'persist')
+function effectsOf(effects, kind) {
+  return effects.filter((effect) => effect.kind === kind)
 }
 
 describe('INITIAL', () => {
@@ -86,7 +86,7 @@ describe('a grade', () => {
 
     expect(state.session.record.entries).toMatchObject([{ card_id: 1, save: 'pending' }])
     expect(effects).toContainEqual(expect.objectContaining({ kind: 'save' }))
-    expect(persistsOf(effects)).toHaveLength(1)
+    expect(effectsOf(effects, 'persist')).toHaveLength(1)
     expect(effects).toContainEqual({ kind: 'fling', grade: Rating.Good })
   })
 
@@ -227,14 +227,10 @@ describe('session rewards', () => {
     return studyState(session)
   }
 
-  function awardsOf(effects) {
-    return effects.filter((effect) => effect.kind === 'bank-score')
-  }
-
   test('a grade hands out nothing mid-session', () => {
     const { effects } = graded(idle(), Rating.Good, CTX)
 
-    expect(awardsOf(effects)).toEqual([])
+    expect(effectsOf(effects, 'bank-score')).toEqual([])
   })
 
   test('ending the session banks its score once, ahead of the flush', () => {
@@ -242,7 +238,9 @@ describe('session rewards', () => {
     const kinds = effects.map((effect) => effect.kind)
 
     expect(state.session.record.phase).toBe('summary')
-    expect(awardsOf(effects)).toEqual([{ kind: 'bank-score', clips: 1, session_id: 's1' }])
+    expect(effectsOf(effects, 'bank-score')).toEqual([
+      { kind: 'bank-score', clips: 1, session_id: 's1' }
+    ])
     expect(kinds.indexOf('bank-score')).toBeLessThan(kinds.indexOf('flush'))
     expect(kinds.at(-1)).toBe('persist')
   })
@@ -250,11 +248,11 @@ describe('session rewards', () => {
   test('ending with a save still pending banks before persisting the completed snapshot', () => {
     const { state, effects } = graded(passed(), Rating.Good, CTX)
     const kinds = effects.map((effect) => effect.kind)
-    const [persist] = persistsOf(effects)
+    const [persist] = effectsOf(effects, 'persist')
 
     expect(state.session.record.phase).toBe('ending')
     expect(persist.snapshot.completed).toBe(true)
-    expect(awardsOf(effects)).toHaveLength(1)
+    expect(effectsOf(effects, 'bank-score')).toHaveLength(1)
     expect(kinds.indexOf('bank-score')).toBeLessThan(kinds.indexOf('persist'))
   })
 
@@ -282,7 +280,7 @@ describe('session rewards', () => {
     const { state, effects } = intend(studyState(session), { kind: 'leave' }, CTX)
 
     expect(state.session.status).toBe('released')
-    expect(awardsOf(effects)).toEqual([])
+    expect(effectsOf(effects, 'bank-score')).toEqual([])
     expect(effects).toContainEqual({
       kind: 'spend-charges',
       keys: ['beginners_luck'],
@@ -299,7 +297,7 @@ describe('leaving mid-fling', () => {
     expect(state.session.record.entries).toEqual(flying.session.record.entries)
     expect(state.session.record.phase).toBe('ending')
     expect(state.ui.handoff).toBe(flying.ui.handoff)
-    expect(persistsOf(effects)).toHaveLength(1)
+    expect(effectsOf(effects, 'persist')).toHaveLength(1)
   })
 })
 
@@ -334,7 +332,7 @@ describe('prompt answers', () => {
     )
 
     expect(state.session.record.queue).toEqual([1])
-    expect(persistsOf(effects)).toHaveLength(1)
+    expect(effectsOf(effects, 'persist')).toHaveLength(1)
   })
 })
 
@@ -412,10 +410,6 @@ describe('a hand play', () => {
     const record = { ...session.record, score, hand: HAND }
 
     return studyState({ ...session, record }, ui)
-  }
-
-  function dealsOf(effects) {
-    return effects.filter((effect) => effect.kind === 'deal-offer')
   }
 
   function offeredIds(state) {
@@ -496,7 +490,7 @@ describe('a hand play', () => {
   ])('closing the offer with %j leaves its sounds to the cards', (intent) => {
     const { effects } = intend(offered(), intent)
 
-    expect(effects.filter((effect) => effect.kind === 'sfx')).toEqual([])
+    expect(effectsOf(effects, 'sfx')).toEqual([])
   })
 
   test('cancelling the offer turns the card back to its starting side', () => {
@@ -515,7 +509,7 @@ describe('a hand play', () => {
     const short = handState({}, { queue: [1, 2, 3] })
     const { state, effects } = intend(short, PLAY)
 
-    expect(dealsOf(effects)).toEqual([])
+    expect(effectsOf(effects, 'deal-offer')).toEqual([])
     expect(offeredIds(state)).toEqual([2, 3])
   })
 
@@ -549,7 +543,7 @@ describe('a hand play', () => {
     const cancelled = intend(offered(), { kind: 'toggle-pouch' }).state
     const { state, effects } = intend(cancelled, PLAY)
 
-    expect(dealsOf(effects)).toEqual([])
+    expect(effectsOf(effects, 'deal-offer')).toEqual([])
     expect(offeredIds(state)).toEqual([2, 3, 4])
   })
 
