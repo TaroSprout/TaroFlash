@@ -1,7 +1,7 @@
 import type { Grade } from 'ts-fsrs'
 import type { HandCharges, HandKey, SlottedKey } from '@shared/powerups'
 import { positionAfter, positionOn, type NavStep, type SessionPosition } from './session-position'
-import { isBareStage, isStage } from './study-stage'
+import { isStage } from './study-stage'
 import { navStepFor, type NavIntent } from './session-navigation'
 import {
   IDLE,
@@ -210,20 +210,20 @@ function handIntentStep(state: StudyState, intent: HandIntent): InputStep {
 
 function playIntentStep({ session, ui }: StudyState, key: HandKey): InputStep {
   const active = activeCardOf(session)
-  const idle = ui.handoff.phase === 'idle' && isPlayPosition(ui.position)
+  const idle = ui.handoff.phase === 'idle' && isCardActionPosition(ui.position)
 
   if (!idle || !active || ui.flip?.card_id === active.id) return stepped(ui, {})
 
   return requesting(ui, [{ type: 'hand-played', key }])
 }
 
-function isPlayPosition(position: SessionPosition): boolean {
+function isCardActionPosition(position: SessionPosition): boolean {
   return isStage(position, 'studying') && position.overlay?.kind !== 'edit'
 }
 
 function gradeIntentStep({ session, ui }: StudyState, grade: Grade, ctx: StudyContext): InputStep {
   const outgoing = activeCardOf(session)
-  const idle = ui.handoff.phase === 'idle' && isBareStage(ui.position, 'studying')
+  const idle = ui.handoff.phase === 'idle' && isCardActionPosition(ui.position)
 
   if (!idle || !outgoing || !isGradable(session)) return stepped(ui, {})
 

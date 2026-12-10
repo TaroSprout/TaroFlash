@@ -469,6 +469,20 @@ describe('a hand play', () => {
     expect(view.hand_offer_key).toBe('draw_again')
   })
 
+  test('a grade with the studying pouch open flings the card', () => {
+    const pouched = intend(handState(), { kind: 'toggle-pouch' }).state
+    const { state, effects } = graded(pouched)
+
+    expect(state.ui.handoff.phase).toBe('flinging')
+    expect(effects).toContainEqual({ kind: 'fling', grade: Rating.Good })
+  })
+
+  test('a grade is refused while an offer is open', () => {
+    const open = offered()
+
+    expect(graded(open)).toEqual({ state: open, effects: [] })
+  })
+
   test('dismissing an offer played from the pouch leaves the pouch open', () => {
     const pouched = intend(handState(), { kind: 'toggle-pouch' }).state
     const played = intend(pouched, PLAY).state
