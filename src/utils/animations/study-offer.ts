@@ -17,14 +17,20 @@ const OFFER_FALL_SPAN = STUDY_CARD_RISE_DURATION + OFFER_STAGGER * (MAX_OFFERED 
 const CHOOSE_DROP = TRAVEL[16]
 const CHOSEN_DURATION = DURATIONS[200].s
 const CHOOSE_LEAVE_DURATION = DURATIONS[100].s
-const DIP_TRAVEL = TRAVEL[8]
+const DIP_TRAVEL = TRAVEL[16]
+const DIP_DURATION = DURATIONS[300].s
 const DIP_LEGS = 2
-const DIP_LEG_DURATION = DURATIONS[150].s / DIP_LEGS
+const DIP_LEG_DURATION = DIP_DURATION / DIP_LEGS
 const AT_REST = { y: 0, opacity: 1 }
 const RESTED_PROPS = 'transform,opacity'
 
 export type StudyOfferOptions = {
   instant: boolean
+}
+
+export type RestackHooks = {
+  onBottom: () => void
+  onDone: () => void
 }
 
 type Backwards = {
@@ -94,17 +100,18 @@ export function offerChooseLeave(el: HTMLElement, { instant }: StudyOfferOptions
 
 export function offerCardsRestack(
   risers: HTMLElement[],
-  { instant }: StudyOfferOptions
-): gsap.core.Tween {
-  return gsap.to(risers, {
-    y: DIP_TRAVEL,
-    duration: instant ? 0 : DIP_LEG_DURATION,
-    ease: 'out',
-    yoyo: true,
-    repeat: instant ? 0 : 1,
-    overwrite: 'auto',
-    onComplete: () => gsap.set(risers, { clearProps: 'transform' })
-  })
+  { onBottom, onDone }: RestackHooks
+): gsap.core.Timeline {
+  const settle = () => {
+    gsap.set(risers, { clearProps: 'transform' })
+    onDone()
+  }
+
+  return gsap
+    .timeline({ onComplete: settle })
+    .to(risers, { y: DIP_TRAVEL, duration: DIP_LEG_DURATION, ease: 'out', overwrite: 'auto' })
+    .call(onBottom)
+    .to(risers, { y: 0, duration: DIP_LEG_DURATION, ease: 'out' })
 }
 
 function playedBackwards(

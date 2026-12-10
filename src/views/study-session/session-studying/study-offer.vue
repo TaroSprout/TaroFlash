@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { gsap } from 'gsap'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import UiTappable from '@/components/ui-kit/tappable.vue'
 import HandTile from '../session-hand/hand-tile.vue'
@@ -49,11 +50,15 @@ const { t } = useI18n()
 const motion = useMotionStore()
 const opened_at = new Date()
 const chosen_id = ref<number | null>(null)
+const stacked_by = ref<number | null>(null)
 const root = useTemplateRef<HTMLElement>('root')
 const choose_swap = motionTransition(
   (el) => offerChooseEnter(el, { instant: motion.prefers_reduced_motion }),
   (el) => offerChooseLeave(el, { instant: motion.prefers_reduced_motion })
 )
+
+let restack: gsap.core.Timeline | null = null
+let dipping: HTMLElement[] = []
 
 useEventListener(document, 'pointerdown', onPress)
 
@@ -74,8 +79,14 @@ const offered = computed<OfferCardView[]>(() => {
   }))
 })
 
-const stacked = computed(() => {
-  const chosen_at = offered.value.findIndex((card) => card.card_id === chosen_id.value)
+const stacked = computed(() => stackFor(stacked_by.value))
+
+const chosen = computed(() => offered.value.find((card) => card.card_id === chosen_id.value))
+
+onBeforeUnmount(() => restack?.kill())
+
+function stackFor(top_id: number | null): OfferCardView[] {
+  const chosen_at = offered.value.findIndex((card) => card.card_id === top_id)
 
   if (chosen_at < 0) return [...offered.value].reverse()
 
@@ -83,9 +94,7 @@ const stacked = computed(() => {
     .map((card, index) => ({ card, depth: depthFrom(index, chosen_at) }))
     .sort((a, b) => b.depth - a.depth)
     .map(({ card }) => card)
-})
-
-const chosen = computed(() => offered.value.find((card) => card.card_id === chosen_id.value))
+}
 
 function depthFrom(index: number, chosen_at: number): number {
   const distance = Math.abs(index - chosen_at)
@@ -102,27 +111,34 @@ function placementOf(card: OfferCardView): Record<string, string | number> {
   }
 }
 
-async function choose(card_id: number) {
-  const before = stackIds()
-
+function choose(card_id: number) {
   chosen_id.value = card_id
 
-  const moved = stackIds().filter((id, index) => before[index] !== id)
+  const moved = movedBy(card_id).flatMap((id) => riserOf(id) ?? [])
+  const risers = [...new Set([...dipping, ...moved])]
 
-  await nextTick()
-  dipCards(moved)
+  restack?.kill()
+
+  if (motion.prefers_reduced_motion || risers.length === 0) return settleStack()
+
+  dipping = risers
+  restack = offerCardsRestack(risers, { onBottom: applyStack, onDone: settleStack })
 }
 
-function stackIds(): number[] {
-  return stacked.value.map((card) => card.card_id)
+function movedBy(card_id: number): number[] {
+  const next = stackFor(card_id)
+
+  return stacked.value.filter((card, index) => next[index] !== card).map((card) => card.card_id)
 }
 
-function dipCards(card_ids: number[]) {
-  const risers = card_ids.flatMap((card_id) => riserOf(card_id) ?? [])
+function applyStack() {
+  stacked_by.value = chosen_id.value
+}
 
-  if (risers.length === 0) return
-
-  offerCardsRestack(risers, { instant: motion.prefers_reduced_motion })
+function settleStack() {
+  applyStack()
+  restack = null
+  dipping = []
 }
 
 function riserOf(card_id: number): HTMLElement | null {
