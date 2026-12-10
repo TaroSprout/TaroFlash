@@ -112,11 +112,25 @@ CREATE TABLE public.study_sessions (
     closed_at timestamp with time zone,
     round_target double precision,
     round_score double precision,
-    round_cleared boolean
+    round_cleared boolean,
+    round_stage integer
 );
 
 
 ALTER TABLE public.study_sessions OWNER TO postgres;
+
+
+CREATE TABLE public.runs (
+    member_id uuid PRIMARY KEY REFERENCES public.members(id) ON DELETE CASCADE,
+    stage integer DEFAULT 1 NOT NULL,
+    tier integer DEFAULT 0 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT runs_stage_check CHECK (stage >= 1),
+    CONSTRAINT runs_tier_check CHECK (tier >= 0)
+);
+
+
+ALTER TABLE public.runs OWNER TO postgres;
 
 
 ALTER TABLE ONLY public.deck_review_pacing
@@ -225,6 +239,12 @@ ALTER TABLE public.reviews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.study_sessions ENABLE ROW LEVEL SECURITY;
 
 
+ALTER TABLE public.runs ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "members can view their own run" ON public.runs FOR SELECT TO authenticated USING ((( SELECT public.active_member_id() AS active_member_id) = member_id));
+
+
 CREATE POLICY "Members can view their own study sessions" ON public.study_sessions FOR SELECT TO authenticated USING ((( SELECT public.active_member_id() AS active_member_id) = member_id));
 
 
@@ -300,3 +320,9 @@ GRANT ALL ON SEQUENCE public.reviews_id_seq TO service_role;
 GRANT ALL ON TABLE public.study_sessions TO anon;
 GRANT ALL ON TABLE public.study_sessions TO authenticated;
 GRANT ALL ON TABLE public.study_sessions TO service_role;
+
+
+REVOKE ALL ON TABLE public.runs FROM anon;
+REVOKE ALL ON TABLE public.runs FROM authenticated;
+GRANT SELECT ON TABLE public.runs TO authenticated;
+GRANT ALL ON TABLE public.runs TO service_role;

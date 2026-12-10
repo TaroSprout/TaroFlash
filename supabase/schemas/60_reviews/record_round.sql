@@ -10,6 +10,8 @@ CREATE FUNCTION public.record_round(
     AS $$
 DECLARE
   v_uid uuid := public.active_member_id();
+  v_stage integer;
+  v_written boolean;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Not authenticated';
@@ -19,14 +21,30 @@ BEGIN
     RETURN;
   END IF;
 
-  INSERT INTO public.study_sessions (id, member_id, round_target, round_score, round_cleared)
-  VALUES (p_session_id, v_uid, p_target, p_score, p_cleared)
+  INSERT INTO public.runs (member_id) VALUES (v_uid) ON CONFLICT (member_id) DO NOTHING;
+
+  SELECT stage INTO v_stage FROM public.runs WHERE member_id = v_uid FOR UPDATE;
+
+  INSERT INTO public.study_sessions (id, member_id, round_target, round_score, round_cleared, round_stage)
+  VALUES (p_session_id, v_uid, p_target, p_score, p_cleared, v_stage)
   ON CONFLICT (id) DO UPDATE
      SET round_target = EXCLUDED.round_target,
          round_score = EXCLUDED.round_score,
-         round_cleared = EXCLUDED.round_cleared
+         round_cleared = EXCLUDED.round_cleared,
+         round_stage = EXCLUDED.round_stage
    WHERE public.study_sessions.member_id = v_uid
-     AND public.study_sessions.round_target IS NULL;
+     AND public.study_sessions.round_target IS NULL
+  RETURNING true INTO v_written;
+
+  IF v_written IS NOT TRUE THEN
+    RETURN;
+  END IF;
+
+  UPDATE public.runs
+     SET stage = CASE WHEN p_cleared THEN stage + 1 ELSE 1 END,
+         tier = CASE WHEN NOT p_cleared THEN 0 WHEN stage % 3 = 0 THEN tier + 1 ELSE tier END,
+         updated_at = now()
+   WHERE member_id = v_uid;
 END;
 $$;
 
