@@ -4,6 +4,8 @@ import { marked } from '@tests/helpers/deal-stage'
 import { FLIP_DURATION } from '@/utils/animations/flip'
 import { STUDY_CARD_DROP_DURATION } from '@/utils/animations/study-deal'
 import {
+  offerChooseEnter,
+  offerChooseLeave,
   stageCardReturn,
   stageCardStow,
   studyOfferEnter,
@@ -72,6 +74,28 @@ describe('studyOfferLeave', () => {
 
     expect(tween.targets()).toEqual(cards)
     expect(tween.delay()).toBe(0)
+    expect(tween.vars).toMatchObject({ opacity: 0 })
+  })
+})
+
+describe('offerChooseEnter', () => {
+  test('drops the Choose button down into place', () => {
+    const tween = offerChooseEnter(stageCard(), { instant: false })
+
+    expect(tween.vars).toMatchObject({ y: 0, opacity: 1 })
+  })
+
+  test('shows the Choose button at once under reduced motion', () => {
+    const tween = offerChooseEnter(stageCard(), { instant: true })
+
+    expect(tween.duration()).toBe(0)
+  })
+})
+
+describe('offerChooseLeave', () => {
+  test('fades the Choose button out', () => {
+    const tween = offerChooseLeave(stageCard(), { instant: false })
+
     expect(tween.vars).toMatchObject({ opacity: 0 })
   })
 })

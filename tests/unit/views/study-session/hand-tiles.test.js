@@ -7,7 +7,8 @@ import {
   offerCardsOf,
   readingOrderOf,
   tileStatsOf,
-  tileTiltOf
+  tileTiltOf,
+  tileJitterOf
 } from '@/views/study-session/session-hand/hand-tiles'
 import { reviewedCard } from '@tests/helpers/reviewed-card'
 
@@ -76,6 +77,28 @@ function reviewed(options) {
 }
 
 const recalling = (recall) => ({ forgetting_curve: () => recall })
+
+describe('tileJitterOf', () => {
+  const ids = Array.from({ length: 200 }, (_, index) => index + 1)
+  const jitters = ids.map(tileJitterOf)
+
+  test('nudges every card at most 8px across and 24px up or down', () => {
+    for (const { x, y } of jitters) {
+      expect(Math.abs(x)).toBeLessThanOrEqual(8)
+      expect(Math.abs(y)).toBeLessThanOrEqual(24)
+    }
+  })
+
+  test('gives the same card the same nudge every time', () => {
+    expect(ids.map(tileJitterOf)).toEqual(jitters)
+  })
+
+  test('nudges cards by differing amounts', () => {
+    const distinct = new Set(jitters.map(({ x, y }) => `${x},${y}`))
+
+    expect(distinct.size).toBeGreaterThan(10)
+  })
+})
 
 describe('tileTiltOf', () => {
   const ids = Array.from({ length: 200 }, (_, index) => index + 1)

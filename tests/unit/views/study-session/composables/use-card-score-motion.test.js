@@ -75,7 +75,8 @@ function setup({ score_beat = arrival('sweep'), labelled = true, held = () => nu
       session_loadout: ['beginners_luck', 'steady_hand', 'hot_hand'],
       active_card: CARD,
       handing_off: false,
-      departing: null
+      departing: null,
+      hand_offer: null
     },
     handles
   })
@@ -258,6 +259,14 @@ describe('the card score visibility', () => {
     const { result } = setup()
 
     view().handing_off.value = true
+
+    expect(result.visible.value).toBe(false)
+  })
+
+  test('hides while a Draw Again offer is open', () => {
+    const { result } = setup()
+
+    view().hand_offer.value = [{ card_id: 2, deck_id: 1 }]
 
     expect(result.visible.value).toBe(false)
   })

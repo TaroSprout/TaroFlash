@@ -11,7 +11,7 @@ import {
 } from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { reviewedCard } from '@tests/helpers/reviewed-card'
-import { tileTiltOf } from '@/views/study-session/session-hand/hand-tiles'
+import { tileJitterOf, tileTiltOf } from '@/views/study-session/session-hand/hand-tiles'
 
 vi.mock(
   '@/views/study-session/composables/study-session-context',
@@ -61,14 +61,15 @@ function mount({
   hand_charges = { draw_again: 1 },
   hand_playable = { draw_again: true },
   hand_offer = null,
-  hand_offer_key = null
+  hand_offer_key = null,
+  arrival = null
 } = {}) {
   mockSessionContext({
     view: {
       active_card: CARDS[0],
       cards: CARDS,
       decks: DECKS,
-      score_beat: { bank: 'still', shown: { points: 0, fortune: 1 }, arrival: null },
+      score_beat: { bank: 'still', shown: { points: 0, fortune: 1 }, arrival },
       arrival_preview: null,
       session_loadout: [],
       handing_off: false,
@@ -152,22 +153,53 @@ describe('SessionStudying offer', () => {
     expect(offer.exists).toBe(false)
   })
 
-  test('shows the offered cards in the card area, in offer order', () => {
+  test('shows the offered cards in the card area, each left card stacked over the next', () => {
     const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
     const area = offer.root.element.parentElement
 
     expect(offer.root.attributes('aria-label')).toBe('Pick a card to swap in')
     expect(area.dataset.testid).toBe('study-session__card-area')
-    expect(offer.cards.map((card) => card.attributes('data-card-id'))).toEqual(['4', '2', '3'])
+    expect(offer.cards.map((card) => card.attributes('data-card-id'))).toEqual(['3', '2', '4'])
   })
 
-  test('tilts each offered card the way the hand tiles it', () => {
+  test('tilts each offered card three times the hand tile tilt', () => {
     const { offer } = mount({ hand_offer: offerOf(4, 2) })
     const tilts = offer.hand_tiles.map((tile) =>
       tile.root.element.style.getPropertyValue('--hand-tile-tilt')
     )
 
-    expect(tilts).toEqual([`${tileTiltOf(4)}deg`, `${tileTiltOf(2)}deg`])
+    expect(tilts).toEqual([`${tileTiltOf(2) * 3}deg`, `${tileTiltOf(4) * 3}deg`])
+  })
+
+  test.each([
+    [4, 2, 3],
+    [1, 5, 2],
+    [3, 1, 4],
+    [5, 4, 1]
+  ])('leaves every stat uncovered on offered cards %i, %i, %i', (...ids) => {
+    const { offer } = mount({ hand_offer: offerOf(...ids) })
+    const uncovered = offer.cards.map((card, index) => {
+      const stats = offer.hand_tiles[index].stats.element.getBoundingClientRect()
+      const top = document.elementFromPoint(
+        stats.left + stats.width / 2,
+        stats.top + stats.height / 2
+      )
+
+      return card.element.contains(top)
+    })
+
+    expect(uncovered).toEqual([true, true, true])
+  })
+
+  test('nudges each offered card by its own fixed offset', () => {
+    const { offer } = mount({ hand_offer: offerOf(4, 2) })
+    const nudges = offer.cards.map(({ element }) => [
+      element.style.getPropertyValue('--offer-jitter-x'),
+      element.style.getPropertyValue('--offer-jitter-y')
+    ])
+    const expected = [2, 4].map(tileJitterOf).map(({ x, y }) => [`${x}px`, `${y}px`])
+
+    expect(nudges).toEqual(expected)
   })
 
   test("shows each card's recall and difficulty, never its answer or due date", () => {
@@ -182,7 +214,7 @@ describe('SessionStudying offer', () => {
     expect(offer.root.text()).not.toContain(String(due))
   })
 
-  test('tapping an offered card brings it to the front with a Choose button', async () => {
+  test('tapping an offered card marks it selected with a Choose button, without restacking', async () => {
     const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
 
     expect(offer.choose.exists()).toBe(false)
@@ -190,10 +222,85 @@ describe('SessionStudying offer', () => {
     await offer.tiles[0].trigger('click')
 
     await vi.waitFor(() => expect(offer.choose.exists()).toBe(true))
-    expect(offer.cards.map((card) => card.attributes('data-card-id'))).toEqual(['2', '3', '4'])
-    expect(offer.cards[2].attributes('data-active')).toBe('true')
-    expect(offer.choose.text()).toBe('Choose')
+    expect(offer.cards.map((card) => card.attributes('data-card-id'))).toEqual(['3', '2', '4'])
+    expect(offer.cards.map((card) => card.attributes('data-active'))).toEqual([
+      'true',
+      'false',
+      'false'
+    ])
+    expect(getComputedStyle(offer.hand_tiles[0].card.element).outlineWidth).toBe('5px')
+    expect(getComputedStyle(offer.hand_tiles[1].card.element).outlineStyle).toBe('none')
+    expect(offer.choose_button.label.text()).toBe('Choose')
     expect(mockDispatch).not.toHaveBeenCalled()
+  })
+
+  test('selecting the rightmost card leaves every offered card tappable', async () => {
+    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+
+    await offer.tiles[0].trigger('click')
+    await vi.waitFor(() => expect(offer.choose.exists()).toBe(true))
+
+    const reachable = offer.cards.map((card, index) => {
+      const stats = offer.hand_tiles[index].stats.element.getBoundingClientRect()
+      const top = document.elementFromPoint(
+        stats.left + stats.width / 2,
+        stats.top + stats.height / 2
+      )
+
+      return card.element.contains(top)
+    })
+
+    expect(reachable).toEqual([true, true, true])
+  })
+
+  test('offered cards are four fifths of the study card width', () => {
+    const { offer } = mount({ hand_offer: offerOf(4, 2) })
+    const root = getComputedStyle(document.documentElement)
+    const full = parseFloat(root.getPropertyValue('--card-w-full'))
+
+    expect(offer.cards[0].element.getBoundingClientRect().width).toBeCloseTo(full * 0.8, 0)
+  })
+
+  test('choosing a card moves no card and drops Choose in below it', async () => {
+    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const boxOf = (id) =>
+      offer.cards
+        .find((card) => card.attributes('data-card-id') === id)
+        .element.getBoundingClientRect()
+    const before = ['4', '2', '3'].map(boxOf)
+
+    await offer.tiles[1].trigger('click')
+    await vi.waitFor(() => expect(offer.choose.exists()).toBe(true))
+
+    const [four, two, three] = ['4', '2', '3'].map(boxOf)
+    const choose = offer.choose.element.getBoundingClientRect()
+
+    expect([four, two, three].map(({ top, height }) => [top, height])).toEqual(
+      before.map(({ top, height }) => [top, height])
+    )
+    expect(choose.top).toBeGreaterThanOrEqual(two.bottom)
+    expect(
+      offer.choose.element.contains(
+        document.elementFromPoint(choose.left + choose.width / 2, choose.top + choose.height / 2)
+      )
+    ).toBe(true)
+    expect(offer.choose_button.icon_left.attributes('alt')).toBe('open-hand')
+  })
+
+  test("shows the offered cards' stats larger than the hand tiles", () => {
+    const { offer } = mount({ hand_offer: offerOf(2) })
+    const [tile] = offer.hand_tiles
+
+    expect(getComputedStyle(tile.stats.element).zoom).toBe('1.4')
+  })
+
+  test.each([
+    ['shows', null, true],
+    ['hides', offerOf(4, 2, 3), false]
+  ])('%s the pending card score with offer %j', (_, hand_offer, visible) => {
+    const { card_score } = mount({ hand_offer, arrival: { card_id: 1, beat: 'swept' } })
+
+    expect(card_score.visible).toBe(visible)
   })
 
   test('Choose picks the card in front', async () => {
@@ -216,6 +323,16 @@ describe('SessionStudying offer', () => {
     document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
 
     expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'cancel-offer' }))
+  })
+
+  test('a press on Choose leaves the offer open', async () => {
+    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+
+    await offer.tiles[1].trigger('click')
+    await vi.waitFor(() => expect(offer.choose.exists()).toBe(true))
+    offer.choose.element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+
+    expect(mockDispatch).not.toHaveBeenCalled()
   })
 
   test('a press on an offered card or the pouch leaves the offer open', () => {
