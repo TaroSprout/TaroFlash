@@ -48,7 +48,9 @@ const CARDS = [1, 2].map((id) => ({ id, deck_id: 1, front_text: `front ${id}`, r
 function fakePorts() {
   return {
     api: {
-      fetchBootstrap: vi.fn().mockResolvedValue({ decks: DECKS, cards: CARDS, top_up: [] }),
+      fetchBootstrap: vi
+        .fn()
+        .mockResolvedValue({ decks: DECKS, cards: CARDS, top_up: [], run: { stage: 1, tier: 0 } }),
       fetchCards: vi.fn().mockResolvedValue([]),
       saveReview: vi.fn(() => new Promise(() => {})),
       flushDeckReviews: vi.fn(),

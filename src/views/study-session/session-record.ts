@@ -168,8 +168,8 @@ function bankFacts(record: SessionRecord): SessionFact[] {
   return [...banked, ...spent]
 }
 
-function roundEffects({ session_id, score, target }: SessionRecord): SessionEffect[] {
-  if (target === null) return []
+function roundEffects({ session_id, score, target, entries }: SessionRecord): SessionEffect[] {
+  if (target === null || !entries.length) return []
 
   const round = roundResult({ target, points: score.points, fortune: score.fortune })
 

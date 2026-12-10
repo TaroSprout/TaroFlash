@@ -35,7 +35,8 @@ vi.mock('@/stores/notice-store', () => ({
 vi.mock('@/api/reviews', () => ({
   useFlushDeckReviews: () => mockFlushDeckReviews,
   useCloseStudySessionMutation: () => ({ mutateAsync: mockCloseSessionMutate }),
-  useRecordRoundMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) })
+  useRecordRoundMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) }),
+  useRunQuery: () => ({ refetch: vi.fn() })
 }))
 
 vi.mock('@/api/cards', () => ({
@@ -122,16 +123,20 @@ function makeSession({ draft = (cards) => cards, loadout = [] } = {}) {
     exits.push(mounted.exit)
   }
 
+  function bootstrapOf(cards) {
+    return Promise.resolve({ decks: [], cards, top_up: [], run: { stage: 1, tier: 0 } })
+  }
+
   async function seed(cards) {
     const drafted = draft(cards)
-    connect({ bootstrap: () => Promise.resolve({ decks: [], cards: drafted, top_up: [] }) })
+    connect({ bootstrap: () => bootstrapOf(drafted) })
     await settleMicrotasks()
   }
 
   async function restore(cards, persisted) {
     const stored = { ...SNAPSHOT, ...persisted }
     connect({
-      bootstrap: () => Promise.resolve({ decks: [], cards: [], top_up: [] }),
+      bootstrap: () => bootstrapOf([]),
       cards,
       stored
     })

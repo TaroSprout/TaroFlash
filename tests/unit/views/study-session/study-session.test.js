@@ -77,7 +77,7 @@ function opened(stored, deck_ids = [1]) {
 }
 
 function bootstrapped(state, cards = [card(1), card(2)], overrides = {}) {
-  const draft = { session_id: 'fresh', cards, sides: {} }
+  const draft = { session_id: 'fresh', cards, sides: {}, tier: 0 }
 
   return reduce(state, {
     type: 'bootstrap-loaded',
@@ -215,6 +215,15 @@ describe('left', () => {
   test('stops a studying session whose only review failed to save', () => {
     const before = live([1, 2], undefined, 'studying', bankingScore())
     const record = { ...before.record, entries: [entry(1, 'failed')] }
+
+    const { state } = reduce({ ...before, record }, { type: 'left' })
+
+    expect(state.record.phase).toBe('summary')
+  })
+
+  test('stops a studying session whose only answered card was since removed', () => {
+    const before = live([2], undefined, 'studying', bankingScore())
+    const record = { ...before.record, entries: [entry(1)] }
 
     const { state } = reduce({ ...before, record }, { type: 'left' })
 
@@ -514,7 +523,16 @@ describe('bootstrap-loaded', () => {
         target_retention: 0.9
       }
     })
-    expect(state.record.target).toBeCloseTo(roundTarget(Object.values(state.record.dealt)))
+    expect(state.record.target).toBeCloseTo(roundTarget(Object.values(state.record.dealt), 0))
+  })
+
+  test('scales the round target by the run tier', () => {
+    const cards = [card(1, { review: null })]
+    const draft = { session_id: 'fresh', cards, sides: {}, tier: 2 }
+
+    const { state } = bootstrapped(opened(undefined).state, undefined, { draft })
+
+    expect(state.record.target).toBeCloseTo(0.5 * Math.LN2 * 0.625 * 20 * 1.5625)
   })
 
   test('gives a never-reviewed card an empty review dated at the load', () => {
@@ -524,7 +542,7 @@ describe('bootstrap-loaded', () => {
   })
 
   test('seeds the starting sides the draft rolled', () => {
-    const draft = { session_id: 'fresh', cards: [card(1)], sides: { 1: 'back' } }
+    const draft = { session_id: 'fresh', cards: [card(1)], sides: { 1: 'back' }, tier: 0 }
 
     const { state } = bootstrapped(opened(undefined).state, undefined, { draft })
 
@@ -617,6 +635,16 @@ describe('restore-loaded', () => {
     expect(loading.effects).toMatchObject([{ kind: 'fetch-cards', card_ids: [3, 1, 2] }])
     expect(state.record.queue).toEqual([3, 1, 2])
     expect(state.cards.get(3).review.due).toEqual(top_up.review.due)
+  })
+
+  test('keeps the snapshot target whatever the run tier', () => {
+    const draft = { session_id: 'fresh', cards: [card(1), card(2)], sides: {}, tier: 2 }
+    const stored = snapshot({ target: 7 })
+    const resuming = bootstrapped(opened(stored).state, undefined, { draft }).state
+
+    const { state } = restored(resuming)
+
+    expect(state.record.target).toBe(7)
   })
 
   test('keeps the pass facts the snapshot froze at the deal', () => {

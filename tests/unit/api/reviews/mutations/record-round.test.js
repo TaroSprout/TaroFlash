@@ -1,11 +1,16 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 
-const { useMutationSpy, recordRoundMock } = vi.hoisted(() => ({
+const { useMutationSpy, recordRoundMock, invalidateQueries } = vi.hoisted(() => ({
   useMutationSpy: vi.fn((cfg) => cfg),
-  recordRoundMock: vi.fn()
+  recordRoundMock: vi.fn(),
+  invalidateQueries: vi.fn()
 }))
 
-vi.mock('@pinia/colada', () => ({ useMutation: useMutationSpy }))
+vi.mock('@pinia/colada', () => ({
+  useMutation: useMutationSpy,
+  useQuery: vi.fn(),
+  useQueryCache: () => ({ invalidateQueries })
+}))
 
 vi.mock('@/api/reviews/db', () => ({ recordRound: recordRoundMock }))
 
@@ -19,6 +24,7 @@ const VARS = {
 beforeEach(() => {
   useMutationSpy.mockClear()
   recordRoundMock.mockReset().mockResolvedValue(undefined)
+  invalidateQueries.mockClear()
 })
 
 describe('useRecordRoundMutation', () => {
@@ -35,5 +41,12 @@ describe('useRecordRoundMutation', () => {
     const { mutation } = useRecordRoundMutation()
 
     await expect(mutation(VARS)).rejects.toThrow('boom')
+  })
+  test('refreshes the run once the round settles', () => {
+    const { onSettled } = useRecordRoundMutation()
+
+    onSettled()
+
+    expect(invalidateQueries).toHaveBeenCalledWith({ key: ['run'] })
   })
 })

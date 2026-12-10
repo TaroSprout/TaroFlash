@@ -63,12 +63,6 @@ function isUnserved(record: SessionRecord, card_id: number): boolean {
   return entryOf(record, card_id) === undefined
 }
 
-export function reviewedCount(record: SessionRecord): number {
-  const queued = record.entries.filter((entry) => record.queue.includes(entry.card_id))
-
-  return queued.length
-}
-
 export function hasPendingSaves(record: SessionRecord): boolean {
   return record.entries.some((entry) => entry.save === 'pending')
 }

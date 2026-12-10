@@ -9,8 +9,7 @@ import {
   isEnding,
   lifecycleOf,
   nextId,
-  recordOf,
-  reviewedCount
+  recordOf
 } from '@/views/study-session/session-progress'
 
 function entry(card_id, save, { passed = true, difficulty = 1, prior = { difficulty: 0 } } = {}) {
@@ -71,28 +70,26 @@ describe('recordOf / decksOf', () => {
 
 describe('queue position', () => {
   const CASES = {
-    'nothing reviewed': [record([1, 2, 3]), 1, 0, 2, 0],
-    'first reviewed': [record([1, 2, 3], [entry(1, 'saved')]), 2, 1, 3, 1],
-    'a pending entry counts as reviewed': [record([1, 2, 3], [entry(1, 'pending')]), 2, 1, 3, 1],
+    'nothing reviewed': [record([1, 2, 3]), 1, 0, 2],
+    'first reviewed': [record([1, 2, 3], [entry(1, 'saved')]), 2, 1, 3],
+    'a pending entry counts as reviewed': [record([1, 2, 3], [entry(1, 'pending')]), 2, 1, 3],
     'a failed entry stays served and counts as reviewed': [
       record([1, 2, 3], [entry(1, 'failed')]),
       2,
       1,
-      3,
-      1
+      3
     ],
-    'next skips reviewed cards': [record([1, 2, 3], [entry(2, 'saved')]), 1, 0, 3, 1],
-    'all reviewed': [record([1, 2], [entry(1, 'saved'), entry(2, 'saved')]), null, 2, null, 2],
-    'a dropped reviewed card is not counted': [record([2, 3], [entry(1, 'saved')]), 2, 0, 3, 0]
+    'next skips reviewed cards': [record([1, 2, 3], [entry(2, 'saved')]), 1, 0, 3],
+    'all reviewed': [record([1, 2], [entry(1, 'saved'), entry(2, 'saved')]), null, 2, null],
+    'a dropped reviewed card is not counted': [record([2, 3], [entry(1, 'saved')]), 2, 0, 3]
   }
 
   test.each(Object.keys(CASES))('%s', (name) => {
-    const [from, active, index, next, reviewed] = CASES[name]
+    const [from, active, index, next] = CASES[name]
 
     expect(activeId(from)).toBe(active)
     expect(currentIndex(from)).toBe(index)
     expect(nextId(from)).toBe(next)
-    expect(reviewedCount(from)).toBe(reviewed)
   })
 })
 

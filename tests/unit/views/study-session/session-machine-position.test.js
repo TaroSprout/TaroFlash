@@ -130,7 +130,7 @@ describe('step / resuming a stored session', () => {
   })
 
   test('a stored snapshot holds the resuming stage until it lands on studying', () => {
-    const draft = { session_id: 'fresh', cards: CARDS, sides: {} }
+    const draft = { session_id: 'fresh', cards: CARDS, sides: {}, tier: 0 }
     const loaded = { type: 'bootstrap-loaded', attempt: 1, decks: [{ id: 1 }], draft, at: NOW }
     const fetching = send(opened({ ...STORED, closed: false, completed: false }), loaded)
 

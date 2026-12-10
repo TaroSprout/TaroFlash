@@ -257,7 +257,7 @@ describe('createSessionRunner — bootstrap', () => {
       { id: 7, deck_id: 1 },
       { id: 5, deck_id: 1 }
     ]
-    const ports = bootstrapPorts({ decks: [], cards: pile, top_up })
+    const ports = bootstrapPorts({ decks: [], cards: pile, top_up, run: { stage: 1, tier: 0 } })
     const report = vi.fn()
     const runner = createSessionRunner(ports, report)
 
@@ -267,5 +267,17 @@ describe('createSessionRunner — bootstrap', () => {
     const [loaded] = report.mock.calls[0]
     expect(loaded.type).toBe('bootstrap-loaded')
     expect(loaded.draft.cards.map((card) => card.id)).toEqual([1, 7, 5])
+  })
+  test('the draft carries the run tier', async () => {
+    const run = { stage: 4, tier: 1 }
+    const ports = bootstrapPorts({ decks: [], cards: [], top_up: [], run })
+    const report = vi.fn()
+    const runner = createSessionRunner(ports, report)
+
+    runner.run([{ kind: 'fetch-bootstrap', attempt: 1, deck_ids: [1] }])
+    await flushPromises()
+
+    const [loaded] = report.mock.calls[0]
+    expect(loaded.draft.tier).toBe(1)
   })
 })

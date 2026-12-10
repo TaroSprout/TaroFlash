@@ -39,7 +39,10 @@ vi.mock('@/api/reviews', () => ({
   useFlushDeckReviews: () => mockFlushDeckReviews,
   useSaveReviewMutation: () => ({ mutate: vi.fn(), mutateAsync: mockSaveReview }),
   useCloseStudySessionMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) }),
-  useRecordRoundMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) })
+  useRecordRoundMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) }),
+  useRunQuery: () => ({
+    refetch: () => Promise.resolve({ status: 'success', data: { stage: 1, tier: 0 } })
+  })
 }))
 
 vi.mock('@/views/study-session/composables/use-study-rewards', () => ({

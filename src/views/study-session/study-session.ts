@@ -2,7 +2,7 @@ import { bankedClips } from '@shared/rewards'
 import { closeConfirmed, drop, holdExpired, start, stop } from './session-record'
 import { grade, saveConfirmed, saveFailed } from './session-grading'
 import { cancelOffer, dealOffer, pickOffer, playHand } from './session-hand-play'
-import { recordOf, reviewedCount } from './session-progress'
+import { recordOf } from './session-progress'
 import { snapshotOf } from './session-snapshot'
 import { load, open, release, retry, type LiveSeed } from './session-boot'
 import type { SessionRecord, SessionStep, Transition } from './session-record-types'
@@ -142,7 +142,7 @@ function leave(state: StudySession): SessionTransition {
   const record = recordOf(state)
 
   if (record?.phase === 'ending') return unchanged(state)
-  if (record?.phase === 'studying' && reviewedCount(record) > 0) return stepLive(state, stop)
+  if (record?.phase === 'studying' && record.entries.length > 0) return stepLive(state, stop)
 
   return release()
 }

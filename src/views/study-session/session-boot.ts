@@ -105,7 +105,7 @@ function seedLive(state: LoadingSession, draft: QueueSeed, at: Date): LiveSeed {
   const dealing = [...cards.values()]
   const dealt = dealtOf(state.decks, dealing, at)
   const forecasts = Object.values(dealt)
-  const target = roundTarget(forecasts)
+  const target = roundTarget(forecasts, draft.tier)
 
   const live = seed({
     session_id: draft.session_id,

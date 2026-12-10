@@ -72,7 +72,9 @@ function fakePorts({
     settleLoadout: inventory.settle,
     ports: {
       api: {
-        fetchBootstrap: vi.fn().mockResolvedValue({ decks: DECKS, cards, top_up: [] }),
+        fetchBootstrap: vi
+          .fn()
+          .mockResolvedValue({ decks: DECKS, cards, top_up: [], run: { stage: 1, tier: 0 } }),
         fetchCards: vi.fn().mockResolvedValue([]),
         saveReview: vi.fn().mockResolvedValue('saved'),
         flushDeckReviews: vi.fn(),
