@@ -236,7 +236,7 @@ describe('left', () => {
     const record = {
       ...before.record,
       entries: passed.map((card_id) => entry(card_id)),
-      score: { points: 10, fortune: 1, scored: passed, firings: [], history: [] }
+      score: { points: 100, fortune: 1, scored: passed, firings: [], history: [] }
     }
 
     const { effects, facts } = reduce({ ...before, record }, { type: 'left' })
@@ -507,7 +507,7 @@ describe('bootstrap-loaded', () => {
   test('fixes the round target at deal, counting a never-reviewed card at even recall', () => {
     const { state } = bootstrapped(opened(undefined).state, [card(1, { review: null })])
 
-    expect(state.record.target).toBeCloseTo(0.5 * Math.LN2 * 0.625 * 20)
+    expect(state.record.target).toBeCloseTo(0.5 * Math.LN2 * 0.625 * 200)
   })
 
   test("freezes each dealt card's pass facts, the target summing the same facts", () => {
@@ -532,7 +532,7 @@ describe('bootstrap-loaded', () => {
 
     const { state } = bootstrapped(opened(undefined).state, undefined, { draft })
 
-    expect(state.record.target).toBeCloseTo(0.5 * Math.LN2 * 0.625 * 20 * 1.5625)
+    expect(state.record.target).toBeCloseTo(0.5 * Math.LN2 * 0.625 * 200 * 1.5625)
   })
 
   test('gives a never-reviewed card an empty review dated at the load', () => {

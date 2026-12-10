@@ -2,7 +2,7 @@ import { defineReward, occasion } from './define.ts'
 
 const ROUNDING_SLACK = 1e-9
 
-export const POINTS_PER_CLIP = 6
+export const POINTS_PER_CLIP = 60
 
 export const sessionScore = defineReward({
   key: 'study.session_score',

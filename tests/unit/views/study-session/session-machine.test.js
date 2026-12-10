@@ -221,7 +221,7 @@ describe('session rewards', () => {
   function passed(firings = []) {
     const queue = [1, 2, 3, 4, 5, 6]
     const entries = [1, 2, 3, 4, 5].map((card_id) => studyEntry(card_id))
-    const score = { points: 10, fortune: 1, scored: [1, 2, 3, 4, 5], firings, history: [] }
+    const score = { points: 100, fortune: 1, scored: [1, 2, 3, 4, 5], firings, history: [] }
     const session = liveSession({ queue, entries, score, decks: DECKS })
 
     return studyState(session)
