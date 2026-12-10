@@ -108,6 +108,7 @@ function fakePorts({
       },
       host: { exit: vi.fn() },
       card: { fling: vi.fn() },
+      score: { play: vi.fn() },
       covers: { warm: vi.fn() },
       sfx: vi.fn(),
       prompts
@@ -727,8 +728,7 @@ describe('awards', () => {
       session_id: SESSION_ID,
       round: {
         target: expect.closeTo(12 * 0.5 * pass, 9),
-        score: expect.closeTo(12 * pass * 2, 9),
-        retention_factor: 2,
+        score: expect.closeTo(12 * pass, 9),
         cleared: true
       }
     })

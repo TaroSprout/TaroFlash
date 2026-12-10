@@ -9,6 +9,16 @@ export type ScoredAnswer = AnswerFacts & {
   difficulty_factor: number
 }
 
+export type DealtCard = Omit<ScoredAnswer, 'card_id' | 'passed'>
+
+export type PayoutFiring = { key: SlottedKey; fortune: number }
+
+export type Payout = { points: number; firings: readonly PayoutFiring[] }
+
+export type ArrivalPreview = Payout & { card_id: number }
+
+export type ArrivingCard = DealtCard & { card_id: number }
+
 export type Firing = {
   card_id: number
   key: SlottedKey
@@ -64,6 +74,7 @@ export type SessionRecord = {
   loadout: readonly SlottedKey[]
   hand?: HandState
   target: number | null
+  dealt: Readonly<Record<number, DealtCard>>
 }
 
 export type SessionEffect =
@@ -89,10 +100,12 @@ export type SeedInput = {
   queue: number[]
   sides: RolledSides
   target: number
+  dealt: Readonly<Record<number, DealtCard>>
 }
 
-export type RestoreInput = Omit<SeedInput, 'target'> & {
+export type RestoreInput = Omit<SeedInput, 'target' | 'dealt'> & {
   target?: number
+  dealt?: Readonly<Record<number, DealtCard>>
   entries: ReviewEntry[]
   closed: boolean
   completed: boolean
@@ -102,5 +115,3 @@ export type RestoreInput = Omit<SeedInput, 'target'> & {
 }
 
 export type Forecast = { weight: number; difficulty_factor: number; foil: boolean }
-
-export type RoundAnswer = { passed: boolean; weight: number }

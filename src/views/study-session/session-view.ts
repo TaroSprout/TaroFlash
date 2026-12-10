@@ -6,6 +6,7 @@ import type { CardReviewResult } from '@type/study-session'
 import { displaySideOf } from './card-flip'
 import { indexDecks } from './deck-index'
 import { handChargesOf, offeredCardsOf, type OfferedCard } from './session-hand-play'
+import { arrivalPreviewOf } from './session-powerups'
 import {
   categorySelectionOf,
   modeKindOf,
@@ -29,8 +30,9 @@ import {
 } from './session-progress'
 import type { Handoff } from './session-handoff'
 import type { PayoutBeat } from './payout-beat'
+import type { ScoreBeat } from './score-beat'
 import type { StudyState } from './session-state'
-import type { FaceSide, SessionRecord, SessionScore } from './session-record-types'
+import type { ArrivalPreview, FaceSide, SessionRecord, SessionScore } from './session-record-types'
 import { aggregateSession, type SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './session-types'
 
@@ -46,6 +48,7 @@ export type SessionFacet = {
   session_clips: number | null
   session_loadout: readonly SlottedKey[]
   round_target: number | null
+  arrival_preview: ArrivalPreview | null
   hand_offer: OfferedCard[] | null
   hand_charges: HandCharges
 }
@@ -65,13 +68,19 @@ export type UiFacet = CategorySelection &
     primed: Grade | null
     departing: Departing | null
     payout_beat: PayoutBeat
+    score_beat: ScoreBeat
   }
 
 export type StudyView = SessionFacet & UiFacet
 
 type RecordFacet = Pick<
   SessionFacet,
-  'session_score' | 'session_clips' | 'session_loadout' | 'round_target' | 'hand_charges'
+  | 'session_score'
+  | 'session_clips'
+  | 'session_loadout'
+  | 'round_target'
+  | 'arrival_preview'
+  | 'hand_charges'
 >
 
 const NO_CHARGES: HandCharges = {}
@@ -81,6 +90,7 @@ const NO_RECORD: RecordFacet = {
   session_clips: null,
   session_loadout: [],
   round_target: null,
+  arrival_preview: null,
   hand_charges: NO_CHARGES
 }
 
@@ -122,6 +132,7 @@ function recordFacetOf(record: SessionRecord | null): RecordFacet {
     session_clips: bankedClips(record.score),
     session_loadout: record.loadout,
     round_target: record.target,
+    arrival_preview: arrivalPreviewOf(record),
     hand_charges: handChargesOf(record)
   }
 }
@@ -148,7 +159,8 @@ export function uiFacetOf(state: StudyState): UiFacet {
     display_side: departing?.side ?? displaySideOf(state.session, state.ui.flip),
     primed: state.ui.primed,
     departing,
-    payout_beat: state.ui.payout
+    payout_beat: state.ui.payout,
+    score_beat: state.ui.score
   }
 }
 

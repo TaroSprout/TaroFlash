@@ -1,16 +1,19 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { hotHand, steadyHand, loadoutOf, beginnersLuck } from '@shared/powerups'
-import { bankedClips, FOIL_POINTS_FACTOR, POINTS_PER_CLIP } from '@shared/rewards'
+import { bankedClips, FOIL_POINTS_FACTOR, POINTS_PER_CLIP, POINTS_PER_PASS } from '@shared/rewards'
 import {
+  arrivalPreview,
   emptySessionScore,
   firedKeys,
+  playAnswer,
   scoreAnswer,
   scoreHandPlay
 } from '@/views/study-session/session-powerups'
 import { grade } from '@/views/study-session/session-grading'
 import { dealOffer, pickOffer, playHand } from '@/views/study-session/session-hand-play'
-import { parseSnapshot, snapshotOf } from '@/views/study-session/session-snapshot'
-import { liveSession, scheduledGrade } from '@tests/fixtures/study-session'
+import { snapshotOf } from '@/views/study-session/session-snapshot'
+import { parseSnapshot } from '@/views/study-session/session-snapshot-parse'
+import { DEALT_CARD, liveSession, scheduledGrade, withDealt } from '@tests/fixtures/study-session'
 
 const PLAIN = { difficulty_factor: 1, is_new: false, before_interval: 0, target_retention: 0.9 }
 
@@ -276,8 +279,8 @@ describe('scoreHandPlay', () => {
 describe('replaying a saved history', () => {
   const LOADOUT = ['beginners_luck', 'steady_hand']
 
-  function graded(record, card_id, facts) {
-    return grade(record, scheduledGrade(card_id, facts), true).record
+  function graded(record, card_id, { passed, ...facts }) {
+    return grade(withDealt(record, card_id, facts), scheduledGrade(card_id, { passed })).record
   }
 
   function picked(record, card_id) {
@@ -365,6 +368,90 @@ describe('scoreAnswer with hot hand', () => {
 
   test('a session that fires lists hot_hand once', () => {
     expect(firedKeys(scoreOf(run(8, 0.9), [hotHand]))).toEqual(['hot_hand'])
+  })
+})
+
+describe('playAnswer', () => {
+  const NEW_LONG_HELD = { ...NEW, ...LONG_HELD }
+
+  test('scores exactly as scoreAnswer does', () => {
+    const from = scoreOf([answer(1, true, 1, NEW)], [beginnersLuck])
+    const next = answer(2, true, 0.5, NEW_LONG_HELD)
+    const loadout = [beginnersLuck, steadyHand]
+
+    expect(playAnswer(from, next, loadout).score).toEqual(scoreAnswer(from, next, loadout))
+  })
+
+  test('pays out the pass points and each firing with its Fortune raise, in slot order', () => {
+    const pass = answer(1, true, 0.5, NEW_LONG_HELD)
+
+    const forward = playAnswer(emptySessionScore(), pass, [steadyHand, beginnersLuck]).payout
+    const reverse = playAnswer(emptySessionScore(), pass, [beginnersLuck, steadyHand]).payout
+
+    expect(forward).toEqual({
+      points: 0.5 * POINTS_PER_PASS,
+      firings: [
+        { key: 'steady_hand', fortune: 0.1 },
+        { key: 'beginners_luck', fortune: 0.1 }
+      ]
+    })
+    expect(reverse.firings.map(({ key }) => key)).toEqual(['beginners_luck', 'steady_hand'])
+  })
+
+  test('a fail pays out nothing', () => {
+    const fail = answer(1, false, 1, NEW_LONG_HELD)
+
+    const { payout } = playAnswer(emptySessionScore(), fail, [beginnersLuck, steadyHand])
+
+    expect(payout).toEqual({ points: 0, firings: [] })
+  })
+
+  test('a card already scored pays out nothing', () => {
+    const from = scoreOf([answer(1)])
+
+    expect(playAnswer(from, answer(1), [beginnersLuck]).payout).toEqual({ points: 0, firings: [] })
+  })
+})
+
+describe('arrivalPreview', () => {
+  function arriving(card_id, facts = {}) {
+    return { ...DEALT_CARD, card_id, ...facts }
+  }
+
+  test('previews exactly what a pass of the arriving card then banks', () => {
+    const loadout = [beginnersLuck, steadyHand]
+    const from = scoreOf([answer(1, true, 1, NEW)], loadout)
+    const card = arriving(2, { ...NEW, ...LONG_HELD, weight: 0.4 })
+
+    const preview = arrivalPreview(from, card, loadout)
+    const banked = scoreAnswer(from, { ...card, passed: true }, loadout)
+    const raised = preview.firings.reduce((sum, { fortune }) => sum + fortune, 0)
+
+    expect(preview.card_id).toBe(2)
+    expect(from.points + preview.points).toBeCloseTo(banked.points)
+    expect(from.fortune + raised).toBeCloseTo(banked.fortune)
+    expect(preview.firings.map(({ key }) => key)).toEqual(
+      banked.firings.slice(from.firings.length).map(({ key }) => key)
+    )
+  })
+
+  test('fires Hot Hand only once the run so far fills it', () => {
+    const run = Array.from({ length: 5 }, (_, i) => answer(i + 1))
+
+    const cold = arrivalPreview(emptySessionScore(), arriving(9), [hotHand])
+    const hot = arrivalPreview(scoreOf(run, [hotHand]), arriving(9), [hotHand])
+
+    expect(cold.firings).toEqual([])
+    expect(hot.firings).toEqual([{ key: 'hot_hand', fortune: 0.1 }])
+  })
+
+  test('leaves the running score untouched', () => {
+    const from = scoreOf([answer(1)])
+    const before = structuredClone(from)
+
+    arrivalPreview(from, arriving(2), [beginnersLuck])
+
+    expect(from).toEqual(before)
   })
 })
 

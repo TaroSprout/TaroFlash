@@ -17,6 +17,7 @@ const PICK_MOVE_TARGET = {
 function portsWith(prompts = {}) {
   return {
     card: { fling: vi.fn() },
+    score: { play: vi.fn() },
     covers: { warm: vi.fn() },
     sfx: vi.fn(),
     prompts: {
@@ -65,6 +66,15 @@ describe('createSessionRunner', () => {
     runner.run([{ kind: 'fling', grade: Rating.Hard }])
 
     expect(ports.card.fling).toHaveBeenCalledExactlyOnceWith(Rating.Hard)
+  })
+
+  test('hands a score play to the score port', () => {
+    const { ports, runner } = makeRunner()
+    const play = { beat: 'bank', from: { points: 0, fortune: 1 }, to: { points: 4, fortune: 1.1 } }
+
+    runner.run([{ kind: 'play-score', play }])
+
+    expect(ports.score.play).toHaveBeenCalledExactlyOnceWith(play)
   })
 
   test('routes a charge spend to the spend port, not the award port', () => {
@@ -207,7 +217,7 @@ describe('createSessionRunner — round', () => {
   const ROUND = {
     kind: 'record-round',
     session_id: 's1',
-    round: { target: 10, score: 12, retention_factor: 1, cleared: true }
+    round: { target: 10, score: 12, cleared: true }
   }
 
   test('records the round through the api port, not the rewards port', () => {

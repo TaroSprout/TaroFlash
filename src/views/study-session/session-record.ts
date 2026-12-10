@@ -7,7 +7,6 @@ import type { SessionFact } from './session-facts'
 import type {
   RestoreInput,
   ReviewEntry,
-  RoundAnswer,
   SeedInput,
   SessionEffect,
   SessionRecord,
@@ -18,7 +17,7 @@ export const SUMMARY_HOLD_MS = 1000
 
 const HOLD: SessionEffect = { kind: 'hold', ms: SUMMARY_HOLD_MS }
 
-export function seed({ session_id, deck_ids, queue, sides, target }: SeedInput): Transition {
+export function seed({ session_id, deck_ids, queue, sides, target, dealt }: SeedInput): Transition {
   const record: SessionRecord = {
     session_id,
     deck_ids,
@@ -29,7 +28,8 @@ export function seed({ session_id, deck_ids, queue, sides, target }: SeedInput):
     sides,
     closed: false,
     loadout: [],
-    target
+    target,
+    dealt
   }
 
   if (activeId(record) !== null) return served(record, [])
@@ -43,6 +43,7 @@ export function restore({
   loadout,
   completed,
   target,
+  dealt,
   ...seeded
 }: RestoreInput): Transition {
   const record: SessionRecord = {
@@ -51,7 +52,8 @@ export function restore({
     entries: entries.map(failIfPending),
     score: score ?? emptySessionScore(),
     loadout: loadout ?? [],
-    target: target ?? null
+    target: target ?? null,
+    dealt: dealt ?? {}
   }
 
   if (completed || activeId(record) === null) return enterSummary(record)
@@ -68,7 +70,11 @@ export function start(
 
   const hand = record.hand ?? { charges: { ...charges }, played: [], offer: null }
 
-  return noChange({ ...record, phase: 'studying', loadout: [...loadout], hand })
+  const studying: SessionRecord = { ...record, phase: 'studying', loadout: [...loadout], hand }
+  const card_id = activeId(studying)
+  const facts: SessionFact[] = card_id === null ? [] : [{ kind: 'study-started', card_id }]
+
+  return { record: studying, effects: [], facts }
 }
 
 export function stop(record: SessionRecord): Transition {
@@ -165,10 +171,7 @@ function bankFacts(record: SessionRecord): SessionFact[] {
 function roundEffects({ session_id, score, target }: SessionRecord): SessionEffect[] {
   if (target === null) return []
 
-  const answers = score.history.flatMap((entry): RoundAnswer[] =>
-    entry.kind === 'answer' ? [entry.answer] : []
-  )
-  const round = roundResult({ target, points: score.points, fortune: score.fortune, answers })
+  const round = roundResult({ target, points: score.points, fortune: score.fortune })
 
   return [{ kind: 'record-round', session_id, round }]
 }

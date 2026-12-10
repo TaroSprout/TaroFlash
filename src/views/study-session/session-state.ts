@@ -4,6 +4,7 @@ import type { Flip } from './card-flip'
 import { UNOPENED } from './session-boot'
 import { IDLE, type Handoff } from './session-handoff'
 import { PAYOUT_START, type PayoutBeat } from './payout-beat'
+import { SCORE_START, type ScoreBeat } from './score-beat'
 import { START_POSITION, type SessionPosition } from './session-position'
 import type { StudySession } from './session-types'
 
@@ -14,6 +15,7 @@ export type StudyUi = {
   primed: Grade | null
   start_held: boolean
   payout: PayoutBeat
+  score: ScoreBeat
 }
 
 export type StudyState = { session: StudySession; ui: StudyUi }
@@ -32,6 +34,7 @@ export const INITIAL: StudyState = {
     flip: null,
     primed: null,
     start_held: false,
-    payout: PAYOUT_START
+    payout: PAYOUT_START,
+    score: SCORE_START
   }
 }

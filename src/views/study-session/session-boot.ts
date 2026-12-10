@@ -3,9 +3,10 @@ import { indexDecks } from './deck-index'
 import { forecastOf } from './session-grading'
 import { restore, seed, start } from './session-record'
 import { roundTarget } from './session-round'
-import { parseSnapshot, restoreInputOf } from './session-snapshot'
+import { restoreInputOf } from './session-snapshot'
+import { parseSnapshot } from './session-snapshot-parse'
 import { handCoverImagesOf, handTilesOf } from './session-hand/hand-tiles'
-import type { Transition } from './session-record-types'
+import type { DealtCard, RestoreInput, Transition } from './session-record-types'
 import type {
   BootEffect,
   QueueSeed,
@@ -101,32 +102,43 @@ function bootstrapLoaded(
 function seedLive(state: LoadingSession, draft: QueueSeed, at: Date): LiveSeed {
   const cards = contentOf(draft.cards, at)
   const queue = draft.cards.map((card) => card.id)
-  const target = dealtTarget(state.decks, cards, at)
+  const dealing = [...cards.values()]
+  const dealt = dealtOf(state.decks, dealing, at)
+  const forecasts = Object.values(dealt)
+  const target = roundTarget(forecasts)
 
   const live = seed({
     session_id: draft.session_id,
     deck_ids: state.deck_ids,
     queue,
     sides: draft.sides,
-    target
+    target,
+    dealt
   })
 
   return liveSeedOf(live, cards, state.decks)
 }
 
-function dealtTarget(
+function dealtOf(
   decks: readonly SessionDeck[],
-  content: ReadonlyMap<number, Card>,
+  cards: readonly Card[],
   at: Date
-): number {
+): Record<number, DealtCard> {
   const index = indexDecks(decks)
-  const forecasts = [...content.values()].map((card) => {
+  const entries = cards.map((card): [number, DealtCard] => {
     const scheduler = index.schedulerFor(card.deck_id)
 
-    return forecastOf(card, scheduler, at)
+    return [card.id, forecastOf(card, scheduler, at)]
   })
 
-  return roundTarget(forecasts)
+  return Object.fromEntries(entries)
+}
+
+function undealtOf(input: RestoreInput, content: ReadonlyMap<number, Card>): Card[] {
+  const known = input.dealt ?? {}
+  const undealt = input.queue.filter((id) => !(id in known))
+
+  return undealt.flatMap((id) => content.get(id) ?? [])
 }
 
 function restoreLoaded(state: LoadingSession, cards: Card[], at: Date): BootTransition {
@@ -136,7 +148,9 @@ function restoreLoaded(state: LoadingSession, cards: Card[], at: Date): BootTran
 
   const content = contentOf(cards, at)
   const input = restoreInputOf(snapshot, content, at)
-  const restored = restore(input)
+  const undealt = undealtOf(input, content)
+  const backfill = dealtOf(state.decks, undealt, at)
+  const restored = restore({ ...input, dealt: { ...backfill, ...input.dealt } })
   const live = resume(restored)
 
   return liveSeedOf(live, content, state.decks)

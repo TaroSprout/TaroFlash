@@ -1,6 +1,7 @@
 import {
   applyChange,
   HAND_POWER_UP_BY_KEY,
+  loadoutOf,
   spendFortune,
   type AnswerPlay,
   type HistoryEntry,
@@ -9,10 +10,24 @@ import {
   type SlottedPowerUp
 } from '@shared/powerups'
 import { sessionScore } from '@shared/rewards'
-import type { Firing, ScoredAnswer, SessionScore } from './session-record-types'
+import type {
+  ArrivalPreview,
+  ArrivingCard,
+  Firing,
+  Payout,
+  PayoutFiring,
+  ScoredAnswer,
+  SessionRecord,
+  SessionScore
+} from './session-record-types'
+import { activeId } from './session-progress'
 import { passPoints } from './session-round'
 
 type HandPlayEntry = Extract<HistoryEntry, { kind: 'hand-play' }>
+
+type PlayedAnswer = { score: SessionScore; payout: Payout }
+
+const TENTHS = 10
 
 export function emptySessionScore(): SessionScore {
   return { points: 0, fortune: sessionScore.base_fortune, scored: [], firings: [], history: [] }
@@ -23,17 +38,54 @@ export function scoreAnswer(
   answer: ScoredAnswer,
   loadout: Loadout
 ): SessionScore {
-  if (score.scored.includes(answer.card_id)) return score
+  return playAnswer(score, answer, loadout).score
+}
+
+export function playAnswer(
+  score: SessionScore,
+  answer: ScoredAnswer,
+  loadout: Loadout
+): PlayedAnswer {
+  if (score.scored.includes(answer.card_id)) return { score, payout: { points: 0, firings: [] } }
 
   const play: AnswerPlay = { answer, history: score.history }
-  const scored = answer.passed ? scorePass(score, answer) : score
-  const raised = loadout.reduce(
-    (next, powerUp) => applyPowerUp(next, powerUp, play, answer),
-    scored
-  )
-  const entry: HistoryEntry = { kind: 'answer', answer }
+  const points = answer.passed ? passPoints(answer) : 0
+  const scored = answer.passed ? scorePass(score, answer.card_id, points) : score
+  const passed: PlayedAnswer = { score: scored, payout: { points, firings: [] } }
+  const raised = loadout.reduce((next, powerUp) => {
+    const score = applyPowerUp(next.score, powerUp, play, answer)
 
-  return { ...raised, history: [...raised.history, entry] }
+    return withFiring(next, score, powerUp.item.key)
+  }, passed)
+  const entry: HistoryEntry = { kind: 'answer', answer }
+  const history = [...raised.score.history, entry]
+
+  return { score: { ...raised.score, history }, payout: raised.payout }
+}
+
+export function arrivalPreview(
+  score: SessionScore,
+  arriving: ArrivingCard,
+  loadout: Loadout
+): ArrivalPreview {
+  const answer: ScoredAnswer = { ...arriving, passed: true }
+  const { payout } = playAnswer(score, answer, loadout)
+
+  return { card_id: arriving.card_id, ...payout }
+}
+
+export function arrivalPreviewOf(record: SessionRecord): ArrivalPreview | null {
+  const card_id = activeId(record)
+
+  if (record.phase !== 'studying' || card_id === null) return null
+
+  const dealt = record.dealt[card_id]
+
+  if (!dealt) return null
+
+  const loadout = loadoutOf(record.loadout)
+
+  return arrivalPreview(record.score, { ...dealt, card_id }, loadout)
 }
 
 export function scoreHandPlay(score: SessionScore, entry: HandPlayEntry): SessionScore | null {
@@ -51,14 +103,26 @@ export function firedKeys({ firings }: Pick<SessionScore, 'firings'>): SlottedKe
   return [...new Set(keys)]
 }
 
-function scorePass(score: SessionScore, answer: ScoredAnswer): SessionScore {
-  const earned = passPoints(answer)
-
+function scorePass(score: SessionScore, card_id: number, earned: number): SessionScore {
   return {
     ...score,
     points: score.points + earned,
-    scored: [...score.scored, answer.card_id]
+    scored: [...score.scored, card_id]
   }
+}
+
+function withFiring(played: PlayedAnswer, score: SessionScore, key: SlottedKey): PlayedAnswer {
+  if (score === played.score) return played
+
+  const fortune = toTenths(score.fortune - played.score.fortune)
+  const firing: PayoutFiring = { key, fortune }
+  const firings = [...played.payout.firings, firing]
+
+  return { score, payout: { ...played.payout, firings } }
+}
+
+function toTenths(value: number): number {
+  return Math.round(value * TENTHS) / TENTHS
 }
 
 function applyPowerUp(

@@ -62,7 +62,8 @@ describe('INITIAL', () => {
       flip: null,
       primed: null,
       start_held: false,
-      payout: 'score'
+      payout: 'score',
+      score: { beat: 'rest', card_id: null, shown: { points: 0, fortune: 1 } }
     })
   })
 

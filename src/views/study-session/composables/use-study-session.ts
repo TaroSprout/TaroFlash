@@ -8,6 +8,8 @@ import type { MoveTargetPrompt, SessionPrompts } from '../session-prompts'
 import { uiFacetOf, sessionViewOf, type StudyView } from '../session-view'
 import { createStudySession } from '../session-engine'
 import type { SessionPorts, StudyPorts } from '../session-ports'
+import type { ScoreInput } from '../session-types'
+import type { ScorePlay } from '../session-effects'
 import type { StudyInput } from '../session-inputs'
 
 export type ActiveCardHandle = {
@@ -25,14 +27,25 @@ export type ActiveCardHandles = {
   activeCardEl: () => HTMLElement | undefined
 }
 
+export type ScoreHeaderHandle = { play: (play: ScorePlay) => void }
+
+export type ScoreHeaderHandles = {
+  registerScoreHeader: (handle: ScoreHeaderHandle) => void
+  unregisterScoreHeader: (handle: ScoreHeaderHandle) => void
+}
+
+export type StudyHandles = ActiveCardHandles & ScoreHeaderHandles
+
 export type UseStudySession = ReturnType<typeof useStudySession>
 
 export function useStudySession(deck_ids: number[], ports: SessionPorts) {
   const prompts = useSessionPrompts()
   const active_card_handle = shallowRef<ActiveCardHandle | null>(null)
+  const score_header = useScoreHeader()
   const study_ports: StudyPorts = {
     ...ports,
     card: { fling: (grade) => active_card_handle.value?.fling(grade) },
+    score: score_header.port,
     sfx: (id) => void emitSfx(id),
     prompts,
     covers: createImageWarmer()
@@ -72,9 +85,46 @@ export function useStudySession(deck_ids: number[], ports: SessionPorts) {
     return active_card_handle.value?.el()
   }
 
-  const handles: ActiveCardHandles = { registerActiveCard, unregisterActiveCard, activeCardEl }
+  const handles: StudyHandles = {
+    registerActiveCard,
+    unregisterActiveCard,
+    activeCardEl,
+    ...score_header.handles
+  }
 
   return { view, dispatch, handles }
+}
+
+function useScoreHeader() {
+  const header = shallowRef<ScoreHeaderHandle | null>(null)
+  const held = shallowRef<ScorePlay | null>(null)
+
+  function play(score_play: ScorePlay) {
+    if (header.value) return header.value.play(score_play)
+
+    held.value = score_play
+  }
+
+  function registerScoreHeader(handle: ScoreHeaderHandle) {
+    const waiting = held.value
+
+    header.value = handle
+    held.value = null
+
+    if (waiting) handle.play(waiting)
+  }
+
+  function unregisterScoreHeader(handle: ScoreHeaderHandle) {
+    if (header.value === handle) header.value = null
+  }
+
+  const handles: ScoreHeaderHandles = { registerScoreHeader, unregisterScoreHeader }
+
+  return { port: { play }, handles }
+}
+
+export function completionOf({ beat }: ScorePlay): ScoreInput {
+  return beat === 'sweep' ? { type: 'score-swept' } : { type: 'score-banked' }
 }
 
 function refsOf<T extends object>(facet: ComputedRef<T>): ViewRefs<T> {

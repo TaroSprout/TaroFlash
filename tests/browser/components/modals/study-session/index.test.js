@@ -142,12 +142,15 @@ const {
         payout_tally: payout_tally_ref,
         payout_beat: ref('score'),
         session_score: ref(null),
+        score_beat: ref({ beat: 'rest', card_id: null, shown: { points: 0, fortune: 1 } }),
+        arrival_preview: ref(null),
         session_loadout: ref([]),
         round_loadout: ref([]),
         loading: ref(false),
         can_start: ref(true)
       },
-      dispatch: mockDispatch
+      dispatch: mockDispatch,
+      handles: { registerScoreHeader: vi.fn(), unregisterScoreHeader: vi.fn() }
     },
     session_earnings: session_earnings_ref
   }

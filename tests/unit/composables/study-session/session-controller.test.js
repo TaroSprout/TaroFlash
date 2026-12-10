@@ -53,7 +53,8 @@ function sessionFor(lifecycle, card) {
     phase: lifecycle,
     entries,
     score: emptySessionScore(),
-    loadout: []
+    loadout: [],
+    dealt: {}
   }
   const session_cards = new Map(card ? [[card.id, card]] : [])
 

@@ -193,6 +193,79 @@ describe('active card handle', () => {
   })
 })
 
+describe('score header handle', () => {
+  function beatOf(engine) {
+    return engine.getState().ui.score.beat
+  }
+
+  test('a score play reaches the registered header', async () => {
+    const { study } = makeStudySession()
+    const header = { play: vi.fn() }
+    study.handles.registerScoreHeader(header)
+    await flushPromises()
+
+    study.dispatch({ type: 'intent', intent: { kind: 'deal' } })
+    study.dispatch({ type: 'intent', intent: { kind: 'start' } })
+
+    expect(header.play).toHaveBeenCalledExactlyOnceWith({
+      beat: 'sweep',
+      card_id: expect.any(Number),
+      firings: []
+    })
+  })
+
+  test('the beat waits on the header until it reports the play done', async () => {
+    const { study, engine } = makeStudySession()
+    study.handles.registerScoreHeader({ play: vi.fn() })
+    await flushPromises()
+
+    study.dispatch({ type: 'intent', intent: { kind: 'deal' } })
+    study.dispatch({ type: 'intent', intent: { kind: 'start' } })
+
+    expect(beatOf(engine)).toBe('sweep')
+  })
+
+  test('with no header registered, a play waits for the header', async () => {
+    const { study, engine } = makeStudySession()
+    await flushPromises()
+
+    study.dispatch({ type: 'intent', intent: { kind: 'deal' } })
+    study.dispatch({ type: 'intent', intent: { kind: 'start' } })
+
+    expect(beatOf(engine)).toBe('sweep')
+  })
+
+  test('a header registering after a play receives the held play', async () => {
+    const { study } = makeStudySession()
+    const header = { play: vi.fn() }
+    await flushPromises()
+
+    study.dispatch({ type: 'intent', intent: { kind: 'deal' } })
+    study.dispatch({ type: 'intent', intent: { kind: 'start' } })
+    study.handles.registerScoreHeader(header)
+
+    expect(header.play).toHaveBeenCalledExactlyOnceWith({
+      beat: 'sweep',
+      card_id: expect.any(Number),
+      firings: []
+    })
+  })
+
+  test('unregistering the header holds later plays', async () => {
+    const { study, engine } = makeStudySession()
+    const header = { play: vi.fn() }
+    study.handles.registerScoreHeader(header)
+    study.handles.unregisterScoreHeader(header)
+    await flushPromises()
+
+    study.dispatch({ type: 'intent', intent: { kind: 'deal' } })
+    study.dispatch({ type: 'intent', intent: { kind: 'start' } })
+
+    expect(header.play).not.toHaveBeenCalled()
+    expect(beatOf(engine)).toBe('sweep')
+  })
+})
+
 describe('prompts', () => {
   const DELETE_ACTIVE = {
     type: 'intent',

@@ -18,6 +18,5 @@ export type CardReviewResult = {
 export type RoundResult = {
   target: number
   score: number
-  retention_factor: number
   cleared: boolean
 }

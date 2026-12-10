@@ -11,30 +11,30 @@ SET LOCAL role = 'authenticated';
 SELECT public.close_study_session('ffff0001-0000-0000-0000-000000000001'::uuid);
 
 SELECT lives_ok(
-  $$ SELECT public.record_round('ffff0001-0000-0000-0000-000000000001'::uuid, 12.5, 14.25, 1.125, true) $$,
+  $$ SELECT public.record_round('ffff0001-0000-0000-0000-000000000001'::uuid, 12.5, 14.25, true) $$,
   'the owner records a round on a closed session'
 );
 
 SET LOCAL role = 'postgres';
 
 SELECT is(
-  (SELECT row(round_target, round_score, retention_factor, round_cleared)::text
+  (SELECT row(round_target, round_score, round_cleared)::text
    FROM public.study_sessions WHERE id = 'ffff0001-0000-0000-0000-000000000001'),
-  row(12.5::double precision, 14.25::double precision, 1.125::double precision, true)::text,
-  'the round stores its target, score, retention factor and result'
+  row(12.5::double precision, 14.25::double precision, true)::text,
+  'the round stores its target, score and result'
 );
 
 SELECT tests.set_claims('64646464-6464-6464-6464-646464646464'::uuid);
 SET LOCAL role = 'authenticated';
 
-SELECT public.record_round('ffff0001-0000-0000-0000-000000000001'::uuid, 99, 1, 0.5, false);
+SELECT public.record_round('ffff0001-0000-0000-0000-000000000001'::uuid, 99, 1, false);
 
 SET LOCAL role = 'postgres';
 
 SELECT is(
-  (SELECT row(round_target, round_score, retention_factor, round_cleared)::text
+  (SELECT row(round_target, round_score, round_cleared)::text
    FROM public.study_sessions WHERE id = 'ffff0001-0000-0000-0000-000000000001'),
-  row(12.5::double precision, 14.25::double precision, 1.125::double precision, true)::text,
+  row(12.5::double precision, 14.25::double precision, true)::text,
   'recording the round again changes nothing'
 );
 
@@ -47,7 +47,7 @@ SELECT is(
 SELECT tests.set_claims('64646464-6464-6464-6464-646464646464'::uuid);
 SET LOCAL role = 'authenticated';
 
-SELECT public.record_round('ffff0002-0000-0000-0000-000000000002'::uuid, 8, 4, 0.5, false);
+SELECT public.record_round('ffff0002-0000-0000-0000-000000000002'::uuid, 8, 4, false);
 
 SET LOCAL role = 'postgres';
 
@@ -67,7 +67,7 @@ SELECT tests.set_claims('64646464-6464-6464-6464-646464646465'::uuid);
 SET LOCAL role = 'authenticated';
 
 SELECT lives_ok(
-  $$ SELECT public.record_round('ffff0003-0000-0000-0000-000000000003'::uuid, 5, 6, 1, true) $$,
+  $$ SELECT public.record_round('ffff0003-0000-0000-0000-000000000003'::uuid, 5, 6, true) $$,
   'another member recording on the owner''s session does not raise'
 );
 
@@ -83,7 +83,7 @@ SELECT is(
 SELECT ok(
   NOT has_function_privilege(
     'anon',
-    'public.record_round(uuid, double precision, double precision, double precision, boolean)',
+    'public.record_round(uuid, double precision, double precision, boolean)',
     'EXECUTE'
   ),
   'anon cannot execute record_round'
@@ -92,7 +92,7 @@ SELECT ok(
 SELECT ok(
   has_function_privilege(
     'authenticated',
-    'public.record_round(uuid, double precision, double precision, double precision, boolean)',
+    'public.record_round(uuid, double precision, double precision, boolean)',
     'EXECUTE'
   ),
   'authenticated can execute record_round'

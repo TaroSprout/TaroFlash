@@ -2,7 +2,7 @@ import { isAwardFact } from './session-facts'
 import { draftQueue, indexDecks } from './deck-index'
 import { answerOf, type PromptEffect } from './session-prompts'
 import { createSessionLifecycle } from './runner-lifecycle'
-import type { FlingEffect, SfxEffect } from './session-effects'
+import type { FlingEffect, ScoreEffect, SfxEffect } from './session-effects'
 import type {
   AwardEffect,
   LoadoutWaitEffect,
@@ -14,7 +14,7 @@ import type {
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SessionBootstrap, SessionPorts, StudyPorts } from './session-ports'
 
-type InteractionEffect = FlingEffect | SfxEffect | PromptEffect
+type InteractionEffect = FlingEffect | SfxEffect | ScoreEffect | PromptEffect
 
 export type RunnerEffect = StudyEffect | AwardEffect | InteractionEffect | LoadoutWaitEffect
 
@@ -28,6 +28,7 @@ export type SessionRunner = {
 const INTERACTION_KINDS: ReadonlySet<RunnerEffect['kind']> = new Set([
   'fling',
   'sfx',
+  'play-score',
   'confirm-delete',
   'pick-move-target'
 ])
@@ -126,6 +127,7 @@ function createInteractions(ports: StudyPorts, report: (answer: PromptAnswer) =>
   function run(effect: InteractionEffect) {
     if (effect.kind === 'fling') return ports.card.fling(effect.grade)
     if (effect.kind === 'sfx') return ports.sfx(effect.id)
+    if (effect.kind === 'play-score') return ports.score.play(effect.play)
 
     ask(effect)
   }

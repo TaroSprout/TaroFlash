@@ -112,7 +112,6 @@ CREATE TABLE public.study_sessions (
     closed_at timestamp with time zone,
     round_target double precision,
     round_score double precision,
-    retention_factor double precision,
     round_cleared boolean
 );
 

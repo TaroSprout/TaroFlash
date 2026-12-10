@@ -4,7 +4,7 @@ import { injectRequired } from '@/composables/inject-required'
 import type { DeckResolution } from '../deck-resolution'
 import type { StudyInput } from '../session-inputs'
 import type { useSessionChrome } from './session-page'
-import type { ActiveCardHandles, StudyViewRefs } from './use-study-session'
+import type { StudyHandles, StudyViewRefs } from './use-study-session'
 
 export type SessionView = StudyViewRefs & {
   round_loadout: ComputedRef<readonly SlottedKey[]>
@@ -15,7 +15,7 @@ export type SessionChrome = ReturnType<typeof useSessionChrome>
 export type StudySessionContext = {
   view: SessionView
   dispatch: (input: StudyInput) => void
-  handles: ActiveCardHandles
+  handles: StudyHandles
   decks: DeckResolution
   chrome: SessionChrome
 }

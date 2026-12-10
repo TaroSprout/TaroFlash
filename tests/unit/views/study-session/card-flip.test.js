@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { step } from '@/views/study-session/session-machine'
-import { studyState } from '@tests/fixtures/study-session'
+import { dealtFor, studyState } from '@tests/fixtures/study-session'
 import { emptySessionScore } from '@/views/study-session/session-powerups'
 import { displaySideOf, flipOn, flipStep, startingSideOf } from '@/views/study-session/card-flip'
 
@@ -29,7 +29,8 @@ function live(
     entries,
     score: emptySessionScore(),
     sides,
-    loadout: []
+    loadout: [],
+    dealt: dealtFor(queue)
   }
   const by_id = new Map(cards.map((card) => [card.id, card]))
 
