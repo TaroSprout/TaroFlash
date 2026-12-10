@@ -62,9 +62,7 @@ describe('useSaveReviewMutation', () => {
 })
 
 describe('useFlushDeckReviews', () => {
-  // ['decks'] is the newly added key — it's what the dashboard's due counts read.
-  // exact: true keeps it off ['decks', 'count'], which no review can ever change.
-  test('invalidates ["deck", deck_id] and ["cards", deck_id] per deck, and ["decks"] exactly once', () => {
+  test('invalidates ["deck", deck_id] and ["cards", deck_id] per deck, and never the deck list', () => {
     const flush = useFlushDeckReviews()
 
     flush([7, 9])
@@ -73,7 +71,7 @@ describe('useFlushDeckReviews', () => {
     expect(invalidateSpy).toHaveBeenCalledWith({ key: ['cards', 7] })
     expect(invalidateSpy).toHaveBeenCalledWith({ key: ['deck', 9] })
     expect(invalidateSpy).toHaveBeenCalledWith({ key: ['cards', 9] })
-    expect(invalidateSpy).toHaveBeenCalledWith({ key: ['decks'], exact: true })
-    expect(invalidateSpy).toHaveBeenCalledTimes(5)
+    expect(invalidateSpy).not.toHaveBeenCalledWith({ key: ['decks'], exact: true })
+    expect(invalidateSpy).toHaveBeenCalledTimes(4)
   })
 })
