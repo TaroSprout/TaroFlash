@@ -1137,6 +1137,30 @@ describe('StudyCard', () => {
     expect(wrapper.emitted('drag-end')).toBeFalsy()
   })
 
+  test('announces a drag cancel when a drag comes back to a tap', async () => {
+    const wrapper = mountStudyCard({ side: 'back' })
+    await flushPromises()
+
+    const { callbacks } = getCallbacks()
+    callbacks.onStart()
+    callbacks.onMove({ dx: 30, dy: 0 })
+    callbacks.onMove({ dx: 2, dy: 0 })
+    callbacks.onEnd({ dx: 2, dy: 0 })
+
+    expect(wrapper.emitted('drag-cancel')).toHaveLength(1)
+  })
+
+  test('announces no drag cancel for a plain tap', async () => {
+    const wrapper = mountStudyCard({ side: 'back' })
+    await flushPromises()
+
+    const { callbacks } = getCallbacks()
+    callbacks.onStart()
+    callbacks.onEnd({ dx: 0, dy: 0 })
+
+    expect(wrapper.emitted('drag-cancel')).toBeFalsy()
+  })
+
   test('announces a drag end when the card flings away', async () => {
     const wrapper = mountStudyCard({ side: 'back' })
     await flushPromises()

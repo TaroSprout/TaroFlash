@@ -158,6 +158,8 @@ function endDrag(el: HTMLElement, { dx, dy }: { dx: number; dy: number }) {
   if (departing || is_flipping.value) return
 
   if (isTap(dx, dy)) {
+    releaseDrag()
+
     // Skip the flip only for a real surviving selection — a plain tap already collapsed it on mousedown.
     const sel = window.getSelection()
 
@@ -203,6 +205,10 @@ function announceDragStart() {
 
   drag_started = true
   emit('drag-start')
+}
+
+function releaseDrag() {
+  if (drag_started) emit('drag-cancel')
 }
 
 /** Animates the card back to its resting position and clears drag state. */
