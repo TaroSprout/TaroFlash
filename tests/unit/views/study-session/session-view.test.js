@@ -33,7 +33,7 @@ function live({ queue = [1, 2], served = [] } = {}) {
 }
 
 function send(state, event, at) {
-  return step(state, event, { at, loadout: [] }).state
+  return step(state, event, { at, powerups: { equipped: [], charges: {} } }).state
 }
 
 describe('while the graded card is in flight', () => {
@@ -332,11 +332,19 @@ describe('arrival preview', () => {
       score: { ...session.record.score, fortune: 1.2 },
       powerups: startPowerUps([], { draw_again: 1 })
     }))
-    const played = send(state, intent('play-hand', { key: 'draw_again' }), ACTIVATED)
-    const dealt = { type: 'offer-dealt', key: 'draw_again', card_id: 1, rolls: [0, 0, 0] }
+    const played = send(
+      state,
+      intent('power-up', { act: { kind: 'play', key: 'draw_again' } }),
+      ACTIVATED
+    )
+    const dealt = { type: 'power-up-rolled', key: 'draw_again', card_id: 1, rolls: [0, 0, 0] }
     const offered = send(played, dealt, ACTIVATED)
 
-    const swapped = send(offered, intent('pick-offer', { card_id: 3 }), ACTIVATED)
+    const swapped = send(
+      offered,
+      intent('power-up', { act: { kind: 'choose', option: 3 } }),
+      ACTIVATED
+    )
 
     expect(viewOf(state).arrival_preview.card_id).toBe(1)
     expect(viewOf(swapped).arrival_preview).toEqual({

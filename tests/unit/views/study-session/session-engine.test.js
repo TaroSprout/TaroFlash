@@ -850,17 +850,17 @@ describe('a hand play', () => {
   }
 
   function drawAgain(engine, card_id) {
-    intend(engine, { kind: 'play-hand', key: 'draw_again' })
-    intend(engine, { kind: 'pick-offer', card_id })
+    intend(engine, { kind: 'power-up', act: { kind: 'play', key: 'draw_again' } })
+    intend(engine, { kind: 'power-up', act: { kind: 'choose', option: card_id } })
   }
 
   test('rolls an offer, and a pick pays for the play through the rewards port once', async () => {
     const { engine, ports } = await luckyEngine()
 
     const { fortune } = recordOf(engine).score
-    intend(engine, { kind: 'play-hand', key: 'draw_again' })
+    intend(engine, { kind: 'power-up', act: { kind: 'play', key: 'draw_again' } })
     const { options: offered } = recordOf(engine).powerups.pending
-    intend(engine, { kind: 'pick-offer', card_id: offered[0] })
+    intend(engine, { kind: 'power-up', act: { kind: 'choose', option: offered[0] } })
 
     expect(offered).toHaveLength(3)
     expect(ports.rewards.play).toHaveBeenCalledExactlyOnceWith({
@@ -874,10 +874,10 @@ describe('a hand play', () => {
 
   test('times the picked card, so its saved review carries its play', async () => {
     const { engine, ports } = await luckyEngine()
-    intend(engine, { kind: 'play-hand', key: 'draw_again' })
+    intend(engine, { kind: 'power-up', act: { kind: 'play', key: 'draw_again' } })
     const [picked] = recordOf(engine).powerups.pending.options
 
-    intend(engine, { kind: 'pick-offer', card_id: picked })
+    intend(engine, { kind: 'power-up', act: { kind: 'choose', option: picked } })
     fling(engine)
 
     const [vars] = ports.api.saveReview.mock.calls.at(-1)
@@ -900,7 +900,7 @@ describe('a hand play', () => {
     grade(engine)
     await flushPromises()
 
-    intend(engine, { kind: 'play-hand', key: 'draw_again' })
+    intend(engine, { kind: 'power-up', act: { kind: 'play', key: 'draw_again' } })
 
     expect(recordOf(engine).powerups.pending).toBeNull()
     expect(ports.rewards.play).toHaveBeenCalledOnce()

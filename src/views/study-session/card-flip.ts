@@ -1,5 +1,5 @@
 import { indexDecks } from './deck-index'
-import { isOfferOpen } from './session-hand-play'
+import { hasPendingChoice } from './session-powerups'
 import { activeCardOf, decksOf, isEnding, lifecycleOf, recordOf } from './session-progress'
 import type { FaceSide } from './session-record-types'
 import { droppedOnServe } from './session-facts'
@@ -32,7 +32,7 @@ export function faceSideOf(session: StudySession, flip: Flip | null): FaceSide {
 }
 
 export function displaySideOf(session: StudySession, flip: Flip | null): CardSide {
-  if (lifecycleOf(session) !== 'studying' || isOfferOpen(session)) return 'cover'
+  if (lifecycleOf(session) !== 'studying' || hasPendingChoice(session)) return 'cover'
 
   return faceSideOf(session, flip)
 }

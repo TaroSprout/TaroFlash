@@ -11,6 +11,7 @@ import {
 } from '@/views/study-session/session-record'
 import { startPowerUps } from '@shared/powerups'
 import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
+import { liveSession } from '@tests/fixtures/study-session'
 
 const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false, target: null }
 
@@ -543,5 +544,25 @@ describe('round', () => {
     }
 
     expect(restore(input).record.target).toBeNull()
+  })
+})
+
+describe('start with power-ups', () => {
+  test('keeps the power-ups already on the record', () => {
+    const { record } = liveSession({ phase: 'cover' })
+    const powerups = { ...startPowerUps([], { draw_again: 2 }), played: ['draw_again'] }
+    const cover = { ...record, powerups }
+    const charges = { draw_again: 5 }
+
+    expect(start(cover, { equipped: [], charges }).record.powerups).toBe(cover.powerups)
+  })
+
+  test('opens fresh power-ups from the charges owned at start', () => {
+    const { record } = liveSession({ phase: 'cover' })
+    const charges = { draw_again: 2 }
+
+    expect(start(record, { equipped: [], charges }).record.powerups).toEqual(
+      startPowerUps([], { draw_again: 2 })
+    )
   })
 })

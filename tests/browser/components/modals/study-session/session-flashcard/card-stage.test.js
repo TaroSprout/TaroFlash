@@ -159,7 +159,7 @@ function mountCardStage(overrides = {}) {
       departing: overrides.departing ?? null,
       handing_off: overrides.handoff ?? false,
       preview_side: overrides.next_card_side ?? 'cover',
-      hand_offer: overrides.hand_offer ?? null
+      pending_choice: overrides.pending_choice ?? null
     },
     handles: { activeCardEl: () => mock_active_card_el.value },
     decks: { appearanceFor: () => ({}), covers: ref(overrides.covers ?? []) }
@@ -219,9 +219,9 @@ describe('CardStage', () => {
 
   test.each([
     [null, false],
-    [[{ card_id: 2, deck_id: 1 }], true]
-  ])('with offer %j the stage is inert: %s', (hand_offer, inert) => {
-    const wrapper = mountCardStage({ active_card: makeCard(), hand_offer })
+    [{ key: 'draw_again', kind: 'trade-card', cards: [{ card_id: 2, deck_id: 1 }] }, true]
+  ])('with offer %j the stage is inert: %s', (pending_choice, inert) => {
+    const wrapper = mountCardStage({ active_card: makeCard(), pending_choice })
 
     expect(wrapper.container.element.inert).toBe(inert)
   })
@@ -229,7 +229,7 @@ describe('CardStage', () => {
   test('stows the study card out of view while an offer is open', () => {
     const wrapper = mountCardStage({
       active_card: makeCard(),
-      hand_offer: [{ card_id: 2, deck_id: 1 }]
+      pending_choice: { key: 'draw_again', kind: 'trade-card', cards: [{ card_id: 2, deck_id: 1 }] }
     })
 
     expect(wrapper.study_card.exists()).toBe(true)
@@ -240,11 +240,11 @@ describe('CardStage', () => {
     const wrapper = mountCardStage({
       active_card: makeCard(),
       display_side: 'cover',
-      hand_offer: [{ card_id: 2, deck_id: 1 }]
+      pending_choice: { key: 'draw_again', kind: 'trade-card', cards: [{ card_id: 2, deck_id: 1 }] }
     })
     const { view } = useStudySessionContext()
 
-    view.hand_offer.value = null
+    view.pending_choice.value = null
     display_side.value = 'front'
     await nextTick()
 
@@ -256,7 +256,11 @@ describe('CardStage', () => {
     const wrapper = mountCardStage({ active_card: makeCard() })
     const { view } = useStudySessionContext()
 
-    view.hand_offer.value = [{ card_id: 2, deck_id: 1 }]
+    view.pending_choice.value = {
+      key: 'draw_again',
+      kind: 'trade-card',
+      cards: [{ card_id: 2, deck_id: 1 }]
+    }
     await nextTick()
 
     expect(wrapper.emitted('stowed')).toHaveLength(1)
@@ -266,7 +270,11 @@ describe('CardStage', () => {
     mountCardStage({ active_card: makeCard() })
     const { view } = useStudySessionContext()
 
-    view.hand_offer.value = [{ card_id: 2, deck_id: 1 }]
+    view.pending_choice.value = {
+      key: 'draw_again',
+      kind: 'trade-card',
+      cards: [{ card_id: 2, deck_id: 1 }]
+    }
     await nextTick()
 
     expect(emitSfx.mock.calls.map(([role]) => role)).toEqual(['offer.stow-flip', 'offer.stow'])
@@ -276,11 +284,11 @@ describe('CardStage', () => {
     const wrapper = mountCardStage({
       active_card: makeCard(),
       display_side: 'cover',
-      hand_offer: [{ card_id: 2, deck_id: 1 }]
+      pending_choice: { key: 'draw_again', kind: 'trade-card', cards: [{ card_id: 2, deck_id: 1 }] }
     })
     const { view } = useStudySessionContext()
 
-    view.hand_offer.value = null
+    view.pending_choice.value = null
     display_side.value = 'front'
     await vi.waitFor(() => expect(wrapper.study_card.props('side')).toBe('front'))
 
@@ -291,11 +299,11 @@ describe('CardStage', () => {
     const wrapper = mountCardStage({
       active_card: makeCard(),
       display_side: 'cover',
-      hand_offer: [{ card_id: 2, deck_id: 1 }]
+      pending_choice: { key: 'draw_again', kind: 'trade-card', cards: [{ card_id: 2, deck_id: 1 }] }
     })
     const { view } = useStudySessionContext()
 
-    view.hand_offer.value = null
+    view.pending_choice.value = null
     display_side.value = 'front'
     await vi.waitFor(() => expect(wrapper.study_card.props('side')).toBe('front'))
 
@@ -494,7 +502,7 @@ describe('CardStage', () => {
       active_card: makeCard(),
       active_card_el: el,
       covers: [{ id: 1 }, { id: 2 }],
-      hand_offer: [{ card_id: 2, deck_id: 1 }]
+      pending_choice: { key: 'draw_again', kind: 'trade-card', cards: [{ card_id: 2, deck_id: 1 }] }
     })
     await nextFrames()
 

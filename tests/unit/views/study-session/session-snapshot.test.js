@@ -5,7 +5,7 @@ import { parseSnapshot } from '@/views/study-session/session-snapshot-parse'
 import { grade } from '@/views/study-session/session-grading'
 import { DEALT_CARD, scheduledGrade } from '@tests/fixtures/study-session'
 import { restore, start, stop } from '@/views/study-session/session-record'
-import { openOfferOf } from '@/views/study-session/session-hand-play'
+import { pendingChoiceOf } from '@/views/study-session/session-powerups'
 import { activeId } from '@/views/study-session/session-progress'
 
 const NOW = new Date('2026-01-01T00:00:00Z')
@@ -758,6 +758,6 @@ describe('a mid-session restore of a hand', () => {
     const started = start(restored.record, { equipped: [], charges: {} })
 
     expect(activeId(started.record)).toBe(2)
-    expect(openOfferOf(started.record)).toBeNull()
+    expect(pendingChoiceOf(started.record)).toBeNull()
   })
 })

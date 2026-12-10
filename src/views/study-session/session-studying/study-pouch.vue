@@ -7,7 +7,7 @@ import HandPouchList, { type PouchListCard } from '../session-hand/hand-pouch-li
 import { useStudySessionContext } from '../composables/study-session-context'
 
 const { view, dispatch } = useStudySessionContext()
-const { hand_charges, hand_playable, hand_offer_key } = view
+const { hand_charges, hand_playable, pending_choice } = view
 const { t } = useI18n()
 
 const cards = computed<PouchListCard[]>(() =>
@@ -20,7 +20,7 @@ const cards = computed<PouchListCard[]>(() =>
     const action_label = t('study-session.studying.pouch-play-label', { name })
     const count_label = t('shop.item-row.owned-label', { count })
 
-    const active = hand_offer_key.value === key
+    const active = pending_choice.value?.key === key
     const dimmed = !active && !hand_playable.value[key]
 
     return [{ key, action_label, count_label, dimmed, active }]
@@ -30,7 +30,7 @@ const cards = computed<PouchListCard[]>(() =>
 function play(key: ItemKey) {
   if (!isHandKey(key)) return
 
-  dispatch({ type: 'intent', intent: { kind: 'play-hand', key } })
+  dispatch({ type: 'intent', intent: { kind: 'power-up', act: { kind: 'play', key } } })
 }
 </script>
 

@@ -14,14 +14,14 @@ import { studyOfferEnter, studyOfferLeave } from '@/utils/animations/study-offer
 import { emitSfx } from '@/sfx/bus'
 
 const { view } = useStudySessionContext()
-const { active_card, pouch_open, hand_offer } = view
+const { active_card, pouch_open, pending_choice } = view
 const motion = useMotionStore()
 
 const host = useTemplateRef<HTMLElement>('host')
 const label = useTemplateRef<InstanceType<typeof StudyCardScore>>('label')
 const loadout = useTemplateRef<InstanceType<typeof StudyLoadout>>('loadout')
 const held_card_id = ref<number | null>(null)
-const card_away = ref(hand_offer.value !== null)
+const card_away = ref(pending_choice.value !== null)
 const pouch = usePouchAnchor(host)
 const offer_swap = motionTransition(
   (el) => studyOfferEnter(el, { instant: motion.prefers_reduced_motion, tick: tickTile }),
@@ -79,13 +79,17 @@ function returned() {
             @returned="returned"
           />
           <div
-            v-if="hand_offer"
+            v-if="pending_choice"
             data-testid="study-session__card-room"
             aria-hidden="true"
             class="invisible aspect-(--aspect-card) w-(--card-w-full) justify-self-center [grid-area:1/1]"
           />
           <Transition :css="false" @enter="offer_swap.onEnter" @leave="offer_swap.onLeave">
-            <study-offer v-if="hand_offer" class="[grid-area:1/1]" :offer="hand_offer" />
+            <study-offer
+              v-if="pending_choice"
+              class="[grid-area:1/1]"
+              :offer="pending_choice.cards"
+            />
           </Transition>
           <study-card-score
             ref="label"

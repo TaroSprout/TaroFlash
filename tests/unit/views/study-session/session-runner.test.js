@@ -113,10 +113,10 @@ describe('createSessionRunner', () => {
     const rolls = [0.1, 0.5, 0.9]
     ports.random = { next: vi.fn(() => rolls.shift()) }
 
-    runner.run([{ kind: 'deal-offer', key: 'draw_again', card_id: 4, count: 3 }])
+    runner.run([{ kind: 'roll-power-up', key: 'draw_again', card_id: 4, count: 3 }])
 
     expect(report).toHaveBeenCalledExactlyOnceWith({
-      type: 'offer-dealt',
+      type: 'power-up-rolled',
       key: 'draw_again',
       card_id: 4,
       rolls: [0.1, 0.5, 0.9]

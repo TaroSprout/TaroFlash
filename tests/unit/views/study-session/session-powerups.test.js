@@ -1,6 +1,7 @@
 import { afterEach, describe, test, expect, vi } from 'vite-plus/test'
 import {
   addFortune,
+  DRAW_AGAIN_OFFERS,
   finish,
   hotHand,
   steadyHand,
@@ -13,13 +14,21 @@ import {
   arrivalPreview,
   emptySessionScore,
   playAnswer,
+  playPowerUp,
   scoreAnswer
 } from '@/views/study-session/session-powerups'
 import { grade } from '@/views/study-session/session-grading'
-import { dealOffer, pickOffer, playHand } from '@/views/study-session/session-hand-play'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { parseSnapshot } from '@/views/study-session/session-snapshot-parse'
-import { DEALT_CARD, liveSession, scheduledGrade, withDealt } from '@tests/fixtures/study-session'
+import { stop } from '@/views/study-session/session-record'
+import { activeId, laterIds } from '@/views/study-session/session-progress'
+import {
+  DEALT_CARD,
+  liveSession,
+  scheduledGrade,
+  studyEntry,
+  withDealt
+} from '@tests/fixtures/study-session'
 
 const PLAIN = { difficulty_factor: 1, is_new: false, before_interval: 0, target_retention: 0.9 }
 
@@ -312,10 +321,11 @@ describe('replaying a saved history', () => {
   }
 
   function picked(record, card_id) {
-    const played = playHand(record, 'draw_again').record
-    const dealt = dealOffer(played, { key: 'draw_again', card_id: 3, rolls: [0, 0, 0] }).record
+    const played = playPowerUp(record, { kind: 'play', key: 'draw_again' }).record
+    const rolled = { kind: 'rolled', key: 'draw_again', card_id: 3, rolls: [0, 0, 0] }
+    const dealt = playPowerUp(played, rolled).record
 
-    return pickOffer(dealt, card_id).record
+    return playPowerUp(dealt, { kind: 'choose', option: card_id }).record
   }
 
   function played() {
@@ -640,5 +650,288 @@ describe('bankedClips over a boosted score', () => {
     const answers = Array.from({ length: 10 }, (_, i) => answer(i + 1, true, 1, NEW))
 
     expect(bankedClips(scoreOf(answers, [beginnersLuck]))).toBe(66)
+  })
+})
+
+const ROLLS = [0, 0, 0]
+
+function handRecord({
+  queue = [1, 2, 3, 4, 5, 6],
+  fortune = 1,
+  charges = { draw_again: 1 },
+  played = [],
+  pending = null,
+  entries = [],
+  phase = 'studying'
+} = {}) {
+  const { record } = liveSession({ queue, entries, phase })
+  const score = { ...emptySessionScore(), fortune }
+
+  const powerups = { ...startPowerUps([], charges), played, pending }
+
+  return { ...record, score, powerups }
+}
+
+function played(record) {
+  return playPowerUp(record, { kind: 'play', key: 'draw_again' })
+}
+
+function rolled(record, { card_id, rolls }) {
+  return playPowerUp(record, { kind: 'rolled', key: 'draw_again', card_id, rolls })
+}
+
+function dealt(record, rolls = ROLLS) {
+  const card_id = activeId(record)
+
+  return rolled(record, { card_id, rolls }).record
+}
+
+function picked(record, option) {
+  return playPowerUp(record, { kind: 'choose', option })
+}
+
+function dismissed(record) {
+  return playPowerUp(record, { kind: 'dismiss' })
+}
+
+function openOffered(record) {
+  return dealt(played(record).record)
+}
+
+describe('playPowerUp play', () => {
+  test('asks for an offer of the Draw Again offer count, spending nothing', () => {
+    const before = handRecord()
+    const { record, effects, facts } = played(before)
+
+    expect(record).toBe(before)
+    expect(effects).toEqual([
+      { kind: 'roll-power-up', key: 'draw_again', card_id: 1, count: DRAW_AGAIN_OFFERS }
+    ])
+    expect(facts).toEqual([])
+  })
+
+  test('is played at the starting Fortune', () => {
+    const { effects } = played(handRecord({ fortune: 1 }))
+
+    expect(effects).toEqual([
+      { kind: 'roll-power-up', key: 'draw_again', card_id: 1, count: DRAW_AGAIN_OFFERS }
+    ])
+  })
+
+  test.each([
+    [[1, 2], [2]],
+    [
+      [1, 2, 3],
+      [2, 3]
+    ]
+  ])('with queue %j offers every later card directly', (queue, offered) => {
+    const { record, effects } = played(handRecord({ queue }))
+
+    expect(effects).toEqual([])
+    expect(record.powerups.pending).toEqual({
+      key: 'draw_again',
+      kind: 'trade-card',
+      card_id: 1,
+      options: offered,
+      open: true
+    })
+  })
+
+  test('offers the whole pool without a roll when it is exactly the offer count', () => {
+    const { record, effects } = played(handRecord({ queue: [1, 2, 3, 4] }))
+
+    expect(effects).toEqual([])
+    expect(record.powerups.pending).toEqual({
+      key: 'draw_again',
+      kind: 'trade-card',
+      card_id: 1,
+      options: [2, 3, 4],
+      open: true
+    })
+  })
+
+  test('asks for a roll once the pool is one bigger than the offer count', () => {
+    const { effects } = played(handRecord({ queue: [1, 2, 3, 4, 5] }))
+
+    expect(effects).toEqual([
+      { kind: 'roll-power-up', key: 'draw_again', card_id: 1, count: DRAW_AGAIN_OFFERS }
+    ])
+  })
+
+  test('is refused on the last card', () => {
+    const last = handRecord({ queue: [1, 2], entries: [studyEntry(1)] })
+
+    expect(played(last).record).toBe(last)
+    expect(played(last).effects).toEqual([])
+  })
+
+  test('is refused once every charge is played', () => {
+    const spent = handRecord({ played: ['draw_again'] })
+
+    expect(played(spent).effects).toEqual([])
+  })
+
+  test('is refused off the studying phase', () => {
+    expect(played(handRecord({ phase: 'cover' })).effects).toEqual([])
+  })
+
+  test('is refused while an offer is already open', () => {
+    const open = openOffered(handRecord())
+
+    expect(played(open).record).toBe(open)
+  })
+})
+
+describe('playPowerUp rolled', () => {
+  test('opens an offer of distinct later cards from the rolls', () => {
+    const record = openOffered(handRecord())
+
+    expect(record.powerups.pending).toEqual({
+      key: 'draw_again',
+      kind: 'trade-card',
+      card_id: 1,
+      options: [2, 3, 4],
+      open: true
+    })
+  })
+
+  test('draws each roll from the cards still left', () => {
+    const record = dealt(handRecord(), [0.99, 0.99, 0])
+
+    expect(record.powerups.pending.options).toEqual([6, 5, 2])
+  })
+
+  test('spends nothing', () => {
+    const before = handRecord()
+    const record = dealt(before)
+
+    expect(record.score).toEqual(before.score)
+    expect(record.powerups.played).toEqual([])
+  })
+
+  test('is ignored once its card is no longer active', () => {
+    const before = handRecord({ entries: [studyEntry(1)] })
+    const { record } = rolled(before, { card_id: 1, rolls: ROLLS })
+
+    expect(record).toBe(before)
+  })
+})
+
+describe('playPowerUp choose', () => {
+  test('swaps the picked card into the active slot and pays a charge, no Fortune', () => {
+    const open = openOffered(handRecord({ fortune: 1.4 }))
+    const { record, facts } = picked(open, 3)
+
+    expect(record.queue).toEqual([3, 2, 1, 4, 5, 6])
+    expect(record.score.fortune).toBe(1.4)
+    expect(record.powerups.played).toEqual(['draw_again'])
+    expect(record.powerups.pending).toBeNull()
+    expect(facts).toEqual([
+      { kind: 'spend-play', key: 'draw_again', play: 0 },
+      { kind: 'card-served', card_id: 3 }
+    ])
+  })
+
+  test('leaves both swapped cards unserved', () => {
+    const open = openOffered(handRecord())
+    const { record } = picked(open, 3)
+
+    expect(activeId(record)).toBe(3)
+    expect(laterIds(record)).toContain(1)
+  })
+
+  test('is refused for a card outside the offer', () => {
+    const open = openOffered(handRecord())
+
+    expect(picked(open, 6).record).toBe(open)
+  })
+
+  test('is refused once an offered card has left the later pool', () => {
+    const open = openOffered(handRecord())
+    const shrunk = { ...open, queue: [1, 2, 3, 5, 6] }
+
+    expect(picked(shrunk, 2).record).toBe(shrunk)
+  })
+
+  test('is refused once the session has ended', () => {
+    const open = openOffered(handRecord())
+    const { record: ended } = stop(open)
+
+    expect(picked(ended, 3)).toEqual({ record: ended, effects: [], facts: [] })
+  })
+
+  test('records the play after the answers before it', () => {
+    const answered = { kind: 'answer', answer: { card_id: 9, passed: true } }
+    const before = handRecord()
+    const powerups = { ...before.powerups, history: [answered] }
+    const open = openOffered({ ...before, powerups })
+    const { record } = picked(open, 3)
+
+    expect(record.powerups.history).toEqual([
+      answered,
+      { kind: 'hand-play', key: 'draw_again', card_id: 1, picked: 3 }
+    ])
+  })
+
+  test('numbers a second play after the first', () => {
+    const open = openOffered(handRecord({ charges: { draw_again: 2 }, played: ['draw_again'] }))
+    const { facts } = picked(open, 3)
+
+    expect(facts[0]).toEqual({ kind: 'spend-play', key: 'draw_again', play: 1 })
+  })
+})
+
+describe('playPowerUp dismiss', () => {
+  test('closes the offer and spends nothing', () => {
+    const before = handRecord()
+    const { record, facts } = dismissed(openOffered(before))
+
+    expect(record.powerups.pending.open).toBe(false)
+    expect(record.score).toEqual(before.score)
+    expect(record.powerups.played).toEqual([])
+    expect(facts).toEqual([])
+  })
+
+  test('opening, cancelling and reopening an offer records nothing', () => {
+    const cancelled = dismissed(openOffered(handRecord())).record
+    const reopened = played(cancelled).record
+
+    expect(cancelled.powerups.history).toEqual([])
+    expect(reopened.powerups.history).toEqual([])
+  })
+
+  test('a replay reopens the very same cards without a new roll', () => {
+    const cancelled = dismissed(dealt(handRecord(), [0.99, 0.5, 0])).record
+    const { record, effects } = played(cancelled)
+
+    expect(effects).toEqual([])
+    expect(record.powerups.pending).toEqual({ ...cancelled.powerups.pending, open: true })
+  })
+
+  test('a replay rolls afresh once the active card has changed', () => {
+    const cancelled = dismissed(openOffered(handRecord())).record
+    const moved = { ...cancelled, entries: [studyEntry(1)] }
+    const { record, effects } = played(moved)
+
+    expect(record).toBe(moved)
+    expect(effects).toEqual([
+      { kind: 'roll-power-up', key: 'draw_again', card_id: 2, count: DRAW_AGAIN_OFFERS }
+    ])
+  })
+
+  test('a replay rolls afresh once an offered card has left the later pool', () => {
+    const cancelled = dismissed(openOffered(handRecord())).record
+    const shrunk = { ...cancelled, queue: [1, 2, 3, 5, 6] }
+    const { effects } = played(shrunk)
+
+    expect(effects).toEqual([
+      { kind: 'roll-power-up', key: 'draw_again', card_id: 1, count: DRAW_AGAIN_OFFERS }
+    ])
+  })
+
+  test('changes nothing with no offer open', () => {
+    const before = handRecord()
+
+    expect(dismissed(before).record).toBe(before)
   })
 })

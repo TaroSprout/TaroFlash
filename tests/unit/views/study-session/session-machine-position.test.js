@@ -27,7 +27,7 @@ const SUMMARY = live('summary', {
   score: bankingScore()
 })
 
-const CTX = { at: NOW, loadout: [] }
+const CTX = { at: NOW, powerups: { equipped: [], charges: {} } }
 
 const EXIT = { kind: 'exit' }
 

@@ -2,8 +2,10 @@ import {
   addFortune,
   answer,
   isHandKey,
+  pendingOf,
   play,
   type PayoutFiring,
+  type PendingChoice,
   type PlayAct,
   type PlayContext,
   type PlayOutcome,
@@ -21,7 +23,8 @@ import type {
   SessionScore,
   Transition
 } from './session-record-types'
-import { activeId, laterIds } from './session-progress'
+import type { StudySession } from './session-types'
+import { activeId, laterIds, recordOf } from './session-progress'
 import { passPoints } from './session-round'
 
 export type Scoring = Pick<SessionRecord, 'score' | 'powerups'>
@@ -80,8 +83,22 @@ export function playContextOf(record: SessionRecord): PlayContext {
   return { card_id: activeId(record), pool: laterIds(record) }
 }
 
+export function pendingChoiceOf(record: SessionRecord): PendingChoice | null {
+  if (!record.powerups) return null
+
+  const ctx = playContextOf(record)
+
+  return pendingOf(record.powerups, ctx)
+}
+
+export function hasPendingChoice(session: StudySession): boolean {
+  const record = recordOf(session)
+
+  return record !== null && pendingChoiceOf(record) !== null
+}
+
 export function playPowerUp(record: SessionRecord, act: PlayAct): Transition {
-  if (!record.powerups) return { record, effects: [], facts: [] }
+  if (!record.powerups || !isPlayableIn(record, act)) return { record, effects: [], facts: [] }
 
   const ctx = playContextOf(record)
   const outcome = play(record.powerups, act, ctx)
@@ -93,6 +110,10 @@ export function playPowerUp(record: SessionRecord, act: PlayAct): Transition {
   const queue = outcome.swap ? swapped(record.queue, outcome.swap) : record.queue
 
   return { record: { ...record, queue, powerups: outcome.state }, effects, facts }
+}
+
+function isPlayableIn(record: SessionRecord, act: PlayAct): boolean {
+  return act.kind === 'dismiss' || record.phase === 'studying'
 }
 
 function foldFiring(fortune: number, firing: PayoutFiring): number {
@@ -118,7 +139,7 @@ function servedFacts({ served }: PlayOutcome): SessionFact[] {
 }
 
 function rollEffects({ roll }: PlayOutcome): SessionEffect[] {
-  return roll ? [{ kind: 'deal-offer', ...roll }] : []
+  return roll ? [{ kind: 'roll-power-up', ...roll }] : []
 }
 
 function swapped(queue: readonly number[], { from, to }: { from: number; to: number }): number[] {

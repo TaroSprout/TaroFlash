@@ -127,7 +127,7 @@ const {
         round_loadout: ref([]),
         hand_charges: ref({}),
         hand_playable: ref({}),
-        hand_offer: ref(null),
+        pending_choice: ref(null),
         loading: ref(false),
         can_start: ref(true)
       },

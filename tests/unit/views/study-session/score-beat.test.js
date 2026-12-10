@@ -7,7 +7,7 @@ import { liveSession, studyState, withDealt } from '@tests/fixtures/study-sessio
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
-const CTX = { at: NOW, loadout: [], charges: {} }
+const CTX = { at: NOW, powerups: { equipped: [], charges: {} } }
 
 const DECKS = [{ id: 1, title: 'Deck', starting_side: 'front' }]
 
@@ -184,10 +184,10 @@ describe('the score beat', () => {
     const session = live({ queue: [1, 2, 3, 4, 5] })
     const record = { ...session.record, powerups: HAND }
     const studying = studyState({ ...session, record })
-    const played = intend(studying, { kind: 'play-hand', key: 'draw_again' })
-    const dealt = { type: 'offer-dealt', key: 'draw_again', card_id: 1, rolls: [0, 0, 0] }
+    const played = intend(studying, { kind: 'power-up', act: { kind: 'play', key: 'draw_again' } })
+    const dealt = { type: 'power-up-rolled', key: 'draw_again', card_id: 1, rolls: [0, 0, 0] }
     const offered = send(played, dealt)
-    const picked = intend(offered, { kind: 'pick-offer', card_id: 3 })
+    const picked = intend(offered, { kind: 'power-up', act: { kind: 'choose', option: 3 } })
 
     expect(picked.ui.score).toEqual({
       bank: 'still',
@@ -228,7 +228,7 @@ describe('the score plays', () => {
     const session = live({ phase: 'cover' })
     const record = withDealt(session.record, 1, { is_new: true })
     const hand = intend(studyState({ ...session, record }), { kind: 'deal' })
-    const ctx = { ...CTX, loadout: ['beginners_luck'] }
+    const ctx = { ...CTX, powerups: { equipped: ['beginners_luck'], charges: {} } }
     const starting = step(hand, { type: 'intent', intent: { kind: 'start' } }, ctx).state
     const flipping = send(starting, { type: 'deal-in-done' })
 

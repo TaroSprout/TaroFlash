@@ -93,7 +93,7 @@ vi.mock('@/views/study-session/session-engine', async () => {
           mockDispatch(event)
           const next = step(current, event, {
             at: new Date('2026-03-01T12:00:00Z'),
-            loadout: []
+            powerups: { equipped: [], charges: {} }
           })
           engine.ran.push(...next.effects)
           if (next.state !== current) publish(() => next.state)

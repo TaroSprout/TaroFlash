@@ -68,7 +68,7 @@ export type SessionEffect =
   | { kind: 'hold'; ms: number }
   | { kind: 'flush'; deck_ids: number[] }
   | { kind: 'close'; session_id: string }
-  | { kind: 'deal-offer'; key: HandKey; card_id: number; count: number }
+  | { kind: 'roll-power-up'; key: HandKey; card_id: number; count: number }
   | { kind: 'record-round'; session_id: string; round: RoundResult }
 
 export type Transition = {

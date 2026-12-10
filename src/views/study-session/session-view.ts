@@ -1,14 +1,14 @@
 import type { Grade } from 'ts-fsrs'
-import { HAND_POWER_UPS, type HandCharges, type HandKey, type SlottedKey } from '@shared/powerups'
+import type { HandCharges, SlottedKey } from '@shared/powerups'
 import { bankedClips } from '@shared/rewards'
 import { displaySideOf } from './card-flip'
 import {
-  canPlayHand,
-  handChargesOf,
-  offeredCardsOf,
-  openOfferOf,
-  type OfferedCard
-} from './session-hand-play'
+  chargesLeftOf,
+  pendingChoiceViewOf,
+  playableOf,
+  type HandPlayable,
+  type PendingChoiceView
+} from './session-powerup-view'
 import { arrivalPreviewOf } from './session-powerups'
 import { isPouchOpen } from './session-chrome'
 import { editCardOf, type SessionPosition } from './session-position'
@@ -41,8 +41,7 @@ export type SessionFacet = {
   session_loadout: readonly SlottedKey[]
   round_target: number | null
   arrival_preview: ArrivalPreview | null
-  hand_offer: OfferedCard[] | null
-  hand_offer_key: HandKey | null
+  pending_choice: PendingChoiceView | null
   hand_charges: HandCharges
   overdue_ids: readonly number[]
 }
@@ -65,8 +64,6 @@ export type UiFacet = {
 }
 
 export type StudyView = SessionFacet & UiFacet
-
-type HandPlayable = Partial<Record<HandKey, boolean>>
 
 type RecordFacet = Pick<
   SessionFacet,
@@ -119,16 +116,9 @@ export function sessionViewOf(session: StudySession): SessionFacet {
     decks,
     can_start: lifecycle === 'cover',
     loading: session.status === 'loading',
-    hand_offer: offeredCardsOf(session),
-    hand_offer_key: offerKeyOf(record),
+    pending_choice: pendingChoiceViewOf(session),
     ...recordFacetOf(record)
   }
-}
-
-function offerKeyOf(record: SessionRecord | null): HandKey | null {
-  if (!record) return null
-
-  return openOfferOf(record)?.key ?? null
 }
 
 function recordFacetOf(record: SessionRecord | null): RecordFacet {
@@ -140,7 +130,7 @@ function recordFacetOf(record: SessionRecord | null): RecordFacet {
     session_loadout: record.powerups?.equipped ?? NO_KEYS,
     round_target: record.target,
     arrival_preview: arrivalPreviewOf(record),
-    hand_charges: handChargesOf(record),
+    hand_charges: chargesLeftOf(record),
     overdue_ids: overdueIdsOf(record)
   }
 }
@@ -181,9 +171,7 @@ function handPlayableOf({ session, ui }: StudyState): HandPlayable {
 
   if (!record || ui.handoff.phase !== 'idle' || ui.flip?.card_id === active_id) return NO_PLAYS
 
-  const playable = HAND_POWER_UPS.map(({ item }) => [item.key, canPlayHand(record, item.key)])
-
-  return Object.fromEntries(playable)
+  return playableOf(record)
 }
 
 function departingOf(handoff: Handoff): Departing | null {

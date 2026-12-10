@@ -1,10 +1,11 @@
 import type { ReviewLog } from 'ts-fsrs'
-import type { HandCharges, HandKey, PowerUpState, SlottedKey } from '@shared/powerups'
+import type { HandKey, PlayAct, PowerUpState } from '@shared/powerups'
 import type { CardReviewResult, ReviewPlay } from '@type/study-session'
 import type { SNAPSHOT_VERSION } from '@/composables/study-session'
 import type { AwardFact, SessionFact } from './session-facts'
 import type {
   DealtCard,
+  PowerUpStart,
   RolledSides,
   SaveStatus,
   SessionEffect,
@@ -71,19 +72,17 @@ type DomainSettlement =
   | { type: 'close-confirmed' }
   | { type: 'card-save-settled'; card_id: number; values: Partial<Card>; ok: boolean }
   | { type: 'delete-settled'; card_ids: number[]; ok: boolean }
-  | { type: 'offer-dealt'; key: HandKey; card_id: number; rolls: readonly number[] }
+  | { type: 'power-up-rolled'; key: HandKey; card_id: number; rolls: readonly number[] }
 
 export type SessionRequest =
-  | { type: 'started'; loadout: readonly SlottedKey[]; charges: HandCharges }
+  | { type: 'started'; powerups: PowerUpStart }
   | { type: 'graded'; scheduled: ScheduledGrade }
   | { type: 'left' }
   | { type: 'exited' }
   | { type: 'card-save-requested'; card_id: number; values: Partial<Card> }
   | { type: 'delete-requested'; card_ids: number[] }
   | { type: 'card-removed'; card_id: number }
-  | { type: 'hand-played'; key: HandKey }
-  | { type: 'offer-picked'; card_id: number }
-  | { type: 'offer-cancelled' }
+  | { type: 'power-up'; act: PlayAct }
 
 export type SessionEvent = DomainSettlement | SessionRequest
 

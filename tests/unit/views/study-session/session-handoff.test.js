@@ -6,7 +6,7 @@ import { bankingScore, liveSession, studyEntry, studyState } from '@tests/fixtur
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
-const CTX = { at: NOW, loadout: [] }
+const CTX = { at: NOW, powerups: { equipped: [], charges: {} } }
 
 const IDLE = { phase: 'idle' }
 const SFX = { kind: 'sfx', id: 'nav.page-forward' }
