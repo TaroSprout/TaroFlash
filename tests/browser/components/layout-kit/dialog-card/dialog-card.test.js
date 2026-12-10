@@ -465,6 +465,15 @@ describe('DialogCard', () => {
     })
   })
 
+  describe('--dialog-foot-pb', () => {
+    test('is the dialog padding on desktop', () => {
+      placement.value = 'center'
+      const desktop = mountCard()
+
+      expect(desktop.content.attributes('style')).toContain('--dialog-foot-pb: var(--dialog-px)')
+    })
+  })
+
   describe('mobile viewport', () => {
     test('content grid padding is 0px on mobile', () => {
       placement.value = 'sheet'

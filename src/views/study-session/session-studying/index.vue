@@ -35,7 +35,7 @@ function release() {
 <template>
   <div
     data-testid="session-flashcard"
-    class="grid h-full w-full grid-rows-[minmax(0,1fr)_auto] gap-4"
+    class="grid h-full w-full grid-rows-[minmax(0,1fr)_auto] gap-4 pb-(--dialog-foot-pb)"
   >
     <div data-testid="study-session__main" class="flex min-h-0 w-full items-center justify-center">
       <div data-testid="study-session__card-area" class="relative w-full max-w-117">
