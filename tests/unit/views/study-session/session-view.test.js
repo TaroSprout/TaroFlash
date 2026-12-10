@@ -110,7 +110,7 @@ describe('session reads', () => {
     const view = sessionViewOf(live({ queue: [1, 2, 3, 4, 5, 6], served: [1, 2, 3, 4, 5] }))
 
     expect(view.session_score).toEqual({
-      points: 100,
+      points: 1000,
       fortune: 1,
       scored: [1, 2, 3, 4, 5],
       firings: [],

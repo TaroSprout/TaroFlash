@@ -318,11 +318,11 @@ describe('recall and weight', () => {
   })
 
   test.each([
-    ['recall 0.9', 0.9, 2.1],
-    ['recall 0.5', 0.5, 13.9],
-    ['recall 1/e', 1 / Math.E, 20],
-    ['recall 0.2', 0.2, 32.2],
-    ['recall 0.01', 0.01, 92.1]
+    ['recall 0.9', 0.9, 21.1],
+    ['recall 0.5', 0.5, 138.6],
+    ['recall 1/e', 1 / Math.E, 200],
+    ['recall 0.2', 0.2, 321.9],
+    ['recall 0.01', 0.01, 921]
   ])('a difficulty 10 card passed at %s scores %s points', (_, recall, points) => {
     const card = reviewed(State.Review, { days: 3, difficulty: 10 })
 
@@ -331,17 +331,17 @@ describe('recall and weight', () => {
     expect(next.record.score.points).toBeCloseTo(points, 1)
   })
 
-  test('a new card pass scores 8.66 points', () => {
+  test('a new card pass scores 86.6 points', () => {
     const next = dealtAndGraded({ id: 7, deck_id: 1 })
 
-    expect(next.record.score.points).toBeCloseTo(8.66, 2)
+    expect(next.record.score.points).toBeCloseTo(86.6, 1)
   })
 
-  test('an on-time pass at 0.9 recall and difficulty 5.5 scores 1.32 points and banks no clip', () => {
+  test('an on-time pass at 0.9 recall and difficulty 5.5 scores 13.2 points and banks no clip', () => {
     const card = reviewed(State.Review, { days: 3, difficulty: 5.5 })
     const { score } = dealtAndGraded(card, recalling(0.9)).record
 
-    expect(score.points).toBeCloseTo(1.32, 2)
+    expect(score.points).toBeCloseTo(13.2, 1)
     expect(bankedClips(score)).toBe(0)
   })
 
@@ -350,7 +350,7 @@ describe('recall and weight', () => {
 
     const next = grade(from, scheduled(1))
 
-    expect(next.record.score.points).toBeCloseTo(8)
+    expect(next.record.score.points).toBeCloseTo(80)
     expect(next.record.score.scored).toEqual([1])
   })
 
@@ -599,7 +599,7 @@ describe('grade', () => {
 })
 
 describe('grade with a loadout', () => {
-  const BANKED = { points: 1000, fortune: 1, scored: [], firings: [], history: [] }
+  const BANKED = { points: 10000, fortune: 1, scored: [], firings: [], history: [] }
 
   function graded(loadout, { passed, ...facts }) {
     const from = { ...record('studying', [1, 2]), score: BANKED, loadout }
@@ -612,7 +612,7 @@ describe('grade with a loadout', () => {
 
     expect(score.fortune).toBe(1.1)
     expect(score.firings).toEqual([{ card_id: 1, key: 'beginners_luck' }])
-    expect(bankedClips(score)).toBe(Math.floor((1020 * 1.1) / POINTS_PER_CLIP))
+    expect(bankedClips(score)).toBe(Math.floor((10200 * 1.1) / POINTS_PER_CLIP))
   })
 
   test('Steady Hand fires on a pass held 21 days', () => {
@@ -627,7 +627,7 @@ describe('grade with a loadout', () => {
     const score = graded(['beginners_luck', 'steady_hand'], { is_new: true, before_interval: 21 })
 
     expect(score.fortune).toBe(1.2)
-    expect(bankedClips(score)).toBe(Math.floor((1020 * 1.2) / POINTS_PER_CLIP))
+    expect(bankedClips(score)).toBe(Math.floor((10200 * 1.2) / POINTS_PER_CLIP))
   })
 
   test('a failed new card leaves Fortune alone', () => {
@@ -648,8 +648,8 @@ describe('grade with a loadout', () => {
     const score = graded([], { is_new: true, before_interval: 90 })
 
     expect(score.fortune).toBe(1)
-    expect(score.points).toBe(1020)
-    expect(bankedClips(score)).toBe(Math.floor(1020 / POINTS_PER_CLIP))
+    expect(score.points).toBe(10200)
+    expect(bankedClips(score)).toBe(Math.floor(10200 / POINTS_PER_CLIP))
   })
 })
 

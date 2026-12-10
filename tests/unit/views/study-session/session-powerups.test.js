@@ -34,34 +34,34 @@ describe('scoreAnswer', () => {
     expect(scoreOf([]).points).toBe(0)
   })
 
-  test('adds 20 points per full-weight pass', () => {
+  test('adds 200 points per full-weight pass', () => {
     const answers = [1, 2, 3, 4, 5].map((id) => answer(id))
 
-    expect(scoreOf(answers).points).toBeCloseTo(100)
+    expect(scoreOf(answers).points).toBeCloseTo(1000)
   })
 
   test('scales each pass by its weight', () => {
     const answers = [answer(1, true, 0.5), answer(2, true, 0.25)]
 
-    expect(scoreOf(answers).points).toBeCloseTo(15)
+    expect(scoreOf(answers).points).toBeCloseTo(150)
   })
 
   test('ignores failed answers', () => {
-    expect(scoreOf([answer(1, false), answer(2)]).points).toBeCloseTo(20)
+    expect(scoreOf([answer(1, false), answer(2)]).points).toBeCloseTo(200)
   })
 
   test('counts only the first pass of a card', () => {
     const answers = [answer(1, true, 0.5), answer(1, true, 1)]
 
-    expect(scoreOf(answers).points).toBeCloseTo(10)
+    expect(scoreOf(answers).points).toBeCloseTo(100)
   })
 
   test('a fail before the first pass does not stop the pass counting', () => {
-    expect(scoreOf([answer(1, false), answer(1, true, 0.5)]).points).toBeCloseTo(10)
+    expect(scoreOf([answer(1, false), answer(1, true, 0.5)]).points).toBeCloseTo(100)
   })
 
   test('a fail after the first pass does not take it back', () => {
-    expect(scoreOf([answer(1), answer(1, false)]).points).toBeCloseTo(20)
+    expect(scoreOf([answer(1), answer(1, false)]).points).toBeCloseTo(200)
   })
 
   test('scales each pass by its difficulty factor', () => {
@@ -70,7 +70,7 @@ describe('scoreAnswer', () => {
       answer(2, true, 0.5, { difficulty_factor: 0.625 })
     ]
 
-    expect(scoreOf(answers).points).toBeCloseTo(0.25 * 20 + 0.5 * 0.625 * 20)
+    expect(scoreOf(answers).points).toBeCloseTo(0.25 * 200 + 0.5 * 0.625 * 200)
   })
 
   test('a fail scores nothing whatever its difficulty factor', () => {
@@ -88,7 +88,7 @@ describe('scoreAnswer', () => {
 
 describe('scoreAnswer with foil', () => {
   test('a foil pass scores the foil factor times its points', () => {
-    expect(scoreOf([answer(1, true, 0.5, FOIL)]).points).toBeCloseTo(10 * FOIL_POINTS_FACTOR)
+    expect(scoreOf([answer(1, true, 0.5, FOIL)]).points).toBeCloseTo(100 * FOIL_POINTS_FACTOR)
   })
 
   test('a foil fail scores nothing', () => {
@@ -101,7 +101,7 @@ describe('scoreAnswer with foil', () => {
 
     expect(foil.fortune).toBe(plain.fortune)
     expect(foil.firings).toEqual(plain.firings)
-    expect(bankedClips(foil)).toBe(Math.floor((20 * FOIL_POINTS_FACTOR * 1.1) / POINTS_PER_CLIP))
+    expect(bankedClips(foil)).toBe(Math.floor((200 * FOIL_POINTS_FACTOR * 1.1) / POINTS_PER_CLIP))
   })
 
   test('the appended history entry carries foil', () => {

@@ -342,14 +342,14 @@ describe('spending charges on reaching the summary', () => {
   })
 
   test('banks the score and spends the fired power-ups side by side', () => {
-    expect(stop(firedRecord('studying', [BEGINNERS_LUCK_ON_1], 10)).facts).toEqual([
+    expect(stop(firedRecord('studying', [BEGINNERS_LUCK_ON_1], 100)).facts).toEqual([
       bank(1),
       spend(['beginners_luck'])
     ])
   })
 
   test('spends nothing when no power-up fired', () => {
-    expect(stop(firedRecord('studying', [], 10)).facts).toEqual([bank(1)])
+    expect(stop(firedRecord('studying', [], 100)).facts).toEqual([bank(1)])
   })
 
   test('with both equipped, spends only the one that fired', () => {
@@ -474,16 +474,16 @@ describe('round', () => {
     transition.effects.find((effect) => effect.kind === 'record-round')
 
   test('finishing records the round alongside banking the score', () => {
-    const from = { ...record('studying', [1, 2, 3, 4], passingEntries(3)), target: 3 }
+    const from = { ...record('studying', [1, 2, 3, 4], passingEntries(3)), target: 30 }
 
     const stopped = stop(from)
 
     expect(stopped.facts).toEqual([bank(1)])
     expect(roundOf(stopped)).toMatchObject({
       session_id: 's1',
-      round: { target: 3, cleared: true }
+      round: { target: 30, cleared: true }
     })
-    expect(roundOf(stopped).round.score).toBeCloseTo(6)
+    expect(roundOf(stopped).round.score).toBeCloseTo(60)
   })
 
   test('a finish with nothing passed still records the round, failed', () => {
