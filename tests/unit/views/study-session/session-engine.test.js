@@ -142,8 +142,14 @@ async function studyingEngine(options) {
   const made = await openedEngine(options)
   intend(made.engine, { kind: 'deal' })
   intend(made.engine, { kind: 'start' })
+  dealtIn(made.engine)
 
   return made
+}
+
+function dealtIn(engine) {
+  engine.dispatch({ type: 'deal-in-done' })
+  engine.dispatch({ type: 'flip-in-done' })
 }
 
 function intend(engine, intent) {
@@ -629,16 +635,16 @@ describe('re-entrant dispatch', () => {
     const { engine, ports } = await openedEngine()
     intend(engine, { kind: 'deal' })
     const heard = []
-    engine.subscribe((state) => heard.push([state.session.record.phase, state.ui.position.overlay]))
+    engine.subscribe((state) => heard.push([state.session.record.phase, state.ui.handoff.phase]))
     ports.sfx.mockImplementation((id) => {
-      if (id === 'session.intro') intend(engine, { kind: 'edit' })
+      if (id === 'session.intro') engine.dispatch({ type: 'deal-in-done' })
     })
 
     intend(engine, { kind: 'start' })
 
     expect(heard).toEqual([
-      ['studying', null],
-      ['studying', { kind: 'edit', card_id: 1 }]
+      ['studying', 'dealing-in'],
+      ['studying', 'flipping-in']
     ])
   })
 })
@@ -776,6 +782,7 @@ describe('awards', () => {
     ports.api.fetchCards.mockResolvedValue([card(10), card(11), card(12)])
 
     await openEngine({ engine, ports })
+    dealtIn(engine)
     grade(engine)
     await flushPromises()
 
@@ -1020,6 +1027,7 @@ describe('the card-served fact', () => {
       const heard = await opened(made)
       intend(made.engine, { kind: 'deal' })
       intend(made.engine, { kind: 'start' })
+      dealtIn(made.engine)
       await grades(made.engine, 1)
       intend(made.engine, { kind: 'leave' })
       made.timers[0].fn()

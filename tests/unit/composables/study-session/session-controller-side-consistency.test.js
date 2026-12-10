@@ -156,6 +156,8 @@ describe('a landed fling — preview flip side agrees with the side the next car
     await seedSession([c1, c2])
     controller.context.dispatch({ type: 'intent', intent: { kind: 'deal' } })
     controller.context.dispatch({ type: 'intent', intent: { kind: 'start' } })
+    controller.context.dispatch({ type: 'deal-in-done' })
+    controller.context.dispatch({ type: 'flip-in-done' })
 
     landFling(controller.context, Rating.Good)
 
@@ -175,6 +177,8 @@ describe('a landed fling — preview flip side agrees with the side the next car
     await seedSession([c1, c2])
     controller.context.dispatch({ type: 'intent', intent: { kind: 'deal' } })
     controller.context.dispatch({ type: 'intent', intent: { kind: 'start' } })
+    controller.context.dispatch({ type: 'deal-in-done' })
+    controller.context.dispatch({ type: 'flip-in-done' })
 
     landFling(controller.context, Rating.Good)
 
@@ -200,6 +204,8 @@ describe('multi-deck merged session — each card resolves from its OWN deck', (
     await seedSession([c1, c2])
     controller.context.dispatch({ type: 'intent', intent: { kind: 'deal' } })
     controller.context.dispatch({ type: 'intent', intent: { kind: 'start' } })
+    controller.context.dispatch({ type: 'deal-in-done' })
+    controller.context.dispatch({ type: 'flip-in-done' })
 
     const view = controller.context.view
     const sideOf = (card) => (card.deck_id === 1 ? 'front' : 'back')
@@ -228,6 +234,8 @@ describe('random-deck sides across a refresh', () => {
     random_spy.mockReturnValue(0.1)
     const { controller } = makeController()
     await restoreSession([c1, c2])
+    controller.context.dispatch({ type: 'deal-in-done' })
+    controller.context.dispatch({ type: 'flip-in-done' })
 
     expect(controller.context.view.display_side.value).toBe('back')
 
