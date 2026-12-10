@@ -4,7 +4,6 @@
 -- Covers:
 --   1. security_invoker = true on the new view (Alice cannot read Bob's decks).
 --   2. card_count column is accurate.
---   3. due_count column is accurate both before and after a review is written.
 --   4. No join-duplication in the view row count.
 --   5. Retrofit: cards_with_images now respects RLS (Bob can't see Alice's
 --      private cards through the view).
@@ -12,7 +11,7 @@
 
 BEGIN;
 
-SELECT plan(10);
+SELECT plan(8);
 
 -- ── Test: function returns the exact columns the FE consumes ─────────────────
 -- get_member_decks now RETURNS SETOF public.member_deck (a composite type)
@@ -31,7 +30,7 @@ SELECT bag_eq(
       ('id'), ('created_at'), ('updated_at'), ('description'), ('is_public'),
       ('title'), ('member_id'), ('member_display_name'), ('tags'), ('has_image'),
       ('study_config'), ('cover_config'), ('card_attributes'), ('card_count'),
-      ('due_count'), ('rank'),
+      ('rank'),
       ('review_pacing_preset_id'), ('desired_retention'), ('learning_steps'), ('relearning_steps'),
       ('leech_threshold'), ('max_interval'),
       ('pacing_overrides'), ('is_locked'), ('locked_delete_at') $$,
@@ -80,21 +79,6 @@ SELECT is(
   (SELECT card_count FROM public.get_member_decks() WHERE id = 100),
   2,
   'card_count on deck 100 equals 2'
-);
-
--- Test 3: due_count on deck 100 is 1 — card 1000 is due (no review),
--- card 1001 is not (review.due is in the future).
-SELECT is(
-  (SELECT due_count FROM public.get_member_decks() WHERE id = 100),
-  1,
-  'due_count on deck 100 equals 1 (only card 1000 is currently due)'
-);
-
--- Test 4: due_count on Alice's public deck 101 is 1 — card 1100 has no review.
-SELECT is(
-  (SELECT due_count FROM public.get_member_decks() WHERE id = 101),
-  1,
-  'due_count on deck 101 equals 1 (card 1100 has no review, so it is due)'
 );
 
 -- Test 5: Alice does not see Bob's private deck through the view.

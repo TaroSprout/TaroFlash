@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(12);
+SELECT plan(11);
 
 SELECT tests.create_user('11111111-1111-1111-1111-111111111111'::uuid, 'alice_hand');
 SELECT tests.create_user('22222222-2222-2222-2222-222222222222'::uuid, 'bob_hand');
@@ -106,12 +106,6 @@ SELECT results_eq(
   $$ SELECT id FROM public.get_study_session_cards(103) $$,
   $$ VALUES (1502::bigint), (1503::bigint), (1501::bigint) $$,
   'a review with unknown recall (no stability or last_review) sorts first'
-);
-
-SELECT is(
-  (SELECT due_count FROM public.get_member_decks() WHERE id = 100),
-  30,
-  'due_count counts every due card, uncapped'
 );
 
 SET LOCAL role = 'postgres';

@@ -10,7 +10,7 @@ paths:
 **Scope: `supabase/` and `src/api/` — the database, its policies, and the edge functions.**
 
 RLS gives multi-tenant isolation; complex reads go through PostgreSQL RPCs (e.g.
-`get_member_decks_with_due_count`); a trigger mints the `members` row on signup. Deno edge functions
+`get_member_decks`); a trigger mints the `members` row on signup. Deno edge functions
 live one directory per function under `supabase/functions/`, alongside the shared `_shared/` helpers.
 
 Local Supabase: API on 54321, PostgreSQL on 54322. Start with `supabase start`.

@@ -10,13 +10,11 @@
 --      (only decks.rank changes — downgrade_delete_at is untouched).
 --   3. A deck unlocked this way keeps its FSRS review data intact — unlock
 --      is purely derived, it never touches reviews.
---   4. get_member_decks() reports is_locked / locked_delete_at / due_count
---      correctly for both a locked and an unlocked deck.
 -- =============================================================================
 
 BEGIN;
 
-SELECT plan(12);
+SELECT plan(11);
 
 -- ── Setup (as postgres superuser) ─────────────────────────────────────────────
 
@@ -181,16 +179,6 @@ SELECT is(
   ),
   (SELECT downgrade_delete_at FROM public.members WHERE id = 'e0000000-0000-0000-0000-00000000c001'),
   'get_member_decks() sets locked_delete_at to the member''s grace deadline [obligation]'
-);
-
--- Test 12: ... and its due_count is forced to 0.
-SELECT is(
-  (
-    SELECT due_count FROM public.get_member_decks()
-    WHERE id = 609
-  ),
-  0,
-  'get_member_decks() forces due_count to 0 for a locked deck [obligation]'
 );
 
 SELECT * FROM finish();

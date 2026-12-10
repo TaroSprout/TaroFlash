@@ -27,10 +27,6 @@ CREATE FUNCTION public.get_member_decks() RETURNS SETOF public.member_deck
       WHERE c.deck_id = d.id
     ) AS card_count,
 
-    CASE WHEN lock.deadline IS NOT NULL THEN 0 ELSE
-      stats.new_available + stats.review_available
-    END AS due_count,
-
     d.rank,
 
     dp.review_pacing_preset_id,
@@ -50,25 +46,7 @@ CREATE FUNCTION public.get_member_decks() RETURNS SETOF public.member_deck
   LEFT JOIN LATERAL public.member_public_profile(d.member_id) m ON true
   LEFT JOIN public.deck_review_pacing dp ON dp.deck_id = d.id
   CROSS JOIN LATERAL public.resolve_deck_pacing(d.id) AS rp
-  CROSS JOIN LATERAL (SELECT public.deck_lock_deadline(d.id) AS deadline) AS lock
-  CROSS JOIN LATERAL (
-    SELECT
-      (
-        SELECT count(*)::int
-        FROM public.cards c
-        LEFT JOIN public.reviews r ON r.card_id = c.id
-        WHERE c.deck_id = d.id
-          AND r.id IS NULL
-      ) AS new_available,
-
-      (
-        SELECT count(*)::int
-        FROM public.cards c
-        JOIN public.reviews r ON r.card_id = c.id
-        WHERE c.deck_id = d.id
-          AND r.due <= now()
-      ) AS review_available
-  ) AS stats;
+  CROSS JOIN LATERAL (SELECT public.deck_lock_deadline(d.id) AS deadline) AS lock;
 $$;
 
 

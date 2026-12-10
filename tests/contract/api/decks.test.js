@@ -52,7 +52,6 @@ describe('fetchMemberDecks (contract)', () => {
     await insertDeck()
     const [deck] = await fetchMemberDecks()
     expect(deck).toHaveProperty('card_count')
-    expect(deck).toHaveProperty('due_count')
     expect(deck).not.toHaveProperty('reviewed_today_count')
     expect(deck).not.toHaveProperty('new_reviewed_today_count')
   })
@@ -89,7 +88,6 @@ describe('upsertDeck (contract)', () => {
 
     expect(deck).toMatchObject({ title: 'Brand New Deck', member_id: session.userId })
     expect(deck).toHaveProperty('card_count')
-    expect(deck).toHaveProperty('due_count')
     expect(deck).toHaveProperty('max_interval')
     expect(deck).not.toHaveProperty('max_reviews_per_day')
     expect(deck).toHaveProperty('pacing_overrides')
