@@ -491,16 +491,10 @@ describe('a hand play', () => {
     [{ kind: 'cancel-offer' }],
     [{ kind: 'dismiss' }],
     [{ kind: 'toggle-pouch' }],
-    [PLAY]
-  ])('cancelling the offer with %j sounds a deselect', (intent) => {
+    [PLAY],
+    [{ kind: 'pick-offer', card_id: 2 }]
+  ])('closing the offer with %j leaves its sounds to the cards', (intent) => {
     const { effects } = intend(offered(), intent)
-    const sounds = effects.filter((effect) => effect.kind === 'sfx')
-
-    expect(sounds).toEqual([{ kind: 'sfx', id: 'ui.deselect' }])
-  })
-
-  test('picking an offered card sounds no deselect', () => {
-    const { effects } = intend(offered(), { kind: 'pick-offer', card_id: 2 })
 
     expect(effects.filter((effect) => effect.kind === 'sfx')).toEqual([])
   })

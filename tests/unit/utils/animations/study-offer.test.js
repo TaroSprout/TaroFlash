@@ -42,7 +42,7 @@ describe('stageCardStow', () => {
     const card = stageCard()
     const flip = vi.fn()
     const deal = vi.fn()
-    const stow = stageCardStow(card, { instant: false, flip, deal })
+    const stow = stageCardStow(card, { instant: false, flip_cue: flip, drop_cue: deal })
 
     stow.time(FLIP_DURATION - BEAT)
     const flipping = [flip.mock.calls.length, deal.mock.calls.length, card.style.opacity]
@@ -60,7 +60,7 @@ describe('stageCardStow', () => {
   test('drops the card at once under reduced motion, still sounding the flip and the deal once', () => {
     const flip = vi.fn()
     const deal = vi.fn()
-    const stow = stageCardStow(stageCard(), { instant: true, flip, deal })
+    const stow = stageCardStow(stageCard(), { instant: true, flip_cue: flip, drop_cue: deal })
 
     expect(stow.duration()).toBe(0)
     expect([flip.mock.calls.length, deal.mock.calls.length]).toEqual([1, 1])
@@ -71,7 +71,7 @@ describe('stageCardReturn', () => {
   test('raises the card with a deal once every offered card has fallen', () => {
     const card = stageCard()
     const deal = vi.fn()
-    const rise = stageCardReturn(card, { instant: false, deal })
+    const rise = stageCardReturn(card, { instant: false, rise_cue: deal })
 
     rise.time(FALL_SPAN - BEAT)
     const waiting = [deal.mock.calls.length, card.style.opacity]
@@ -85,7 +85,7 @@ describe('stageCardReturn', () => {
 
   test('raises the card at once under reduced motion, still sounding the deal once', () => {
     const deal = vi.fn()
-    const rise = stageCardReturn(stageCard(), { instant: true, deal })
+    const rise = stageCardReturn(stageCard(), { instant: true, rise_cue: deal })
 
     expect(rise.duration()).toBe(0)
     expect(deal).toHaveBeenCalledOnce()
@@ -122,13 +122,12 @@ describe('studyOfferEnter', () => {
 describe('studyOfferLeave', () => {
   test('plays the rise backwards, last card first, ending every card hidden', () => {
     const { el, cards } = offerRow(3)
-    const tween = studyOfferLeave(el, { instant: false })
+    const tween = studyOfferLeave(el, { instant: false, tick: vi.fn() })
 
     tween.progress(0.1)
     const early = cards.map((card) => Number(card.style.opacity || 1))
     tween.progress(1)
 
-    expect(tween.delay()).toBe(0)
     expect(tween.duration()).toBeCloseTo(STUDY_CARD_RISE_DURATION + 0.1)
     expect(early[2]).toBeLessThan(early[0])
     expect(cards.map((card) => card.style.opacity)).toEqual(['0', '0', '0'])
@@ -142,11 +141,37 @@ function chooseSlot() {
   return { el, anchor }
 }
 
+describe('studyOfferLeave ticks', () => {
+  test('ticks once per card as each one starts to fall, last card first', () => {
+    const { el } = offerRow(3)
+    const tick = vi.fn()
+    const fall = studyOfferLeave(el, { instant: false, tick })
+
+    fall.time(BEAT)
+    const first = tick.mock.calls.length
+    fall.time(0.05 + BEAT)
+    const second = tick.mock.calls.length
+    fall.progress(1)
+
+    expect([first, second]).toEqual([1, 2])
+    expect(tick).toHaveBeenCalledTimes(3)
+  })
+
+  test('ticks once under reduced motion', () => {
+    const { el } = offerRow(3)
+    const tick = vi.fn()
+
+    studyOfferLeave(el, { instant: true, tick })
+
+    expect(tick).toHaveBeenCalledOnce()
+  })
+})
+
 describe('studyOfferLeave with Choose showing', () => {
   test('lifts the Choose button back out as the cards start to fall', () => {
     const { el, cards } = offerRow(3)
     const [anchor] = marked(el, 'data-offer-choose', 1)
-    const tween = studyOfferLeave(el, { instant: false })
+    const tween = studyOfferLeave(el, { instant: false, tick: vi.fn() })
 
     tween.progress(0.3)
     const lifting = Number(anchor.style.opacity)

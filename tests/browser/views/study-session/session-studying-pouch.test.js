@@ -547,6 +547,16 @@ describe('SessionStudying offer', () => {
 
     expect(sfx.emitSfx.mock.calls.map(([role]) => role)).toEqual(['hand.tile'])
   })
+
+  test('sounds one tile tick as the offer falls away at once under reduced motion', async () => {
+    mount({ hand_offer: offerOf(4, 2, 3) })
+    const { view } = useStudySessionContext()
+
+    view.hand_offer.value = null
+    await nextTick()
+
+    expect(sfx.emitSfx.mock.calls.map(([role]) => role)).toEqual(['hand.tile'])
+  })
 })
 
 describe('SessionStudying pouch restack motion', () => {

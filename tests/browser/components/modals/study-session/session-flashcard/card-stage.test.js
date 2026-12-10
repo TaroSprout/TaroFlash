@@ -262,17 +262,17 @@ describe('CardStage', () => {
     expect(wrapper.emitted('stowed')).toHaveLength(1)
   })
 
-  test('sounds the flip away and the deal as the card stows', async () => {
+  test('sounds the stow flip and the stow as the card stows', async () => {
     mountCardStage({ active_card: makeCard() })
     const { view } = useStudySessionContext()
 
     view.hand_offer.value = [{ card_id: 2, deck_id: 1 }]
     await nextTick()
 
-    expect(emitSfx.mock.calls.map(([role]) => role)).toEqual(['card.flip-away', 'hand.deal'])
+    expect(emitSfx.mock.calls.map(([role]) => role)).toEqual(['offer.stow-flip', 'offer.stow'])
   })
 
-  test('sounds the deal as the card rises back, then the flip back as it turns face-up', async () => {
+  test('sounds the return as the card rises back, then the return flip as it turns face-up', async () => {
     const wrapper = mountCardStage({
       active_card: makeCard(),
       display_side: 'cover',
@@ -284,7 +284,7 @@ describe('CardStage', () => {
     display_side.value = 'front'
     await vi.waitFor(() => expect(wrapper.study_card.props('side')).toBe('front'))
 
-    expect(emitSfx.mock.calls.map(([role]) => role)).toEqual(['hand.deal', 'card.flip-back'])
+    expect(emitSfx.mock.calls.map(([role]) => role)).toEqual(['offer.return', 'offer.return-flip'])
   })
 
   test('reports the card returned only once it has risen back and flipped face-up', async () => {
