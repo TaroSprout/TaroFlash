@@ -92,13 +92,14 @@ beforeEach(() => {
 function mountHeader({
   can_edit = true,
   pouch_open = false,
+  hand_charges = {},
   position = STUDYING,
   title = 'My Deck'
 } = {}) {
   const chrome_screen = screenOf(position)
 
   mockSessionContext({
-    view: { can_edit, pouch_open },
+    view: { can_edit, pouch_open, hand_charges },
     chrome: { title, chrome_screen, chrome_move: { from: null, to: chrome_screen } }
   })
 
@@ -145,6 +146,40 @@ describe('SessionHeader', () => {
     test('shows the pouch button in the header end', () => {
       const wrapper = mountHeader()
       expect(SlotProbe.in(wrapper.header.end, 'session-header__pouch').exists).toBe(true)
+    })
+
+    function badgeOf(wrapper) {
+      return SlotProbe.in(wrapper.header.end, 'session-header__pouch-badge')
+    }
+
+    test('badges the pouch with the hand-played charges left this session', () => {
+      inventory.store.pouched = ['beginners_luck', 'hot_hand', 'steady_hand']
+      const wrapper = mountHeader({ hand_charges: { draw_again: 2 } })
+      const badge = badgeOf(wrapper)
+
+      expect(SlotProbe.in(badge, 'session-header__pouch-count').text()).toBe('2')
+      expect(SlotProbe.in(badge, 'session-header__pouch-sr').text()).toBe('2 charges left')
+    })
+
+    test('hides the badge and disables the pouch with no charges left', async () => {
+      const wrapper = mountHeader({ hand_charges: { draw_again: 0 } })
+      const pouch = SlotProbe.in(wrapper.header.end, 'session-header__pouch')
+
+      await pouch.trigger('click')
+
+      expect(badgeOf(wrapper).exists).toBe(false)
+      expect(pouch.attr('aria-disabled')).toBe('true')
+      expect(mockDispatch).not.toHaveBeenCalled()
+    })
+
+    test('pressing the pouch dispatches toggle-pouch', async () => {
+      const wrapper = mountHeader({ hand_charges: { draw_again: 1 } })
+
+      await SlotProbe.in(wrapper.header.end, 'session-header__pouch').trigger('click')
+
+      await vi.waitFor(() =>
+        expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'toggle-pouch' }))
+      )
     })
   })
 

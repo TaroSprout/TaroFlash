@@ -150,7 +150,8 @@ function mountCardStage(overrides = {}) {
       preview_card: 'preview_card' in overrides ? overrides.preview_card : next_card,
       departing: overrides.departing ?? null,
       handing_off: overrides.handoff ?? false,
-      preview_side: overrides.next_card_side ?? 'cover'
+      preview_side: overrides.next_card_side ?? 'cover',
+      hand_offer: overrides.hand_offer ?? null
     },
     handles: { activeCardEl: () => mock_active_card_el.value },
     decks: { appearanceFor: () => ({}), covers: ref(overrides.covers ?? []) }
@@ -205,6 +206,15 @@ describe('CardStage', () => {
     const wrapper = mountCardStage({ loading: false, editing: false, active_card: makeCard() })
 
     expect(wrapper.study_card.exists()).toBe(true)
+  })
+
+  test.each([
+    [null, false],
+    [[{ card_id: 2, deck_id: 1 }], true]
+  ])('with offer %j the stage is inert: %s', (hand_offer, inert) => {
+    const wrapper = mountCardStage({ active_card: makeCard(), hand_offer })
+
+    expect(wrapper.container.element.inert).toBe(inert)
   })
 
   test('renders nothing when loading overrides editing', () => {

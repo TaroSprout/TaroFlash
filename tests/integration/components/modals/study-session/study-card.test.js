@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
-import { defineComponent, h, nextTick, useAttrs } from 'vue'
+import { defineComponent, h, nextTick, ref, useAttrs } from 'vue'
 import { Rating } from 'ts-fsrs'
 import StudyCardComponent from '@/views/study-session/session-studying/card/study-card.vue'
 import { StudyCard } from '@tests/support/views/study-session/sections/study-card/study-card.js'
@@ -24,13 +24,17 @@ const { mockRegisterActiveCard, mockUnregisterActiveCard, mockDispatch } = vi.ho
 }))
 
 // Captures shortcut handlers by combo so tests can invoke them directly.
-const { capturedShortcuts, mockShortcutRegister } = vi.hoisted(() => {
+const { capturedShortcuts, capturedGates, mockShortcutRegister } = vi.hoisted(() => {
   const capturedShortcuts = {}
-  const mockShortcutRegister = vi.fn(({ combo, handler }) => {
+  const capturedGates = {}
+  const mockShortcutRegister = vi.fn(({ combo, handler, when }) => {
     capturedShortcuts[combo] = handler
+    capturedGates[combo] = when
   })
-  return { capturedShortcuts, mockShortcutRegister }
+  return { capturedShortcuts, capturedGates, mockShortcutRegister }
 })
+
+const hand_offer = ref(null)
 
 vi.mock('@/composables/ui/gestures', () => ({
   useGestures: vi.fn(() => ({ register: mockRegister }))
@@ -87,6 +91,7 @@ function mountStudyCardWithDeckContext(decks, card_data, extra_props = {}) {
   const Wrapper = defineComponent({
     setup() {
       provideStudySessionContext({
+        view: { hand_offer },
         decks: buildDeckResolution(() => decks),
         handles: {
           registerActiveCard: mockRegisterActiveCard,
@@ -151,6 +156,7 @@ describe('StudyCard', () => {
     mockDispatch.mockImplementation(answerGradeWithFling)
     // Clear captured shortcut handlers between tests
     for (const key of Object.keys(capturedShortcuts)) delete capturedShortcuts[key]
+    hand_offer.value = null
   })
 
   afterEach(() => {
@@ -929,6 +935,18 @@ describe('StudyCard', () => {
     expect(mockDispatch).not.toHaveBeenCalled()
     expect(mockEmitSfx).not.toHaveBeenCalled()
     expect(wrapper.emitted('side-changed')).toBeFalsy()
+  })
+
+  test('an open Draw Again offer turns off the arrow and space shortcuts', async () => {
+    mountStudyCard({ side: 'back' })
+    await flushPromises()
+    const combos = ['arrowright', 'arrowleft', 'space']
+
+    expect(combos.map((combo) => capturedGates[combo]())).toEqual([true, true, true])
+
+    hand_offer.value = [{ card_id: 2, deck_id: 1 }]
+
+    expect(combos.map((combo) => capturedGates[combo]())).toEqual([false, false, false])
   })
 
   test('a departing card ignores every drag gesture, keeping its fling transform', async () => {
