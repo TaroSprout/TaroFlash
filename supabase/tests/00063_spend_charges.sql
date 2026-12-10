@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(25);
+SELECT plan(27);
 
 SELECT tests.create_user('63636363-6363-6363-6363-636363636301'::uuid, 'spend_member_alice');
 SELECT tests.create_user('63636363-6363-6363-6363-636363636302'::uuid, 'spend_member_bob');
@@ -258,6 +258,34 @@ SELECT is(
   public.spend_charges('[{"key":"redemption","occasion":"session:g1:spend"}]'::jsonb),
   '{"owned":{},"loadout":[]}'::jsonb,
   'spending the last redemption charge drops it from the loadout'
+);
+
+SET LOCAL role = 'postgres';
+
+SELECT tests.create_user('63636363-6363-6363-6363-636363636308'::uuid, 'spend_member_henry');
+
+INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
+VALUES ('63636363-6363-6363-6363-636363636308'::uuid, 'consolation', 1, 'seed'),
+       ('63636363-6363-6363-6363-636363636308'::uuid, 'grit', 1, 'seed'),
+       ('63636363-6363-6363-6363-636363636308'::uuid, 'long_shot', 1, 'seed');
+
+SELECT tests.set_claims('63636363-6363-6363-6363-636363636308'::uuid);
+SET LOCAL role = 'authenticated';
+
+SELECT is(
+  public.set_loadout('["consolation","grit","long_shot"]'::jsonb),
+  '["consolation","grit","long_shot"]'::jsonb,
+  'henry equips consolation, grit and long_shot'
+);
+
+SELECT is(
+  public.spend_charges(jsonb_build_array(
+    jsonb_build_object('key', 'consolation', 'occasion', 'session:h1:spend'),
+    jsonb_build_object('key', 'grit', 'occasion', 'session:h1:spend'),
+    jsonb_build_object('key', 'long_shot', 'occasion', 'session:h1:spend')
+  )),
+  '{"owned":{},"loadout":[]}'::jsonb,
+  'spending the last consolation, grit and long_shot charges drops them from the loadout'
 );
 
 SET LOCAL role = 'postgres';

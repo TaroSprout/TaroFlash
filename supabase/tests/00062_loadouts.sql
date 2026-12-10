@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(26);
+SELECT plan(27);
 
 SELECT tests.create_user('62626262-6262-6262-6262-626262626201'::uuid, 'loadout_member_alice');
 SELECT tests.create_user('62626262-6262-6262-6262-626262626202'::uuid, 'loadout_member_bob');
@@ -201,6 +201,22 @@ SELECT is(
   public.set_loadout('["beginners_luck","hot_hand","redemption"]'::jsonb),
   '["beginners_luck","hot_hand","redemption"]'::jsonb,
   'an owner of a redemption charge can equip it'
+);
+
+SET LOCAL role = 'postgres';
+
+INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
+VALUES ('62626262-6262-6262-6262-626262626201'::uuid, 'grit', 1, 'alice-purchase-6'),
+       ('62626262-6262-6262-6262-626262626201'::uuid, 'long_shot', 1, 'alice-purchase-7'),
+       ('62626262-6262-6262-6262-626262626201'::uuid, 'consolation', 1, 'alice-purchase-8');
+
+SELECT tests.set_claims('62626262-6262-6262-6262-626262626201'::uuid);
+SET LOCAL role = 'authenticated';
+
+SELECT is(
+  public.set_loadout('["grit","long_shot","consolation"]'::jsonb),
+  '["grit","long_shot","consolation"]'::jsonb,
+  'an owner of grit, long_shot and consolation charges can equip all three'
 );
 
 SELECT * FROM finish();
