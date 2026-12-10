@@ -18,6 +18,7 @@ import type { OfferedCard } from '../session-hand-play'
 import { tuckOffsets, type TuckSize } from '@/utils/animations/offer-tuck'
 import type { SfxOptions } from '@/sfx/roles'
 import { useEventListener } from '@/composables/ui'
+import { emitSfx } from '@/sfx/bus'
 import { useMotionStore } from '@/stores/motion'
 import { motionTransition } from '@/utils/motion/transition'
 import {
@@ -182,7 +183,13 @@ function cardIdOf(riser: HTMLElement): number {
 }
 
 function applyStack() {
+  const before = stackIds(stacked.value)
+
   stacked_by.value = chosen_id.value
+
+  const after = stackIds(stacked.value)
+
+  if (after.join() !== before.join()) void emitSfx('card.shuffle')
 }
 
 function settleStack() {

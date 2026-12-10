@@ -11,6 +11,7 @@ import { usePouchAnchor } from '../composables/pouch-anchor'
 import { useMotionStore } from '@/stores/motion'
 import { motionTransition } from '@/utils/motion/transition'
 import { studyOfferEnter, studyOfferLeave } from '@/utils/animations/study-offer'
+import { emitSfx } from '@/sfx/bus'
 
 const { view } = useStudySessionContext()
 const { active_card, pouch_open, hand_offer } = view
@@ -23,7 +24,7 @@ const held_card_id = ref<number | null>(null)
 const card_away = ref(hand_offer.value !== null)
 const pouch = usePouchAnchor(host)
 const offer_swap = motionTransition(
-  (el) => studyOfferEnter(el, { instant: motion.prefers_reduced_motion }),
+  (el) => studyOfferEnter(el, { instant: motion.prefers_reduced_motion, tick: tickTile }),
   (el) => studyOfferLeave(el, { instant: motion.prefers_reduced_motion })
 )
 
@@ -36,6 +37,10 @@ const { shown, visible } = useCardScoreMotion(
   },
   () => (card_away.value ? (active_card.value?.id ?? null) : held_card_id.value)
 )
+
+function tickTile() {
+  void emitSfx('hand.tile')
+}
 
 function hold() {
   held_card_id.value = active_card.value?.id ?? null

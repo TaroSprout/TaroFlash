@@ -53,6 +53,7 @@ export const ROLES = {
   'card.delete': { sound: 'trash_crumple_short' },
   'card.image-captured': { sound: 'etc_camera_shutter' },
   'card.saved': { sound: 'success_3' },
+  'card.shuffle': { sound: 'card_drop' },
 
   'shop.purchase': { sound: PURCHASE_JINGLES },
 

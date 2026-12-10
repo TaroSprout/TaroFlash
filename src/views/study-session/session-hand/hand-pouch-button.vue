@@ -8,12 +8,21 @@ import { formatCount } from '@/utils/number'
 
 type HandPouchButtonProps = {
   open?: boolean
+  cancels?: boolean
   count: number
   badge: boolean
   badge_label: string
 }
 
-const { open = false, count, badge, badge_label } = defineProps<HandPouchButtonProps>()
+const {
+  open = false,
+  cancels = false,
+  count,
+  badge,
+  badge_label
+} = defineProps<HandPouchButtonProps>()
+
+const CANCEL_SFX: SfxOptions = { press: false }
 
 const emit = defineEmits<{
   (e: 'press'): void
@@ -23,7 +32,11 @@ const { t } = useI18n()
 
 const disabled = computed(() => count === 0 && !open)
 
-const sfx = computed<SfxOptions>(() => ({ press: open ? 'ui.deselect' : 'ui.select' }))
+const sfx = computed<SfxOptions>(() => {
+  if (cancels) return CANCEL_SFX
+
+  return { press: open ? 'ui.deselect' : 'ui.select' }
+})
 </script>
 
 <template>

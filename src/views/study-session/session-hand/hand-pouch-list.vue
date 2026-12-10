@@ -28,8 +28,16 @@ const emit = defineEmits<{
 
 const PICK_SFX: SfxOptions = { press: 'ui.select' }
 const DIMMED_SFX: SfxOptions = { hover: false, press: false }
+const ACTIVE_SFX: SfxOptions = { press: false }
 
 const shown = computed(() => cards.map((card) => ({ ...card, ...presentationOf(card.key) })))
+
+function sfxOf(card: PouchListCard): SfxOptions {
+  if (card.dimmed) return DIMMED_SFX
+  if (card.active) return ACTIVE_SFX
+
+  return PICK_SFX
+}
 
 function onTap(card: PouchListCard) {
   if (card.dimmed) return
@@ -54,7 +62,7 @@ function onTap(card: PouchListCard) {
       :aria-label="card.action_label"
       :bgx="false"
       :active="card.active"
-      :sfx="card.dimmed ? DIMMED_SFX : PICK_SFX"
+      :sfx="sfxOf(card)"
       class="group/pouch block w-16 data-[dimmed=false]:cursor-pointer"
       @tap="onTap(card)"
     >

@@ -13,7 +13,7 @@ import {
   type Stage
 } from './session-handoff'
 import { faceSideOf, flipStep, startStep } from './card-flip'
-import { NO_EFFECTS } from './session-effects'
+import { NO_EFFECTS, type SfxEffect } from './session-effects'
 import { editFaceStep, type EditFaceIntent } from './card-edit'
 import { answerRequests, isPromptAnswer, promptStep, type PromptIntent } from './session-prompts'
 import { scheduleGrade } from './session-grading'
@@ -79,6 +79,7 @@ const HELD_BY_HANDOFF: ReadonlySet<SessionIntent['kind']> = new Set([
 ])
 
 const OFFER_CANCELLED: SessionRequest = { type: 'offer-cancelled' }
+const OFFER_CANCEL_SFX: SfxEffect = { kind: 'sfx', id: 'ui.deselect' }
 
 const LEFT: SessionRequest = { type: 'left' }
 const EXITED: SessionRequest = { type: 'exited' }
@@ -135,7 +136,7 @@ function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext)
   const { session, ui } = state
 
   if (isHeld(state, intent.kind)) return stepped(ui, {})
-  if (cancelsOffer(state, intent.kind)) return requesting(ui, [OFFER_CANCELLED])
+  if (cancelsOffer(state, intent.kind)) return offerCancelStep(ui)
   if (isHandIntent(intent)) return handIntentStep(state, intent)
   if (intent.kind === 'grade') return gradeIntentStep(state, intent.grade, ctx)
   if (intent.kind === 'flip') {
@@ -201,7 +202,7 @@ function loadoutSettledStep(ui: StudyUi, { loadout, charges }: StudyContext): In
 
 function handIntentStep(state: StudyState, intent: HandIntent): InputStep {
   if (intent.kind === 'play-hand') return playIntentStep(state, intent.key)
-  if (intent.kind === 'cancel-offer') return requesting(state.ui, [OFFER_CANCELLED])
+  if (intent.kind === 'cancel-offer') return offerCancelStep(state.ui)
 
   const picked: SessionRequest = { type: 'offer-picked', card_id: intent.card_id }
 
@@ -274,6 +275,10 @@ function gradedRequests(session: StudySession, grade: Grade, ctx: StudyContext):
 
 function stageOf({ handoff }: StudyUi): Stage {
   return { handoff }
+}
+
+function offerCancelStep(ui: StudyUi): InputStep {
+  return { ui, requests: [OFFER_CANCELLED], effects: [OFFER_CANCEL_SFX] }
 }
 
 function requesting(ui: StudyUi, requests: readonly SessionEvent[]): InputStep {

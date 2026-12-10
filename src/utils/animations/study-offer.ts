@@ -34,15 +34,40 @@ export type RestackHooks = {
   onDone: () => void
 }
 
+export type Cue = () => void
+
+export type OfferEnterCues = StudyOfferOptions & {
+  tick: Cue
+}
+
+export type StowCues = StudyOfferOptions & {
+  flip: Cue
+  deal: Cue
+}
+
+export type ReturnCues = StudyOfferOptions & {
+  deal: Cue
+}
+
+type TimedCue = {
+  at: number
+  play: Cue
+}
+
 type Backwards = {
   rested: HTMLElement[]
   delay: number
 }
 
-export function studyOfferEnter(el: HTMLElement, { instant }: StudyOfferOptions): gsap.core.Tween {
+export function studyOfferEnter(
+  el: HTMLElement,
+  { instant, tick }: OfferEnterCues
+): gsap.core.Animation {
   const risers = marked(el, OFFER_RISER)
+  const rise = studyCardsIn(risers, { instant, delay: OFFER_RISE_DELAY, each: OFFER_STAGGER })
+  const ticks = risers.map((_, index): TimedCue => ({ at: riseStartOf(index), play: tick }))
 
-  return studyCardsIn(risers, { instant, delay: OFFER_RISE_DELAY, each: OFFER_STAGGER })
+  return cued(rise, ticks, { instant })
 }
 
 export function studyOfferLeave(el: HTMLElement, { instant }: StudyOfferOptions): gsap.core.Tween {
@@ -60,17 +85,30 @@ export function studyOfferLeave(el: HTMLElement, { instant }: StudyOfferOptions)
   return playedBackwards(entry, { rested: [], delay: 0 })
 }
 
-export function stageCardStow(el: HTMLElement, { instant }: StudyOfferOptions): gsap.core.Tween {
-  return studyCardsOut([el], { instant, delay: FLIP_DURATION, each: 0 })
+export function stageCardStow(
+  el: HTMLElement,
+  { instant, flip, deal }: StowCues
+): gsap.core.Animation {
+  const drop = studyCardsOut([el], { instant, delay: FLIP_DURATION, each: 0 })
+  const cues: TimedCue[] = [
+    { at: 0, play: flip },
+    { at: FLIP_DURATION, play: deal }
+  ]
+
+  return cued(drop, cues, { instant })
 }
 
-export function stageCardReturn(el: HTMLElement, { instant }: StudyOfferOptions): gsap.core.Tween {
+export function stageCardReturn(
+  el: HTMLElement,
+  { instant, deal }: ReturnCues
+): gsap.core.Animation {
   gsap.set(el, AT_REST)
 
   const drop = studyCardsOut([el], { instant, delay: 0, each: 0 })
   const delay = instant ? 0 : OFFER_FALL_SPAN
+  const rise = playedBackwards(drop, { rested: [el], delay })
 
-  return playedBackwards(drop, { rested: [el], delay })
+  return cued(rise, [{ at: OFFER_FALL_SPAN, play: deal }], { instant })
 }
 
 export function offerChooseEnter(el: HTMLElement, { instant }: StudyOfferOptions): gsap.core.Tween {
@@ -127,6 +165,33 @@ export function offerCardsRestack(
 
 function resumeUnlessKilled(timeline: gsap.core.Timeline) {
   if (timeline.parent) timeline.resume()
+}
+
+function riseStartOf(index: number): number {
+  return OFFER_RISE_DELAY + index * OFFER_STAGGER
+}
+
+function cued(
+  animation: gsap.core.Animation,
+  cues: TimedCue[],
+  { instant }: StudyOfferOptions
+): gsap.core.Animation {
+  if (instant) return playedAtOnce(animation, cues)
+
+  const timeline = gsap.timeline().add(animation, 0)
+
+  cues.forEach(({ at, play }) => timeline.call(play, undefined, at))
+
+  return timeline
+}
+
+function playedAtOnce(animation: gsap.core.Animation, cues: TimedCue[]): gsap.core.Animation {
+  const all = cues.map((cue) => cue.play)
+  const plays = new Set(all)
+
+  plays.forEach((play) => play())
+
+  return animation
 }
 
 function playedBackwards(

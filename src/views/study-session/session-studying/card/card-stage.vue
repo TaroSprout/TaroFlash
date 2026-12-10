@@ -7,6 +7,7 @@ import type { gsap } from 'gsap'
 import { type Grade } from 'ts-fsrs'
 import { coverCardBeforeEnter, coverCardEnter } from '@/utils/animations/session-intro'
 import { stageCardReturn, stageCardStow } from '@/utils/animations/study-offer'
+import { emitSfx } from '@/sfx/bus'
 import { motionTransition } from '@/utils/motion/transition'
 import { useMotionStore } from '@/stores/motion'
 import { useCoverCarousel } from '@/views/study-session/composables/cover-carousel'
@@ -40,8 +41,13 @@ const motion = useMotionStore()
 const returning = ref(false)
 let awaiting_flip = false
 const stow = motionTransition(
-  (el) => stageCardReturn(el, { instant: motion.prefers_reduced_motion }),
-  (el) => stageCardStow(el, { instant: motion.prefers_reduced_motion })
+  (el) => stageCardReturn(el, { instant: motion.prefers_reduced_motion, deal: dealSound }),
+  (el) =>
+    stageCardStow(el, {
+      instant: motion.prefers_reduced_motion,
+      flip: flipAwaySound,
+      deal: dealSound
+    })
 )
 
 const { preview_style, onDragProgress } = useCardPreview({
@@ -83,6 +89,7 @@ function onReturned() {
   if (display_side.value === 'cover') return emit('returned')
 
   awaiting_flip = true
+  void emitSfx('card.flip-back')
 }
 
 function onFlippedBack() {
@@ -90,6 +97,14 @@ function onFlippedBack() {
 
   awaiting_flip = false
   emit('returned')
+}
+
+function dealSound() {
+  void emitSfx('hand.deal')
+}
+
+function flipAwaySound() {
+  void emitSfx('card.flip-away')
 }
 
 function onStowLeave(el: Element, done: () => void) {
