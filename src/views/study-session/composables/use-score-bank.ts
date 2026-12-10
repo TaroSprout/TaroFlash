@@ -1,9 +1,8 @@
-import { gsap } from 'gsap'
 import { shallowRef } from 'vue'
 import { useMotionScope } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 import { popCount } from '@/utils/animations/payout-score'
-import { countScore, popFortune } from '@/utils/animations/session-header-score'
+import { bankScore } from '@/utils/animations/session-header-score'
 import { handBack } from '@/utils/motion/interrupt'
 import type { ScoreShown } from '../session-effects'
 import type { ScoreMotion } from './score-motion'
@@ -14,8 +13,6 @@ type ScoreBankTargets = {
 }
 
 type Banked = { from: ScoreShown; to: ScoreShown }
-
-const TENTHS = 10
 
 export function useScoreBank(targets: ScoreBankTargets) {
   const motions = useMotionScope()
@@ -30,40 +27,20 @@ export function useScoreBank(targets: ScoreBankTargets) {
 
     counting.value = banked.from
 
-    const animation = motions.add(() => bankTimeline(banked, points_el, fortune_el))
+    const bank_targets = { points: points_el, fortune: fortune_el }
+    const hooks = { onPoints: tick, onFortune: (fortune: number) => shift({ fortune }) }
+    const animation = motions.add(() => bankScore(banked, bank_targets, hooks))
 
     return { animation, targets: [points_el, fortune_el] }
   }
 
-  function bankTimeline(
-    { from, to }: Banked,
-    points_el: HTMLElement,
-    fortune_el: HTMLElement
-  ): gsap.core.Timeline {
-    const timeline = gsap.timeline()
-    const delta = toTenths(to.fortune - from.fortune)
-    const pops = Math.round(Math.abs(delta) * TENTHS)
-    const step = Math.sign(delta) / TENTHS
+  function tick(points: number) {
+    const points_el = targets.points()
 
-    function tick(points: number) {
-      shift({ points })
-      emitSfx('gesture.tick')
-      popPoints(points_el)
-    }
+    shift({ points })
+    emitSfx('gesture.tick')
 
-    function popped(index: number) {
-      const fortune = index === pops - 1 ? to.fortune : toTenths(from.fortune + step * (index + 1))
-
-      shift({ fortune })
-    }
-
-    const count = countScore(from.points, to.points, tick)
-    const raise = popFortune(fortune_el, pops, popped)
-
-    timeline.add(count)
-    timeline.add(raise)
-
-    return timeline
+    if (points_el) popPoints(points_el)
   }
 
   function shift(change: Partial<ScoreShown>) {
@@ -83,8 +60,4 @@ export function useScoreBank(targets: ScoreBankTargets) {
   }
 
   return { counting, bank, clear }
-}
-
-function toTenths(value: number): number {
-  return Math.round(value * TENTHS) / TENTHS
 }
