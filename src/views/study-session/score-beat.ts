@@ -17,7 +17,7 @@ import type { ScoreInput, StudySession } from './session-types'
 export type ScoreArrival = { card_id: number; beat: 'arriving' | 'sweep' | 'swept' }
 
 export type ScoreBeat = {
-  bank: 'counting' | 'still'
+  bank: 'counting' | 'firing' | 'still'
   shown: ScoreShown
   arrival: ScoreArrival | null
 }
@@ -89,7 +89,7 @@ export function scoreSettled(prev: ScoreBeat, session: StudySession): ScoreStep 
 
 function bankOn(prev: ScoreBeat, record: SessionRecord, facts: readonly SessionFact[]): ScoreStep {
   if (facts.some(isBankFact)) return banking(prev, record, facts)
-  if (record.phase === 'ending' && prev.bank !== 'counting') return synced(prev, record)
+  if (record.phase === 'ending' && prev.bank === 'still') return synced(prev, record)
 
   return still(prev)
 }
@@ -126,7 +126,7 @@ function sweptAfter(prev: ScoreBeat): ScoreStep {
 }
 
 function bankedAfter(prev: ScoreBeat, session: StudySession): ScoreStep {
-  if (prev.bank !== 'counting') return still(prev)
+  if (prev.bank === 'still') return still(prev)
 
   const record = recordOf(session)
 
@@ -140,12 +140,13 @@ function bankedAfter(prev: ScoreBeat, session: StudySession): ScoreStep {
 function banking(prev: ScoreBeat, record: SessionRecord, facts: readonly SessionFact[]): ScoreStep {
   const firings = failFiringsOf(facts)
   const to = shownOf(record)
+  const bank = firings.length > 0 ? 'firing' : 'counting'
   const play: ScoreEffect = {
     kind: 'play-score',
     play: { beat: 'bank', from: prev.shown, to, firings }
   }
 
-  return { state: { ...prev, bank: 'counting' }, effects: [play] }
+  return { state: { ...prev, bank }, effects: [play] }
 }
 
 function sweeping(prev: ScoreBeat, record: SessionRecord, card_id: number): ScoreStep {

@@ -47,6 +47,8 @@ export const SWEEP_STEP = 0.18
 
 export const FIRED_BANK_LEAD = 0.35
 
+export const BANK_COUNTED = 'counted'
+
 const TENTHS = 10
 
 export const cardScoreEnter: Play = (el) =>
@@ -108,7 +110,10 @@ export function bankFiredScore(
 
     timeline.add(fire, lead + rung * SWEEP_STEP)
   })
-  timeline.add(count, firing.length > 0 ? last_pop + BUMP_RISE : 0)
+  const count_at = firing.length > 0 ? last_pop + BUMP_RISE : 0
+
+  timeline.add(count, count_at)
+  timeline.addLabel(BANK_COUNTED, count_at + count.duration())
 
   return timeline
 }

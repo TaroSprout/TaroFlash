@@ -1,6 +1,7 @@
 import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
 import { gsap } from 'gsap'
 import {
+  BANK_COUNTED,
   bankFiredScore,
   CARD_SCORE_FADE,
   cardScoreSlots,
@@ -241,6 +242,18 @@ describe('bankFiredScore', () => {
     timeline.progress(1)
 
     expect(counted.onPoints.mock.calls.at(-1)).toEqual([13])
+  })
+
+  test('marks the end of the count before the floater finishes drifting', () => {
+    const counted = hooks()
+    const consolation = slot(0, 3)
+    const timeline = bankFiredScore({ slots: [consolation], from: FROM, to: TO }, label(), counted)
+    const at = timeline.labels[BANK_COUNTED]
+
+    timeline.time(at)
+
+    expect(counted.onPoints.mock.calls.at(-1)).toEqual([13])
+    expect(at).toBeLessThan(timeline.duration())
   })
 
   test('holds a pause before the first firing slot pops', () => {

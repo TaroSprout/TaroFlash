@@ -33,7 +33,8 @@ export function animationDoneStep(
 
 function landingStep({ session, ui }: StudyState): InputStep {
   const stage = stageOf(ui)
-  const landed = flingLanded(stage, session)
+  const held = ui.score.bank === 'firing'
+  const landed = flingLanded(stage, session, { held })
   const position = positionOn(ui.position, { session }, IDLE)
 
   return stepped(ui, { ...landed.state, position }, landed.effects)

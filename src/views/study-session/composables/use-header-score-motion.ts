@@ -1,11 +1,11 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { useMotionStore } from '@/stores/motion'
-import { handBack, settled } from '@/utils/motion/interrupt'
+import { handBack } from '@/utils/motion/interrupt'
 import type { BankPlay, ScoreShown } from '../session-effects'
 import type { ScoreMotion } from './score-motion'
 import { useStudySessionContext } from './study-session-context'
 import { completionOf, type ScoreHeaderHandle } from './use-study-session'
-import { useScoreBank } from './use-score-bank'
+import { useScoreBank, type BankMotion } from './use-score-bank'
 
 type HeaderScoreTargets = {
   points: () => HTMLElement | undefined
@@ -35,18 +35,18 @@ export function useHeaderScoreMotion(targets: HeaderScoreTargets) {
 
     if (!started) return complete(bank_play)
 
-    finishWhenSettled(started, bank_play)
+    finishWhenCounted(started, bank_play)
   }
 
-  function bank(from: ScoreShown, { to, firings }: BankPlay): ScoreMotion | null {
+  function bank(from: ScoreShown, { to, firings }: BankPlay): BankMotion | null {
     const slots = handles.fireLoadout(firings)
 
     return score_bank.bank({ from, to, slots })
   }
 
-  function finishWhenSettled(started: ScoreMotion, bank_play: BankPlay) {
+  function finishWhenCounted(started: BankMotion, bank_play: BankPlay) {
     playing.value = started
-    void settled(started.animation).then(() => {
+    void started.counted.then(() => {
       if (playing.value !== started) return
 
       playing.value = null

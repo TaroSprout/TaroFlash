@@ -9,6 +9,7 @@ export type Handoff =
   | { phase: 'idle' }
   | { phase: 'flinging'; outgoing: StudyCard; side: FaceSide }
   | { phase: 'dealing-in'; incoming_id: number; side: FaceSide }
+  | { phase: 'held'; incoming_id: number; side: FaceSide }
   | { phase: 'flipping-in'; incoming_id: number; side: FaceSide }
 
 export type Stage = { handoff: Handoff }
@@ -18,6 +19,8 @@ export type StageStep = Step<Stage, SfxEffect>
 type Incoming = Extract<Handoff, { incoming_id: number }>
 
 type StageInput = Pick<SliceInput, 'session' | 'facts'>
+
+type Landing = { held: boolean }
 
 export const IDLE: Handoff = { phase: 'idle' }
 
@@ -29,14 +32,26 @@ export function isGradable(session: StudySession): boolean {
   return gradable && activeCardOf(session) !== undefined
 }
 
-export function flingLanded(stage: Stage, session: StudySession): StageStep {
+export function flingLanded(stage: Stage, session: StudySession, { held }: Landing): StageStep {
   if (stage.handoff.phase !== 'flinging') return unchanged(stage)
 
   const incoming = activeCardOf(session)
 
   if (!isGradable(session) || !incoming) return withHandoff(stage, IDLE, NO_EFFECTS)
+  if (held) return holdIncoming(stage, session, incoming.id)
 
   return revealIncoming(stage, session, incoming.id)
+}
+
+export function holdReleased(stage: Stage, session: StudySession): StageStep {
+  const { handoff } = stage
+
+  if (handoff.phase !== 'held') return unchanged(stage)
+  if (!isGradable(session) || !isStillIncoming(session, handoff)) {
+    return withHandoff(stage, IDLE, NO_EFFECTS)
+  }
+
+  return revealIncoming(stage, session, handoff.incoming_id)
 }
 
 export function stageOn(stage: Stage, input: StageInput): StageStep {
@@ -76,8 +91,15 @@ function reconciled(stage: Stage, session: StudySession): StageStep {
   if (handoff.phase === 'idle' || handoff.phase === 'flinging') return unchanged(stage)
   if (!isStudying(session)) return withHandoff(stage, IDLE, NO_EFFECTS)
   if (!isStillIncoming(session, handoff)) return withHandoff(stage, IDLE, NO_EFFECTS)
+  if (handoff.phase === 'held' && isEnding(session)) return withHandoff(stage, IDLE, NO_EFFECTS)
 
   return unchanged(stage)
+}
+
+function holdIncoming(stage: Stage, session: StudySession, incoming_id: number): StageStep {
+  const holding = incomingHandoff('held', session, incoming_id)
+
+  return withHandoff(stage, holding, NO_EFFECTS)
 }
 
 function revealIncoming(stage: Stage, session: StudySession, incoming_id: number): StageStep {
@@ -87,7 +109,7 @@ function revealIncoming(stage: Stage, session: StudySession, incoming_id: number
 }
 
 function incomingHandoff(
-  phase: 'dealing-in' | 'flipping-in',
+  phase: Incoming['phase'],
   session: StudySession,
   incoming_id: number
 ): Handoff {

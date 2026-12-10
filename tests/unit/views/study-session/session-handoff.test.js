@@ -166,6 +166,105 @@ describe('the session moving under a handoff', () => {
   })
 })
 
+describe('a fail whose power-ups fire', () => {
+  const CONSOLING = { ...CTX, powerups: { equipped: ['consolation'], charges: {} } }
+  const NO_POWER_UPS = CTX
+  const BANKED = { type: 'score-banked' }
+
+  const held = (incoming_id = 2, side = 'front') => ({ phase: 'held', incoming_id, side })
+
+  function studying(ctx) {
+    const cover = stateAt(live('cover'))
+    const hand = step(cover, { type: 'intent', intent: { kind: 'deal' } }, ctx).state
+    const begun = step(hand, { type: 'intent', intent: { kind: 'start' } }, ctx).state
+    const dealt = send(begun, { type: 'deal-in-done' }).state
+    const flipped = send(dealt, { type: 'flip-in-done' }).state
+
+    return send(flipped, { type: 'score-swept' }).state
+  }
+
+  function graded(ctx, grade = Rating.Again) {
+    const flipped = intend(studying(ctx), { kind: 'flip' }).state
+
+    return intend(flipped, { kind: 'grade', grade }).state
+  }
+
+  test('holds the incoming card face down, silent, once the failed card lands', () => {
+    const { state, effects } = land(graded(CONSOLING))
+
+    expect(state.ui.handoff).toEqual(held())
+    expect(effects).toEqual([])
+    expect(viewOf(state).preview_side).toBe('cover')
+  })
+
+  test('flips the held card in once the bank finishes', () => {
+    const holding = land(graded(CONSOLING)).state
+
+    const { state, effects } = send(holding, BANKED)
+
+    expect(state.ui.handoff).toEqual(flippingIn(2))
+    expect(state.ui.score.bank).toBe('still')
+    expect(effects).toContainEqual(SFX)
+    expect(send(state, { type: 'flip-in-done' }).state.ui.handoff).toEqual(IDLE)
+  })
+
+  test('refuses a grade, a flip, and a prompt while the card is held', () => {
+    const holding = land(graded(CONSOLING)).state
+
+    expect(viewOf(holding).can_edit).toBe(false)
+    expect(intend(holding, { kind: 'flip' })).toEqual({ state: holding, effects: [] })
+    expect(intend(holding, { kind: 'grade', grade: Rating.Good })).toEqual({
+      state: holding,
+      effects: []
+    })
+    expect(intend(holding, { kind: 'delete-cards', target: { kind: 'active' } }).effects).toEqual(
+      []
+    )
+  })
+
+  test('a fail with nothing firing flips the next card in at once', () => {
+    const { state, effects } = land(graded(NO_POWER_UPS))
+
+    expect(state.ui.handoff).toEqual(flippingIn(2))
+    expect(effects).toEqual([SFX])
+  })
+
+  test('a pass flips the next card in at once', () => {
+    const { state, effects } = land(graded(CONSOLING, Rating.Good))
+
+    expect(state.ui.handoff).toEqual(flippingIn(2))
+    expect(effects).toEqual([SFX])
+  })
+
+  test('a bank that finishes before the card lands holds nothing', () => {
+    const banked = send(graded(CONSOLING), BANKED).state
+
+    const { state, effects } = land(banked)
+
+    expect(state.ui.handoff).toEqual(flippingIn(2))
+    expect(effects).toEqual([SFX])
+  })
+
+  test('leaving mid-hold ends the handoff, and the late bank flips nothing', () => {
+    const holding = land(graded(CONSOLING)).state
+
+    const left = intend(holding, { kind: 'leave' }).state
+    const { state, effects } = send(left, BANKED)
+
+    expect(left.ui.handoff).toEqual(IDLE)
+    expect(state.ui.handoff).toEqual(IDLE)
+    expect(effects).not.toContainEqual(SFX)
+  })
+
+  test('moving the held card away ends the handoff', () => {
+    const holding = land(graded(CONSOLING)).state
+
+    const { state } = send(holding, { type: 'cards-moved', card_ids: [2], deck_id: 9 })
+
+    expect(state.ui.handoff).toEqual(IDLE)
+  })
+})
+
 describe('flip-in-done', () => {
   test('ends the handoff', () => {
     const at = stateAt(GRADED, { handoff: flippingIn(2) })
