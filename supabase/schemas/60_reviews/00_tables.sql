@@ -31,13 +31,13 @@ CREATE TABLE public.review_logs (
     scheduled_days smallint,
     review timestamp with time zone NOT NULL,
     session_id uuid,
-    think_ms integer,
     answer_ms integer,
     flip_backs smallint,
+    help_used boolean,
     swipe_crossed_fail boolean,
-    swipe_velocity real,
     swipe_straightness real,
-    help_used boolean
+    swipe_velocity real,
+    think_ms integer
 );
 
 
