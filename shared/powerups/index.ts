@@ -1,8 +1,10 @@
 export {
   addFortune,
+  addPoints,
   applyChange,
   definePowerUp,
   LOADOUT_SLOTS,
+  NO_RAISE,
   raiseFortune,
   tradeCard,
   type Amount,
@@ -17,7 +19,9 @@ export {
   type PowerUp,
   type PowerUpChange,
   type PowerUpPlay,
+  type Raise,
   type ScoredAnswerFacts,
+  type ScoredAnswerPlay,
   type SlottedPowerUp,
   SPENT_IF_FIRED
 } from './define.ts'

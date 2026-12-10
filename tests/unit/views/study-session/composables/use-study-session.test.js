@@ -209,7 +209,12 @@ describe('active card handle', () => {
 })
 
 describe('score header handle', () => {
-  const BANK = { beat: 'bank', from: expect.any(Object), to: expect.any(Object) }
+  const BANK = {
+    beat: 'bank',
+    from: expect.any(Object),
+    to: expect.any(Object),
+    firings: []
+  }
 
   function bankOf(engine) {
     return engine.getState().ui.score.bank

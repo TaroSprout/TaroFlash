@@ -97,5 +97,3 @@ export type RestoreInput = Omit<SeedInput, 'target' | 'dealt'> & {
   score?: SessionScore
   powerups?: PowerUpState
 }
-
-export type Forecast = { weight: number; difficulty_factor: number; foil: boolean }

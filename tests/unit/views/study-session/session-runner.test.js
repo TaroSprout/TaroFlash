@@ -70,7 +70,12 @@ describe('createSessionRunner', () => {
 
   test('hands a score play to the score port', () => {
     const { ports, runner } = makeRunner()
-    const play = { beat: 'bank', from: { points: 0, fortune: 1 }, to: { points: 4, fortune: 1.1 } }
+    const play = {
+      beat: 'bank',
+      from: { points: 0, fortune: 1 },
+      to: { points: 4, fortune: 1.1 },
+      firings: []
+    }
 
     runner.run([{ kind: 'play-score', play }])
 

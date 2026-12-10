@@ -95,7 +95,7 @@ describe('answer', () => {
   test('a slotted power-up whose condition a pass meets pays its tenth', () => {
     const { state, payouts } = answered([scored(1, true, NEW)], ['beginners_luck'])
 
-    expect(payouts).toEqual([[{ key: 'beginners_luck', fortune: 0.1 }]])
+    expect(payouts).toEqual([[{ key: 'beginners_luck', fortune: 0.1, points: 0 }]])
     expect(state.firings).toEqual([{ card_id: 1, key: 'beginners_luck' }])
   })
 
@@ -130,8 +130,8 @@ describe('answer', () => {
     const reverse = answered([pass], ['beginners_luck', 'steady_hand']).payouts[0]
 
     expect(forward).toEqual([
-      { key: 'steady_hand', fortune: 0.1 },
-      { key: 'beginners_luck', fortune: 0.1 }
+      { key: 'steady_hand', fortune: 0.1, points: 0 },
+      { key: 'beginners_luck', fortune: 0.1, points: 0 }
     ])
     expect(reverse.map(({ key }) => key)).toEqual(['beginners_luck', 'steady_hand'])
   })
@@ -149,13 +149,13 @@ describe('answer', () => {
     const kept = structuredClone(before)
     const preview = answer(before, scored(9))
 
-    expect(preview.firings).toEqual([{ key: 'hot_hand', fortune: 0.1 }])
+    expect(preview.firings).toEqual([{ key: 'hot_hand', fortune: 0.1, points: 0 }])
     expect(before).toEqual(kept)
   })
 
   test('Redemption pays a tenth for an overdue pass', () => {
     expect(answered([scored(1, true, { overdue: true })], ['redemption']).payouts).toEqual([
-      [{ key: 'redemption', fortune: 0.1 }]
+      [{ key: 'redemption', fortune: 0.1, points: 0 }]
     ])
   })
 
@@ -167,11 +167,11 @@ describe('answer', () => {
 describe('answer fortune folding', () => {
   test.each([
     [5, 1, []],
-    [6, 1.1, [{ key: 'hot_hand', fortune: 0.1 }]],
-    [10, 1.5, [{ key: 'hot_hand', fortune: 0.1 }]],
-    [11, 1.7, [{ key: 'hot_hand', fortune: 0.2 }]],
-    [16, 2.8, [{ key: 'hot_hand', fortune: 0.3 }]],
-    [20, 4, [{ key: 'hot_hand', fortune: 0.3 }]]
+    [6, 1.1, [{ key: 'hot_hand', fortune: 0.1, points: 0 }]],
+    [10, 1.5, [{ key: 'hot_hand', fortune: 0.1, points: 0 }]],
+    [11, 1.7, [{ key: 'hot_hand', fortune: 0.2, points: 0 }]],
+    [16, 2.8, [{ key: 'hot_hand', fortune: 0.3, points: 0 }]],
+    [20, 4, [{ key: 'hot_hand', fortune: 0.3, points: 0 }]]
   ])('a %i-pass Hot Hand run folds to Fortune %d', (count, fortune, last) => {
     const { payouts } = answered(run(count), ['hot_hand'])
 
@@ -188,8 +188,8 @@ describe('answer fortune folding', () => {
     const { payouts } = answered([pass], ['steady_hand', 'redemption'])
 
     expect(payouts[0]).toEqual([
-      { key: 'steady_hand', fortune: 0.1 },
-      { key: 'redemption', fortune: 0.1 }
+      { key: 'steady_hand', fortune: 0.1, points: 0 },
+      { key: 'redemption', fortune: 0.1, points: 0 }
     ])
     expect(folded(payouts)).toBe(1.2)
   })
@@ -199,9 +199,9 @@ describe('answer fortune folding', () => {
     const { payouts } = answered([...run(10), pass], ['hot_hand', 'steady_hand', 'redemption'])
 
     expect(payouts.at(-1)).toEqual([
-      { key: 'hot_hand', fortune: 0.2 },
-      { key: 'steady_hand', fortune: 0.1 },
-      { key: 'redemption', fortune: 0.1 }
+      { key: 'hot_hand', fortune: 0.2, points: 0 },
+      { key: 'steady_hand', fortune: 0.1, points: 0 },
+      { key: 'redemption', fortune: 0.1, points: 0 }
     ])
     expect(folded(payouts)).toBe(1.9)
   })
@@ -216,7 +216,9 @@ describe('answer fortune folding', () => {
     ).state
 
     expect(traded.history.at(-1).kind).toBe('hand-play')
-    expect(answer(traded, scored(7)).firings).toEqual([{ key: 'hot_hand', fortune: 0.1 }])
+    expect(answer(traded, scored(7)).firings).toEqual([
+      { key: 'hot_hand', fortune: 0.1, points: 0 }
+    ])
   })
 })
 

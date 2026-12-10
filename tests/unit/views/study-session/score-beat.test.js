@@ -235,7 +235,9 @@ describe('the score plays', () => {
     const [play] = playsOf(stepped(flipping, { type: 'flip-in-done' }))
 
     expect(play.points).toBeGreaterThan(0)
-    expect(play.firings).toEqual([{ key: 'beginners_luck', fortune: expect.any(Number) }])
+    expect(play.firings).toEqual([
+      { key: 'beginners_luck', fortune: expect.any(Number), points: 0 }
+    ])
     expect(play.firings[0].fortune).toBeGreaterThan(0)
   })
 
@@ -247,7 +249,7 @@ describe('the score plays', () => {
     })
 
     expect(playsOf(grading)).toEqual([
-      { beat: 'bank', from: SCORE_START.shown, to: scoreOf(grading.state) }
+      { beat: 'bank', from: SCORE_START.shown, to: scoreOf(grading.state), firings: [] }
     ])
   })
 

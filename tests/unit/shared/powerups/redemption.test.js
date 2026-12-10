@@ -1,5 +1,11 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { REDEMPTION_FORTUNE, applyChange, raiseFortune, redemption } from '@shared/powerups'
+import {
+  NO_RAISE,
+  REDEMPTION_FORTUNE,
+  applyChange,
+  raiseFortune,
+  redemption
+} from '@shared/powerups'
 import { passPlay as play } from '@tests/fixtures/power-up-play'
 
 function fortuneAfter(facts) {
@@ -7,7 +13,12 @@ function fortuneAfter(facts) {
 
   if (!redemption.fires(answered)) return 0
 
-  return redemption.changes.reduce((fortune, change) => applyChange(fortune, change, answered), 0)
+  const raised = redemption.changes.reduce(
+    (sum, change) => applyChange(sum, change, answered),
+    NO_RAISE
+  )
+
+  return raised.fortune
 }
 
 describe('redemption', () => {

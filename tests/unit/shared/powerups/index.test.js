@@ -9,6 +9,7 @@ import {
   DRAW_AGAIN_COST,
   DRAW_AGAIN_OFFERS,
   SLOTTED_POWER_UPS,
+  NO_RAISE,
   applyChange,
   isHandKey,
   isPowerUpKey,
@@ -57,7 +58,7 @@ describe('power-ups', () => {
       for (const change of powerUp.changes) {
         const amount = typeof change.by === 'function' ? change.by(HOT_RUN) : change.by
 
-        expect(applyChange(0, change, HOT_RUN)).toBeCloseTo(amount, 9)
+        expect(applyChange(NO_RAISE, change, HOT_RUN).fortune).toBeCloseTo(amount, 9)
       }
     }
   )

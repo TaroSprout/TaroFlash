@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { hotHandItem } from '@shared/items'
-import { applyChange, hotHand, hotHandThreshold } from '@shared/powerups'
+import { NO_RAISE, applyChange, hotHand, hotHandThreshold } from '@shared/powerups'
 
 const PLAIN = { is_new: false, before_interval: 0 }
 
@@ -13,7 +13,9 @@ function entryOf(answer, card_id) {
 }
 
 function boostOf(play) {
-  return hotHand.changes.reduce((fortune, change) => applyChange(fortune, change, play), 0)
+  const raised = hotHand.changes.reduce((sum, change) => applyChange(sum, change, play), NO_RAISE)
+
+  return raised.fortune
 }
 
 function playAll(answers) {

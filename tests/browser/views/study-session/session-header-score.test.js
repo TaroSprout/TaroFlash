@@ -140,7 +140,12 @@ describe('SessionHeaderScore', () => {
 })
 
 describe('the score header handle', () => {
-  const BANK = { beat: 'bank', from: { points: 0, fortune: 1 }, to: { points: 3, fortune: 1.2 } }
+  const BANK = {
+    beat: 'bank',
+    from: { points: 0, fortune: 1 },
+    to: { points: 3, fortune: 1.2 },
+    firings: []
+  }
 
   test('registers on mount and unregisters on unmount', () => {
     const { wrapper, handles, header } = mountScore()

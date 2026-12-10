@@ -1,3 +1,4 @@
+import type { PayoutFiring } from '@shared/powerups'
 import { sessionScore } from '@shared/rewards'
 import {
   NO_EFFECTS,
@@ -87,7 +88,7 @@ export function scoreSettled(prev: ScoreBeat, session: StudySession): ScoreStep 
 }
 
 function bankOn(prev: ScoreBeat, record: SessionRecord, facts: readonly SessionFact[]): ScoreStep {
-  if (facts.some(isBankFact)) return banking(prev, record)
+  if (facts.some(isBankFact)) return banking(prev, record, facts)
   if (record.phase === 'ending' && prev.bank !== 'counting') return synced(prev, record)
 
   return still(prev)
@@ -136,9 +137,13 @@ function bankedAfter(prev: ScoreBeat, session: StudySession): ScoreStep {
   return still({ ...prev, bank: 'still', shown })
 }
 
-function banking(prev: ScoreBeat, record: SessionRecord): ScoreStep {
+function banking(prev: ScoreBeat, record: SessionRecord, facts: readonly SessionFact[]): ScoreStep {
+  const firings = failFiringsOf(facts)
   const to = shownOf(record)
-  const play: ScoreEffect = { kind: 'play-score', play: { beat: 'bank', from: prev.shown, to } }
+  const play: ScoreEffect = {
+    kind: 'play-score',
+    play: { beat: 'bank', from: prev.shown, to, firings }
+  }
 
   return { state: { ...prev, bank: 'counting' }, effects: [play] }
 }
@@ -202,6 +207,10 @@ function isArrival(
   fact: SessionFact
 ): fact is Extract<SessionFact, { kind: 'card-served' | 'study-started' }> {
   return fact.kind === 'card-served' || fact.kind === 'study-started'
+}
+
+function failFiringsOf(facts: readonly SessionFact[]): readonly PayoutFiring[] {
+  return facts.flatMap((fact) => (fact.kind === 'fail-fired' ? fact.firings : []))
 }
 
 function isBankFact(fact: SessionFact): boolean {

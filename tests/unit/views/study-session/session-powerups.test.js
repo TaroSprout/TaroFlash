@@ -111,8 +111,8 @@ describe('scoreAnswer', () => {
     expect(scoreOf(answers).points).toBeCloseTo(100)
   })
 
-  test('a fail before the first pass does not stop the pass counting', () => {
-    expect(scoreOf([answer(1, false), answer(1, true, 0.5)]).points).toBeCloseTo(100)
+  test('a fail scores the card, so a later pass of it adds nothing', () => {
+    expect(scoreOf([answer(1, false), answer(1, true, 0.5)]).points).toBe(0)
   })
 
   test('a fail after the first pass does not take it back', () => {
@@ -133,7 +133,7 @@ describe('scoreAnswer', () => {
   })
 
   test('records each scored card once', () => {
-    expect(scoreOf([answer(1), answer(2, false), answer(1), answer(3)]).scored).toEqual([1, 3])
+    expect(scoreOf([answer(1), answer(2, false), answer(1), answer(3)]).scored).toEqual([1, 2, 3])
   })
 
   test('keeps the base fortune of 1', () => {
@@ -211,11 +211,11 @@ describe('scoreAnswer with a loadout', () => {
     expect(score.firings).toEqual([{ card_id: 1, key: 'beginners_luck' }])
   })
 
-  test('a fail then a pass of a new card fires once, on the pass', () => {
+  test('a fail then a pass of the same new card fires nothing', () => {
     const score = scoreOf([answer(1, false, 1, NEW), answer(1, true, 1, NEW)], [beginnersLuck])
 
-    expect(score.fortune).toBe(1.1)
-    expect(score.firings).toEqual([{ card_id: 1, key: 'beginners_luck' }])
+    expect(score.fortune).toBe(1)
+    expect(score.firings).toEqual([])
   })
 
   test('a re-pass of a scored card pays no second boost', () => {
@@ -288,7 +288,7 @@ describe('scoreAnswer with a loadout', () => {
 
 describe('scoreAnswer history', () => {
   test('records every answer in order, fails included', () => {
-    const answers = [answer(1, false), answer(1), answer(2, false, 1, NEW)]
+    const answers = [answer(1, false), answer(2), answer(3, false, 1, NEW)]
 
     expect(scoreOf(answers).history).toEqual(
       answers.map((next) => ({ kind: 'answer', answer: next }))
@@ -435,11 +435,11 @@ describe('fortune folding', () => {
 
   test.each([
     [5, 1, []],
-    [6, 1.1, [{ key: 'hot_hand', fortune: 0.1 }]],
-    [10, 1.5, [{ key: 'hot_hand', fortune: 0.1 }]],
-    [11, 1.7, [{ key: 'hot_hand', fortune: 0.2 }]],
-    [16, 2.8, [{ key: 'hot_hand', fortune: 0.3 }]],
-    [20, 4, [{ key: 'hot_hand', fortune: 0.3 }]]
+    [6, 1.1, [{ key: 'hot_hand', fortune: 0.1, points: 0 }]],
+    [10, 1.5, [{ key: 'hot_hand', fortune: 0.1, points: 0 }]],
+    [11, 1.7, [{ key: 'hot_hand', fortune: 0.2, points: 0 }]],
+    [16, 2.8, [{ key: 'hot_hand', fortune: 0.3, points: 0 }]],
+    [20, 4, [{ key: 'hot_hand', fortune: 0.3, points: 0 }]]
   ])('a %i-pass Hot Hand run ends at Fortune %d', (count, fortune, last) => {
     const { score, payouts } = played(run(count), [hotHand])
 
@@ -464,8 +464,8 @@ describe('fortune folding', () => {
 
     expect(score.fortune).toBe(1.2)
     expect(payouts[0].firings).toEqual([
-      { key: 'steady_hand', fortune: 0.1 },
-      { key: 'redemption', fortune: 0.1 }
+      { key: 'steady_hand', fortune: 0.1, points: 0 },
+      { key: 'redemption', fortune: 0.1, points: 0 }
     ])
     expect(folded(payouts)).toBe(1.2)
   })
@@ -476,9 +476,9 @@ describe('fortune folding', () => {
 
     expect(score.fortune).toBe(1.9)
     expect(payouts.at(-1).firings).toEqual([
-      { key: 'hot_hand', fortune: 0.2 },
-      { key: 'steady_hand', fortune: 0.1 },
-      { key: 'redemption', fortune: 0.1 }
+      { key: 'hot_hand', fortune: 0.2, points: 0 },
+      { key: 'steady_hand', fortune: 0.1, points: 0 },
+      { key: 'redemption', fortune: 0.1, points: 0 }
     ])
     expect(folded(payouts)).toBe(1.9)
   })
@@ -504,8 +504,8 @@ describe('playAnswer', () => {
     expect(forward).toEqual({
       points: 0.5 * POINTS_PER_PASS,
       firings: [
-        { key: 'steady_hand', fortune: 0.1 },
-        { key: 'beginners_luck', fortune: 0.1 }
+        { key: 'steady_hand', fortune: 0.1, points: 0 },
+        { key: 'beginners_luck', fortune: 0.1, points: 0 }
       ]
     })
     expect(reverse.firings.map(({ key }) => key)).toEqual(['beginners_luck', 'steady_hand'])
@@ -555,7 +555,7 @@ describe('arrivalPreview', () => {
     const hot = previewWith(scoreOf(run, [hotHand]), arriving(9), [hotHand])
 
     expect(cold.firings).toEqual([])
-    expect(hot.firings).toEqual([{ key: 'hot_hand', fortune: 0.1 }])
+    expect(hot.firings).toEqual([{ key: 'hot_hand', fortune: 0.1, points: 0 }])
   })
 
   test.each([
@@ -564,7 +564,7 @@ describe('arrivalPreview', () => {
   ])('shows one Redemption firing of a tenth for %s arriving card', (_, facts) => {
     const preview = previewWith(emptySessionScore(), arriving(9, facts), [redemption])
 
-    expect(preview.firings).toEqual([{ key: 'redemption', fortune: 0.1 }])
+    expect(preview.firings).toEqual([{ key: 'redemption', fortune: 0.1, points: 0 }])
   })
 
   test.each([

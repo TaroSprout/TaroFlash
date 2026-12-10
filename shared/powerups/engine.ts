@@ -1,10 +1,11 @@
 import {
   applyChange,
-  type AnswerPlay,
+  NO_RAISE,
   type Firing,
   type HistoryEntry,
   type PayoutFiring,
   type ScoredAnswerFacts,
+  type ScoredAnswerPlay,
   type SlottedPowerUp
 } from './define.ts'
 import {
@@ -57,8 +58,6 @@ export type AnswerOutcome = {
   firings: readonly PayoutFiring[]
 }
 
-type ScoredPlay = AnswerPlay & { answer: ScoredAnswerFacts }
-
 type Fired = { firings: readonly Firing[]; payout: readonly PayoutFiring[] }
 
 const TENTHS = 10
@@ -68,7 +67,7 @@ export function startPowerUps(equipped: readonly SlottedKey[], charges: HandChar
 }
 
 export function answer(state: PowerUpState, scored: ScoredAnswerFacts): AnswerOutcome {
-  const answerPlay: ScoredPlay = { answer: scored, history: state.history }
+  const answerPlay: ScoredAnswerPlay = { answer: scored, history: state.history }
   const start: Fired = { firings: state.firings, payout: [] }
   const fired = loadoutOf(state.equipped).reduce(
     (next, powerUp) => fire(next, powerUp, answerPlay),
@@ -209,13 +208,24 @@ function stepped(state: PowerUpState, step: ChangeStep | null): PlayOutcome {
   }
 }
 
-function fire(fired: Fired, powerUp: SlottedPowerUp<SlottedKey>, answerPlay: ScoredPlay): Fired {
+function fire(
+  fired: Fired,
+  powerUp: SlottedPowerUp<SlottedKey>,
+  answerPlay: ScoredAnswerPlay
+): Fired {
   const firing: Firing = { card_id: answerPlay.answer.card_id, key: powerUp.item.key }
 
   if (!powerUp.fires(answerPlay) || hasFired(fired.firings, firing)) return fired
 
-  const raised = powerUp.changes.reduce((sum, change) => applyChange(sum, change, answerPlay), 0)
-  const payout: PayoutFiring = { key: firing.key, fortune: toTenths(raised) }
+  const raised = powerUp.changes.reduce(
+    (sum, change) => applyChange(sum, change, answerPlay),
+    NO_RAISE
+  )
+  const payout: PayoutFiring = {
+    key: firing.key,
+    fortune: toTenths(raised.fortune),
+    points: raised.points
+  }
 
   return { firings: [...fired.firings, firing], payout: [...fired.payout, payout] }
 }

@@ -9,7 +9,7 @@ import {
   type PlayContext,
   type PlayOutcome
 } from '@shared/powerups'
-import { sessionScore } from '@shared/rewards'
+import { passPoints, sessionScore } from '@shared/rewards'
 import { spendFact, type SessionFact } from './session-facts'
 import type {
   ArrivalPreview,
@@ -23,13 +23,12 @@ import type {
 } from './session-record-types'
 import type { StudySession } from './session-types'
 import { activeId, laterIds, recordOf } from './session-progress'
-import { passPoints } from './session-round'
 
 export type Scoring = Pick<SessionRecord, 'score' | 'powerups'>
 
-type PlayedAnswer = Scoring & { payout: Payout }
+export type PlayedAnswer = Scoring & { payout: Payout }
 
-const NO_PAYOUT: Payout = { points: 0, firings: [] }
+export const NO_PAYOUT: Payout = { points: 0, firings: [] }
 
 export function emptySessionScore(): SessionScore {
   return { points: 0, fortune: sessionScore.base_fortune, scored: [] }
@@ -47,15 +46,12 @@ export function playAnswer(scoring: Scoring, scored: ScoredAnswer): PlayedAnswer
   if (score.scored.includes(scored.card_id)) return { score, powerups, payout: NO_PAYOUT }
 
   const points = scored.passed ? passPoints(scored) : 0
-  const passed = scored.passed ? scorePass(score, scored.card_id, points) : score
 
-  if (!powerups) return { score: passed, powerups, payout: { points, firings: [] } }
+  const outcome = powerups ? answer(powerups, scored) : null
+  const payout: Payout = { points, firings: outcome?.firings ?? [] }
+  const next = scoreCard(score, scored.card_id, payout)
 
-  const outcome = answer(powerups, scored)
-  const fortune = outcome.firings.reduce(foldFiring, passed.fortune)
-  const payout: Payout = { points, firings: outcome.firings }
-
-  return { score: { ...passed, fortune }, powerups: outcome.state, payout }
+  return { score: next, powerups: outcome?.state ?? powerups, payout }
 }
 
 export function arrivalPreview(scoring: Scoring, arriving: ArrivingCard): ArrivalPreview {
@@ -118,10 +114,12 @@ function foldFiring(fortune: number, firing: PayoutFiring): number {
   return addFortune(fortune, firing.fortune)
 }
 
-function scorePass(score: SessionScore, card_id: number, earned: number): SessionScore {
+function scoreCard(score: SessionScore, card_id: number, payout: Payout): SessionScore {
+  const raised = payout.firings.reduce((sum, firing) => sum + firing.points, 0)
+
   return {
-    ...score,
-    points: score.points + earned,
+    points: score.points + payout.points + raised,
+    fortune: payout.firings.reduce(foldFiring, score.fortune),
     scored: [...score.scored, card_id]
   }
 }
