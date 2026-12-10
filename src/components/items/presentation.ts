@@ -23,8 +23,8 @@ export const ITEM_PRESENTATIONS: Record<ItemKey, ItemPresentation> = {
   [beginnersLuckItem.key]: { icon: 'card-add', palette: 'blue', division: 'cropped-disc' },
   [steadyHandItem.key]: { icon: 'clock', palette: 'purple', division: 'concentric-rings' },
   [drawAgainItem.key]: { icon: 'card-flip', palette: 'green', division: 'vertical-mirror' },
-  [gritItem.key]: { icon: 'hammer', palette: 'orange', division: 'harlequin' },
-  [longShotItem.key]: { icon: 'shooting-star', palette: 'red', division: 'rainbow-arches' },
+  [gritItem.key]: { icon: 'hammer', palette: 'orange', division: 'zigzag' },
+  [longShotItem.key]: { icon: 'shooting-star', palette: 'red', division: 'throw-arc' },
   [consolationItem.key]: { icon: 'symbol-hearts', palette: 'purple', division: 'wave' }
 }
 

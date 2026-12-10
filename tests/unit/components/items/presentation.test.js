@@ -19,8 +19,8 @@ describe('item presentations', () => {
     ['beginners_luck', { icon: 'card-add', palette: 'blue', division: 'cropped-disc' }],
     ['steady_hand', { icon: 'clock', palette: 'purple', division: 'concentric-rings' }],
     ['draw_again', { icon: 'card-flip', palette: 'green', division: 'vertical-mirror' }],
-    ['grit', { icon: 'hammer', palette: 'orange', division: 'harlequin' }],
-    ['long_shot', { icon: 'shooting-star', palette: 'red', division: 'rainbow-arches' }],
+    ['grit', { icon: 'hammer', palette: 'orange', division: 'zigzag' }],
+    ['long_shot', { icon: 'shooting-star', palette: 'red', division: 'throw-arc' }],
     ['consolation', { icon: 'symbol-hearts', palette: 'purple', division: 'wave' }]
   ])('%s carries its deck card', (key, expected) => {
     expect(presentationOf(key)).toEqual(expected)

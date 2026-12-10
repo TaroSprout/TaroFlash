@@ -4,8 +4,8 @@ export const POWERUP_DIVISIONS = [
   'concentric-rings',
   'cropped-disc',
   'chevron-field',
-  'harlequin',
-  'rainbow-arches',
+  'zigzag',
+  'throw-arc',
   'wave'
 ] as const
 

@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-05T00:00:00Z
+lastUpdated: 2026-12-10T00:00:00Z
 ---
 
 # Power-up card art
@@ -36,6 +36,8 @@ before designing or restyling a power-up. Where an item's icon and palette are d
   | pink    | `#f388a5` (500) | `#d4577a` (700) |
   | green   | `#89b197` (500) | `#467d60` (800) |
   | teal    | `#14a690` (500) | `#0b7566` (700) |
+  | orange  | `#cf6e19` (700) | `#9a4c0c` (800) |
+  | red     | `#e66061` (500) | `#ad3a3c` (700) |
 
 - **Use yellow once per card, on one shape** — a disc, a sun, one chevron — never spread across the
   field.
@@ -75,12 +77,12 @@ were studied and rejected (see Never).
 | Concentric rings          | Alternating base/deep rings, yellow centre disc                                   | Steady Hand — tree rings, age        |
 | Cropped disc              | Deep-ringed yellow disc entering from the top-right corner, icon bottom-left      | Beginner's Luck — something arriving |
 | Chevron field             | Upward base/deep chevrons over the whole panel, one yellow, icon on a white badge | Streak — momentum, rank-up           |
-| Harlequin                 | 3 × 4 deep diamonds on base                                                       | —                                    |
+| Harlequin                 | 3 × 4 deep diamonds on base, one yellow, icon centred on the grid                 | —                                    |
 | Quadrants                 | Base/deep checker of four                                                         | —                                    |
-| Rainbow arches            | Base/deep arches from the bottom edge                                             | —                                    |
+| Throw arc                 | One deep band arcing from the bottom-left corner onto a yellow disc top-right     | Long Shot — a reach over the arc     |
 | Stripes                   | Vertical base/deep stripes, icon on a white badge                                 | —                                    |
-| Zigzag                    | Deep zigzag ground                                                                | —                                    |
-| Wave                      | Deep wave ground                                                                  | —                                    |
+| Zigzag                    | Deep mountain-range ground, one yellow peak in front, icon in the sky above       | Grit — a climb                       |
+| Wave                      | Deep wave ground with one yellow swell, icon above it                             | Consolation — a soft landing         |
 | Card stack / one new cell | Fanned card shapes, or a grid of card cells with one yellow                       | —                                    |
 
 - **Never give two cards in one loadout the same division.**

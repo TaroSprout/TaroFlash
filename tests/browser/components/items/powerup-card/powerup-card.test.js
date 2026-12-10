@@ -9,7 +9,9 @@ const INKS = {
   purple: { base: '#ad89d8', deep: '#675694' },
   pink: { base: '#f388a5', deep: '#d4577a' },
   green: { base: '#89b197', deep: '#467d60' },
-  teal: { base: '#14a690', deep: '#0b7566' }
+  teal: { base: '#14a690', deep: '#0b7566' },
+  orange: { base: '#cf6e19', deep: '#9a4c0c' },
+  red: { base: '#e66061', deep: '#ad3a3c' }
 }
 
 const ICON_SIZES = {
@@ -17,7 +19,10 @@ const ICON_SIZES = {
   'vertical-mirror': { small: 17.14, large: 77.25 },
   'concentric-rings': { small: 16.3, large: 65.05 },
   'cropped-disc': { small: 19.36, large: 85.38 },
-  'chevron-field': { small: 17.32, large: 71.15 }
+  'chevron-field': { small: 17.32, large: 71.15 },
+  zigzag: { small: 22.42, large: 91.48 },
+  'throw-arc': { small: 15, large: 60 },
+  wave: { small: 22.42, large: 91.48 }
 }
 
 let card
@@ -109,6 +114,16 @@ describe('powerup-card divisions', () => {
     for (const icon of card.icons) {
       expect(icon.element.getBoundingClientRect().width).toBeCloseTo(ICON_SIZES[division].large, 1)
     }
+  })
+})
+
+describe('powerup-card wave', () => {
+  test('carves its yellow band with a wave edge', () => {
+    mountCard({ division: 'wave' })
+
+    const sun = getComputedStyle(card.suns[0].element)
+
+    expect(sun.maskImage).toContain('radial-gradient')
   })
 })
 
