@@ -65,9 +65,7 @@ export function flipInDone(stage: Stage): StageStep {
 }
 
 function dealingIn(stage: Stage, session: StudySession, incoming_id: number): StageStep {
-  const incoming = activeCardOf(session)
-  const side = startingSideOf(session, incoming)
-  const dealing: Handoff = { phase: 'dealing-in', incoming_id, side }
+  const dealing = incomingHandoff('dealing-in', session, incoming_id)
 
   return reconciled({ ...stage, handoff: dealing }, session)
 }
@@ -83,11 +81,20 @@ function reconciled(stage: Stage, session: StudySession): StageStep {
 }
 
 function revealIncoming(stage: Stage, session: StudySession, incoming_id: number): StageStep {
-  const incoming = activeCardOf(session)
-  const side = startingSideOf(session, incoming)
-  const flipping: Handoff = { phase: 'flipping-in', incoming_id, side }
+  const flipping = incomingHandoff('flipping-in', session, incoming_id)
 
   return withHandoff(stage, flipping, [FLIP_IN_SFX])
+}
+
+function incomingHandoff(
+  phase: 'dealing-in' | 'flipping-in',
+  session: StudySession,
+  incoming_id: number
+): Handoff {
+  const incoming = activeCardOf(session)
+  const side = startingSideOf(session, incoming)
+
+  return { phase, incoming_id, side }
 }
 
 function startedOf(facts: readonly SessionFact[]): number | null {
