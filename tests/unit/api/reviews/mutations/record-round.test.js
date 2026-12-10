@@ -13,7 +13,7 @@ import { useRecordRoundMutation } from '@/api/reviews/mutations/record-round'
 
 const VARS = {
   session_id: 'session-1',
-  round: { target: 10, score: 12, retention_factor: 1, cleared: true }
+  round: { target: 10, score: 12, cleared: true }
 }
 
 beforeEach(() => {

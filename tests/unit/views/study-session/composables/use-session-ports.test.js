@@ -170,7 +170,7 @@ describe('api', () => {
   })
 
   test('recordRound records the round against its session and resolves with nothing', async () => {
-    const round = { target: 10, score: 12, retention_factor: 1, cleared: true }
+    const round = { target: 10, score: 12, cleared: true }
     const effect = { kind: 'record-round', session_id: 'sess-round', round }
     const { ports } = makePorts()
 

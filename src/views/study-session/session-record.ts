@@ -7,7 +7,6 @@ import type { SessionFact } from './session-facts'
 import type {
   RestoreInput,
   ReviewEntry,
-  RoundAnswer,
   SeedInput,
   SessionEffect,
   SessionRecord,
@@ -165,10 +164,7 @@ function bankFacts(record: SessionRecord): SessionFact[] {
 function roundEffects({ session_id, score, target }: SessionRecord): SessionEffect[] {
   if (target === null) return []
 
-  const answers = score.history.flatMap((entry): RoundAnswer[] =>
-    entry.kind === 'answer' ? [entry.answer] : []
-  )
-  const round = roundResult({ target, points: score.points, fortune: score.fortune, answers })
+  const round = roundResult({ target, points: score.points, fortune: score.fortune })
 
   return [{ kind: 'record-round', session_id, round }]
 }

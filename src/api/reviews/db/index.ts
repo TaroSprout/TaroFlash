@@ -61,7 +61,6 @@ export async function recordRound({ session_id, round }: RecordRoundVars): Promi
     p_session_id: session_id,
     p_target: round.target,
     p_score: round.score,
-    p_retention_factor: round.retention_factor,
     p_cleared: round.cleared
   })
 

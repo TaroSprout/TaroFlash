@@ -483,7 +483,7 @@ describe('round', () => {
       session_id: 's1',
       round: { target: 3, cleared: true }
     })
-    expect(roundOf(stopped).round.score).toBeCloseTo(6 / Math.exp(-0.1))
+    expect(roundOf(stopped).round.score).toBeCloseTo(6)
   })
 
   test('a finish with nothing passed still records the round, failed', () => {
@@ -494,7 +494,6 @@ describe('round', () => {
     expect(roundOf(stopped).round).toEqual({
       target: 3,
       score: 0,
-      retention_factor: 0.5,
       cleared: false
     })
   })

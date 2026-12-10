@@ -167,7 +167,7 @@ describe('resetDeckReviews', () => {
 })
 
 describe('recordRound', () => {
-  const round = { target: 12.5, score: 14.25, retention_factor: 1.125, cleared: true }
+  const round = { target: 12.5, score: 14.25, cleared: true }
 
   test('records the round against its session', async () => {
     mocks.rpcMock.mockResolvedValue({ error: null })
@@ -178,7 +178,6 @@ describe('recordRound', () => {
       p_session_id: 'sess-1',
       p_target: 12.5,
       p_score: 14.25,
-      p_retention_factor: 1.125,
       p_cleared: true
     })
   })

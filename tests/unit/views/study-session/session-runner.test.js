@@ -207,7 +207,7 @@ describe('createSessionRunner — round', () => {
   const ROUND = {
     kind: 'record-round',
     session_id: 's1',
-    round: { target: 10, score: 12, retention_factor: 1, cleared: true }
+    round: { target: 10, score: 12, cleared: true }
   }
 
   test('records the round through the api port, not the rewards port', () => {

@@ -102,5 +102,3 @@ export type RestoreInput = Omit<SeedInput, 'target'> & {
 }
 
 export type Forecast = { weight: number; difficulty_factor: number; foil: boolean }
-
-export type RoundAnswer = { passed: boolean; weight: number }
