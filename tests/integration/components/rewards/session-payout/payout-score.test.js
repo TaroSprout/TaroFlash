@@ -150,6 +150,7 @@ describe('payout-score', () => {
   test('the stats button is inert only while the score plays', () => {
     expect(mountScore({ stage: 'score' }).stats_button.attributes('inert')).toBeDefined()
     expect(mountScore({ stage: 'deal' }).stats_button.attributes('inert')).toBeUndefined()
+    expect(mountScore({ stage: 'settle' }).stats_button.attributes('inert')).toBeUndefined()
   })
 
   describe('score stage', () => {
@@ -295,7 +296,7 @@ describe('payout-score', () => {
   })
 
   describe('once the score is over', () => {
-    test.each(['deal', 'rest', 'cash'])(
+    test.each(['deal', 'settle', 'rest', 'cash'])(
       'the hero and legend are gone on the %s stage while the stats button and bar stay',
       (stage) => {
         const wrapper = mountScore({ stage })
@@ -319,11 +320,14 @@ describe('payout-score', () => {
   })
 
   describe('with zero awards', () => {
-    test('the hero stays at rest, showing the final passed count', () => {
-      const wrapper = mountScore({ stage: 'rest', has_awards: false })
+    test.each(['settle', 'rest'])(
+      'the hero stays on the %s stage, showing the final passed count',
+      (stage) => {
+        const wrapper = mountScore({ stage, has_awards: false })
 
-      expect(heading(wrapper)).toBe('session-payout.score-heading:{"correct":5,"total":7}')
-    })
+        expect(heading(wrapper)).toBe('session-payout.score-heading:{"correct":5,"total":7}')
+      }
+    )
 
     test('the hero shows the correct prop even when the segment counts disagree', () => {
       const wrapper = mountScore({ stage: 'rest', has_awards: false, correct: 6 })
