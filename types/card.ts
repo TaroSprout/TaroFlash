@@ -27,6 +27,7 @@ export type CardBase = {
   front_image_path?: string
   back_image_path?: string
   is_duplicate?: boolean
+  last_rating?: number | null
 
   // Joined relation from `reviews` (per-card review state). Optional for the
   // same reason as the view-derived fields above.
