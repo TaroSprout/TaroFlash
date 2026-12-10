@@ -12,7 +12,7 @@ export type SessionScreenName =
 export type SessionPane = 'round' | 'studying' | 'payout'
 
 export type SessionHeader = {
-  nav: 'close' | 'back' | 'menu'
+  nav: 'close' | 'back' | 'stop'
   center: 'score' | 'swap-title' | 'plain-title'
   end: 'pouch' | 'none'
   group: 'deal' | null
@@ -39,9 +39,9 @@ type ScreenRow = Omit<SessionScreen, 'name' | 'title_key'> & { title: TitleSpec 
 const DEAL_HEADER = { center: 'swap-title', group: 'deal' } as const
 
 const STUDY_HEADER: SessionHeader = {
-  nav: 'menu',
+  nav: 'stop',
   center: 'score',
-  end: 'none',
+  end: 'pouch',
   group: null
 }
 

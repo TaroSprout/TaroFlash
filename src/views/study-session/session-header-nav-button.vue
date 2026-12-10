@@ -3,7 +3,7 @@ import UiButton from '@/components/ui-kit/button/index.vue'
 import { useI18n } from 'vue-i18n'
 
 /** The leading nav action — the parent picks the mode, this only routes `press`. */
-type NavMode = 'close' | 'back'
+type NavMode = 'close' | 'back' | 'stop'
 
 type SessionHeaderNavButtonProps = {
   mode?: NavMode
@@ -28,6 +28,16 @@ const { t } = useI18n()
     @press="emit('press')"
   >
     {{ t('study-session.close-button') }}
+  </ui-button>
+  <ui-button
+    v-else-if="mode === 'stop'"
+    neutral
+    data-testid="session-header__stop"
+    icon-left="stop"
+    icon-only
+    @press="emit('press')"
+  >
+    {{ t('study-session.stop-button') }}
   </ui-button>
   <ui-button
     v-else

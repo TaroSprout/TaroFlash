@@ -13,7 +13,7 @@ const header = computed(() => chrome_screen.value.header)
 </script>
 
 <template>
-  <dialog-card-header :title="title" :align="header.nav === 'menu' ? 'start' : 'center'">
+  <dialog-card-header :title="title">
     <template #start>
       <session-header-start />
     </template>
