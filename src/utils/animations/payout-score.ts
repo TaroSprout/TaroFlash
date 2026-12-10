@@ -34,9 +34,6 @@ const MORPH_FADE = 0.192
 const MORPH_FADE_DELAY = 0.192
 const HERO_FADE = 0.192
 const LEGEND_FADE = 0.16
-const POP_DURATION = 0.288
-const POP_PEAK = 0.4
-const POP_SCALE = 1.35
 const TRACK_EMPTY = 100
 
 function trackClip(hidden_percent: number) {
@@ -178,18 +175,6 @@ export function morphScore({ track, plate, chrome }: ScoreParts, rest_y: number)
 
     return timeline
   }
-}
-
-export const popCount: Play = (el) => {
-  const timeline = gsap.timeline()
-  const rise = { scale: POP_SCALE, duration: POP_DURATION * POP_PEAK, ease: 'out' }
-  const fall = { scale: 1, duration: POP_DURATION * (1 - POP_PEAK), ease: 'in-out' }
-
-  timeline.fromTo(el, { scale: 1 }, rise)
-  timeline.to(el, fall)
-  timeline.set(el, { clearProps: 'transform,opacity' })
-
-  return timeline
 }
 
 function leaveWith(duration: number) {

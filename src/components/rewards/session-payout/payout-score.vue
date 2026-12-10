@@ -11,12 +11,12 @@ import {
   morphScore,
   placeHero,
   placeScore,
-  popCount,
   releaseScore,
   restScore,
   scoreCrossings,
   type ScoreParts
 } from '@/utils/animations/payout-score'
+import { popCount } from '@/utils/animations/session-header-score'
 import { emitSfx } from '@/sfx/bus'
 import { handBack } from '@/utils/motion/interrupt'
 import { createMotionGroup } from '@/utils/motion/motion-group'
