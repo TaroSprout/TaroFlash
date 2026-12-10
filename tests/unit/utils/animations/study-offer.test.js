@@ -1,6 +1,6 @@
 import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
 import { gsap } from 'gsap'
-import { marked } from '@tests/helpers/deal-stage'
+import { hand, marked } from '@tests/helpers/deal-stage'
 import { FLIP_DURATION } from '@/utils/animations/flip'
 import { STUDY_CARD_DROP_DURATION, STUDY_CARD_RISE_DURATION } from '@/utils/animations/study-deal'
 import {
@@ -19,11 +19,9 @@ afterEach(() => {
 })
 
 function offerRow(count = 3) {
-  const el = document.createElement('div')
-  const cards = marked(el, 'data-offer-rise', count)
-  document.body.append(el)
+  const { el, tiles } = hand(count, 'data-offer-rise')
 
-  return { el, cards }
+  return { el, cards: tiles }
 }
 
 function stageCard() {
