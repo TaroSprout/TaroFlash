@@ -27,3 +27,15 @@ export function handBack(animation: gsap.core.Animation, target: gsap.TweenTarge
   animation.kill()
   gsap.set(target, { clearProps: 'transform,opacity' })
 }
+
+export function untilLabel(
+  timeline: gsap.core.Timeline,
+  label: string,
+  finished: Promise<void>
+): Promise<void> {
+  const reached = new Promise<void>((resolve) => {
+    timeline.call(resolve, undefined, label)
+  })
+
+  return Promise.race([reached, finished])
+}

@@ -1,11 +1,10 @@
-import type { gsap } from 'gsap'
 import { shallowRef } from 'vue'
 import { dealSfx } from '@/components/rewards'
 import { useMotionScope } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 import { BANK_COUNTED, bankFiredScore, type FiredBank } from '@/utils/animations/card-score'
 import { popCount } from '@/utils/animations/session-header-score'
-import { handBack, settled } from '@/utils/motion/interrupt'
+import { handBack, settled, untilLabel } from '@/utils/motion/interrupt'
 import type { ScoreShown } from '../session-effects'
 import type { ScoreMotion } from './score-motion'
 
@@ -37,17 +36,10 @@ export function useScoreBank(targets: ScoreBankTargets) {
     }
     const animation = motions.add(() => bankFiredScore(banked, bank_targets, hooks))
     const moved = banked.slots.flatMap(({ card, floater }) => [card, floater])
-    const counted = countedOf(animation)
+    const finished = settled(animation)
+    const counted = untilLabel(animation, BANK_COUNTED, finished)
 
     return { animation, targets: [points_el, fortune_el, ...moved], counted }
-  }
-
-  function countedOf(animation: gsap.core.Timeline): Promise<void> {
-    const reached = new Promise<void>((resolve) => {
-      animation.call(resolve, undefined, BANK_COUNTED)
-    })
-
-    return Promise.race([reached, settled(animation)])
   }
 
   function tick(points: number) {

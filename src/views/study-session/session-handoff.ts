@@ -22,6 +22,10 @@ type StageInput = Pick<SliceInput, 'session' | 'facts'>
 
 type Landing = { held: boolean }
 
+type Waiting = 'held' | 'dealing-in'
+
+type Arrival = { incoming_id: number; phase: 'held' | 'flipping-in' }
+
 export const IDLE: Handoff = { phase: 'idle' }
 
 const FLIP_IN_SFX: SfxEffect = { kind: 'sfx', id: 'nav.page-forward' }
@@ -38,20 +42,15 @@ export function flingLanded(stage: Stage, session: StudySession, { held }: Landi
   const incoming = activeCardOf(session)
 
   if (!isGradable(session) || !incoming) return withHandoff(stage, IDLE, NO_EFFECTS)
-  if (held) return holdIncoming(stage, session, incoming.id)
 
-  return revealIncoming(stage, session, incoming.id)
+  return incomingStep(stage, session, {
+    incoming_id: incoming.id,
+    phase: held ? 'held' : 'flipping-in'
+  })
 }
 
 export function holdReleased(stage: Stage, session: StudySession): StageStep {
-  const { handoff } = stage
-
-  if (handoff.phase !== 'held') return unchanged(stage)
-  if (!isGradable(session) || !isStillIncoming(session, handoff)) {
-    return withHandoff(stage, IDLE, NO_EFFECTS)
-  }
-
-  return revealIncoming(stage, session, handoff.incoming_id)
+  return revealWaiting(stage, session, 'held')
 }
 
 export function stageOn(stage: Stage, input: StageInput): StageStep {
@@ -63,14 +62,7 @@ export function stageOn(stage: Stage, input: StageInput): StageStep {
 }
 
 export function dealInDone(stage: Stage, session: StudySession): StageStep {
-  const { handoff } = stage
-
-  if (handoff.phase !== 'dealing-in') return unchanged(stage)
-  if (!isGradable(session) || !isStillIncoming(session, handoff)) {
-    return withHandoff(stage, IDLE, NO_EFFECTS)
-  }
-
-  return revealIncoming(stage, session, handoff.incoming_id)
+  return revealWaiting(stage, session, 'dealing-in')
 }
 
 export function flipInDone(stage: Stage): StageStep {
@@ -96,16 +88,27 @@ function reconciled(stage: Stage, session: StudySession): StageStep {
   return unchanged(stage)
 }
 
-function holdIncoming(stage: Stage, session: StudySession, incoming_id: number): StageStep {
-  const holding = incomingHandoff('held', session, incoming_id)
+function revealWaiting(stage: Stage, session: StudySession, waiting: Waiting): StageStep {
+  const { handoff } = stage
 
-  return withHandoff(stage, holding, NO_EFFECTS)
+  if (!isWaitingIn(handoff, waiting)) return unchanged(stage)
+  if (!isGradable(session) || !isStillIncoming(session, handoff)) {
+    return withHandoff(stage, IDLE, NO_EFFECTS)
+  }
+
+  return incomingStep(stage, session, { incoming_id: handoff.incoming_id, phase: 'flipping-in' })
 }
 
-function revealIncoming(stage: Stage, session: StudySession, incoming_id: number): StageStep {
-  const flipping = incomingHandoff('flipping-in', session, incoming_id)
+function incomingStep(stage: Stage, session: StudySession, arrival: Arrival): StageStep {
+  const { incoming_id, phase } = arrival
+  const next = incomingHandoff(phase, session, incoming_id)
+  const effects = phase === 'flipping-in' ? [FLIP_IN_SFX] : NO_EFFECTS
 
-  return withHandoff(stage, flipping, [FLIP_IN_SFX])
+  return withHandoff(stage, next, effects)
+}
+
+function isWaitingIn(handoff: Handoff, waiting: Waiting): handoff is Incoming {
+  return handoff.phase === waiting
 }
 
 function incomingHandoff(
