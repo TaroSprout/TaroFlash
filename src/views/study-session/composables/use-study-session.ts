@@ -41,7 +41,7 @@ export type UseStudySession = ReturnType<typeof useStudySession>
 export function useStudySession(deck_ids: number[], ports: SessionPorts) {
   const prompts = useSessionPrompts()
   const active_card_handle = shallowRef<ActiveCardHandle | null>(null)
-  const score_header = useScoreHeader(dispatch)
+  const score_header = useScoreHeader()
   const study_ports: StudyPorts = {
     ...ports,
     card: { fling: (grade) => active_card_handle.value?.fling(grade) },
@@ -95,19 +95,23 @@ export function useStudySession(deck_ids: number[], ports: SessionPorts) {
   return { view, dispatch, handles }
 }
 
-function useScoreHeader(dispatch: (input: ScoreInput) => void) {
+function useScoreHeader() {
   const header = shallowRef<ScoreHeaderHandle | null>(null)
+  const held = shallowRef<ScorePlay | null>(null)
 
   function play(score_play: ScorePlay) {
     if (header.value) return header.value.play(score_play)
 
-    const completion = completionOf(score_play)
-
-    dispatch(completion)
+    held.value = score_play
   }
 
   function registerScoreHeader(handle: ScoreHeaderHandle) {
+    const waiting = held.value
+
     header.value = handle
+    held.value = null
+
+    if (waiting) handle.play(waiting)
   }
 
   function unregisterScoreHeader(handle: ScoreHeaderHandle) {
