@@ -487,6 +487,24 @@ describe('a hand play', () => {
     expect(viewOf(state).pouch_open).toBe(true)
   })
 
+  test.each([
+    [{ kind: 'cancel-offer' }],
+    [{ kind: 'dismiss' }],
+    [{ kind: 'toggle-pouch' }],
+    [PLAY]
+  ])('cancelling the offer with %j sounds a deselect', (intent) => {
+    const { effects } = intend(offered(), intent)
+    const sounds = effects.filter((effect) => effect.kind === 'sfx')
+
+    expect(sounds).toEqual([{ kind: 'sfx', id: 'ui.deselect' }])
+  })
+
+  test('picking an offered card sounds no deselect', () => {
+    const { effects } = intend(offered(), { kind: 'pick-offer', card_id: 2 })
+
+    expect(effects.filter((effect) => effect.kind === 'sfx')).toEqual([])
+  })
+
   test('cancelling the offer turns the card back to its starting side', () => {
     const { state } = intend(offered(), { kind: 'cancel-offer' })
     const view = viewOf(state)

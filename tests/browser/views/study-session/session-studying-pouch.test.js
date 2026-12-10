@@ -1,14 +1,15 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import { gsap } from 'gsap'
 import { FSRS, generatorParameters } from 'ts-fsrs'
 import { SessionStudying } from '@tests/support/views/study-session/sections/session-studying/session-studying.js'
 import {
   intent,
   mockSessionContext,
-  sessionDispatch as mockDispatch
+  sessionDispatch as mockDispatch,
+  useStudySessionContext
 } from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { reviewedCard } from '@tests/helpers/reviewed-card'
@@ -20,6 +21,9 @@ vi.mock(
 )
 
 const motion = vi.hoisted(() => ({ reduced: true }))
+const sfx = vi.hoisted(() => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
+
+vi.mock('@/sfx/bus', () => sfx)
 
 vi.mock('@/stores/motion', () => ({
   useMotionStore: () => motionStoreStub({ prefers_reduced_motion: motion.reduced })
@@ -44,8 +48,13 @@ const PHONE_SHEET = { width: 347, height: 575 }
 
 beforeEach(() => {
   mockDispatch.mockClear()
+  sfx.emitSfx.mockClear()
   motion.reduced = true
 })
+
+function shuffles() {
+  return sfx.emitSfx.mock.calls.filter(([role]) => role === 'card.shuffle').length
+}
 
 afterEach(() => {
   while (mounted.length > 0) mounted.pop().unmount()
@@ -122,7 +131,8 @@ async function traceFrames(offer, id, ms) {
     frames.push({
       order: orderOf(offer).join(),
       top: riserOf(offer, id).getBoundingClientRect().top,
-      boxes: boxesOf(offer)
+      boxes: boxesOf(offer),
+      shuffles: shuffles()
     })
   }
 
@@ -501,6 +511,42 @@ describe('SessionStudying offer', () => {
       expect(mockDispatch).toHaveBeenCalledWith(intent({ kind: 'play-hand', key: 'draw_again' }))
     )
   })
+
+  test('sounds one shuffle when the restack is instant under reduced motion', async () => {
+    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+
+    await tapCard(offer, '3')
+
+    expect(orderOf(offer)).toEqual(['4', '2', '3'])
+    expect(shuffles()).toBe(1)
+  })
+
+  test.each([
+    ['playing Draw Again sounds its pick', null, null, ['ui.select']],
+    [
+      're-tapping Draw Again to cancel leaves the sound to the session',
+      offerOf(4, 2, 3),
+      'draw_again',
+      []
+    ]
+  ])('%s', async (_, hand_offer, hand_offer_key, roles) => {
+    const { pouch_list } = mount({ pouch_open: true, hand_offer, hand_offer_key })
+
+    await pouch_list.cards[0].trigger('click')
+
+    await vi.waitFor(() => expect(mockDispatch).toHaveBeenCalled())
+    expect(sfx.emitSfx.mock.calls.map(([role]) => role)).toEqual(roles)
+  })
+
+  test('sounds one tile tick as the offer rises at once under reduced motion', async () => {
+    mount()
+    const { view } = useStudySessionContext()
+
+    view.hand_offer.value = offerOf(4, 2, 3)
+    await nextTick()
+
+    expect(sfx.emitSfx.mock.calls.map(([role]) => role)).toEqual(['hand.tile'])
+  })
 })
 
 describe('SessionStudying pouch restack motion', () => {
@@ -583,6 +629,44 @@ describe('SessionStudying pouch restack motion', () => {
     expect(filterOf('2')).toBe(filterOf('4'))
     expect(filterOf('3')).toBe(at_rest[0])
     expect(getComputedStyle(tappableOf(offer, '4')).opacity).toBe('1')
+  })
+
+  test('sounds one shuffle as the cards restack at the bottom of the dip', async () => {
+    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+
+    gsap.ticker.wake()
+    await tileOf(offer, '3').trigger('click')
+    const frames = await traceFrames(offer, '4', 500)
+    const swap = frames.findIndex((frame) => frame.order === '4,2,3')
+
+    expect(frames.slice(0, swap).every((frame) => frame.shuffles === 0)).toBe(true)
+    expect(frames[swap].shuffles).toBe(1)
+    expect(shuffles()).toBe(1)
+  })
+
+  test('sounds no shuffle when the tapped card is already on top', async () => {
+    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+
+    gsap.ticker.wake()
+    await tileOf(offer, '4').trigger('click')
+    await traceFrames(offer, '4', 400)
+
+    expect(shuffles()).toBe(0)
+  })
+
+  test('re-tapping during a dip sounds one shuffle, not one per tap', async () => {
+    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+
+    gsap.ticker.wake()
+    await tileOf(offer, '3').trigger('click')
+    await traceFrames(offer, '4', 40)
+    await tileOf(offer, '2').trigger('click')
+    await traceFrames(offer, '4', 40)
+    await tileOf(offer, '3').trigger('click')
+    await traceFrames(offer, '4', 500)
+
+    expect(orderOf(offer)).toEqual(['4', '2', '3'])
+    expect(shuffles()).toBe(1)
   })
 
   test('a second tap during the dip wins and leaves no card lowered', async () => {

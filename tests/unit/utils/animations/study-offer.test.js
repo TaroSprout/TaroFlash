@@ -33,53 +33,89 @@ function stageCard() {
   return el
 }
 
-describe('stageCardStow', () => {
-  test('drops the card out only once its flip to the cover has played', () => {
-    const tween = stageCardStow(stageCard(), { instant: false })
+const FALL_SPAN = STUDY_CARD_RISE_DURATION + 0.1
+const RISE_DELAY = FLIP_DURATION + STUDY_CARD_DROP_DURATION
+const BEAT = 0.001
 
-    expect(tween.delay()).toBe(FLIP_DURATION)
-    expect(tween.vars).toMatchObject({ opacity: 0 })
+describe('stageCardStow', () => {
+  test('sounds the flip at once, then drops the card out with a deal once its flip has played', () => {
+    const card = stageCard()
+    const flip = vi.fn()
+    const deal = vi.fn()
+    const stow = stageCardStow(card, { instant: false, flip, deal })
+
+    stow.time(FLIP_DURATION - BEAT)
+    const flipping = [flip.mock.calls.length, deal.mock.calls.length, card.style.opacity]
+    stow.progress(1)
+
+    expect(flipping).toEqual([1, 0, ''])
+    expect(stow.duration()).toBeCloseTo(FLIP_DURATION + STUDY_CARD_DROP_DURATION)
+    expect([flip.mock.calls.length, deal.mock.calls.length, card.style.opacity]).toEqual([
+      1,
+      1,
+      '0'
+    ])
   })
 
-  test('drops the card at once under reduced motion', () => {
-    const tween = stageCardStow(stageCard(), { instant: true })
+  test('drops the card at once under reduced motion, still sounding the flip and the deal once', () => {
+    const flip = vi.fn()
+    const deal = vi.fn()
+    const stow = stageCardStow(stageCard(), { instant: true, flip, deal })
 
-    expect(tween.delay()).toBe(0)
-    expect(tween.duration()).toBe(0)
+    expect(stow.duration()).toBe(0)
+    expect([flip.mock.calls.length, deal.mock.calls.length]).toEqual([1, 1])
   })
 })
 
 describe('stageCardReturn', () => {
-  test('plays the stow drop backwards once every offered card has fallen', () => {
+  test('raises the card with a deal once every offered card has fallen', () => {
     const card = stageCard()
-    const tween = stageCardReturn(card, { instant: false })
+    const deal = vi.fn()
+    const rise = stageCardReturn(card, { instant: false, deal })
 
-    tween.progress(0)
-    const hidden = card.style.opacity
-    tween.progress(1)
+    rise.time(FALL_SPAN - BEAT)
+    const waiting = [deal.mock.calls.length, card.style.opacity]
+    rise.progress(1)
 
-    expect(tween.delay()).toBeCloseTo(STUDY_CARD_RISE_DURATION + 0.1)
-    expect(tween.duration()).toBeCloseTo(STUDY_CARD_DROP_DURATION)
-    expect(hidden).toBe('0')
-    expect(card.style.opacity).toBe('')
-    expect(card.style.transform).toBe('')
+    expect(waiting).toEqual([0, '0'])
+    expect(rise.duration()).toBeCloseTo(FALL_SPAN + STUDY_CARD_DROP_DURATION)
+    expect(deal).toHaveBeenCalledOnce()
+    expect([card.style.opacity, card.style.transform]).toEqual(['', ''])
   })
 
-  test('raises the card at once under reduced motion', () => {
-    const tween = stageCardReturn(stageCard(), { instant: true })
+  test('raises the card at once under reduced motion, still sounding the deal once', () => {
+    const deal = vi.fn()
+    const rise = stageCardReturn(stageCard(), { instant: true, deal })
 
-    expect(tween.delay()).toBe(0)
-    expect(tween.duration()).toBe(0)
+    expect(rise.duration()).toBe(0)
+    expect(deal).toHaveBeenCalledOnce()
   })
 })
 
 describe('studyOfferEnter', () => {
-  test('raises every offered card once the study card has flipped and dropped', () => {
+  test('raises every offered card once the study card has flipped and dropped, ticking as each one rises', () => {
     const { el, cards } = offerRow()
-    const tween = studyOfferEnter(el, { instant: false })
+    const tick = vi.fn()
+    const rise = studyOfferEnter(el, { instant: false, tick })
 
-    expect(tween.targets()).toEqual(cards)
-    expect(tween.delay()).toBeCloseTo(FLIP_DURATION + STUDY_CARD_DROP_DURATION)
+    rise.time(RISE_DELAY - BEAT)
+    const before = [tick.mock.calls.length, cards[0].style.opacity]
+    rise.time(RISE_DELAY + 0.05 + BEAT)
+    const two = tick.mock.calls.length
+    rise.progress(1)
+
+    expect(before).toEqual([0, '0'])
+    expect(two).toBe(2)
+    expect(tick).toHaveBeenCalledTimes(3)
+  })
+
+  test('ticks once under reduced motion', () => {
+    const { el } = offerRow()
+    const tick = vi.fn()
+
+    studyOfferEnter(el, { instant: true, tick })
+
+    expect(tick).toHaveBeenCalledOnce()
   })
 })
 

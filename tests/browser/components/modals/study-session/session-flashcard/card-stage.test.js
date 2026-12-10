@@ -10,6 +10,7 @@ import {
   useStudySessionContext
 } from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { emitSfx } from '@/sfx/bus'
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
@@ -191,6 +192,7 @@ describe('CardStage', () => {
     mockDispatch.mockClear()
     mockCycleCoverCard.mockClear()
     mockResetCoverCard.mockClear()
+    emitSfx.mockClear()
   })
 
   // ── card_view computed ────────────────────────────────────────
@@ -258,6 +260,31 @@ describe('CardStage', () => {
     await nextTick()
 
     expect(wrapper.emitted('stowed')).toHaveLength(1)
+  })
+
+  test('sounds the flip away and the deal as the card stows', async () => {
+    mountCardStage({ active_card: makeCard() })
+    const { view } = useStudySessionContext()
+
+    view.hand_offer.value = [{ card_id: 2, deck_id: 1 }]
+    await nextTick()
+
+    expect(emitSfx.mock.calls.map(([role]) => role)).toEqual(['card.flip-away', 'hand.deal'])
+  })
+
+  test('sounds the deal as the card rises back, then the flip back as it turns face-up', async () => {
+    const wrapper = mountCardStage({
+      active_card: makeCard(),
+      display_side: 'cover',
+      hand_offer: [{ card_id: 2, deck_id: 1 }]
+    })
+    const { view } = useStudySessionContext()
+
+    view.hand_offer.value = null
+    display_side.value = 'front'
+    await vi.waitFor(() => expect(wrapper.study_card.props('side')).toBe('front'))
+
+    expect(emitSfx.mock.calls.map(([role]) => role)).toEqual(['hand.deal', 'card.flip-back'])
   })
 
   test('reports the card returned only once it has risen back and flipped face-up', async () => {
