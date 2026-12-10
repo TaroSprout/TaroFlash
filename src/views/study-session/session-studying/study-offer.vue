@@ -87,6 +87,10 @@ const chosen = computed(() => offered.value.find((card) => card.card_id === chos
 
 onBeforeUnmount(() => restack?.kill())
 
+function isDimmed(card: OfferCardView): boolean {
+  return chosen_id.value !== null && card.card_id !== chosen_id.value
+}
+
 function stackFor(top_id: number | null): OfferCardView[] {
   const chosen_at = offered.value.findIndex((card) => card.card_id === top_id)
 
@@ -224,7 +228,8 @@ function onPress(event: PointerEvent) {
           :aria-pressed="card.card_id === chosen_id"
           :bgx="false"
           :sfx="CHOOSE_SFX"
-          class="block w-full cursor-pointer drop-shadow-xs duration-150 ease-out pointer-fine:transition-[translate] pointer-fine:hover:-translate-y-(--travel-8)"
+          :data-dimmed="isDimmed(card)"
+          class="block w-full cursor-pointer brightness-100 drop-shadow-xs transition-[translate,filter] duration-150 ease-out data-[dimmed=true]:brightness-80 data-[dimmed=true]:drop-shadow-transparent pointer-fine:hover:-translate-y-(--travel-8)"
           @tap="choose(card.card_id)"
         >
           <hand-tile
