@@ -730,8 +730,8 @@ describe('grade with a loadout', () => {
     expect(score.firings).toEqual([{ card_id: 1, key: 'redemption' }])
   })
 
-  test('Redemption on a lapsed pass lifts Fortune by a tenth', () => {
-    expect(graded(['redemption'], { lapsed: true }).fortune).toBe(1.1)
+  test('Redemption leaves Fortune alone on a lapsed pass that is not overdue', () => {
+    expect(graded(['redemption'], { lapsed: true }).fortune).toBe(1)
   })
 
   test('Redemption on an overdue and lapsed pass lifts Fortune by a tenth, not two', () => {
@@ -745,7 +745,7 @@ describe('grade with a loadout', () => {
     expect(score.firings).toEqual([])
   })
 
-  test('Redemption does not fire on a pass that is neither overdue nor lapsed', () => {
+  test('Redemption does not fire on a pass that is not overdue', () => {
     expect(graded(['redemption'], {}).fortune).toBe(1)
   })
 

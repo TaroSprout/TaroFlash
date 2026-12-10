@@ -9,6 +9,6 @@ export const redemption = definePowerUp({
   item: redemptionItem,
   play: 'slotted',
   cost: SPENT_IF_FIRED,
-  fires: ({ answer }) => answer.passed && (answer.overdue || answer.lapsed),
+  fires: ({ answer }) => answer.passed && answer.overdue,
   changes: [REDEMPTION_RAISE]
 })

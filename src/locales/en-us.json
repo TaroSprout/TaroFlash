@@ -663,7 +663,7 @@
   "shop.item.fortune-raise-label": "+{amount}",
   "shop.item.fortune-name-label": "Fortune",
   "shop.item.redemption.name": "Redemption",
-  "shop.item.redemption.description": "Raises Fortune by {fortune} each time you pass a card that's overdue or one you forgot last time.",
+  "shop.item.redemption.description": "Raises Fortune by {fortune} each time you pass an overdue card.",
   "shop.item.hot_hand.name": "Hot Hand",
   "shop.item.hot_hand.description": "After several passes in a row, each later pass raises {fortune_name}. Resets on fail.",
   "shop.item.beginners_luck.strong.new_card": "new card",

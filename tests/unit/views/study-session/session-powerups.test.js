@@ -560,7 +560,6 @@ describe('arrivalPreview', () => {
 
   test.each([
     ['an overdue', { overdue: true }],
-    ['a lapsed', { lapsed: true }],
     ['an overdue and lapsed', { overdue: true, lapsed: true }]
   ])('shows one Redemption firing of a tenth for %s arriving card', (_, facts) => {
     const preview = previewWith(emptySessionScore(), arriving(9, facts), [redemption])
@@ -568,8 +567,11 @@ describe('arrivalPreview', () => {
     expect(preview.firings).toEqual([{ key: 'redemption', fortune: 0.1 }])
   })
 
-  test('shows no Redemption firing for a card neither overdue nor lapsed', () => {
-    expect(previewWith(emptySessionScore(), arriving(9), [redemption]).firings).toEqual([])
+  test.each([
+    ['a plain', {}],
+    ['a lapsed but not overdue', { lapsed: true }]
+  ])('shows no Redemption firing for %s arriving card', (_, facts) => {
+    expect(previewWith(emptySessionScore(), arriving(9, facts), [redemption]).firings).toEqual([])
   })
 
   test('leaves the running score untouched', () => {
@@ -594,7 +596,7 @@ describe('firedKeys', () => {
   })
 
   test('lists redemption once it fired on a pass', () => {
-    const answers = [answer(1, true, 1, { overdue: true }), answer(2, true, 1, { lapsed: true })]
+    const answers = [answer(1, true, 1, { overdue: true }), answer(2, true, 1, { overdue: true })]
 
     expect(firedKeys(scoreOf(answers, [redemption]))).toEqual(['redemption'])
   })

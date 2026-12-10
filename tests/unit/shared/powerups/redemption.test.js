@@ -19,8 +19,8 @@ describe('redemption', () => {
     expect(redemption.fires(play({ overdue: true }))).toBe(true)
   })
 
-  test('fires on a passed lapsed card', () => {
-    expect(redemption.fires(play({ lapsed: true }))).toBe(true)
+  test('does not fire on a passed lapsed card that is not overdue', () => {
+    expect(redemption.fires(play({ lapsed: true }))).toBe(false)
   })
 
   test('fires on a passed card that is both overdue and lapsed', () => {
@@ -43,7 +43,7 @@ describe('redemption', () => {
     expect(redemption.fires(play({ passed: false, lapsed: true }))).toBe(false)
   })
 
-  test('does not fire on a pass that is neither overdue nor lapsed', () => {
+  test('does not fire on a pass that is not overdue', () => {
     expect(redemption.fires(play())).toBe(false)
   })
 

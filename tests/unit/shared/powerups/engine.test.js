@@ -153,13 +153,14 @@ describe('answer', () => {
     expect(before).toEqual(kept)
   })
 
-  test.each([
-    ['an overdue', { overdue: true }],
-    ['a lapsed', { lapsed: true }]
-  ])('Redemption pays a tenth for %s pass', (_, facts) => {
-    expect(answered([scored(1, true, facts)], ['redemption']).payouts).toEqual([
+  test('Redemption pays a tenth for an overdue pass', () => {
+    expect(answered([scored(1, true, { overdue: true })], ['redemption']).payouts).toEqual([
       [{ key: 'redemption', fortune: 0.1 }]
     ])
+  })
+
+  test('Redemption pays nothing for a lapsed pass that is not overdue', () => {
+    expect(answered([scored(1, true, { lapsed: true })], ['redemption']).payouts).toEqual([[]])
   })
 })
 
