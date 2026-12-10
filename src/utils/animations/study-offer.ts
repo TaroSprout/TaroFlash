@@ -17,6 +17,9 @@ const OFFER_FALL_SPAN = STUDY_CARD_RISE_DURATION + OFFER_STAGGER * (MAX_OFFERED 
 const CHOOSE_DROP = TRAVEL[16]
 const CHOSEN_DURATION = DURATIONS[200].s
 const CHOOSE_LEAVE_DURATION = DURATIONS[100].s
+const DIP_TRAVEL = TRAVEL[8]
+const DIP_LEGS = 2
+const DIP_LEG_DURATION = DURATIONS[150].s / DIP_LEGS
 const AT_REST = { y: 0, opacity: 1 }
 const RESTED_PROPS = 'transform,opacity'
 
@@ -86,6 +89,21 @@ export function offerChooseLeave(el: HTMLElement, { instant }: StudyOfferOptions
     opacity: 0,
     duration: instant ? 0 : CHOOSE_LEAVE_DURATION,
     ease: 'out'
+  })
+}
+
+export function offerCardsRestack(
+  risers: HTMLElement[],
+  { instant }: StudyOfferOptions
+): gsap.core.Tween {
+  return gsap.to(risers, {
+    y: DIP_TRAVEL,
+    duration: instant ? 0 : DIP_LEG_DURATION,
+    ease: 'out',
+    yoyo: true,
+    repeat: instant ? 0 : 1,
+    overwrite: 'auto',
+    onComplete: () => gsap.set(risers, { clearProps: 'transform' })
   })
 }
 

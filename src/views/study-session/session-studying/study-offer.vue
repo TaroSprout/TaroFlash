@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import UiTappable from '@/components/ui-kit/tappable.vue'
@@ -16,7 +16,11 @@ import type { SfxOptions } from '@/sfx/roles'
 import { useEventListener } from '@/composables/ui'
 import { useMotionStore } from '@/stores/motion'
 import { motionTransition } from '@/utils/motion/transition'
-import { offerChooseEnter, offerChooseLeave } from '@/utils/animations/study-offer'
+import {
+  offerCardsRestack,
+  offerChooseEnter,
+  offerChooseLeave
+} from '@/utils/animations/study-offer'
 import { useStudySessionContext } from '../composables/study-session-context'
 
 type StudyOfferProps = {
@@ -45,6 +49,7 @@ const { t } = useI18n()
 const motion = useMotionStore()
 const opened_at = new Date()
 const chosen_id = ref<number | null>(null)
+const root = useTemplateRef<HTMLElement>('root')
 const choose_swap = motionTransition(
   (el) => offerChooseEnter(el, { instant: motion.prefers_reduced_motion }),
   (el) => offerChooseLeave(el, { instant: motion.prefers_reduced_motion })
@@ -97,8 +102,33 @@ function placementOf(card: OfferCardView): Record<string, string | number> {
   }
 }
 
-function choose(card_id: number) {
+async function choose(card_id: number) {
+  const before = stackIds()
+
   chosen_id.value = card_id
+
+  const moved = stackIds().filter((id, index) => before[index] !== id)
+
+  await nextTick()
+  dipCards(moved)
+}
+
+function stackIds(): number[] {
+  return stacked.value.map((card) => card.card_id)
+}
+
+function dipCards(card_ids: number[]) {
+  const risers = card_ids.flatMap((card_id) => riserOf(card_id) ?? [])
+
+  if (risers.length === 0) return
+
+  offerCardsRestack(risers, { instant: motion.prefers_reduced_motion })
+}
+
+function riserOf(card_id: number): HTMLElement | null {
+  const selector = `[data-card-id="${card_id}"] [data-offer-rise]`
+
+  return root.value?.querySelector<HTMLElement>(selector) ?? null
 }
 
 function pick() {
@@ -118,6 +148,7 @@ function onPress(event: PointerEvent) {
 
 <template>
   <div
+    ref="root"
     data-testid="study-offer"
     role="group"
     :aria-label="t('study-session.studying.offer-label')"
