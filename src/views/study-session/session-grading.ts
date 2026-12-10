@@ -2,11 +2,12 @@ import { createEmptyCard, Rating, State, TypeConvert, type FSRS, type Grade } fr
 import { difficultyFactor, isHardCard } from '@shared/rewards'
 import type { CardReviewResult } from '@type/study-session'
 import { activeId, entryOf, isServing } from './session-progress'
-import { NO_PAYOUT, playAnswer, type PlayedAnswer } from './session-powerups'
+import { NO_PAYOUT, playAnswer } from './session-powerups'
 import { advance, noChange, settleEnding } from './session-record'
 import type {
   DealtCard,
   Payout,
+  PlayedAnswer,
   ReviewEntry,
   SaveStatus,
   SessionEffect,

@@ -15,7 +15,9 @@ import type {
   ArrivalPreview,
   ArrivingCard,
   Payout,
+  PlayedAnswer,
   ScoredAnswer,
+  Scoring,
   SessionEffect,
   SessionRecord,
   SessionScore,
@@ -23,10 +25,6 @@ import type {
 } from './session-record-types'
 import type { StudySession } from './session-types'
 import { activeId, laterIds, recordOf } from './session-progress'
-
-export type Scoring = Pick<SessionRecord, 'score' | 'powerups'>
-
-export type PlayedAnswer = Scoring & { payout: Payout }
 
 export const NO_PAYOUT: Payout = { points: 0, firings: [] }
 

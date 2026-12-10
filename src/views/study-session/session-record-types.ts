@@ -97,3 +97,7 @@ export type RestoreInput = Omit<SeedInput, 'target' | 'dealt'> & {
   score?: SessionScore
   powerups?: PowerUpState
 }
+
+export type Scoring = Pick<SessionRecord, 'score' | 'powerups'>
+
+export type PlayedAnswer = Scoring & { payout: Payout }
