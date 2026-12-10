@@ -10,10 +10,11 @@ import {
   flingCardAway,
   snapCardBack
 } from '@/utils/animations/card-fling'
-import { useGestures } from '@/composables/ui'
+import { useGestures, type DragResult } from '@/composables/ui'
 import { useShortcuts } from '@/stores/shortcuts'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 import { useCardDrag } from '@/views/study-session/composables/card-drag'
+import type { SwipeSignals } from '@type/study-session'
 
 type StudyCardProps = {
   card?: Card
@@ -66,7 +67,7 @@ onMounted(() => {
 
   register(el, {
     onStart: () => startDrag(el),
-    onMove: ({ dx }) => handleDrag(el, dx),
+    onMove: ({ dx, dy }) => handleDrag(el, dx, dy),
     onEnd: (result) => endDrag(el, result),
     onCancel: () => snapBack(el)
   })
@@ -94,9 +95,9 @@ function rate(grade: Grade) {
   flingCard(el, grade)
 }
 
-function requestGrade(el: HTMLElement, grade: Grade) {
+function requestGrade(el: HTMLElement, grade: Grade, swipe?: SwipeSignals) {
   fling_answered = false
-  dispatch({ type: 'intent', intent: { kind: 'grade', grade } })
+  dispatch({ type: 'intent', intent: { kind: 'grade', grade, swipe } })
 
   if (!fling_answered) snapBack(el)
 }
@@ -136,18 +137,19 @@ function startDrag(el: HTMLElement) {
   if (departing || !offerClosed()) return
 
   drag_started = false
+  drag.begin()
   el.style.transition = 'none'
 }
 
 /** Tracks the card position and tilt while the user is dragging. */
-function handleDrag(el: HTMLElement, dx: number) {
+function handleDrag(el: HTMLElement, dx: number, dy: number) {
   if (departing || side === 'cover') return
 
   is_dragging.value = Math.abs(dx) > FLIP_THRESHOLD
   if (is_dragging.value) announceDragStart()
   el.style.transform = `translateX(${dx}px) rotate(${dx / 10}deg)`
 
-  const progress = drag.track(dx)
+  const progress = drag.track(dx, dy)
 
   emit('drag-progress', progress, 0)
 }
@@ -160,7 +162,9 @@ function handleDrag(el: HTMLElement, dx: number) {
  * the gesture has called `preventDefault`/`setPointerCapture` (the cause of the
  * mobile "tap twice to flip" bug).
  */
-function endDrag(el: HTMLElement, { dx, dy }: { dx: number; dy: number }) {
+function endDrag(el: HTMLElement, released: DragResult) {
+  const { dx, dy } = released
+
   if (departing || is_flipping.value) return
 
   if (isTap(dx, dy)) {
@@ -181,7 +185,9 @@ function endDrag(el: HTMLElement, { dx, dy }: { dx: number; dy: number }) {
 
   if (grade === null) return snapBack(el)
 
-  requestGrade(el, grade)
+  const swipe = drag.swipeOf(released, grade)
+
+  requestGrade(el, grade, swipe)
 }
 
 /** A gesture that barely moved in either axis — a tap, not a drag. */

@@ -1,26 +1,58 @@
 import { ref } from 'vue'
 import { Rating, type Grade } from 'ts-fsrs'
 import { emitSfx } from '@/sfx/bus'
+import type { SwipeSignals } from '@type/study-session'
 
 type CardDragOptions = {
   onPrimed: (grade: Grade | null) => void
 }
 
+type DragPoint = { dx: number; dy: number }
+
+type DragSample = DragPoint & { at: number }
+
 export const SWIPE_DISTANCE_THRESHOLD = 50
 
 const FULL_REVEAL_DISTANCE = 150
 
+const RELEASE_SAMPLES = 5
+
 export function useCardDrag({ onPrimed }: CardDragOptions) {
   const card_offset = ref(0)
   const primed_grade = ref<Grade | null>(null)
+  let samples: DragSample[] = []
+  let travelled = 0
+  let crossed_fail = false
 
-  function track(dx: number): number {
+  function track(dx: number, dy = 0, at = performance.now()): number {
     if (toSwipeZone(card_offset.value) !== toSwipeZone(dx)) emitSfx('gesture.zone-cross')
 
     card_offset.value = dx
     updatePrimed(dx)
+    sample({ dx, dy, at })
 
     return Math.min(Math.abs(dx) / FULL_REVEAL_DISTANCE, 1)
+  }
+
+  function sample(next: DragSample) {
+    travelled += distance(samples.at(-1) ?? ORIGIN, next)
+    crossed_fail ||= next.dx < -SWIPE_DISTANCE_THRESHOLD
+    samples = [...samples.slice(1 - RELEASE_SAMPLES), next]
+  }
+
+  function swipeOf(released: DragPoint, grade: Grade, at = performance.now()): SwipeSignals {
+    const path = travelled + distance(samples.at(-1) ?? ORIGIN, released)
+    const net = distance(ORIGIN, released)
+    const straightness = path > 0 ? Math.min(1, net / path) : 1
+    const velocity = releaseVelocity(samples[0], { ...released, at })
+
+    return { crossed_fail: grade === Rating.Good ? crossed_fail : null, velocity, straightness }
+  }
+
+  function begin() {
+    samples = []
+    travelled = 0
+    crossed_fail = false
   }
 
   function releasedGrade(dx: number): Grade | null {
@@ -29,6 +61,7 @@ export function useCardDrag({ onPrimed }: CardDragOptions) {
 
   function release() {
     primed_grade.value = null
+    begin()
   }
 
   function land() {
@@ -37,6 +70,7 @@ export function useCardDrag({ onPrimed }: CardDragOptions) {
 
   function settle() {
     card_offset.value = 0
+    begin()
 
     if (primed_grade.value === null) return
 
@@ -53,7 +87,19 @@ export function useCardDrag({ onPrimed }: CardDragOptions) {
     onPrimed(primed)
   }
 
-  return { card_offset, track, releasedGrade, release, land, settle }
+  return { card_offset, begin, track, swipeOf, releasedGrade, release, land, settle }
+}
+
+const ORIGIN: DragPoint = { dx: 0, dy: 0 }
+
+function distance(from: DragPoint, to: DragPoint): number {
+  return Math.hypot(to.dx - from.dx, to.dy - from.dy)
+}
+
+function releaseVelocity(from: DragSample | undefined, to: DragSample): number {
+  if (!from || to.at <= from.at) return 0
+
+  return distance(from, to) / (to.at - from.at)
 }
 
 function toPrimedGrade(dx: number): Grade | null {
