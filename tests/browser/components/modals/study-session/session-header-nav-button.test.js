@@ -43,6 +43,13 @@ describe('SessionHeaderNavButton', () => {
     expect(wrapper.close.exists()).toBe(false)
   })
 
+  test('mode="stop" renders session-header__stop only', () => {
+    const wrapper = mountButton({ mode: 'stop' })
+    expect(wrapper.stop.exists()).toBe(true)
+    expect(wrapper.close.exists()).toBe(false)
+    expect(wrapper.back.exists()).toBe(false)
+  })
+
   test('defaults to "close" when no mode prop is given', () => {
     const wrapper = mountButton()
     expect(wrapper.close.exists()).toBe(true)
@@ -59,6 +66,12 @@ describe('SessionHeaderNavButton', () => {
   test('mode="back" emits "press" on click', async () => {
     const wrapper = mountButton({ mode: 'back' })
     await wrapper.back.trigger('click')
+    expect(wrapper.emitted('press')).toHaveLength(1)
+  })
+
+  test('mode="stop" emits "press" on click', async () => {
+    const wrapper = mountButton({ mode: 'stop' })
+    await wrapper.stop.trigger('click')
     expect(wrapper.emitted('press')).toHaveLength(1)
   })
 
@@ -82,5 +95,14 @@ describe('SessionHeaderNavButton', () => {
 
     const tooltip = new Tooltip(null).root.element
     expect(tooltip?.textContent).toContain('Back')
+  })
+
+  test('mode="stop" tooltip shows the translated stop label on hover', async () => {
+    const wrapper = mountButton({ mode: 'stop' })
+    hover(wrapper.stop.element)
+    await nextTick()
+
+    const tooltip = new Tooltip(null).root.element
+    expect(tooltip?.textContent).toContain('End session')
   })
 })

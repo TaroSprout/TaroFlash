@@ -44,8 +44,8 @@ const HEADERS = {
   resuming: ['close', 'plain-title', 'none', null],
   hand: ['back', 'swap-title', 'pouch', 'deal'],
   'hand + pouch': ['back', 'swap-title', 'pouch', 'deal'],
-  studying: ['menu', 'score', 'none', null],
-  'studying + edit': ['menu', 'score', 'none', null],
+  studying: ['stop', 'score', 'pouch', null],
+  'studying + edit': ['stop', 'score', 'pouch', null],
   payout: ['close', 'plain-title', 'none', null]
 }
 

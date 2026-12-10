@@ -10,7 +10,6 @@ import { motionStoreStub } from '@tests/fixtures/motion'
 import { nextFrames } from '@tests/helpers/settle'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { slotStub } from '@tests/helpers/slot-stub'
-import { DropdownButton } from '@tests/support/components/ui-kit/dropdown-button/dropdown-button.js'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 import { cameFromOn } from '@/views/study-session/session-screen'
 
@@ -220,6 +219,7 @@ function makeWrapper({ close = vi.fn(), deck_ids = [1], real_transition = false 
           SessionRound: SessionRoundStub,
           SessionStudying: SessionStudyingStub,
           SessionPayout: SessionPayoutStub,
+          HandPouchButton: true,
           ...(real_transition ? { transition: false } : {})
         },
         provide: {
@@ -313,71 +313,40 @@ describe('StudySession (index.vue)', () => {
       expect(wrapper.header_nav.close.exists()).toBe(true)
     })
 
-    test('renders the ending menu and no nav button while studying', () => {
+    test('renders the stop button and no close or back while studying', () => {
       const { wrapper } = makeWrapper()
 
-      expect(wrapper.header_menu_component.props('ending')).toBe(true)
+      expect(wrapper.header_nav.stop.exists()).toBe(true)
       expect(wrapper.header_nav.close.exists()).toBe(false)
       expect(wrapper.header_nav.back.exists()).toBe(false)
     })
 
-    test('keeps the pre-payout menu while the payout hides the header', async () => {
+    test('keeps the pre-payout stop button while the payout hides the header', async () => {
       const { wrapper } = makeWrapper()
 
       await finishSession()
 
-      expect(wrapper.header_menu_component.props('ending')).toBe(true)
+      expect(wrapper.header_nav.stop.exists()).toBe(true)
       expect(wrapper.header_nav.close.exists()).toBe(false)
     })
   })
 
-  test('the header menu renders during the studying phase', () => {
-    const { wrapper } = makeWrapper()
-    expect(wrapper.header_menu.exists()).toBe(true)
-  })
-
-  test('header-end (menu) is absent on the cover', () => {
+  test('the stop button is absent on the cover', () => {
     position_ref.value = studyAt('cover')
     const { wrapper } = makeWrapper()
 
-    expect(wrapper.header_menu.exists()).toBe(false)
+    expect(wrapper.header_nav.stop.exists()).toBe(false)
   })
 
-  // ── header-end menu delegates to the controller ────────────────────────────
-
-  test('the menu end calls back — never exits directly', async () => {
+  test('the stop button calls back — never exits directly', async () => {
     const { wrapper, close } = makeWrapper()
 
-    const dropdown = new DropdownButton(() => wrapper.header_menu, { rootless: true })
-    await dropdown.button.trigger('click')
-    await nextFrames()
-
-    const end_option = dropdown.popup.options.find((option) => option.text() === 'End session')
-    await end_option.trigger('click')
+    await wrapper.header_nav.stop.trigger('click')
 
     expect(mockBack).toHaveBeenCalledOnce()
     expect(mockDismiss).not.toHaveBeenCalled()
     expect(mockExit).not.toHaveBeenCalled()
     expect(close).not.toHaveBeenCalled()
-  })
-
-  test('menu edit/move/delete delegate to the controller', async () => {
-    const { wrapper } = makeWrapper()
-
-    const menu = wrapper.header_menu_component
-    menu.vm.$emit('edit')
-    menu.vm.$emit('move')
-    menu.vm.$emit('delete')
-
-    expect(mockStartEdit).toHaveBeenCalledOnce()
-    expect(controllerMock.context.dispatch).toHaveBeenCalledWith({
-      type: 'intent',
-      intent: { kind: 'move-cards' }
-    })
-    expect(controllerMock.context.dispatch).toHaveBeenCalledWith({
-      type: 'intent',
-      intent: { kind: 'delete-cards' }
-    })
   })
 
   describe('toolbar', () => {
