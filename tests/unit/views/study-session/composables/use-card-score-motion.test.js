@@ -154,7 +154,7 @@ describe('useCardScoreMotion', () => {
     card_score().play(SWEEP)
     const [{ sweep, label: counted_on }] = sweeps
 
-    expect(sweep.from).toEqual({ points: 40, fortune: 0 })
+    expect(sweep.base).toEqual({ points: 40, fortune: 0 })
     expect(counted_on).toEqual(label)
     expect(sweep.slots).toEqual([
       { card: cards[0], floater: floaters[0], fires: false, firing: 0 },
@@ -182,6 +182,10 @@ describe('useCardScoreMotion', () => {
 
     card_score().play(SWEEP)
 
+    expect(result.shown.value).toEqual({ points: 0, fortune: 0 })
+
+    sweeps[0].hooks.onPoints(40)
+
     expect(result.shown.value).toEqual({ points: 40, fortune: 0 })
 
     sweeps[0].hooks.onFortune(0.1)
@@ -201,6 +205,17 @@ describe('useCardScoreMotion', () => {
     sweeps[0].hooks.onPoints(41)
 
     expect(emitSfx).toHaveBeenCalledExactlyOnceWith('gesture.tick')
+  })
+
+  test('climbs the payout deal ladder as each power-up fires', () => {
+    const { card_score } = setup()
+
+    card_score().play(SWEEP)
+    sweeps[0].hooks.onFire(0)
+    sweeps[0].hooks.onFire(1)
+    sweeps[0].hooks.onFire(7)
+
+    expect(emitSfx.mock.calls).toEqual([['payout.deal-1'], ['payout.deal-2'], ['payout.deal-5']])
   })
 
   test('a new sweep cuts the one in flight, reporting only once', async () => {

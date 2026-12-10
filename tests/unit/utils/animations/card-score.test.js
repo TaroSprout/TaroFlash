@@ -8,7 +8,7 @@ import {
   sweepCardScore
 } from '@/utils/animations/card-score'
 
-const FROM = { points: 40, fortune: 0 }
+const BASE = { points: 0, fortune: 0 }
 
 function slot(firing = 0) {
   return {
@@ -24,7 +24,7 @@ function label() {
 }
 
 function hooks() {
-  return { onPoints: vi.fn(), onFortune: vi.fn() }
+  return { onPoints: vi.fn(), onFortune: vi.fn(), onFire: vi.fn() }
 }
 
 afterEach(() => {
@@ -57,30 +57,76 @@ describe('the card score fade', () => {
 describe('sweepCardScore', () => {
   test('starts once the label has faded in and gives a quiet slot a beat of its own', () => {
     const slots = [slot(), slot(), slot()]
-    const timeline = sweepCardScore({ slots, from: FROM }, label(), hooks())
+    const timeline = sweepCardScore({ slots, base: BASE }, label(), hooks())
 
     expect(timeline.duration()).toBeCloseTo(CARD_SCORE_FADE + 3 * SWEEP_STEP)
   })
 
-  test('bumps every slot on its own beat', () => {
+  test('bumps only a firing slot, leaving a quiet one still', () => {
     const quiet = slot()
-    const next = slot()
-    const timeline = sweepCardScore({ slots: [quiet, next], from: FROM }, label(), hooks())
+    const firing = slot(0.1)
+    const timeline = sweepCardScore({ slots: [quiet, firing], base: BASE }, label(), hooks())
 
     timeline.time(CARD_SCORE_FADE + 0.05)
 
-    expect(quiet.card.style.transform).not.toBe('')
-    expect(next.card.style.transform).toBe('')
+    expect(quiet.card.style.transform).toBe('')
+    expect(firing.card.style.transform).toBe('')
 
     timeline.time(CARD_SCORE_FADE + SWEEP_STEP + 0.05)
 
-    expect(next.card.style.transform).not.toBe('')
+    expect(quiet.card.style.transform).toBe('')
+    expect(firing.card.style.transform).not.toBe('')
+  })
+
+  test('fires each firing slot one rung up the ladder as it pops', () => {
+    const counted = hooks()
+    const slots = [slot(0.1), slot(), slot(0.2)]
+    const timeline = sweepCardScore({ slots, base: BASE }, label(), counted)
+
+    timeline.time(CARD_SCORE_FADE + 0.05)
+
+    expect(counted.onFire.mock.calls).toEqual([])
+
+    timeline.time(CARD_SCORE_FADE + 0.1)
+
+    expect(counted.onFire.mock.calls).toEqual([[0]])
+
+    timeline.progress(1)
+
+    expect(counted.onFire.mock.calls).toEqual([[0], [1]])
+  })
+
+  test('counts the points up from zero before the sweep reaches a slot', () => {
+    const counted = hooks()
+    const firing = slot(0.1)
+    const base = { points: 5, fortune: 0 }
+    const timeline = sweepCardScore({ slots: [firing], base }, label(), counted)
+
+    timeline.time(CARD_SCORE_FADE + 0.05)
+
+    expect(firing.card.style.transform).toBe('')
+
+    timeline.progress(1)
+
+    expect(counted.onPoints.mock.calls).toEqual([[1], [2], [3], [4], [5]])
+    expect(counted.onFortune.mock.calls).toEqual([[0.1]])
+    expect(timeline.duration()).toBeGreaterThan(CARD_SCORE_FADE + SWEEP_STEP)
+  })
+
+  test('starts Fortune from its base', () => {
+    const counted = hooks()
+    const base = { points: 0, fortune: 0.3 }
+    const timeline = sweepCardScore({ slots: [slot(0.1)], base }, label(), counted)
+
+    timeline.progress(1)
+
+    expect(counted.onFortune.mock.calls).toEqual([[0.4]])
   })
 
   test('a firing slot drifts its floater and counts its Fortune onto the label', () => {
     const firing = slot(0.2)
     const counted = hooks()
-    const timeline = sweepCardScore({ slots: [firing], from: FROM }, label(), counted)
+    const timeline = sweepCardScore({ slots: [firing], base: BASE }, label(), counted)
 
     timeline.time(CARD_SCORE_FADE + 0.05)
 
@@ -96,7 +142,7 @@ describe('sweepCardScore', () => {
   test('carries the running Fortune from one firing slot to the next', () => {
     const counted = hooks()
     const slots = [slot(0.1), slot(), slot(0.2)]
-    const timeline = sweepCardScore({ slots, from: FROM }, label(), counted)
+    const timeline = sweepCardScore({ slots, base: BASE }, label(), counted)
 
     timeline.progress(1)
 
@@ -105,8 +151,8 @@ describe('sweepCardScore', () => {
 
   test('holds the next slot until the firing count is done', () => {
     const firing = slot(0.3)
-    const next = slot()
-    const timeline = sweepCardScore({ slots: [firing, next], from: FROM }, label(), hooks())
+    const next = slot(0.1)
+    const timeline = sweepCardScore({ slots: [firing, next], base: BASE }, label(), hooks())
 
     timeline.time(CARD_SCORE_FADE + SWEEP_STEP + 0.05)
 
@@ -115,7 +161,7 @@ describe('sweepCardScore', () => {
   })
 
   test('an empty loadout only waits out the fade', () => {
-    const timeline = sweepCardScore({ slots: [], from: FROM }, label(), hooks())
+    const timeline = sweepCardScore({ slots: [], base: BASE }, label(), hooks())
 
     expect(timeline.duration()).toBeCloseTo(CARD_SCORE_FADE)
   })
