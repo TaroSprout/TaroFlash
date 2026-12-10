@@ -13,6 +13,7 @@ import {
 } from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { reviewedCard } from '@tests/helpers/reviewed-card'
+import { styledEl } from '@tests/helpers/styled-el'
 import { tileJitterOf, tileTiltOf } from '@/views/study-session/session-hand/hand-tiles'
 
 vi.mock(
@@ -70,9 +71,7 @@ function studyCard(id) {
 const CARDS = [1, 2, 3, 4, 5].map(studyCard)
 
 function hostOf({ width, height }) {
-  const host = document.createElement('div')
-  host.style.cssText = `display: grid; width: ${width}px; height: ${height}px`
-  document.body.append(host)
+  const host = styledEl(`display: grid; width: ${width}px; height: ${height}px`)
   hosts.push(host)
 
   return host
@@ -83,9 +82,7 @@ function offerOf(...card_ids) {
 }
 
 async function tapCard(offer, id) {
-  const index = offer.cards.findIndex((card) => card.attributes('data-card-id') === id)
-
-  await offer.tiles[index].trigger('click')
+  await tileOf(offer, id).trigger('click')
   await vi.waitFor(() => expect(offer.choose.exists()).toBe(true))
 }
 
@@ -361,15 +358,11 @@ describe('SessionStudying offer', () => {
 
   test('choosing a card moves no card and shows Choose centred under the offered row', async () => {
     const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
-    const boxOf = (id) =>
-      offer.cards
-        .find((card) => card.attributes('data-card-id') === id)
-        .element.getBoundingClientRect()
+    const boxOf = (id) => offer.cards[orderOf(offer).indexOf(id)].element.getBoundingClientRect()
     const before = ['4', '2', '3'].map(boxOf)
     const row = offer.root.element.getBoundingClientRect()
 
-    await tileOf(offer, '3').trigger('click')
-    await vi.waitFor(() => expect(offer.choose.exists()).toBe(true))
+    await tapCard(offer, '3')
 
     const after = ['4', '2', '3'].map(boxOf)
     const choose = offer.choose.element.getBoundingClientRect()
