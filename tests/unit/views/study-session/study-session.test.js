@@ -526,6 +526,7 @@ describe('bootstrap-loaded', () => {
         foil: false,
         overdue: false,
         lapsed: false,
+        hard: false,
         is_new: true,
         before_interval: 0,
         target_retention: 0.9

@@ -12,6 +12,7 @@ export type AnswerFacts = {
   foil: boolean
   overdue: boolean
   lapsed: boolean
+  hard: boolean
 }
 
 export type ScoredAnswerFacts = AnswerFacts & {

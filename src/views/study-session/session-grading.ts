@@ -1,5 +1,5 @@
 import { createEmptyCard, Rating, State, TypeConvert, type FSRS, type Grade } from 'ts-fsrs'
-import { difficultyFactor } from '@shared/rewards'
+import { difficultyFactor, isHardCard } from '@shared/rewards'
 import type { CardReviewResult } from '@type/study-session'
 import { activeId, entryOf, isServing } from './session-progress'
 import { NO_PAYOUT, playAnswer, type PlayedAnswer } from './session-powerups'
@@ -60,6 +60,7 @@ export function forecastOf(card: Card, scheduler: FSRS, now: Date): DealtCard {
     foil: foilOf(card),
     overdue: !is_new && isOverdue(card, now),
     lapsed: !is_new && isLapsed(card),
+    hard: isHardCard(difficulty),
     is_new,
     before_interval: prior.scheduled_days ?? 0,
     target_retention: targetOf(scheduler)

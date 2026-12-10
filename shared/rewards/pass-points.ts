@@ -8,6 +8,7 @@ export type PassForecast = { weight: number; difficulty_factor: number; foil: bo
 
 export const POINTS_PER_PASS = 200
 export const PASS_DIFFICULTY_FLOOR = 0.25
+export const HARD_CARD_DIFFICULTY = 7
 
 export function difficultyFactor(difficulty: number | undefined): number {
   const level = difficulty ?? NEW_CARD_DIFFICULTY
@@ -16,6 +17,10 @@ export function difficultyFactor(difficulty: number | undefined): number {
   const span = (clamped - MIN_DIFFICULTY) / (MAX_DIFFICULTY - MIN_DIFFICULTY)
 
   return PASS_DIFFICULTY_FLOOR + (1 - PASS_DIFFICULTY_FLOOR) * span
+}
+
+export function isHardCard(difficulty: number | undefined): boolean {
+  return difficulty !== undefined && difficulty >= HARD_CARD_DIFFICULTY
 }
 
 export function passPoints({ weight, difficulty_factor, foil }: PassForecast): number {

@@ -13,7 +13,8 @@ export const DEALT_CARD = {
   target_retention: 0.9,
   foil: false,
   overdue: false,
-  lapsed: false
+  lapsed: false,
+  hard: false
 }
 
 export function intentInput(intent) {

@@ -122,7 +122,8 @@ describe('restoreInputOf', () => {
       target_retention: 0.9,
       foil: true,
       overdue: false,
-      lapsed: false
+      lapsed: false,
+      hard: false
     }
     const score = { ...SCORE, points: 30 }
     const powerups = { ...startPowerUps([], {}), history: [{ kind: 'answer', answer }] }
@@ -462,7 +463,8 @@ describe('parseSnapshot', () => {
     ['a new flag that is not a boolean', { 1: { ...DEALT_CARD, is_new: 'yes' } }],
     ['a foil flag that is not a boolean', { 1: { ...DEALT_CARD, foil: 1 } }],
     ['an overdue flag that is not a boolean', { 1: { ...DEALT_CARD, overdue: 'yes' } }],
-    ['a lapsed flag that is not a boolean', { 1: { ...DEALT_CARD, lapsed: 1 } }]
+    ['a lapsed flag that is not a boolean', { 1: { ...DEALT_CARD, lapsed: 1 } }],
+    ['a hard flag that is not a boolean', { 1: { ...DEALT_CARD, hard: 'yes' } }]
   ])('drops a dealt card with %s, keeping the rest', (_, bad) => {
     const parsed = parseSnapshot(stored({ dealt: { ...bad, 2: DEALT_CARD } }))
 
@@ -474,6 +476,20 @@ describe('parseSnapshot', () => {
     const parsed = parseSnapshot(stored({ dealt: { 1: older } }))
 
     expect(parsed.dealt).toEqual({ 1: { ...DEALT_CARD, overdue: false, lapsed: false } })
+  })
+
+  test('reads a dealt card stored without hard as not hard, keeping it', () => {
+    const { hard: _hard, ...older } = DEALT_CARD
+    const parsed = parseSnapshot(stored({ dealt: { 1: older } }))
+
+    expect(parsed.dealt).toEqual({ 1: { ...DEALT_CARD, hard: false } })
+  })
+
+  test('round-trips the hard flag of a dealt card', () => {
+    const dealt = { 1: { ...DEALT_CARD, hard: true } }
+    const written = JSON.parse(JSON.stringify(snapshotOf(record({ dealt }))))
+
+    expect(parseSnapshot(written).dealt).toEqual(dealt)
   })
 
   test('round-trips the overdue and lapsed flags of a dealt card', () => {
@@ -507,7 +523,8 @@ describe('parseSnapshot', () => {
       target_retention: 0.9,
       foil: false,
       overdue: false,
-      lapsed: false
+      lapsed: false,
+      hard: false
     }
     const withHistory = (history) => ({ ...startPowerUps([], {}), history })
     const historyOf = (powerups) => parseSnapshot(stored({ powerups })).powerups.history
@@ -546,6 +563,21 @@ describe('parseSnapshot', () => {
       expect(parseSnapshot(written).powerups.history).toEqual([flagged])
     })
 
+    test('reads answers stored without hard as not hard', () => {
+      const { hard: _hard, ...older } = ANSWER
+      const powerups = withHistory([{ kind: 'answer', answer: older }])
+
+      expect(historyOf(powerups)).toEqual([{ kind: 'answer', answer: ANSWER }])
+    })
+
+    test('a hard answer survives a round-trip through storage', () => {
+      const hard = { kind: 'answer', answer: { ...ANSWER, hard: true } }
+      const live = record({ powerups: withHistory([hard]) })
+      const written = JSON.parse(JSON.stringify(snapshotOf(live)))
+
+      expect(parseSnapshot(written).powerups.history).toEqual([hard])
+    })
+
     test('a foil answer survives a round-trip through storage', () => {
       const foil = { kind: 'answer', answer: { ...ANSWER, foil: true } }
       const live = record({ powerups: withHistory([foil]) })
@@ -581,6 +613,7 @@ describe('parseSnapshot', () => {
         'an answer whose lapsed is a number',
         [{ kind: 'answer', answer: { ...ANSWER, lapsed: 1 } }]
       ],
+      ['an answer whose hard is a number', [{ kind: 'answer', answer: { ...ANSWER, hard: 1 } }]],
       ['a hand play of an unknown key', [{ ...HISTORY[1], key: 'beginners_luck' }]],
       ['a hand play without a picked card', [{ ...HISTORY[1], picked: undefined }]],
       ['an unknown kind', [{ kind: 'skip', card_id: 1 }]],

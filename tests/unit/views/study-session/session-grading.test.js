@@ -181,6 +181,32 @@ describe('foil', () => {
   })
 })
 
+describe('hard', () => {
+  const DEAL = new Date(2026, 0, 2, 9, 0)
+
+  function dealtAt(difficulty) {
+    const card = reviewedCard(DEAL)
+
+    return forecastOf({ ...card, review: { ...card.review, difficulty } }, SCHEDULER, DEAL)
+  }
+
+  test.each([
+    [6.99, false],
+    [7, true],
+    [9.5, true]
+  ])('a card of difficulty %s is hard: %s', (difficulty, hard) => {
+    expect(dealtAt(difficulty).hard).toBe(hard)
+  })
+
+  test('a new card is not hard', () => {
+    expect(forecastOf({ id: 7 }, SCHEDULER, DEAL).hard).toBe(false)
+  })
+
+  test('a card whose difficulty is unreadable is not hard', () => {
+    expect(dealtAt(Number.NaN).hard).toBe(false)
+  })
+})
+
 describe('overdue and lapsed', () => {
   const DEAL = new Date(2026, 0, 2, 9, 0)
 

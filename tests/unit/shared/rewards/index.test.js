@@ -3,6 +3,8 @@ import {
   bankedClips,
   difficultyFactor,
   FOIL_POINTS_FACTOR,
+  HARD_CARD_DIFFICULTY,
+  isHardCard,
   PASS_DIFFICULTY_FLOOR,
   passPoints,
   POINTS_PER_CLIP,
@@ -152,5 +154,24 @@ describe('passPoints', () => {
     const plain = { weight: 0.5, difficulty_factor: 0.25, foil: false }
 
     expect(passPoints({ weight: 0.5, difficulty_factor: 0.25 })).toBe(passPoints(plain))
+  })
+})
+
+describe('isHardCard', () => {
+  test('a card is hard from difficulty 7', () => {
+    expect(HARD_CARD_DIFFICULTY).toBe(7)
+  })
+
+  test.each([
+    [6.99, false],
+    [7, true],
+    [10, true],
+    [1, false]
+  ])('difficulty %s is hard: %s', (difficulty, hard) => {
+    expect(isHardCard(difficulty)).toBe(hard)
+  })
+
+  test('a card with no difficulty yet is not hard', () => {
+    expect(isHardCard(undefined)).toBe(false)
   })
 })

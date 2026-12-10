@@ -4,6 +4,8 @@ export { defineReward, occasion, type Reward } from './define.ts'
 export { FOIL_POINTS_FACTOR } from './card-mods.ts'
 export {
   difficultyFactor,
+  HARD_CARD_DIFFICULTY,
+  isHardCard,
   PASS_DIFFICULTY_FLOOR,
   passPoints,
   POINTS_PER_PASS,
