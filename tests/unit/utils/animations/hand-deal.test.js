@@ -1,12 +1,33 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { gsap } from 'gsap'
 import { flushPromises } from '@vue/test-utils'
-import { hand, pathLayer, ticker, tweenOf } from '@tests/helpers/deal-stage'
-import { RETURN_OVERLAP, handDealSwaps } from '@/utils/animations/hand-deal'
+import { hand, marked, pathLayer, ticker, tweenOf } from '@tests/helpers/deal-stage'
+import { RETURN_OVERLAP, handDealOut, handDealSwaps } from '@/utils/animations/hand-deal'
 
 afterEach(() => {
   gsap.globalTimeline.clear()
   document.body.innerHTML = ''
+})
+
+describe('handDealOut', () => {
+  test('drops the tiles and lifts the pouch cards together', () => {
+    const { el, tiles } = hand()
+    const [pouch_card] = marked(el, 'data-pouch-card', 1)
+
+    const leave = handDealOut(el, { instant: false })
+
+    expect(tweenOf(tiles[0]).vars).toMatchObject({ opacity: 0 })
+    expect(tweenOf(pouch_card).vars).toMatchObject({ opacity: 0 })
+    expect(leave.getChildren(true, true, false)).toContain(tweenOf(pouch_card))
+  })
+
+  test('lands at once under reduced motion', () => {
+    const { el, tiles } = hand()
+
+    handDealOut(el, { instant: true })
+
+    expect(tiles[0].style.opacity).toBe('0')
+  })
 })
 
 describe('handDealSwaps', () => {

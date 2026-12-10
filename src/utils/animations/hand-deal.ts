@@ -6,6 +6,7 @@ import {
   TILE_DROP_DURATION,
   handTilesEnter,
   handTilesLeave,
+  type HandTilesOptions,
   type Sight,
   type Tick
 } from './hand-tiles-deal'
@@ -44,9 +45,7 @@ export function handDealSwaps(instant: Instant, { tick, returning, seen, reach }
   }
 
   function leaveGrid(el: HTMLElement, options: DealOptions): gsap.core.Animation {
-    const pouch_leave = pouchListLeave(el, options)
-
-    grid_leave = handTilesLeave(el, options).add(pouch_leave, 0)
+    grid_leave = handDealOut(el, options)
 
     return grid_leave
   }
@@ -69,6 +68,12 @@ export function handDealSwaps(instant: Instant, { tick, returning, seen, reach }
   const hand = motionTransition(tiles_enter, tiles_leave)
 
   return { path, hand }
+}
+
+export function handDealOut(el: HTMLElement, options: HandTilesOptions): gsap.core.Timeline {
+  const pouch_leave = pouchListLeave(el, options)
+
+  return handTilesLeave(el, options).add(pouch_leave, 0)
 }
 
 function playing(play: DealPlay, instant: Instant, cues: TileCues = {}): Play {
