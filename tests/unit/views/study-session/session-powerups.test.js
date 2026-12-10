@@ -11,7 +11,8 @@ import {
 } from '@/views/study-session/session-powerups'
 import { grade } from '@/views/study-session/session-grading'
 import { dealOffer, pickOffer, playHand } from '@/views/study-session/session-hand-play'
-import { parseSnapshot, snapshotOf } from '@/views/study-session/session-snapshot'
+import { snapshotOf } from '@/views/study-session/session-snapshot'
+import { parseSnapshot } from '@/views/study-session/session-snapshot-parse'
 import { liveSession, scheduledGrade, withDealt } from '@tests/fixtures/study-session'
 
 const PLAIN = { difficulty_factor: 1, is_new: false, before_interval: 0, target_retention: 0.9 }

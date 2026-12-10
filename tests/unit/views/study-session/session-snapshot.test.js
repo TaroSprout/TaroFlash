@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { parseSnapshot, restoreInputOf, snapshotOf } from '@/views/study-session/session-snapshot'
+import { restoreInputOf, snapshotOf } from '@/views/study-session/session-snapshot'
+import { parseSnapshot } from '@/views/study-session/session-snapshot-parse'
 import { grade } from '@/views/study-session/session-grading'
 import { DEALT_CARD, scheduledGrade } from '@tests/fixtures/study-session'
 import { restore, start, stop } from '@/views/study-session/session-record'
