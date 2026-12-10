@@ -35,6 +35,10 @@ function stateAt(session, position) {
   return studyState(session, { position })
 }
 
+function reachedBy(kind, session, stage) {
+  return intend(stateAt(session, study(stage)), { kind }).state
+}
+
 function send(state, event) {
   return step(state, event, CTX)
 }
@@ -184,7 +188,7 @@ describe('step / the hand stage', () => {
   const HAND = study('hand')
 
   function dealt() {
-    return intend(stateAt(COVER, study('cover')), { kind: 'deal' }).state
+    return reachedBy('deal', COVER, 'cover')
   }
 
   test('deal from the bare round screen opens the hand', () => {
@@ -315,7 +319,7 @@ describe('step / the studying pouch', () => {
   const POUCH_1 = { kind: 'pouch', card_id: 1 }
 
   function pouched() {
-    return intend(stateAt(STUDYING_1, study('studying')), { kind: 'toggle-pouch' }).state
+    return reachedBy('toggle-pouch', STUDYING_1, 'studying')
   }
 
   test('toggle-pouch opens the pouch over the active card, and again closes it', () => {
