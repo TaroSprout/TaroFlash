@@ -101,7 +101,7 @@ import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-prob
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
 function makeDeck(id, { rank = id, is_locked = false, pending = false, client_key } = {}) {
-  return { id, title: `Deck ${id}`, due_count: 0, rank, is_locked, pending, client_key }
+  return { id, title: `Deck ${id}`, rank, is_locked, pending, client_key }
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

@@ -26,7 +26,6 @@
   "src/views/dashboard/actions-panel/skeleton.vue": 1,
   "src/views/dashboard/deck-grid/index.vue": 1,
   "src/views/dashboard/deck-grid/item.vue": 1,
-  "src/views/dashboard/review-inbox/item.vue": 1,
   "src/views/deck-settings/tab-design/card-designer/layout-skeleton.vue": 1,
   "src/views/deck-settings/tab-review-pacing/advanced-reveal.vue": 1,
   "src/views/deck-settings/tab-review-pacing/index.vue": 1,
