@@ -9,6 +9,8 @@ import {
   handTileViewsOf,
   offerCardsOf,
   tileJitterOf,
+  JITTER_Y_PX,
+  MAX_TILT_DEG,
   type HandTileView,
   type TileJitter
 } from '../session-hand/hand-tiles'
@@ -44,6 +46,14 @@ const CHOOSE_SFX: SfxOptions = { press: 'ui.select' }
 const PLACED =
   'w-(--offer-card-w) translate-x-[calc(var(--offer-card-w)*var(--offer-shift)+var(--offer-jitter-x))] translate-y-(--offer-jitter-y) [grid-area:1/1]'
 const OFFER_CARD = '[data-offer-card]'
+const CHOOSE_PLACEMENT = {
+  '--offer-reach-y': `${JITTER_Y_PX}px`,
+  '--offer-tilt-max': `${MAX_TILT_DEG * OFFER_TILT_GAIN}deg`,
+  '--offer-low':
+    'calc(50% + var(--offer-card-w) / (var(--aspect-card)) / 2 + var(--offer-reach-y) + var(--offer-card-w) * sin(var(--offer-tilt-max)) / 2)',
+  '--offer-floor': 'calc(50% + 50cqh + var(--study-main-gap))',
+  '--offer-choose-y': 'calc((var(--offer-low) + var(--offer-floor)) / 2)'
+}
 const KEPT_PRESS = '[data-offer-card], [data-offer-choose], [data-pouch-card]'
 
 const { view, dispatch, decks: resolution } = useStudySessionContext()
@@ -208,7 +218,8 @@ function onPress(event: PointerEvent) {
     data-testid="study-offer"
     role="group"
     :aria-label="t('study-session.studying.offer-label')"
-    class="grid items-center justify-items-center [--hand-tile-stats-nudge:--spacing(2)] [--hand-tile-stats-zoom:1.4] [--offer-card-w:calc(var(--card-w-full)*0.8)]"
+    class="relative grid items-center justify-items-center [--hand-tile-stats-nudge:--spacing(2)] [--hand-tile-stats-zoom:1.4] [--offer-card-w:calc(var(--card-w-full)*0.8)]"
+    :style="CHOOSE_PLACEMENT"
   >
     <div
       v-for="card in stacked"
@@ -244,17 +255,10 @@ function onPress(event: PointerEvent) {
     <Transition :css="false" @enter="choose_swap.onEnter" @leave="choose_swap.onLeave">
       <div
         v-if="chosen"
-        :key="chosen.card_id"
         data-testid="study-offer__choose-slot"
-        class="pointer-events-none relative aspect-(--aspect-card)"
-        :class="PLACED"
-        :style="placementOf(chosen)"
+        class="absolute top-(--offer-choose-y) left-1/2 -translate-1/2"
       >
-        <div
-          data-testid="study-offer__choose-anchor"
-          data-offer-choose
-          class="pointer-events-auto absolute top-full left-1/2 mt-4 -translate-x-1/2"
-        >
+        <div data-testid="study-offer__choose-anchor" data-offer-choose>
           <ui-button
             data-testid="study-offer__choose"
             icon-left="open-hand"

@@ -49,11 +49,11 @@ function release() {
   <div ref="host" data-testid="session-studying" class="grid size-full">
     <div
       data-testid="session-flashcard"
-      class="grid h-full w-full grid-rows-[minmax(0,1fr)_auto] gap-4 pb-(--dialog-foot-pb) [grid-area:1/1]"
+      class="grid h-full w-full grid-rows-[minmax(0,1fr)_auto] gap-(--study-main-gap) pb-(--dialog-foot-pb) [--study-main-gap:--spacing(4)] [grid-area:1/1]"
     >
       <div
         data-testid="study-session__main"
-        class="flex min-h-0 w-full items-center justify-center"
+        class="flex min-h-0 w-full items-center justify-center [container-type:size]"
       >
         <div data-testid="study-session__card-area" class="relative grid w-full max-w-117">
           <card-stage
