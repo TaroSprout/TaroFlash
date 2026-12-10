@@ -101,7 +101,8 @@ const StudyCardStub = defineComponent({
     'drag-rating',
     'drag-start',
     'drag-cancel',
-    'drag-end'
+    'drag-end',
+    'flip-in-complete'
   ],
   setup(props, { emit, expose }) {
     // useCoverCarousel reads the active card's element via el(); expose it so the
@@ -111,7 +112,7 @@ const StudyCardStub = defineComponent({
       h(
         'div',
         { 'data-testid': 'study-card-stub' },
-        ['drag-start', 'drag-cancel', 'drag-end'].map((gesture) =>
+        ['drag-start', 'drag-cancel', 'drag-end', 'flip-in-complete'].map((gesture) =>
           h('button', {
             'data-testid': `study-card-stub__${gesture}`,
             onClick: () => emit(gesture)
@@ -247,6 +248,35 @@ describe('CardStage', () => {
 
     expect(wrapper.study_card.props('side')).toBe('cover')
     await vi.waitFor(() => expect(wrapper.study_card.props('side')).toBe('front'))
+  })
+
+  test('reports the card stowed as soon as an offer sends it away', async () => {
+    const wrapper = mountCardStage({ active_card: makeCard() })
+    const { view } = useStudySessionContext()
+
+    view.hand_offer.value = [{ card_id: 2, deck_id: 1 }]
+    await nextTick()
+
+    expect(wrapper.emitted('stowed')).toHaveLength(1)
+  })
+
+  test('reports the card returned only once it has risen back and flipped face-up', async () => {
+    const wrapper = mountCardStage({
+      active_card: makeCard(),
+      display_side: 'cover',
+      hand_offer: [{ card_id: 2, deck_id: 1 }]
+    })
+    const { view } = useStudySessionContext()
+
+    view.hand_offer.value = null
+    display_side.value = 'front'
+    await vi.waitFor(() => expect(wrapper.study_card.props('side')).toBe('front'))
+
+    expect(wrapper.emitted('returned')).toBeUndefined()
+
+    await SlotProbe.in(wrapper, 'study-card-stub__flip-in-complete').trigger('click')
+
+    expect(wrapper.emitted('returned')).toHaveLength(1)
   })
 
   test('shows the stowed study card with no offer open', () => {

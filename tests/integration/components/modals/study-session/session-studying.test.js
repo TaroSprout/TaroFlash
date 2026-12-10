@@ -17,7 +17,7 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub({ quie
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
 
-const GESTURES = ['drag-start', 'drag-cancel', 'drag-end']
+const GESTURES = ['drag-start', 'drag-cancel', 'drag-end', 'stowed', 'returned']
 
 const CardStageStub = defineComponent({
   name: 'CardStage',
@@ -111,6 +111,23 @@ describe('SessionStudying (index.vue)', () => {
 
     await gesture(wrapper, 'drag-start')
     await gesture(wrapper, event)
+
+    expect(wrapper.card_score.visible).toBe(true)
+  })
+
+  test('hides the score once the card is stowed', async () => {
+    const wrapper = mountSessionStudying()
+
+    await gesture(wrapper, 'stowed')
+
+    expect(wrapper.card_score.visible).toBe(false)
+  })
+
+  test('shows the score again once the stowed card has returned', async () => {
+    const wrapper = mountSessionStudying()
+
+    await gesture(wrapper, 'stowed')
+    await gesture(wrapper, 'returned')
 
     expect(wrapper.card_score.visible).toBe(true)
   })
