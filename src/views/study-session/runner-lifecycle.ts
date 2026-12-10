@@ -36,7 +36,7 @@ export function createSessionLifecycle(
   }
 
   function awaitLoadout() {
-    void ports.rewards.loadoutSettled().then(() => report({ type: 'loadout-settled' }))
+    void ports.rewards.settled().then(() => report({ type: 'loadout-settled' }))
   }
 
   function dispose() {

@@ -26,7 +26,7 @@ type StudyCardProps = {
 const { card, side, cover_override, departing = false } = defineProps<StudyCardProps>()
 
 const { view, decks: resolution, handles, dispatch } = useStudySessionContext()
-const { hand_offer } = view
+const { pending_choice } = view
 const { registerActiveCard, unregisterActiveCard } = handles
 
 const emit = defineEmits<{
@@ -83,7 +83,7 @@ onMounted(() => {
 onUnmounted(() => unregisterActiveCard(card_handle))
 
 function offerClosed() {
-  return hand_offer.value === null
+  return pending_choice.value === null
 }
 
 function rate(grade: Grade) {

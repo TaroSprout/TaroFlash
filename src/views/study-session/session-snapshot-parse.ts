@@ -1,19 +1,21 @@
 import {
+  HAND_CHANGES,
   isHandKey,
   isSlottedKey,
   LOADOUT_SLOTS,
+  type Firing,
+  type HandChange,
   type HandCharges,
   type HandKey,
   type HistoryEntry,
+  type PendingChoice,
+  type PowerUpState,
   type SlottedKey
 } from '@shared/powerups'
 import { SNAPSHOT_VERSION } from '@/composables/study-session'
 import type {
   DealtCard,
   FaceSide,
-  Firing,
-  HandOffer,
-  HandState,
   ReviewEntry,
   RolledSides,
   SaveStatus,
@@ -55,13 +57,11 @@ function parsedCore(value: Record<string, unknown>): PersistedSession | undefine
 function parsedExtras(value: Record<string, unknown>): Partial<PersistedSession> {
   const extras: Partial<PersistedSession> = { ...parsedTarget(value.target) }
   const score = parsedScore(value.score)
-  const hand = parsedHand(value.hand)
+  const powerups = parsedPowerUps(value.powerups)
   const dealt = parsedDealt(value.dealt)
 
   if (score) extras.score = score
-  if (Array.isArray(value.loadout))
-    extras.loadout = knownKeys(value.loadout).slice(0, LOADOUT_SLOTS)
-  if (hand) extras.hand = hand
+  if (powerups) extras.powerups = powerups
   if (dealt) extras.dealt = dealt
 
   return extras
@@ -147,17 +147,29 @@ function parsedTarget(target: unknown): Pick<PersistedSession, 'target'> {
 function parsedScore(score: unknown): SessionScore | undefined {
   if (!isObject(score)) return undefined
 
-  const { points, fortune, scored, firings = [], history } = score
+  const { points, fortune, scored } = score
 
   if (!isFiniteNumber(points) || !isFiniteNumber(fortune) || !isIdList(scored)) return undefined
-  if (!Array.isArray(firings)) return undefined
+
+  return { points, fortune, scored }
+}
+
+function parsedPowerUps(powerups: unknown): PowerUpState | undefined {
+  if (!isObject(powerups) || !Array.isArray(powerups.played)) return undefined
+
+  const charges = parsedCharges(powerups.charges)
+
+  if (!charges) return undefined
+
+  const { equipped, firings, history, pending } = powerups
 
   return {
-    points,
-    fortune,
-    scored,
-    firings: knownFirings(firings),
-    history: parsedHistory(history)
+    equipped: Array.isArray(equipped) ? knownKeys(equipped).slice(0, LOADOUT_SLOTS) : [],
+    charges,
+    played: powerups.played.filter(isHandKey),
+    firings: Array.isArray(firings) ? knownFirings(firings) : [],
+    history: parsedHistory(history),
+    pending: parsedPending(pending)
   }
 }
 
@@ -216,18 +228,6 @@ function knownFirings(firings: unknown[]): Firing[] {
   return [...unique.values()]
 }
 
-function parsedHand(hand: unknown): HandState | undefined {
-  if (!isObject(hand) || !Array.isArray(hand.played)) return undefined
-
-  const charges = parsedCharges(hand.charges)
-
-  if (!charges) return undefined
-
-  const played = hand.played.filter(isHandKey)
-
-  return { charges, played, offer: parsedOffer(hand.offer) }
-}
-
 function parsedCharges(charges: unknown): HandCharges | undefined {
   if (!isObject(charges) || Array.isArray(charges)) return undefined
 
@@ -238,15 +238,19 @@ function parsedCharges(charges: unknown): HandCharges | undefined {
   return Object.fromEntries(known)
 }
 
-function parsedOffer(offer: unknown): HandOffer | null {
-  if (!isObject(offer)) return null
+function parsedPending(pending: unknown): PendingChoice | null {
+  if (!isObject(pending)) return null
 
-  const { key, card_id, offered, open } = offer
+  const { key, kind, card_id, options, open } = pending
 
-  if (!isHandKey(key) || !isId(card_id) || !isIdList(offered)) return null
+  if (!isHandKey(key) || !isChangeKind(kind) || !isId(card_id) || !isIdList(options)) return null
   if (typeof open !== 'boolean') return null
 
-  return { key, card_id, offered, open }
+  return { key, kind, card_id, options, open }
+}
+
+function isChangeKind(value: unknown): value is HandChange['kind'] {
+  return typeof value === 'string' && Object.hasOwn(HAND_CHANGES, value)
 }
 
 function isCount(value: unknown): value is number {

@@ -34,7 +34,7 @@ const { capturedShortcuts, capturedGates, mockShortcutRegister } = vi.hoisted(()
   return { capturedShortcuts, capturedGates, mockShortcutRegister }
 })
 
-const hand_offer = ref(null)
+const pending_choice = ref(null)
 
 vi.mock('@/composables/ui/gestures', () => ({
   useGestures: vi.fn(() => ({ register: mockRegister }))
@@ -91,7 +91,7 @@ function mountStudyCardWithDeckContext(decks, card_data, extra_props = {}) {
   const Wrapper = defineComponent({
     setup() {
       provideStudySessionContext({
-        view: { hand_offer },
+        view: { pending_choice },
         decks: buildDeckResolution(() => decks),
         handles: {
           registerActiveCard: mockRegisterActiveCard,
@@ -156,7 +156,7 @@ describe('StudyCard', () => {
     mockDispatch.mockImplementation(answerGradeWithFling)
     // Clear captured shortcut handlers between tests
     for (const key of Object.keys(capturedShortcuts)) delete capturedShortcuts[key]
-    hand_offer.value = null
+    pending_choice.value = null
   })
 
   afterEach(() => {
@@ -977,7 +977,11 @@ describe('StudyCard', () => {
 
     expect(combos.map((combo) => capturedGates[combo]())).toEqual([true, true, true])
 
-    hand_offer.value = [{ card_id: 2, deck_id: 1 }]
+    pending_choice.value = {
+      key: 'draw_again',
+      kind: 'trade-card',
+      cards: [{ card_id: 2, deck_id: 1 }]
+    }
 
     expect(combos.map((combo) => capturedGates[combo]())).toEqual([false, false, false])
   })

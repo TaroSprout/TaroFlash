@@ -76,7 +76,7 @@ function setup({ score_beat = arrival('sweep'), labelled = true, held = () => nu
       active_card: CARD,
       handing_off: false,
       departing: null,
-      hand_offer: null
+      pending_choice: null
     },
     handles
   })
@@ -266,7 +266,11 @@ describe('the card score visibility', () => {
   test('hides while a Draw Again offer is open', () => {
     const { result } = setup()
 
-    view().hand_offer.value = [{ card_id: 2, deck_id: 1 }]
+    view().pending_choice.value = {
+      key: 'draw_again',
+      kind: 'trade-card',
+      cards: [{ card_id: 2, deck_id: 1 }]
+    }
 
     expect(result.visible.value).toBe(false)
   })

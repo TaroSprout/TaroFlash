@@ -51,11 +51,7 @@ export function createStudySession(
   }
 
   function contextOf(): StudyContext {
-    return {
-      at: ports.clock.now(),
-      loadout: ports.rewards.loadout(),
-      charges: ports.rewards.charges()
-    }
+    return { at: ports.clock.now(), powerups: ports.rewards.powerUps() }
   }
 
   function open() {

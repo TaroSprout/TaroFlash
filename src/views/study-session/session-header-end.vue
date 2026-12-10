@@ -9,7 +9,7 @@ import { useSessionHeaderSwap } from './composables/session-header-swap'
 type PouchBadge = { count: number; badge: boolean; badge_label: string }
 
 const { view, chrome } = useStudySessionContext()
-const { pouch_open, hand_charges, hand_offer } = view
+const { pouch_open, hand_charges, pending_choice } = view
 const { chrome_screen } = chrome
 const { swap, intend } = useSessionHeaderSwap()
 const { t } = useI18n()
@@ -45,7 +45,7 @@ function chargesBadge(): PouchBadge {
         key="pouch"
         class="[grid-area:1/1]"
         :open="pouch_open"
-        :cancels="hand_offer !== null"
+        :cancels="pending_choice !== null"
         v-bind="pouch_badge"
         @press="intend({ kind: 'toggle-pouch' })"
       />

@@ -98,14 +98,14 @@ function mountHeader({
   can_edit = true,
   pouch_open = false,
   hand_charges = {},
-  hand_offer = null,
+  pending_choice = null,
   position = STUDYING,
   title = 'My Deck'
 } = {}) {
   const chrome_screen = screenOf(position)
 
   mockSessionContext({
-    view: { can_edit, pouch_open, hand_charges, hand_offer },
+    view: { can_edit, pouch_open, hand_charges, pending_choice },
     chrome: { title, chrome_screen, chrome_move: { from: null, to: chrome_screen } }
   })
 
@@ -181,18 +181,29 @@ describe('SessionHeader', () => {
     test.each([
       ['closed', false, null, 'ui.select'],
       ['open', true, null, 'ui.deselect']
-    ])('pressing the %s pouch sounds its own press', async (_, pouch_open, hand_offer, role) => {
-      const wrapper = mountHeader({ hand_charges: { draw_again: 1 }, pouch_open, hand_offer })
+    ])(
+      'pressing the %s pouch sounds its own press',
+      async (_, pouch_open, pending_choice, role) => {
+        const wrapper = mountHeader({ hand_charges: { draw_again: 1 }, pouch_open, pending_choice })
 
-      await SlotProbe.in(wrapper.header.end, 'session-header__pouch').trigger('click')
+        await SlotProbe.in(wrapper.header.end, 'session-header__pouch').trigger('click')
 
-      await vi.waitFor(() => expect(mockDispatch).toHaveBeenCalled())
-      expect(sfx.emitSfx).toHaveBeenCalledWith(role)
-    })
+        await vi.waitFor(() => expect(mockDispatch).toHaveBeenCalled())
+        expect(sfx.emitSfx).toHaveBeenCalledWith(role)
+      }
+    )
 
     test('pressing the pouch while an offer is open leaves the cancel sound to the session', async () => {
-      const hand_offer = [{ card_id: 2, deck_id: 1 }]
-      const wrapper = mountHeader({ hand_charges: { draw_again: 1 }, pouch_open: true, hand_offer })
+      const pending_choice = {
+        key: 'draw_again',
+        kind: 'trade-card',
+        cards: [{ card_id: 2, deck_id: 1 }]
+      }
+      const wrapper = mountHeader({
+        hand_charges: { draw_again: 1 },
+        pouch_open: true,
+        pending_choice
+      })
 
       await SlotProbe.in(wrapper.header.end, 'session-header__pouch').trigger('click')
 
@@ -307,18 +318,29 @@ describe('SessionHeader', () => {
     test.each([
       ['closed', false, null, 'ui.select'],
       ['open', true, null, 'ui.deselect']
-    ])('pressing the %s pouch sounds its own press', async (_, pouch_open, hand_offer, role) => {
-      const wrapper = mountHeader({ hand_charges: { draw_again: 1 }, pouch_open, hand_offer })
+    ])(
+      'pressing the %s pouch sounds its own press',
+      async (_, pouch_open, pending_choice, role) => {
+        const wrapper = mountHeader({ hand_charges: { draw_again: 1 }, pouch_open, pending_choice })
 
-      await SlotProbe.in(wrapper.header.end, 'session-header__pouch').trigger('click')
+        await SlotProbe.in(wrapper.header.end, 'session-header__pouch').trigger('click')
 
-      await vi.waitFor(() => expect(mockDispatch).toHaveBeenCalled())
-      expect(sfx.emitSfx).toHaveBeenCalledWith(role)
-    })
+        await vi.waitFor(() => expect(mockDispatch).toHaveBeenCalled())
+        expect(sfx.emitSfx).toHaveBeenCalledWith(role)
+      }
+    )
 
     test('pressing the pouch while an offer is open leaves the cancel sound to the session', async () => {
-      const hand_offer = [{ card_id: 2, deck_id: 1 }]
-      const wrapper = mountHeader({ hand_charges: { draw_again: 1 }, pouch_open: true, hand_offer })
+      const pending_choice = {
+        key: 'draw_again',
+        kind: 'trade-card',
+        cards: [{ card_id: 2, deck_id: 1 }]
+      }
+      const wrapper = mountHeader({
+        hand_charges: { draw_again: 1 },
+        pouch_open: true,
+        pending_choice
+      })
 
       await SlotProbe.in(wrapper.header.end, 'session-header__pouch').trigger('click')
 

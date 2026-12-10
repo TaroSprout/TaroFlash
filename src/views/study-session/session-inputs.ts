@@ -1,6 +1,6 @@
 import type { Grade } from 'ts-fsrs'
 import type { ReviewPlay, SwipeSignals } from '@type/study-session'
-import type { HandCharges, HandKey, SlottedKey } from '@shared/powerups'
+import type { HandKey, PlayAct } from '@shared/powerups'
 import { positionAfter, type NavStep, type SessionPosition } from './session-position'
 import { isStage } from './study-stage'
 import { navStepFor, type NavIntent } from './session-navigation'
@@ -14,10 +14,11 @@ import { answerRequests, isPromptAnswer, promptStep, type PromptIntent } from '.
 import { scheduleGrade } from './session-grading'
 import { indexDecks } from './deck-index'
 import { activeCardOf } from './session-progress'
-import { isHandIntent, isOfferOpen, type HandIntent } from './session-hand-play'
+import { hasPendingChoice } from './session-powerups'
 import { isPayoutInput, payoutAfter } from './payout-beat'
 import { isScoreInput, scoreAfter } from './score-beat'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
+import type { PowerUpStart } from './session-record-types'
 import type {
   LoadoutWaitEffect,
   PayoutInput,
@@ -34,11 +35,13 @@ export type SessionIntent =
   | NavIntent
   | EditFaceIntent
   | PromptIntent
-  | HandIntent
+  | PowerUpIntent
 
 type VisibilityInput = { type: 'app-hidden' } | { type: 'app-shown' }
 
 type GradeIntent = { kind: 'grade'; grade: Grade; swipe?: SwipeSignals }
+
+type PowerUpIntent = { kind: 'power-up'; act: Exclude<PlayAct, { kind: 'rolled' }> }
 
 export type StudyInput =
   | { type: 'intent'; intent: SessionIntent }
@@ -54,13 +57,11 @@ type Answer = { grade: Grade; play: ReviewPlay | null }
 
 const AWAIT_LOADOUT: LoadoutWaitEffect = { kind: 'await-loadout' }
 
-const HELD_BY_OFFER: ReadonlySet<SessionIntent['kind']> = new Set(['grade', 'flip', 'edit-face'])
+const NO_POWER_UPS: PowerUpStart = { equipped: [], charges: {} }
 
-const CANCELS_OFFER: ReadonlySet<SessionIntent['kind']> = new Set([
-  'toggle-pouch',
-  'dismiss',
-  'play-hand'
-])
+const HELD_BY_CHOICE: ReadonlySet<SessionIntent['kind']> = new Set(['grade', 'flip', 'edit-face'])
+
+const CANCELS_CHOICE: ReadonlySet<SessionIntent['kind']> = new Set(['toggle-pouch', 'dismiss'])
 
 const HELD_BY_HANDOFF: ReadonlySet<SessionIntent['kind']> = new Set([
   'flip',
@@ -73,7 +74,7 @@ const VISIBILITY: ReadonlySet<StudyEvent['type']> = new Set([
   'app-shown'
 ] satisfies VisibilityInput['type'][])
 
-const OFFER_CANCELLED: SessionRequest = { type: 'offer-cancelled' }
+const CHOICE_DISMISSED: SessionRequest = { type: 'power-up', act: { kind: 'dismiss' } }
 
 const LEFT: SessionRequest = { type: 'left' }
 const EXITED: SessionRequest = { type: 'exited' }
@@ -121,11 +122,11 @@ function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext)
   const { session, ui } = state
 
   if (isHeld(state, intent.kind)) return stepped(ui, {})
-  if (cancelsOffer(state, intent.kind)) return requesting(ui, [OFFER_CANCELLED])
-  if (isHandIntent(intent)) return handIntentStep(state, intent)
+  if (cancelsChoice(state, intent.kind)) return requesting(ui, [CHOICE_DISMISSED])
+  if (intent.kind === 'power-up') return powerUpIntentStep(state, intent)
   if (intent.kind === 'grade') return gradeIntentStep(state, intent, ctx)
   if (intent.kind === 'flip') return flipIntentStep(state, ctx)
-  if (intent.kind === 'start') return startIntentStep(ui, ctx.loadout, ctx.charges)
+  if (intent.kind === 'start') return startIntentStep(ui, ctx.powerups)
   if (intent.kind === 'edit-face') {
     const requests = editFaceStep(ui.position, intent)
 
@@ -157,27 +158,23 @@ function flipIntentStep({ session, ui }: StudyState, { at }: StudyContext): Inpu
 }
 
 function isHeld({ session, ui }: StudyState, kind: SessionIntent['kind']): boolean {
-  if (HELD_BY_OFFER.has(kind) && isOfferOpen(session)) return true
+  if (HELD_BY_CHOICE.has(kind) && hasPendingChoice(session)) return true
 
   return HELD_BY_HANDOFF.has(kind) && ui.handoff.phase !== 'idle'
 }
 
-function cancelsOffer({ session }: StudyState, kind: SessionIntent['kind']): boolean {
-  return CANCELS_OFFER.has(kind) && isOfferOpen(session)
+function cancelsChoice({ session }: StudyState, kind: SessionIntent['kind']): boolean {
+  return CANCELS_CHOICE.has(kind) && hasPendingChoice(session)
 }
 
-function startIntentStep(
-  ui: StudyUi,
-  loadout: readonly SlottedKey[] | null,
-  charges: HandCharges
-): InputStep {
+function startIntentStep(ui: StudyUi, powerups: PowerUpStart | null): InputStep {
   if (ui.position.phase !== 'study' || ui.position.stage !== 'hand') return stepped(ui, {})
-  if (loadout === null) return holdStartStep(ui)
+  if (powerups === null) return holdStartStep(ui)
 
   const step = startStep()
   const started = stepped(ui, { flip: step.state }, step.effects)
 
-  return { ...started, requests: [{ type: 'started', loadout, charges }] }
+  return { ...started, requests: [{ type: 'started', powerups }] }
 }
 
 function holdStartStep(ui: StudyUi): InputStep {
@@ -186,30 +183,29 @@ function holdStartStep(ui: StudyUi): InputStep {
   return stepped(ui, { start_held: true }, [AWAIT_LOADOUT])
 }
 
-function loadoutSettledStep(ui: StudyUi, { loadout, charges }: StudyContext): InputStep {
+function loadoutSettledStep(ui: StudyUi, { powerups }: StudyContext): InputStep {
   if (!ui.start_held) return stepped(ui, {})
 
   const released = { ...ui, start_held: false }
 
-  return startIntentStep(released, loadout ?? [], charges)
+  return startIntentStep(released, powerups ?? NO_POWER_UPS)
 }
 
-function handIntentStep(state: StudyState, intent: HandIntent): InputStep {
-  if (intent.kind === 'play-hand') return playIntentStep(state, intent.key)
-  if (intent.kind === 'cancel-offer') return requesting(state.ui, [OFFER_CANCELLED])
+function powerUpIntentStep(state: StudyState, { act }: PowerUpIntent): InputStep {
+  if (act.kind === 'play') return playIntentStep(state, act.key)
 
-  const picked: SessionRequest = { type: 'offer-picked', card_id: intent.card_id }
-
-  return requesting(state.ui, [picked])
+  return requesting(state.ui, [{ type: 'power-up', act }])
 }
 
 function playIntentStep({ session, ui }: StudyState, key: HandKey): InputStep {
+  if (hasPendingChoice(session)) return requesting(ui, [CHOICE_DISMISSED])
+
   const active = activeCardOf(session)
   const idle = ui.handoff.phase === 'idle' && isCardActionPosition(ui.position)
 
   if (!idle || !active || ui.flip?.card_id === active.id) return stepped(ui, {})
 
-  return requesting(ui, [{ type: 'hand-played', key }])
+  return requesting(ui, [{ type: 'power-up', act: { kind: 'play', key } }])
 }
 
 function isCardActionPosition(position: SessionPosition): boolean {

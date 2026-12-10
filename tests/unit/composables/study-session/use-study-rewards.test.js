@@ -23,6 +23,7 @@ vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => inventoryStore }
 import { sessionScore } from '@shared/rewards'
 import {
   usePaperclipBalance,
+  useRoundLoadout,
   useStudyRewardsPort
 } from '@/views/study-session/composables/use-study-rewards'
 
@@ -33,6 +34,8 @@ beforeEach(() => {
   rewardStore.award = award
   paperclipStore.balance = 10
   inventoryStore.startingLoadout = []
+  inventoryStore.loadoutReady = () => Promise.resolve()
+  inventoryStore.ownedCountOf = () => 0
 })
 
 describe('useStudyRewardsPort', () => {
@@ -42,35 +45,47 @@ describe('useStudyRewardsPort', () => {
     rewards = useStudyRewardsPort()
   })
 
-  describe('loadout', () => {
-    test('reads the starting loadout from the inventory', () => {
+  describe('powerUps', () => {
+    test('starts with the starting loadout and the owned hand charges', () => {
       inventoryStore.startingLoadout = ['beginners_luck', 'steady_hand']
+      inventoryStore.ownedCountOf = (key) => (key === 'draw_again' ? 4 : 0)
 
-      expect(rewards.loadout()).toEqual(['beginners_luck', 'steady_hand'])
+      expect(rewards.powerUps()).toEqual({
+        equipped: ['beginners_luck', 'steady_hand'],
+        charges: { draw_again: 4 }
+      })
     })
 
     test('is null while the inventory is still loading', () => {
       inventoryStore.startingLoadout = null
 
-      expect(rewards.loadout()).toBeNull()
+      expect(rewards.powerUps()).toBeNull()
     })
 
     test('follows the inventory as it changes', () => {
       inventoryStore.startingLoadout = []
-      const first = rewards.loadout()
+      const first = rewards.powerUps()
       inventoryStore.startingLoadout = ['steady_hand']
 
-      expect(first).toEqual([])
-      expect(rewards.loadout()).toEqual(['steady_hand'])
+      expect(first.equipped).toEqual([])
+      expect(rewards.powerUps().equipped).toEqual(['steady_hand'])
+    })
+
+    test('keeps the owned hand charges when it settles with no loadout', async () => {
+      inventoryStore.startingLoadout = null
+      inventoryStore.ownedCountOf = (key) => (key === 'draw_again' ? 3 : 0)
+
+      await rewards.settled()
+
+      expect(rewards.powerUps()).toEqual({ equipped: [], charges: { draw_again: 3 } })
     })
   })
 
-  describe('loadoutSettled', () => {
-    test("hands back the inventory's own wait for its reads", () => {
-      const ready = Promise.resolve()
-      inventoryStore.loadoutReady = vi.fn(() => ready)
+  describe('settled', () => {
+    test("waits on the inventory's own reads", async () => {
+      inventoryStore.loadoutReady = vi.fn(() => Promise.resolve())
 
-      expect(rewards.loadoutSettled()).toBe(ready)
+      await expect(rewards.settled()).resolves.toBeUndefined()
       expect(inventoryStore.loadoutReady).toHaveBeenCalledOnce()
     })
   })
@@ -94,36 +109,65 @@ describe('useStudyRewardsPort', () => {
   })
 
   describe('spend', () => {
-    test('spends the fired keys under the session spend occasion', () => {
+    test('spends a key fired by the finish under the session spend occasion', () => {
       const spendCharges = vi.fn()
       inventoryStore.spendCharges = spendCharges
 
-      rewards.spend({ kind: 'spend-charges', keys: ['beginners_luck'], session_id: 's1' })
+      rewards.spend({
+        kind: 'spend',
+        key: 'beginners_luck',
+        at: { kind: 'finish' },
+        session_id: 's1'
+      })
 
       expect(spendCharges).toHaveBeenCalledExactlyOnceWith(['beginners_luck'], 'session:s1:spend')
     })
-  })
 
-  describe('charges', () => {
-    test('counts the owned charges of every hand power-up', () => {
-      inventoryStore.ownedCountOf = (key) => (key === 'draw_again' ? 4 : 0)
-
-      expect(rewards.charges()).toEqual({ draw_again: 4 })
-    })
-  })
-
-  describe('play', () => {
-    test.each([
-      [0, 'session:s1:play:0:0'],
-      [1, 'session:s1:play:1:0']
-    ])('spends play %i under its own play occasion', (play, occasion) => {
+    test('spends every fired key under the one session spend occasion', () => {
       const spendCharges = vi.fn()
       inventoryStore.spendCharges = spendCharges
 
-      rewards.play({ kind: 'spend-play', key: 'draw_again', play, session_id: 's1' })
+      for (const key of ['beginners_luck', 'steady_hand']) {
+        rewards.spend({ kind: 'spend', key, at: { kind: 'finish' }, session_id: 's1' })
+      }
+
+      expect(spendCharges.mock.calls).toEqual([
+        [['beginners_luck'], 'session:s1:spend'],
+        [['steady_hand'], 'session:s1:spend']
+      ])
+    })
+
+    test.each([
+      [0, 0, 'session:s1:play:0:0'],
+      [1, 0, 'session:s1:play:1:0'],
+      [1, 1, 'session:s1:play:1:1']
+    ])('spends play %i charge %i under its own play occasion', (play, charge, occasion) => {
+      const spendCharges = vi.fn()
+      inventoryStore.spendCharges = spendCharges
+
+      rewards.spend({
+        kind: 'spend',
+        key: 'draw_again',
+        at: { kind: 'play', play, charge },
+        session_id: 's1'
+      })
 
       expect(spendCharges).toHaveBeenCalledExactlyOnceWith(['draw_again'], occasion)
     })
+  })
+})
+
+describe('useRoundLoadout', () => {
+  test('reads the equipped slots of the starting power-ups', () => {
+    inventoryStore.startingLoadout = ['steady_hand']
+
+    expect(useRoundLoadout(useStudyRewardsPort()).value).toEqual(['steady_hand'])
+  })
+
+  test('is empty while the inventory is still loading', () => {
+    inventoryStore.startingLoadout = null
+
+    expect(useRoundLoadout(useStudyRewardsPort()).value).toEqual([])
   })
 })
 

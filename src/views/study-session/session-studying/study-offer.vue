@@ -14,7 +14,7 @@ import {
   type HandTileView,
   type TileJitter
 } from '../session-hand/hand-tiles'
-import type { OfferedCard } from '../session-hand-play'
+import type { OfferedCard } from '../session-powerup-view'
 import { tuckOffsets, type TuckSize } from '@/utils/animations/offer-tuck'
 import type { SfxOptions } from '@/sfx/roles'
 import { useEventListener } from '@/composables/ui'
@@ -208,7 +208,9 @@ function riserOf(card_id: number): HTMLElement | null {
 function pick() {
   if (chosen_id.value === null) return
 
-  dispatch({ type: 'intent', intent: { kind: 'pick-offer', card_id: chosen_id.value } })
+  const option = chosen_id.value
+
+  dispatch({ type: 'intent', intent: { kind: 'power-up', act: { kind: 'choose', option } } })
 }
 
 function onPress(event: PointerEvent) {
@@ -216,7 +218,7 @@ function onPress(event: PointerEvent) {
 
   if (!(target instanceof Element) || target.closest(KEPT_PRESS)) return
 
-  dispatch({ type: 'intent', intent: { kind: 'cancel-offer' } })
+  dispatch({ type: 'intent', intent: { kind: 'power-up', act: { kind: 'dismiss' } } })
 }
 </script>
 

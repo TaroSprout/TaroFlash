@@ -1,3 +1,4 @@
+import { startPowerUps } from '@shared/powerups'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { computed, shallowRef } from 'vue'
@@ -50,7 +51,7 @@ const SESSION_ID = 'a1b2c3d4-0000-4000-8000-000000000000'
 
 const IDENTITY = { session_id: SESSION_ID, deck_ids: [1, 2] }
 
-const SNAPSHOT = { version: 5, ...IDENTITY, sides: {}, closed: false }
+const SNAPSHOT = { version: 6, ...IDENTITY, sides: {}, closed: false }
 
 const OTHER_DECK_ID = 2
 
@@ -110,10 +111,8 @@ function makeSession({ draft = (cards) => cards, loadout = [] } = {}) {
       deck_ids: IDENTITY.deck_ids,
       presented,
       rewards: {
-        loadout: () => loadout,
-        loadoutSettled: () => Promise.resolve(),
-        charges: () => ({}),
-        play: vi.fn(),
+        powerUps: () => ({ equipped: loadout, charges: {} }),
+        settled: () => Promise.resolve(),
         award,
         spend: vi.fn()
       },
@@ -620,14 +619,14 @@ describe('restoring', () => {
       queue: [c1.id, c2.id],
       entries: [savedEntry(c1.id)],
       completed: false,
-      loadout: ['beginners_luck']
+      powerups: startPowerUps(['beginners_luck'], {})
     })
     session.start()
     session.review(Rating.Good)
     await flushPromises()
 
-    expect(store.record.value.loadout).toEqual(['beginners_luck'])
-    expect(persist.mock.calls.at(-1)[0].loadout).toEqual(['beginners_luck'])
+    expect(store.record.value.powerups.equipped).toEqual(['beginners_luck'])
+    expect(persist.mock.calls.at(-1)[0].powerups.equipped).toEqual(['beginners_luck'])
   })
 
   test('drops a persisted id the fetch did not return', async () => {

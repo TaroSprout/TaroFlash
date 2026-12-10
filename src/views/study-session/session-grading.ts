@@ -1,9 +1,8 @@
 import { createEmptyCard, Rating, State, TypeConvert, type FSRS, type Grade } from 'ts-fsrs'
-import { loadoutOf } from '@shared/powerups'
 import { difficultyFactor } from '@shared/rewards'
 import type { CardReviewResult } from '@type/study-session'
 import { activeId, entryOf, isServing } from './session-progress'
-import { scoreAnswer } from './session-powerups'
+import { scoreAnswer, type Scoring } from './session-powerups'
 import { advance, noChange, settleEnding } from './session-record'
 import type {
   DealtCard,
@@ -80,12 +79,12 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
     retrievability: scheduled.retrievability
   }
   const others = record.entries.filter((existing) => existing.card_id !== card_id)
-  const score = scoredPass(record, scheduled.result)
-  const graded: SessionRecord = { ...record, entries: [...others, entry], score }
+  const scoring = scoredPass(record, scheduled.result)
+  const graded: SessionRecord = { ...record, entries: [...others, entry], ...scoring }
 
   const save = saveEffects(graded, scheduled)
   const advanced = advance(graded)
-  const moved = scoreMoved(record.score, score) ? [SCORE_MOVED] : []
+  const moved = scoreMoved(record.score, graded.score) ? [SCORE_MOVED] : []
 
   return {
     record: advanced.record,
@@ -182,14 +181,12 @@ function canGrade(record: SessionRecord, card_id: number): boolean {
   return isServing(record) && activeId(record) === card_id
 }
 
-function scoredPass(record: SessionRecord, { card_id, passed }: CardReviewResult): SessionScore {
+function scoredPass(record: SessionRecord, { card_id, passed }: CardReviewResult): Scoring {
   const dealt = record.dealt[card_id]
 
-  if (!dealt) return record.score
+  if (!dealt) return { score: record.score, powerups: record.powerups }
 
-  const loadout = loadoutOf(record.loadout)
-
-  return scoreAnswer(record.score, { ...dealt, card_id, passed }, loadout)
+  return scoreAnswer(record, { ...dealt, card_id, passed })
 }
 
 function scoreMoved(before: SessionScore, after: SessionScore): boolean {

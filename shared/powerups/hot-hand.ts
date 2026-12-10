@@ -2,6 +2,7 @@ import { hotHandItem } from '@shared/items'
 import {
   definePowerUp,
   raiseFortune,
+  SPENT_IF_FIRED,
   type AnswerFacts,
   type AnswerPlay,
   type HistoryEntry
@@ -46,6 +47,7 @@ const HOT_HAND_RAISE = raiseFortune(hotHandBoost)
 export const hotHand = definePowerUp({
   item: hotHandItem,
   play: 'slotted',
+  cost: SPENT_IF_FIRED,
   fires: (play) => play.answer.passed && filledBefore(play) >= 1,
   changes: [HOT_HAND_RAISE]
 })

@@ -54,7 +54,7 @@ function mountSessionStudying({ active_card = CARD, score_beat = swept() } = {})
       session_loadout: ['beginners_luck'],
       handing_off: false,
       departing: null,
-      hand_offer: null
+      pending_choice: null
     },
     handles: { registerCardScore: vi.fn(), unregisterCardScore: vi.fn() }
   })

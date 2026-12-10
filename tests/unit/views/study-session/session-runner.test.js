@@ -39,7 +39,7 @@ function makeRunner(prompts) {
 function rewardsRunner() {
   const made = makeRunner()
 
-  made.ports.rewards = { award: vi.fn(), spend: vi.fn(), play: vi.fn() }
+  made.ports.rewards = { award: vi.fn(), spend: vi.fn() }
 
   return made
 }
@@ -79,7 +79,12 @@ describe('createSessionRunner', () => {
 
   test('routes a charge spend to the spend port, not the award port', () => {
     const { ports, runner } = rewardsRunner()
-    const effect = { kind: 'spend-charges', keys: ['beginners_luck'], session_id: 's1' }
+    const effect = {
+      kind: 'spend',
+      key: 'beginners_luck',
+      at: { kind: 'finish' },
+      session_id: 's1'
+    }
 
     runner.run([effect])
 
@@ -97,14 +102,18 @@ describe('createSessionRunner', () => {
     expect(ports.rewards.spend).not.toHaveBeenCalled()
   })
 
-  test('routes a hand play to the play port', () => {
+  test('routes a hand play spend to the spend port', () => {
     const { ports, runner } = rewardsRunner()
-    const effect = { kind: 'spend-play', key: 'draw_again', play: 0, session_id: 's1' }
+    const effect = {
+      kind: 'spend',
+      key: 'draw_again',
+      at: { kind: 'play', play: 0, charge: 0 },
+      session_id: 's1'
+    }
 
     runner.run([effect])
 
-    expect(ports.rewards.play).toHaveBeenCalledExactlyOnceWith(effect)
-    expect(ports.rewards.spend).not.toHaveBeenCalled()
+    expect(ports.rewards.spend).toHaveBeenCalledExactlyOnceWith(effect)
     expect(ports.rewards.award).not.toHaveBeenCalled()
   })
 
@@ -113,10 +122,10 @@ describe('createSessionRunner', () => {
     const rolls = [0.1, 0.5, 0.9]
     ports.random = { next: vi.fn(() => rolls.shift()) }
 
-    runner.run([{ kind: 'deal-offer', key: 'draw_again', card_id: 4, count: 3 }])
+    runner.run([{ kind: 'roll-power-up', key: 'draw_again', card_id: 4, count: 3 }])
 
     expect(report).toHaveBeenCalledExactlyOnceWith({
-      type: 'offer-dealt',
+      type: 'power-up-rolled',
       key: 'draw_again',
       card_id: 4,
       rolls: [0.1, 0.5, 0.9]

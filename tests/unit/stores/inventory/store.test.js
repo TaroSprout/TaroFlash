@@ -475,6 +475,29 @@ describe('useInventoryStore', () => {
       expect(store.startingLoadout).toEqual(['beginners_luck'])
     })
 
+    test('several keys under one occasion queue one spend per key', async () => {
+      await owning({ beginners_luck: 1, steady_hand: 1 })
+
+      store.spendCharges(['beginners_luck', 'steady_hand'], 'session:s1:spend')
+
+      expect(ledger.ops.map(({ id }) => id)).toEqual([
+        'spend:["beginners_luck","session:s1:spend"]',
+        'spend:["steady_hand","session:s1:spend"]'
+      ])
+    })
+
+    test('a spend of several keys and a spend per key share their ledger ops', async () => {
+      await owning({ beginners_luck: 2, steady_hand: 2 })
+
+      store.spendCharges(['beginners_luck', 'steady_hand'], 'session:s1:spend')
+      store.spendCharges(['beginners_luck'], 'session:s1:spend')
+      store.spendCharges(['steady_hand'], 'session:s1:spend')
+
+      expect(ledger.ops).toHaveLength(2)
+      expect(store.ownedCountOf('beginners_luck')).toBe(1)
+      expect(store.ownedCountOf('steady_hand')).toBe(1)
+    })
+
     test('the same occasion spends once', async () => {
       await owning({ beginners_luck: 2 })
 

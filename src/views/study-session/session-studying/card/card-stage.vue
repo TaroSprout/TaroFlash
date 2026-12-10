@@ -33,7 +33,7 @@ const {
   departing,
   handing_off: handoff,
   preview_side: next_card_side,
-  hand_offer
+  pending_choice
 } = view
 const { activeCardEl } = handles
 const motion = useMotionStore()
@@ -57,7 +57,7 @@ const { preview_style, onDragProgress } = useCardPreview({
 
 const { current_cover } = useCoverCarousel(
   () => resolution.covers.value,
-  () => display_side.value === 'cover' && hand_offer.value === null,
+  () => display_side.value === 'cover' && pending_choice.value === null,
   () => activeCardEl()
 )
 
@@ -168,7 +168,7 @@ onUnmounted(() => cover_tween?.kill())
   <div
     data-testid="study-card__container"
     class="relative flex items-center justify-center"
-    :inert="hand_offer !== null"
+    :inert="pending_choice !== null"
   >
     <div
       v-if="!loading && preview_card"
@@ -195,7 +195,7 @@ onUnmounted(() => cover_tween?.kill())
       @enter-cancelled="onStowEnterCancelled"
       @leave="onStowLeave"
     >
-      <div v-show="hand_offer === null" data-testid="study-card__stow">
+      <div v-show="pending_choice === null" data-testid="study-card__stow">
         <transition
           :css="false"
           appear

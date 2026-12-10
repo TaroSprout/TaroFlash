@@ -1,6 +1,6 @@
 import type { Grade } from 'ts-fsrs'
 import type { SessionFact } from './session-facts'
-import type { PayoutFiring } from './session-record-types'
+import type { PayoutFiring } from '@shared/powerups'
 import type { StudySession } from './session-types'
 import type { SfxRole } from '@/sfx/roles'
 

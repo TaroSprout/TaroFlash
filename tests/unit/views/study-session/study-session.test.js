@@ -60,7 +60,7 @@ function entry(card_id, save = 'saved') {
 
 function snapshot(overrides = {}) {
   return {
-    version: 5,
+    version: 6,
     session_id: 'restored',
     deck_ids: [1],
     queue: [1, 2],
@@ -128,7 +128,10 @@ describe('started', () => {
   test('lifts the start onto the session, keeping its cards', () => {
     const before = live([1], undefined, 'cover')
 
-    const { state, effects } = reduce(before, { type: 'started', loadout: [] })
+    const { state, effects } = reduce(before, {
+      type: 'started',
+      powerups: { equipped: [], charges: {} }
+    })
 
     expect(state.record.phase).toBe('studying')
     expect(state.cards).toBe(before.cards)
@@ -138,7 +141,7 @@ describe('started', () => {
   test('a start that leaves the record alone leaves the session alone', () => {
     const before = live([1])
 
-    const { state } = reduce(before, { type: 'started', loadout: [] })
+    const { state } = reduce(before, { type: 'started', powerups: { equipped: [], charges: {} } })
 
     expect(state).toBe(before)
   })
@@ -146,7 +149,10 @@ describe('started', () => {
   test('a start before the session is live changes nothing', () => {
     const loading = opened(undefined).state
 
-    const { state, effects } = reduce(loading, { type: 'started', loadout: [] })
+    const { state, effects } = reduce(loading, {
+      type: 'started',
+      powerups: { equipped: [], charges: {} }
+    })
 
     expect(state).toBe(loading)
     expect(effects).toEqual([])
@@ -778,7 +784,10 @@ describe('released', () => {
 
 describe('persist', () => {
   test('a step that leaves the record alone persists nothing', () => {
-    const { effects } = reduce(live([1]), { type: 'started', loadout: [] })
+    const { effects } = reduce(live([1]), {
+      type: 'started',
+      powerups: { equipped: [], charges: {} }
+    })
 
     expect(effects).toEqual([])
   })

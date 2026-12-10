@@ -1,73 +1,66 @@
 import {
-  applyChange,
-  loadoutOf,
-  type AnswerPlay,
-  type HistoryEntry,
-  type Loadout,
-  type SlottedKey,
-  type SlottedPowerUp
+  addFortune,
+  answer,
+  pendingOf,
+  play,
+  type PayoutFiring,
+  type PendingChoice,
+  type PlayAct,
+  type PlayContext,
+  type PlayOutcome
 } from '@shared/powerups'
 import { sessionScore } from '@shared/rewards'
+import { spendFact, type SessionFact } from './session-facts'
 import type {
   ArrivalPreview,
   ArrivingCard,
-  Firing,
   Payout,
-  PayoutFiring,
   ScoredAnswer,
+  SessionEffect,
   SessionRecord,
-  SessionScore
+  SessionScore,
+  Transition
 } from './session-record-types'
-import { activeId } from './session-progress'
+import type { StudySession } from './session-types'
+import { activeId, laterIds, recordOf } from './session-progress'
 import { passPoints } from './session-round'
 
-type HandPlayEntry = Extract<HistoryEntry, { kind: 'hand-play' }>
+export type Scoring = Pick<SessionRecord, 'score' | 'powerups'>
 
-type PlayedAnswer = { score: SessionScore; payout: Payout }
+type PlayedAnswer = Scoring & { payout: Payout }
 
-const TENTHS = 10
+const NO_PAYOUT: Payout = { points: 0, firings: [] }
 
 export function emptySessionScore(): SessionScore {
-  return { points: 0, fortune: sessionScore.base_fortune, scored: [], firings: [], history: [] }
+  return { points: 0, fortune: sessionScore.base_fortune, scored: [] }
 }
 
-export function scoreAnswer(
-  score: SessionScore,
-  answer: ScoredAnswer,
-  loadout: Loadout
-): SessionScore {
-  return playAnswer(score, answer, loadout).score
+export function scoreAnswer(scoring: Scoring, scored: ScoredAnswer): Scoring {
+  const { score, powerups } = playAnswer(scoring, scored)
+
+  return { score, powerups }
 }
 
-export function playAnswer(
-  score: SessionScore,
-  answer: ScoredAnswer,
-  loadout: Loadout
-): PlayedAnswer {
-  if (score.scored.includes(answer.card_id)) return { score, payout: { points: 0, firings: [] } }
+export function playAnswer(scoring: Scoring, scored: ScoredAnswer): PlayedAnswer {
+  const { score, powerups } = scoring
 
-  const play: AnswerPlay = { answer, history: score.history }
-  const points = answer.passed ? passPoints(answer) : 0
-  const scored = answer.passed ? scorePass(score, answer.card_id, points) : score
-  const passed: PlayedAnswer = { score: scored, payout: { points, firings: [] } }
-  const raised = loadout.reduce((next, powerUp) => {
-    const score = applyPowerUp(next.score, powerUp, play, answer)
+  if (score.scored.includes(scored.card_id)) return { score, powerups, payout: NO_PAYOUT }
 
-    return withFiring(next, score, powerUp.item.key)
-  }, passed)
-  const entry: HistoryEntry = { kind: 'answer', answer }
-  const history = [...raised.score.history, entry]
+  const points = scored.passed ? passPoints(scored) : 0
+  const passed = scored.passed ? scorePass(score, scored.card_id, points) : score
 
-  return { score: { ...raised.score, history }, payout: raised.payout }
+  if (!powerups) return { score: passed, powerups, payout: { points, firings: [] } }
+
+  const outcome = answer(powerups, scored)
+  const fortune = outcome.firings.reduce(foldFiring, passed.fortune)
+  const payout: Payout = { points, firings: outcome.firings }
+
+  return { score: { ...passed, fortune }, powerups: outcome.state, payout }
 }
 
-export function arrivalPreview(
-  score: SessionScore,
-  arriving: ArrivingCard,
-  loadout: Loadout
-): ArrivalPreview {
-  const answer: ScoredAnswer = { ...arriving, passed: true }
-  const { payout } = playAnswer(score, answer, loadout)
+export function arrivalPreview(scoring: Scoring, arriving: ArrivingCard): ArrivalPreview {
+  const scored: ScoredAnswer = { ...arriving, passed: true }
+  const { payout } = playAnswer(scoring, scored)
 
   return { card_id: arriving.card_id, ...payout }
 }
@@ -81,19 +74,48 @@ export function arrivalPreviewOf(record: SessionRecord): ArrivalPreview | null {
 
   if (!dealt) return null
 
-  const loadout = loadoutOf(record.loadout)
-
-  return arrivalPreview(record.score, { ...dealt, card_id }, loadout)
+  return arrivalPreview(record, { ...dealt, card_id })
 }
 
-export function scoreHandPlay(score: SessionScore, entry: HandPlayEntry): SessionScore {
-  return { ...score, history: [...score.history, entry] }
+export function playContextOf(record: SessionRecord): PlayContext {
+  return { card_id: activeId(record), pool: laterIds(record) }
 }
 
-export function firedKeys({ firings }: Pick<SessionScore, 'firings'>): SlottedKey[] {
-  const keys = firings.map(({ key }) => key)
+export function pendingChoiceOf(record: SessionRecord): PendingChoice | null {
+  if (!record.powerups) return null
 
-  return [...new Set(keys)]
+  const ctx = playContextOf(record)
+
+  return pendingOf(record.powerups, ctx)
+}
+
+export function hasPendingChoice(session: StudySession): boolean {
+  const record = recordOf(session)
+
+  return record !== null && pendingChoiceOf(record) !== null
+}
+
+export function playPowerUp(record: SessionRecord, act: PlayAct): Transition {
+  if (!record.powerups || !isPlayableIn(record, act)) return { record, effects: [], facts: [] }
+
+  const ctx = playContextOf(record)
+  const outcome = play(record.powerups, act, ctx)
+  const facts = [...outcome.spends.map(spendFact), ...servedFacts(outcome)]
+  const effects = rollEffects(outcome)
+
+  if (outcome.state === record.powerups && !outcome.swap) return { record, effects, facts }
+
+  const queue = outcome.swap ? swapped(record.queue, outcome.swap) : record.queue
+
+  return { record: { ...record, queue, powerups: outcome.state }, effects, facts }
+}
+
+function isPlayableIn(record: SessionRecord, act: PlayAct): boolean {
+  return act.kind === 'dismiss' || record.phase === 'studying'
+}
+
+function foldFiring(fortune: number, firing: PayoutFiring): number {
+  return addFortune(fortune, firing.fortune)
 }
 
 function scorePass(score: SessionScore, card_id: number, earned: number): SessionScore {
@@ -104,38 +126,19 @@ function scorePass(score: SessionScore, card_id: number, earned: number): Sessio
   }
 }
 
-function withFiring(played: PlayedAnswer, score: SessionScore, key: SlottedKey): PlayedAnswer {
-  if (score === played.score) return played
-
-  const fortune = toTenths(score.fortune - played.score.fortune)
-  const firing: PayoutFiring = { key, fortune }
-  const firings = [...played.payout.firings, firing]
-
-  return { score, payout: { ...played.payout, firings } }
+function servedFacts({ served }: PlayOutcome): SessionFact[] {
+  return served === undefined ? [] : [{ kind: 'card-served', card_id: served }]
 }
 
-function toTenths(value: number): number {
-  return Math.round(value * TENTHS) / TENTHS
+function rollEffects({ roll }: PlayOutcome): SessionEffect[] {
+  return roll ? [{ kind: 'roll-power-up', ...roll }] : []
 }
 
-function applyPowerUp(
-  score: SessionScore,
-  powerUp: SlottedPowerUp<SlottedKey>,
-  play: AnswerPlay,
-  { card_id }: ScoredAnswer
-): SessionScore {
-  const firing: Firing = { card_id, key: powerUp.item.key }
+function swapped(queue: readonly number[], { from, to }: { from: number; to: number }): number[] {
+  return queue.map((id) => {
+    if (id === from) return to
+    if (id === to) return from
 
-  if (!powerUp.fires(play) || hasFired(score, firing)) return score
-
-  const fortune = powerUp.changes.reduce(
-    (next, change) => applyChange(next, change, play),
-    score.fortune
-  )
-
-  return { ...score, fortune, firings: [...score.firings, firing] }
-}
-
-function hasFired({ firings }: SessionScore, { card_id, key }: Firing): boolean {
-  return firings.some((firing) => firing.card_id === card_id && firing.key === key)
+    return id
+  })
 }

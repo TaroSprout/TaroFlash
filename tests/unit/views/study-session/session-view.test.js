@@ -6,6 +6,7 @@ import { sessionViewOf, viewOf } from '@/views/study-session/session-view'
 import { createStudySession } from '@/views/study-session/session-engine'
 import { activeCardOf } from '@/views/study-session/session-progress'
 import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
+import { startPowerUps } from '@shared/powerups'
 import { POINTS_PER_PASS } from '@shared/rewards'
 import { liveSession, studyEntry, studyState, withDealt } from '@tests/fixtures/study-session'
 
@@ -19,19 +20,20 @@ const FIXED_SCHEDULER = new FSRS(generatorParameters({ enable_fuzz: false }))
 
 function live({ queue = [1, 2], served = [] } = {}) {
   const entries = served.map((card_id) => studyEntry(card_id))
-  const score = served.reduce(
+  const unscored = { score: emptySessionScore(), powerups: startPowerUps([], {}) }
+  const { score, powerups } = served.reduce(
     (running, card_id) =>
-      scoreAnswer(running, { card_id, passed: true, weight: 1, difficulty_factor: 1 }, []),
-    emptySessionScore()
+      scoreAnswer(running, { card_id, passed: true, weight: 1, difficulty_factor: 1 }),
+    unscored
   )
-  const session = liveSession({ queue, entries, score, decks: DECKS })
+  const session = liveSession({ queue, entries, score, powerups, decks: DECKS })
   const cards = new Map(queue.map((id) => [id, { id, deck_id: 1, review: null }]))
 
   return { ...session, cards }
 }
 
 function send(state, event, at) {
-  return step(state, event, { at, loadout: [] }).state
+  return step(state, event, { at, powerups: { equipped: [], charges: {} } }).state
 }
 
 describe('while the graded card is in flight', () => {
@@ -112,12 +114,7 @@ describe('session reads', () => {
     expect(view.session_score).toEqual({
       points: 1000,
       fortune: 1,
-      scored: [1, 2, 3, 4, 5],
-      firings: [],
-      history: [1, 2, 3, 4, 5].map((card_id) => ({
-        kind: 'answer',
-        answer: { card_id, passed: true, weight: 1, difficulty_factor: 1 }
-      }))
+      scored: [1, 2, 3, 4, 5]
     })
   })
 
@@ -160,10 +157,8 @@ function enginePorts(cards, { save, stored, random = 0.25, loadout } = {}) {
     clock: { now: () => ACTIVATED, after: vi.fn(() => () => undefined) },
     random: { next: () => random, uuid: () => 's1' },
     rewards: {
-      loadout: () => loadout ?? [],
-      loadoutSettled: () => Promise.resolve(),
-      charges: () => ({}),
-      play: vi.fn(),
+      powerUps: () => ({ equipped: loadout ?? [], charges: {} }),
+      settled: () => Promise.resolve(),
       award: vi.fn(),
       spend: vi.fn()
     },
@@ -210,7 +205,7 @@ describe('through the real engine', () => {
     ]
     const engine = await opened(cards, {
       stored: {
-        version: 5,
+        version: 6,
         session_id: 's1',
         deck_ids: [1],
         queue: [1, 2],
@@ -317,7 +312,7 @@ describe('arrival preview', () => {
   test('previews exactly the points and firings the pass then banks', () => {
     const state = studying((session) => ({
       ...withDealt(session.record, 1, { is_new: true, weight: 0.5 }),
-      loadout: ['beginners_luck']
+      powerups: startPowerUps(['beginners_luck'], {})
     }))
     const preview = viewOf(state).arrival_preview
 
@@ -333,13 +328,21 @@ describe('arrival preview', () => {
     const state = studying((session) => ({
       ...withDealt(session.record, 3, { weight: 0.25 }),
       score: { ...session.record.score, fortune: 1.2 },
-      hand: { charges: { draw_again: 1 }, played: [], offer: null }
+      powerups: startPowerUps([], { draw_again: 1 })
     }))
-    const played = send(state, intent('play-hand', { key: 'draw_again' }), ACTIVATED)
-    const dealt = { type: 'offer-dealt', key: 'draw_again', card_id: 1, rolls: [0, 0, 0] }
+    const played = send(
+      state,
+      intent('power-up', { act: { kind: 'play', key: 'draw_again' } }),
+      ACTIVATED
+    )
+    const dealt = { type: 'power-up-rolled', key: 'draw_again', card_id: 1, rolls: [0, 0, 0] }
     const offered = send(played, dealt, ACTIVATED)
 
-    const swapped = send(offered, intent('pick-offer', { card_id: 3 }), ACTIVATED)
+    const swapped = send(
+      offered,
+      intent('power-up', { act: { kind: 'choose', option: 3 } }),
+      ACTIVATED
+    )
 
     expect(viewOf(state).arrival_preview.card_id).toBe(1)
     expect(viewOf(swapped).arrival_preview).toEqual({
@@ -351,9 +354,9 @@ describe('arrival preview', () => {
 })
 
 describe('the studying pouch', () => {
-  function studying(hand = null) {
+  function studying(powerups = null) {
     const session = live({ queue: [1, 2, 3] })
-    const record = hand ? { ...session.record, hand } : session.record
+    const record = powerups ? { ...session.record, powerups } : session.record
 
     return studyState({ ...session, record }, {}, ACTIVATED)
   }
@@ -367,9 +370,9 @@ describe('the studying pouch', () => {
   })
 
   test('marks each hand power-up playable from the live hand', () => {
-    const hand = { charges: { draw_again: 1 }, played: [], offer: null }
+    const powerups = startPowerUps([], { draw_again: 1 })
 
-    expect(viewOf(studying(hand)).hand_playable).toEqual({ draw_again: true })
+    expect(viewOf(studying(powerups)).hand_playable).toEqual({ draw_again: true })
     expect(viewOf(studying()).hand_playable).toEqual({ draw_again: false })
   })
 })

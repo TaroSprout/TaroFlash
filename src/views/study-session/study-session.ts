@@ -1,7 +1,7 @@
 import { bankedClips } from '@shared/rewards'
 import { closeConfirmed, drop, holdExpired, start, stop } from './session-record'
 import { grade, saveConfirmed, saveFailed } from './session-grading'
-import { cancelOffer, dealOffer, pickOffer, playHand } from './session-hand-play'
+import { playPowerUp } from './session-powerups'
 import { recordOf } from './session-progress'
 import { snapshotOf } from './session-snapshot'
 import { load, open, release, retry, type LiveSeed } from './session-boot'
@@ -14,6 +14,8 @@ type CardSaveSettled = Extract<SessionEvent, { type: 'card-save-settled' }>
 
 type DeleteSettled = Extract<SessionEvent, { type: 'delete-settled' }>
 
+type PowerUpRolled = Extract<SessionEvent, { type: 'power-up-rolled' }>
+
 type LiveSession = Extract<StudySession, { status: 'live' }>
 
 type RecordEvent = Extract<SessionEvent, { type: (typeof RECORD_EVENTS)[number] }>
@@ -25,10 +27,8 @@ const RECORD_EVENTS = [
   'save-settled',
   'hold-expired',
   'close-confirmed',
-  'hand-played',
-  'offer-dealt',
-  'offer-picked',
-  'offer-cancelled'
+  'power-up',
+  'power-up-rolled'
 ] as const satisfies readonly SessionEvent['type'][]
 
 export function reduce(state: StudySession, event: SessionEvent): SessionTransition {
@@ -84,17 +84,19 @@ function stepRecord(state: StudySession, event: RecordEvent): SessionTransition 
 }
 
 function recordStepOf(event: RecordEvent): SessionStep {
-  if (event.type === 'started') return (record) => start(record, event.loadout, event.charges)
+  if (event.type === 'started') return (record) => start(record, event.powerups)
   if (event.type === 'graded') return (record) => grade(record, event.scheduled)
   if (event.type === 'card-removed') return (record) => drop(record, event.card_id)
   if (event.type === 'save-settled') return (record) => settleSave(record, event)
   if (event.type === 'hold-expired') return holdExpired
   if (event.type === 'close-confirmed') return closeConfirmed
-  if (event.type === 'hand-played') return (record) => playHand(record, event.key)
-  if (event.type === 'offer-dealt') return (record) => dealOffer(record, event)
-  if (event.type === 'offer-picked') return (record) => pickOffer(record, event.card_id)
+  if (event.type === 'power-up') return (record) => playPowerUp(record, event.act)
 
-  return cancelOffer
+  return (record) => rollPowerUp(record, event)
+}
+
+function rollPowerUp(record: SessionRecord, { key, card_id, rolls }: PowerUpRolled): Transition {
+  return playPowerUp(record, { kind: 'rolled', key, card_id, rolls })
 }
 
 function stepLive(state: StudySession, step: SessionStep): SessionTransition {

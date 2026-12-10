@@ -35,7 +35,7 @@ const INTERACTION_KINDS: ReadonlySet<RunnerEffect['kind']> = new Set([
 
 type EffectOf<K extends StudyEffect['kind']> = Extract<StudyEffect, { kind: K }>
 
-type RewardEffect = AwardEffect | EffectOf<'deal-offer'>
+type RewardEffect = AwardEffect | EffectOf<'roll-power-up'>
 
 export function createSessionRunner(
   ports: StudyPorts,
@@ -86,7 +86,7 @@ export function createSessionRunner(
 }
 
 function isRewardEffect(effect: RunnerEffect): effect is RewardEffect {
-  return isAwardFact(effect) || effect.kind === 'deal-offer'
+  return isAwardFact(effect) || effect.kind === 'roll-power-up'
 }
 
 function runRewardEffect(
@@ -94,9 +94,8 @@ function runRewardEffect(
   effect: RewardEffect,
   report: (event: SessionSettlement) => void
 ) {
-  if (effect.kind === 'deal-offer') return dealOffer(ports, effect, report)
-  if (effect.kind === 'spend-charges') return ports.rewards.spend(effect)
-  if (effect.kind === 'spend-play') return ports.rewards.play(effect)
+  if (effect.kind === 'roll-power-up') return rollPowerUp(ports, effect, report)
+  if (effect.kind === 'spend') return ports.rewards.spend(effect)
 
   ports.rewards.award(effect)
 }
@@ -105,14 +104,14 @@ function recordRound(ports: SessionPorts, effect: RoundEffect) {
   ports.api.recordRound(effect).catch(() => undefined)
 }
 
-function dealOffer(
+function rollPowerUp(
   ports: SessionPorts,
-  { key, card_id, count }: EffectOf<'deal-offer'>,
+  { key, card_id, count }: EffectOf<'roll-power-up'>,
   report: (event: SessionSettlement) => void
 ) {
   const rolls = rollsOf(ports, count)
 
-  report({ type: 'offer-dealt', key, card_id, rolls })
+  report({ type: 'power-up-rolled', key, card_id, rolls })
 }
 
 function rollsOf(ports: SessionPorts, count: number): number[] {

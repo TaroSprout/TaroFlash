@@ -20,7 +20,7 @@ export function useCardScoreMotion(targets: CardScoreTargets, held_card_id: () =
     active_card,
     handing_off,
     departing,
-    hand_offer
+    pending_choice
   } = view
   const motion = useMotionStore()
   const card_sweep = useCardScoreSweep({ ...targets, loadout: () => session_loadout.value })
@@ -42,7 +42,7 @@ export function useCardScoreMotion(targets: CardScoreTargets, held_card_id: () =
     const card_id = active_card.value?.id
 
     if (!arrival || card_id === undefined || arrival.card_id !== card_id) return false
-    if (!SHOWN_BEATS.has(arrival.beat) || hand_offer.value !== null) return false
+    if (!SHOWN_BEATS.has(arrival.beat) || pending_choice.value !== null) return false
 
     return !handing_off.value && departing.value === null && held_card_id() !== card_id
   })

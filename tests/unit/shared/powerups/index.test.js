@@ -2,7 +2,6 @@ import { describe, test, expect } from 'vite-plus/test'
 import { drawAgainItem } from '@shared/items'
 import {
   HAND_POWER_UPS,
-  HAND_POWER_UP_BY_KEY,
   POWER_UPS,
   POWER_UP_BY_KEY,
   POWER_UP_FORTUNE,
@@ -118,12 +117,12 @@ describe('drawAgain', () => {
     expect(drawAgain.change).toEqual({ kind: 'trade-card', offers: 3 })
   })
 
-  test('is found by its key among the hand power-ups', () => {
-    expect(HAND_POWER_UP_BY_KEY).toEqual({ draw_again: drawAgain })
+  test('is found by its key among the power-ups', () => {
+    expect(POWER_UP_BY_KEY.draw_again).toBe(drawAgain)
   })
 
   test('costs one charge and no Fortune', () => {
-    expect(DRAW_AGAIN_COST).toEqual({ charges: 1 })
+    expect(DRAW_AGAIN_COST).toEqual({ charges: 1, spent: 'on-play' })
   })
 })
 
@@ -182,13 +181,13 @@ describe('POWER_UP_BY_KEY', () => {
     expect(POWER_UP_BY_KEY.redemption).toBe(redemption)
   })
 
-  test('maps every slotted power-up by its key', () => {
+  test('maps every power-up by its key', () => {
     expect(Object.keys(POWER_UP_BY_KEY).sort()).toEqual(
-      SLOTTED_POWER_UPS.map(({ item }) => item.key).sort()
+      POWER_UPS.map(({ item }) => item.key).sort()
     )
   })
 
-  test.each(SLOTTED_POWER_UPS.map((powerUp) => [powerUp.item.key, powerUp]))(
+  test.each(POWER_UPS.map((powerUp) => [powerUp.item.key, powerUp]))(
     '%s maps to itself',
     (key, powerUp) => {
       expect(POWER_UP_BY_KEY[key]).toBe(powerUp)

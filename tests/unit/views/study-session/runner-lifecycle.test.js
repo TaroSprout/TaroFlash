@@ -14,7 +14,7 @@ function makeLifecycle({ closeSession = vi.fn().mockResolvedValue(undefined) } =
         return () => (timer.cancelled = true)
       })
     },
-    rewards: { loadoutSettled: vi.fn().mockResolvedValue(undefined) }
+    rewards: { settled: vi.fn().mockResolvedValue(undefined) }
   }
   const report = vi.fn()
   const lifecycle = createSessionLifecycle(ports, report)
@@ -86,7 +86,7 @@ describe('createSessionLifecycle', () => {
     lifecycle.awaitLoadout()
     await flushPromises()
 
-    expect(ports.rewards.loadoutSettled).toHaveBeenCalledOnce()
+    expect(ports.rewards.settled).toHaveBeenCalledOnce()
     expect(report).toHaveBeenCalledExactlyOnceWith({ type: 'loadout-settled' })
   })
 })

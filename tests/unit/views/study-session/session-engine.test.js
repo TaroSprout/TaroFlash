@@ -35,7 +35,7 @@ function card(id, overrides = {}) {
 
 function snapshot(overrides = {}) {
   return {
-    version: 5,
+    version: 6,
     session_id: 'sess-1',
     deck_ids: [1],
     queue: [],
@@ -95,12 +95,12 @@ function fakePorts({
       },
       random: { next: vi.fn(() => 0.25), uuid: vi.fn(() => SESSION_ID) },
       rewards: {
-        loadout: vi.fn(() => inventory.loadout),
-        loadoutSettled: vi.fn(() => (pending ? settled : Promise.resolve())),
+        powerUps: vi.fn(() =>
+          inventory.loadout === null ? null : { equipped: inventory.loadout, charges }
+        ),
+        settled: vi.fn(() => (pending ? settled : Promise.resolve())),
         award: vi.fn(),
-        spend: vi.fn(),
-        charges: vi.fn(() => charges),
-        play: vi.fn()
+        spend: vi.fn()
       },
       notices: {
         saveFailed: vi.fn(),
@@ -807,17 +807,17 @@ describe('the loadout', () => {
   test('is read from the rewards port when the session starts', async () => {
     const { engine } = await studyingEngine({ loadout: ['beginners_luck'] })
 
-    expect(recordOf(engine).loadout).toEqual(['beginners_luck'])
+    expect(recordOf(engine).powerups.equipped).toEqual(['beginners_luck'])
   })
 
   test('a loadout change mid-session leaves Fortune as the start locked it', async () => {
     const { engine, ports } = await studyingEngine()
-    ports.rewards.loadout.mockReturnValue(['beginners_luck'])
+    ports.rewards.powerUps.mockReturnValue({ equipped: ['beginners_luck'], charges: {} })
 
     grade(engine)
     await flushPromises()
 
-    expect(recordOf(engine).loadout).toEqual([])
+    expect(recordOf(engine).powerups.equipped).toEqual([])
     expect(recordOf(engine).score.fortune).toBe(1)
   })
 
@@ -850,23 +850,23 @@ describe('a hand play', () => {
   }
 
   function drawAgain(engine, card_id) {
-    intend(engine, { kind: 'play-hand', key: 'draw_again' })
-    intend(engine, { kind: 'pick-offer', card_id })
+    intend(engine, { kind: 'power-up', act: { kind: 'play', key: 'draw_again' } })
+    intend(engine, { kind: 'power-up', act: { kind: 'choose', option: card_id } })
   }
 
   test('rolls an offer, and a pick pays for the play through the rewards port once', async () => {
     const { engine, ports } = await luckyEngine()
 
     const { fortune } = recordOf(engine).score
-    intend(engine, { kind: 'play-hand', key: 'draw_again' })
-    const { offered } = recordOf(engine).hand.offer
-    intend(engine, { kind: 'pick-offer', card_id: offered[0] })
+    intend(engine, { kind: 'power-up', act: { kind: 'play', key: 'draw_again' } })
+    const { options: offered } = recordOf(engine).powerups.pending
+    intend(engine, { kind: 'power-up', act: { kind: 'choose', option: offered[0] } })
 
     expect(offered).toHaveLength(3)
-    expect(ports.rewards.play).toHaveBeenCalledExactlyOnceWith({
-      kind: 'spend-play',
+    expect(ports.rewards.spend).toHaveBeenCalledExactlyOnceWith({
+      kind: 'spend',
       key: 'draw_again',
-      play: 0,
+      at: { kind: 'play', play: 0, charge: 0 },
       session_id: SESSION_ID
     })
     expect(recordOf(engine).score.fortune).toBe(fortune)
@@ -874,10 +874,10 @@ describe('a hand play', () => {
 
   test('times the picked card, so its saved review carries its play', async () => {
     const { engine, ports } = await luckyEngine()
-    intend(engine, { kind: 'play-hand', key: 'draw_again' })
-    const [picked] = recordOf(engine).hand.offer.offered
+    intend(engine, { kind: 'power-up', act: { kind: 'play', key: 'draw_again' } })
+    const [picked] = recordOf(engine).powerups.pending.options
 
-    intend(engine, { kind: 'pick-offer', card_id: picked })
+    intend(engine, { kind: 'power-up', act: { kind: 'choose', option: picked } })
     fling(engine)
 
     const [vars] = ports.api.saveReview.mock.calls.at(-1)
@@ -895,15 +895,18 @@ describe('a hand play', () => {
   test('charges raised mid-session allow no second play', async () => {
     const { engine, ports } = await luckyEngine()
     drawAgain(engine, 5)
-    ports.rewards.charges.mockReturnValue({ draw_again: 5 })
+    ports.rewards.powerUps.mockReturnValue({
+      equipped: ['beginners_luck'],
+      charges: { draw_again: 5 }
+    })
     grade(engine)
     grade(engine)
     await flushPromises()
 
-    intend(engine, { kind: 'play-hand', key: 'draw_again' })
+    intend(engine, { kind: 'power-up', act: { kind: 'play', key: 'draw_again' } })
 
-    expect(recordOf(engine).hand.offer).toBeNull()
-    expect(ports.rewards.play).toHaveBeenCalledOnce()
+    expect(recordOf(engine).powerups.pending).toBeNull()
+    expect(ports.rewards.spend).toHaveBeenCalledOnce()
   })
 })
 
@@ -927,7 +930,7 @@ describe('a start before the inventory loads', () => {
 
     expect(engine.getState().ui.start_held).toBe(false)
     expect(recordOf(engine).phase).toBe('studying')
-    expect(recordOf(engine).loadout).toEqual(['beginners_luck'])
+    expect(recordOf(engine).powerups.equipped).toEqual(['beginners_luck'])
     expect(introsOf(ports)).toHaveLength(1)
   })
 
@@ -940,7 +943,7 @@ describe('a start before the inventory loads', () => {
     await flushPromises()
 
     expect(recordOf(engine).phase).toBe('studying')
-    expect(recordOf(engine).loadout).toEqual([])
+    expect(recordOf(engine).powerups.equipped).toEqual([])
   })
 
   test('a second tap while held waits once and starts once', async () => {
@@ -952,12 +955,12 @@ describe('a start before the inventory loads', () => {
     intend(engine, { kind: 'start' })
 
     expect(engine.getState()).toBe(held)
-    expect(ports.rewards.loadoutSettled).toHaveBeenCalledOnce()
+    expect(ports.rewards.settled).toHaveBeenCalledOnce()
 
     settleLoadout(['beginners_luck'])
     await flushPromises()
 
-    expect(recordOf(engine).loadout).toEqual(['beginners_luck'])
+    expect(recordOf(engine).powerups.equipped).toEqual(['beginners_luck'])
     expect(introsOf(ports)).toHaveLength(1)
   })
 

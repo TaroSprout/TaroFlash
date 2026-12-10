@@ -12,6 +12,7 @@ import {
 } from '@/views/study-session/session-grading'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
 import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
+import { startPowerUps } from '@shared/powerups'
 import { bankedClips, FOIL_POINTS_FACTOR, POINTS_PER_CLIP, POINTS_PER_PASS } from '@shared/rewards'
 import {
   DEALT_CARD,
@@ -37,13 +38,14 @@ function entry(card_id, save = 'saved', passed = true) {
 }
 
 function record(phase, queue, entries = []) {
-  const score = entries.reduce(
+  const unscored = { score: emptySessionScore(), powerups: startPowerUps([], {}) }
+  const { score, powerups } = entries.reduce(
     (running, { card_id, result }) =>
-      scoreAnswer(running, { ...DEALT_CARD, card_id, passed: result.passed }, []),
-    emptySessionScore()
+      scoreAnswer(running, { ...DEALT_CARD, card_id, passed: result.passed }),
+    unscored
   )
 
-  return { ...SESSION, queue, phase, entries, score, loadout: [], dealt: dealtFor(queue) }
+  return { ...SESSION, queue, phase, entries, score, powerups, dealt: dealtFor(queue) }
 }
 
 function dealtAndGraded(card, scheduler = SCHEDULER, rating = Rating.Good) {
@@ -162,7 +164,7 @@ describe('foil', () => {
   test.each([true, false])('grade records foil: %s on the history answer', (foil) => {
     const next = grade(dealtFoil(foil), scheduled(1))
 
-    expect(next.record.score.history.at(-1).answer.foil).toBe(foil)
+    expect(next.record.powerups.history.at(-1).answer.foil).toBe(foil)
   })
 
   test('a foil pass adds the foil factor times the points of the same plain pass', () => {
@@ -263,8 +265,8 @@ describe('target retention', () => {
     const graded = cards.map((card, i) => scheduleGrade(card, schedulers[i], grades[i], NOW))
     const last = graded.reduce((from, next) => grade(from, next).record, dealt)
 
-    expect(last.score.history.map(({ kind }) => kind)).toEqual(['answer', 'answer', 'answer'])
-    expect(last.score.history.map(({ answer }) => answer)).toEqual([
+    expect(last.powerups.history.map(({ kind }) => kind)).toEqual(['answer', 'answer', 'answer'])
+    expect(last.powerups.history.map(({ answer }) => answer)).toEqual([
       expect.objectContaining({ card_id: 1, passed: true, target_retention: 0.8 }),
       expect.objectContaining({ card_id: 2, passed: false, target_retention: 0.95 }),
       expect.objectContaining({ card_id: 3, passed: true, target_retention: 0.9 })
@@ -444,7 +446,7 @@ describe('difficulty factor', () => {
     const next = dealtAndGraded(card)
 
     expect(graded.review.difficulty).not.toBe(4)
-    expect(next.record.score.history.at(-1).answer.difficulty_factor).toBeCloseTo(0.5)
+    expect(next.record.powerups.history.at(-1).answer.difficulty_factor).toBeCloseTo(0.5)
   })
 
   test.each([
@@ -456,11 +458,11 @@ describe('difficulty factor', () => {
 
   test('rating Hard or Good on the same card scores the same points', () => {
     const card = reviewedAt(7)
-    const hard = dealtAndGraded(card, SCHEDULER, Rating.Hard).record.score
-    const good = dealtAndGraded(card, SCHEDULER, Rating.Good).record.score
+    const hard = dealtAndGraded(card, SCHEDULER, Rating.Hard).record
+    const good = dealtAndGraded(card, SCHEDULER, Rating.Good).record
 
-    expect(hard.points).toBe(good.points)
-    expect(hard.history.at(-1).answer.difficulty_factor).toBeCloseTo(0.75)
+    expect(hard.score.points).toBe(good.score.points)
+    expect(hard.powerups.history.at(-1).answer.difficulty_factor).toBeCloseTo(0.75)
   })
 
   test('an on-time pass of a mid-difficulty card scores its scaled points', () => {
@@ -634,7 +636,11 @@ describe('grade', () => {
 
     const next = grade(from, scheduleGrade(changed, SCHEDULER, Rating.Good, NOW))
 
-    expect(next.record.score.history.at(-1).answer).toEqual({ ...dealt, card_id: 7, passed: true })
+    expect(next.record.powerups.history.at(-1).answer).toEqual({
+      ...dealt,
+      card_id: 7,
+      passed: true
+    })
     expect(next.record.score.points).toBeCloseTo(dealt.weight * POINTS_PER_PASS)
   })
 
@@ -670,12 +676,14 @@ describe('grade', () => {
 })
 
 describe('grade with a loadout', () => {
-  const BANKED = { points: 10000, fortune: 1, scored: [], firings: [], history: [] }
+  const BANKED = { points: 10000, fortune: 1, scored: [] }
 
   function graded(loadout, { passed, ...facts }) {
-    const from = { ...record('studying', [1, 2]), score: BANKED, loadout }
+    const powerups = startPowerUps(loadout, {})
+    const from = { ...record('studying', [1, 2]), score: BANKED, powerups }
+    const next = grade(withDealt(from, 1, facts), scheduled(1, { passed })).record
 
-    return grade(withDealt(from, 1, facts), scheduled(1, { passed })).record.score
+    return { ...next.score, firings: next.powerups.firings }
   }
 
   test("Beginner's Luck on a new pass lifts Fortune to 1.1 and the banked clips with it", () => {
@@ -745,7 +753,8 @@ describe('grade with a loadout', () => {
     const card = reviewedCard(new Date(2026, 0, 2, 9, 0))
     const review = { ...card.review, due: new Date(2026, 0, 1, 9, 0) }
     const dealt = forecastOf({ ...card, id: 1, review }, SCHEDULER, new Date(2026, 0, 2, 9, 0))
-    const from = { ...record('studying', [1, 2]), score: BANKED, loadout: ['redemption'] }
+    const powerups = startPowerUps(['redemption'], {})
+    const from = { ...record('studying', [1, 2]), score: BANKED, powerups }
 
     const next = grade(withDealt(from, 1, dealt), scheduled(1))
 

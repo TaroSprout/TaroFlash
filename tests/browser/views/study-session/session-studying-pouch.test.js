@@ -89,7 +89,9 @@ function hostOf({ width, height }) {
 }
 
 function offerOf(...card_ids) {
-  return card_ids.map((card_id) => ({ card_id, deck_id: 1 }))
+  const cards = card_ids.map((card_id) => ({ card_id, deck_id: 1 }))
+
+  return { key: 'draw_again', kind: 'trade-card', cards }
 }
 
 async function tapCard(offer, id) {
@@ -164,8 +166,7 @@ function mount({
   pouch_open = false,
   hand_charges = { draw_again: 1 },
   hand_playable = { draw_again: true },
-  hand_offer = null,
-  hand_offer_key = null,
+  pending_choice = null,
   arrival = null,
   size = DESKTOP_DIALOG,
   stage = CardStageStub
@@ -183,8 +184,7 @@ function mount({
       pouch_open,
       hand_charges,
       hand_playable,
-      hand_offer,
-      hand_offer_key,
+      pending_choice,
       overdue_ids: []
     },
     decks: { schedulerFor: () => SCHEDULER },
@@ -229,7 +229,7 @@ describe('SessionStudying pouch', () => {
 
     await vi.waitFor(() =>
       expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(
-        intent({ kind: 'play-hand', key: 'draw_again' })
+        intent({ kind: 'power-up', act: { kind: 'play', key: 'draw_again' } })
       )
     )
   })
@@ -269,7 +269,7 @@ describe('SessionStudying offer', () => {
   })
 
   test('shows the offered cards in the card area, each left card stacked over the next', () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2, 3) })
     const area = offer.root.element.parentElement
 
     expect(offer.root.attributes('aria-label')).toBe('Pick a card to swap in')
@@ -278,7 +278,7 @@ describe('SessionStudying offer', () => {
   })
 
   test('tilts each offered card twice the hand tile tilt', () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2) })
     const tilts = offer.hand_tiles.map((tile) =>
       tile.root.element.style.getPropertyValue('--hand-tile-tilt')
     )
@@ -292,7 +292,7 @@ describe('SessionStudying offer', () => {
     [3, 1, 4],
     [5, 4, 1]
   ])('leaves every stat uncovered on offered cards %i, %i, %i', (...ids) => {
-    const { offer } = mount({ hand_offer: offerOf(...ids) })
+    const { offer } = mount({ pending_choice: offerOf(...ids) })
     const uncovered = offer.cards.map((card, index) => {
       const stats = offer.hand_tiles[index].stats.element.getBoundingClientRect()
       const top = document.elementFromPoint(
@@ -307,7 +307,7 @@ describe('SessionStudying offer', () => {
   })
 
   test('nudges each offered card by its own fixed offset', () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2) })
     const nudges = offer.cards.map(({ element }) => [
       element.style.getPropertyValue('--offer-jitter-x'),
       element.style.getPropertyValue('--offer-jitter-y')
@@ -318,7 +318,7 @@ describe('SessionStudying offer', () => {
   })
 
   test("shows each card's recall and difficulty, never its answer or due date", () => {
-    const { offer } = mount({ hand_offer: offerOf(2) })
+    const { offer } = mount({ pending_choice: offerOf(2) })
     const [tile] = offer.hand_tiles
     const recall = Math.round(SCHEDULER.forgetting_curve(4, 10) * 100)
     const due = CARDS[1].review.due
@@ -330,7 +330,7 @@ describe('SessionStudying offer', () => {
   })
 
   test('tapping an offered card marks it selected with a Choose button', async () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2, 3) })
 
     expect(offer.choose.exists()).toBe(false)
 
@@ -346,7 +346,7 @@ describe('SessionStudying offer', () => {
     ['left', '4', ['3', '2', '4']],
     ['middle', '2', ['3', '4', '2']]
   ])('tapping the %s card stacks it on top, nearest cards next', async (_, id, order) => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2, 3) })
 
     await tapCard(offer, id)
 
@@ -356,7 +356,7 @@ describe('SessionStudying offer', () => {
   test.each([['3'], ['4'], ['2']])(
     'after tapping card %s every offered card keeps a tappable strip',
     async (id) => {
-      const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+      const { offer } = mount({ pending_choice: offerOf(4, 2, 3) })
 
       await tapCard(offer, id)
 
@@ -365,7 +365,7 @@ describe('SessionStudying offer', () => {
   )
 
   test("holds the card area at the study card's size while the offer is open", () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2, 3) })
     const area = offer.root.element.parentElement.getBoundingClientRect()
     const root = getComputedStyle(document.documentElement)
     const full = parseFloat(root.getPropertyValue('--card-w-full'))
@@ -374,7 +374,7 @@ describe('SessionStudying offer', () => {
   })
 
   test('offered cards are four fifths of the study card width', () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2) })
     const root = getComputedStyle(document.documentElement)
     const full = parseFloat(root.getPropertyValue('--card-w-full'))
 
@@ -382,7 +382,7 @@ describe('SessionStudying offer', () => {
   })
 
   test('choosing a card moves no card and shows Choose centred under the offered row', async () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2, 3) })
     const boxOf = (id) => offer.cards[orderOf(offer).indexOf(id)].element.getBoundingClientRect()
     const before = ['4', '2', '3'].map(boxOf)
     const row = offer.root.element.getBoundingClientRect()
@@ -405,7 +405,7 @@ describe('SessionStudying offer', () => {
   })
 
   test('switching the selection leaves Choose where it is', async () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2, 3) })
 
     await tileOf(offer, '3').trigger('click')
     const shown = offer.choose.element
@@ -426,7 +426,7 @@ describe('SessionStudying offer', () => {
   ])(
     'in %s Choose sits clear between the lowest a card can reach and the loadout',
     async (_, size) => {
-      const { offer, loadout } = mount({ hand_offer: offerOf(4, 2, 3), size })
+      const { offer, loadout } = mount({ pending_choice: offerOf(4, 2, 3), size })
       const row = offer.root.element.getBoundingClientRect()
       const root = getComputedStyle(document.documentElement)
       const card_w = parseFloat(root.getPropertyValue('--card-w-full')) * 0.8
@@ -448,7 +448,7 @@ describe('SessionStudying offer', () => {
   )
 
   test("shows the offered cards' stats larger than the hand tiles", () => {
-    const { offer } = mount({ hand_offer: offerOf(2) })
+    const { offer } = mount({ pending_choice: offerOf(2) })
     const [tile] = offer.hand_tiles
 
     expect(getComputedStyle(tile.stats.element).zoom).toBe('1.4')
@@ -457,14 +457,14 @@ describe('SessionStudying offer', () => {
   test.each([
     ['shows', null, true],
     ['hides', offerOf(4, 2, 3), false]
-  ])('%s the pending card score with offer %j', (_, hand_offer, visible) => {
-    const { card_score } = mount({ hand_offer, arrival: { card_id: 1, beat: 'swept' } })
+  ])('%s the pending card score with offer %j', (_, pending_choice, visible) => {
+    const { card_score } = mount({ pending_choice, arrival: { card_id: 1, beat: 'swept' } })
 
     expect(card_score.visible).toBe(visible)
   })
 
   test('Choose picks the card in front', async () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2, 3) })
 
     await offer.tiles[1].trigger('click')
     await vi.waitFor(() => expect(offer.choose.exists()).toBe(true))
@@ -472,21 +472,23 @@ describe('SessionStudying offer', () => {
 
     await vi.waitFor(() =>
       expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(
-        intent({ kind: 'pick-offer', card_id: 2 })
+        intent({ kind: 'power-up', act: { kind: 'choose', option: 2 } })
       )
     )
   })
 
   test('a press outside the offered cards cancels the offer', () => {
-    mount({ hand_offer: offerOf(4, 2, 3) })
+    mount({ pending_choice: offerOf(4, 2, 3) })
 
     document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
 
-    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'cancel-offer' }))
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(
+      intent({ kind: 'power-up', act: { kind: 'dismiss' } })
+    )
   })
 
   test('a press on Choose leaves the offer open', async () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2, 3) })
 
     await offer.tiles[1].trigger('click')
     await vi.waitFor(() => expect(offer.choose.exists()).toBe(true))
@@ -498,8 +500,7 @@ describe('SessionStudying offer', () => {
   test('a press on an offered card or the pouch leaves the offer open', () => {
     const { offer, pouch_list } = mount({
       pouch_open: true,
-      hand_offer: offerOf(4, 2, 3),
-      hand_offer_key: 'draw_again'
+      pending_choice: offerOf(4, 2, 3)
     })
     const on_card = new PointerEvent('pointerdown', { bubbles: true })
     const on_pouch = new PointerEvent('pointerdown', { bubbles: true })
@@ -514,8 +515,7 @@ describe('SessionStudying offer', () => {
     const { pouch_list } = mount({
       pouch_open: true,
       hand_playable: { draw_again: false },
-      hand_offer: offerOf(4, 2, 3),
-      hand_offer_key: 'draw_again'
+      pending_choice: offerOf(4, 2, 3)
     })
     const [card] = pouch_list.cards
 
@@ -526,12 +526,14 @@ describe('SessionStudying offer', () => {
     await card.trigger('click')
 
     await vi.waitFor(() =>
-      expect(mockDispatch).toHaveBeenCalledWith(intent({ kind: 'play-hand', key: 'draw_again' }))
+      expect(mockDispatch).toHaveBeenCalledWith(
+        intent({ kind: 'power-up', act: { kind: 'play', key: 'draw_again' } })
+      )
     )
   })
 
   test('sounds one shuffle when the restack is instant under reduced motion', async () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2, 3) })
 
     await tapCard(offer, '3')
 
@@ -540,15 +542,10 @@ describe('SessionStudying offer', () => {
   })
 
   test.each([
-    ['playing Draw Again sounds its pick', null, null, ['ui.select']],
-    [
-      're-tapping Draw Again to cancel leaves the sound to the session',
-      offerOf(4, 2, 3),
-      'draw_again',
-      []
-    ]
-  ])('%s', async (_, hand_offer, hand_offer_key, roles) => {
-    const { pouch_list } = mount({ pouch_open: true, hand_offer, hand_offer_key })
+    ['playing Draw Again sounds its pick', null, ['ui.select']],
+    ['re-tapping Draw Again to cancel leaves the sound to the session', offerOf(4, 2, 3), []]
+  ])('%s', async (_, pending_choice, roles) => {
+    const { pouch_list } = mount({ pouch_open: true, pending_choice })
 
     await pouch_list.cards[0].trigger('click')
 
@@ -560,17 +557,17 @@ describe('SessionStudying offer', () => {
     mount()
     const { view } = useStudySessionContext()
 
-    view.hand_offer.value = offerOf(4, 2, 3)
+    view.pending_choice.value = offerOf(4, 2, 3)
     await nextTick()
 
     expect(sfx.emitSfx.mock.calls.map(([role]) => role)).toEqual(['hand.tile'])
   })
 
   test('sounds one tile tick as the offer falls away at once under reduced motion', async () => {
-    mount({ hand_offer: offerOf(4, 2, 3) })
+    mount({ pending_choice: offerOf(4, 2, 3) })
     const { view } = useStudySessionContext()
 
-    view.hand_offer.value = null
+    view.pending_choice.value = null
     await nextTick()
 
     expect(sfx.emitSfx.mock.calls.map(([role]) => role)).toEqual(['hand.tile'])
@@ -583,7 +580,7 @@ describe('SessionStudying pouch restack motion', () => {
   })
 
   test('drops Choose in on the tap, before the cards restack', async () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2, 3) })
 
     await tileOf(offer, '3').trigger('click')
 
@@ -592,7 +589,7 @@ describe('SessionStudying pouch restack motion', () => {
   })
 
   test('restacks the moved cards at the bottom of their dip and settles them without a snap', async () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2, 3) })
     const rest = riserOf(offer, '4').getBoundingClientRect().top
 
     gsap.ticker.wake()
@@ -623,7 +620,7 @@ describe('SessionStudying pouch restack motion', () => {
   ])(
     'tapping the %s card tucks the cards that trade places half way clear before they restack',
     async (_, id, order, neighbours) => {
-      const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+      const { offer } = mount({ pending_choice: offerOf(4, 2, 3) })
       const at_rest = boxesOf(offer)
       const overlapOf = (boxes, [a, b]) => boxes[a].right - boxes[b].left
 
@@ -640,7 +637,7 @@ describe('SessionStudying pouch restack motion', () => {
   )
 
   test('darkens and unshadows the other cards once one is selected, easing in rather than snapping', async () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2, 3) })
     const filterOf = (id) => getComputedStyle(tappableOf(offer, id)).filter
     const at_rest = ['4', '2', '3'].map(filterOf)
 
@@ -664,7 +661,7 @@ describe('SessionStudying pouch restack motion', () => {
   })
 
   test('sounds one shuffle as the cards restack at the bottom of the dip', async () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2, 3) })
 
     gsap.ticker.wake()
     await tileOf(offer, '3').trigger('click')
@@ -677,7 +674,7 @@ describe('SessionStudying pouch restack motion', () => {
   })
 
   test('sounds no shuffle when the tapped card is already on top', async () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2, 3) })
 
     gsap.ticker.wake()
     await tileOf(offer, '4').trigger('click')
@@ -687,7 +684,7 @@ describe('SessionStudying pouch restack motion', () => {
   })
 
   test('re-tapping during a dip sounds one shuffle, not one per tap', async () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2, 3) })
 
     gsap.ticker.wake()
     await tileOf(offer, '3').trigger('click')
@@ -702,7 +699,7 @@ describe('SessionStudying pouch restack motion', () => {
   })
 
   test('a second tap during the dip wins and leaves no card lowered', async () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const { offer } = mount({ pending_choice: offerOf(4, 2, 3) })
 
     gsap.ticker.wake()
     await tileOf(offer, '3').trigger('click')
