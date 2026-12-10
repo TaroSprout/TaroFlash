@@ -42,6 +42,16 @@ describe('emitSfx', () => {
     expect(player.play).toHaveBeenCalledWith('click_07', { bus: 'interface', debounce: 40 })
   })
 
+  test("forwards the role's own volume to the player", async () => {
+    mockRoleDef.mockReturnValue({ sound: 'type_01', volume: 0.5 })
+    await emitSfx('hand.tile')
+    expect(player.play).toHaveBeenCalledWith('type_01', {
+      bus: undefined,
+      debounce: undefined,
+      volume: 0.5
+    })
+  })
+
   test('a role with no bus/debounce set forwards them as undefined', async () => {
     mockRoleDef.mockReturnValue({ sound: 'click_07' })
     await emitSfx('ui.press')
