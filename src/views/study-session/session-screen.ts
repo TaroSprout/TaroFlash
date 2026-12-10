@@ -111,3 +111,13 @@ export function screenOf(position: SessionPosition): SessionScreen {
 
   return { name, ...row, title_key }
 }
+
+export function cameFromOn(
+  came_from: SessionPosition | null,
+  before: SessionPosition,
+  after: SessionPosition
+): SessionPosition | null {
+  if (screenNameOf(before) === screenNameOf(after)) return came_from
+
+  return before
+}

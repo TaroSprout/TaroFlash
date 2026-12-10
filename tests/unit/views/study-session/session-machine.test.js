@@ -63,7 +63,8 @@ describe('INITIAL', () => {
       primed: null,
       start_held: false,
       payout: 'deal',
-      score: { bank: 'still', shown: { points: 0, fortune: 1 }, arrival: null }
+      score: { bank: 'still', shown: { points: 0, fortune: 1 }, arrival: null },
+      came_from: null
     })
   })
 
@@ -473,5 +474,36 @@ describe('a start', () => {
       played: [],
       offer: null
     })
+  })
+
+  test('remembers the hand as the screen studying came from', () => {
+    const cover = studyState(live({ phase: 'cover' }))
+    const hand = intend(cover, { kind: 'deal' }).state
+    const { state } = intend(hand, { kind: 'start' })
+
+    expect(state.ui.position.stage).toBe('studying')
+    expect(state.ui.came_from).toEqual(hand.ui.position)
+  })
+})
+
+describe('the screen it came from', () => {
+  test('starts empty', () => {
+    expect(INITIAL.ui.came_from).toBeNull()
+  })
+
+  test('moves to the round when the hand is dealt', () => {
+    const cover = studyState(live({ phase: 'cover' }))
+    const { state } = intend(cover, { kind: 'deal' })
+
+    expect(state.ui.came_from).toEqual(cover.ui.position)
+  })
+
+  test('holds through a move that stays on the same screen', () => {
+    const cover = studyState(live({ phase: 'cover' }))
+    const hand = intend(cover, { kind: 'deal' }).state
+    const { state } = intend(hand, { kind: 'toggle-pouch' })
+
+    expect(state.ui.position.overlay).toEqual({ kind: 'pouch' })
+    expect(state.ui.came_from).toEqual(cover.ui.position)
   })
 })

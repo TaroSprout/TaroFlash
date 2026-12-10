@@ -12,6 +12,7 @@ import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-
 import { slotStub } from '@tests/helpers/slot-stub'
 import { DropdownButton } from '@tests/support/components/ui-kit/dropdown-button/dropdown-button.js'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
+import { cameFromOn } from '@/views/study-session/session-screen'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 // DialogCard claims the status bar text; stubbed so it doesn't need the theme store.
@@ -55,6 +56,7 @@ vi.mock('@/utils/animations/session-pane', () => ({
 // controller's own orchestration is unit-tested directly elsewhere.
 const {
   position_ref,
+  came_from_ref,
   can_edit_ref,
   session_decks_ref,
   editing_ref,
@@ -75,6 +77,7 @@ const {
   const { ref } = await import('vue')
 
   const position_ref = ref({ phase: 'study', stage: 'studying', overlay: null })
+  const came_from_ref = ref(null)
   const can_edit_ref = ref(true)
   const session_decks_ref = ref([{ id: 1, title: 'My Deck' }])
   const editing_ref = ref(false)
@@ -110,6 +113,7 @@ const {
     context: {
       view: {
         position: position_ref,
+        came_from: came_from_ref,
         can_edit: can_edit_ref,
         editing: editing_ref,
         decks: session_decks_ref,
@@ -133,6 +137,7 @@ const {
 
   return {
     position_ref,
+    came_from_ref,
     can_edit_ref,
     session_decks_ref,
     editing_ref,
@@ -158,7 +163,7 @@ vi.mock('@/views/study-session/composables/session-controller', async () => {
   return {
     provideStudySessionController: (options) => {
       capturedControllerOptions.current = options
-      controllerMock.context.chrome = useSessionChrome(position_ref)
+      controllerMock.context.chrome = useSessionChrome(position_ref, came_from_ref)
       return controllerMock
     }
   }
@@ -240,6 +245,7 @@ function studyAt(stage, overlay = null) {
 }
 
 async function moveTo(position) {
+  came_from_ref.value = cameFromOn(came_from_ref.value, position_ref.value, position)
   position_ref.value = position
   await nextTick()
   await nextFrames()
@@ -273,6 +279,7 @@ describe('StudySession (index.vue)', () => {
       mock.mockClear()
     }
     position_ref.value = studyAt('studying')
+    came_from_ref.value = null
     can_edit_ref.value = true
     session_decks_ref.value = [{ id: 1, title: 'My Deck' }]
     editing_ref.value = false
@@ -608,6 +615,19 @@ describe('StudySession (index.vue)', () => {
     })
 
     test('deals the studying pane in from the hand, then reports the deal-in done', async () => {
+      makeWrapper({ real_transition: true })
+      await moveTo(studyAt('hand'))
+      mockSessionPaneEnter.mockClear()
+      controllerMock.context.dispatch.mockClear()
+
+      await moveTo(studyAt('studying'))
+
+      await vi.waitFor(() => expect(dealtIn().length).toBeGreaterThan(0))
+      expect(mockSessionPaneEnter).not.toHaveBeenCalled()
+    })
+
+    test('deals the studying pane in when the hand was dealt from the round page', async () => {
+      position_ref.value = studyAt('cover')
       makeWrapper({ real_transition: true })
       await moveTo(studyAt('hand'))
       mockSessionPaneEnter.mockClear()

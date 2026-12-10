@@ -52,6 +52,7 @@ export type UiFacet = {
   departing: Departing | null
   payout_beat: PayoutBeat
   score_beat: ScoreBeat
+  came_from: SessionPosition | null
 }
 
 export type StudyView = SessionFacet & UiFacet
@@ -134,7 +135,8 @@ export function uiFacetOf(state: StudyState): UiFacet {
     primed: state.ui.primed,
     departing,
     payout_beat: state.ui.payout,
-    score_beat: state.ui.score
+    score_beat: state.ui.score,
+    came_from: state.ui.came_from
   }
 }
 

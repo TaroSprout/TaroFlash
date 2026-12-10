@@ -16,12 +16,19 @@ function moveOf(screen: ComputedRef<SessionScreen>) {
   })
 }
 
-export function useSessionChrome(position: Ref<SessionPosition>) {
+export function useSessionChrome(
+  position: Ref<SessionPosition>,
+  came_from: Ref<SessionPosition | null>
+) {
   const { t } = useI18n()
 
   const screen = computed(() => screenOf(position.value))
 
-  const move = moveOf(screen)
+  const move = computed<SessionMove>(() => {
+    const from = came_from.value ? screenOf(came_from.value) : null
+
+    return { from, to: screen.value }
+  })
 
   const chrome_screen = computed<SessionScreen>((held) =>
     screen.value.chrome === 'hidden' && held !== undefined ? held : screen.value

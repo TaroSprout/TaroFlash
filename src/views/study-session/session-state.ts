@@ -16,6 +16,7 @@ export type StudyUi = {
   start_held: boolean
   payout: PayoutBeat
   score: ScoreBeat
+  came_from: SessionPosition | null
 }
 
 export type StudyState = { session: StudySession; ui: StudyUi }
@@ -35,6 +36,7 @@ export const INITIAL: StudyState = {
     primed: null,
     start_held: false,
     payout: PAYOUT_START,
-    score: SCORE_START
+    score: SCORE_START,
+    came_from: null
   }
 }
