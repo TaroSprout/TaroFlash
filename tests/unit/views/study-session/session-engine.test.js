@@ -739,7 +739,7 @@ describe('awards', () => {
 
   test('record the round once, at the target fixed at deal', async () => {
     const { ports } = await finishedEngine({ cards: twelveCards() })
-    const pass = Math.LN2 * 0.625 * 20
+    const pass = Math.LN2 * 0.625 * 200
 
     expect(ports.api.recordRound).toHaveBeenCalledExactlyOnceWith({
       kind: 'record-round',

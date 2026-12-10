@@ -620,7 +620,7 @@ describe('a mid-session restore', () => {
 
   test('keeps Fortune and the firings, and spends each fired power-up once on finishing', () => {
     const score = {
-      points: 400,
+      points: 4000,
       fortune: 1.1,
       scored: [1],
       firings: [{ card_id: 1, key: 'beginners_luck' }],
@@ -648,7 +648,7 @@ describe('a mid-session restore', () => {
     expect(restored.record.score).toEqual(score)
     expect(restored.record.loadout).toEqual(['beginners_luck'])
     expect(stopped.record.score.fortune).toBe(1.2)
-    expect(stopped.record.score.points).toBe(420)
+    expect(stopped.record.score.points).toBe(4200)
     expect(stopped.facts).toEqual([
       { kind: 'bank-score', clips: 84 },
       { kind: 'spend-charges', keys: ['beginners_luck'] }
