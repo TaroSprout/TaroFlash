@@ -39,13 +39,15 @@ export function dipPill(el: HTMLElement): gsap.core.Timeline {
   return timeline
 }
 
-export function driftFloater(el: HTMLElement): gsap.core.Tween {
+export function driftFloater(el: HTMLElement, direction: 'down' | 'up' = 'down'): gsap.core.Tween {
+  const drift = direction === 'up' ? -FLOATER_DRIFT : FLOATER_DRIFT
+
   return gsap.fromTo(
     el,
     { opacity: 1, y: 0 },
     {
       opacity: 0,
-      y: FLOATER_DRIFT,
+      y: drift,
       duration: FLOATER_DURATION,
       ease: 'out',
       clearProps: 'transform,opacity'

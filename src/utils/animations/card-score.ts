@@ -55,7 +55,7 @@ export function sweepCardScore(
 
     const to = raised(running, slot.firing)
     const count = bankScore({ from: running, to }, label, hooks)
-    const drift = driftFloater(slot.floater)
+    const drift = driftFloater(slot.floater, 'up')
     const counted = count.duration()
 
     timeline.add(count, cursor)

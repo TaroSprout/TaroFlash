@@ -1093,4 +1093,60 @@ describe('StudyCard', () => {
     const { el } = getCallbacks()
     expect(handle.el()).toBe(el)
   })
+
+  test('announces a drag start once the drag passes the flip threshold', async () => {
+    const wrapper = mountStudyCard({ side: 'back' })
+    await flushPromises()
+
+    const { callbacks } = getCallbacks()
+    callbacks.onStart()
+    callbacks.onMove({ dx: 5, dy: 0 })
+
+    expect(wrapper.emitted('drag-start')).toBeFalsy()
+
+    callbacks.onMove({ dx: 20, dy: 0 })
+    callbacks.onMove({ dx: 40, dy: 0 })
+
+    expect(wrapper.emitted('drag-start')).toHaveLength(1)
+  })
+
+  test('announces the drag start afresh on the next gesture', async () => {
+    const wrapper = mountStudyCard({ side: 'back' })
+    await flushPromises()
+
+    const { callbacks } = getCallbacks()
+    callbacks.onStart()
+    callbacks.onMove({ dx: 20, dy: 0 })
+    callbacks.onCancel()
+    callbacks.onStart()
+    callbacks.onMove({ dx: 20, dy: 0 })
+
+    expect(wrapper.emitted('drag-start')).toHaveLength(2)
+  })
+
+  test('announces a drag cancel when the card snaps back', async () => {
+    const wrapper = mountStudyCard({ side: 'back' })
+    await flushPromises()
+
+    const { callbacks } = getCallbacks()
+    callbacks.onStart()
+    callbacks.onMove({ dx: 30, dy: 0 })
+    callbacks.onEnd({ dx: 30, dy: 0 })
+
+    expect(wrapper.emitted('drag-cancel')).toHaveLength(1)
+    expect(wrapper.emitted('drag-end')).toBeFalsy()
+  })
+
+  test('announces a drag end when the card flings away', async () => {
+    const wrapper = mountStudyCard({ side: 'back' })
+    await flushPromises()
+
+    const { callbacks } = getCallbacks()
+    callbacks.onStart()
+    callbacks.onMove({ dx: 80, dy: 0 })
+    callbacks.onEnd({ dx: 80, dy: 0 })
+
+    expect(wrapper.emitted('drag-end')).toHaveLength(1)
+    expect(wrapper.emitted('drag-cancel')).toBeFalsy()
+  })
 })

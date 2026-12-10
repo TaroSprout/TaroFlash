@@ -85,6 +85,7 @@ describe('sweepCardScore', () => {
     timeline.time(CARD_SCORE_FADE + 0.05)
 
     expect(Number(firing.floater.style.opacity)).toBeGreaterThan(0)
+    expect(firing.floater.style.transform).toMatch(/,\s*-\d/)
 
     timeline.progress(1)
 
