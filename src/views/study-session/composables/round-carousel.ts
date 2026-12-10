@@ -16,6 +16,7 @@ export type RoundCarouselOptions = {
 export type RoundCarousel = {
   centred: Ref<number>
   centre: (index: number) => void
+  realign: () => void
 }
 
 export function useRoundCarousel(options: RoundCarouselOptions): RoundCarousel {
@@ -50,6 +51,12 @@ export function useRoundCarousel(options: RoundCarouselOptions): RoundCarousel {
     depart()
     glideTo(el, index, { instant: motion.prefers_reduced_motion })
     rest.expect()
+  }
+
+  function realign() {
+    const el = scroller.value
+
+    if (el) jumpTo(el, centred.value)
   }
 
   function onScroll() {
@@ -102,7 +109,7 @@ export function useRoundCarousel(options: RoundCarouselOptions): RoundCarousel {
     onSettle(index, card)
   }
 
-  return { centred, centre }
+  return { centred, centre, realign }
 }
 
 function useScrollRest(scroller: Readonly<ShallowRef<HTMLElement | null>>, onRest: () => void) {
