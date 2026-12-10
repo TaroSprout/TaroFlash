@@ -1,4 +1,4 @@
-import { describe, test, expect, afterEach } from 'vite-plus/test'
+import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
 import { gsap } from 'gsap'
 import { marked } from '@tests/helpers/deal-stage'
 import { FLIP_DURATION } from '@/utils/animations/flip'
@@ -149,23 +149,20 @@ describe('offerChooseLeave', () => {
 })
 
 describe('offerCardsRestack', () => {
-  test('dips each restacked card 8px and settles it back to rest', () => {
+  test('dips the cards 16px, restacks them at the bottom, then settles them back to rest', () => {
     const { cards } = offerRow(2)
-    const tween = offerCardsRestack(cards, { instant: false })
+    const at_bottom = []
+    const onDone = vi.fn()
+    const timeline = offerCardsRestack(cards, {
+      onBottom: () => at_bottom.push(gsap.getProperty(cards[0], 'y')),
+      onDone
+    })
 
-    tween.totalProgress(0.5)
-    const dipped = gsap.getProperty(cards[0], 'y')
-    tween.totalProgress(1)
+    timeline.progress(1)
 
-    expect(tween.totalDuration()).toBeCloseTo(0.15)
-    expect(dipped).toBeCloseTo(8)
+    expect(timeline.duration()).toBeCloseTo(0.3)
+    expect(at_bottom).toEqual([16])
+    expect(onDone).toHaveBeenCalledOnce()
     expect(cards.map((card) => card.style.transform)).toEqual(['', ''])
-  })
-
-  test('skips the dip under reduced motion', () => {
-    const { cards } = offerRow(1)
-    const tween = offerCardsRestack(cards, { instant: true })
-
-    expect(tween.totalDuration()).toBe(0)
   })
 })

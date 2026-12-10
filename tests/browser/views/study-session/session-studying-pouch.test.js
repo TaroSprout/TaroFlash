@@ -19,8 +19,10 @@ vi.mock(
   () => import('@tests/helpers/study-session-context-mock')
 )
 
+const motion = vi.hoisted(() => ({ reduced: true }))
+
 vi.mock('@/stores/motion', () => ({
-  useMotionStore: () => motionStoreStub({ prefers_reduced_motion: true })
+  useMotionStore: () => motionStoreStub({ prefers_reduced_motion: motion.reduced })
 }))
 
 const CardStageStub = defineComponent({
@@ -39,6 +41,7 @@ const mounted = []
 
 beforeEach(() => {
   mockDispatch.mockClear()
+  motion.reduced = true
 })
 
 afterEach(() => {
@@ -68,6 +71,33 @@ function selectedIds(offer) {
   return offer.cards
     .filter((card) => card.attributes('data-active') === 'true')
     .map((card) => card.attributes('data-card-id'))
+}
+
+function orderOf(offer) {
+  return offer.cards.map((card) => card.attributes('data-card-id'))
+}
+
+function tileOf(offer, id) {
+  return offer.tiles[orderOf(offer).indexOf(id)]
+}
+
+function riserOf(offer, id) {
+  return offer.root.element.querySelector(`[data-card-id="${id}"] [data-offer-rise]`)
+}
+
+async function traceFrames(offer, id, ms) {
+  const frames = []
+  const start = performance.now()
+
+  while (performance.now() - start < ms) {
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    frames.push({
+      order: orderOf(offer).join(),
+      top: riserOf(offer, id).getBoundingClientRect().top
+    })
+  }
+
+  return frames
 }
 
 function hitsOf(card) {
@@ -261,19 +291,6 @@ describe('SessionStudying offer', () => {
     expect(offer.cards.map((card) => card.attributes('data-card-id'))).toEqual(order)
   })
 
-  test('tapping a card dips only the cards whose stack position changes', async () => {
-    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
-    const spy = vi.spyOn(gsap, 'to')
-
-    await tapCard(offer, '2')
-
-    const dip = spy.mock.calls.find(([, vars]) => vars.yoyo)
-    const dipped = dip[0].map((riser) => riser.closest('[data-offer-card]').dataset.cardId)
-
-    expect(dipped.sort()).toEqual(['2', '4'])
-    spy.mockRestore()
-  })
-
   test.each([['3'], ['4'], ['2']])(
     'after tapping card %s every offered card keeps a tappable strip',
     async (id) => {
@@ -409,5 +426,54 @@ describe('SessionStudying offer', () => {
     await vi.waitFor(() =>
       expect(mockDispatch).toHaveBeenCalledWith(intent({ kind: 'play-hand', key: 'draw_again' }))
     )
+  })
+})
+
+describe('SessionStudying pouch restack motion', () => {
+  beforeEach(() => {
+    motion.reduced = false
+  })
+
+  test('drops Choose in on the tap, before the cards restack', async () => {
+    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+
+    await tileOf(offer, '3').trigger('click')
+
+    expect(offer.choose.exists()).toBe(true)
+    expect(orderOf(offer)).toEqual(['3', '2', '4'])
+  })
+
+  test('restacks the moved cards at the bottom of their dip and settles them without a snap', async () => {
+    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const rest = riserOf(offer, '4').getBoundingClientRect().top
+
+    gsap.ticker.wake()
+    await tileOf(offer, '3').trigger('click')
+    const frames = await traceFrames(offer, '4', 500)
+    const swap = frames.findIndex((frame) => frame.order === '4,2,3')
+    const steps = frames.slice(1).map((frame, index) => frame.top - frames[index].top)
+    const last = frames.at(-1)
+
+    expect(frames[swap - 1].top - rest).toBeGreaterThan(12)
+    expect(frames[swap].top - rest).toBeGreaterThan(12)
+    expect(Math.max(...steps.map(Math.abs))).toBeLessThan(8)
+    expect(last.top).toBeCloseTo(rest, 1)
+    expect(riserOf(offer, '4').style.transform).toBe('')
+  })
+
+  test('a second tap during the dip wins and leaves no card lowered', async () => {
+    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+
+    gsap.ticker.wake()
+    await tileOf(offer, '3').trigger('click')
+    await traceFrames(offer, '4', 60)
+    await tileOf(offer, '2').trigger('click')
+    await traceFrames(offer, '4', 500)
+
+    expect(orderOf(offer)).toEqual(['3', '4', '2'])
+    expect(selectedIds(offer)).toEqual(['2'])
+    expect(
+      offer.cards.map((card) => card.element.querySelector('[data-offer-rise]').style.transform)
+    ).toEqual(['', '', ''])
   })
 })
