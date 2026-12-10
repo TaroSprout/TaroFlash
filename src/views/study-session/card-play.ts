@@ -1,6 +1,7 @@
 import type { ReviewPlay } from '@type/study-session'
 import type { SliceInput } from './session-effects'
-import { droppedOnServe } from './session-facts'
+import type { SessionFact } from './session-facts'
+import type { Handoff } from './session-handoff'
 
 export type CardPlay = {
   card_id: number
@@ -18,10 +19,17 @@ export type PlayFlip = { card_id: number; to_starting_side: boolean }
 
 export const PLAY_START: PlayClock = { hidden: false, card: null }
 
-export function playOn(clock: PlayClock, { facts }: Pick<SliceInput, 'facts'>): PlayClock {
-  const card = droppedOnServe(clock.card, facts)
+export function playOn(
+  clock: PlayClock,
+  { facts, at }: Pick<SliceInput, 'facts' | 'at'>,
+  handoff: Handoff
+): PlayClock {
+  const served = servedIdOf(facts)
 
-  return { ...clock, card }
+  if (served === null) return clock
+  if (handoff.phase !== 'idle') return { ...clock, card: null }
+
+  return playArmed(clock, served, at)
 }
 
 export function playArmed(clock: PlayClock, card_id: number, at: Date): PlayClock {
@@ -71,6 +79,12 @@ export function playOf(clock: PlayClock, card_id: number, at: Date): PlayTiming 
   const answer_ms = revealed_ms === null ? null : total - revealed_ms
 
   return { think_ms: revealed_ms ?? total, answer_ms, flip_backs, help_used: false }
+}
+
+function servedIdOf(facts: readonly SessionFact[]): number | null {
+  const served = facts.filter((fact) => fact.kind === 'card-served').at(-1)
+
+  return served?.card_id ?? null
 }
 
 function revealed(clock: PlayClock, card: CardPlay, at: Date): PlayClock {
