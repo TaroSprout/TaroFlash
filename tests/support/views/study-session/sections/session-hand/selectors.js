@@ -15,5 +15,5 @@ export const HAND_LOADOUT = {
 
 export const HAND_POUCH_LIST = {
   block: 'hand-pouch-list',
-  elements: ['card', 'full']
+  elements: ['card', 'face', 'count', 'full']
 }

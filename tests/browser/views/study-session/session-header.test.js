@@ -152,13 +152,13 @@ describe('SessionHeader', () => {
       return SlotProbe.in(wrapper.header.end, 'session-header__pouch-badge')
     }
 
-    test('badges the pouch with the hand-played charges left this session', () => {
+    test('badges the pouch with how many hand-played power-ups have charges left', () => {
       inventory.store.pouched = ['beginners_luck', 'hot_hand', 'steady_hand']
-      const wrapper = mountHeader({ hand_charges: { draw_again: 2 } })
+      const wrapper = mountHeader({ hand_charges: { draw_again: 10 } })
       const badge = badgeOf(wrapper)
 
-      expect(SlotProbe.in(badge, 'session-header__pouch-count').text()).toBe('2')
-      expect(SlotProbe.in(badge, 'session-header__pouch-sr').text()).toBe('2 charges left')
+      expect(SlotProbe.in(badge, 'session-header__pouch-count').text()).toBe('1')
+      expect(SlotProbe.in(badge, 'session-header__pouch-sr').text()).toBe('1 in your pouch')
     })
 
     test('hides the badge and disables the pouch with no charges left', async () => {

@@ -131,8 +131,14 @@ describe('SessionStudying pouch', () => {
 
     expect(card.attributes('data-dimmed')).toBe('true')
     expect(card.attributes('aria-disabled')).toBe('true')
-    expect(getComputedStyle(card.element).opacity).toBe('0.5')
+    expect(getComputedStyle(pouch_list.faces[0].element).opacity).toBe('0.5')
     expect(mockDispatch).not.toHaveBeenCalled()
+  })
+
+  test("shows each power-up's charges left on its card", () => {
+    const { pouch_list } = mount({ pouch_open: true, hand_charges: { draw_again: 10 } })
+
+    expect(pouch_list.counts.map((count) => count.text())).toEqual(['×10'])
   })
 })
 
