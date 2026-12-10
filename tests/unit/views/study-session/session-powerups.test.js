@@ -1,6 +1,7 @@
 import { afterEach, describe, test, expect, vi } from 'vite-plus/test'
 import {
   addFortune,
+  consolation,
   DRAW_AGAIN_OFFERS,
   finish,
   grit,
@@ -216,6 +217,42 @@ describe('scoreAnswer with Long Shot', () => {
     expect(preview.firings).toEqual([
       { key: 'long_shot', fortune: 0, points: 0.25 * POINTS_PER_PASS }
     ])
+  })
+})
+
+describe('scoreAnswer with Consolation', () => {
+  test('a fail scores a fifth of its pass points before Fortune', () => {
+    const score = scoreOf([answer(1, false, 0.5)], [consolation])
+
+    expect(score.points).toBeCloseTo(0.2 * 0.5 * POINTS_PER_PASS)
+    expect(score.fortune).toBe(1)
+    expect(score.scored).toEqual([1])
+    expect(score.firings).toEqual([{ card_id: 1, key: 'consolation' }])
+  })
+
+  test('pays its points as a firing on a card whose own points are nothing', () => {
+    const { payout } = playedWith(emptySessionScore(), answer(1, false, 0.5), [consolation])
+
+    expect(payout.points).toBe(0)
+    expect(payout.firings).toEqual([
+      { key: 'consolation', fortune: 0, points: 0.1 * POINTS_PER_PASS }
+    ])
+  })
+
+  test('a pass scores its plain points', () => {
+    expect(scoreOf([answer(1, true, 0.5)], [consolation]).points).toBeCloseTo(0.5 * POINTS_PER_PASS)
+  })
+
+  test('a failed card scores once, so a later pass of it adds nothing', () => {
+    const score = scoreOf([answer(1, false, 0.5), answer(1, true, 0.5)], [consolation])
+
+    expect(score.points).toBeCloseTo(0.1 * POINTS_PER_PASS)
+  })
+
+  test('never shows on the arriving card', () => {
+    const card = { ...DEALT_CARD, card_id: 9, weight: 0.5 }
+
+    expect(previewWith(emptySessionScore(), card, [consolation]).firings).toEqual([])
   })
 })
 

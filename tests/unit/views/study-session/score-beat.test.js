@@ -253,6 +253,27 @@ describe('the score plays', () => {
     ])
   })
 
+  test("a fail that Consolation pays carries its firing on the header's bank", () => {
+    const ctx = { ...CTX, powerups: { equipped: ['consolation'], charges: {} } }
+    const hand = intend(studyState(live({ phase: 'cover' })), { kind: 'deal' })
+    const starting = step(hand, { type: 'intent', intent: { kind: 'start' } }, ctx).state
+    const flipped = intend(send(dealtIn(starting), SWEPT), { kind: 'flip' })
+    const grading = stepped(flipped, {
+      type: 'intent',
+      intent: { kind: 'grade', grade: Rating.Again }
+    })
+
+    expect(playsOf(grading)).toEqual([
+      {
+        beat: 'bank',
+        from: SCORE_START.shown,
+        to: scoreOf(grading.state),
+        firings: [{ key: 'consolation', fortune: 0, points: expect.any(Number) }]
+      }
+    ])
+    expect(scoreOf(grading.state).points).toBeGreaterThan(0)
+  })
+
   test('a finished bank asks for nothing', () => {
     expect(playsOf(stepped(graded(swept()), BANKED))).toEqual([])
   })

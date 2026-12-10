@@ -61,6 +61,8 @@ export { GRIT_FORTUNE_PER_STACK, GRIT_MAX_STACKS, grit, gritStacks } from './gri
 
 export { LONG_SHOT_SHARE, longShot } from './long-shot.ts'
 
+export { CONSOLATION_SHARE, consolation } from './consolation.ts'
+
 export { DRAW_AGAIN_COST, DRAW_AGAIN_OFFERS, drawAgain } from './draw-again.ts'
 
 export {

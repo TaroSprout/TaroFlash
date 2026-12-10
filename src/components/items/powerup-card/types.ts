@@ -5,7 +5,8 @@ export const POWERUP_DIVISIONS = [
   'cropped-disc',
   'chevron-field',
   'harlequin',
-  'rainbow-arches'
+  'rainbow-arches',
+  'wave'
 ] as const
 
 export type PowerupDivision = (typeof POWERUP_DIVISIONS)[number]

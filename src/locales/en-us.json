@@ -679,6 +679,8 @@
   "shop.item.long_shot.strong.tough_cards": "Tough cards",
   "shop.item.long_shot.name": "Long Shot",
   "shop.item.long_shot.description": "{tough_cards} score 1.5× points when you pass them.",
+  "shop.item.consolation.name": "Consolation",
+  "shop.item.consolation.description": "A fail still scores 20% of the card's points.",
   "shop.item-row.owned-label": "×{count}",
   "shop.detail.buy-button": "Buy",
   "deck.description-placeholder": "Add a short description to your deck.",

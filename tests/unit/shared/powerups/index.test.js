@@ -22,6 +22,7 @@ import {
   drawAgain,
   grit,
   longShot,
+  consolation,
   redemption,
   tradeCard
 } from '@shared/powerups'
@@ -44,6 +45,7 @@ describe('power-ups', () => {
       redemption,
       grit,
       longShot,
+      consolation,
       drawAgain
     ])
   })
@@ -55,8 +57,21 @@ describe('power-ups', () => {
       hotHand,
       redemption,
       grit,
-      longShot
+      longShot,
+      consolation
     ])
+  })
+
+  test('the points every power-up pays on a fail stay below a pass', () => {
+    const failed = pass({ passed: false, hard: true, is_new: true, overdue: true })
+    const firing = SLOTTED_POWER_UPS.filter((powerUp) => powerUp.fires(failed))
+    const shares = firing.flatMap(({ changes }) =>
+      changes.filter(({ kind }) => kind === 'add-points').map(({ share }) => share)
+    )
+    const total = shares.reduce((sum, share) => sum + share, 0)
+
+    expect(firing).toContain(consolation)
+    expect(total).toBeLessThan(1)
   })
 
   test('HAND_POWER_UPS lists only the hand power-ups', () => {
@@ -154,6 +169,7 @@ describe('isPowerUpKey', () => {
     'redemption',
     'grit',
     'long_shot',
+    'consolation',
     'draw_again'
   ])('accepts %s', (key) => {
     expect(isPowerUpKey(key)).toBe(true)
@@ -165,12 +181,17 @@ describe('isPowerUpKey', () => {
 })
 
 describe('isSlottedKey', () => {
-  test.each(['beginners_luck', 'steady_hand', 'hot_hand', 'redemption', 'grit', 'long_shot'])(
-    'accepts %s',
-    (key) => {
-      expect(isSlottedKey(key)).toBe(true)
-    }
-  )
+  test.each([
+    'beginners_luck',
+    'steady_hand',
+    'hot_hand',
+    'redemption',
+    'grit',
+    'long_shot',
+    'consolation'
+  ])('accepts %s', (key) => {
+    expect(isSlottedKey(key)).toBe(true)
+  })
 
   test.each(['draw_again', 'retired', '', undefined])('rejects %s', (value) => {
     expect(isSlottedKey(value)).toBe(false)
@@ -189,6 +210,7 @@ describe('isHandKey', () => {
     'redemption',
     'grit',
     'long_shot',
+    'consolation',
     undefined
   ])('rejects %s', (value) => {
     expect(isHandKey(value)).toBe(false)

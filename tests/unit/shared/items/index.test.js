@@ -7,7 +7,8 @@ import {
   redemptionItem,
   drawAgainItem,
   gritItem,
-  longShotItem
+  longShotItem,
+  consolationItem
 } from '@shared/items'
 
 describe('items', () => {
@@ -39,6 +40,10 @@ describe('items', () => {
     expect(longShotItem).toEqual({ key: 'long_shot', max: 10 })
   })
 
+  test('a Consolation charge holds up to ten', () => {
+    expect(consolationItem).toEqual({ key: 'consolation', max: 10 })
+  })
+
   test('ITEMS lists every item', () => {
     expect(ITEMS).toEqual([
       redemptionItem,
@@ -47,7 +52,8 @@ describe('items', () => {
       steadyHandItem,
       drawAgainItem,
       gritItem,
-      longShotItem
+      longShotItem,
+      consolationItem
     ])
   })
 

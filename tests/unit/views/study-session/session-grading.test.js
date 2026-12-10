@@ -787,6 +787,41 @@ describe('grade with a loadout', () => {
     expect(next.record.score.fortune).toBe(1.1)
   })
 
+  test('Consolation scores a fail a fifth of its pass points, Fortune untouched', () => {
+    const score = graded(['consolation'], { passed: false })
+
+    expect(score.points).toBeCloseTo(10000 + 0.2 * POINTS_PER_PASS)
+    expect(score.fortune).toBe(1)
+    expect(score.firings).toEqual([{ card_id: 1, key: 'consolation' }])
+  })
+
+  test('Consolation publishes its firing on the failed card before the score moves', () => {
+    const powerups = startPowerUps(['consolation'], {})
+    const from = { ...record('studying', [1, 2]), score: BANKED, powerups }
+
+    const next = grade(withDealt(from, 1), scheduled(1, { passed: false }))
+
+    expect(next.facts).toEqual([
+      {
+        kind: 'fail-fired',
+        card_id: 1,
+        firings: [{ key: 'consolation', fortune: 0, points: 0.2 * POINTS_PER_PASS }]
+      },
+      SCORE_MOVED,
+      served(2)
+    ])
+  })
+
+  test('Consolation stays quiet on a pass', () => {
+    const powerups = startPowerUps(['consolation'], {})
+    const from = { ...record('studying', [1, 2]), score: BANKED, powerups }
+
+    const next = grade(withDealt(from, 1), scheduled(1))
+
+    expect(next.record.score.points).toBe(10200)
+    expect(next.facts).toEqual([SCORE_MOVED, served(2)])
+  })
+
   test('an empty loadout keeps Fortune at 1 and banks the whole score', () => {
     const score = graded([], { is_new: true, before_interval: 90 })
 

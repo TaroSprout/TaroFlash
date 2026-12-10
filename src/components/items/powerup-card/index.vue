@@ -8,6 +8,7 @@ import PowerupCroppedDisc from './cropped-disc.vue'
 import PowerupChevronField from './chevron-field.vue'
 import PowerupHarlequin from './harlequin.vue'
 import PowerupRainbowArches from './rainbow-arches.vue'
+import PowerupWave from './wave.vue'
 import type { PowerupDivision, PowerupPalette } from './types'
 
 type PowerupCardProps = {
@@ -25,7 +26,8 @@ const DIVISION_COMPONENTS: Record<PowerupDivision, Component> = {
   'cropped-disc': PowerupCroppedDisc,
   'chevron-field': PowerupChevronField,
   harlequin: PowerupHarlequin,
-  'rainbow-arches': PowerupRainbowArches
+  'rainbow-arches': PowerupRainbowArches,
+  wave: PowerupWave
 }
 
 const division_component = computed(() => DIVISION_COMPONENTS[division])
