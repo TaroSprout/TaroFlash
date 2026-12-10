@@ -35,13 +35,16 @@ export function useCardDrag({ onPrimed }: CardDragOptions) {
   }
 
   function sample(next: DragSample) {
-    travelled += distance(samples.at(-1) ?? ORIGIN, next)
+    const last = samples.at(-1) ?? ORIGIN
+
+    travelled += distance(last, next)
     crossed_fail ||= next.dx < -SWIPE_DISTANCE_THRESHOLD
     samples = [...samples.slice(1 - RELEASE_SAMPLES), next]
   }
 
   function swipeOf(released: DragPoint, grade: Grade, at = performance.now()): SwipeSignals {
-    const path = travelled + distance(samples.at(-1) ?? ORIGIN, released)
+    const last = samples.at(-1) ?? ORIGIN
+    const path = travelled + distance(last, released)
     const net = distance(ORIGIN, released)
     const straightness = path > 0 ? Math.min(1, net / path) : 1
     const velocity = releaseVelocity(samples[0], { ...released, at })
