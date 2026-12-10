@@ -1,6 +1,6 @@
 import { State, TypeConvert, type FSRS } from 'ts-fsrs'
 import { clamp } from '@/utils/clamp'
-import { difficultyOf, isOverdue, recallChanceOf } from '../session-grading'
+import { difficultyOf, recallChanceOf } from '../session-grading'
 
 export type HandTile = {
   card_id: number
@@ -17,9 +17,13 @@ export type HandTileView = HandTile & {
   stats: TileStats
 }
 
-export type HandTileReading = {
-  schedulerFor: (deck_id?: number) => FSRS
+export type TileReading = {
   at: Date
+  overdue_ids: readonly number[]
+}
+
+export type HandTileReading = TileReading & {
+  schedulerFor: (deck_id?: number) => FSRS
 }
 
 export type TileJitter = { x: number; y: number }
@@ -73,7 +77,7 @@ export function handTileViewsOf(
       ...tile,
       tilt: tileTiltOf(tile.card_id),
       order: readingOrderOf(index, tiles.length),
-      stats: tileStatsOf(card, scheduler, reading.at)
+      stats: tileStatsOf(card, scheduler, reading)
     }
   })
 }
@@ -88,19 +92,19 @@ export function offerCardsOf<C extends Card>(
   return offer.flatMap(({ card_id }) => by_id.get(card_id) ?? [])
 }
 
-export function tileStatsOf(card: Card, scheduler: FSRS, at: Date): TileStats {
+export function tileStatsOf(card: Card, scheduler: FSRS, reading: TileReading): TileStats {
   const review = card.review
 
   if (!review || TypeConvert.state(review.state) === State.New) return { kind: 'new' }
 
-  const recall = recallChanceOf(card, scheduler, at)
+  const recall = recallChanceOf(card, scheduler, reading.at)
   const difficulty = difficultyOf(card)
 
   return {
     kind: 'known',
     recall: readoutOf(recall, RECALL_READOUT),
     difficulty: readoutOf(difficulty, DIFFICULTY_READOUT),
-    overdue: isOverdue(card, at)
+    overdue: reading.overdue_ids.includes(card.id)
   }
 }
 

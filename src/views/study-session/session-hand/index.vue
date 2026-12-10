@@ -13,7 +13,7 @@ import { usePouchAnchor } from '../composables/pouch-anchor'
 import { useInventoryStore } from '@/stores/inventory'
 
 const { view, decks: resolution } = useStudySessionContext()
-const { cards, decks, pouch_open } = view
+const { cards, decks, pouch_open, overdue_ids } = view
 const opened_at = new Date()
 const inventory = useInventoryStore()
 const { t } = useI18n()
@@ -25,7 +25,8 @@ useHandSight(scroller)
 const tiles = computed(() =>
   handTileViewsOf(cards.value, decks.value, {
     schedulerFor: resolution.schedulerFor,
-    at: opened_at
+    at: opened_at,
+    overdue_ids: overdue_ids.value
   })
 )
 

@@ -44,6 +44,7 @@ export type SessionFacet = {
   hand_offer: OfferedCard[] | null
   hand_offer_key: HandKey | null
   hand_charges: HandCharges
+  overdue_ids: readonly number[]
 }
 
 export type UiFacet = {
@@ -75,11 +76,14 @@ type RecordFacet = Pick<
   | 'round_target'
   | 'arrival_preview'
   | 'hand_charges'
+  | 'overdue_ids'
 >
 
 const NO_CHARGES: HandCharges = {}
 
 const NO_PLAYS: HandPlayable = {}
+
+const NO_IDS: readonly number[] = []
 
 const NO_RECORD: RecordFacet = {
   session_score: null,
@@ -87,7 +91,8 @@ const NO_RECORD: RecordFacet = {
   session_loadout: [],
   round_target: null,
   arrival_preview: null,
-  hand_charges: NO_CHARGES
+  hand_charges: NO_CHARGES,
+  overdue_ids: NO_IDS
 }
 
 type Departing = { card: StudyCard; side: FaceSide }
@@ -133,8 +138,16 @@ function recordFacetOf(record: SessionRecord | null): RecordFacet {
     session_loadout: record.loadout,
     round_target: record.target,
     arrival_preview: arrivalPreviewOf(record),
-    hand_charges: handChargesOf(record)
+    hand_charges: handChargesOf(record),
+    overdue_ids: overdueIdsOf(record)
   }
+}
+
+function overdueIdsOf(record: SessionRecord): number[] {
+  const dealt = Object.entries(record.dealt)
+  const overdue = dealt.filter(([, card]) => card.overdue)
+
+  return overdue.map(([card_id]) => Number(card_id))
 }
 
 export function uiFacetOf(state: StudyState): UiFacet {

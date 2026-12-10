@@ -58,7 +58,7 @@ const CHOOSE_PLACEMENT = {
 const KEPT_PRESS = '[data-offer-card], [data-offer-choose], [data-pouch-card]'
 
 const { view, dispatch, decks: resolution } = useStudySessionContext()
-const { cards, decks } = view
+const { cards, decks, overdue_ids } = view
 const { t } = useI18n()
 const motion = useMotionStore()
 const opened_at = new Date()
@@ -79,7 +79,8 @@ const offered = computed<OfferCardView[]>(() => {
   const picked = offerCardsOf(offer, cards.value)
   const views = handTileViewsOf(picked, decks.value, {
     schedulerFor: resolution.schedulerFor,
-    at: opened_at
+    at: opened_at,
+    overdue_ids: overdue_ids.value
   })
   const middle = (views.length - 1) / 2
 
