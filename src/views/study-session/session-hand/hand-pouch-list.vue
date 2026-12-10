@@ -51,10 +51,15 @@ function onTap(card: PouchListCard) {
       :aria-label="card.action_label"
       :bgx="false"
       :sfx="card.dimmed ? DIMMED_SFX : PICK_SFX"
-      class="block w-16 data-[dimmed=false]:cursor-pointer data-[dimmed=true]:opacity-50"
+      class="group/pouch block w-16 data-[dimmed=false]:cursor-pointer"
       @tap="onTap(card)"
     >
-      <powerup-card :division="card.division" :palette="card.palette" :icon="card.icon" />
+      <span
+        data-testid="hand-pouch-list__face"
+        class="relative block group-data-[dimmed=true]/pouch:opacity-50"
+      >
+        <powerup-card :division="card.division" :palette="card.palette" :icon="card.icon" />
+      </span>
     </ui-tappable>
   </div>
 </template>
