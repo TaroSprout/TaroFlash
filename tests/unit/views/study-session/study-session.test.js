@@ -518,6 +518,8 @@ describe('bootstrap-loaded', () => {
         weight: Math.LN2,
         difficulty_factor: 0.625,
         foil: false,
+        overdue: false,
+        lapsed: false,
         is_new: true,
         before_interval: 0,
         target_retention: 0.9

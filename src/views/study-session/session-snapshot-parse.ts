@@ -108,8 +108,14 @@ function isDealtCard(value: unknown): value is DealtCard {
 
   const { weight, difficulty_factor, before_interval, target_retention, is_new, foil } = value
   const measures = [weight, difficulty_factor, before_interval, target_retention]
+  const flags = [value.overdue, value.lapsed]
 
-  return measures.every(isFiniteNumber) && typeof is_new === 'boolean' && typeof foil === 'boolean'
+  return (
+    measures.every(isFiniteNumber) &&
+    typeof is_new === 'boolean' &&
+    typeof foil === 'boolean' &&
+    flags.every(isOptionalFlag)
+  )
 }
 
 function dealtCardOf({
@@ -118,9 +124,20 @@ function dealtCardOf({
   before_interval,
   target_retention,
   is_new,
-  foil
+  foil,
+  overdue,
+  lapsed
 }: DealtCard): DealtCard {
-  return { weight, difficulty_factor, before_interval, target_retention, is_new, foil }
+  return {
+    weight,
+    difficulty_factor,
+    before_interval,
+    target_retention,
+    is_new,
+    foil,
+    overdue: overdue === true,
+    lapsed: lapsed === true
+  }
 }
 
 function parsedTarget(target: unknown): Pick<PersistedSession, 'target'> {
@@ -147,13 +164,16 @@ function parsedScore(score: unknown): SessionScore | undefined {
 function parsedHistory(history: unknown): HistoryEntry[] {
   if (!Array.isArray(history) || !history.every(isHistoryEntry)) return []
 
-  return history.map(withFoil)
+  return history.map(withAnswerFlags)
 }
 
-function withFoil(entry: HistoryEntry): HistoryEntry {
+function withAnswerFlags(entry: HistoryEntry): HistoryEntry {
   if (entry.kind !== 'answer') return entry
 
-  return { ...entry, answer: { ...entry.answer, foil: entry.answer.foil === true } }
+  const { foil, overdue, lapsed } = entry.answer
+  const flags = { foil: foil === true, overdue: overdue === true, lapsed: lapsed === true }
+
+  return { ...entry, answer: { ...entry.answer, ...flags } }
 }
 
 function isHistoryEntry(value: unknown): value is HistoryEntry {
@@ -176,11 +196,11 @@ function isHistoryAnswer(value: unknown): boolean {
     typeof passed === 'boolean' &&
     typeof is_new === 'boolean' &&
     measures.every(isFiniteNumber) &&
-    isFoilFlag(value.foil)
+    [value.foil, value.overdue, value.lapsed].every(isOptionalFlag)
   )
 }
 
-function isFoilFlag(value: unknown): boolean {
+function isOptionalFlag(value: unknown): boolean {
   return value === undefined || typeof value === 'boolean'
 }
 

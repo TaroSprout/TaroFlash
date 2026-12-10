@@ -87,9 +87,7 @@ describe('parseLoadout', () => {
   })
 
   test('drops unknown keys and non-string entries', () => {
-    expect(parseLoadout(['redemption', 'beginners_luck', 1, null], 'src')).toEqual([
-      'beginners_luck'
-    ])
+    expect(parseLoadout(['retired', 'beginners_luck', 1, null], 'src')).toEqual(['beginners_luck'])
   })
 
   test('drops a hand power-up key', () => {

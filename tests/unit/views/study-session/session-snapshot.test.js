@@ -121,7 +121,9 @@ describe('restoreInputOf', () => {
       weight: 1,
       difficulty_factor: 1,
       target_retention: 0.9,
-      foil: true
+      foil: true,
+      overdue: false,
+      lapsed: false
     }
     const score = { ...SCORE, points: 30, history: [{ kind: 'answer', answer }] }
     const refetched = new Map([[1, { id: 1, review: { difficulty: 4 }, mods: [] }]])
@@ -410,11 +412,27 @@ describe('parseSnapshot', () => {
     ['a measure that is not finite', { 1: { ...DEALT_CARD, weight: Infinity } }],
     ['a missing measure', { 1: { ...DEALT_CARD, target_retention: undefined } }],
     ['a new flag that is not a boolean', { 1: { ...DEALT_CARD, is_new: 'yes' } }],
-    ['a foil flag that is not a boolean', { 1: { ...DEALT_CARD, foil: 1 } }]
+    ['a foil flag that is not a boolean', { 1: { ...DEALT_CARD, foil: 1 } }],
+    ['an overdue flag that is not a boolean', { 1: { ...DEALT_CARD, overdue: 'yes' } }],
+    ['a lapsed flag that is not a boolean', { 1: { ...DEALT_CARD, lapsed: 1 } }]
   ])('drops a dealt card with %s, keeping the rest', (_, bad) => {
     const parsed = parseSnapshot(stored({ dealt: { ...bad, 2: DEALT_CARD } }))
 
     expect(parsed.dealt).toEqual({ 2: DEALT_CARD })
+  })
+
+  test('reads a dealt card stored without overdue or lapsed as neither, keeping it', () => {
+    const { overdue: _overdue, lapsed: _lapsed, ...older } = DEALT_CARD
+    const parsed = parseSnapshot(stored({ dealt: { 1: older } }))
+
+    expect(parsed.dealt).toEqual({ 1: { ...DEALT_CARD, overdue: false, lapsed: false } })
+  })
+
+  test('round-trips the overdue and lapsed flags of a dealt card', () => {
+    const dealt = { 1: { ...DEALT_CARD, overdue: true, lapsed: true } }
+    const written = JSON.parse(JSON.stringify(snapshotOf(record({ dealt }))))
+
+    expect(parseSnapshot(written).dealt).toEqual(dealt)
   })
 
   test('keeps only the pass facts of a dealt card', () => {
@@ -448,7 +466,7 @@ describe('parseSnapshot', () => {
   test('drops loadout keys no slotted power-up declares, listing each once', () => {
     const loadout = ['retired', 'beginners_luck', 7, 'beginners_luck', 'redemption', 'draw_again']
 
-    expect(parseSnapshot(stored({ loadout })).loadout).toEqual(['beginners_luck'])
+    expect(parseSnapshot(stored({ loadout })).loadout).toEqual(['beginners_luck', 'redemption'])
   })
 
   test('leaves out a loadout that is not a list', () => {
@@ -464,7 +482,9 @@ describe('parseSnapshot', () => {
       weight: 1,
       difficulty_factor: 1,
       target_retention: 0.9,
-      foil: false
+      foil: false,
+      overdue: false,
+      lapsed: false
     }
     const HISTORY = [
       { kind: 'answer', answer: ANSWER },
@@ -486,6 +506,23 @@ describe('parseSnapshot', () => {
       expect(parseSnapshot(stored({ score })).score.history).toEqual([
         { kind: 'answer', answer: ANSWER }
       ])
+    })
+
+    test('reads answers stored without overdue or lapsed as neither', () => {
+      const { overdue: _overdue, lapsed: _lapsed, ...older } = ANSWER
+      const score = { ...SCORE, history: [{ kind: 'answer', answer: older }] }
+
+      expect(parseSnapshot(stored({ score })).score.history).toEqual([
+        { kind: 'answer', answer: ANSWER }
+      ])
+    })
+
+    test('an overdue and lapsed answer survives a round-trip through storage', () => {
+      const flagged = { kind: 'answer', answer: { ...ANSWER, overdue: true, lapsed: true } }
+      const live = record({ score: { ...SCORE, history: [flagged] } })
+      const written = JSON.parse(JSON.stringify(snapshotOf(live)))
+
+      expect(parseSnapshot(written).score.history).toEqual([flagged])
     })
 
     test('a foil answer survives a round-trip through storage', () => {
@@ -515,6 +552,14 @@ describe('parseSnapshot', () => {
         [{ kind: 'answer', answer: { ...ANSWER, foil: 'yes' } }]
       ],
       ['an answer whose foil is a number', [{ kind: 'answer', answer: { ...ANSWER, foil: 1 } }]],
+      [
+        'an answer whose overdue is a string',
+        [{ kind: 'answer', answer: { ...ANSWER, overdue: 'yes' } }]
+      ],
+      [
+        'an answer whose lapsed is a number',
+        [{ kind: 'answer', answer: { ...ANSWER, lapsed: 1 } }]
+      ],
       ['a hand play of an unknown key', [{ ...HISTORY[1], key: 'beginners_luck' }]],
       ['a hand play without a picked card', [{ ...HISTORY[1], picked: undefined }]],
       ['an unknown kind', [{ kind: 'skip', card_id: 1 }]],

@@ -56,7 +56,7 @@ function mount({
   insets = { start: 0, end: 0 }
 } = {}) {
   mockSessionContext({
-    view: { round_target, cards, decks, pouch_open: false },
+    view: { round_target, cards, decks, pouch_open: false, overdue_ids: [] },
     chrome: { screen },
     decks: { schedulerFor: () => SCHEDULER }
   })

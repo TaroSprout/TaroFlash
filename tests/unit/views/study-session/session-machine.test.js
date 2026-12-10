@@ -4,7 +4,13 @@ import { step } from '@/views/study-session/session-machine'
 import { INITIAL } from '@/views/study-session/session-state'
 import { sessionViewOf, viewOf } from '@/views/study-session/session-view'
 import { UNOPENED } from '@/views/study-session/session-boot'
-import { bankingScore, liveSession, studyEntry, studyState } from '@tests/fixtures/study-session'
+import {
+  bankingScore,
+  liveSession,
+  studyEntry,
+  studyState,
+  withDealt
+} from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
@@ -656,5 +662,18 @@ describe('the screen it came from', () => {
 
     expect(state.ui.position.overlay).toEqual({ kind: 'pouch' })
     expect(state.ui.came_from).toEqual(cover.ui.position)
+  })
+})
+
+describe('overdue ids', () => {
+  test('lists the cards dealt overdue', () => {
+    const session = liveSession({ queue: [1, 2, 3] })
+    const record = withDealt(withDealt(session.record, 1, { overdue: true }), 3, { overdue: true })
+
+    expect(sessionViewOf({ ...session, record }).overdue_ids).toEqual([1, 3])
+  })
+
+  test('lists none before a session is live', () => {
+    expect(sessionViewOf(UNOPENED).overdue_ids).toEqual([])
   })
 })

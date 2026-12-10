@@ -10,7 +10,9 @@ export const DEALT_CARD = {
   is_new: false,
   before_interval: 0,
   target_retention: 0.9,
-  foil: false
+  foil: false,
+  overdue: false,
+  lapsed: false
 }
 
 export function dealtFor(queue) {

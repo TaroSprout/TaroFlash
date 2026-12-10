@@ -52,12 +52,15 @@ export function forecastOf(card: Card, scheduler: FSRS, now: Date): DealtCard {
   const prior = priorOf(card, now)
   const recall = recallChanceOf(card, scheduler, now)
   const difficulty = difficultyOf(card)
+  const is_new = (prior.reps ?? 0) === 0
 
   return {
     weight: passWeight(recall),
     difficulty_factor: difficultyFactor(difficulty),
     foil: foilOf(card),
-    is_new: (prior.reps ?? 0) === 0,
+    overdue: !is_new && isOverdue(card, now),
+    lapsed: !is_new && isLapsed(card),
+    is_new,
     before_interval: prior.scheduled_days ?? 0,
     target_retention: targetOf(scheduler)
   }
@@ -135,6 +138,30 @@ export function recallChanceOf(card: Card, scheduler: FSRS, now: Date): number |
 
 function foilOf(card: Card): boolean {
   return card.mods?.some((mod) => mod.key === 'foil') ?? false
+}
+
+function isOverdue(card: Card, now: Date): boolean {
+  if (!card.review?.due) return false
+
+  const due = new Date(card.review.due)
+  const due_ms = due.getTime()
+
+  if (Number.isNaN(due_ms)) return false
+
+  return localDayOf(due) < localDayOf(now)
+}
+
+function localDayOf(date: Date): number {
+  const year = date.getFullYear()
+  const month = date.getMonth()
+  const day = date.getDate()
+  const midnight = new Date(year, month, day)
+
+  return midnight.getTime()
+}
+
+function isLapsed(card: Card): boolean {
+  return card.last_rating === Rating.Again
 }
 
 export function difficultyOf(card: Card): number | undefined {

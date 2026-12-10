@@ -119,6 +119,10 @@ function riserOf(offer, id) {
   return offer.root.element.querySelector(`[data-card-id="${id}"] [data-offer-rise]`)
 }
 
+function filterTransitionOf(el) {
+  return el.getAnimations().find((animation) => animation.transitionProperty === 'filter')
+}
+
 async function traceFrames(offer, id, ms) {
   const frames = []
   const start = performance.now()
@@ -168,7 +172,8 @@ function mount({
       hand_charges,
       hand_playable,
       hand_offer,
-      hand_offer_key
+      hand_offer_key,
+      overdue_ids: []
     },
     decks: { schedulerFor: () => SCHEDULER },
     handles: { registerCardScore: vi.fn(), unregisterCardScore: vi.fn() }
@@ -620,8 +625,12 @@ describe('SessionStudying pouch restack motion', () => {
     const at_rest = ['4', '2', '3'].map(filterOf)
 
     await tileOf(offer, '3').trigger('click')
-    await traceFrames(offer, '4', 50)
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    const dimming = filterTransitionOf(tappableOf(offer, '4'))
+    dimming.pause()
+    dimming.currentTime = 75
     const easing = filterOf('4')
+    dimming.finish()
     await traceFrames(offer, '4', 400)
 
     expect(at_rest.every((filter) => filter === at_rest[0])).toBe(true)

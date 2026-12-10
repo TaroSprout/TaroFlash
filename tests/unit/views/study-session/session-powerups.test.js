@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { hotHand, steadyHand, loadoutOf, beginnersLuck } from '@shared/powerups'
+import { hotHand, steadyHand, loadoutOf, beginnersLuck, redemption } from '@shared/powerups'
 import { bankedClips, FOIL_POINTS_FACTOR, POINTS_PER_CLIP, POINTS_PER_PASS } from '@shared/rewards'
 import {
   arrivalPreview,
@@ -448,6 +448,20 @@ describe('arrivalPreview', () => {
     expect(hot.firings).toEqual([{ key: 'hot_hand', fortune: 0.1 }])
   })
 
+  test.each([
+    ['an overdue', { overdue: true }],
+    ['a lapsed', { lapsed: true }],
+    ['an overdue and lapsed', { overdue: true, lapsed: true }]
+  ])('shows one Redemption firing of a tenth for %s arriving card', (_, facts) => {
+    const preview = arrivalPreview(emptySessionScore(), arriving(9, facts), [redemption])
+
+    expect(preview.firings).toEqual([{ key: 'redemption', fortune: 0.1 }])
+  })
+
+  test('shows no Redemption firing for a card neither overdue nor lapsed', () => {
+    expect(arrivalPreview(emptySessionScore(), arriving(9), [redemption]).firings).toEqual([])
+  })
+
   test('leaves the running score untouched', () => {
     const from = scoreOf([answer(1)])
     const before = structuredClone(from)
@@ -467,6 +481,18 @@ describe('firedKeys', () => {
     const answers = [1, 2, 3].map((id) => answer(id, true, 1, NEW))
 
     expect(firedKeys(scoreOf(answers, [beginnersLuck]))).toEqual(['beginners_luck'])
+  })
+
+  test('lists redemption once it fired on a pass', () => {
+    const answers = [answer(1, true, 1, { overdue: true }), answer(2, true, 1, { lapsed: true })]
+
+    expect(firedKeys(scoreOf(answers, [redemption]))).toEqual(['redemption'])
+  })
+
+  test('leaves redemption out when it never fired', () => {
+    const answers = [answer(1), answer(2, false, 1, { overdue: true, lapsed: true })]
+
+    expect(firedKeys(scoreOf(answers, [redemption]))).toEqual([])
   })
 
   test('lists keys in the order they first fired', () => {

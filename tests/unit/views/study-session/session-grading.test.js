@@ -178,6 +178,66 @@ describe('foil', () => {
   })
 })
 
+describe('overdue and lapsed', () => {
+  const DEAL = new Date(2026, 0, 2, 9, 0)
+
+  function dueAt(due, deal = DEAL, extra = {}) {
+    const card = reviewedCard(deal)
+
+    return forecastOf({ ...card, ...extra, review: { ...card.review, due } }, SCHEDULER, deal)
+  }
+
+  test('a card due on an earlier local day is overdue', () => {
+    expect(dueAt(new Date(2026, 0, 1, 18, 0)).overdue).toBe(true)
+  })
+
+  test('a card due earlier on the same local day is not overdue', () => {
+    expect(dueAt(new Date(2026, 0, 2, 0, 30)).overdue).toBe(false)
+  })
+
+  test('a card due at 23:59 is overdue for a deal at 00:01 the next day', () => {
+    const deal = new Date(2026, 0, 3, 0, 1)
+
+    expect(dueAt(new Date(2026, 0, 2, 23, 59), deal).overdue).toBe(true)
+  })
+
+  test('a card due as a stored date string on an earlier local day is overdue', () => {
+    expect(dueAt(new Date(2026, 0, 1, 18, 0).toISOString()).overdue).toBe(true)
+  })
+
+  test('a card with an unreadable due date is not overdue', () => {
+    expect(dueAt('not a date').overdue).toBe(false)
+  })
+
+  test('a card whose last review was a fail is lapsed', () => {
+    expect(dueAt(DEAL, DEAL, { last_rating: Rating.Again }).lapsed).toBe(true)
+  })
+
+  test('a card that failed once but passed its last review is not lapsed', () => {
+    const card = reviewedCard(DEAL)
+    const review = { ...card.review, due: DEAL, lapses: 2 }
+    const dealt = forecastOf({ ...card, review, last_rating: Rating.Good }, SCHEDULER, DEAL)
+
+    expect(dealt.lapsed).toBe(false)
+  })
+
+  test.each([null, undefined])('a card whose last rating is %s is not lapsed', (last_rating) => {
+    expect(dueAt(DEAL, DEAL, { last_rating }).lapsed).toBe(false)
+  })
+
+  test('a new card is neither overdue nor lapsed', () => {
+    const dealt = forecastOf({ id: 7, last_rating: Rating.Again }, SCHEDULER, DEAL)
+
+    expect(dealt).toMatchObject({ is_new: true, overdue: false, lapsed: false })
+  })
+
+  test('a new card past its due day is not overdue', () => {
+    const review = { ...createEmptyCard(DEAL), due: new Date(2025, 11, 1) }
+
+    expect(forecastOf({ id: 7, review }, SCHEDULER, DEAL).overdue).toBe(false)
+  })
+})
+
 describe('target retention', () => {
   test.each([0.8, 0.9, 0.95])(
     'records a deck at %s retention as its target',
@@ -642,6 +702,43 @@ describe('grade with a loadout', () => {
 
     expect(score.fortune).toBe(1)
     expect(score.firings).toEqual([])
+  })
+
+  test('Redemption on an overdue pass lifts Fortune by a tenth', () => {
+    const score = graded(['redemption'], { overdue: true })
+
+    expect(score.fortune).toBe(1.1)
+    expect(score.firings).toEqual([{ card_id: 1, key: 'redemption' }])
+  })
+
+  test('Redemption on a lapsed pass lifts Fortune by a tenth', () => {
+    expect(graded(['redemption'], { lapsed: true }).fortune).toBe(1.1)
+  })
+
+  test('Redemption on an overdue and lapsed pass lifts Fortune by a tenth, not two', () => {
+    expect(graded(['redemption'], { overdue: true, lapsed: true }).fortune).toBe(1.1)
+  })
+
+  test('a failed overdue or lapsed card leaves Fortune alone under Redemption', () => {
+    const score = graded(['redemption'], { passed: false, overdue: true, lapsed: true })
+
+    expect(score.fortune).toBe(1)
+    expect(score.firings).toEqual([])
+  })
+
+  test('Redemption does not fire on a pass that is neither overdue nor lapsed', () => {
+    expect(graded(['redemption'], {}).fortune).toBe(1)
+  })
+
+  test('Redemption fires on the overdue state frozen at the deal, not a later one', () => {
+    const card = reviewedCard(new Date(2026, 0, 2, 9, 0))
+    const review = { ...card.review, due: new Date(2026, 0, 1, 9, 0) }
+    const dealt = forecastOf({ ...card, id: 1, review }, SCHEDULER, new Date(2026, 0, 2, 9, 0))
+    const from = { ...record('studying', [1, 2]), score: BANKED, loadout: ['redemption'] }
+
+    const next = grade(withDealt(from, 1, dealt), scheduled(1))
+
+    expect(next.record.score.fortune).toBe(1.1)
   })
 
   test('an empty loadout keeps Fortune at 1 and banks the whole score', () => {

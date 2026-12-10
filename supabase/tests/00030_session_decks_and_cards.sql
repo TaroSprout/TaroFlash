@@ -14,7 +14,7 @@
 
 BEGIN;
 
-SELECT plan(19);
+SELECT plan(23);
 
 -- ── Setup ─────────────────────────────────────────────────────────────────────
 
@@ -84,6 +84,14 @@ FROM generate_series(1, 25) AS gs;
 INSERT INTO public.reviews (card_id, due, stability, difficulty, last_review)
 SELECT 4600 + gs, now() + interval '1 day', gs::real, 5.0, current_date - 1
 FROM generate_series(1, 25) AS gs;
+
+SET LOCAL role = 'postgres';
+INSERT INTO public.review_logs (card_id, member_id, rating, state, due, review) VALUES
+  (4000, 'c1111111-1111-1111-1111-111111111111', 1, 2, now() - interval '3 days', now() - interval '4 days'),
+  (4000, 'c1111111-1111-1111-1111-111111111111', 3, 2, now() - interval '1 day', now() - interval '2 days'),
+  (4010, 'c1111111-1111-1111-1111-111111111111', 3, 2, now() - interval '3 days', now() - interval '4 days'),
+  (4010, 'c1111111-1111-1111-1111-111111111111', 1, 3, now() - interval '1 day', now() - interval '2 days'),
+  (4410, 'c1111111-1111-1111-1111-111111111111', 1, 3, now() + interval '1 day', now() - interval '1 day');
 
 -- Dave has his own deck — used to confirm RLS isolation.
 SET LOCAL role = 'postgres';
@@ -314,6 +322,46 @@ SELECT is(
   jsonb_array_length((public.get_session_decks_and_cards(ARRAY[406]))->'top_up'),
   20,
   'top_up is capped at 20 cards'
+);
+
+SELECT is(
+  (
+    SELECT (c->>'last_rating')::int
+    FROM jsonb_array_elements((public.get_session_decks_and_cards(ARRAY[400]))->'cards') AS c
+    WHERE (c->>'id')::int = 4000
+  ),
+  3,
+  'last_rating is the latest review''s rating, not an older fail'
+);
+
+SELECT is(
+  (
+    SELECT (c->>'last_rating')::int
+    FROM jsonb_array_elements((public.get_session_decks_and_cards(ARRAY[401]))->'cards') AS c
+    WHERE (c->>'id')::int = 4010
+  ),
+  1,
+  'last_rating is 1 when the latest review was a fail'
+);
+
+SELECT is(
+  (
+    SELECT c->'last_rating'
+    FROM jsonb_array_elements((public.get_session_decks_and_cards(ARRAY[400]))->'cards') AS c
+    WHERE (c->>'id')::int = 4001
+  ),
+  'null'::jsonb,
+  'last_rating is null for a card with no review logs'
+);
+
+SELECT is(
+  (
+    SELECT (c->>'last_rating')::int
+    FROM jsonb_array_elements((public.get_session_decks_and_cards(ARRAY[404, 405]))->'top_up') AS c
+    WHERE (c->>'id')::int = 4410
+  ),
+  1,
+  'top_up cards carry their last_rating'
 );
 
 SELECT * FROM finish();
