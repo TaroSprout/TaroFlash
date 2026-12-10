@@ -14,12 +14,15 @@ import type {
   SessionScore,
   Transition
 } from './session-record-types'
+import type { SessionFact } from './session-facts'
 import type { ScheduledGrade } from './session-types'
 
 const DAY_MS = 86_400_000
 const FALLBACK_TARGET = 0.9
 const NEW_CARD_RECALL = 0.5
 const MIN_RECALL = 1e-6
+
+const SCORE_MOVED: SessionFact = { kind: 'score-moved' }
 
 export function scheduleGrade(
   card: Card,
@@ -79,11 +82,12 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
 
   const save = saveEffects(graded, scheduled)
   const advanced = advance(graded)
+  const moved = scoreMoved(record.score, score) ? [SCORE_MOVED] : []
 
   return {
     record: advanced.record,
     effects: [...save, ...advanced.effects],
-    facts: advanced.facts
+    facts: [...moved, ...advanced.facts]
   }
 }
 
@@ -159,6 +163,10 @@ function scoredPass(record: SessionRecord, { card_id, passed }: CardReviewResult
   const loadout = loadoutOf(record.loadout)
 
   return scoreAnswer(record.score, { ...dealt, card_id, passed }, loadout)
+}
+
+function scoreMoved(before: SessionScore, after: SessionScore): boolean {
+  return before.points !== after.points || before.fortune !== after.fortune
 }
 
 function saveEffects(record: SessionRecord, scheduled: ScheduledGrade): SessionEffect[] {

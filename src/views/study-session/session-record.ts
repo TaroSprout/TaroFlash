@@ -70,7 +70,11 @@ export function start(
 
   const hand = record.hand ?? { charges: { ...charges }, played: [], offer: null }
 
-  return noChange({ ...record, phase: 'studying', loadout: [...loadout], hand })
+  const studying: SessionRecord = { ...record, phase: 'studying', loadout: [...loadout], hand }
+  const card_id = activeId(studying)
+  const facts: SessionFact[] = card_id === null ? [] : [{ kind: 'study-started', card_id }]
+
+  return { record: studying, effects: [], facts }
 }
 
 export function stop(record: SessionRecord): Transition {

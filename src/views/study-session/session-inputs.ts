@@ -28,10 +28,12 @@ import { activeCardOf } from './session-progress'
 import { isHandIntent, isOfferOpen, type HandIntent } from './session-hand-play'
 import type { RunnerEffect } from './session-runner'
 import { isPayoutInput, payoutAfter, payoutAt } from './payout-beat'
+import { isScoreInput, scoreAfter } from './score-beat'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
 import type {
   LoadoutWaitEffect,
   PayoutInput,
+  ScoreInput,
   SessionEvent,
   SessionRequest,
   SessionSettlement,
@@ -54,6 +56,7 @@ export type StudyInput =
   | { type: 'flip-in-done' }
   | { type: 'grade-primed'; grade: Grade | null }
   | PayoutInput
+  | ScoreInput
 
 export type StudyEvent = StudyInput | SessionSettlement
 
@@ -85,6 +88,7 @@ export function inputStep(state: StudyState, event: StudyEvent, ctx: StudyContex
   if (event.type === 'flip-in-done') return flipInDoneStep(ui)
   if (event.type === 'loadout-settled') return loadoutSettledStep(ui, ctx)
   if (isPayoutInput(event)) return payoutStep(ui, event)
+  if (isScoreInput(event)) return scoreStep(state, event)
   if (!isPromptAnswer(event)) return requesting(ui, [event])
 
   const requests = answerRequests(session, event)
@@ -96,6 +100,12 @@ function payoutStep(ui: StudyUi, input: PayoutInput): InputStep {
   const payout = payoutAfter(ui.payout, ui.position, input)
 
   return stepped(ui, { payout })
+}
+
+function scoreStep({ session, ui }: StudyState, input: ScoreInput): InputStep {
+  const score = scoreAfter(ui.score, session, input)
+
+  return stepped(ui, { score: score.state }, score.effects)
 }
 
 function flipInDoneStep(ui: StudyUi): InputStep {

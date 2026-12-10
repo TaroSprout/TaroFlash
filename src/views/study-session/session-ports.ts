@@ -2,6 +2,7 @@ import type { Grade } from 'ts-fsrs'
 import type { HandCharges, SlottedKey } from '@shared/powerups'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SfxRole } from '@/sfx/roles'
+import type { ScorePlay } from './session-effects'
 import type { SessionPrompts } from './session-prompts'
 import type { SaveStatus } from './session-record-types'
 import type {
@@ -47,6 +48,7 @@ export type SessionPorts = {
 
 export type StudyPorts = SessionPorts & {
   card: { fling(grade: Grade): void }
+  score: { play(play: ScorePlay): void }
   sfx(id: SfxRole): void
   prompts: SessionPrompts
   covers: { warm(paths: readonly string[]): void }

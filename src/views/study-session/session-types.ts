@@ -99,6 +99,8 @@ export type PayoutInput =
   | { type: 'payout-dealt' }
   | { type: 'payout-settled' }
 
+export type ScoreInput = { type: 'score-swept' } | { type: 'score-banked' }
+
 export type SessionSettlement = DomainSettlement | PromptAnswer | LoadoutSettled
 
 export type AwardEffect = AwardFact & { session_id: string }

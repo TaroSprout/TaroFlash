@@ -1,12 +1,12 @@
 import type { Grade } from 'ts-fsrs'
-import { loadoutOf, type HandCharges, type SlottedKey } from '@shared/powerups'
+import type { HandCharges, SlottedKey } from '@shared/powerups'
 import { bankedClips } from '@shared/rewards'
 import type { PayoutTally } from '@/components/rewards'
 import type { CardReviewResult } from '@type/study-session'
 import { displaySideOf } from './card-flip'
 import { indexDecks } from './deck-index'
 import { handChargesOf, offeredCardsOf, type OfferedCard } from './session-hand-play'
-import { arrivalPreview } from './session-powerups'
+import { arrivalPreviewOf } from './session-powerups'
 import {
   categorySelectionOf,
   modeKindOf,
@@ -30,6 +30,7 @@ import {
 } from './session-progress'
 import type { Handoff } from './session-handoff'
 import type { PayoutBeat } from './payout-beat'
+import type { ScoreBeat } from './score-beat'
 import type { StudyState } from './session-state'
 import type { ArrivalPreview, FaceSide, SessionRecord, SessionScore } from './session-record-types'
 import { aggregateSession, type SummaryCategory } from './session-summary/aggregate'
@@ -67,6 +68,7 @@ export type UiFacet = CategorySelection &
     primed: Grade | null
     departing: Departing | null
     payout_beat: PayoutBeat
+    score_beat: ScoreBeat
   }
 
 export type StudyView = SessionFacet & UiFacet
@@ -135,20 +137,6 @@ function recordFacetOf(record: SessionRecord | null): RecordFacet {
   }
 }
 
-function arrivalPreviewOf(record: SessionRecord): ArrivalPreview | null {
-  const card_id = activeId(record)
-
-  if (record.phase !== 'studying' || card_id === null) return null
-
-  const dealt = record.dealt[card_id]
-
-  if (!dealt) return null
-
-  const loadout = loadoutOf(record.loadout)
-
-  return arrivalPreview(record.score, { ...dealt, card_id }, loadout)
-}
-
 export function uiFacetOf(state: StudyState): UiFacet {
   const { position, handoff } = state.ui
   const handing_off = isHandingOff(handoff)
@@ -171,7 +159,8 @@ export function uiFacetOf(state: StudyState): UiFacet {
     display_side: departing?.side ?? displaySideOf(state.session, state.ui.flip),
     primed: state.ui.primed,
     departing,
-    payout_beat: state.ui.payout
+    payout_beat: state.ui.payout,
+    score_beat: state.ui.score
   }
 }
 

@@ -1,6 +1,7 @@
 import {
   applyChange,
   HAND_POWER_UP_BY_KEY,
+  loadoutOf,
   spendFortune,
   type AnswerPlay,
   type HistoryEntry,
@@ -16,8 +17,10 @@ import type {
   Payout,
   PayoutFiring,
   ScoredAnswer,
+  SessionRecord,
   SessionScore
 } from './session-record-types'
+import { activeId } from './session-progress'
 import { passPoints } from './session-round'
 
 type HandPlayEntry = Extract<HistoryEntry, { kind: 'hand-play' }>
@@ -69,6 +72,20 @@ export function arrivalPreview(
   const { payout } = playAnswer(score, answer, loadout)
 
   return { card_id: arriving.card_id, ...payout }
+}
+
+export function arrivalPreviewOf(record: SessionRecord): ArrivalPreview | null {
+  const card_id = activeId(record)
+
+  if (record.phase !== 'studying' || card_id === null) return null
+
+  const dealt = record.dealt[card_id]
+
+  if (!dealt) return null
+
+  const loadout = loadoutOf(record.loadout)
+
+  return arrivalPreview(record.score, { ...dealt, card_id }, loadout)
 }
 
 export function scoreHandPlay(score: SessionScore, entry: HandPlayEntry): SessionScore | null {
