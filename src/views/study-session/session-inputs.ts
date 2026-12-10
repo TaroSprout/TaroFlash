@@ -66,7 +66,11 @@ const AWAIT_LOADOUT: LoadoutWaitEffect = { kind: 'await-loadout' }
 
 const HELD_BY_OFFER: ReadonlySet<SessionIntent['kind']> = new Set(['grade', 'flip', 'edit-face'])
 
-const CANCELS_OFFER: ReadonlySet<SessionIntent['kind']> = new Set(['toggle-pouch', 'dismiss'])
+const CANCELS_OFFER: ReadonlySet<SessionIntent['kind']> = new Set([
+  'toggle-pouch',
+  'dismiss',
+  'play-hand'
+])
 
 const HELD_BY_HANDOFF: ReadonlySet<SessionIntent['kind']> = new Set([
   'flip',
@@ -75,8 +79,6 @@ const HELD_BY_HANDOFF: ReadonlySet<SessionIntent['kind']> = new Set([
 ])
 
 const OFFER_CANCELLED: SessionRequest = { type: 'offer-cancelled' }
-
-const PLAYED_POSITION: SessionPosition = { phase: 'study', stage: 'studying', overlay: null }
 
 const LEFT: SessionRequest = { type: 'left' }
 const EXITED: SessionRequest = { type: 'exited' }
@@ -212,10 +214,7 @@ function playIntentStep({ session, ui }: StudyState, key: HandKey): InputStep {
 
   if (!idle || !active || ui.flip?.card_id === active.id) return stepped(ui, {})
 
-  const position = isBareStage(ui.position, 'studying') ? ui.position : PLAYED_POSITION
-  const played = stepped(ui, { position })
-
-  return { ...played, requests: [{ type: 'hand-played', key }] }
+  return requesting(ui, [{ type: 'hand-played', key }])
 }
 
 function isPlayPosition(position: SessionPosition): boolean {

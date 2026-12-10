@@ -23,7 +23,7 @@ const held_card_id = ref<number | null>(null)
 const pouch = usePouchAnchor(host)
 const offer_swap = motionTransition(
   (el) => studyOfferEnter(el, { instant: motion.prefers_reduced_motion }),
-  studyOfferLeave
+  (el) => studyOfferLeave(el, { instant: motion.prefers_reduced_motion })
 )
 
 const { shown, visible } = useCardScoreMotion(
@@ -55,13 +55,16 @@ function release() {
         data-testid="study-session__main"
         class="flex min-h-0 w-full items-center justify-center"
       >
-        <div data-testid="study-session__card-area" class="relative w-full max-w-117">
+        <div data-testid="study-session__card-area" class="relative grid w-full max-w-117">
           <card-stage
-            class="w-full"
+            class="w-full [grid-area:1/1]"
             @drag-start="hold"
             @drag-cancel="release"
             @drag-end="release"
           />
+          <Transition :css="false" @enter="offer_swap.onEnter" @leave="offer_swap.onLeave">
+            <study-offer v-if="hand_offer" class="[grid-area:1/1]" :offer="hand_offer" />
+          </Transition>
           <study-card-score
             ref="label"
             class="absolute top-full right-[calc(50%-var(--card-w-full)/2+--spacing(15))] mt-2"
@@ -70,16 +73,7 @@ function release() {
           />
         </div>
       </div>
-      <div data-testid="session-studying__foot" class="relative">
-        <Transition :css="false" @enter="offer_swap.onEnter" @leave="offer_swap.onLeave">
-          <study-offer
-            v-if="hand_offer"
-            class="absolute inset-x-0 bottom-full mb-4"
-            :offer="hand_offer"
-          />
-        </Transition>
-        <study-loadout ref="loadout" />
-      </div>
+      <study-loadout ref="loadout" />
     </div>
     <Transition :css="false" @enter="pouch.swap.onEnter" @leave="pouch.swap.onLeave">
       <study-pouch

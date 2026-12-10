@@ -11,6 +11,7 @@ export type PouchListCard = {
   action_label: string
   dimmed: boolean
   count_label?: string
+  active?: boolean
 }
 
 type HandPouchListProps = {
@@ -52,6 +53,7 @@ function onTap(card: PouchListCard) {
       :aria-disabled="card.dimmed || undefined"
       :aria-label="card.action_label"
       :bgx="false"
+      :active="card.active"
       :sfx="card.dimmed ? DIMMED_SFX : PICK_SFX"
       class="group/pouch block w-16 data-[dimmed=false]:cursor-pointer"
       @tap="onTap(card)"
@@ -65,7 +67,8 @@ function onTap(card: PouchListCard) {
           v-if="card.count_label"
           data-testid="hand-pouch-list__count"
           data-palette="yellow"
-          class="absolute -top-1.5 -right-2 flex h-4.5 min-w-4.5 items-center justify-center px-1.5 text-sm leading-none"
+          :data-active="card.active"
+          class="absolute -top-1.5 -right-2 flex h-4.5 min-w-4.5 items-center justify-center px-1.5 text-sm leading-none data-[active=true]:[--chip-bg:var(--color-raised)] data-[active=true]:[--chip-fg:var(--color-ink)]"
         >
           {{ card.count_label }}
         </ui-clipped-chip>

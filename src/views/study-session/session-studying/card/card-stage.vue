@@ -6,6 +6,9 @@ import { computed, onUnmounted } from 'vue'
 import type { gsap } from 'gsap'
 import { type Grade } from 'ts-fsrs'
 import { coverCardBeforeEnter, coverCardEnter } from '@/utils/animations/session-intro'
+import { stageCardReturn, stageCardStow } from '@/utils/animations/study-offer'
+import { motionTransition } from '@/utils/motion/transition'
+import { useMotionStore } from '@/stores/motion'
 import { useCoverCarousel } from '@/views/study-session/composables/cover-carousel'
 import { useCardPreview } from '@/views/study-session/composables/card-preview'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
@@ -30,6 +33,12 @@ const {
   hand_offer
 } = view
 const { activeCardEl } = handles
+const motion = useMotionStore()
+
+const stow = motionTransition(
+  (el) => stageCardReturn(el, { instant: motion.prefers_reduced_motion }),
+  (el) => stageCardStow(el, { instant: motion.prefers_reduced_motion })
+)
 
 const { preview_style, onDragProgress } = useCardPreview({
   previewed_id: () => preview_card.value?.id,
@@ -38,7 +47,7 @@ const { preview_style, onDragProgress } = useCardPreview({
 
 const { current_cover } = useCoverCarousel(
   () => resolution.covers.value,
-  () => display_side.value === 'cover',
+  () => display_side.value === 'cover' && hand_offer.value === null,
   () => activeCardEl()
 )
 
@@ -121,30 +130,34 @@ onUnmounted(() => cover_tween?.kill())
       </div>
     </div>
 
-    <transition
-      :css="false"
-      appear
-      @before-enter="onCardBeforeEnter"
-      @before-appear="onCardBeforeEnter"
-      @enter="onCardEnter"
-      @appear="onCardEnter"
-      @leave="onCardLeave"
-    >
-      <study-card
-        v-if="card_view === 'read' && stage_card && !handoff"
-        :key="stage_card.id"
-        :card="stage_card"
-        :departing="departing !== null"
-        :side="display_side"
-        :cover_override="current_cover"
-        @side-changed="flipCurrentCard"
-        @drag-progress="onDragProgress"
-        @drag-rating="onDragRating"
-        @drag-start="emit('drag-start')"
-        @drag-cancel="emit('drag-cancel')"
-        @drag-end="emit('drag-end')"
-      />
-    </transition>
+    <Transition :css="false" @enter="stow.onEnter" @leave="stow.onLeave">
+      <div v-show="hand_offer === null" data-testid="study-card__stow">
+        <transition
+          :css="false"
+          appear
+          @before-enter="onCardBeforeEnter"
+          @before-appear="onCardBeforeEnter"
+          @enter="onCardEnter"
+          @appear="onCardEnter"
+          @leave="onCardLeave"
+        >
+          <study-card
+            v-if="card_view === 'read' && stage_card && !handoff"
+            :key="stage_card.id"
+            :card="stage_card"
+            :departing="departing !== null"
+            :side="display_side"
+            :cover_override="current_cover"
+            @side-changed="flipCurrentCard"
+            @drag-progress="onDragProgress"
+            @drag-rating="onDragRating"
+            @drag-start="emit('drag-start')"
+            @drag-cancel="emit('drag-cancel')"
+            @drag-end="emit('drag-end')"
+          />
+        </transition>
+      </div>
+    </Transition>
     <study-card-edit
       v-if="card_view === 'edit' && active_card"
       :card="active_card"

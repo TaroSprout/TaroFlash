@@ -2,7 +2,13 @@ import type { Grade } from 'ts-fsrs'
 import { HAND_POWER_UPS, type HandCharges, type HandKey, type SlottedKey } from '@shared/powerups'
 import { bankedClips } from '@shared/rewards'
 import { displaySideOf } from './card-flip'
-import { canPlayHand, handChargesOf, offeredCardsOf, type OfferedCard } from './session-hand-play'
+import {
+  canPlayHand,
+  handChargesOf,
+  offeredCardsOf,
+  openOfferOf,
+  type OfferedCard
+} from './session-hand-play'
 import { arrivalPreviewOf } from './session-powerups'
 import { isPouchOpen } from './session-chrome'
 import { editCardOf, type SessionPosition } from './session-position'
@@ -36,6 +42,7 @@ export type SessionFacet = {
   round_target: number | null
   arrival_preview: ArrivalPreview | null
   hand_offer: OfferedCard[] | null
+  hand_offer_key: HandKey | null
   hand_charges: HandCharges
 }
 
@@ -106,8 +113,15 @@ export function sessionViewOf(session: StudySession): SessionFacet {
     can_start: lifecycle === 'cover',
     loading: session.status === 'loading',
     hand_offer: offeredCardsOf(session),
+    hand_offer_key: offerKeyOf(record),
     ...recordFacetOf(record)
   }
+}
+
+function offerKeyOf(record: SessionRecord | null): HandKey | null {
+  if (!record) return null
+
+  return openOfferOf(record)?.key ?? null
 }
 
 function recordFacetOf(record: SessionRecord | null): RecordFacet {
