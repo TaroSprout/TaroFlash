@@ -45,13 +45,17 @@ vi.mock('@/stores/notice-store', () => ({
   useNoticeStore: () => mockNotice
 }))
 
-const { mockFlushDeckReviews, mockCloseSessionMutate, mockRecordRoundMutate } = vi.hoisted(() => ({
-  mockFlushDeckReviews: vi.fn(),
-  mockCloseSessionMutate: vi.fn(),
-  mockRecordRoundMutate: vi.fn()
-}))
+const { mockFlushDeckReviews, mockCloseSessionMutate, mockRecordRoundMutate, runRefetch } =
+  vi.hoisted(() => ({
+    mockFlushDeckReviews: vi.fn(),
+    mockCloseSessionMutate: vi.fn(),
+    mockRecordRoundMutate: vi.fn(),
+    runRefetch: vi.fn()
+  }))
 
 vi.mock('@/api/reviews', () => ({
+  FRESH_RUN: { stage: 1, tier: 0 },
+  useRunQuery: () => ({ refetch: runRefetch }),
   useFlushDeckReviews: () => mockFlushDeckReviews,
   useCloseStudySessionMutation: () => ({ mutateAsync: mockCloseSessionMutate }),
   useRecordRoundMutation: () => ({ mutateAsync: mockRecordRoundMutate })
@@ -74,6 +78,7 @@ beforeEach(() => {
   mockCloseSessionMutate.mockReset().mockResolvedValue({ id: 's' })
   mockRecordRoundMutate.mockReset().mockResolvedValue(undefined)
   bootstrapRefetch.mockReset()
+  runRefetch.mockReset().mockResolvedValue({ status: 'success', data: { stage: 1, tier: 0 } })
   cardsRefetch.mockReset()
   cardsByIdsQueryMock.mockReset()
   sessionBootstrapQueryMock.mockReset()
@@ -96,7 +101,25 @@ describe('api — loading', () => {
 
     expect(sessionBootstrapQueryMock.mock.calls[0][0]()).toEqual([1, 2])
     expect(bootstrapRefetch).toHaveBeenCalledOnce()
-    expect(bootstrap).toEqual(data)
+    expect(bootstrap).toEqual({ ...data, run: { stage: 1, tier: 0 } })
+  })
+
+  test('fetchBootstrap resolves the refetched run', async () => {
+    bootstrapRefetch.mockResolvedValueOnce({ status: 'success', data: undefined })
+    runRefetch.mockResolvedValueOnce({ status: 'success', data: { stage: 5, tier: 1 } })
+    const { ports } = makePorts()
+
+    const bootstrap = await ports.api.fetchBootstrap([1, 2])
+
+    expect(bootstrap.run).toEqual({ stage: 5, tier: 1 })
+  })
+
+  test('fetchBootstrap rejects when the run refetch fails', async () => {
+    bootstrapRefetch.mockResolvedValueOnce({ status: 'success', data: undefined })
+    runRefetch.mockResolvedValueOnce({ status: 'error', data: undefined, error: 'x' })
+    const { ports } = makePorts()
+
+    await expect(ports.api.fetchBootstrap([1, 2])).rejects.toThrow()
   })
 
   test('fetchBootstrap fills an empty answer with no decks, no cards and no top-up', async () => {
@@ -105,7 +128,7 @@ describe('api — loading', () => {
 
     const bootstrap = await ports.api.fetchBootstrap([1, 2])
 
-    expect(bootstrap).toEqual({ decks: [], cards: [], top_up: [] })
+    expect(bootstrap).toEqual({ decks: [], cards: [], top_up: [], run: { stage: 1, tier: 0 } })
   })
 
   test('fetchBootstrap rejects when the refetch fails', async () => {

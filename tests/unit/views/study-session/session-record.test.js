@@ -508,6 +508,14 @@ describe('round', () => {
     expect(roundOf(expired)).toBeUndefined()
   })
 
+  test('stopping before any answer records no round', () => {
+    expect(roundOf(stop({ ...record('studying', [1, 2]), target: 3 }))).toBeUndefined()
+  })
+
+  test('dropping the last card before any answer records no round', () => {
+    expect(roundOf(drop({ ...record('studying', [1]), target: 3 }, 1))).toBeUndefined()
+  })
+
   test('a session without a target records no round', () => {
     expect(roundOf(stop(record('studying', [1, 2], [entry(1)])))).toBeUndefined()
   })

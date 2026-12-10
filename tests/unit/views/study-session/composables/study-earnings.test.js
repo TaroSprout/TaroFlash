@@ -43,7 +43,8 @@ vi.mock('@/stores/notice-store', () => ({
 vi.mock('@/api/reviews', () => ({
   useFlushDeckReviews: () => vi.fn(),
   useCloseStudySessionMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) }),
-  useRecordRoundMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) })
+  useRecordRoundMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) }),
+  useRunQuery: () => ({ refetch: vi.fn() })
 }))
 
 vi.mock('@/api/cards', () => ({
@@ -70,7 +71,8 @@ function storedPorts(stored) {
     ...real,
     api: {
       ...real.api,
-      fetchBootstrap: () => Promise.resolve({ decks: [], cards: CARDS, top_up: [] }),
+      fetchBootstrap: () =>
+        Promise.resolve({ decks: [], cards: CARDS, top_up: [], run: { stage: 1, tier: 0 } }),
       fetchCards: () => Promise.resolve(CARDS)
     },
     storage: { ...real.storage, read: () => stored },

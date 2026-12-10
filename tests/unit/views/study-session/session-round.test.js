@@ -30,19 +30,25 @@ describe('roundTarget', () => {
     ]
     const expected = recall(0.2) * passPoints(dealt[0]) + 0.5 * passPoints(dealt[1])
 
-    expect(roundTarget(dealt)).toBeCloseTo(expected, 12)
+    expect(roundTarget(dealt, 0)).toBeCloseTo(expected, 12)
   })
 
   test('counts a foil card at its recall times its foil pass points', () => {
     const plain = { weight: 0.2, difficulty_factor: 1, foil: false }
     const foil = { ...plain, foil: true }
 
-    expect(roundTarget([foil])).toBeCloseTo(roundTarget([plain]) * FOIL_POINTS_FACTOR, 12)
-    expect(roundTarget([foil])).toBeCloseTo(recall(0.2) * passPoints(foil), 12)
+    expect(roundTarget([foil], 0)).toBeCloseTo(roundTarget([plain], 0) * FOIL_POINTS_FACTOR, 12)
+    expect(roundTarget([foil], 0)).toBeCloseTo(recall(0.2) * passPoints(foil), 12)
+  })
+
+  test.each([1, 2])('scales the baseline by 1.25 per tier at tier %i', (tier) => {
+    const dealt = [{ weight: 0.2, difficulty_factor: 1 }]
+
+    expect(roundTarget(dealt, tier)).toBeCloseTo(roundTarget(dealt, 0) * 1.25 ** tier, 12)
   })
 
   test('an empty deal sets no target', () => {
-    expect(roundTarget([])).toBe(0)
+    expect(roundTarget([], 0)).toBe(0)
   })
 })
 

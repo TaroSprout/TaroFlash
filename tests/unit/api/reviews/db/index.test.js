@@ -3,18 +3,21 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
 const mocks = vi.hoisted(() => ({
-  rpcMock: vi.fn()
+  rpcMock: vi.fn(),
+  fromMock: vi.fn(),
+  maybeSingleMock: vi.fn()
 }))
 
 vi.mock('@/supabase-client', () => ({
   supabase: {
-    rpc: mocks.rpcMock
+    rpc: mocks.rpcMock,
+    from: mocks.fromMock
   }
 }))
 
 vi.mock('@/utils/logger', () => ({ default: { error: vi.fn() } }))
 
-import { recordRound, saveReview, resetDeckReviews } from '@/api/reviews/db'
+import { FRESH_RUN, fetchRun, recordRound, saveReview, resetDeckReviews } from '@/api/reviews/db'
 
 // ── Setup ─────────────────────────────────────────────────────────────────────
 
@@ -186,5 +189,33 @@ describe('recordRound', () => {
     mocks.rpcMock.mockResolvedValue({ error: { message: 'denied' } })
 
     await expect(recordRound({ session_id: 'sess-1', round })).rejects.toThrow('denied')
+  })
+})
+
+describe('fetchRun', () => {
+  beforeEach(() => {
+    mocks.maybeSingleMock.mockReset()
+    mocks.fromMock.mockReset().mockReturnValue({
+      select: () => ({ maybeSingle: mocks.maybeSingleMock })
+    })
+  })
+
+  test("reads the member's run", async () => {
+    mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 4, tier: 1 }, error: null })
+
+    await expect(fetchRun()).resolves.toEqual({ stage: 4, tier: 1 })
+    expect(mocks.fromMock).toHaveBeenCalledWith('runs')
+  })
+
+  test('reads a member with no run as a fresh run', async () => {
+    mocks.maybeSingleMock.mockResolvedValue({ data: null, error: null })
+
+    await expect(fetchRun()).resolves.toEqual(FRESH_RUN)
+  })
+
+  test('rejects with the error message when the read fails', async () => {
+    mocks.maybeSingleMock.mockResolvedValue({ data: null, error: { message: 'denied' } })
+
+    await expect(fetchRun()).rejects.toThrow('denied')
   })
 })
