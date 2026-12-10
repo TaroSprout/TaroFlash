@@ -36,6 +36,10 @@ export class HandTile extends Section {
   get new_mark() {
     return this.el('new')
   }
+
+  get overdue() {
+    return this.el('overdue')
+  }
 }
 
 export class HandLoadout extends Section {

@@ -5,7 +5,7 @@ export const SESSION_HAND = {
 
 export const HAND_TILE = {
   block: 'hand-tile',
-  elements: ['stats', 'battery', 'torch', 'recall', 'difficulty', 'new']
+  elements: ['stats', 'battery', 'torch', 'recall', 'difficulty', 'new', 'overdue']
 }
 
 export const HAND_LOADOUT = {

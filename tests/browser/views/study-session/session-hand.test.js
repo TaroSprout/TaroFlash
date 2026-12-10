@@ -202,6 +202,20 @@ describe('SessionHand tiles', () => {
     expect(tile.battery.exists()).toBe(false)
   })
 
+  test('shows the stopwatch on a card due on an earlier day', () => {
+    const card = knownCard(1)
+    card.review.due = new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() - 2)
+    const [tile] = mount({ cards: [card], frame: DESKTOP }).tiles
+
+    expect(tile.overdue.exists()).toBe(true)
+  })
+
+  test('leaves the stopwatch off a card that is not overdue', () => {
+    const [tile] = mount({ cards: [knownCard(1)], frame: DESKTOP }).tiles
+
+    expect(tile.overdue.exists()).toBe(false)
+  })
+
   test('shows the battery without a number when the recall cannot be read', () => {
     const card = knownCard(1)
     card.review.last_review = null

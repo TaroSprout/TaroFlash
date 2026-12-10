@@ -151,8 +151,25 @@ describe('tileStatsOf', () => {
     expect(tileStatsOf(reviewed({ difficulty: 6.6 }), SCHEDULER, NOW)).toEqual({
       kind: 'known',
       recall: expected,
-      difficulty: 7
+      difficulty: 7,
+      overdue: false
     })
+  })
+
+  test('marks a reviewed card due on an earlier local day as overdue', () => {
+    const at = new Date(2026, 0, 2, 9, 0)
+    const card = reviewedCard(at)
+    card.review.due = new Date(2026, 0, 1, 23, 59)
+
+    expect(tileStatsOf(card, SCHEDULER, at).overdue).toBe(true)
+  })
+
+  test('leaves a reviewed card due earlier the same local day not overdue', () => {
+    const at = new Date(2026, 0, 2, 9, 0)
+    const card = reviewedCard(at)
+    card.review.due = new Date(2026, 0, 2, 0, 1)
+
+    expect(tileStatsOf(card, SCHEDULER, at).overdue).toBe(false)
   })
 
   test('leaves the recall unset when the curve cannot be read', () => {
