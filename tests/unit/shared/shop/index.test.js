@@ -5,7 +5,8 @@ import {
   steadyHandItem,
   beginnersLuckItem,
   redemptionItem,
-  drawAgainItem
+  drawAgainItem,
+  gritItem
 } from '@shared/items'
 import {
   SHOP_LISTINGS,
@@ -13,7 +14,8 @@ import {
   steadyHandListing,
   beginnersLuckListing,
   redemptionListing,
-  drawAgainListing
+  drawAgainListing,
+  gritListing
 } from '@shared/shop'
 
 describe('shop listings', () => {
@@ -37,13 +39,18 @@ describe('shop listings', () => {
     expect(steadyHandListing).toEqual({ item: steadyHandItem, cost: 1 })
   })
 
+  test('a Grit costs fifteen clips', () => {
+    expect(gritListing).toEqual({ item: gritItem, cost: 15 })
+  })
+
   test('SHOP_LISTINGS lists every listing in order', () => {
     expect(SHOP_LISTINGS).toEqual([
       redemptionListing,
       hotHandListing,
       beginnersLuckListing,
       steadyHandListing,
-      drawAgainListing
+      drawAgainListing,
+      gritListing
     ])
   })
 

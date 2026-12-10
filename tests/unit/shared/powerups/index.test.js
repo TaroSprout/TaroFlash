@@ -20,6 +20,7 @@ import {
   beginnersLuck,
   raiseFortune,
   drawAgain,
+  grit,
   redemption,
   tradeCard
 } from '@shared/powerups'
@@ -35,11 +36,11 @@ const HOT_RUN = {
 
 describe('power-ups', () => {
   test('POWER_UPS lists every power-up', () => {
-    expect(POWER_UPS).toEqual([beginnersLuck, steadyHand, hotHand, redemption, drawAgain])
+    expect(POWER_UPS).toEqual([beginnersLuck, steadyHand, hotHand, redemption, grit, drawAgain])
   })
 
   test('SLOTTED_POWER_UPS lists only the slotted power-ups', () => {
-    expect(SLOTTED_POWER_UPS).toEqual([beginnersLuck, steadyHand, hotHand, redemption])
+    expect(SLOTTED_POWER_UPS).toEqual([beginnersLuck, steadyHand, hotHand, redemption, grit])
   })
 
   test('HAND_POWER_UPS lists only the hand power-ups', () => {
@@ -128,7 +129,7 @@ describe('drawAgain', () => {
 })
 
 describe('isPowerUpKey', () => {
-  test.each(['beginners_luck', 'steady_hand', 'hot_hand', 'redemption', 'draw_again'])(
+  test.each(['beginners_luck', 'steady_hand', 'hot_hand', 'redemption', 'grit', 'draw_again'])(
     'accepts %s',
     (key) => {
       expect(isPowerUpKey(key)).toBe(true)
@@ -141,9 +142,12 @@ describe('isPowerUpKey', () => {
 })
 
 describe('isSlottedKey', () => {
-  test.each(['beginners_luck', 'steady_hand', 'hot_hand', 'redemption'])('accepts %s', (key) => {
-    expect(isSlottedKey(key)).toBe(true)
-  })
+  test.each(['beginners_luck', 'steady_hand', 'hot_hand', 'redemption', 'grit'])(
+    'accepts %s',
+    (key) => {
+      expect(isSlottedKey(key)).toBe(true)
+    }
+  )
 
   test.each(['draw_again', 'retired', '', undefined])('rejects %s', (value) => {
     expect(isSlottedKey(value)).toBe(false)
@@ -155,7 +159,7 @@ describe('isHandKey', () => {
     expect(isHandKey('draw_again')).toBe(true)
   })
 
-  test.each(['beginners_luck', 'steady_hand', 'hot_hand', 'redemption', undefined])(
+  test.each(['beginners_luck', 'steady_hand', 'hot_hand', 'redemption', 'grit', undefined])(
     'rejects %s',
     (value) => {
       expect(isHandKey(value)).toBe(false)

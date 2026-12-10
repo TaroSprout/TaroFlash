@@ -5,7 +5,8 @@ import {
   steadyHandItem,
   beginnersLuckItem,
   redemptionItem,
-  drawAgainItem
+  drawAgainItem,
+  gritItem
 } from '@shared/items'
 
 describe('items', () => {
@@ -29,13 +30,18 @@ describe('items', () => {
     expect(drawAgainItem).toEqual({ key: 'draw_again', max: 10 })
   })
 
+  test('a Grit charge holds up to ten', () => {
+    expect(gritItem).toEqual({ key: 'grit', max: 10 })
+  })
+
   test('ITEMS lists every item', () => {
     expect(ITEMS).toEqual([
       redemptionItem,
       hotHandItem,
       beginnersLuckItem,
       steadyHandItem,
-      drawAgainItem
+      drawAgainItem,
+      gritItem
     ])
   })
 

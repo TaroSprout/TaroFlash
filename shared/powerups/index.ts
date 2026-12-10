@@ -57,6 +57,8 @@ export { beginnersLuck } from './beginners-luck.ts'
 
 export { REDEMPTION_FORTUNE, redemption } from './redemption.ts'
 
+export { GRIT_FORTUNE_PER_STACK, GRIT_MAX_STACKS, grit, gritStacks } from './grit.ts'
+
 export { DRAW_AGAIN_COST, DRAW_AGAIN_OFFERS, drawAgain } from './draw-again.ts'
 
 export {

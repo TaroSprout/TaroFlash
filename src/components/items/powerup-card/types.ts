@@ -3,9 +3,13 @@ export const POWERUP_DIVISIONS = [
   'vertical-mirror',
   'concentric-rings',
   'cropped-disc',
-  'chevron-field'
+  'chevron-field',
+  'harlequin'
 ] as const
 
 export type PowerupDivision = (typeof POWERUP_DIVISIONS)[number]
 
-export type PowerupPalette = Extract<PaletteName, 'blue' | 'purple' | 'pink' | 'green' | 'teal'>
+export type PowerupPalette = Extract<
+  PaletteName,
+  'blue' | 'purple' | 'pink' | 'green' | 'teal' | 'orange'
+>

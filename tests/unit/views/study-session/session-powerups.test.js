@@ -3,6 +3,7 @@ import {
   addFortune,
   DRAW_AGAIN_OFFERS,
   finish,
+  grit,
   hotHand,
   steadyHand,
   beginnersLuck,
@@ -83,6 +84,7 @@ afterEach(() => {
 const NEW = { is_new: true }
 const LONG_HELD = { before_interval: 30 }
 const FOIL = { foil: true }
+const HARD = { hard: true }
 
 describe('scoreAnswer', () => {
   test('is 0 with no answers', () => {
@@ -163,6 +165,23 @@ describe('scoreAnswer with foil', () => {
     const foil = answer(1, true, 1, FOIL)
 
     expect(scoreOf([foil]).history).toEqual([{ kind: 'answer', answer: foil }])
+  })
+})
+
+describe('scoreAnswer with Grit', () => {
+  test('a pass after two tough fails raises Fortune by two tenths', () => {
+    const answers = [answer(1, false, 1, HARD), answer(2, false, 1, HARD), answer(3)]
+    const score = scoreOf(answers, [grit])
+
+    expect(score.fortune).toBe(1.2)
+    expect(score.firings).toEqual([{ card_id: 3, key: 'grit' }])
+  })
+
+  test('previews the waiting stacks on the arriving card', () => {
+    const from = scoreOf([answer(1, false, 1, HARD)], [grit])
+    const preview = previewWith(from, { ...DEALT_CARD, card_id: 9 }, [grit])
+
+    expect(preview.firings).toEqual([{ key: 'grit', fortune: 0.1, points: 0 }])
   })
 })
 

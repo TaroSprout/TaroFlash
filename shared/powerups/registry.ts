@@ -4,14 +4,16 @@ import { STEADY_HAND_FORTUNE, steadyHand } from './steady-hand.ts'
 import { BEGINNERS_LUCK_FORTUNE, beginnersLuck } from './beginners-luck.ts'
 import { drawAgain } from './draw-again.ts'
 import { REDEMPTION_FORTUNE, redemption } from './redemption.ts'
+import { GRIT_FORTUNE_PER_STACK, grit } from './grit.ts'
 
 export const POWER_UP_FORTUNE = {
   beginners_luck: BEGINNERS_LUCK_FORTUNE,
   steady_hand: STEADY_HAND_FORTUNE,
-  redemption: REDEMPTION_FORTUNE
+  redemption: REDEMPTION_FORTUNE,
+  grit: GRIT_FORTUNE_PER_STACK
 } as const
 
-export const SLOTTED_POWER_UPS = [beginnersLuck, steadyHand, hotHand, redemption] as const
+export const SLOTTED_POWER_UPS = [beginnersLuck, steadyHand, hotHand, redemption, grit] as const
 
 export const HAND_POWER_UPS = [drawAgain] as const
 
@@ -53,6 +55,7 @@ export const POWER_UP_BY_KEY: Readonly<
   [steadyHand.item.key]: steadyHand,
   [hotHand.item.key]: hotHand,
   [redemption.item.key]: redemption,
+  [grit.item.key]: grit,
   [drawAgain.item.key]: drawAgain
 }
 
