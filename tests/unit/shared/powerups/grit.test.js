@@ -13,12 +13,10 @@ import {
 } from '@shared/powerups'
 import { passPlay } from '@tests/fixtures/power-up-play'
 
-const HAND_PLAY = { kind: 'hand-play', key: 'draw_again', card_id: 9, picked: 8 }
-
 function entry(passed, hard, card_id = 1) {
   const { answer } = passPlay({ passed, hard })
 
-  return { kind: 'answer', answer: { ...answer, card_id, weight: 1, difficulty_factor: 1 } }
+  return { ...answer, card_id, weight: 1, difficulty_factor: 1 }
 }
 
 const HARD_FAIL = entry(false, true)
@@ -71,10 +69,6 @@ describe('grit', () => {
 
   test('resets the stacks on any pass', () => {
     expect(gritStacks(playAfter([HARD_FAIL, HARD_FAIL, PASS, HARD_FAIL]))).toBe(1)
-  })
-
-  test('reads straight through a hand play', () => {
-    expect(gritStacks(playAfter([HARD_FAIL, HAND_PLAY, HARD_FAIL]))).toBe(2)
   })
 
   test('fires on a pass after a tough fail', () => {

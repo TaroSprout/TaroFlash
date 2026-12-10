@@ -1,6 +1,14 @@
 import type { Grade } from 'ts-fsrs'
 import type { HandCharges, SlottedKey } from '@shared/powerups'
-import { bankedClips } from '@shared/rewards'
+import {
+  overdueIdsOf,
+  roundClips,
+  roundLoadout,
+  roundScore,
+  targetOf,
+  type ArrivalPreview,
+  type RoundScore
+} from '@shared/round'
 import { displaySideOf } from './card-flip'
 import {
   chargesLeftOf,
@@ -27,7 +35,7 @@ import type { Handoff } from './session-handoff'
 import type { PayoutBeat } from './payout-beat'
 import type { ScoreBeat } from './score-beat'
 import type { StudyState } from './session-state'
-import type { ArrivalPreview, FaceSide, SessionRecord, SessionScore } from './session-record-types'
+import type { FaceSide, SessionRecord } from './session-record-types'
 import type { StudySession } from './session-types'
 
 export type SessionFacet = {
@@ -36,7 +44,7 @@ export type SessionFacet = {
   decks: readonly SessionDeck[]
   can_start: boolean
   loading: boolean
-  session_score: SessionScore | null
+  session_score: RoundScore | null
   session_clips: number | null
   session_loadout: readonly SlottedKey[]
   round_target: number | null
@@ -125,21 +133,14 @@ function recordFacetOf(record: SessionRecord | null): RecordFacet {
   if (!record) return NO_RECORD
 
   return {
-    session_score: record.score,
-    session_clips: bankedClips(record.score),
-    session_loadout: record.powerups?.equipped ?? NO_KEYS,
-    round_target: record.target,
+    session_score: roundScore(record.round),
+    session_clips: roundClips(record.round),
+    session_loadout: roundLoadout(record.round),
+    round_target: targetOf(record.round),
     arrival_preview: arrivalPreviewOf(record),
     hand_charges: chargesLeftOf(record),
-    overdue_ids: overdueIdsOf(record)
+    overdue_ids: overdueIdsOf(record.round)
   }
-}
-
-function overdueIdsOf(record: SessionRecord): number[] {
-  const dealt = Object.entries(record.dealt)
-  const overdue = dealt.filter(([, card]) => card.overdue)
-
-  return overdue.map(([card_id]) => Number(card_id))
 }
 
 export function uiFacetOf(state: StudyState): UiFacet {

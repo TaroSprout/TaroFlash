@@ -229,7 +229,7 @@ describe('session rewards', () => {
   function passed(firings = []) {
     const queue = [1, 2, 3, 4, 5, 6]
     const entries = [1, 2, 3, 4, 5].map((card_id) => studyEntry(card_id))
-    const score = { points: 100, fortune: 1, scored: [1, 2, 3, 4, 5] }
+    const score = { points: 100, fortune: 1 }
     const powerups = { ...startPowerUps([], {}), firings }
     const session = liveSession({ queue, entries, score, powerups, decks: DECKS })
 
@@ -284,7 +284,7 @@ describe('session rewards', () => {
 
   test('a finish that banks no clips still spends the fired power-ups', () => {
     const firings = [{ card_id: 1, key: 'beginners_luck' }]
-    const score = { points: 0, fortune: 1, scored: [1] }
+    const score = { points: 0, fortune: 1 }
     const powerups = { ...startPowerUps([], {}), firings }
     const session = liveSession({
       queue: [1, 2],
@@ -424,8 +424,8 @@ describe('a hand play', () => {
 
   function handState(ui = {}, { queue = [1, 2, 3, 4, 5], fortune = 1 } = {}) {
     const session = live({ queue })
-    const score = { ...session.record.score, fortune }
-    const record = { ...session.record, score, powerups: HAND }
+    const score = { ...session.record.round.score, fortune }
+    const record = { ...session.record, round: { ...session.record.round, score, powerups: HAND } }
 
     return studyState({ ...session, record }, ui)
   }
@@ -585,8 +585,8 @@ describe('a hand play', () => {
     const { record } = state.session
 
     expect(offeredIds(state)).toBeNull()
-    expect(record.powerups.played).toEqual([])
-    expect(record.score.fortune).toBe(1)
+    expect(record.round.powerups.played).toEqual([])
+    expect(record.round.score.fortune).toBe(1)
     expect(record.queue).toEqual([1, 2, 3, 4, 5])
     expect(state.ui.position).toEqual(STUDYING)
     expect(viewOf(state).hand_charges).toEqual({ draw_again: 1 })
@@ -616,7 +616,7 @@ describe('a hand play', () => {
     expect(view.active_card.id).toBe(3)
     expect(view.pending_choice).toBeNull()
     expect(view.hand_charges).toEqual({ draw_again: 0 })
-    expect(state.session.record.score.fortune).toBe(1)
+    expect(state.session.record.round.score.fortune).toBe(1)
   })
 
   test('the pouch cannot open while a card is in flight', () => {
@@ -662,7 +662,7 @@ describe('a start', () => {
     const hand = intend(cover, { kind: 'deal' }).state
     const { state } = intend(hand, { kind: 'start' }, ctx)
 
-    expect(state.session.record.powerups).toEqual(startPowerUps([], { draw_again: 2 }))
+    expect(state.session.record.round.powerups).toEqual(startPowerUps([], { draw_again: 2 }))
   })
 
   test('remembers the hand as the screen studying came from', () => {

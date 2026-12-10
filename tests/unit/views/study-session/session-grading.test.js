@@ -11,13 +11,13 @@ import {
   scheduleGrade
 } from '@/views/study-session/session-grading'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
-import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
 import { startPowerUps } from '@shared/powerups'
+import { answerRound, historyOf } from '@shared/round'
 import { bankedClips, FOIL_POINTS_FACTOR, POINTS_PER_CLIP, POINTS_PER_PASS } from '@shared/rewards'
 import {
-  DEALT_CARD,
   dealtFor,
   scheduledGrade as scheduled,
+  testRound,
   withDealt
 } from '@tests/fixtures/study-session'
 import { reviewedCard } from '@tests/helpers/reviewed-card'
@@ -38,14 +38,23 @@ function entry(card_id, save = 'saved', passed = true) {
 }
 
 function record(phase, queue, entries = []) {
-  const unscored = { score: emptySessionScore(), powerups: startPowerUps([], {}) }
-  const { score, powerups } = entries.reduce(
+  const dealt = { ...dealtFor(queue), ...dealtFor(entries.map(({ card_id }) => card_id)) }
+  const unscored = testRound({ powerups: startPowerUps([], {}), dealt })
+  const round = entries.reduce(
     (running, { card_id, result }) =>
-      scoreAnswer(running, { ...DEALT_CARD, card_id, passed: result.passed }),
+      answerRound(running, { card_id, passed: result.passed }).round,
     unscored
   )
 
-  return { ...SESSION, queue, phase, entries, score, powerups, dealt: dealtFor(queue) }
+  return { ...SESSION, queue, phase, entries, round }
+}
+
+function withRound(from, changes) {
+  return { ...from, round: { ...from.round, ...changes } }
+}
+
+function lastAnswer(record) {
+  return historyOf(record.round).at(-1)
 }
 
 function dealtAndGraded(card, scheduler = SCHEDULER, rating = Rating.Good) {
@@ -164,12 +173,12 @@ describe('foil', () => {
   test.each([true, false])('grade records foil: %s on the history answer', (foil) => {
     const next = grade(dealtFoil(foil), scheduled(1))
 
-    expect(next.record.powerups.history.at(-1).answer.foil).toBe(foil)
+    expect(lastAnswer(next.record).foil).toBe(foil)
   })
 
   test('a foil pass adds the foil factor times the points of the same plain pass', () => {
-    const plain = grade(dealtFoil(false), scheduled(1)).record.score.points
-    const foil = grade(dealtFoil(true), scheduled(1)).record.score.points
+    const plain = grade(dealtFoil(false), scheduled(1)).record.round.score.points
+    const foil = grade(dealtFoil(true), scheduled(1)).record.round.score.points
 
     expect(foil).toBeCloseTo(plain * FOIL_POINTS_FACTOR)
   })
@@ -177,7 +186,7 @@ describe('foil', () => {
   test('a foil Again adds no points', () => {
     const failed = scheduled(1, { passed: false })
 
-    expect(grade(dealtFoil(true), failed).record.score.points).toBe(0)
+    expect(grade(dealtFoil(true), failed).record.round.score.points).toBe(0)
   })
 })
 
@@ -291,8 +300,7 @@ describe('target retention', () => {
     const graded = cards.map((card, i) => scheduleGrade(card, schedulers[i], grades[i], NOW))
     const last = graded.reduce((from, next) => grade(from, next).record, dealt)
 
-    expect(last.powerups.history.map(({ kind }) => kind)).toEqual(['answer', 'answer', 'answer'])
-    expect(last.powerups.history.map(({ answer }) => answer)).toEqual([
+    expect(historyOf(last.round)).toEqual([
       expect.objectContaining({ card_id: 1, passed: true, target_retention: 0.8 }),
       expect.objectContaining({ card_id: 2, passed: false, target_retention: 0.95 }),
       expect.objectContaining({ card_id: 3, passed: true, target_retention: 0.9 })
@@ -417,18 +425,18 @@ describe('recall and weight', () => {
 
     const next = dealtAndGraded(card, recalling(recall))
 
-    expect(next.record.score.points).toBeCloseTo(points, 1)
+    expect(next.record.round.score.points).toBeCloseTo(points, 1)
   })
 
   test('a new card pass scores 86.6 points', () => {
     const next = dealtAndGraded({ id: 7, deck_id: 1 })
 
-    expect(next.record.score.points).toBeCloseTo(86.6, 1)
+    expect(next.record.round.score.points).toBeCloseTo(86.6, 1)
   })
 
   test('an on-time pass at 0.9 recall and difficulty 5.5 scores 13.2 points and banks no clip', () => {
     const card = reviewed(State.Review, { days: 3, difficulty: 5.5 })
-    const { score } = dealtAndGraded(card, recalling(0.9)).record
+    const { score } = dealtAndGraded(card, recalling(0.9)).record.round
 
     expect(score.points).toBeCloseTo(13.2, 1)
     expect(bankedClips(score)).toBe(0)
@@ -439,8 +447,8 @@ describe('recall and weight', () => {
 
     const next = grade(from, scheduled(1))
 
-    expect(next.record.score.points).toBeCloseTo(80)
-    expect(next.record.score.scored).toEqual([1])
+    expect(next.record.round.score.points).toBeCloseTo(80)
+    expect(next.record.round.answers).toEqual([{ card_id: 1, passed: true }])
   })
 
   test('a grade scores its pass at its weight times its difficulty factor', () => {
@@ -448,7 +456,7 @@ describe('recall and weight', () => {
 
     const next = grade(from, scheduled(1))
 
-    expect(next.record.score.points).toBeCloseTo(0.4 * 0.5 * POINTS_PER_PASS)
+    expect(next.record.round.score.points).toBeCloseTo(0.4 * 0.5 * POINTS_PER_PASS)
   })
 })
 
@@ -472,7 +480,7 @@ describe('difficulty factor', () => {
     const next = dealtAndGraded(card)
 
     expect(graded.review.difficulty).not.toBe(4)
-    expect(next.record.powerups.history.at(-1).answer.difficulty_factor).toBeCloseTo(0.5)
+    expect(lastAnswer(next.record).difficulty_factor).toBeCloseTo(0.5)
   })
 
   test.each([
@@ -487,8 +495,8 @@ describe('difficulty factor', () => {
     const hard = dealtAndGraded(card, SCHEDULER, Rating.Hard).record
     const good = dealtAndGraded(card, SCHEDULER, Rating.Good).record
 
-    expect(hard.score.points).toBe(good.score.points)
-    expect(hard.powerups.history.at(-1).answer.difficulty_factor).toBeCloseTo(0.75)
+    expect(hard.round.score.points).toBe(good.round.score.points)
+    expect(lastAnswer(hard).difficulty_factor).toBeCloseTo(0.75)
   })
 
   test('an on-time pass of a mid-difficulty card scores its scaled points', () => {
@@ -497,7 +505,7 @@ describe('difficulty factor', () => {
     const next = dealtAndGraded(reviewedAt(4))
 
     expect(dealt.weight).toBeCloseTo(-Math.log(0.9))
-    expect(next.record.score.points).toBeCloseTo(0.5 * POINTS_PER_PASS * -Math.log(0.9))
+    expect(next.record.round.score.points).toBeCloseTo(0.5 * POINTS_PER_PASS * -Math.log(0.9))
   })
 })
 
@@ -662,22 +670,22 @@ describe('grade', () => {
 
     const next = grade(from, scheduleGrade(changed, SCHEDULER, Rating.Good, NOW))
 
-    expect(next.record.powerups.history.at(-1).answer).toEqual({
+    expect(lastAnswer(next.record)).toEqual({
       ...dealt,
       card_id: 7,
       passed: true
     })
-    expect(next.record.score.points).toBeCloseTo(dealt.weight * POINTS_PER_PASS)
+    expect(next.record.round.score.points).toBeCloseTo(dealt.weight * POINTS_PER_PASS)
   })
 
   test('a card with nothing dealt still saves and serves the next card, scoring nothing', () => {
-    const from = { ...record('studying', [1, 2]), dealt: {} }
+    const from = withRound(record('studying', [1, 2]), { dealt: {} })
     const graded = scheduled(1)
 
     const next = grade(from, graded)
 
     expect(next.record.entries).toHaveLength(1)
-    expect(next.record.score).toBe(from.score)
+    expect(next.record.round.score).toBe(from.round.score)
     expect(next.effects).toEqual([saveOf(graded)])
     expect(next.facts).toEqual([served(2)])
   })
@@ -702,14 +710,14 @@ describe('grade', () => {
 })
 
 describe('grade with a loadout', () => {
-  const BANKED = { points: 10000, fortune: 1, scored: [] }
+  const BANKED = { points: 10000, fortune: 1 }
 
   function graded(loadout, { passed, ...facts }) {
     const powerups = startPowerUps(loadout, {})
-    const from = { ...record('studying', [1, 2]), score: BANKED, powerups }
+    const from = withRound(record('studying', [1, 2]), { score: BANKED, powerups })
     const next = grade(withDealt(from, 1, facts), scheduled(1, { passed })).record
 
-    return { ...next.score, firings: next.powerups.firings }
+    return { ...next.round.score, firings: next.round.powerups.firings }
   }
 
   test("Beginner's Luck on a new pass lifts Fortune to 1.1 and the banked clips with it", () => {
@@ -780,11 +788,11 @@ describe('grade with a loadout', () => {
     const review = { ...card.review, due: new Date(2026, 0, 1, 9, 0) }
     const dealt = forecastOf({ ...card, id: 1, review }, SCHEDULER, new Date(2026, 0, 2, 9, 0))
     const powerups = startPowerUps(['redemption'], {})
-    const from = { ...record('studying', [1, 2]), score: BANKED, powerups }
+    const from = withRound(record('studying', [1, 2]), { score: BANKED, powerups })
 
     const next = grade(withDealt(from, 1, dealt), scheduled(1))
 
-    expect(next.record.score.fortune).toBe(1.1)
+    expect(next.record.round.score.fortune).toBe(1.1)
   })
 
   test('Consolation scores a fail a fifth of its pass points, Fortune untouched', () => {
@@ -797,7 +805,7 @@ describe('grade with a loadout', () => {
 
   test('Consolation publishes its firing on the failed card before the score moves', () => {
     const powerups = startPowerUps(['consolation'], {})
-    const from = { ...record('studying', [1, 2]), score: BANKED, powerups }
+    const from = withRound(record('studying', [1, 2]), { score: BANKED, powerups })
 
     const next = grade(withDealt(from, 1), scheduled(1, { passed: false }))
 
@@ -814,11 +822,11 @@ describe('grade with a loadout', () => {
 
   test('Consolation stays quiet on a pass', () => {
     const powerups = startPowerUps(['consolation'], {})
-    const from = { ...record('studying', [1, 2]), score: BANKED, powerups }
+    const from = withRound(record('studying', [1, 2]), { score: BANKED, powerups })
 
     const next = grade(withDealt(from, 1), scheduled(1))
 
-    expect(next.record.score.points).toBe(10200)
+    expect(next.record.round.score.points).toBe(10200)
     expect(next.facts).toEqual([SCORE_MOVED, served(2)])
   })
 
@@ -922,8 +930,8 @@ describe('a failed save', () => {
 
     const next = saveFailed(from, 1)
 
-    expect(next.record.score).toBe(from.score)
-    expect(next.record.score.points).toBeGreaterThan(0)
+    expect(next.record.round.score).toBe(from.round.score)
+    expect(next.record.round.score.points).toBeGreaterThan(0)
   })
 
   test('a failure while ending leaves the queue alone', () => {

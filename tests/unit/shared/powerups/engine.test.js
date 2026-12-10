@@ -23,12 +23,16 @@ function scored(card_id, passed = true, facts = {}) {
 
 function answered(answers, equipped = []) {
   return answers.reduce(
-    ({ state, payouts }, next) => {
-      const outcome = answer(state, next)
+    ({ state, payouts, history }, next) => {
+      const outcome = answer(state, next, history)
 
-      return { state: outcome.state, payouts: [...payouts, outcome.firings] }
+      return {
+        state: outcome.state,
+        payouts: [...payouts, outcome.firings],
+        history: [...history, next]
+      }
     },
-    { state: startPowerUps(equipped, {}), payouts: [] }
+    { state: startPowerUps(equipped, {}), payouts: [], history: [] }
   )
 }
 
@@ -54,6 +58,8 @@ function handState({ charges = { draw_again: 1 }, played = [], pending = null } 
 
 const PLAY = { kind: 'play', key: 'draw_again' }
 
+const DRAWN = { key: 'draw_again', card_id: 1, picked: 2 }
+
 function rolled(ctx, rolls = ROLLS) {
   return { kind: 'rolled', key: 'draw_again', card_id: ctx.card_id, rolls }
 }
@@ -77,19 +83,17 @@ describe('startPowerUps', () => {
       charges: { draw_again: 2 },
       played: [],
       firings: [],
-      history: [],
       pending: null
     })
   })
 })
 
 describe('answer', () => {
-  test('an empty loadout fires nothing and records the answer', () => {
-    const pass = scored(1, true, NEW)
-    const { state, payouts } = answered([pass])
+  test('an empty loadout fires nothing', () => {
+    const { state, payouts } = answered([scored(1, true, NEW)])
 
     expect(payouts).toEqual([[]])
-    expect(state.history).toEqual([{ kind: 'answer', answer: pass }])
+    expect(state.firings).toEqual([])
   })
 
   test('a slotted power-up whose condition a pass meets pays its tenth', () => {
@@ -136,18 +140,19 @@ describe('answer', () => {
     expect(reverse.map(({ key }) => key)).toEqual(['beginners_luck', 'steady_hand'])
   })
 
-  test('records every answer in order, fails included', () => {
-    const answers = [scored(1, false), scored(1), scored(2, false, NEW)]
+  test('reads the history it is given, not one of its own', () => {
+    const cold = startPowerUps(['hot_hand'], {})
 
-    expect(answered(answers).state.history).toEqual(
-      answers.map((next) => ({ kind: 'answer', answer: next }))
-    )
+    expect(answer(cold, scored(9), run(5)).firings).toEqual([
+      { key: 'hot_hand', fortune: 0.1, points: 0 }
+    ])
+    expect(answer(cold, scored(9), []).firings).toEqual([])
   })
 
   test('leaves the state it was given untouched, so a discarded result previews', () => {
     const before = answered(run(5), ['hot_hand']).state
     const kept = structuredClone(before)
-    const preview = answer(before, scored(9))
+    const preview = answer(before, scored(9), run(5))
 
     expect(preview.firings).toEqual([{ key: 'hot_hand', fortune: 0.1, points: 0 }])
     expect(before).toEqual(kept)
@@ -206,7 +211,7 @@ describe('answer fortune folding', () => {
     expect(folded(payouts)).toBe(1.9)
   })
 
-  test('Hot Hand reads straight through a hand play in the history', () => {
+  test('Hot Hand still fires after a hand play', () => {
     const ctx = { card_id: 6, pool: [7, 8] }
     const warm = answered(run(5), ['hot_hand']).state
     const traded = play(
@@ -215,8 +220,8 @@ describe('answer fortune folding', () => {
       ctx
     ).state
 
-    expect(traded.history.at(-1).kind).toBe('hand-play')
-    expect(answer(traded, scored(7)).firings).toEqual([
+    expect(traded.played).toEqual([{ key: 'draw_again', card_id: 6, picked: 7 }])
+    expect(answer(traded, scored(7), run(5)).firings).toEqual([
       { key: 'hot_hand', fortune: 0.1, points: 0 }
     ])
   })
@@ -291,7 +296,7 @@ describe('play', () => {
   test.each([
     ['on the last card', handState(), ctxOf([2])],
     ['with no active card', handState(), ctxOf([])],
-    ['once every charge is played', handState({ played: ['draw_again'] }), ctxOf()],
+    ['once every charge is played', handState({ played: [DRAWN] }), ctxOf()],
     ['while an offer is already open', opened(handState()), ctxOf()]
   ])('is refused %s', (_, before, ctx) => {
     expect(play(before, PLAY, ctx)).toEqual({ state: before, spends: [] })
@@ -339,29 +344,12 @@ describe('play choose', () => {
     expect(outcome.spends).toEqual([
       { key: 'draw_again', at: { kind: 'play', play: 0, charge: 0 } }
     ])
-    expect(outcome.state.played).toEqual(['draw_again'])
+    expect(outcome.state.played).toEqual([{ key: 'draw_again', card_id: 1, picked: 3 }])
     expect(outcome.state.pending).toBeNull()
-    expect(outcome.state.history).toEqual([
-      { kind: 'hand-play', key: 'draw_again', card_id: 1, picked: 3 }
-    ])
-  })
-
-  test('records the play after the answers before it', () => {
-    const warm = answered([scored(9)]).state
-    const { state } = play(
-      opened({ ...warm, charges: { draw_again: 1 } }),
-      {
-        kind: 'choose',
-        option: 3
-      },
-      ctxOf()
-    )
-
-    expect(state.history.map(({ kind }) => kind)).toEqual(['answer', 'hand-play'])
   })
 
   test('numbers a second play after the first', () => {
-    const before = opened(handState({ charges: { draw_again: 2 }, played: ['draw_again'] }))
+    const before = opened(handState({ charges: { draw_again: 2 }, played: [DRAWN] }))
     const { spends } = play(before, { kind: 'choose', option: 3 }, ctxOf())
 
     expect(spends).toEqual([{ key: 'draw_again', at: { kind: 'play', play: 1, charge: 0 } }])
@@ -395,7 +383,6 @@ describe('play dismiss', () => {
 
     expect(state.pending.open).toBe(false)
     expect(state.played).toEqual([])
-    expect(state.history).toEqual([])
     expect(spends).toEqual([])
   })
 
@@ -457,7 +444,7 @@ describe('canPlay', () => {
 
   test.each([
     ['the last card', handState(), ctxOf([1])],
-    ['no charge left', handState({ played: ['draw_again'] }), ctxOf()],
+    ['no charge left', handState({ played: [DRAWN] }), ctxOf()],
     ['no charge owned', handState({ charges: {} }), ctxOf()],
     ['a choice already open', opened(handState()), ctxOf()]
   ])('is false on %s', (_, state, ctx) => {
@@ -467,7 +454,7 @@ describe('canPlay', () => {
 
 describe('chargesLeft', () => {
   test('counts the charges left after each play', () => {
-    expect(chargesLeft(handState({ charges: { draw_again: 3 }, played: ['draw_again'] }))).toEqual({
+    expect(chargesLeft(handState({ charges: { draw_again: 3 }, played: [DRAWN] }))).toEqual({
       draw_again: 2
     })
   })

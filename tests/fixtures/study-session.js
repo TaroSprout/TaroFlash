@@ -1,9 +1,9 @@
 import { Rating } from 'ts-fsrs'
 import { startPowerUps } from '@shared/powerups'
 import { POINTS_PER_CLIP } from '@shared/rewards'
+import { startScore } from '@shared/round'
 import { START_POSITION, positionOn } from '@/views/study-session/session-position'
 import { INITIAL } from '@/views/study-session/session-state'
-import { emptySessionScore } from '@/views/study-session/session-powerups'
 
 export const DEALT_CARD = {
   weight: 1,
@@ -25,8 +25,24 @@ export function dealtFor(queue) {
   return Object.fromEntries(queue.map((id) => [id, DEALT_CARD]))
 }
 
+export function testRound({
+  score = startScore(),
+  answers = [],
+  powerups = null,
+  dealt = {},
+  target = 0
+} = {}) {
+  return { score, answers, powerups, dealt, target }
+}
+
+export function withRound(record, changes) {
+  return { ...record, round: { ...record.round, ...changes } }
+}
+
 export function withDealt(record, card_id, facts = {}) {
-  return { ...record, dealt: { ...record.dealt, [card_id]: { ...DEALT_CARD, ...facts } } }
+  const dealt = { ...record.round.dealt, [card_id]: { ...DEALT_CARD, ...facts } }
+
+  return { ...record, round: { ...record.round, dealt } }
 }
 
 export function scheduledGrade(card_id, { passed = true, ...result } = {}) {
@@ -59,7 +75,7 @@ export function liveSession({
   phase = 'studying',
   queue = [1, 2],
   entries = [],
-  score = emptySessionScore(),
+  score = startScore(),
   sides = {},
   loadout = [],
   powerups = phase === 'cover' ? null : startPowerUps(loadout, {}),
@@ -74,10 +90,8 @@ export function liveSession({
     queue,
     phase,
     entries,
-    score,
     sides,
-    powerups,
-    dealt
+    round: testRound({ score, powerups, dealt })
   }
 
   return { status: 'live', record, cards, decks }
@@ -91,5 +105,5 @@ export function studyState(session, ui = {}, at = new Date('2026-03-01T12:00:00Z
 }
 
 export function bankingScore(clips = 1) {
-  return { ...emptySessionScore(), points: clips * POINTS_PER_CLIP }
+  return { ...startScore(), points: clips * POINTS_PER_CLIP }
 }

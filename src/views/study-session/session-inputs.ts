@@ -1,6 +1,7 @@
 import type { Grade } from 'ts-fsrs'
 import type { ReviewPlay, SwipeSignals } from '@type/study-session'
 import type { HandKey, PlayAct } from '@shared/powerups'
+import type { RoundLoadout } from '@shared/round'
 import { positionAfter, type NavStep, type SessionPosition } from './session-position'
 import { isStage } from './study-stage'
 import { navStepFor, type NavIntent } from './session-navigation'
@@ -19,7 +20,6 @@ import { hasPendingChoice } from './session-powerups'
 import { isPayoutInput, payoutAfter } from './payout-beat'
 import { isScoreInput, scoreAfter } from './score-beat'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
-import type { PowerUpStart } from './session-record-types'
 import type {
   LoadoutWaitEffect,
   PayoutInput,
@@ -58,7 +58,7 @@ type Answer = { grade: Grade; play: ReviewPlay | null }
 
 const AWAIT_LOADOUT: LoadoutWaitEffect = { kind: 'await-loadout' }
 
-const NO_POWER_UPS: PowerUpStart = { equipped: [], charges: {} }
+const NO_POWER_UPS: RoundLoadout = { equipped: [], charges: {} }
 
 const HELD_BY_CHOICE: ReadonlySet<SessionIntent['kind']> = new Set(['grade', 'flip', 'edit-face'])
 
@@ -179,7 +179,7 @@ function cancelsChoice({ session }: StudyState, kind: SessionIntent['kind']): bo
   return CANCELS_CHOICE.has(kind) && hasPendingChoice(session)
 }
 
-function startIntentStep(ui: StudyUi, powerups: PowerUpStart | null): InputStep {
+function startIntentStep(ui: StudyUi, powerups: RoundLoadout | null): InputStep {
   if (ui.position.phase !== 'study' || ui.position.stage !== 'hand') return stepped(ui, {})
   if (powerups === null) return holdStartStep(ui)
 

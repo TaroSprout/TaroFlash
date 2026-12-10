@@ -9,7 +9,7 @@ import { viewOf } from '@/views/study-session/session-view'
 import { isEnding, lifecycleOf, nextId, recordOf } from '@/views/study-session/session-progress'
 import { card } from '../../../fixtures/card'
 import { mountSession } from '@tests/helpers/session-harness'
-import { bankingScore } from '@tests/fixtures/study-session'
+import { bankingScore, testRound } from '@tests/fixtures/study-session'
 import { settleMicrotasks } from '@tests/helpers/settle'
 
 const { saveMock } = vi.hoisted(() => ({
@@ -51,7 +51,7 @@ const SESSION_ID = 'a1b2c3d4-0000-4000-8000-000000000000'
 
 const IDENTITY = { session_id: SESSION_ID, deck_ids: [1, 2] }
 
-const SNAPSHOT = { version: 6, ...IDENTITY, sides: {}, closed: false }
+const SNAPSHOT = { version: 7, ...IDENTITY, sides: {}, closed: false }
 
 const OTHER_DECK_ID = 2
 
@@ -133,7 +133,8 @@ function makeSession({ draft = (cards) => cards, loadout = [] } = {}) {
   }
 
   async function restore(cards, persisted) {
-    const stored = { ...SNAPSHOT, ...persisted }
+    const { score, target, dealt, powerups, ...rest } = persisted
+    const stored = { ...SNAPSHOT, round: testRound({ score, target, dealt, powerups }), ...rest }
     connect({
       bootstrap: () => bootstrapOf([]),
       cards,
@@ -298,7 +299,7 @@ describe('lifecycle', () => {
     await flushPromises()
 
     expect(store.state.value).toBe('summary')
-    expect(store.record.value.score.points).toBeGreaterThan(0)
+    expect(store.record.value.round.score.points).toBeGreaterThan(0)
     expect(award).toHaveBeenCalled()
     expect(session.exited()).not.toHaveBeenCalled()
   })
@@ -480,8 +481,8 @@ describe('saving', () => {
     expect(store.active_card.value?.id).toBe(544)
     expect(store.next_card.value?.id).toBe(545)
     expect(store.results.value.map((r) => r.card_id)).toEqual([543])
-    expect(store.record.value.score).toEqual(snapshot.score)
-    expect(store.record.value.score.points).toBeGreaterThan(0)
+    expect(store.record.value.round.score).toEqual(snapshot.round.score)
+    expect(store.record.value.round.score.points).toBeGreaterThan(0)
 
     session.review(Rating.Good)
     session.review(Rating.Good)
@@ -530,14 +531,14 @@ describe('saving', () => {
     const { session, store } = await startedSession([1021, 1022, 1023])
 
     session.review(Rating.Good)
-    const scored = store.record.value.score
+    const scored = store.record.value.round.score
     await flushPromises()
 
     expect(mockNotice.error).toHaveBeenCalledWith('study-session.review-save-error', {
       subMessage: 'study-session.review-save-error-sub'
     })
     expect(stateOf(store, 1021)).toBe('failed')
-    expect(store.record.value.score).toEqual(scored)
+    expect(store.record.value.round.score).toEqual(scored)
     expect(scored.points).toBeGreaterThan(0)
     expect(store.active_card.value?.id).toBe(1022)
     expect(store.next_card.value?.id).toBe(1023)
@@ -625,8 +626,8 @@ describe('restoring', () => {
     session.review(Rating.Good)
     await flushPromises()
 
-    expect(store.record.value.powerups.equipped).toEqual(['beginners_luck'])
-    expect(persist.mock.calls.at(-1)[0].powerups.equipped).toEqual(['beginners_luck'])
+    expect(store.record.value.round.powerups.equipped).toEqual(['beginners_luck'])
+    expect(persist.mock.calls.at(-1)[0].round.powerups.equipped).toEqual(['beginners_luck'])
   })
 
   test('drops a persisted id the fetch did not return', async () => {

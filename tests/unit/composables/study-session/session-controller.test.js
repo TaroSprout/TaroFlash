@@ -2,8 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { createApp, h, nextTick, ref } from 'vue'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
-import { studyState } from '@tests/fixtures/study-session'
-import { emptySessionScore } from '@/views/study-session/session-powerups'
+import { studyState, testRound } from '@tests/fixtures/study-session'
 
 const { state, results, active_card } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
@@ -42,9 +41,7 @@ function sessionFor(lifecycle, card) {
     queue,
     phase: lifecycle,
     entries,
-    score: emptySessionScore(),
-    powerups: null,
-    dealt: {}
+    round: testRound()
   }
   const session_cards = new Map(card ? [[card.id, card]] : [])
 

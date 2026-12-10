@@ -1,10 +1,11 @@
 import type { Grade } from 'ts-fsrs'
+import type { RoundLoadout } from '@shared/round'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SfxRole } from '@/sfx/roles'
 import type { Run } from '@type/study-session'
 import type { ScorePlay } from './session-effects'
 import type { SessionPrompts } from './session-prompts'
-import type { PowerUpStart, SaveStatus } from './session-record-types'
+import type { SaveStatus } from './session-record-types'
 import type { BankEffect, PersistedSession, RoundEffect, SpendEffect } from './session-types'
 
 export type SessionBootstrap = {
@@ -29,7 +30,7 @@ export type SessionPorts = {
   clock: { now(): Date; after(ms: number, fn: () => void): () => void }
   random: { next(): number; uuid(): string }
   rewards: {
-    powerUps(): PowerUpStart | null
+    powerUps(): RoundLoadout | null
     settled(): Promise<void>
     award(effect: BankEffect): void
     spend(effect: SpendEffect): void

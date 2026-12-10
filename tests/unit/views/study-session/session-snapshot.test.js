@@ -3,7 +3,7 @@ import { startPowerUps } from '@shared/powerups'
 import { restoreInputOf, snapshotOf } from '@/views/study-session/session-snapshot'
 import { parseSnapshot } from '@/views/study-session/session-snapshot-parse'
 import { grade } from '@/views/study-session/session-grading'
-import { DEALT_CARD, scheduledGrade } from '@tests/fixtures/study-session'
+import { DEALT_CARD, scheduledGrade, testRound } from '@tests/fixtures/study-session'
 import { restore, start, stop } from '@/views/study-session/session-record'
 import { pendingChoiceOf } from '@/views/study-session/session-powerups'
 import { activeId } from '@/views/study-session/session-progress'
@@ -14,7 +14,9 @@ function entry(card_id, save, review = { difficulty: 1 }) {
   return { card_id, result: { card_id, passed: true }, review, prior: { reps: 0 }, save }
 }
 
-function record(overrides = {}) {
+const DRAWN = { key: 'draw_again', card_id: 1, picked: 2 }
+
+function record({ score, answers, powerups, dealt, target, ...overrides } = {}) {
   return {
     session_id: 's1',
     deck_ids: [1, 2],
@@ -23,43 +25,43 @@ function record(overrides = {}) {
     entries: [],
     sides: {},
     closed: false,
-    powerups: null,
+    round: testRound({ score, answers, powerups, dealt, target }),
     ...overrides
   }
 }
 
-describe('snapshotOf', () => {
-  test('writes a v6 snapshot of the identity, the queue and every entry, dropped cards included', () => {
-    const entries = [entry(1, 'saved'), entry(2, 'pending'), entry(3, 'failed'), entry(9, 'saved')]
+function written(live) {
+  return JSON.parse(JSON.stringify(snapshotOf(live)))
+}
 
-    expect(snapshotOf(record({ entries }))).toEqual({
-      version: 6,
+describe('snapshotOf', () => {
+  test('writes a v7 snapshot of the identity, the queue, every entry and the round', () => {
+    const entries = [entry(1, 'saved'), entry(2, 'pending'), entry(3, 'failed'), entry(9, 'saved')]
+    const live = record({ entries })
+
+    expect(snapshotOf(live)).toEqual({
+      version: 7,
       session_id: 's1',
       deck_ids: [1, 2],
       queue: [1, 2, 3],
       entries,
       sides: {},
       closed: false,
-      completed: false
+      completed: false,
+      round: live.round
     })
   })
 
-  test('writes the power-ups', () => {
-    const powerups = {
-      ...startPowerUps(['beginners_luck'], { draw_again: 2 }),
-      played: ['draw_again']
-    }
+  test('writes the round as the record holds it', () => {
+    const powerups = { ...startPowerUps(['beginners_luck'], { draw_again: 2 }), played: [DRAWN] }
+    const score = { points: 30, fortune: 1.1 }
+    const answers = [{ card_id: 2, passed: true }]
+    const live = record({ score, answers, powerups, target: 9 })
 
-    expect(snapshotOf(record({ powerups })).powerups).toEqual(powerups)
+    expect(snapshotOf(live).round).toBe(live.round)
   })
 
   const PHASES = { cover: false, studying: false, ending: true, summary: true }
-
-  test('writes the running score', () => {
-    const score = { points: 30, fortune: 1, scored: [2, 1] }
-
-    expect(snapshotOf(record({ score })).score).toEqual(score)
-  })
 
   test('writes the rolled sides', () => {
     expect(snapshotOf(record({ sides: { 2: 'back' } })).sides).toEqual({ 2: 'back' })
@@ -80,9 +82,10 @@ describe('restoreInputOf', () => {
     [2, { id: 2, review: null }]
   ])
 
-  function snapshot(overrides = {}) {
+  function snapshot({ score, answers, powerups, dealt, target, ...overrides } = {}) {
     return {
-      version: 6,
+      version: 7,
+      round: testRound({ score, answers, powerups, dealt, target }),
       session_id: 's1',
       deck_ids: [2, 1],
       queue: [1, 2, 3],
@@ -94,45 +97,37 @@ describe('restoreInputOf', () => {
     }
   }
 
-  const SCORE = { points: 8, fortune: 1, scored: [1] }
+  const SCORE = { points: 8, fortune: 1 }
 
-  test('keeps the score', () => {
-    expect(restoreInputOf(snapshot({ score: SCORE }), content, NOW).score).toEqual(SCORE)
+  test('keeps the round', () => {
+    const stored = snapshot({ score: SCORE, answers: [{ card_id: 1, passed: true }] })
+
+    expect(restoreInputOf(stored, content, NOW).round).toBe(stored.round)
   })
 
   test('a stored snapshot restores its points and Fortune unchanged', () => {
-    const score = { points: 13.86, fortune: 1.2, scored: [1] }
+    const score = { points: 13.86, fortune: 1.2 }
     const parsed = parseSnapshot(snapshot({ score }))
     const input = restoreInputOf(parsed, content, NOW)
 
     const { record: restored } = restore(input)
 
-    expect(restored.score.points).toBe(13.86)
-    expect(restored.score.fortune).toBe(1.2)
+    expect(restored.round.score.points).toBe(13.86)
+    expect(restored.round.score.fortune).toBe(1.2)
   })
 
   test('keeps the points and foil answer of a card whose foil has since cleared', () => {
-    const answer = {
-      card_id: 1,
-      passed: true,
-      is_new: false,
-      before_interval: 0,
-      weight: 1,
-      difficulty_factor: 1,
-      target_retention: 0.9,
-      foil: true,
-      overdue: false,
-      lapsed: false,
-      hard: false
-    }
     const score = { ...SCORE, points: 30 }
-    const powerups = { ...startPowerUps([], {}), history: [{ kind: 'answer', answer }] }
+    const answers = [{ card_id: 1, passed: true }]
+    const dealt = { 1: { ...DEALT_CARD, foil: true } }
     const refetched = new Map([[1, { id: 1, review: { difficulty: 4 }, mods: [] }]])
 
-    const input = restoreInputOf(parseSnapshot(snapshot({ score, powerups })), refetched, NOW)
+    const parsed = parseSnapshot(snapshot({ score, answers, dealt }))
+    const input = restoreInputOf(parsed, refetched, NOW)
 
-    expect(input.score).toEqual(score)
-    expect(input.powerups).toEqual(powerups)
+    expect(input.round.score).toEqual(score)
+    expect(input.round.answers).toEqual(answers)
+    expect(input.round.dealt).toEqual(dealt)
   })
 
   test('keeps the identity, closed and completed flags, and queues only fetched cards', () => {
@@ -221,14 +216,15 @@ describe('restoreInputOf', () => {
     const input = restoreInputOf(snapshotOf(live), content, NOW)
     const { record: restored } = restore(input)
 
-    expect(restored.powerups.equipped).toEqual(['steady_hand', 'beginners_luck'])
+    expect(restored.round.powerups.equipped).toEqual(['steady_hand', 'beginners_luck'])
   })
 })
 
 describe('parseSnapshot', () => {
-  function stored(overrides = {}) {
+  function stored({ score, answers, powerups, dealt, target, ...overrides } = {}) {
     return {
-      version: 6,
+      version: 7,
+      round: testRound({ score, answers, powerups, dealt, target }),
       session_id: 's1',
       deck_ids: [1],
       queue: [1, 2],
@@ -251,16 +247,17 @@ describe('parseSnapshot', () => {
   })
 
   test('round-trips a live record through its snapshot and storage', () => {
-    const score = { points: 20, fortune: 1, scored: [1] }
-    const live = record({ entries: [entry(1, 'saved')], sides: { 2: 'back' }, score })
-    const written = JSON.parse(JSON.stringify(snapshotOf(live)))
+    const score = { points: 20, fortune: 1 }
+    const answers = [{ card_id: 1, passed: true }]
+    const live = record({ entries: [entry(1, 'saved')], sides: { 2: 'back' }, score, answers })
 
-    expect(parseSnapshot(written)).toEqual(snapshotOf(live))
+    expect(parseSnapshot(written(live))).toEqual(snapshotOf(live))
   })
 
   test.each([
     ['nothing', undefined],
     ['not an object', 'snapshot'],
+    ['the v6 version', { version: 6 }],
     ['the v5 version', { version: 5 }],
     ['the v4 version', { version: 4 }],
     ['the v3 version', { version: 3 }],
@@ -275,7 +272,9 @@ describe('parseSnapshot', () => {
     ['no sides', { sides: undefined }],
     ['sides as a list', { sides: [] }],
     ['closed that is not a flag', { closed: 'no' }],
-    ['completed that is not a flag', { completed: 'studying' }]
+    ['completed that is not a flag', { completed: 'studying' }],
+    ['no round', { round: undefined }],
+    ['a round that is not an object', { round: 'round' }]
   ])('rejects a snapshot with %s', (_name, overrides) => {
     const value =
       overrides === undefined || typeof overrides === 'string' ? overrides : stored(overrides)
@@ -295,6 +294,40 @@ describe('parseSnapshot', () => {
     expect(parseSnapshot(stored({ entries: [entry(2, 'saved'), bad] }))).toBeUndefined()
   })
 
+  test.each([
+    ['no score', { score: undefined }],
+    ['a score without points', { score: { fortune: 1 } }],
+    ['a score whose points are not finite', { score: { points: Infinity, fortune: 1 } }],
+    ['a score whose fortune is not a number', { score: { points: 0, fortune: '1' } }],
+    ['a score whose fortune is not finite', { score: { points: 0, fortune: NaN } }],
+    ['no answers', { answers: undefined }],
+    ['an answer without a pass flag', { answers: [{ card_id: 1 }] }],
+    ['an answer whose card id is not an id', { answers: [{ card_id: 1.5, passed: true }] }],
+    ['no target', { target: undefined }],
+    ['a target that is not finite', { target: 'high' }],
+    ['dealt facts that are not an object', { dealt: undefined }],
+    ['dealt facts as a list', { dealt: [DEALT_CARD] }]
+  ])('rejects a snapshot whose round has %s', (_name, overrides) => {
+    const round = { ...testRound(), ...overrides }
+
+    expect(parseSnapshot(stored({ round }))).toBeUndefined()
+  })
+
+  test('round-trips the answers in the order they were given', () => {
+    const answers = [
+      { card_id: 2, passed: false },
+      { card_id: 1, passed: true }
+    ]
+
+    expect(parseSnapshot(written(record({ answers }))).round.answers).toEqual(answers)
+  })
+
+  test('keeps only the card id and pass flag of an answer', () => {
+    const answers = [{ card_id: 1, passed: true, weight: 1 }]
+
+    expect(parseSnapshot(stored({ answers })).round.answers).toEqual([{ card_id: 1, passed: true }])
+  })
+
   describe('the power-ups', () => {
     const PENDING = {
       key: 'draw_again',
@@ -305,23 +338,22 @@ describe('parseSnapshot', () => {
     }
     const POWERUPS = {
       ...startPowerUps(['beginners_luck'], { draw_again: 2 }),
-      played: ['draw_again'],
+      played: [DRAWN],
       pending: PENDING
     }
 
     test('round-trips through storage with its open choice', () => {
       const live = record({ powerups: POWERUPS })
-      const written = JSON.parse(JSON.stringify(snapshotOf(live)))
 
-      expect(parseSnapshot(written).powerups).toEqual(POWERUPS)
+      expect(parseSnapshot(written(live)).round.powerups).toEqual(POWERUPS)
     })
 
-    test('leaves out power-ups the snapshot does not carry, restoring none started', () => {
+    test('restores a round without power-ups as none started', () => {
       const parsed = parseSnapshot(stored())
       const input = restoreInputOf(parsed, new Map(), NOW)
 
-      expect(parsed).not.toHaveProperty('powerups')
-      expect(restore(input).record.powerups).toBeNull()
+      expect(parsed.round.powerups).toBeNull()
+      expect(restore(input).record.round.powerups).toBeNull()
     })
 
     test.each([
@@ -329,25 +361,30 @@ describe('parseSnapshot', () => {
       ['no played list', { ...POWERUPS, played: undefined }],
       ['charges as a list', { ...POWERUPS, charges: [] }]
     ])('drops power-ups that are %s', (_name, powerups) => {
-      expect(parseSnapshot(stored({ powerups }))).not.toHaveProperty('powerups')
+      expect(parseSnapshot(stored({ powerups })).round.powerups).toBeNull()
     })
 
     test('keeps only whole, non-negative charges of known hand keys', () => {
       const charges = { draw_again: 1, beginners_luck: 3, other: 2 }
       const parsedOf = (stored_charges) =>
-        parseSnapshot(stored({ powerups: { ...POWERUPS, charges: stored_charges } })).powerups
+        parseSnapshot(stored({ powerups: { ...POWERUPS, charges: stored_charges } })).round.powerups
 
       expect(parsedOf(charges).charges).toEqual({ draw_again: 1 })
       expect(parsedOf({ draw_again: -1 }).charges).toEqual({})
       expect(parsedOf({ draw_again: 1.5 }).charges).toEqual({})
     })
 
-    test('keeps only known hand keys among the plays', () => {
-      const played = ['draw_again', 'beginners_luck', 7]
+    test('keeps only whole hand plays of known hand keys', () => {
+      const played = [
+        { ...DRAWN, extra: true },
+        { ...DRAWN, key: 'beginners_luck' },
+        { ...DRAWN, picked: undefined },
+        'draw_again',
+        7
+      ]
+      const powerups = { ...POWERUPS, played }
 
-      expect(parseSnapshot(stored({ powerups: { ...POWERUPS, played } })).powerups.played).toEqual([
-        'draw_again'
-      ])
+      expect(parseSnapshot(stored({ powerups })).round.powerups.played).toEqual([DRAWN])
     })
 
     test.each([
@@ -359,13 +396,13 @@ describe('parseSnapshot', () => {
     ])('drops a pending choice with %s', (_name, pending) => {
       const powerups = { ...POWERUPS, pending }
 
-      expect(parseSnapshot(stored({ powerups })).powerups.pending).toBeNull()
+      expect(parseSnapshot(stored({ powerups })).round.powerups.pending).toBeNull()
     })
 
     test('keeps the equipped keys', () => {
       const powerups = { ...POWERUPS, equipped: ['beginners_luck', 'steady_hand'] }
 
-      expect(parseSnapshot(stored({ powerups })).powerups.equipped).toEqual([
+      expect(parseSnapshot(stored({ powerups })).round.powerups.equipped).toEqual([
         'beginners_luck',
         'steady_hand'
       ])
@@ -382,7 +419,7 @@ describe('parseSnapshot', () => {
       ]
       const powerups = { ...POWERUPS, equipped }
 
-      expect(parseSnapshot(stored({ powerups })).powerups.equipped).toEqual([
+      expect(parseSnapshot(stored({ powerups })).round.powerups.equipped).toEqual([
         'beginners_luck',
         'redemption'
       ])
@@ -391,7 +428,7 @@ describe('parseSnapshot', () => {
     test('restores equipped keys that are not a list as none equipped', () => {
       const powerups = { ...POWERUPS, equipped: 'beginners_luck' }
 
-      expect(parseSnapshot(stored({ powerups })).powerups.equipped).toEqual([])
+      expect(parseSnapshot(stored({ powerups })).round.powerups.equipped).toEqual([])
     })
   })
 
@@ -425,35 +462,25 @@ describe('parseSnapshot', () => {
     expect(parsed).not.toHaveProperty('awarded')
   })
 
-  const SCORE = { points: 8, fortune: 1, scored: [1] }
+  const SCORE = { points: 8, fortune: 1 }
 
   test('keeps the score', () => {
-    expect(parseSnapshot(stored({ score: SCORE })).score).toEqual(SCORE)
+    expect(parseSnapshot(stored({ score: SCORE })).round.score).toEqual(SCORE)
   })
 
   test('round-trips the round target through its snapshot and storage', () => {
-    const written = JSON.parse(JSON.stringify(snapshotOf(record({ target: 12.5 }))))
-    const parsed = parseSnapshot(written)
+    const parsed = parseSnapshot(written(record({ target: 12.5 })))
 
-    expect(parsed.target).toBe(12.5)
-    expect(restoreInputOf(parsed, new Map(), NOW).target).toBe(12.5)
-  })
-
-  test('leaves out a target the snapshot does not carry, restoring no round', () => {
-    const parsed = parseSnapshot(stored({ target: 'high' }))
-    const input = restoreInputOf(parsed, new Map(), NOW)
-
-    expect(parsed).not.toHaveProperty('target')
-    expect(restore(input).record.target).toBeNull()
+    expect(parsed.round.target).toBe(12.5)
+    expect(restoreInputOf(parsed, new Map(), NOW).round.target).toBe(12.5)
   })
 
   test('round-trips the dealt pass facts through its snapshot and storage', () => {
     const dealt = { 1: DEALT_CARD, 2: { ...DEALT_CARD, weight: 2.5, is_new: true, foil: true } }
-    const written = JSON.parse(JSON.stringify(snapshotOf(record({ dealt }))))
-    const parsed = parseSnapshot(written)
+    const parsed = parseSnapshot(written(record({ dealt })))
 
-    expect(parsed.dealt).toEqual(dealt)
-    expect(restore(restoreInputOf(parsed, new Map(), NOW)).record.dealt).toEqual(dealt)
+    expect(parsed.round.dealt).toEqual(dealt)
+    expect(restore(restoreInputOf(parsed, new Map(), NOW)).record.round.dealt).toEqual(dealt)
   })
 
   test.each([
@@ -468,168 +495,41 @@ describe('parseSnapshot', () => {
   ])('drops a dealt card with %s, keeping the rest', (_, bad) => {
     const parsed = parseSnapshot(stored({ dealt: { ...bad, 2: DEALT_CARD } }))
 
-    expect(parsed.dealt).toEqual({ 2: DEALT_CARD })
+    expect(parsed.round.dealt).toEqual({ 2: DEALT_CARD })
   })
 
   test('reads a dealt card stored without overdue or lapsed as neither, keeping it', () => {
     const { overdue: _overdue, lapsed: _lapsed, ...older } = DEALT_CARD
     const parsed = parseSnapshot(stored({ dealt: { 1: older } }))
 
-    expect(parsed.dealt).toEqual({ 1: { ...DEALT_CARD, overdue: false, lapsed: false } })
+    expect(parsed.round.dealt).toEqual({ 1: { ...DEALT_CARD, overdue: false, lapsed: false } })
   })
 
   test('reads a dealt card stored without hard as not hard, keeping it', () => {
     const { hard: _hard, ...older } = DEALT_CARD
     const parsed = parseSnapshot(stored({ dealt: { 1: older } }))
 
-    expect(parsed.dealt).toEqual({ 1: { ...DEALT_CARD, hard: false } })
+    expect(parsed.round.dealt).toEqual({ 1: { ...DEALT_CARD, hard: false } })
   })
 
   test('round-trips the hard flag of a dealt card', () => {
     const dealt = { 1: { ...DEALT_CARD, hard: true } }
-    const written = JSON.parse(JSON.stringify(snapshotOf(record({ dealt }))))
-
-    expect(parseSnapshot(written).dealt).toEqual(dealt)
+    expect(parseSnapshot(written(record({ dealt }))).round.dealt).toEqual(dealt)
   })
 
   test('round-trips the overdue and lapsed flags of a dealt card', () => {
     const dealt = { 1: { ...DEALT_CARD, overdue: true, lapsed: true } }
-    const written = JSON.parse(JSON.stringify(snapshotOf(record({ dealt }))))
-
-    expect(parseSnapshot(written).dealt).toEqual(dealt)
+    expect(parseSnapshot(written(record({ dealt }))).round.dealt).toEqual(dealt)
   })
 
   test('keeps only the pass facts of a dealt card', () => {
     const parsed = parseSnapshot(stored({ dealt: { 1: { ...DEALT_CARD, extra: true } } }))
 
-    expect(parsed.dealt).toEqual({ 1: DEALT_CARD })
-  })
-
-  test('leaves out dealt facts the snapshot does not carry, restoring none', () => {
-    const parsed = parseSnapshot(stored({ dealt: [DEALT_CARD] }))
-
-    expect(parsed).not.toHaveProperty('dealt')
-    expect(restore(restoreInputOf(parsed, new Map(), NOW)).record.dealt).toEqual({})
-  })
-
-  describe('the history', () => {
-    const ANSWER = {
-      card_id: 1,
-      passed: true,
-      is_new: true,
-      before_interval: 0,
-      weight: 1,
-      difficulty_factor: 1,
-      target_retention: 0.9,
-      foil: false,
-      overdue: false,
-      lapsed: false,
-      hard: false
-    }
-    const withHistory = (history) => ({ ...startPowerUps([], {}), history })
-    const historyOf = (powerups) => parseSnapshot(stored({ powerups })).powerups.history
-    const HISTORY = [
-      { kind: 'answer', answer: ANSWER },
-      { kind: 'hand-play', key: 'draw_again', card_id: 2, picked: 3 }
-    ]
-
-    test('round-trips through storage with both entry kinds', () => {
-      const powerups = withHistory(HISTORY)
-      const live = record({ powerups })
-      const written = JSON.parse(JSON.stringify(snapshotOf(live)))
-
-      expect(parseSnapshot(written).powerups).toEqual(powerups)
-    })
-
-    test('reads answers stored without foil as not foil', () => {
-      const { foil: _foil, ...older } = ANSWER
-      const powerups = withHistory([{ kind: 'answer', answer: older }])
-
-      expect(historyOf(powerups)).toEqual([{ kind: 'answer', answer: ANSWER }])
-    })
-
-    test('reads answers stored without overdue or lapsed as neither', () => {
-      const { overdue: _overdue, lapsed: _lapsed, ...older } = ANSWER
-      const powerups = withHistory([{ kind: 'answer', answer: older }])
-
-      expect(historyOf(powerups)).toEqual([{ kind: 'answer', answer: ANSWER }])
-    })
-
-    test('an overdue and lapsed answer survives a round-trip through storage', () => {
-      const flagged = { kind: 'answer', answer: { ...ANSWER, overdue: true, lapsed: true } }
-      const live = record({ powerups: withHistory([flagged]) })
-      const written = JSON.parse(JSON.stringify(snapshotOf(live)))
-
-      expect(parseSnapshot(written).powerups.history).toEqual([flagged])
-    })
-
-    test('reads answers stored without hard as not hard', () => {
-      const { hard: _hard, ...older } = ANSWER
-      const powerups = withHistory([{ kind: 'answer', answer: older }])
-
-      expect(historyOf(powerups)).toEqual([{ kind: 'answer', answer: ANSWER }])
-    })
-
-    test('a hard answer survives a round-trip through storage', () => {
-      const hard = { kind: 'answer', answer: { ...ANSWER, hard: true } }
-      const live = record({ powerups: withHistory([hard]) })
-      const written = JSON.parse(JSON.stringify(snapshotOf(live)))
-
-      expect(parseSnapshot(written).powerups.history).toEqual([hard])
-    })
-
-    test('a foil answer survives a round-trip through storage', () => {
-      const foil = { kind: 'answer', answer: { ...ANSWER, foil: true } }
-      const live = record({ powerups: withHistory([foil]) })
-      const written = JSON.parse(JSON.stringify(snapshotOf(live)))
-
-      expect(parseSnapshot(written).powerups.history).toEqual([foil])
-    })
-
-    test('restores power-ups without a history as an empty one', () => {
-      const { history: _history, ...older } = withHistory(HISTORY)
-
-      expect(historyOf(older)).toEqual([])
-    })
-
-    test.each([
-      ['not a list', 'history'],
-      ['an answer without a card id', [{ kind: 'answer', answer: { ...ANSWER, card_id: '1' } }]],
-      [
-        'an answer without a target',
-        [{ kind: 'answer', answer: { ...ANSWER, target_retention: NaN } }]
-      ],
-      ['an answer without its payload', [{ kind: 'answer' }]],
-      [
-        'an answer whose foil is a string',
-        [{ kind: 'answer', answer: { ...ANSWER, foil: 'yes' } }]
-      ],
-      ['an answer whose foil is a number', [{ kind: 'answer', answer: { ...ANSWER, foil: 1 } }]],
-      [
-        'an answer whose overdue is a string',
-        [{ kind: 'answer', answer: { ...ANSWER, overdue: 'yes' } }]
-      ],
-      [
-        'an answer whose lapsed is a number',
-        [{ kind: 'answer', answer: { ...ANSWER, lapsed: 1 } }]
-      ],
-      ['an answer whose hard is a number', [{ kind: 'answer', answer: { ...ANSWER, hard: 1 } }]],
-      ['a hand play of an unknown key', [{ ...HISTORY[1], key: 'beginners_luck' }]],
-      ['a hand play without a picked card', [{ ...HISTORY[1], picked: undefined }]],
-      ['an unknown kind', [{ kind: 'skip', card_id: 1 }]],
-      ['a bad entry among good ones', [...HISTORY, null]]
-    ])('drops a history holding %s whole, keeping the rest', (_name, history) => {
-      const powerups = { ...withHistory(history), played: ['draw_again'] }
-
-      expect(parseSnapshot(stored({ powerups })).powerups).toEqual({
-        ...withHistory([]),
-        played: ['draw_again']
-      })
-    })
+    expect(parsed.round.dealt).toEqual({ 1: DEALT_CARD })
   })
 
   const withFirings = (firings) => ({ ...startPowerUps([], {}), firings })
-  const firingsOf = (powerups) => parseSnapshot(stored({ powerups })).powerups.firings
+  const firingsOf = (powerups) => parseSnapshot(stored({ powerups })).round.powerups.firings
 
   test('restores power-ups without firings as none fired', () => {
     const { firings: _firings, ...older } = withFirings([])
@@ -684,22 +584,6 @@ describe('parseSnapshot', () => {
     expect(parsed).not.toHaveProperty('answers')
     expect(parsed).not.toHaveProperty('score')
   })
-
-  test.each([
-    ['absent', undefined],
-    ['not an object', 'score'],
-    ['a score without points', { fortune: 1, scored: [] }],
-    ['a score whose points are not finite', { points: Infinity, fortune: 1, scored: [] }],
-    ['a score whose fortune is not a number', { points: 0, fortune: '1', scored: [] }],
-    ['a score whose fortune is not finite', { points: 0, fortune: NaN, scored: [] }],
-    ['a score whose scored list is missing', { points: 0, fortune: 1 }],
-    ['a score whose scored ids are not integers', { points: 0, fortune: 1, scored: [1.5] }]
-  ])('drops a score that is %s, keeping the snapshot', (_name, score) => {
-    const parsed = parseSnapshot(stored({ score }))
-
-    expect(parsed).toBeDefined()
-    expect(parsed).not.toHaveProperty('score')
-  })
 })
 
 describe('a mid-session restore', () => {
@@ -715,7 +599,8 @@ describe('a mid-session restore', () => {
   }
 
   test('keeps Fortune and the firings, and spends each fired power-up once on finishing', () => {
-    const score = { points: 4000, fortune: 1.1, scored: [1] }
+    const score = { points: 4000, fortune: 1.1 }
+    const answers = [{ card_id: 1, passed: true }]
     const powerups = {
       ...startPowerUps(['beginners_luck'], {}),
       firings: [{ card_id: 1, key: 'beginners_luck' }]
@@ -728,21 +613,23 @@ describe('a mid-session restore', () => {
       entries: [entry(1, 'saved')],
       sides: {},
       closed: false,
-      score,
-      powerups,
-      dealt: { 2: { ...DEALT_CARD, is_new: true }, 3: DEALT_CARD }
+      round: testRound({
+        score,
+        answers,
+        powerups,
+        dealt: { 2: { ...DEALT_CARD, is_new: true }, 3: DEALT_CARD }
+      })
     }
     const content = new Map([1, 2, 3].map((id) => [id, { id, review: null }]))
 
-    const written = JSON.parse(JSON.stringify(snapshotOf(live)))
-    const input = restoreInputOf(parseSnapshot(written), content, NOW)
+    const input = restoreInputOf(parseSnapshot(written(live)), content, NOW)
     const restored = restore(input)
     const stopped = finished(restored.record)
 
-    expect(restored.record.score).toEqual(score)
-    expect(restored.record.powerups).toEqual(powerups)
-    expect(stopped.record.score.fortune).toBe(1.2)
-    expect(stopped.record.score.points).toBe(4200)
+    expect(restored.record.round.score).toEqual(score)
+    expect(restored.record.round.powerups).toEqual(powerups)
+    expect(stopped.record.round.score.fortune).toBe(1.2)
+    expect(stopped.record.round.score.points).toBe(4200)
     expect(stopped.facts).toEqual([
       { kind: 'bank-score', clips: 84 },
       { kind: 'spend', key: 'beginners_luck', at: { kind: 'finish' } }
@@ -752,7 +639,7 @@ describe('a mid-session restore', () => {
 
 describe('a mid-session restore of a hand', () => {
   test('keeps Fortune, the plays and an open offer through restore and start', () => {
-    const score = { points: 0, fortune: 1.4, scored: [] }
+    const score = { points: 0, fortune: 1.4 }
     const pending = {
       key: 'draw_again',
       kind: 'trade-card',
@@ -760,18 +647,17 @@ describe('a mid-session restore of a hand', () => {
       options: [2, 3],
       open: true
     }
-    const powerups = { ...startPowerUps([], { draw_again: 3 }), played: ['draw_again'], pending }
+    const powerups = { ...startPowerUps([], { draw_again: 3 }), played: [DRAWN], pending }
     const live = record({ score, powerups })
     const content = new Map([1, 2, 3].map((id) => [id, { id, review: null }]))
 
-    const written = JSON.parse(JSON.stringify(snapshotOf(live)))
-    const input = restoreInputOf(parseSnapshot(written), content, NOW)
+    const input = restoreInputOf(parseSnapshot(written(live)), content, NOW)
     const restored = restore(input)
     const started = start(restored.record, { equipped: [], charges: { draw_again: 9 } })
 
     expect(started.record.phase).toBe('studying')
-    expect(started.record.score.fortune).toBe(1.4)
-    expect(started.record.powerups).toEqual(powerups)
+    expect(started.record.round.score.fortune).toBe(1.4)
+    expect(started.record.round.powerups).toEqual(powerups)
   })
   test('lapses an offer held on a card whose save failed, serving the next card', () => {
     const pending = {
@@ -785,8 +671,7 @@ describe('a mid-session restore of a hand', () => {
     const live = record({ entries: [entry(1, 'failed')], powerups })
     const content = new Map([1, 2, 3].map((id) => [id, { id, review: null }]))
 
-    const written = JSON.parse(JSON.stringify(snapshotOf(live)))
-    const input = restoreInputOf(parseSnapshot(written), content, NOW)
+    const input = restoreInputOf(parseSnapshot(written(live)), content, NOW)
     const restored = restore(input)
     const started = start(restored.record, { equipped: [], charges: {} })
 

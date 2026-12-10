@@ -4,18 +4,17 @@ import {
   raiseFortune,
   SPENT_IF_FIRED,
   type AnswerPlay,
-  type HistoryEntry
+  type ScoredAnswerFacts
 } from './define.ts'
 
 export const GRIT_FORTUNE_PER_STACK = 0.1
 
 export const GRIT_MAX_STACKS = 5
 
-function stacksOf(count: number, entry: HistoryEntry): number {
-  if (entry.kind !== 'answer') return count
-  if (entry.answer.passed) return 0
+function stacksOf(count: number, entry: ScoredAnswerFacts): number {
+  if (entry.passed) return 0
 
-  return entry.answer.hard ? count + 1 : count
+  return entry.hard ? count + 1 : count
 }
 
 export function gritStacks({ history }: AnswerPlay): number {

@@ -6,10 +6,10 @@ import {
   sessionScoreOccasion,
   sessionSpendOccasion
 } from '@shared/rewards'
+import type { RoundLoadout } from '@shared/round'
 import { usePaperclipStore } from '@/stores/paperclips'
 import { useInventoryStore } from '@/stores/inventory'
 import { useRewardStore } from '@/stores/rewards'
-import type { PowerUpStart } from '../session-record-types'
 import type { BankEffect, SpendEffect } from '../session-types'
 import type { SessionPorts } from '../session-ports'
 
@@ -18,7 +18,7 @@ export function useStudyRewardsPort(): SessionPorts['rewards'] {
   const inventory = useInventoryStore()
   let has_settled = false
 
-  function powerUps(): PowerUpStart | null {
+  function powerUps(): RoundLoadout | null {
     const equipped = inventory.startingLoadout
 
     if (equipped === null && !has_settled) return null

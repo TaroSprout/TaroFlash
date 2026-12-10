@@ -1,35 +1,8 @@
-import type {
-  HandCharges,
-  HandKey,
-  PayoutFiring,
-  PowerUpState,
-  ScoredAnswerFacts,
-  SlottedKey
-} from '@shared/powerups'
+import type { HandKey } from '@shared/powerups'
+import type { RoundResult, RoundState } from '@shared/round'
 import type { SaveReviewVars } from '@/api/reviews'
-import type { CardReviewResult, RoundResult } from '@type/study-session'
+import type { CardReviewResult } from '@type/study-session'
 import type { SessionFact } from './session-facts'
-
-export type ScoredAnswer = ScoredAnswerFacts
-
-export type DealtCard = Omit<ScoredAnswer, 'card_id' | 'passed'>
-
-export type Payout = { points: number; firings: readonly PayoutFiring[] }
-
-export type ArrivalPreview = Payout & { card_id: number }
-
-export type ArrivingCard = DealtCard & { card_id: number }
-
-export type SessionScore = {
-  points: number
-  fortune: number
-  scored: readonly number[]
-}
-
-export type PowerUpStart = {
-  equipped: readonly SlottedKey[]
-  charges: HandCharges
-}
 
 export type SessionPhase = 'cover' | 'studying' | 'ending' | 'summary'
 
@@ -54,12 +27,9 @@ export type SessionRecord = {
   queue: number[]
   phase: SessionPhase
   entries: ReviewEntry[]
-  score: SessionScore
   sides: RolledSides
   closed: boolean
-  powerups: PowerUpState | null
-  target: number | null
-  dealt: Readonly<Record<number, DealtCard>>
+  round: RoundState
 }
 
 export type SessionEffect =
@@ -84,20 +54,11 @@ export type SeedInput = {
   deck_ids: number[]
   queue: number[]
   sides: RolledSides
-  target: number
-  dealt: Readonly<Record<number, DealtCard>>
+  round: RoundState
 }
 
-export type RestoreInput = Omit<SeedInput, 'target' | 'dealt'> & {
-  target?: number
-  dealt?: Readonly<Record<number, DealtCard>>
+export type RestoreInput = SeedInput & {
   entries: ReviewEntry[]
   closed: boolean
   completed: boolean
-  score?: SessionScore
-  powerups?: PowerUpState
 }
-
-export type Scoring = Pick<SessionRecord, 'score' | 'powerups'>
-
-export type PlayedAnswer = Scoring & { payout: Payout }

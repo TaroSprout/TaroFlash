@@ -2,7 +2,6 @@ import {
   applyChange,
   NO_RAISE,
   type Firing,
-  type HistoryEntry,
   type PayoutFiring,
   type ScoredAnswerFacts,
   type ScoredAnswerPlay,
@@ -11,6 +10,7 @@ import {
 import {
   HAND_CHANGES,
   type ChangeStep,
+  type HandPlay,
   type PendingChoice,
   type PlayContext,
   type Roll,
@@ -29,9 +29,8 @@ import {
 export type PowerUpState = {
   equipped: readonly SlottedKey[]
   charges: HandCharges
-  played: readonly HandKey[]
+  played: readonly HandPlay[]
   firings: readonly Firing[]
-  history: readonly HistoryEntry[]
   pending: PendingChoice | null
 }
 
@@ -63,20 +62,22 @@ type Fired = { firings: readonly Firing[]; payout: readonly PayoutFiring[] }
 const TENTHS = 10
 
 export function startPowerUps(equipped: readonly SlottedKey[], charges: HandCharges): PowerUpState {
-  return { equipped, charges, played: [], firings: [], history: [], pending: null }
+  return { equipped, charges, played: [], firings: [], pending: null }
 }
 
-export function answer(state: PowerUpState, scored: ScoredAnswerFacts): AnswerOutcome {
-  const answerPlay: ScoredAnswerPlay = { answer: scored, history: state.history }
+export function answer(
+  state: PowerUpState,
+  scored: ScoredAnswerFacts,
+  history: readonly ScoredAnswerFacts[]
+): AnswerOutcome {
+  const answerPlay: ScoredAnswerPlay = { answer: scored, history }
   const start: Fired = { firings: state.firings, payout: [] }
   const fired = loadoutOf(state.equipped).reduce(
     (next, powerUp) => fire(next, powerUp, answerPlay),
     start
   )
-  const entry: HistoryEntry = { kind: 'answer', answer: scored }
-  const history = [...state.history, entry]
 
-  return { state: { ...state, firings: fired.firings, history }, firings: fired.payout }
+  return { state: { ...state, firings: fired.firings }, firings: fired.payout }
 }
 
 export function play(state: PowerUpState, act: PlayAct, ctx: PlayContext): PlayOutcome {
@@ -126,7 +127,7 @@ function storedOf({ pending }: PowerUpState, ctx: PlayContext): PendingChoice | 
 }
 
 function leftOf(state: PowerUpState, key: HandKey): number {
-  const plays = state.played.filter((playedKey) => playedKey === key).length
+  const plays = state.played.filter((handPlay) => handPlay.key === key).length
 
   return (state.charges[key] ?? 0) - plays * POWER_UP_BY_KEY[key].cost.charges
 }
@@ -168,12 +169,11 @@ function chosen(state: PowerUpState, option: number, ctx: PlayContext): PlayOutc
   const { cost } = POWER_UP_BY_KEY[key]
   const step = HAND_CHANGES[pending.kind].choose(pending, option)
 
-  if (!step?.entry || leftOf(state, key) < cost.charges) return withState(state)
+  if (!step?.played || leftOf(state, key) < cost.charges) return withState(state)
 
-  const played = [...state.played, key]
-  const history = [...state.history, step.entry]
+  const played = [...state.played, step.played]
   const spends = chargeSpends(key, played.length - 1, cost.charges)
-  const paid = { ...state, played, history, pending: null }
+  const paid = { ...state, played, pending: null }
 
   return { ...stepped(paid, { swap: step.swap, served: step.served }), spends }
 }

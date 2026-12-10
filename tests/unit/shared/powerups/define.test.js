@@ -56,7 +56,7 @@ describe('applyChange', () => {
       difficulty_factor: 1,
       foil: false
     },
-    history: [{ kind: 'hand-play', key: 'draw_again', card_id: 1, picked: 2 }]
+    history: [{ card_id: 0, passed: false, is_new: false, before_interval: 0 }]
   }
   const PASS_POINTS = 0.5 * POINTS_PER_PASS
 
