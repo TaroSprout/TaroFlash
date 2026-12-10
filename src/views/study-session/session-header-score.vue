@@ -1,27 +1,26 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { FortuneMark, PowerupCard, presentationOf } from '@/components/items'
+import { FortuneMark } from '@/components/items'
 import { currentLocale } from '@/i18n'
+import { clamp } from '@/utils/clamp'
 import { formatCount } from '@/utils/number'
 import { useStudySessionContext } from './composables/study-session-context'
 import { useHeaderScoreMotion } from './composables/use-header-score-motion'
 
+const PERCENT = 100
+
 const { view } = useStudySessionContext()
-const { session_loadout } = view
+const { round_target } = view
 
 const { t } = useI18n()
 
 const points = useTemplateRef<HTMLElement>('points')
 const fortune = useTemplateRef<InstanceType<typeof FortuneMark>>('fortune')
-const cards = useTemplateRef<HTMLElement[]>('cards')
-const floaters = useTemplateRef<HTMLElement[]>('floaters')
 
-const { shown, slot_raises } = useHeaderScoreMotion({
+const { shown } = useHeaderScoreMotion({
   points: () => points.value ?? undefined,
-  fortune: () => fortune.value?.$el,
-  cards: () => bySlot(cards.value),
-  floaters: () => bySlot(floaters.value)
+  fortune: () => fortune.value?.$el
 })
 
 const points_label = computed(() => {
@@ -32,13 +31,20 @@ const points_label = computed(() => {
 
 const fortune_label = computed(() => formatFortune(shown.value.fortune))
 
-const loadout = computed(() =>
-  session_loadout.value.map((key, slot) => {
-    const raise = formatFortune(slot_raises.value[slot] ?? 0)
+const score = computed(() => Math.floor(shown.value.points * shown.value.fortune))
 
-    return { key, raise, ...presentationOf(key) }
-  })
-)
+const target = computed(() => round_target.value ?? 0)
+
+const target_label = computed(() => formatCount(target.value))
+
+const fill_width = computed(() => {
+  if (target.value <= 0) return '0%'
+
+  const share = score.value / target.value
+  const fraction = clamp(share, 0, 1)
+
+  return `${fraction * PERCENT}%`
+})
 
 function formatFortune(fortune: number): string {
   const locale = currentLocale()
@@ -46,16 +52,10 @@ function formatFortune(fortune: number): string {
 
   return formatter.format(fortune)
 }
-
-function bySlot(els: HTMLElement[] | null): HTMLElement[] {
-  const slotted = [...(els ?? [])]
-
-  return slotted.sort((a, b) => Number(a.dataset.slot) - Number(b.dataset.slot))
-}
 </script>
 
 <template>
-  <div data-testid="session-header-score" class="flex flex-col items-center gap-3.5">
+  <div data-testid="session-header-score" class="flex flex-col items-center gap-1.5">
     <div
       data-testid="session-header-score__tally"
       class="flex items-center gap-1.5 font-display text-ink"
@@ -74,29 +74,34 @@ function bySlot(els: HTMLElement[] | null): HTMLElement[] {
       </fortune-mark>
     </div>
 
-    <div v-if="loadout.length" data-testid="session-header-score__loadout" class="-mb-7 flex gap-2">
+    <div
+      v-if="target > 0"
+      data-testid="session-header-score__target"
+      class="flex w-full items-center gap-1.5"
+    >
       <div
-        v-for="(item, slot) in loadout"
-        ref="cards"
-        :key="slot"
-        data-testid="session-header-score__loadout-card"
-        :data-key="item.key"
-        :data-slot="slot"
-        class="relative w-16"
+        data-testid="session-header-score__track"
+        role="progressbar"
+        :aria-label="t('study-session.score.target-track-label', { target: target_label })"
+        :aria-valuemin="0"
+        :aria-valuemax="target"
+        :aria-valuenow="Math.min(score, target)"
+        class="relative h-2 flex-1 overflow-hidden rounded-1 bg-well"
       >
-        <powerup-card :division="item.division" :palette="item.palette" :icon="item.icon" />
-        <span
-          ref="floaters"
-          data-testid="session-header-score__loadout-floater"
-          :data-slot="slot"
-          aria-hidden="true"
-          class="pointer-events-none absolute inset-x-0 top-full text-center text-base whitespace-nowrap opacity-0"
-        >
-          <fortune-mark data-palette="purple">
-            {{ t('study-session.score.fortune-raise-label', { amount: item.raise }) }}
-          </fortune-mark>
-        </span>
+        <div
+          data-testid="session-header-score__fill"
+          data-palette="purple"
+          class="absolute inset-y-0 left-0 rounded-1 bg-(--color-accent-text)"
+          :style="{ width: fill_width }"
+        ></div>
       </div>
+      <span
+        data-testid="session-header-score__target-label"
+        aria-hidden="true"
+        class="font-display text-base leading-none text-ink-muted"
+      >
+        {{ target_label }}
+      </span>
     </div>
   </div>
 </template>

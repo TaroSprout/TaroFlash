@@ -2,7 +2,6 @@ import '@/styles/main.css'
 
 import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
-import { presentationOf } from '@/components/items'
 import { SessionHeaderScore } from '@tests/support/views/study-session/sections/session-header-score/session-header-score.js'
 import { mockSessionContext, sessionDispatch } from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
@@ -30,19 +29,14 @@ afterEach(() => {
 })
 
 function beat(shown = {}, overrides = {}) {
-  return { beat: 'rest', card_id: null, shown: { points: 0, fortune: 1, ...shown }, ...overrides }
+  return { bank: 'still', shown: { points: 0, fortune: 1, ...shown }, arrival: null, ...overrides }
 }
 
-function mountScore({
-  score_beat = beat(),
-  session_loadout = [],
-  arrival_preview = null,
-  session_score = null
-} = {}) {
+function mountScore({ score_beat = beat(), round_target = 1200, session_score = null } = {}) {
   const handles = { registerScoreHeader: vi.fn(), unregisterScoreHeader: vi.fn() }
 
   mockSessionContext({
-    view: { score_beat, session_loadout, arrival_preview, session_score },
+    view: { score_beat, round_target, session_score },
     handles
   })
 
@@ -79,7 +73,7 @@ describe('SessionHeaderScore', () => {
 
   test('shows the score the beat holds, not the record ahead of it', () => {
     const { wrapper } = mountScore({
-      score_beat: beat({ points: 3 }, { beat: 'bank' }),
+      score_beat: beat({ points: 3 }, { bank: 'counting' }),
       session_score: { points: 9, fortune: 1.4 }
     })
 
@@ -109,46 +103,43 @@ describe('SessionHeaderScore', () => {
     expect(wrapper.fortune.attributes('data-palette')).toBe('purple')
   })
 
-  test('shows one card per loadout key, in slot order, with its presentation', () => {
-    const session_loadout = ['beginners_luck', 'steady_hand']
-    const { wrapper } = mountScore({ session_loadout })
+  test('fills the target track with the score so far against the round target', () => {
+    const { wrapper } = mountScore({ score_beat: beat({ points: 340, fortune: 1.5 }) })
 
-    expect(wrapper.loadout_cards.map((card) => card.attributes('data-key'))).toEqual(
-      session_loadout
-    )
-
-    session_loadout.forEach((key, index) => {
-      const { palette, division } = presentationOf(key)
-      const card = wrapper.loadout_card(index)
-
-      expect(card.attr('data-ink')).toBe(palette)
-      expect(card.attr('data-division')).toBe(division)
-    })
+    expect(wrapper.fill.attributes('style')).toContain('width: 42.5%')
+    expect(wrapper.track.attributes('role')).toBe('progressbar')
+    expect(wrapper.track.attributes('aria-valuenow')).toBe('510')
+    expect(wrapper.track.attributes('aria-valuemax')).toBe('1200')
   })
 
-  test('shows no loadout row when nothing is equipped', () => {
+  test('labels the track with the target it climbs toward', () => {
     const { wrapper } = mountScore()
 
-    expect(wrapper.loadout.exists()).toBe(false)
+    expect(wrapper.target_label.text()).toBe('1,200')
+    expect(wrapper.track.attributes('aria-label')).toBe('Score toward 1,200')
   })
 
-  test("labels each slot's hidden floater with the Fortune it raises", () => {
-    const { wrapper } = mountScore({
-      session_loadout: ['beginners_luck', 'steady_hand'],
-      arrival_preview: { card_id: 1, points: 4, firings: [{ key: 'steady_hand', fortune: 0.1 }] }
-    })
-    const [quiet, firing] = wrapper.loadout_floaters
+  test('caps the fill once the score passes the target', () => {
+    const { wrapper } = mountScore({ score_beat: beat({ points: 2000, fortune: 1 }) })
 
-    expect(wrapper.loadout_floaters).toHaveLength(2)
-    expect(firing.text()).toBe('+0.1')
-    expect(firing.attributes('aria-hidden')).toBe('true')
-    expect(wrapper.loadout_floater_mark(1).exists()).toBe(true)
-    expect(quiet.text()).toBe('+0')
+    expect(wrapper.fill.attributes('style')).toContain('width: 100%')
+    expect(wrapper.track.attributes('aria-valuenow')).toBe('1200')
+  })
+
+  test('paints the fill in the purple palette', () => {
+    const { wrapper } = mountScore()
+
+    expect(wrapper.fill.attributes('data-palette')).toBe('purple')
+  })
+
+  test('shows no target track without a round target', () => {
+    const { wrapper } = mountScore({ round_target: null })
+
+    expect(wrapper.target.exists()).toBe(false)
   })
 })
 
 describe('the score header handle', () => {
-  const SWEEP = { beat: 'sweep', card_id: 1, firings: [{ key: 'steady_hand', fortune: 0.1 }] }
   const BANK = { beat: 'bank', from: { points: 0, fortune: 1 }, to: { points: 3, fortune: 1.2 } }
 
   test('registers on mount and unregisters on unmount', () => {
@@ -162,34 +153,13 @@ describe('the score header handle', () => {
     expect(handles.unregisterScoreHeader).toHaveBeenCalledExactlyOnceWith(header())
   })
 
-  test.each([
-    ['sweep', SWEEP, 'score-swept'],
-    ['bank', BANK, 'score-banked']
-  ])('under quiet motion a %s completes at once', (_, play, type) => {
+  test('under quiet motion a bank completes at once', () => {
     motion.quiet = true
-    const { header } = mountScore({ session_loadout: ['steady_hand'] })
-
-    header().play(play)
-
-    expect(dispatched()).toEqual([{ type }])
-  })
-
-  test('a sweep reports done once the loadout has swept', async () => {
-    const { header } = mountScore({ session_loadout: ['beginners_luck', 'steady_hand'] })
-
-    header().play(SWEEP)
-
-    expect(dispatched()).toEqual([])
-    await settle()
-    expect(dispatched()).toEqual([{ type: 'score-swept' }])
-  })
-
-  test('a sweep with no loadout completes at once', () => {
     const { header } = mountScore()
 
-    header().play(SWEEP)
+    header().play(BANK)
 
-    expect(dispatched()).toEqual([{ type: 'score-swept' }])
+    expect(dispatched()).toEqual([{ type: 'score-banked' }])
   })
 
   test('a bank counts the points up, then reports done', async () => {
@@ -203,14 +173,14 @@ describe('the score header handle', () => {
     expect(dispatched()).toEqual([{ type: 'score-banked' }])
   })
 
-  test('a new play cuts the one in flight, reporting only the new one', async () => {
-    const { header } = mountScore({ session_loadout: ['steady_hand'] })
+  test('a new bank cuts the one in flight, reporting only once', async () => {
+    const { header } = mountScore({ session_score: { points: 3, fortune: 1.2 } })
 
     header().play(BANK)
-    header().play(SWEEP)
+    header().play(BANK)
     await settle()
     await flushPromises()
 
-    expect(dispatched()).toEqual([{ type: 'score-swept' }])
+    expect(dispatched()).toEqual([{ type: 'score-banked' }])
   })
 })

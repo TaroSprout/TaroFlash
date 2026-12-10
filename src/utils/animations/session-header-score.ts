@@ -1,5 +1,4 @@
 import { gsap } from 'gsap'
-import { driftFloater } from './balance-spend'
 import { bumpCount } from './count-bump'
 import type { Play } from '@/utils/motion/transition'
 
@@ -12,42 +11,12 @@ export type BankHooks = {
   onFortune: (fortune: number) => void
 }
 
-export type SweepSlot = {
-  card: HTMLElement
-  floater: HTMLElement
-  fires: boolean
-}
-
-export const SWEEP_STEP = 0.18
-
 const COUNT_STEP = 0.06
 const COUNT_MAX = 0.9
 const TENTHS = 10
 const POP_DURATION = 0.288
 const POP_PEAK = 0.4
 const POP_SCALE = 1.35
-
-function noPeak() {}
-
-export function sweepLoadout(slots: readonly SweepSlot[]): gsap.core.Timeline {
-  const timeline = gsap.timeline()
-
-  slots.forEach(({ card, floater, fires }, slot) => {
-    const at = slot * SWEEP_STEP
-
-    timeline.to({}, { duration: SWEEP_STEP }, at)
-
-    if (!fires) return
-
-    const bump = bumpCount(card, noPeak)
-    const drift = driftFloater(floater)
-
-    timeline.add(bump, at)
-    timeline.add(drift, at)
-  })
-
-  return timeline
-}
 
 export function countScore(
   from: number,

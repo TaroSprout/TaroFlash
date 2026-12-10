@@ -4,7 +4,6 @@ import { DURATIONS } from '@/utils/motion/vocabulary'
 import { driftFloater } from './balance-spend'
 import { bumpCount } from './count-bump'
 import {
-  SWEEP_STEP,
   bankScore,
   type BankHooks,
   type BankTargets,
@@ -24,6 +23,8 @@ export type CardScoreSweep = {
 }
 
 export const CARD_SCORE_FADE = DURATIONS[150].s
+
+export const SWEEP_STEP = 0.18
 
 const TENTHS = 10
 

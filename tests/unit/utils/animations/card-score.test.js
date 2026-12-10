@@ -4,9 +4,9 @@ import {
   CARD_SCORE_FADE,
   cardScoreEnter,
   cardScoreLeave,
+  SWEEP_STEP,
   sweepCardScore
 } from '@/utils/animations/card-score'
-import { SWEEP_STEP } from '@/utils/animations/session-header-score'
 
 const FROM = { points: 40, fortune: 0 }
 

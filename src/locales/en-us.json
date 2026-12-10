@@ -499,6 +499,7 @@
   "study-session.score.times-label": "×",
   "study-session.score.times-sr-label": "times",
   "study-session.score.fortune-raise-label": "+{amount}",
+  "study-session.score.target-track-label": "Score toward {target}",
   "study-session.edit.front-placeholder": "Front",
   "study-session.edit.back-placeholder": "Back",
   "study-session.edit.done": "Done",
