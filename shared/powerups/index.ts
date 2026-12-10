@@ -15,15 +15,42 @@ export {
   type Amount,
   type AnswerFacts,
   type AnswerPlay,
+  type Firing,
   type HandChange,
   type HandPowerUp,
   type HistoryEntry,
+  type PayoutFiring,
   type PlayCost,
   type PowerUp,
   type PowerUpChange,
   type PowerUpPlay,
-  type SlottedPowerUp
+  type ScoredAnswerFacts,
+  type SlottedPowerUp,
+  SPENT_IF_FIRED
 } from './define.ts'
+
+export {
+  answer,
+  canPlay,
+  chargesLeft,
+  finish,
+  pendingOf,
+  play,
+  startPowerUps,
+  type AnswerOutcome,
+  type PlayAct,
+  type PlayOutcome,
+  type PowerUpState,
+  type Spend,
+  type SpendAt
+} from './engine.ts'
+
+export {
+  HAND_CHANGES,
+  type HandChangeRule,
+  type PendingChoice,
+  type PlayContext
+} from './changes.ts'
 
 export { hotHand, hotHandThreshold } from './hot-hand.ts'
 
@@ -76,11 +103,14 @@ export function isHandKey(value: unknown): value is HandKey {
   return isKeyOf(HAND_POWER_UPS, value)
 }
 
-export const POWER_UP_BY_KEY: Readonly<Record<SlottedKey, SlottedPowerUp<SlottedKey>>> = {
+export const POWER_UP_BY_KEY: Readonly<
+  Record<SlottedKey, SlottedPowerUp<SlottedKey>> & Record<HandKey, HandPowerUp<HandKey>>
+> = {
   [beginnersLuck.item.key]: beginnersLuck,
   [steadyHand.item.key]: steadyHand,
   [hotHand.item.key]: hotHand,
-  [redemption.item.key]: redemption
+  [redemption.item.key]: redemption,
+  [drawAgain.item.key]: drawAgain
 }
 
 export function loadoutOf(keys: readonly SlottedKey[]): Loadout {
