@@ -23,24 +23,24 @@ import {
 } from '@shared/shop'
 
 describe('shop listings', () => {
-  test('a redemption costs one clip', () => {
-    expect(redemptionListing).toEqual({ item: redemptionItem, cost: 1 })
+  test('a redemption costs fifteen clips', () => {
+    expect(redemptionListing).toEqual({ item: redemptionItem, cost: 15 })
   })
 
-  test('a hot hand costs one clip', () => {
-    expect(hotHandListing).toEqual({ item: hotHandItem, cost: 1 })
+  test('a hot hand costs twenty clips', () => {
+    expect(hotHandListing).toEqual({ item: hotHandItem, cost: 20 })
   })
 
-  test('a Draw Again costs one clip', () => {
-    expect(drawAgainListing).toEqual({ item: drawAgainItem, cost: 1 })
+  test('a Draw Again costs ten clips a charge', () => {
+    expect(drawAgainListing).toEqual({ item: drawAgainItem, cost: 10 })
   })
 
-  test("a Beginner's Luck costs one clip", () => {
-    expect(beginnersLuckListing).toEqual({ item: beginnersLuckItem, cost: 1 })
+  test("a Beginner's Luck costs ten clips", () => {
+    expect(beginnersLuckListing).toEqual({ item: beginnersLuckItem, cost: 10 })
   })
 
-  test('a Steady Hand costs one clip', () => {
-    expect(steadyHandListing).toEqual({ item: steadyHandItem, cost: 1 })
+  test('a Steady Hand costs fifteen clips', () => {
+    expect(steadyHandListing).toEqual({ item: steadyHandItem, cost: 15 })
   })
 
   test('a Grit costs fifteen clips', () => {
