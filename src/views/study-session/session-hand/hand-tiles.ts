@@ -22,6 +22,8 @@ export type HandTileReading = {
   at: Date
 }
 
+export type TileJitter = { x: number; y: number }
+
 type TileCard = Pick<Card, 'id' | 'deck_id'>
 
 type TileDeck = Pick<SessionDeck, 'id' | 'cover_config'>
@@ -37,6 +39,11 @@ const RECALL_READOUT = { min: 0, max: PERCENT, scale: PERCENT }
 const DIFFICULTY_READOUT = { min: 1, max: 10, scale: 1 }
 const MIX_SHIFT_WIDE = 16
 const MIX_SHIFT_NARROW = 13
+const JITTER_X_PX = 8
+const JITTER_Y_PX = 24
+const JITTER_X_SALT = 0x9e3779b9
+const JITTER_Y_SALT = 0x7f4a7c15
+const HASH_MAX = 0xffffffff
 const MIX_FIRST = 0x85ebca6b
 const MIX_SECOND = 0xc2b2ae35
 
@@ -103,6 +110,13 @@ export function tileTiltOf(card_id: number): number {
   return hash & 1 ? -magnitude : magnitude
 }
 
+export function tileJitterOf(card_id: number): TileJitter {
+  return {
+    x: jitterOf(card_id, { salt: JITTER_X_SALT, reach: JITTER_X_PX }),
+    y: jitterOf(card_id, { salt: JITTER_Y_SALT, reach: JITTER_Y_PX })
+  }
+}
+
 export function readingOrderOf(index: number, count: number): number {
   const row = index % HAND_ROWS
   const col = Math.floor(index / HAND_ROWS)
@@ -115,6 +129,13 @@ export function handCoverImagesOf(tiles: readonly HandTile[]): string[] {
   const paths = tiles.map((tile) => tile.cover?.image_path).filter((path): path is string => !!path)
 
   return [...new Set(paths)]
+}
+
+function jitterOf(card_id: number, { salt, reach }: { salt: number; reach: number }): number {
+  const hash = fmix32(card_id ^ salt)
+  const unit = hash / HASH_MAX
+
+  return Math.round((unit * 2 - 1) * reach)
 }
 
 function fmix32(seed: number): number {

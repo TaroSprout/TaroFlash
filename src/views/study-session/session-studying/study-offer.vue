@@ -4,10 +4,19 @@ import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import UiTappable from '@/components/ui-kit/tappable.vue'
 import HandTile from '../session-hand/hand-tile.vue'
-import { handTileViewsOf, offerCardsOf, type HandTileView } from '../session-hand/hand-tiles'
+import {
+  handTileViewsOf,
+  offerCardsOf,
+  tileJitterOf,
+  type HandTileView,
+  type TileJitter
+} from '../session-hand/hand-tiles'
 import type { OfferedCard } from '../session-hand-play'
 import type { SfxOptions } from '@/sfx/roles'
 import { useEventListener } from '@/composables/ui'
+import { useMotionStore } from '@/stores/motion'
+import { motionTransition } from '@/utils/motion/transition'
+import { offerChooseEnter, offerChooseLeave } from '@/utils/animations/study-offer'
 import { useStudySessionContext } from '../composables/study-session-context'
 
 type StudyOfferProps = {
@@ -17,19 +26,28 @@ type StudyOfferProps = {
 type OfferCardView = HandTileView & {
   position: number
   shift: number
+  jitter: TileJitter
 }
 
 const { offer } = defineProps<StudyOfferProps>()
 
-const OFFER_SPREAD = 0.24
+const OFFER_SPREAD = 0.36
+const OFFER_TILT_GAIN = 3
 const CHOOSE_SFX: SfxOptions = { press: 'ui.select' }
-const KEPT_PRESS = '[data-offer-card], [data-pouch-card]'
+const PLACED =
+  'w-(--offer-card-w) translate-x-[calc(var(--offer-card-w)*var(--offer-shift)+var(--offer-jitter-x))] translate-y-(--offer-jitter-y) [grid-area:1/1]'
+const KEPT_PRESS = '[data-offer-card], [data-offer-choose], [data-pouch-card]'
 
 const { view, dispatch, decks: resolution } = useStudySessionContext()
 const { cards, decks } = view
 const { t } = useI18n()
+const motion = useMotionStore()
 const opened_at = new Date()
 const chosen_id = ref<number | null>(null)
+const choose_swap = motionTransition(
+  (el) => offerChooseEnter(el, { instant: motion.prefers_reduced_motion }),
+  (el) => offerChooseLeave(el, { instant: motion.prefers_reduced_motion })
+)
 
 useEventListener(document, 'pointerdown', onPress)
 
@@ -43,17 +61,24 @@ const offered = computed<OfferCardView[]>(() => {
 
   return views.map((tile, index) => ({
     ...tile,
+    tilt: tile.tilt * OFFER_TILT_GAIN,
     position: index + 1,
-    shift: (index - middle) * OFFER_SPREAD
+    shift: (index - middle) * OFFER_SPREAD,
+    jitter: tileJitterOf(tile.card_id)
   }))
 })
 
-const stacked = computed(() => {
-  const rest = offered.value.filter((card) => card.card_id !== chosen_id.value)
-  const front = offered.value.filter((card) => card.card_id === chosen_id.value)
+const stacked = computed(() => [...offered.value].reverse())
 
-  return [...rest, ...front]
-})
+const chosen = computed(() => offered.value.find((card) => card.card_id === chosen_id.value))
+
+function placementOf(card: OfferCardView): Record<string, string | number> {
+  return {
+    '--offer-shift': card.shift,
+    '--offer-jitter-x': `${card.jitter.x}px`,
+    '--offer-jitter-y': `${card.jitter.y}px`
+  }
+}
 
 function choose(card_id: number) {
   chosen_id.value = card_id
@@ -79,7 +104,7 @@ function onPress(event: PointerEvent) {
     data-testid="study-offer"
     role="group"
     :aria-label="t('study-session.studying.offer-label')"
-    class="grid justify-items-center"
+    class="grid justify-items-center [--hand-tile-stats-nudge:--spacing(2)] [--hand-tile-stats-zoom:1.4] [--offer-card-w:calc(var(--card-w-full)*0.8)]"
   >
     <div
       v-for="card in stacked"
@@ -88,8 +113,9 @@ function onPress(event: PointerEvent) {
       data-offer-card
       :data-card-id="card.card_id"
       :data-active="card.card_id === chosen_id"
-      class="relative w-(--card-w-full) translate-x-[calc(var(--card-w-full)*var(--offer-shift))] [grid-area:1/1]"
-      :style="{ '--offer-shift': card.shift }"
+      class="relative data-[active=true]:[&_.card-container]:outline-5 data-[active=true]:[&_.card-container]:outline-knockout"
+      :class="PLACED"
+      :style="placementOf(card)"
     >
       <ui-tappable
         data-testid="study-offer__tile"
@@ -97,20 +123,36 @@ function onPress(event: PointerEvent) {
         :aria-pressed="card.card_id === chosen_id"
         :bgx="false"
         :sfx="CHOOSE_SFX"
-        class="block w-full cursor-pointer"
+        class="block w-full cursor-pointer drop-shadow-xs duration-150 ease-out pointer-fine:transition-[translate] pointer-fine:hover:-translate-y-(--travel-8)"
         @tap="choose(card.card_id)"
       >
         <hand-tile :cover="card.cover" :tilt="card.tilt" :order="card.order" :stats="card.stats" />
       </ui-tappable>
-      <ui-button
-        v-if="card.card_id === chosen_id"
-        data-testid="study-offer__choose"
-        class="absolute top-full left-1/2 mt-4 -translate-x-1/2"
-        :sfx="CHOOSE_SFX"
-        @press="pick"
-      >
-        {{ t('study-session.studying.offer-choose-button') }}
-      </ui-button>
     </div>
+    <Transition :css="false" @enter="choose_swap.onEnter" @leave="choose_swap.onLeave">
+      <div
+        v-if="chosen"
+        :key="chosen.card_id"
+        data-testid="study-offer__choose-slot"
+        class="pointer-events-none relative"
+        :class="PLACED"
+        :style="placementOf(chosen)"
+      >
+        <div
+          data-testid="study-offer__choose-anchor"
+          data-offer-choose
+          class="pointer-events-auto absolute top-full left-1/2 mt-4 -translate-x-1/2"
+        >
+          <ui-button
+            data-testid="study-offer__choose"
+            icon-left="open-hand"
+            :sfx="CHOOSE_SFX"
+            @press="pick"
+          >
+            {{ t('study-session.studying.offer-choose-button') }}
+          </ui-button>
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>
