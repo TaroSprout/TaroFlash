@@ -19,7 +19,7 @@ export function emitSfx(role: SfxRole, preview_bus?: Bus): Promise<void> {
 
   const bus = preview_bus ?? def.bus
 
-  return player.play(key, { bus, debounce: def.debounce }).catch((e) => {
+  return player.play(key, { bus, debounce: def.debounce, volume: def.volume }).catch((e) => {
     logger.error((e as Error).message, e)
   })
 }

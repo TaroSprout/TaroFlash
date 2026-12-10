@@ -8,6 +8,7 @@ type RoleDef = {
   // Overrides the file's own bus, which otherwise falls back to 'interface'.
   bus?: Bus
   debounce?: number
+  volume?: number
 }
 
 // Suppresses the repeat when someone leans on a control that won't move.
@@ -66,7 +67,7 @@ export const ROLES = {
   'nav.page-back': { sound: 'slide_left' },
 
   'hand.deal': { sound: 'slide_up' },
-  'hand.tile': { sound: TYPING_CHATTER, bus: 'interface', debounce: 0 },
+  'hand.tile': { sound: TYPING_CHATTER, bus: 'interface', debounce: 0, volume: 0.3 },
 
   'offer.stow-flip': { sound: 'slide_up' },
   'offer.stow': { sound: 'transition_down' },
