@@ -87,7 +87,7 @@ export function studyOfferLeave(
 
   const span = entry.duration()
   const fall = playedBackwards(entry, { rested: [], delay: 0 })
-  const ticks = risers.map((_, index): TimedCue => ({ at: fallStartOf(index, span), play: tick }))
+  const ticks = risers.map((_, index): TimedCue => ({ at: fallEndOf(index, span), play: tick }))
 
   return cued(fall, ticks, { instant })
 }
@@ -174,8 +174,8 @@ function resumeUnlessKilled(timeline: gsap.core.Timeline) {
   if (timeline.parent) timeline.resume()
 }
 
-function fallStartOf(index: number, span: number): number {
-  return Math.max(0, span - index * OFFER_STAGGER - STUDY_CARD_RISE_DURATION)
+function fallEndOf(index: number, span: number): number {
+  return span - index * OFFER_STAGGER
 }
 
 function riseStartOf(index: number): number {
