@@ -437,7 +437,7 @@ describe('persist — writes after every record change', () => {
 })
 
 describe('saving', () => {
-  test('the save carries card_id, deck_id, card, log and session_id', async () => {
+  test('the save carries card_id, deck_id, card, log, play and session_id', async () => {
     const { session } = makeSession()
     await session.seed([makeCard({ id: 502, deck_id: 2 })])
     session.start()
@@ -449,6 +449,7 @@ describe('saving', () => {
       deck_id: 2,
       card: expect.any(Object),
       log: expect.any(Object),
+      play: expect.any(Object),
       session_id: SESSION_ID
     })
   })

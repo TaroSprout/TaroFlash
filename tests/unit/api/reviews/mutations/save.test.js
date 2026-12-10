@@ -32,7 +32,7 @@ function configFrom(hook) {
 }
 
 describe('useSaveReviewMutation', () => {
-  test('mutation delegates to saveReview with card_id, card, log, session_id (deck_id is not persisted)', async () => {
+  test('mutation delegates its vars to saveReview', async () => {
     const { mutation } = configFrom(useSaveReviewMutation)
 
     const vars = {
@@ -40,11 +40,12 @@ describe('useSaveReviewMutation', () => {
       deck_id: 7,
       card: { due: 'x', stability: 1 },
       log: { rating: 3 },
+      play: null,
       session_id: 'a1b2c3d4-0000-4000-8000-000000000000'
     }
     await mutation(vars)
 
-    expect(saveReviewMock).toHaveBeenCalledWith(42, vars.card, vars.log, vars.session_id)
+    expect(saveReviewMock).toHaveBeenCalledWith(vars)
     expect(saveReviewMock).toHaveBeenCalledTimes(1)
   })
 

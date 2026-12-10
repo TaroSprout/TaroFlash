@@ -64,6 +64,7 @@ function saveOf(graded) {
       deck_id: 1,
       card: graded.review,
       log: graded.log,
+      play: graded.play,
       session_id: 's1'
     }
   }
@@ -547,6 +548,16 @@ describe('grade', () => {
     )
     expect(next.effects).toEqual([saveOf(graded)])
     expect(next.facts).toEqual([SCORE_MOVED, served(2)])
+  })
+
+  test('saves the play of the answer alongside the review', () => {
+    const play = { think_ms: 900, answer_ms: 400, flip_backs: 1, help_used: false, swipe: null }
+    const graded = { ...scheduled(1), play }
+
+    const next = grade(record('studying', [1, 2]), graded)
+
+    expect(next.effects).toEqual([saveOf(graded)])
+    expect(next.effects[0].vars.play).toBe(play)
   })
 
   test('grading a not-yet-due card saves a review due later than before', () => {
