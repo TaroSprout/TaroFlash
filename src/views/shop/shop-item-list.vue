@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import ShopItemRow from './shop-item-row.vue'
 import ShopInlineDetail from './shop-inline-detail.vue'
-import ShopLockedRows from './shop-locked-rows.vue'
 import type { ItemKey } from '@shared/items'
 import type { ShopItem } from './catalog'
 
@@ -36,9 +35,6 @@ function isExpanded(item: ShopItem) {
         @select="emit('select', item.key)"
       />
       <shop-inline-detail v-if="isExpanded(item)" :item />
-    </li>
-    <li data-testid="shop-item-list__locked" aria-hidden="true">
-      <shop-locked-rows />
     </li>
   </ul>
 </template>
