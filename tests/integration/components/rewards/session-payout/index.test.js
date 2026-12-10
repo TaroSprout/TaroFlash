@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { defineComponent, h, ref } from 'vue'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { spyAnimation } from '@tests/helpers/motion-animation'
 import { emitSfx } from '@/sfx/bus'
@@ -11,8 +12,18 @@ import {
   riseStack
 } from '@/utils/animations/payout-awards'
 import { fillScore, morphScore, placeScore } from '@/utils/animations/payout-score'
+import SessionPayoutComponent from '@/components/rewards/session-payout/index.vue'
 import { SessionPayout } from '@tests/support/components/rewards/session-payout/session-payout.js'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
+
+const { motion } = vi.hoisted(() => ({ motion: { reduced: false } }))
+
+vi.mock('@/stores/motion', async () => {
+  const { motionStoreStub } = await import('@tests/fixtures/motion')
+  return {
+    useMotionStore: () => motionStoreStub({ prefers_reduced_motion: motion.reduced })
+  }
+})
 
 vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -48,14 +59,34 @@ function makeResult(overrides = {}) {
 const PAYOUT_PROPS = {
   results: [makeResult()],
   tally: { correct: 1, total: 1, new_count: 0 },
-  earnings: null
+  earnings: null,
+  beat: 'score'
 }
 
-function mountPayout(props = {}) {
-  return SessionPayout.mount({
-    props: { ...PAYOUT_PROPS, ...props },
-    global: { provide: { [dialogCardViewportKey]: { value: 'desktop' } } }
-  })
+const Machine = defineComponent({
+  inheritAttrs: false,
+  setup(_props, { attrs }) {
+    const beat = ref(attrs.beat)
+
+    return () =>
+      h(SessionPayoutComponent, {
+        ...attrs,
+        beat: beat.value,
+        onFilled: (award_count) => (beat.value = award_count > 0 ? 'deal' : 'settle'),
+        onDealt: () => (beat.value = 'rest'),
+        onSettled: () => (beat.value = 'rest')
+      })
+  }
+})
+
+const GLOBAL = { provide: { [dialogCardViewportKey]: { value: 'desktop' } } }
+
+function mountPayout(props = {}, { driven = true } = {}) {
+  const options = { props: { ...PAYOUT_PROPS, ...props }, global: GLOBAL }
+
+  if (!driven) return SessionPayout.mount(options)
+
+  return SessionPayout.mount_within(Machine, options)
 }
 
 const EARNINGS = {
@@ -104,6 +135,7 @@ enableAutoUnmount(afterEach)
 
 describe('SessionPayout (index.vue)', () => {
   beforeEach(() => {
+    motion.reduced = false
     handles = []
     vi.mocked(fillScore)
       .mockReset()
@@ -415,6 +447,152 @@ describe('SessionPayout (index.vue)', () => {
       wrapper.unmount()
 
       expect(handles[0].cancel).toHaveBeenCalled()
+    })
+  })
+
+  describe('beats', () => {
+    function hold(build) {
+      vi.mocked(build).mockImplementation(() => controlledHandle)
+    }
+
+    function mountAt(beat, props = {}) {
+      return mountPayout({ beat, ...props }, { driven: false })
+    }
+
+    test('the score beat fills on mount and reports the award count only once the fill lands', async () => {
+      hold(fillScore)
+      const wrapper = mountAt('score', { earnings: ONE_KIND })
+      await flushPromises()
+
+      expect(fillScore).toHaveBeenCalledTimes(1)
+      expect(wrapper.emitted('filled')).toBeUndefined()
+
+      handles[0].resolveDone()
+      await flushPromises()
+
+      expect(wrapper.emitted('filled')).toEqual([[1]])
+      expect(dealAward).not.toHaveBeenCalled()
+      expect(morphScore).not.toHaveBeenCalled()
+    })
+
+    test('the deal beat morphs and deals, reports dealt once the deal lands, then rises at rest', async () => {
+      hold(dealAward)
+      const wrapper = mountPayout({ earnings: ONE_KIND })
+      await flushPromises()
+
+      expect(wrapper.emitted('filled')).toEqual([[1]])
+      expect(morphScore).toHaveBeenCalledTimes(1)
+      expect(dealAward).toHaveBeenCalledTimes(1)
+      expect(wrapper.emitted('dealt')).toBeUndefined()
+
+      handles[0].resolveDone()
+      await flushPromises()
+
+      expect(wrapper.emitted('dealt')).toHaveLength(1)
+      expect(riseStack).toHaveBeenCalledWith(wrapper.stack.awards.element)
+      expect(revealMotion).toHaveBeenCalledWith(wrapper.footer.footer.element)
+    })
+
+    test('a landed deal holds off the rise and reveal until the beat moves to rest', async () => {
+      hold(dealAward)
+      const wrapper = mountAt('deal', { earnings: ONE_KIND })
+      await flushPromises()
+
+      handles[0].resolveDone()
+      await flushPromises()
+
+      expect(wrapper.emitted('dealt')).toHaveLength(1)
+      expect(riseStack).not.toHaveBeenCalled()
+      expect(revealFooter).not.toHaveBeenCalled()
+    })
+
+    test('with no awards the settle beat morphs, reports settled, and reveals the footer at rest', async () => {
+      hold(morphScore)
+      const wrapper = mountPayout({ earnings: null })
+      await flushPromises()
+
+      expect(wrapper.emitted('filled')).toEqual([[0]])
+      expect(morphScore).toHaveBeenCalledTimes(1)
+      expect(wrapper.emitted('settled')).toBeUndefined()
+      expect(revealFooter).not.toHaveBeenCalled()
+
+      handles[0].resolveDone()
+      await flushPromises()
+
+      expect(wrapper.emitted('settled')).toHaveLength(1)
+      expect(revealMotion).toHaveBeenCalledWith(wrapper.footer.footer.element)
+      expect(dealAward).not.toHaveBeenCalled()
+    })
+
+    test('mounting at rest plays nothing and shows the cards and the footer', async () => {
+      const wrapper = mountAt('rest', { earnings: ONE_KIND })
+      await flushPromises()
+
+      expect(fillScore).not.toHaveBeenCalled()
+      expect(dealAward).not.toHaveBeenCalled()
+      expect(riseStack).not.toHaveBeenCalled()
+      expect(revealFooter).not.toHaveBeenCalled()
+      expect(hideFooter).not.toHaveBeenCalled()
+      expect(wrapper.stack.awards_keyed('study.')[0].classes()).not.toContain('opacity-0')
+      expect(wrapper.footer.cash_out.exists()).toBe(true)
+    })
+
+    test('leaving the deal for rest before it lands neither rises nor reveals', async () => {
+      hold(dealAward)
+      const wrapper = mountAt('deal', { earnings: ONE_KIND })
+      await flushPromises()
+
+      await wrapper.setProps({ beat: 'rest' })
+      handles[0].resolveDone()
+      await flushPromises()
+
+      expect(wrapper.emitted('dealt')).toBeUndefined()
+      expect(riseStack).not.toHaveBeenCalled()
+      expect(revealFooter).not.toHaveBeenCalled()
+    })
+
+    test('under reduced motion every beat completes at once without playing', async () => {
+      motion.reduced = true
+      const wrapper = mountPayout({ earnings: ONE_KIND })
+      await flushPromises()
+
+      expect(wrapper.emitted('filled')).toEqual([[1]])
+      expect(wrapper.emitted('dealt')).toHaveLength(1)
+      expect(fillScore).not.toHaveBeenCalled()
+      expect(dealAward).not.toHaveBeenCalled()
+      expect(riseStack).not.toHaveBeenCalled()
+      expect(revealFooter).not.toHaveBeenCalled()
+    })
+
+    test.each([
+      ['score', fillScore],
+      ['deal', dealAward]
+    ])('unmounting mid-%s cancels it and reports nothing afterwards', async (beat, build) => {
+      hold(build)
+      const wrapper = mountAt(beat, { earnings: ONE_KIND })
+      await flushPromises()
+      const emitted = () => wrapper.emitted()
+
+      wrapper.unmount()
+      handles.forEach((handle) => handle.resolveDone())
+      await flushPromises()
+
+      expect(handles[0].cancel).toHaveBeenCalled()
+      expect(emitted().filled).toBeUndefined()
+      expect(emitted().dealt).toBeUndefined()
+    })
+
+    test('cashing out mid-deal reports no dealt', async () => {
+      hold(dealAward)
+      const wrapper = mountAt('deal', { earnings: ONE_KIND })
+      await flushPromises()
+
+      await wrapper.footer.cash_out.trigger('click')
+      handles.forEach((handle) => handle.resolveDone())
+      await flushPromises()
+
+      expect(wrapper.emitted('dealt')).toBeUndefined()
+      expect(wrapper.emitted('close')).toHaveLength(1)
     })
   })
 

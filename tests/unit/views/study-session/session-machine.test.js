@@ -61,7 +61,8 @@ describe('INITIAL', () => {
       handoff: { phase: 'idle' },
       flip: null,
       primed: null,
-      start_held: false
+      start_held: false,
+      payout: 'score'
     })
   })
 
@@ -138,6 +139,73 @@ describe('a landed fling', () => {
 
     expect(state.ui.position).toEqual({ phase: 'summary', view: { kind: 'payout' } })
     expect(state.ui.handoff).toEqual({ phase: 'idle' })
+  })
+})
+
+describe('the payout entrance', () => {
+  function finished() {
+    const flying = graded(idle(live({ queue: [1] })), Rating.Good, CTX).state
+    const settled = step(flying, { type: 'save-settled', card_id: 1, outcome: 'saved' }, CTX).state
+
+    return land(settled, CTX).state
+  }
+
+  function payout(state, input) {
+    return step(state, input, CTX)
+  }
+
+  test('finishing the last card lands the payout on its score beat', () => {
+    expect(finished().ui.payout).toBe('score')
+  })
+
+  test.each([
+    [2, 'deal', { type: 'payout-dealt' }],
+    [0, 'settle', { type: 'payout-settled' }]
+  ])(
+    'a fill with %i awards moves to %s, whose completion lands at rest, effect-free',
+    (award_count, middle, completion) => {
+      const filled = payout(finished(), { type: 'payout-filled', award_count })
+
+      expect(filled.state.ui.payout).toBe(middle)
+      expect(filled.effects).toEqual([])
+
+      const rested = payout(filled.state, completion)
+
+      expect(rested.state.ui.payout).toBe('rest')
+      expect(rested.effects).toEqual([])
+      expect(rested.state.session).toBe(filled.state.session)
+    }
+  )
+
+  test('a completion while on stats changes nothing', () => {
+    const stats = intend(finished(), { kind: 'show-stats' }).state
+
+    const { state, effects } = payout(stats, { type: 'payout-filled', award_count: 2 })
+
+    expect(state).toBe(stats)
+    expect(effects).toEqual([])
+  })
+
+  test('a completion mid-study changes nothing', () => {
+    const studying = idle()
+
+    const { state } = payout(studying, { type: 'payout-filled', award_count: 2 })
+
+    expect(state).toBe(studying)
+  })
+
+  test('leaving for stats mid-deal lands the payout at rest, and it stays there on the way back', () => {
+    const dealing = payout(finished(), { type: 'payout-filled', award_count: 2 }).state
+
+    const stats = intend(dealing, { kind: 'show-stats' }).state
+
+    expect(stats.ui.position).toEqual({ phase: 'summary', view: { kind: 'stats' } })
+    expect(stats.ui.payout).toBe('rest')
+
+    const back = intend(stats, { kind: 'back' }).state
+
+    expect(back.ui.position).toEqual({ phase: 'summary', view: { kind: 'payout' } })
+    expect(back.ui.payout).toBe('rest')
   })
 })
 

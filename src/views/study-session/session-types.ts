@@ -96,6 +96,11 @@ export type PromptAnswer =
 
 export type LoadoutSettled = { type: 'loadout-settled' }
 
+export type PayoutInput =
+  | { type: 'payout-filled'; award_count: number }
+  | { type: 'payout-dealt' }
+  | { type: 'payout-settled' }
+
 export type SessionSettlement = DomainSettlement | PromptAnswer | LoadoutSettled
 
 export type AwardEffect = AwardFact & { session_id: string }

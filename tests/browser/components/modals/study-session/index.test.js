@@ -140,6 +140,7 @@ const {
         all_selected: ref(false),
         summary_editing_card: summary_editing_card_ref,
         payout_tally: payout_tally_ref,
+        payout_beat: ref('score'),
         session_score: ref(null),
         session_loadout: ref([]),
         round_loadout: ref([]),
