@@ -21,6 +21,7 @@ import {
   raiseFortune,
   drawAgain,
   grit,
+  longShot,
   redemption,
   tradeCard
 } from '@shared/powerups'
@@ -36,11 +37,26 @@ const HOT_RUN = {
 
 describe('power-ups', () => {
   test('POWER_UPS lists every power-up', () => {
-    expect(POWER_UPS).toEqual([beginnersLuck, steadyHand, hotHand, redemption, grit, drawAgain])
+    expect(POWER_UPS).toEqual([
+      beginnersLuck,
+      steadyHand,
+      hotHand,
+      redemption,
+      grit,
+      longShot,
+      drawAgain
+    ])
   })
 
   test('SLOTTED_POWER_UPS lists only the slotted power-ups', () => {
-    expect(SLOTTED_POWER_UPS).toEqual([beginnersLuck, steadyHand, hotHand, redemption, grit])
+    expect(SLOTTED_POWER_UPS).toEqual([
+      beginnersLuck,
+      steadyHand,
+      hotHand,
+      redemption,
+      grit,
+      longShot
+    ])
   })
 
   test('HAND_POWER_UPS lists only the hand power-ups', () => {
@@ -54,9 +70,11 @@ describe('power-ups', () => {
   })
 
   test.each(SLOTTED_POWER_UPS.map((powerUp) => [powerUp.item.key, powerUp]))(
-    '%s pays a whole number of tenths',
+    '%s raises Fortune by a whole number of tenths',
     (_, powerUp) => {
-      for (const change of powerUp.changes) {
+      const raises = powerUp.changes.filter(({ kind }) => kind === 'raise-fortune')
+
+      for (const change of raises) {
         const amount = typeof change.by === 'function' ? change.by(HOT_RUN) : change.by
 
         expect(applyChange(NO_RAISE, change, HOT_RUN).fortune).toBeCloseTo(amount, 9)
@@ -129,12 +147,17 @@ describe('drawAgain', () => {
 })
 
 describe('isPowerUpKey', () => {
-  test.each(['beginners_luck', 'steady_hand', 'hot_hand', 'redemption', 'grit', 'draw_again'])(
-    'accepts %s',
-    (key) => {
-      expect(isPowerUpKey(key)).toBe(true)
-    }
-  )
+  test.each([
+    'beginners_luck',
+    'steady_hand',
+    'hot_hand',
+    'redemption',
+    'grit',
+    'long_shot',
+    'draw_again'
+  ])('accepts %s', (key) => {
+    expect(isPowerUpKey(key)).toBe(true)
+  })
 
   test.each(['retired', '', undefined, 1])('rejects %s', (value) => {
     expect(isPowerUpKey(value)).toBe(false)
@@ -142,7 +165,7 @@ describe('isPowerUpKey', () => {
 })
 
 describe('isSlottedKey', () => {
-  test.each(['beginners_luck', 'steady_hand', 'hot_hand', 'redemption', 'grit'])(
+  test.each(['beginners_luck', 'steady_hand', 'hot_hand', 'redemption', 'grit', 'long_shot'])(
     'accepts %s',
     (key) => {
       expect(isSlottedKey(key)).toBe(true)
@@ -159,12 +182,17 @@ describe('isHandKey', () => {
     expect(isHandKey('draw_again')).toBe(true)
   })
 
-  test.each(['beginners_luck', 'steady_hand', 'hot_hand', 'redemption', 'grit', undefined])(
-    'rejects %s',
-    (value) => {
-      expect(isHandKey(value)).toBe(false)
-    }
-  )
+  test.each([
+    'beginners_luck',
+    'steady_hand',
+    'hot_hand',
+    'redemption',
+    'grit',
+    'long_shot',
+    undefined
+  ])('rejects %s', (value) => {
+    expect(isHandKey(value)).toBe(false)
+  })
 })
 
 describe('POWER_UP_FORTUNE', () => {

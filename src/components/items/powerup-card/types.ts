@@ -4,12 +4,13 @@ export const POWERUP_DIVISIONS = [
   'concentric-rings',
   'cropped-disc',
   'chevron-field',
-  'harlequin'
+  'harlequin',
+  'rainbow-arches'
 ] as const
 
 export type PowerupDivision = (typeof POWERUP_DIVISIONS)[number]
 
 export type PowerupPalette = Extract<
   PaletteName,
-  'blue' | 'purple' | 'pink' | 'green' | 'teal' | 'orange'
+  'blue' | 'purple' | 'pink' | 'green' | 'teal' | 'orange' | 'red'
 >

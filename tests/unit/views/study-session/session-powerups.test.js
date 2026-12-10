@@ -5,6 +5,7 @@ import {
   finish,
   grit,
   hotHand,
+  longShot,
   steadyHand,
   beginnersLuck,
   redemption,
@@ -182,6 +183,39 @@ describe('scoreAnswer with Grit', () => {
     const preview = previewWith(from, { ...DEALT_CARD, card_id: 9 }, [grit])
 
     expect(preview.firings).toEqual([{ key: 'grit', fortune: 0.1, points: 0 }])
+  })
+})
+
+describe('scoreAnswer with Long Shot', () => {
+  test('a passed tough card scores half again its points, Fortune untouched', () => {
+    const score = scoreOf([answer(1, true, 0.5, HARD)], [longShot])
+
+    expect(score.points).toBeCloseTo(1.5 * 0.5 * POINTS_PER_PASS)
+    expect(score.fortune).toBe(1)
+    expect(score.firings).toEqual([{ card_id: 1, key: 'long_shot' }])
+  })
+
+  test('pays its points apart from the base points of the card', () => {
+    const { payout } = playedWith(emptySessionScore(), answer(1, true, 0.5, HARD), [longShot])
+
+    expect(payout.points).toBeCloseTo(0.5 * POINTS_PER_PASS)
+    expect(payout.firings).toEqual([
+      { key: 'long_shot', fortune: 0, points: 0.25 * POINTS_PER_PASS }
+    ])
+  })
+
+  test('an easier pass scores its plain points', () => {
+    expect(scoreOf([answer(1, true, 0.5)], [longShot]).points).toBeCloseTo(0.5 * POINTS_PER_PASS)
+  })
+
+  test('previews its points on an arriving tough card', () => {
+    const card = { ...DEALT_CARD, card_id: 9, weight: 0.5, hard: true }
+    const preview = previewWith(emptySessionScore(), card, [longShot])
+
+    expect(preview.points).toBeCloseTo(0.5 * POINTS_PER_PASS)
+    expect(preview.firings).toEqual([
+      { key: 'long_shot', fortune: 0, points: 0.25 * POINTS_PER_PASS }
+    ])
   })
 })
 

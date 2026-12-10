@@ -14,13 +14,16 @@ export const drawAgainItem = defineItem({ key: 'draw_again', max: 10 })
 
 export const gritItem = defineItem({ key: 'grit', max: 10 })
 
+export const longShotItem = defineItem({ key: 'long_shot', max: 10 })
+
 export const ITEMS = [
   redemptionItem,
   hotHandItem,
   beginnersLuckItem,
   steadyHandItem,
   drawAgainItem,
-  gritItem
+  gritItem,
+  longShotItem
 ] as const
 
 export type ItemKey = (typeof ITEMS)[number]['key']

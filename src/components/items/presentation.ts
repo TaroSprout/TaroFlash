@@ -5,6 +5,7 @@ import {
   redemptionItem,
   drawAgainItem,
   gritItem,
+  longShotItem,
   type ItemKey
 } from '@shared/items'
 import type { PowerupDivision, PowerupPalette } from './powerup-card/types'
@@ -21,7 +22,8 @@ export const ITEM_PRESENTATIONS: Record<ItemKey, ItemPresentation> = {
   [beginnersLuckItem.key]: { icon: 'card-add', palette: 'blue', division: 'cropped-disc' },
   [steadyHandItem.key]: { icon: 'clock', palette: 'purple', division: 'concentric-rings' },
   [drawAgainItem.key]: { icon: 'card-flip', palette: 'green', division: 'vertical-mirror' },
-  [gritItem.key]: { icon: 'hammer', palette: 'orange', division: 'harlequin' }
+  [gritItem.key]: { icon: 'hammer', palette: 'orange', division: 'harlequin' },
+  [longShotItem.key]: { icon: 'shooting-star', palette: 'red', division: 'rainbow-arches' }
 }
 
 export function presentationOf(key: ItemKey): ItemPresentation {

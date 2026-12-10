@@ -4,7 +4,8 @@ import {
   beginnersLuckItem,
   redemptionItem,
   drawAgainItem,
-  gritItem
+  gritItem,
+  longShotItem
 } from '@shared/items'
 import { defineListing } from './define.ts'
 
@@ -22,13 +23,16 @@ export const drawAgainListing = defineListing({ item: drawAgainItem, cost: 1 })
 
 export const gritListing = defineListing({ item: gritItem, cost: 15 })
 
+export const longShotListing = defineListing({ item: longShotItem, cost: 20 })
+
 export const SHOP_LISTINGS = [
   redemptionListing,
   hotHandListing,
   beginnersLuckListing,
   steadyHandListing,
   drawAgainListing,
-  gritListing
+  gritListing,
+  longShotListing
 ] as const
 
 export type ListedItemKey = (typeof SHOP_LISTINGS)[number]['item']['key']
