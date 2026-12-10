@@ -4,6 +4,7 @@ import { marked } from '@tests/helpers/deal-stage'
 import { FLIP_DURATION } from '@/utils/animations/flip'
 import { STUDY_CARD_DROP_DURATION, STUDY_CARD_RISE_DURATION } from '@/utils/animations/study-deal'
 import {
+  offerCardsRestack,
   offerChooseEnter,
   offerChooseLeave,
   stageCardReturn,
@@ -144,5 +145,27 @@ describe('offerChooseLeave', () => {
 
     expect(tween.targets()).toEqual([anchor])
     expect(tween.vars).toMatchObject({ opacity: 0 })
+  })
+})
+
+describe('offerCardsRestack', () => {
+  test('dips each restacked card 8px and settles it back to rest', () => {
+    const { cards } = offerRow(2)
+    const tween = offerCardsRestack(cards, { instant: false })
+
+    tween.totalProgress(0.5)
+    const dipped = gsap.getProperty(cards[0], 'y')
+    tween.totalProgress(1)
+
+    expect(tween.totalDuration()).toBeCloseTo(0.15)
+    expect(dipped).toBeCloseTo(8)
+    expect(cards.map((card) => card.style.transform)).toEqual(['', ''])
+  })
+
+  test('skips the dip under reduced motion', () => {
+    const { cards } = offerRow(1)
+    const tween = offerCardsRestack(cards, { instant: true })
+
+    expect(tween.totalDuration()).toBe(0)
   })
 })

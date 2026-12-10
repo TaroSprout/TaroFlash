@@ -2,6 +2,7 @@ import '@/styles/main.css'
 
 import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
 import { defineComponent, h } from 'vue'
+import { gsap } from 'gsap'
 import { FSRS, generatorParameters } from 'ts-fsrs'
 import { SessionStudying } from '@tests/support/views/study-session/sections/session-studying/session-studying.js'
 import {
@@ -258,6 +259,19 @@ describe('SessionStudying offer', () => {
     await tapCard(offer, id)
 
     expect(offer.cards.map((card) => card.attributes('data-card-id'))).toEqual(order)
+  })
+
+  test('tapping a card dips only the cards whose stack position changes', async () => {
+    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const spy = vi.spyOn(gsap, 'to')
+
+    await tapCard(offer, '2')
+
+    const dip = spy.mock.calls.find(([, vars]) => vars.yoyo)
+    const dipped = dip[0].map((riser) => riser.closest('[data-offer-card]').dataset.cardId)
+
+    expect(dipped.sort()).toEqual(['2', '4'])
+    spy.mockRestore()
   })
 
   test.each([['3'], ['4'], ['2']])(
