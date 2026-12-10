@@ -1,5 +1,5 @@
 import type { ItemDeclaration, ItemKey } from '@shared/items'
-import type { HandKey, SlottedKey } from './index.ts'
+import type { HandKey, SlottedKey } from './registry.ts'
 
 export type PowerUpPlay = 'slotted' | 'hand'
 

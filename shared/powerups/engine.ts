@@ -23,7 +23,7 @@ import {
   type HandKey,
   type PowerUpKey,
   type SlottedKey
-} from './index.ts'
+} from './registry.ts'
 
 export type PowerUpState = {
   equipped: readonly SlottedKey[]

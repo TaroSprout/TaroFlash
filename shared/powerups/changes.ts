@@ -1,5 +1,5 @@
 import type { HandChange, HistoryEntry } from './define.ts'
-import type { HandKey } from './index.ts'
+import type { HandKey } from './registry.ts'
 
 export type PlayContext = {
   card_id: number | null
