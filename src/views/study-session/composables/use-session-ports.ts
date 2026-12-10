@@ -6,7 +6,6 @@ import {
   useSessionBootstrapQuery
 } from '@/api/cards'
 import {
-  FRESH_RUN,
   useCloseStudySessionMutation,
   useFlushDeckReviews,
   useRecordRoundMutation,
@@ -18,6 +17,7 @@ import {
   writeStoredSnapshot
 } from '@/composables/study-session'
 import { useNoticeStore } from '@/stores/notice-store'
+import { FRESH_RUN } from '@/utils/run/defaults'
 import { useReviewSaver } from './review-saver'
 import type { SessionPorts } from '../session-ports'
 import type { RoundEffect } from '../session-types'

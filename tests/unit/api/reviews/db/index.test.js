@@ -17,7 +17,8 @@ vi.mock('@/supabase-client', () => ({
 
 vi.mock('@/utils/logger', () => ({ default: { error: vi.fn() } }))
 
-import { FRESH_RUN, fetchRun, recordRound, saveReview, resetDeckReviews } from '@/api/reviews/db'
+import { fetchRun, recordRound, saveReview, resetDeckReviews } from '@/api/reviews/db'
+import { FRESH_RUN } from '@/utils/run/defaults'
 
 // ── Setup ─────────────────────────────────────────────────────────────────────
 

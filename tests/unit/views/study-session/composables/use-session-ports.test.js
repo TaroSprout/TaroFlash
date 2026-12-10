@@ -54,7 +54,6 @@ const { mockFlushDeckReviews, mockCloseSessionMutate, mockRecordRoundMutate, run
   }))
 
 vi.mock('@/api/reviews', () => ({
-  FRESH_RUN: { stage: 1, tier: 0 },
   useRunQuery: () => ({ refetch: runRefetch }),
   useFlushDeckReviews: () => mockFlushDeckReviews,
   useCloseStudySessionMutation: () => ({ mutateAsync: mockCloseSessionMutate }),

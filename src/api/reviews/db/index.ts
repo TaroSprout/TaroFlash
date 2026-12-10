@@ -1,11 +1,10 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
+import { FRESH_RUN } from '@/utils/run/defaults'
 import type { ReviewLog } from 'ts-fsrs'
 import type { RoundResult, Run } from '@type/study-session'
 
 export type RecordRoundVars = { session_id: string; round: RoundResult }
-
-export const FRESH_RUN: Run = { stage: 1, tier: 0 }
 
 export async function saveReview(
   card_id: number,
