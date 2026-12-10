@@ -13,13 +13,8 @@ import {
   startPowerUps
 } from '@shared/powerups'
 import { bankedClips, FOIL_POINTS_FACTOR, POINTS_PER_CLIP, POINTS_PER_PASS } from '@shared/rewards'
-import {
-  arrivalPreview,
-  emptySessionScore,
-  playAnswer,
-  playPowerUp,
-  scoreAnswer
-} from '@/views/study-session/session-powerups'
+import { answerRound, historyOf, previewRound, startScore } from '@shared/round'
+import { playPowerUp } from '@/views/study-session/session-powerups'
 import { grade } from '@/views/study-session/session-grading'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { parseSnapshot } from '@/views/study-session/session-snapshot-parse'
@@ -30,6 +25,7 @@ import {
   liveSession,
   scheduledGrade,
   studyEntry,
+  testRound,
   withDealt
 } from '@tests/fixtures/study-session'
 
@@ -39,44 +35,56 @@ function answer(card_id, passed = true, weight = 1, facts = {}) {
   return { ...PLAIN, card_id, passed, weight, ...facts }
 }
 
-function asScoring({ points, fortune, scored, firings = [], history = [] }, loadout = []) {
+function roundOf(from, loadout = []) {
+  if (from.round) return from.round
+
   const equipped = loadout.map(({ item }) => item.key)
-  const powerups = { ...startPowerUps(equipped, {}), firings, history }
+  const score = { points: from.points, fortune: from.fortune }
 
-  return { score: { points, fortune, scored }, powerups }
+  return testRound({ score, powerups: startPowerUps(equipped, {}) })
 }
 
-function flatOf({ score, powerups }) {
-  return { ...score, firings: powerups.firings, history: powerups.history }
+function flatOf(round) {
+  return {
+    ...round.score,
+    scored: round.answers.map(({ card_id }) => card_id),
+    firings: round.powerups.firings,
+    history: historyOf(round),
+    round
+  }
 }
 
-function scoredWith(score, next, loadout) {
-  const scoring = asScoring(score, loadout)
+function dealtTo(round, { card_id, passed: _passed, ...facts }) {
+  if (card_id in round.dealt) return round
 
-  return flatOf(scoreAnswer(scoring, next))
+  return { ...round, dealt: { ...round.dealt, [card_id]: facts } }
 }
 
 function playedWith(score, next, loadout) {
-  const scoring = asScoring(score, loadout)
-  const { payout, ...played } = playAnswer(scoring, next)
+  const round = dealtTo(roundOf(score, loadout), next)
+  const answered = answerRound(round, next)
 
-  return { score: flatOf(played), payout }
+  return { score: flatOf(answered.round), payout: answered.payout }
+}
+
+function scoredWith(score, next, loadout) {
+  return playedWith(score, next, loadout).score
 }
 
 function previewWith(score, arriving, loadout) {
-  const scoring = asScoring(score, loadout)
+  const round = dealtTo(roundOf(score, loadout), arriving)
 
-  return arrivalPreview(scoring, arriving)
+  return previewRound(round, arriving.card_id)
 }
 
 function firedKeys(score) {
-  const { powerups } = asScoring(score)
+  const { powerups } = roundOf(score)
 
   return finish(powerups).map(({ key }) => key)
 }
 
 function scoreOf(answers, loadout = []) {
-  return answers.reduce((score, next) => scoredWith(score, next, loadout), emptySessionScore())
+  return answers.reduce((score, next) => scoredWith(score, next, loadout), startScore())
 }
 
 afterEach(() => {
@@ -88,7 +96,7 @@ const LONG_HELD = { before_interval: 30 }
 const FOIL = { foil: true }
 const HARD = { hard: true }
 
-describe('scoreAnswer', () => {
+describe('answerRound', () => {
   test('is 0 with no answers', () => {
     expect(scoreOf([]).points).toBe(0)
   })
@@ -145,7 +153,7 @@ describe('scoreAnswer', () => {
   })
 })
 
-describe('scoreAnswer with foil', () => {
+describe('answerRound with foil', () => {
   test('a foil pass scores the foil factor times its points', () => {
     expect(scoreOf([answer(1, true, 0.5, FOIL)]).points).toBeCloseTo(100 * FOIL_POINTS_FACTOR)
   })
@@ -166,11 +174,11 @@ describe('scoreAnswer with foil', () => {
   test('the appended history entry carries foil', () => {
     const foil = answer(1, true, 1, FOIL)
 
-    expect(scoreOf([foil]).history).toEqual([{ kind: 'answer', answer: foil }])
+    expect(scoreOf([foil]).history).toEqual([foil])
   })
 })
 
-describe('scoreAnswer with Grit', () => {
+describe('answerRound with Grit', () => {
   test('a pass after two tough fails raises Fortune by two tenths', () => {
     const answers = [answer(1, false, 1, HARD), answer(2, false, 1, HARD), answer(3)]
     const score = scoreOf(answers, [grit])
@@ -187,7 +195,7 @@ describe('scoreAnswer with Grit', () => {
   })
 })
 
-describe('scoreAnswer with Long Shot', () => {
+describe('answerRound with Long Shot', () => {
   test('a passed tough card scores half again its points, Fortune untouched', () => {
     const score = scoreOf([answer(1, true, 0.5, HARD)], [longShot])
 
@@ -197,7 +205,7 @@ describe('scoreAnswer with Long Shot', () => {
   })
 
   test('pays its points apart from the base points of the card', () => {
-    const { payout } = playedWith(emptySessionScore(), answer(1, true, 0.5, HARD), [longShot])
+    const { payout } = playedWith(startScore(), answer(1, true, 0.5, HARD), [longShot])
 
     expect(payout.points).toBeCloseTo(0.5 * POINTS_PER_PASS)
     expect(payout.firings).toEqual([
@@ -211,7 +219,7 @@ describe('scoreAnswer with Long Shot', () => {
 
   test('previews its points on an arriving tough card', () => {
     const card = { ...DEALT_CARD, card_id: 9, weight: 0.5, hard: true }
-    const preview = previewWith(emptySessionScore(), card, [longShot])
+    const preview = previewWith(startScore(), card, [longShot])
 
     expect(preview.points).toBeCloseTo(0.5 * POINTS_PER_PASS)
     expect(preview.firings).toEqual([
@@ -220,7 +228,7 @@ describe('scoreAnswer with Long Shot', () => {
   })
 })
 
-describe('scoreAnswer with Consolation', () => {
+describe('answerRound with Consolation', () => {
   test('a fail scores a fifth of its pass points before Fortune', () => {
     const score = scoreOf([answer(1, false, 0.5)], [consolation])
 
@@ -231,7 +239,7 @@ describe('scoreAnswer with Consolation', () => {
   })
 
   test('pays its points as a firing on a card whose own points are nothing', () => {
-    const { payout } = playedWith(emptySessionScore(), answer(1, false, 0.5), [consolation])
+    const { payout } = playedWith(startScore(), answer(1, false, 0.5), [consolation])
 
     expect(payout.points).toBe(0)
     expect(payout.firings).toEqual([
@@ -252,11 +260,11 @@ describe('scoreAnswer with Consolation', () => {
   test('never shows on the arriving card', () => {
     const card = { ...DEALT_CARD, card_id: 9, weight: 0.5 }
 
-    expect(previewWith(emptySessionScore(), card, [consolation]).firings).toEqual([])
+    expect(previewWith(startScore(), card, [consolation]).firings).toEqual([])
   })
 })
 
-describe('scoreAnswer with a loadout', () => {
+describe('answerRound with a loadout', () => {
   test('an empty loadout keeps the base fortune and fires nothing', () => {
     const score = scoreOf([answer(1, true, 1, NEW)])
 
@@ -376,13 +384,11 @@ describe('scoreAnswer with a loadout', () => {
   })
 })
 
-describe('scoreAnswer history', () => {
+describe('answerRound history', () => {
   test('records every answer in order, fails included', () => {
     const answers = [answer(1, false), answer(2), answer(3, false, 1, NEW)]
 
-    expect(scoreOf(answers).history).toEqual(
-      answers.map((next) => ({ kind: 'answer', answer: next }))
-    )
+    expect(scoreOf(answers).history).toEqual(answers)
   })
 
   test('records nothing for a card already passed', () => {
@@ -403,7 +409,7 @@ describe('scoreAnswer history', () => {
   })
 })
 
-describe('replaying a saved history', () => {
+describe('replaying a saved round', () => {
   const LOADOUT = ['beginners_luck', 'steady_hand']
 
   function graded(record, card_id, { passed, ...facts }) {
@@ -421,7 +427,9 @@ describe('replaying a saved history', () => {
   function played() {
     const { record } = liveSession({ queue: [1, 2, 3, 4, 5, 6] })
     const powerups = startPowerUps(LOADOUT, { draw_again: 1 })
-    const first = graded({ ...record, closed: false, powerups }, 1, { is_new: true })
+    const first = graded({ ...record, closed: false, round: { ...record.round, powerups } }, 1, {
+      is_new: true
+    })
     const second = graded(first, 2, { is_new: true, before_interval: 30 })
     const swapped = picked(second, 5)
     const third = graded(swapped, 5, { before_interval: 30 })
@@ -430,33 +438,36 @@ describe('replaying a saved history', () => {
     return graded(fourth, 3, { is_new: true })
   }
 
-  function replayedEntry({ score, powerups }, entry) {
-    if (entry.kind === 'answer') return scoreAnswer({ score, powerups }, entry.answer)
+  function savedRound(record) {
+    const saved = JSON.parse(JSON.stringify(snapshotOf(record)))
 
-    return { score, powerups: { ...powerups, history: [...powerups.history, entry] } }
+    return parseSnapshot(saved).round
   }
 
-  function replayed(history) {
-    const unplayed = { score: emptySessionScore(), powerups: startPowerUps(LOADOUT, {}) }
+  function replayed(saved) {
+    const fresh = {
+      ...saved,
+      score: startScore(),
+      answers: [],
+      powerups: startPowerUps(LOADOUT, {})
+    }
 
-    return flatOf(history.reduce(replayedEntry, unplayed))
+    return saved.answers.reduce(
+      (round, { card_id, passed }) => answerRound(round, { card_id, passed }).round,
+      fresh
+    )
   }
 
-  test('rebuilds the live points, Fortune, firings and history, Draw Again included', () => {
+  test('rebuilds the live points, Fortune, firings and answers, Draw Again included', () => {
     const live = played()
-    const saved = JSON.parse(JSON.stringify(snapshotOf(live)))
-    const { history } = parseSnapshot(saved).powerups
+    const saved = savedRound(live)
+    const replay = replayed(saved)
 
-    expect(history.map(({ kind }) => kind)).toEqual([
-      'answer',
-      'answer',
-      'hand-play',
-      'answer',
-      'answer',
-      'answer'
-    ])
-    expect(live.score.fortune).toBe(1.5)
-    expect(replayed(history)).toEqual(flatOf(live))
+    expect(saved.answers.map(({ card_id }) => card_id)).toEqual([1, 2, 5, 4, 3])
+    expect(live.round.score.fortune).toBe(1.5)
+    expect(replay.score).toEqual(live.round.score)
+    expect(replay.answers).toEqual(live.round.answers)
+    expect(replay.powerups.firings).toEqual(live.round.powerups.firings)
   })
 
   test('rebuilds the live points and Fortune of a foil pass', () => {
@@ -464,17 +475,16 @@ describe('replaying a saved history', () => {
     const foiled = graded({ ...record, closed: false }, 1, { is_new: true, foil: true })
     const plain = graded({ ...record, closed: false }, 1, { is_new: true })
     const live = graded(foiled, 2, { is_new: true })
-    const saved = JSON.parse(JSON.stringify(snapshotOf(live)))
-    const { history } = parseSnapshot(saved).powerups
+    const saved = savedRound(live)
 
-    expect(history[0].answer.foil).toBe(true)
-    expect(foiled.score.points).toBe(plain.score.points * FOIL_POINTS_FACTOR)
-    expect(foiled.score.fortune).toBe(plain.score.fortune)
-    expect(replayed(history)).toEqual(flatOf(live))
+    expect(saved.dealt[1].foil).toBe(true)
+    expect(foiled.round.score.points).toBe(plain.round.score.points * FOIL_POINTS_FACTOR)
+    expect(foiled.round.score.fortune).toBe(plain.round.score.fortune)
+    expect(replayed(saved).score).toEqual(live.round.score)
   })
 })
 
-describe('scoreAnswer with hot hand', () => {
+describe('answerRound with hot hand', () => {
   function run(count, target_retention) {
     return Array.from({ length: count }, (_, i) => answer(i + 1, true, 1, { target_retention }))
   }
@@ -507,14 +517,14 @@ describe('fortune folding', () => {
 
         return { score: after, payouts: [...payouts, payout] }
       },
-      { score: emptySessionScore(), payouts: [] }
+      { score: startScore(), payouts: [] }
     )
   }
 
   function folded(payouts) {
     const deltas = payouts.flatMap(({ firings }) => firings.map(({ fortune }) => fortune))
 
-    return deltas.reduce(addFortune, emptySessionScore().fortune)
+    return deltas.reduce(addFortune, startScore().fortune)
   }
 
   function run(count) {
@@ -574,22 +584,14 @@ describe('fortune folding', () => {
   })
 })
 
-describe('playAnswer', () => {
+describe('answerRound payout', () => {
   const NEW_LONG_HELD = { ...NEW, ...LONG_HELD }
-
-  test('scores exactly as scoreAnswer does', () => {
-    const from = scoreOf([answer(1, true, 1, NEW)], [beginnersLuck])
-    const next = answer(2, true, 0.5, NEW_LONG_HELD)
-    const loadout = [beginnersLuck, steadyHand]
-
-    expect(playedWith(from, next, loadout).score).toEqual(scoredWith(from, next, loadout))
-  })
 
   test('pays out the pass points and each firing with its Fortune raise, in slot order', () => {
     const pass = answer(1, true, 0.5, NEW_LONG_HELD)
 
-    const forward = playedWith(emptySessionScore(), pass, [steadyHand, beginnersLuck]).payout
-    const reverse = playedWith(emptySessionScore(), pass, [beginnersLuck, steadyHand]).payout
+    const forward = playedWith(startScore(), pass, [steadyHand, beginnersLuck]).payout
+    const reverse = playedWith(startScore(), pass, [beginnersLuck, steadyHand]).payout
 
     expect(forward).toEqual({
       points: 0.5 * POINTS_PER_PASS,
@@ -604,7 +606,7 @@ describe('playAnswer', () => {
   test('a fail pays out nothing', () => {
     const fail = answer(1, false, 1, NEW_LONG_HELD)
 
-    const { payout } = playedWith(emptySessionScore(), fail, [beginnersLuck, steadyHand])
+    const { payout } = playedWith(startScore(), fail, [beginnersLuck, steadyHand])
 
     expect(payout).toEqual({ points: 0, firings: [] })
   })
@@ -616,7 +618,7 @@ describe('playAnswer', () => {
   })
 })
 
-describe('arrivalPreview', () => {
+describe('previewRound', () => {
   function arriving(card_id, facts = {}) {
     return { ...DEALT_CARD, card_id, ...facts }
   }
@@ -641,7 +643,7 @@ describe('arrivalPreview', () => {
   test('fires Hot Hand only once the run so far fills it', () => {
     const run = Array.from({ length: 5 }, (_, i) => answer(i + 1))
 
-    const cold = previewWith(emptySessionScore(), arriving(9), [hotHand])
+    const cold = previewWith(startScore(), arriving(9), [hotHand])
     const hot = previewWith(scoreOf(run, [hotHand]), arriving(9), [hotHand])
 
     expect(cold.firings).toEqual([])
@@ -652,7 +654,7 @@ describe('arrivalPreview', () => {
     ['an overdue', { overdue: true }],
     ['an overdue and lapsed', { overdue: true, lapsed: true }]
   ])('shows one Redemption firing of a tenth for %s arriving card', (_, facts) => {
-    const preview = previewWith(emptySessionScore(), arriving(9, facts), [redemption])
+    const preview = previewWith(startScore(), arriving(9, facts), [redemption])
 
     expect(preview.firings).toEqual([{ key: 'redemption', fortune: 0.1, points: 0 }])
   })
@@ -661,7 +663,7 @@ describe('arrivalPreview', () => {
     ['a plain', {}],
     ['a lapsed but not overdue', { lapsed: true }]
   ])('shows no Redemption firing for %s arriving card', (_, facts) => {
-    expect(previewWith(emptySessionScore(), arriving(9, facts), [redemption]).firings).toEqual([])
+    expect(previewWith(startScore(), arriving(9, facts), [redemption]).firings).toEqual([])
   })
 
   test('leaves the running score untouched', () => {
@@ -676,7 +678,7 @@ describe('arrivalPreview', () => {
 
 describe('firedKeys', () => {
   test('is empty when nothing fired', () => {
-    expect(firedKeys(emptySessionScore())).toEqual([])
+    expect(firedKeys(startScore())).toEqual([])
   })
 
   test('lists a power-up that fired on several cards once', () => {
@@ -757,11 +759,10 @@ function handRecord({
   phase = 'studying'
 } = {}) {
   const { record } = liveSession({ queue, entries, phase })
-  const score = { ...emptySessionScore(), fortune }
-
+  const score = { ...startScore(), fortune }
   const powerups = { ...startPowerUps([], charges), played, pending }
 
-  return { ...record, score, powerups }
+  return { ...record, round: { ...record.round, score, powerups } }
 }
 
 function played(record) {
@@ -820,7 +821,7 @@ describe('playPowerUp play', () => {
     const { record, effects } = played(handRecord({ queue }))
 
     expect(effects).toEqual([])
-    expect(record.powerups.pending).toEqual({
+    expect(record.round.powerups.pending).toEqual({
       key: 'draw_again',
       kind: 'trade-card',
       card_id: 1,
@@ -833,7 +834,7 @@ describe('playPowerUp play', () => {
     const { record, effects } = played(handRecord({ queue: [1, 2, 3, 4] }))
 
     expect(effects).toEqual([])
-    expect(record.powerups.pending).toEqual({
+    expect(record.round.powerups.pending).toEqual({
       key: 'draw_again',
       kind: 'trade-card',
       card_id: 1,
@@ -858,7 +859,7 @@ describe('playPowerUp play', () => {
   })
 
   test('is refused once every charge is played', () => {
-    const spent = handRecord({ played: ['draw_again'] })
+    const spent = handRecord({ played: [{ key: 'draw_again', card_id: 9, picked: 8 }] })
 
     expect(played(spent).effects).toEqual([])
   })
@@ -878,7 +879,7 @@ describe('playPowerUp rolled', () => {
   test('opens an offer of distinct later cards from the rolls', () => {
     const record = openOffered(handRecord())
 
-    expect(record.powerups.pending).toEqual({
+    expect(record.round.powerups.pending).toEqual({
       key: 'draw_again',
       kind: 'trade-card',
       card_id: 1,
@@ -890,15 +891,15 @@ describe('playPowerUp rolled', () => {
   test('draws each roll from the cards still left', () => {
     const record = dealt(handRecord(), [0.99, 0.99, 0])
 
-    expect(record.powerups.pending.options).toEqual([6, 5, 2])
+    expect(record.round.powerups.pending.options).toEqual([6, 5, 2])
   })
 
   test('spends nothing', () => {
     const before = handRecord()
     const record = dealt(before)
 
-    expect(record.score).toEqual(before.score)
-    expect(record.powerups.played).toEqual([])
+    expect(record.round.score).toEqual(before.round.score)
+    expect(record.round.powerups.played).toEqual([])
   })
 
   test('is ignored once its card is no longer active', () => {
@@ -915,9 +916,9 @@ describe('playPowerUp choose', () => {
     const { record, facts } = picked(open, 3)
 
     expect(record.queue).toEqual([3, 2, 1, 4, 5, 6])
-    expect(record.score.fortune).toBe(1.4)
-    expect(record.powerups.played).toEqual(['draw_again'])
-    expect(record.powerups.pending).toBeNull()
+    expect(record.round.score.fortune).toBe(1.4)
+    expect(record.round.powerups.played).toEqual([{ key: 'draw_again', card_id: 1, picked: 3 }])
+    expect(record.round.powerups.pending).toBeNull()
     expect(facts).toEqual([
       { kind: 'spend', key: 'draw_again', at: { kind: 'play', play: 0, charge: 0 } },
       { kind: 'card-served', card_id: 3 }
@@ -952,21 +953,13 @@ describe('playPowerUp choose', () => {
     expect(picked(ended, 3)).toEqual({ record: ended, effects: [], facts: [] })
   })
 
-  test('records the play after the answers before it', () => {
-    const answered = { kind: 'answer', answer: { card_id: 9, passed: true } }
-    const before = handRecord()
-    const powerups = { ...before.powerups, history: [answered] }
-    const open = openOffered({ ...before, powerups })
-    const { record } = picked(open, 3)
-
-    expect(record.powerups.history).toEqual([
-      answered,
-      { kind: 'hand-play', key: 'draw_again', card_id: 1, picked: 3 }
-    ])
-  })
-
   test('numbers a second play after the first', () => {
-    const open = openOffered(handRecord({ charges: { draw_again: 2 }, played: ['draw_again'] }))
+    const open = openOffered(
+      handRecord({
+        charges: { draw_again: 2 },
+        played: [{ key: 'draw_again', card_id: 9, picked: 8 }]
+      })
+    )
     const { facts } = picked(open, 3)
 
     expect(facts[0]).toEqual({
@@ -982,9 +975,9 @@ describe('playPowerUp dismiss', () => {
     const before = handRecord()
     const { record, facts } = dismissed(openOffered(before))
 
-    expect(record.powerups.pending.open).toBe(false)
-    expect(record.score).toEqual(before.score)
-    expect(record.powerups.played).toEqual([])
+    expect(record.round.powerups.pending.open).toBe(false)
+    expect(record.round.score).toEqual(before.round.score)
+    expect(record.round.powerups.played).toEqual([])
     expect(facts).toEqual([])
   })
 
@@ -992,8 +985,8 @@ describe('playPowerUp dismiss', () => {
     const cancelled = dismissed(openOffered(handRecord())).record
     const reopened = played(cancelled).record
 
-    expect(cancelled.powerups.history).toEqual([])
-    expect(reopened.powerups.history).toEqual([])
+    expect(cancelled.round.powerups.played).toEqual([])
+    expect(reopened.round.powerups.played).toEqual([])
   })
 
   test('a replay reopens the very same cards without a new roll', () => {
@@ -1001,7 +994,10 @@ describe('playPowerUp dismiss', () => {
     const { record, effects } = played(cancelled)
 
     expect(effects).toEqual([])
-    expect(record.powerups.pending).toEqual({ ...cancelled.powerups.pending, open: true })
+    expect(record.round.powerups.pending).toEqual({
+      ...cancelled.round.powerups.pending,
+      open: true
+    })
   })
 
   test('a replay rolls afresh once the active card has changed', () => {

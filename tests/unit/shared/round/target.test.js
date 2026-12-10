@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { FOIL_POINTS_FACTOR, passPoints } from '@shared/rewards'
-import { roundResult, roundTarget } from '@/views/study-session/session-round'
+import { roundResult, roundTarget } from '@shared/round'
 
 const recall = (weight) => Math.exp(-weight)
 

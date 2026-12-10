@@ -1,6 +1,6 @@
-import { LOADOUT_SLOTS, type Firing, type HandChange, type HistoryEntry } from './define.ts'
+import { LOADOUT_SLOTS, type Firing, type HandChange } from './define.ts'
 import type { PowerUpState } from './engine.ts'
-import { HAND_CHANGES, type PendingChoice } from './changes.ts'
+import { HAND_CHANGES, type HandPlay, type PendingChoice } from './changes.ts'
 import {
   isHandKey,
   isSlottedKey,
@@ -16,68 +16,23 @@ export function parsePowerUps(powerups: unknown): PowerUpState | undefined {
 
   if (!charges) return undefined
 
-  const { equipped, firings, history, pending } = powerups
+  const { equipped, firings, pending } = powerups
 
   return {
     equipped: Array.isArray(equipped) ? knownKeys(equipped).slice(0, LOADOUT_SLOTS) : [],
     charges,
-    played: powerups.played.filter(isHandKey),
+    played: powerups.played.filter(isHandPlay).map(handPlayOf),
     firings: Array.isArray(firings) ? knownFirings(firings) : [],
-    history: parsedHistory(history),
     pending: parsedPending(pending)
   }
 }
 
-function parsedHistory(history: unknown): HistoryEntry[] {
-  if (!Array.isArray(history) || !history.every(isHistoryEntry)) return []
-
-  return history.map(withAnswerFlags)
+function isHandPlay(value: unknown): value is HandPlay {
+  return isObject(value) && isHandKey(value.key) && isId(value.card_id) && isId(value.picked)
 }
 
-function withAnswerFlags(entry: HistoryEntry): HistoryEntry {
-  if (entry.kind !== 'answer') return entry
-
-  const { foil, overdue, lapsed, hard } = entry.answer
-  const flags = {
-    foil: foil === true,
-    overdue: overdue === true,
-    lapsed: lapsed === true,
-    hard: hard === true
-  }
-
-  return { ...entry, answer: { ...entry.answer, ...flags } }
-}
-
-function isHistoryEntry(value: unknown): value is HistoryEntry {
-  if (!isObject(value)) return false
-  if (value.kind === 'answer') return isHistoryAnswer(value.answer)
-  if (value.kind === 'hand-play') return isHandPlay(value)
-
-  return false
-}
-
-function isHistoryAnswer(value: unknown): boolean {
-  if (!isObject(value)) return false
-
-  const { card_id, passed, is_new, before_interval, weight, difficulty_factor, target_retention } =
-    value
-  const measures = [before_interval, weight, difficulty_factor, target_retention]
-
-  return (
-    isId(card_id) &&
-    typeof passed === 'boolean' &&
-    typeof is_new === 'boolean' &&
-    measures.every(isFiniteNumber) &&
-    [value.foil, value.overdue, value.lapsed, value.hard].every(isOptionalFlag)
-  )
-}
-
-function isOptionalFlag(value: unknown): boolean {
-  return value === undefined || typeof value === 'boolean'
-}
-
-function isHandPlay({ key, card_id, picked }: Record<string, unknown>): boolean {
-  return isHandKey(key) && isId(card_id) && isId(picked)
+function handPlayOf({ key, card_id, picked }: HandPlay): HandPlay {
+  return { key, card_id, picked }
 }
 
 function knownFirings(firings: unknown[]): Firing[] {
@@ -129,10 +84,6 @@ function knownKeys(keys: unknown[]): SlottedKey[] {
 
 function isFiring(value: unknown): value is Firing {
   return isObject(value) && Number.isInteger(value.card_id) && isSlottedKey(value.key)
-}
-
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value)
 }
 
 function isIdList(value: unknown): value is number[] {

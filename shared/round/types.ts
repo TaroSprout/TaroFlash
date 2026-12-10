@@ -1,0 +1,36 @@
+import type {
+  HandCharges,
+  PayoutFiring,
+  PowerUpState,
+  ScoredAnswerFacts,
+  SlottedKey
+} from '@shared/powerups'
+
+export type DealtCard = Omit<ScoredAnswerFacts, 'card_id' | 'passed'>
+
+export type RoundScore = { points: number; fortune: number }
+
+export type RoundAnswer = { card_id: number; passed: boolean }
+
+export type RoundState = {
+  score: RoundScore
+  answers: readonly RoundAnswer[]
+  powerups: PowerUpState | null
+  dealt: Readonly<Record<number, DealtCard>>
+  target: number
+}
+
+export type Payout = { points: number; firings: readonly PayoutFiring[] }
+
+export type ArrivalPreview = Payout & { card_id: number }
+
+export type RoundLoadout = {
+  equipped: readonly SlottedKey[]
+  charges: HandCharges
+}
+
+export type RoundResult = {
+  target: number
+  score: number
+  cleared: boolean
+}

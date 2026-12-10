@@ -5,7 +5,7 @@ import {
   pendingChoiceViewOf,
   playableOf
 } from '@/views/study-session/session-powerup-view'
-import { emptySessionScore, playPowerUp } from '@/views/study-session/session-powerups'
+import { playPowerUp } from '@/views/study-session/session-powerups'
 import { activeId } from '@/views/study-session/session-progress'
 import { liveSession, studyEntry } from '@tests/fixtures/study-session'
 
@@ -19,7 +19,7 @@ function handRecord({
   const { record } = liveSession({ queue, entries, phase })
   const powerups = { ...startPowerUps([], charges), played }
 
-  return { ...record, score: emptySessionScore(), powerups }
+  return { ...record, round: { ...record.round, powerups } }
 }
 
 function openOffered(record) {
@@ -36,7 +36,7 @@ describe('playableOf', () => {
 
   test.each([
     ['the last card', handRecord({ queue: [1, 2], entries: [studyEntry(1)] })],
-    ['no charge left', handRecord({ played: ['draw_again'] })],
+    ['no charge left', handRecord({ played: [{ key: 'draw_again', card_id: 9, picked: 8 }] })],
     ['an offer already open', openOffered(handRecord())],
     ['the hand stage', handRecord({ phase: 'hand' })]
   ])('is false on %s', (_, record) => {
@@ -72,7 +72,12 @@ describe('pendingChoiceViewOf', () => {
 describe('chargesLeftOf', () => {
   test('counts the charges left after each play', () => {
     expect(
-      chargesLeftOf(handRecord({ charges: { draw_again: 3 }, played: ['draw_again'] }))
+      chargesLeftOf(
+        handRecord({
+          charges: { draw_again: 3 },
+          played: [{ key: 'draw_again', card_id: 9, picked: 8 }]
+        })
+      )
     ).toEqual({ draw_again: 2 })
   })
 })

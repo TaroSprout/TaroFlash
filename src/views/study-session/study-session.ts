@@ -1,4 +1,4 @@
-import { bankedClips } from '@shared/rewards'
+import { roundClips } from '@shared/round'
 import { closeConfirmed, drop, holdExpired, start, stop } from './session-record'
 import { grade, saveConfirmed, saveFailed } from './session-grading'
 import { playPowerUp } from './session-powerups'
@@ -116,7 +116,7 @@ function concluded(before: StudySession, transition: SessionTransition): Session
   const record = recordOf(transition.state)
 
   if (record?.phase !== 'summary' || recordOf(before)?.phase === 'summary') return transition
-  if (bankedClips(record.score) > 0) return transition
+  if (roundClips(record.round) > 0) return transition
 
   const released = release()
   const effects = [...transition.effects, ...released.effects]

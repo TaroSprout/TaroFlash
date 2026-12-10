@@ -1,27 +1,20 @@
-import { parsePowerUps } from '@shared/powerups'
+import { parseRound, type RoundAnswer } from '@shared/round'
 import { SNAPSHOT_VERSION } from '@/composables/study-session'
-import type {
-  DealtCard,
-  FaceSide,
-  ReviewEntry,
-  RolledSides,
-  SaveStatus,
-  ScoredAnswer,
-  SessionScore
-} from './session-record-types'
+import type { FaceSide, ReviewEntry, RolledSides, SaveStatus } from './session-record-types'
 import type { PersistedSession } from './session-types'
 
 export function parseSnapshot(value: unknown): PersistedSession | undefined {
   if (!isObject(value)) return undefined
 
   const snapshot = parsedCore(value)
+  const round = parseRound(value.round)
 
-  if (!snapshot) return undefined
+  if (!snapshot || !round) return undefined
 
-  return { ...snapshot, ...parsedExtras(value) }
+  return { ...snapshot, round }
 }
 
-function parsedCore(value: Record<string, unknown>): PersistedSession | undefined {
+function parsedCore(value: Record<string, unknown>): Omit<PersistedSession, 'round'> | undefined {
   const { version, session_id, deck_ids, queue, entries, sides, closed, completed } = value
 
   if (version !== SNAPSHOT_VERSION || typeof session_id !== 'string') return undefined
@@ -39,19 +32,6 @@ function parsedCore(value: Record<string, unknown>): PersistedSession | undefine
     closed,
     completed
   }
-}
-
-function parsedExtras(value: Record<string, unknown>): Partial<PersistedSession> {
-  const extras: Partial<PersistedSession> = { ...parsedTarget(value.target) }
-  const score = parsedScore(value.score)
-  const powerups = parsePowerUps(value.powerups)
-  const dealt = parsedDealt(value.dealt)
-
-  if (score) extras.score = score
-  if (powerups) extras.powerups = powerups
-  if (dealt) extras.dealt = dealt
-
-  return extras
 }
 
 function isSideMap(value: unknown): value is Record<string, unknown> {
@@ -76,77 +56,6 @@ function parsedSides(sides: Record<string, unknown>): RolledSides {
   return parsed
 }
 
-function parsedDealt(dealt: unknown): Record<number, DealtCard> | undefined {
-  if (!isObject(dealt) || Array.isArray(dealt)) return undefined
-
-  const parsed: Record<number, DealtCard> = {}
-
-  for (const [key, card] of Object.entries(dealt)) {
-    const card_id = Number(key)
-
-    if (Number.isInteger(card_id) && isDealtCard(card)) parsed[card_id] = dealtCardOf(card)
-  }
-
-  return parsed
-}
-
-function isDealtCard(value: unknown): value is DealtCard {
-  if (!isObject(value)) return false
-
-  const { weight, difficulty_factor, before_interval, target_retention, is_new, foil } = value
-  const measures = [weight, difficulty_factor, before_interval, target_retention]
-  const flags = [value.overdue, value.lapsed, value.hard]
-
-  return (
-    measures.every(isFiniteNumber) &&
-    typeof is_new === 'boolean' &&
-    typeof foil === 'boolean' &&
-    flags.every(isOptionalFlag)
-  )
-}
-
-function dealtCardOf({
-  weight,
-  difficulty_factor,
-  before_interval,
-  target_retention,
-  is_new,
-  foil,
-  overdue,
-  lapsed,
-  hard
-}: DealtCard): DealtCard {
-  return {
-    weight,
-    difficulty_factor,
-    before_interval,
-    target_retention,
-    is_new,
-    foil,
-    overdue: overdue === true,
-    lapsed: lapsed === true,
-    hard: hard === true
-  }
-}
-
-function parsedTarget(target: unknown): Pick<PersistedSession, 'target'> {
-  return isFiniteNumber(target) ? { target } : {}
-}
-
-function parsedScore(score: unknown): SessionScore | undefined {
-  if (!isObject(score)) return undefined
-
-  const { points, fortune, scored } = score
-
-  if (!isFiniteNumber(points) || !isFiniteNumber(fortune) || !isIdList(scored)) return undefined
-
-  return { points, fortune, scored }
-}
-
-function isOptionalFlag(value: unknown): boolean {
-  return value === undefined || typeof value === 'boolean'
-}
-
 function isEntry(value: unknown): value is ReviewEntry {
   if (!isObject(value)) return false
 
@@ -161,12 +70,8 @@ function isEntry(value: unknown): value is ReviewEntry {
   )
 }
 
-function isAnswer(value: unknown): value is Pick<ScoredAnswer, 'card_id' | 'passed'> {
+function isAnswer(value: unknown): value is RoundAnswer {
   return isObject(value) && Number.isInteger(value.card_id) && typeof value.passed === 'boolean'
-}
-
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value)
 }
 
 function isSaveStatus(value: unknown): value is SaveStatus {

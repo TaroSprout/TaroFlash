@@ -3,7 +3,13 @@ import { positionOn } from '@/views/study-session/session-position'
 import { step } from '@/views/study-session/session-machine'
 import { INITIAL } from '@/views/study-session/session-state'
 import { viewOf } from '@/views/study-session/session-view'
-import { bankingScore, liveSession, studyEntry, studyState } from '@tests/fixtures/study-session'
+import {
+  bankingScore,
+  liveSession,
+  studyEntry,
+  studyState,
+  testRound
+} from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
@@ -117,7 +123,8 @@ describe('step / starting position', () => {
 describe('step / resuming a stored session', () => {
   const CARDS = [1, 2].map((id) => ({ id, deck_id: 1, front_text: `front ${id}` }))
   const STORED = {
-    version: 6,
+    version: 7,
+    round: testRound(),
     session_id: 'r',
     deck_ids: [1],
     queue: [1, 2],

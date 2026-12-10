@@ -9,7 +9,7 @@ function facts(passed, target_retention) {
 }
 
 function entryOf(answer, card_id) {
-  return { kind: 'answer', answer: { ...answer, card_id, weight: 1, difficulty_factor: 1 } }
+  return { ...answer, card_id, weight: 1, difficulty_factor: 1 }
 }
 
 function boostOf(play) {
@@ -105,12 +105,5 @@ describe('hotHand', () => {
     const outcomes = playAll(passes(4, 0.8))
 
     expect(outcomes[3]).toEqual({ fired: true, boost: 0.1 })
-  })
-
-  test('hand plays neither break nor reset the run', () => {
-    const handPlay = { kind: 'hand-play', key: 'draw_again', card_id: 99, picked: 0 }
-    const history = [...passes(3, 0.9).map(entryOf), handPlay, ...passes(2, 0.9).map(entryOf)]
-
-    expect(hotHand.fires({ answer: facts(true, 0.9), history })).toBe(true)
   })
 })

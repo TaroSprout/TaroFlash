@@ -1,17 +1,10 @@
 import type { ReviewLog } from 'ts-fsrs'
-import type { HandKey, PlayAct, PowerUpState } from '@shared/powerups'
+import type { HandKey, PlayAct } from '@shared/powerups'
+import type { RoundLoadout, RoundState } from '@shared/round'
 import type { CardReviewResult, ReviewPlay } from '@type/study-session'
 import type { SNAPSHOT_VERSION } from '@/composables/study-session'
 import type { AwardFact, SessionFact } from './session-facts'
-import type {
-  DealtCard,
-  PowerUpStart,
-  RolledSides,
-  SaveStatus,
-  SessionEffect,
-  SessionRecord,
-  SessionScore
-} from './session-record-types'
+import type { RolledSides, SaveStatus, SessionEffect, SessionRecord } from './session-record-types'
 
 export type ScheduledGrade = {
   result: CardReviewResult
@@ -30,10 +23,7 @@ export type PersistedSession = Pick<
 > & {
   version: typeof SNAPSHOT_VERSION
   completed: boolean
-  score?: SessionScore
-  powerups?: PowerUpState
-  target?: number
-  dealt?: Readonly<Record<number, DealtCard>>
+  round: RoundState
 }
 
 type Boot = {
@@ -75,7 +65,7 @@ type DomainSettlement =
   | { type: 'power-up-rolled'; key: HandKey; card_id: number; rolls: readonly number[] }
 
 export type SessionRequest =
-  | { type: 'started'; powerups: PowerUpStart }
+  | { type: 'started'; powerups: RoundLoadout }
   | { type: 'graded'; scheduled: ScheduledGrade }
   | { type: 'left' }
   | { type: 'exited' }

@@ -4,8 +4,7 @@ import {
   raiseFortune,
   SPENT_IF_FIRED,
   type AnswerFacts,
-  type AnswerPlay,
-  type HistoryEntry
+  type AnswerPlay
 } from './define.ts'
 
 const FORGIVENESS = Math.log(0.6)
@@ -21,12 +20,8 @@ export function hotHandThreshold(target_retention: number): number {
   return Math.min(MAX_THRESHOLD, atLeastMin)
 }
 
-function runPasses(history: readonly HistoryEntry[]): AnswerFacts[] {
-  return history.reduce<AnswerFacts[]>((run, entry) => {
-    if (entry.kind !== 'answer') return run
-
-    return entry.answer.passed ? [...run, entry.answer] : []
-  }, [])
+function runPasses(history: readonly AnswerFacts[]): AnswerFacts[] {
+  return history.reduce<AnswerFacts[]>((run, entry) => (entry.passed ? [...run, entry] : []), [])
 }
 
 function filledBefore({ history }: AnswerPlay): number {

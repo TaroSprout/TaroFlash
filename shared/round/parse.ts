@@ -1,0 +1,100 @@
+import { parsePowerUps } from '@shared/powerups'
+import type { DealtCard, RoundAnswer, RoundScore, RoundState } from './types.ts'
+
+export function parseRound(value: unknown): RoundState | undefined {
+  if (!isObject(value)) return undefined
+
+  const score = parsedScore(value.score)
+  const dealt = parsedDealt(value.dealt)
+  const { answers, target } = value
+
+  if (!score || !dealt || !isFiniteNumber(target)) return undefined
+  if (!Array.isArray(answers) || !answers.every(isRoundAnswer)) return undefined
+
+  return {
+    score,
+    answers: answers.map(({ card_id, passed }) => ({ card_id, passed })),
+    powerups: parsePowerUps(value.powerups) ?? null,
+    dealt,
+    target
+  }
+}
+
+function parsedScore(score: unknown): RoundScore | undefined {
+  if (!isObject(score)) return undefined
+
+  const { points, fortune } = score
+
+  if (!isFiniteNumber(points) || !isFiniteNumber(fortune)) return undefined
+
+  return { points, fortune }
+}
+
+function isRoundAnswer(value: unknown): value is RoundAnswer {
+  return isObject(value) && Number.isInteger(value.card_id) && typeof value.passed === 'boolean'
+}
+
+function parsedDealt(dealt: unknown): Record<number, DealtCard> | undefined {
+  if (!isObject(dealt) || Array.isArray(dealt)) return undefined
+
+  const parsed: Record<number, DealtCard> = {}
+
+  for (const [key, card] of Object.entries(dealt)) {
+    const card_id = Number(key)
+
+    if (Number.isInteger(card_id) && isDealtCard(card)) parsed[card_id] = dealtCardOf(card)
+  }
+
+  return parsed
+}
+
+function isDealtCard(value: unknown): value is DealtCard {
+  if (!isObject(value)) return false
+
+  const { weight, difficulty_factor, before_interval, target_retention, is_new, foil } = value
+  const measures = [weight, difficulty_factor, before_interval, target_retention]
+  const flags = [value.overdue, value.lapsed, value.hard]
+
+  return (
+    measures.every(isFiniteNumber) &&
+    typeof is_new === 'boolean' &&
+    typeof foil === 'boolean' &&
+    flags.every(isOptionalFlag)
+  )
+}
+
+function dealtCardOf({
+  weight,
+  difficulty_factor,
+  before_interval,
+  target_retention,
+  is_new,
+  foil,
+  overdue,
+  lapsed,
+  hard
+}: DealtCard): DealtCard {
+  return {
+    weight,
+    difficulty_factor,
+    before_interval,
+    target_retention,
+    is_new,
+    foil,
+    overdue: overdue === true,
+    lapsed: lapsed === true,
+    hard: hard === true
+  }
+}
+
+function isOptionalFlag(value: unknown): boolean {
+  return value === undefined || typeof value === 'boolean'
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object'
+}

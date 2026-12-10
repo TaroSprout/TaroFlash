@@ -1,11 +1,13 @@
-import { finish as finishPowerUps, startPowerUps } from '@shared/powerups'
-import { bankedClips } from '@shared/rewards'
-import { emptySessionScore } from './session-powerups'
+import {
+  equipRound,
+  finishRound,
+  type FinishedRound,
+  type RoundLoadout,
+  type RoundResult
+} from '@shared/round'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
-import { roundResult } from './session-round'
 import { spendFact, type SessionFact } from './session-facts'
 import type {
-  PowerUpStart,
   RestoreInput,
   ReviewEntry,
   SeedInput,
@@ -18,19 +20,16 @@ export const SUMMARY_HOLD_MS = 1000
 
 const HOLD: SessionEffect = { kind: 'hold', ms: SUMMARY_HOLD_MS }
 
-export function seed({ session_id, deck_ids, queue, sides, target, dealt }: SeedInput): Transition {
+export function seed({ session_id, deck_ids, queue, sides, round }: SeedInput): Transition {
   const record: SessionRecord = {
     session_id,
     deck_ids,
     queue,
     phase: 'cover',
     entries: [],
-    score: emptySessionScore(),
     sides,
     closed: false,
-    powerups: null,
-    target,
-    dealt
+    round
   }
 
   if (activeId(record) !== null) return served(record, [])
@@ -38,23 +37,11 @@ export function seed({ session_id, deck_ids, queue, sides, target, dealt }: Seed
   return enterSummary(record)
 }
 
-export function restore({
-  entries,
-  score,
-  powerups,
-  completed,
-  target,
-  dealt,
-  ...seeded
-}: RestoreInput): Transition {
+export function restore({ entries, completed, ...seeded }: RestoreInput): Transition {
   const record: SessionRecord = {
     ...seeded,
     phase: 'cover',
-    entries: entries.map(failIfPending),
-    score: score ?? emptySessionScore(),
-    powerups: powerups ?? null,
-    target: target ?? null,
-    dealt: dealt ?? {}
+    entries: entries.map(failIfPending)
   }
 
   if (completed || activeId(record) === null) return enterSummary(record)
@@ -62,11 +49,11 @@ export function restore({
   return served(record, [])
 }
 
-export function start(record: SessionRecord, { equipped, charges }: PowerUpStart): Transition {
+export function start(record: SessionRecord, loadout: RoundLoadout): Transition {
   if (record.phase !== 'cover') return noChange(record)
 
-  const powerups = record.powerups ?? startPowerUps([...equipped], { ...charges })
-  const studying: SessionRecord = { ...record, phase: 'studying', powerups }
+  const round = equipRound(record.round, loadout)
+  const studying: SessionRecord = { ...record, phase: 'studying', round }
   const card_id = activeId(studying)
   const facts: SessionFact[] = card_id === null ? [] : [{ kind: 'study-started', card_id }]
 
@@ -135,8 +122,9 @@ function served(record: SessionRecord, facts: SessionFact[]): Transition {
 
 function finish(record: SessionRecord): Transition {
   const ending: SessionRecord = { ...record, phase: 'ending' }
-  const banked = bankFacts(ending)
-  const round = roundEffects(ending)
+  const finished = finishRound(ending.round)
+  const banked = bankFacts(finished)
+  const round = roundEffects(ending, finished.result)
 
   if (hasPendingSaves(ending)) return { record: ending, effects: [...round, HOLD], facts: banked }
 
@@ -155,18 +143,14 @@ function enterSummary(record: SessionRecord): Transition {
   }
 }
 
-function bankFacts(record: SessionRecord): SessionFact[] {
-  const clips = bankedClips(record.score)
-  const spends = record.powerups ? finishPowerUps(record.powerups) : []
+function bankFacts({ clips, spends }: FinishedRound): SessionFact[] {
   const banked: SessionFact[] = clips > 0 ? [{ kind: 'bank-score', clips }] : []
 
   return [...banked, ...spends.map(spendFact)]
 }
 
-function roundEffects({ session_id, score, target, entries }: SessionRecord): SessionEffect[] {
-  if (target === null || !entries.length) return []
-
-  const round = roundResult({ target, points: score.points, fortune: score.fortune })
+function roundEffects({ session_id, entries }: SessionRecord, round: RoundResult): SessionEffect[] {
+  if (!entries.length) return []
 
   return [{ kind: 'record-round', session_id, round }]
 }

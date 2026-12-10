@@ -1,4 +1,5 @@
 import type { Grade } from 'ts-fsrs'
+import type { RoundLoadout } from '@shared/round'
 import type { Flip } from './card-flip'
 import { PLAY_START, type PlayClock } from './card-play'
 import { UNOPENED } from './session-boot'
@@ -7,7 +8,6 @@ import { PAYOUT_START, type PayoutBeat } from './payout-beat'
 import { SCORE_START, type ScoreBeat } from './score-beat'
 import { START_POSITION, type SessionPosition } from './session-position'
 import type { StudySession } from './session-types'
-import type { PowerUpStart } from './session-record-types'
 
 export type StudyUi = {
   position: SessionPosition
@@ -25,7 +25,7 @@ export type StudyState = { session: StudySession; ui: StudyUi }
 
 export type StudyContext = {
   at: Date
-  powerups: PowerUpStart | null
+  powerups: RoundLoadout | null
 }
 
 export const INITIAL: StudyState = {

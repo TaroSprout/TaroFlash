@@ -1,12 +1,12 @@
 import { createEmptyCard } from 'ts-fsrs'
+import { backfillRound, dealRound, isDealt, type DealtCard } from '@shared/round'
 import { indexDecks } from './deck-index'
 import { forecastOf } from './session-grading'
 import { restore, seed, start } from './session-record'
-import { roundTarget } from './session-round'
 import { restoreInputOf } from './session-snapshot'
 import { parseSnapshot } from './session-snapshot-parse'
 import { handCoverImagesOf, handTilesOf } from './session-hand/hand-tiles'
-import type { DealtCard, RestoreInput, Transition } from './session-record-types'
+import type { RestoreInput, Transition } from './session-record-types'
 import type {
   BootEffect,
   QueueSeed,
@@ -104,16 +104,14 @@ function seedLive(state: LoadingSession, draft: QueueSeed, at: Date): LiveSeed {
   const queue = draft.cards.map((card) => card.id)
   const dealing = [...cards.values()]
   const dealt = dealtOf(state.decks, dealing, at)
-  const forecasts = Object.values(dealt)
-  const target = roundTarget(forecasts, draft.tier)
+  const round = dealRound(dealt, draft.tier)
 
   const live = seed({
     session_id: draft.session_id,
     deck_ids: state.deck_ids,
     queue,
     sides: draft.sides,
-    target,
-    dealt
+    round
   })
 
   return liveSeedOf(live, cards, state.decks)
@@ -135,8 +133,7 @@ function dealtOf(
 }
 
 function undealtOf(input: RestoreInput, content: ReadonlyMap<number, Card>): Card[] {
-  const known = input.dealt ?? {}
-  const undealt = input.queue.filter((id) => !(id in known))
+  const undealt = input.queue.filter((id) => !isDealt(input.round, id))
 
   return undealt.flatMap((id) => content.get(id) ?? [])
 }
@@ -150,7 +147,8 @@ function restoreLoaded(state: LoadingSession, cards: Card[], at: Date): BootTran
   const input = restoreInputOf(snapshot, content, at)
   const undealt = undealtOf(input, content)
   const backfill = dealtOf(state.decks, undealt, at)
-  const restored = restore({ ...input, dealt: { ...backfill, ...input.dealt } })
+  const round = backfillRound(input.round, backfill)
+  const restored = restore({ ...input, round })
   const live = resume(restored)
 
   return liveSeedOf(live, content, state.decks)

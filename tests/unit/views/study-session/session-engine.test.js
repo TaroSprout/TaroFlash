@@ -4,7 +4,7 @@ import { Rating } from 'ts-fsrs'
 import { createStudySession } from '@/views/study-session/session-engine'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
 import { activeId, isServing } from '@/views/study-session/session-progress'
-import { bankingScore, studyEntry } from '@tests/fixtures/study-session'
+import { bankingScore, studyEntry, testRound } from '@tests/fixtures/study-session'
 
 const { transitions } = vi.hoisted(() => ({ transitions: { heard: null } }))
 
@@ -33,9 +33,10 @@ function card(id, overrides = {}) {
   return { id, deck_id: 1, front_text: `front ${id}`, review: null, ...overrides }
 }
 
-function snapshot(overrides = {}) {
+function snapshot({ score, target, dealt, powerups, ...overrides } = {}) {
   return {
-    version: 6,
+    version: 7,
+    round: testRound({ score, target, dealt, powerups }),
     session_id: 'sess-1',
     deck_ids: [1],
     queue: [],
@@ -807,7 +808,7 @@ describe('the loadout', () => {
   test('is read from the rewards port when the session starts', async () => {
     const { engine } = await studyingEngine({ loadout: ['beginners_luck'] })
 
-    expect(recordOf(engine).powerups.equipped).toEqual(['beginners_luck'])
+    expect(recordOf(engine).round.powerups.equipped).toEqual(['beginners_luck'])
   })
 
   test('a loadout change mid-session leaves Fortune as the start locked it', async () => {
@@ -817,8 +818,8 @@ describe('the loadout', () => {
     grade(engine)
     await flushPromises()
 
-    expect(recordOf(engine).powerups.equipped).toEqual([])
-    expect(recordOf(engine).score.fortune).toBe(1)
+    expect(recordOf(engine).round.powerups.equipped).toEqual([])
+    expect(recordOf(engine).round.score.fortune).toBe(1)
   })
 
   test("a locked Beginner's Luck lifts Fortune on each new pass and the clips it banks", async () => {
@@ -857,9 +858,9 @@ describe('a hand play', () => {
   test('rolls an offer, and a pick pays for the play through the rewards port once', async () => {
     const { engine, ports } = await luckyEngine()
 
-    const { fortune } = recordOf(engine).score
+    const { fortune } = recordOf(engine).round.score
     intend(engine, { kind: 'power-up', act: { kind: 'play', key: 'draw_again' } })
-    const { options: offered } = recordOf(engine).powerups.pending
+    const { options: offered } = recordOf(engine).round.powerups.pending
     intend(engine, { kind: 'power-up', act: { kind: 'choose', option: offered[0] } })
 
     expect(offered).toHaveLength(3)
@@ -869,13 +870,13 @@ describe('a hand play', () => {
       at: { kind: 'play', play: 0, charge: 0 },
       session_id: SESSION_ID
     })
-    expect(recordOf(engine).score.fortune).toBe(fortune)
+    expect(recordOf(engine).round.score.fortune).toBe(fortune)
   })
 
   test('times the picked card, so its saved review carries its play', async () => {
     const { engine, ports } = await luckyEngine()
     intend(engine, { kind: 'power-up', act: { kind: 'play', key: 'draw_again' } })
-    const [picked] = recordOf(engine).powerups.pending.options
+    const [picked] = recordOf(engine).round.powerups.pending.options
 
     intend(engine, { kind: 'power-up', act: { kind: 'choose', option: picked } })
     fling(engine)
@@ -905,7 +906,7 @@ describe('a hand play', () => {
 
     intend(engine, { kind: 'power-up', act: { kind: 'play', key: 'draw_again' } })
 
-    expect(recordOf(engine).powerups.pending).toBeNull()
+    expect(recordOf(engine).round.powerups.pending).toBeNull()
     expect(ports.rewards.spend).toHaveBeenCalledOnce()
   })
 })
@@ -930,7 +931,7 @@ describe('a start before the inventory loads', () => {
 
     expect(engine.getState().ui.start_held).toBe(false)
     expect(recordOf(engine).phase).toBe('studying')
-    expect(recordOf(engine).powerups.equipped).toEqual(['beginners_luck'])
+    expect(recordOf(engine).round.powerups.equipped).toEqual(['beginners_luck'])
     expect(introsOf(ports)).toHaveLength(1)
   })
 
@@ -943,7 +944,7 @@ describe('a start before the inventory loads', () => {
     await flushPromises()
 
     expect(recordOf(engine).phase).toBe('studying')
-    expect(recordOf(engine).powerups.equipped).toEqual([])
+    expect(recordOf(engine).round.powerups.equipped).toEqual([])
   })
 
   test('a second tap while held waits once and starts once', async () => {
@@ -960,7 +961,7 @@ describe('a start before the inventory loads', () => {
     settleLoadout(['beginners_luck'])
     await flushPromises()
 
-    expect(recordOf(engine).powerups.equipped).toEqual(['beginners_luck'])
+    expect(recordOf(engine).round.powerups.equipped).toEqual(['beginners_luck'])
     expect(introsOf(ports)).toHaveLength(1)
   })
 

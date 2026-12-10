@@ -10,33 +10,43 @@ import {
   SUMMARY_HOLD_MS
 } from '@/views/study-session/session-record'
 import { startPowerUps } from '@shared/powerups'
-import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
-import { liveSession } from '@tests/fixtures/study-session'
+import { answerRound, startScore } from '@shared/round'
+import { DEALT_CARD, liveSession, testRound } from '@tests/fixtures/study-session'
 
-const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false, target: null }
+const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false }
+
+const DEALT = { ...DEALT_CARD, weight: 0.1 }
+
+const DEALT_IDS = Array.from({ length: 10 }, (_, index) => index + 1)
+
+const ALL_DEALT = Object.fromEntries(DEALT_IDS.map((id) => [id, DEALT]))
+
+const TARGET = 3
 
 const FLUSH = { kind: 'flush', deck_ids: [1] }
 const CLOSE = { kind: 'close', session_id: 's1' }
 const HOLD = { kind: 'hold', ms: SUMMARY_HOLD_MS }
+const RECORD_ROUND = expect.objectContaining({ kind: 'record-round', session_id: 's1' })
 
 function entry(card_id, save = 'saved', { passed = true, difficulty = 1 } = {}) {
   return { card_id, result: { card_id, passed }, review: { difficulty }, save }
 }
 
-function scoreFrom(entries) {
-  const unscored = { score: emptySessionScore(), powerups: null }
-  const { score } = entries.reduce(
+function roundFrom(entries, { target = TARGET, powerups = null } = {}) {
+  const unscored = testRound({ dealt: ALL_DEALT, powerups, target })
+
+  return entries.reduce(
     (running, { card_id, result }) =>
-      scoreAnswer(running, { card_id, passed: result.passed, weight: 0.1, difficulty_factor: 1 }),
+      answerRound(running, { card_id, passed: result.passed }).round,
     unscored
   )
-
-  return score
 }
 
-function record(phase, queue, entries = []) {
-  return { ...SESSION, queue, phase, entries, score: scoreFrom(entries), powerups: null }
+function record(phase, queue, entries = [], options = {}) {
+  return { ...SESSION, queue, phase, entries, round: roundFrom(entries, options) }
 }
+
+const UNPLAYED = roundFrom([])
 
 const NO_POWER_UPS = { equipped: [], charges: {} }
 
@@ -51,15 +61,16 @@ const spend = (key) => ({ kind: 'spend', key, at: { kind: 'finish' } })
 const BEGINNERS_LUCK_ON_1 = { card_id: 1, key: 'beginners_luck' }
 
 function firedRecord(phase, firings, points = 0) {
-  const score = { ...emptySessionScore(), points }
+  const score = { ...startScore(), points }
   const powerups = { ...startPowerUps(['beginners_luck', 'steady_hand'], {}), firings }
+  const from = record(phase, [1, 2], [entry(1)])
 
-  return { ...record(phase, [1, 2], [entry(1)]), score, powerups }
+  return { ...from, round: { ...from.round, score, powerups } }
 }
 
 describe('seed', () => {
   test('a queue with cards lands on the cover with no effects, serving the first card', () => {
-    expect(seed({ ...SESSION, queue: [1, 2] })).toEqual({
+    expect(seed({ ...SESSION, round: UNPLAYED, queue: [1, 2] })).toEqual({
       record: record('cover', [1, 2]),
       effects: [],
       facts: [served(1)]
@@ -67,13 +78,13 @@ describe('seed', () => {
   })
 
   test('carries the rolled sides it is given', () => {
-    const seeded = seed({ ...SESSION, queue: [1, 2], sides: { 2: 'back' } })
+    const seeded = seed({ ...SESSION, round: UNPLAYED, queue: [1, 2], sides: { 2: 'back' } })
 
     expect(seeded.record.sides).toEqual({ 2: 'back' })
   })
 
   test('an empty queue lands on the summary and ends the session live', () => {
-    expect(seed({ ...SESSION, queue: [] })).toEqual({
+    expect(seed({ ...SESSION, round: UNPLAYED, queue: [] })).toEqual({
       record: record('summary', []),
       effects: [FLUSH, CLOSE],
       facts: []
@@ -93,7 +104,7 @@ describe('restore', () => {
       input: {
         queue: [1, 2, 3, 4, 5, 6],
         entries: passingEntries(5),
-        score: scoreFrom(passingEntries(5)),
+        round: roundFrom(passingEntries(5)),
         completed: true
       },
       phase: 'summary',
@@ -104,7 +115,7 @@ describe('restore', () => {
       input: {
         queue: [1],
         entries: passingEntries(5),
-        score: scoreFrom(passingEntries(5)),
+        round: roundFrom(passingEntries(5)),
         completed: true,
         closed: true
       },
@@ -116,7 +127,7 @@ describe('restore', () => {
       input: {
         queue: [1],
         entries: passingEntries(4),
-        score: scoreFrom(passingEntries(4)),
+        round: roundFrom(passingEntries(4)),
         completed: true
       },
       phase: 'summary',
@@ -139,7 +150,7 @@ describe('restore', () => {
 
   test.each(Object.keys(CASES))('%s', (name) => {
     const { input, phase, effects, facts } = CASES[name]
-    const restored = restore({ ...SESSION, ...input })
+    const restored = restore({ ...SESSION, round: UNPLAYED, ...input })
 
     expect(restored.record.phase).toBe(phase)
     expect(restored.effects).toEqual(effects)
@@ -148,7 +159,7 @@ describe('restore', () => {
 
   test('fails entries that never confirmed and never serves them again', () => {
     const entries = [entry(1, 'pending'), entry(2, 'failed'), entry(3, 'saved')]
-    const input = { ...SESSION, queue: [1, 2, 3, 4, 5], entries, completed: false }
+    const input = { ...SESSION, round: UNPLAYED, queue: [1, 2, 3, 4, 5], entries, completed: false }
 
     const restored = restore(input)
 
@@ -161,7 +172,13 @@ describe('restore', () => {
   test('with every card graded, ends the session rather than serve an unconfirmed one', () => {
     const entries = [entry(1, 'pending'), entry(2, 'saved')]
 
-    const restored = restore({ ...SESSION, queue: [1, 2], entries, completed: false })
+    const restored = restore({
+      ...SESSION,
+      round: UNPLAYED,
+      queue: [1, 2],
+      entries,
+      completed: false
+    })
 
     expect(restored.record.queue).toEqual([1, 2])
     expect(restored.record.phase).toBe('summary')
@@ -170,8 +187,8 @@ describe('restore', () => {
 
   test('a completed restore keeps unconfirmed entries in place', () => {
     const entries = [...passingEntries(4), entry(5, 'pending')]
-    const score = scoreFrom(entries)
-    const input = { ...SESSION, queue: [1, 2, 3, 4, 5], entries, score, completed: true }
+    const round = roundFrom(entries)
+    const input = { ...SESSION, queue: [1, 2, 3, 4, 5], entries, round, completed: true }
 
     const restored = restore(input)
 
@@ -181,40 +198,17 @@ describe('restore', () => {
     expect(restored.facts).toEqual([])
   })
 
-  test('keeps the score it is given', () => {
-    const score = { points: 10, fortune: 1, scored: [1], firings: [] }
+  test('keeps the round it is given', () => {
+    const round = roundFrom([entry(1)], { powerups: startPowerUps(['steady_hand'], {}) })
     const input = { ...SESSION, queue: [1, 2], entries: [entry(1)], completed: false }
 
-    expect(restore({ ...input, score }).record.score).toEqual(score)
-  })
-
-  test('keeps the power-ups it is given', () => {
-    const input = { ...SESSION, queue: [1, 2], entries: [], completed: false }
-    const powerups = startPowerUps(['steady_hand'], {})
-
-    expect(restore({ ...input, powerups }).record.powerups).toBe(powerups)
-  })
-
-  test('without power-ups, restores none started', () => {
-    const input = { ...SESSION, queue: [1, 2], entries: [], completed: false }
-
-    expect(restore(input).record.powerups).toBeNull()
-  })
-
-  test('without a score, starts at the empty score and banks nothing', () => {
-    const entries = passingEntries(5)
-    const input = { ...SESSION, queue: [1, 2, 3, 4, 5], entries, completed: true }
-
-    const restored = restore(input)
-
-    expect(restored.record.score).toEqual(emptySessionScore())
-    expect(restored.facts).toEqual([])
+    expect(restore({ ...input, round }).record.round).toBe(round)
   })
 
   test('keeps reviewed cards no longer in the queue', () => {
     const entries = [...passingEntries(4), entry(5, 'saved')]
-    const score = scoreFrom(entries)
-    const input = { ...SESSION, queue: [1, 2], entries, score, completed: true }
+    const round = roundFrom(entries)
+    const input = { ...SESSION, queue: [1, 2], entries, round, completed: true }
 
     const restored = restore(input)
 
@@ -257,7 +251,7 @@ describe('start', () => {
     const equipped = ['beginners_luck', 'steady_hand']
     const started = start(record('cover', [1]), { equipped, charges: {} })
 
-    expect(started.record.powerups.equipped).toEqual(['beginners_luck', 'steady_hand'])
+    expect(started.record.round.powerups.equipped).toEqual(['beginners_luck', 'steady_hand'])
   })
 
   test('a second start keeps the loadout locked by the first', () => {
@@ -265,7 +259,7 @@ describe('start', () => {
     const second = start(first.record, { equipped: ['steady_hand'], charges: {} })
 
     expect(second.record).toBe(first.record)
-    expect(second.record.powerups.equipped).toEqual(['beginners_luck'])
+    expect(second.record.round.powerups.equipped).toEqual(['beginners_luck'])
   })
 })
 
@@ -274,7 +268,7 @@ describe('stop', () => {
     const stopped = stop(record('studying', [1, 2], [entry(1)]))
 
     expect(stopped.record.phase).toBe('summary')
-    expect(stopped.effects).toEqual([FLUSH, CLOSE])
+    expect(stopped.effects).toEqual([RECORD_ROUND, FLUSH, CLOSE])
   })
 
   test('banks the session score once on reaching the summary', () => {
@@ -305,7 +299,7 @@ describe('stop', () => {
     const stopped = stop(record('studying', [1, 2], [entry(1, 'pending')]))
 
     expect(stopped.record.phase).toBe('ending')
-    expect(stopped.effects).toEqual([HOLD])
+    expect(stopped.effects).toEqual([RECORD_ROUND, HOLD])
   })
 
   test.each(['cover', 'ending', 'summary'])('is a no-op from %s', (phase) => {
@@ -329,17 +323,12 @@ describe('spending charges on reaching the summary', () => {
   })
 
   test('spends nothing when the only new card was failed', () => {
-    const from = { ...record('studying', [1, 2]), powerups: startPowerUps(['beginners_luck'], {}) }
-    const graded = scoreAnswer(from, {
-      card_id: 1,
-      passed: false,
-      weight: 1,
-      difficulty_factor: 1,
-      is_new: true,
-      before_interval: 0
-    })
+    const powerups = startPowerUps(['beginners_luck'], {})
+    const from = record('studying', [1, 2], [], { powerups })
+    const dealt = { ...from.round.dealt, 1: { ...DEALT_CARD, is_new: true } }
+    const { round } = answerRound({ ...from.round, dealt }, { card_id: 1, passed: false })
 
-    expect(stop({ ...from, ...graded }).facts).toEqual([])
+    expect(stop({ ...from, round }).facts).toEqual([])
   })
 
   test('banks the score and spends the fired power-ups side by side', () => {
@@ -369,15 +358,15 @@ describe('spending charges on reaching the summary', () => {
   })
 
   test('a restored summary emits no bank or spend facts', () => {
-    const { score, powerups } = firedRecord('summary', [BEGINNERS_LUCK_ON_1], 100)
-    const input = { ...SESSION, queue: [1], entries: [], score, powerups, completed: true }
+    const { round } = firedRecord('summary', [BEGINNERS_LUCK_ON_1], 100)
+    const input = { ...SESSION, queue: [1], entries: [], round, completed: true }
 
     expect(restore({ ...input }).facts).toEqual([])
   })
 
   test('a mid-session restore spends once, live, when it finishes', () => {
-    const { score, powerups } = firedRecord('cover', [BEGINNERS_LUCK_ON_1])
-    const input = { ...SESSION, queue: [1, 2], entries: [entry(1)], score, powerups }
+    const { round } = firedRecord('cover', [BEGINNERS_LUCK_ON_1])
+    const input = { ...SESSION, queue: [1, 2], entries: [entry(1)], round }
 
     const restored = restore({ ...input, completed: false })
     const started = start(restored.record, NO_POWER_UPS)
@@ -441,7 +430,7 @@ describe('drop', () => {
     const next = drop(record('studying', [1, 2], [entry(1)]), 2)
 
     expect(next.record.phase).toBe('summary')
-    expect(next.effects).toEqual([FLUSH, CLOSE])
+    expect(next.effects).toEqual([RECORD_ROUND, FLUSH, CLOSE])
     expect(next.facts).toEqual([])
   })
 
@@ -484,7 +473,7 @@ describe('round', () => {
     transition.effects.find((effect) => effect.kind === 'record-round')
 
   test('finishing records the round alongside banking the score', () => {
-    const from = { ...record('studying', [1, 2, 3, 4], passingEntries(3)), target: 30 }
+    const from = record('studying', [1, 2, 3, 4], passingEntries(3), { target: 30 })
 
     const stopped = stop(from)
 
@@ -499,7 +488,7 @@ describe('round', () => {
   test('a finish with nothing passed still records the round, failed', () => {
     const entries = [entry(1, 'saved', { passed: false })]
 
-    const stopped = stop({ ...record('studying', [1, 2], entries), target: 3 })
+    const stopped = stop(record('studying', [1, 2], entries))
 
     expect(roundOf(stopped).round).toEqual({
       target: 3,
@@ -509,7 +498,7 @@ describe('round', () => {
   })
 
   test('holding for a pending save records the round once, on entering the hold', () => {
-    const from = { ...record('studying', [1, 2], [entry(1, 'pending')]), target: 3 }
+    const from = record('studying', [1, 2], [entry(1, 'pending')])
 
     const stopped = stop(from)
     const expired = holdExpired(stopped.record)
@@ -519,50 +508,30 @@ describe('round', () => {
   })
 
   test('stopping before any answer records no round', () => {
-    expect(roundOf(stop({ ...record('studying', [1, 2]), target: 3 }))).toBeUndefined()
+    expect(roundOf(stop(record('studying', [1, 2])))).toBeUndefined()
   })
 
   test('dropping the last card before any answer records no round', () => {
-    expect(roundOf(drop({ ...record('studying', [1]), target: 3 }, 1))).toBeUndefined()
-  })
-
-  test('a session without a target records no round', () => {
-    expect(roundOf(stop(record('studying', [1, 2], [entry(1)])))).toBeUndefined()
-  })
-
-  test('restore carries the target it is given', () => {
-    const input = { ...SESSION, queue: [1, 2], entries: [], completed: false }
-
-    expect(restore({ ...input, target: 7 }).record.target).toBe(7)
-  })
-
-  test('restore without a target restores none', () => {
-    const { target: _target, ...input } = {
-      ...SESSION,
-      queue: [1, 2],
-      entries: [],
-      completed: false
-    }
-
-    expect(restore(input).record.target).toBeNull()
+    expect(roundOf(drop(record('studying', [1]), 1))).toBeUndefined()
   })
 })
 
 describe('start with power-ups', () => {
   test('keeps the power-ups already on the record', () => {
     const { record } = liveSession({ phase: 'cover' })
-    const powerups = { ...startPowerUps([], { draw_again: 2 }), played: ['draw_again'] }
-    const cover = { ...record, powerups }
+    const played = [{ key: 'draw_again', card_id: 1, picked: 2 }]
+    const powerups = { ...startPowerUps([], { draw_again: 2 }), played }
+    const cover = { ...record, round: { ...record.round, powerups } }
     const charges = { draw_again: 5 }
 
-    expect(start(cover, { equipped: [], charges }).record.powerups).toBe(cover.powerups)
+    expect(start(cover, { equipped: [], charges }).record.round.powerups).toBe(powerups)
   })
 
   test('opens fresh power-ups from the charges owned at start', () => {
     const { record } = liveSession({ phase: 'cover' })
     const charges = { draw_again: 2 }
 
-    expect(start(record, { equipped: [], charges }).record.powerups).toEqual(
+    expect(start(record, { equipped: [], charges }).record.round.powerups).toEqual(
       startPowerUps([], { draw_again: 2 })
     )
   })

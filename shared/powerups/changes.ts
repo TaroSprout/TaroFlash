@@ -1,4 +1,4 @@
-import type { HandChange, HistoryEntry } from './define.ts'
+import type { HandChange } from './define.ts'
 import type { HandKey } from './registry.ts'
 
 export type PlayContext = {
@@ -18,12 +18,14 @@ export type Roll = { key: HandKey; card_id: number; count: number }
 
 export type Swap = { from: number; to: number }
 
+export type HandPlay = { key: HandKey; card_id: number; picked: number }
+
 export type ChangeStep = {
   pending?: PendingChoice
   roll?: Roll
   swap?: Swap
   served?: number
-  entry?: HistoryEntry
+  played?: HandPlay
 }
 
 export type Opening<Change extends HandChange> = {
@@ -83,7 +85,7 @@ const TRADE_CARD: HandChangeRule<TradeCard> = {
     return {
       swap: { from: card_id, to: option },
       served: option,
-      entry: { kind: 'hand-play', key, card_id, picked: option }
+      played: { key, card_id, picked: option }
     }
   }
 }

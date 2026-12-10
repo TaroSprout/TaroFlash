@@ -16,10 +16,7 @@ export function snapshotOf(record: SessionRecord): PersistedSession {
     sides: record.sides,
     closed: record.closed,
     completed: !isServing(record),
-    score: record.score,
-    ...(record.powerups && { powerups: record.powerups }),
-    target: record.target ?? undefined,
-    dealt: record.dealt
+    round: record.round
   }
 }
 
@@ -39,10 +36,7 @@ export function restoreInputOf(
     sides: snapshot.sides,
     closed: snapshot.closed,
     completed: snapshot.completed,
-    score: snapshot.score,
-    powerups: snapshot.powerups,
-    target: snapshot.target,
-    dealt: snapshot.dealt
+    round: snapshot.round
   }
 }
 

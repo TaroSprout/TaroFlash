@@ -1,6 +1,6 @@
 import type { ItemDeclaration, ItemKey } from '@shared/items'
 import { passPoints } from '@shared/rewards'
-import type { HandKey, SlottedKey } from './registry.ts'
+import type { SlottedKey } from './registry.ts'
 
 export type PowerUpPlay = 'slotted' | 'hand'
 
@@ -21,10 +21,6 @@ export type ScoredAnswerFacts = AnswerFacts & {
   difficulty_factor: number
 }
 
-export type HistoryEntry =
-  | { kind: 'answer'; answer: ScoredAnswerFacts }
-  | { kind: 'hand-play'; key: HandKey; card_id: number; picked: number }
-
 export type Firing = { card_id: number; key: SlottedKey }
 
 export type Raise = { fortune: number; points: number }
@@ -33,7 +29,7 @@ export type PayoutFiring = Raise & { key: SlottedKey }
 
 export type AnswerPlay = {
   answer: AnswerFacts
-  history: readonly HistoryEntry[]
+  history: readonly ScoredAnswerFacts[]
 }
 
 export type ScoredAnswerPlay = AnswerPlay & { answer: ScoredAnswerFacts }

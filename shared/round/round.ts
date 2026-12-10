@@ -1,0 +1,113 @@
+import {
+  answer,
+  finish,
+  play,
+  startPowerUps,
+  type PlayAct,
+  type PlayContext,
+  type PlayOutcome,
+  type ScoredAnswerFacts,
+  type Spend
+} from '@shared/powerups'
+import { bankedClips, passPoints } from '@shared/rewards'
+import { scoreCard, startScore } from './score.ts'
+import { roundResult, roundTarget } from './target.ts'
+import type {
+  ArrivalPreview,
+  DealtCard,
+  Payout,
+  RoundAnswer,
+  RoundLoadout,
+  RoundResult,
+  RoundState
+} from './types.ts'
+
+export type AnsweredRound = { round: RoundState; payout: Payout }
+
+export type PlayedRound = Omit<PlayOutcome, 'state'> & { round: RoundState }
+
+export type FinishedRound = {
+  spends: readonly Spend[]
+  clips: number
+  result: RoundResult
+}
+
+export const NO_PAYOUT: Payout = { points: 0, firings: [] }
+
+export function dealRound(dealt: Readonly<Record<number, DealtCard>>, tier: number): RoundState {
+  const forecasts = Object.values(dealt)
+  const target = roundTarget(forecasts, tier)
+
+  return { score: startScore(), answers: [], powerups: null, dealt, target }
+}
+
+export function backfillRound(
+  round: RoundState,
+  dealt: Readonly<Record<number, DealtCard>>
+): RoundState {
+  return { ...round, dealt: { ...dealt, ...round.dealt } }
+}
+
+export function equipRound(round: RoundState, { equipped, charges }: RoundLoadout): RoundState {
+  if (round.powerups) return round
+
+  return { ...round, powerups: startPowerUps([...equipped], { ...charges }) }
+}
+
+export function answerRound(round: RoundState, { card_id, passed }: RoundAnswer): AnsweredRound {
+  const dealt = round.dealt[card_id]
+
+  if (!dealt || isAnswered(round, card_id)) return { round, payout: NO_PAYOUT }
+
+  const scored: ScoredAnswerFacts = { ...dealt, card_id, passed }
+  const points = passed ? passPoints(scored) : 0
+  const history = historyOf(round)
+  const outcome = round.powerups ? answer(round.powerups, scored, history) : null
+  const payout: Payout = { points, firings: outcome?.firings ?? [] }
+  const answered: RoundState = {
+    ...round,
+    score: scoreCard(round.score, payout),
+    powerups: outcome?.state ?? round.powerups,
+    answers: [...round.answers, { card_id, passed }]
+  }
+
+  return { round: answered, payout }
+}
+
+export function previewRound(round: RoundState, card_id: number): ArrivalPreview | null {
+  if (!round.dealt[card_id]) return null
+
+  const { payout } = answerRound(round, { card_id, passed: true })
+
+  return { card_id, ...payout }
+}
+
+export function playRound(round: RoundState, act: PlayAct, ctx: PlayContext): PlayedRound {
+  if (!round.powerups) return { round, spends: [] }
+
+  const { state, ...outcome } = play(round.powerups, act, ctx)
+  const played = state === round.powerups ? round : { ...round, powerups: state }
+
+  return { ...outcome, round: played }
+}
+
+export function finishRound(round: RoundState): FinishedRound {
+  const { target, score } = round
+  const spends = round.powerups ? finish(round.powerups) : []
+  const clips = bankedClips(score)
+  const result = roundResult({ target, ...score })
+
+  return { spends, clips, result }
+}
+
+export function historyOf(round: RoundState): ScoredAnswerFacts[] {
+  return round.answers.flatMap((answered) => {
+    const dealt = round.dealt[answered.card_id]
+
+    return dealt ? [{ ...dealt, ...answered }] : []
+  })
+}
+
+function isAnswered(round: RoundState, card_id: number): boolean {
+  return round.answers.some((answered) => answered.card_id === card_id)
+}

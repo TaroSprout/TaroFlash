@@ -4,13 +4,12 @@ import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { UNOPENED } from '@/views/study-session/session-boot'
 import { reduce } from '@/views/study-session/study-session'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
-import { emptySessionScore } from '@/views/study-session/session-powerups'
-import { roundTarget } from '@/views/study-session/session-round'
-import { DEALT_CARD, bankingScore, dealtFor } from '@tests/fixtures/study-session'
+import { roundTarget, startScore } from '@shared/round'
+import { DEALT_CARD, bankingScore, dealtFor, testRound } from '@tests/fixtures/study-session'
 
 const AT = new Date('2026-03-01T12:00:00Z')
 
-const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, target: null }
+const SESSION = { session_id: 's1', deck_ids: [1], sides: {} }
 
 function card(id, overrides = {}) {
   return {
@@ -26,17 +25,15 @@ function live(
   queue,
   cards = queue.map((id) => card(id)),
   phase = 'studying',
-  score = emptySessionScore()
+  score = startScore()
 ) {
   const record = {
     ...SESSION,
     queue,
     phase,
     entries: [],
-    score,
     closed: false,
-    loadout: [],
-    dealt: dealtFor(queue)
+    round: testRound({ score, dealt: dealtFor(queue) })
   }
   const content = new Map(cards.map((c) => [c.id, c]))
 
@@ -47,6 +44,7 @@ const DECKS = [{ id: 1 }]
 
 const served = (card_id) => ({ kind: 'card-served', card_id })
 const SCORE_MOVED = { kind: 'score-moved' }
+const RECORD_ROUND = expect.objectContaining({ kind: 'record-round' })
 
 const NO_COVERS = { kind: 'warm-covers', paths: [] }
 
@@ -58,9 +56,10 @@ function entry(card_id, save = 'saved') {
   return { card_id, result: { card_id, passed: true }, review: {}, prior: {}, save }
 }
 
-function snapshot(overrides = {}) {
+function snapshot({ score, target, dealt, powerups, ...overrides } = {}) {
   return {
-    version: 6,
+    version: 7,
+    round: testRound({ score, target, dealt, powerups }),
     session_id: 'restored',
     deck_ids: [1],
     queue: [1, 2],
@@ -182,7 +181,7 @@ describe('graded', () => {
     const record = {
       ...before.record,
       entries: passed.map((card_id) => entry(card_id)),
-      score: { points: 80, fortune: 1, scored: passed, firings: [], history: [] }
+      round: { ...before.record.round, score: { points: 80, fortune: 1 } }
     }
 
     const { effects, facts } = reduce(
@@ -206,16 +205,16 @@ describe('left', () => {
     const { state, effects } = reduce(graded('studying'), { type: 'left' })
 
     expect(state.record.phase).toBe('summary')
-    expect(effects).toEqual(ended(state))
+    expect(effects).toEqual([RECORD_ROUND, ...ended(state)])
   })
 
   test('releases a studying session whose reviews bank no clips, after its flush and close', () => {
-    const before = graded('studying', emptySessionScore())
+    const before = graded('studying', startScore())
 
     const { state, effects } = reduce(before, { type: 'left' })
 
     expect(state.status).toBe('released')
-    expect(effects).toEqual(released(before.record))
+    expect(effects).toEqual([RECORD_ROUND, ...released(before.record)])
   })
 
   test('stops a studying session whose only review failed to save', () => {
@@ -242,7 +241,7 @@ describe('left', () => {
     const record = {
       ...before.record,
       entries: passed.map((card_id) => entry(card_id)),
-      score: { points: 100, fortune: 1, scored: passed, firings: [], history: [] }
+      round: { ...before.record.round, score: { points: 100, fortune: 1 } }
     }
 
     const { effects, facts } = reduce({ ...before, record }, { type: 'left' })
@@ -513,13 +512,13 @@ describe('bootstrap-loaded', () => {
   test('fixes the round target at deal, counting a never-reviewed card at even recall', () => {
     const { state } = bootstrapped(opened(undefined).state, [card(1, { review: null })])
 
-    expect(state.record.target).toBeCloseTo(0.5 * Math.LN2 * 0.625 * 200)
+    expect(state.record.round.target).toBeCloseTo(0.5 * Math.LN2 * 0.625 * 200)
   })
 
   test("freezes each dealt card's pass facts, the target summing the same facts", () => {
     const { state } = bootstrapped(opened(undefined).state, [card(1, { review: null })])
 
-    expect(state.record.dealt).toEqual({
+    expect(state.record.round.dealt).toEqual({
       1: {
         weight: Math.LN2,
         difficulty_factor: 0.625,
@@ -532,7 +531,9 @@ describe('bootstrap-loaded', () => {
         target_retention: 0.9
       }
     })
-    expect(state.record.target).toBeCloseTo(roundTarget(Object.values(state.record.dealt), 0))
+    expect(state.record.round.target).toBeCloseTo(
+      roundTarget(Object.values(state.record.round.dealt), 0)
+    )
   })
 
   test('scales the round target by the run tier', () => {
@@ -541,7 +542,7 @@ describe('bootstrap-loaded', () => {
 
     const { state } = bootstrapped(opened(undefined).state, undefined, { draft })
 
-    expect(state.record.target).toBeCloseTo(0.5 * Math.LN2 * 0.625 * 200 * 1.5625)
+    expect(state.record.round.target).toBeCloseTo(0.5 * Math.LN2 * 0.625 * 200 * 1.5625)
   })
 
   test('gives a never-reviewed card an empty review dated at the load', () => {
@@ -653,7 +654,7 @@ describe('restore-loaded', () => {
 
     const { state } = restored(resuming)
 
-    expect(state.record.target).toBe(7)
+    expect(state.record.round.target).toBe(7)
   })
 
   test('keeps the pass facts the snapshot froze at the deal', () => {
@@ -663,7 +664,7 @@ describe('restore-loaded', () => {
 
     const { state } = restored(resuming)
 
-    expect(state.record.dealt).toEqual({ 1: frozen, 2: frozen })
+    expect(state.record.round.dealt).toEqual({ 1: frozen, 2: frozen })
   })
 
   test('deals pass facts at the load for a queued card the snapshot has none for', () => {
@@ -673,8 +674,8 @@ describe('restore-loaded', () => {
 
     const { state } = restored(resuming, [card(1), card(2, { review: null })])
 
-    expect(state.record.dealt[1]).toEqual(frozen)
-    expect(state.record.dealt[2]).toMatchObject({ weight: Math.LN2, is_new: true })
+    expect(state.record.round.dealt[1]).toEqual(frozen)
+    expect(state.record.round.dealt[2]).toMatchObject({ weight: Math.LN2, is_new: true })
   })
 
   test("warms the restored hand's deck covers in its stored order", () => {
@@ -821,7 +822,7 @@ describe('hold', () => {
     const { state, effects } = reduce(pending, { type: 'left' })
 
     expect(state.record.phase).toBe('ending')
-    expect(effects).toEqual([{ kind: 'hold', ms: SUMMARY_HOLD_MS }, persistOf(state)])
+    expect(effects).toEqual([RECORD_ROUND, { kind: 'hold', ms: SUMMARY_HOLD_MS }, persistOf(state)])
   })
 })
 

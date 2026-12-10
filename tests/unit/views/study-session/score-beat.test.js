@@ -62,7 +62,7 @@ function graded(state, grade = Rating.Good) {
 }
 
 function scoreOf(state) {
-  const { points, fortune } = state.session.record.score
+  const { points, fortune } = state.session.record.round.score
 
   return { points, fortune }
 }
@@ -182,7 +182,7 @@ describe('the score beat', () => {
 
   test('a swap pays no Fortune, so nothing banks while the card it served sweeps at once', () => {
     const session = live({ queue: [1, 2, 3, 4, 5] })
-    const record = { ...session.record, powerups: HAND }
+    const record = { ...session.record, round: { ...session.record.round, powerups: HAND } }
     const studying = studyState({ ...session, record })
     const played = intend(studying, { kind: 'power-up', act: { kind: 'play', key: 'draw_again' } })
     const dealt = { type: 'power-up-rolled', key: 'draw_again', card_id: 1, rolls: [0, 0, 0] }
@@ -194,7 +194,7 @@ describe('the score beat', () => {
       shown: scoreOf(picked),
       arrival: { card_id: 3, beat: 'sweep' }
     })
-    expect(picked.ui.score.shown.fortune).toBe(studying.session.record.score.fortune)
+    expect(picked.ui.score.shown.fortune).toBe(studying.session.record.round.score.fortune)
   })
 })
 

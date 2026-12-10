@@ -1,5 +1,6 @@
 import type { PayoutFiring } from '@shared/powerups'
 import { sessionScore } from '@shared/rewards'
+import { roundScore } from '@shared/round'
 import {
   NO_EFFECTS,
   type ScoreEffect,
@@ -218,6 +219,8 @@ function isBankFact(fact: SessionFact): boolean {
   return fact.kind === 'score-moved'
 }
 
-function shownOf({ score }: SessionRecord): ScoreShown {
-  return { points: score.points, fortune: score.fortune }
+function shownOf({ round }: SessionRecord): ScoreShown {
+  const { points, fortune } = roundScore(round)
+
+  return { points, fortune }
 }

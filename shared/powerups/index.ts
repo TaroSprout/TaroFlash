@@ -13,7 +13,6 @@ export {
   type Firing,
   type HandChange,
   type HandPowerUp,
-  type HistoryEntry,
   type PayoutFiring,
   type PlayCost,
   type PowerUp,
@@ -45,6 +44,7 @@ export {
 export {
   HAND_CHANGES,
   type HandChangeRule,
+  type HandPlay,
   type PendingChoice,
   type PlayContext
 } from './changes.ts'

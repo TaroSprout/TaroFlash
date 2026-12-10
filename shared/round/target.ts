@@ -1,7 +1,7 @@
 import { passPoints, type PassForecast } from '@shared/rewards'
-import type { RoundResult } from '@type/study-session'
+import type { RoundResult } from './types.ts'
 
-const BOSS_TARGET_GROWTH = 1.25
+export const BOSS_TARGET_GROWTH = 1.25
 
 type RoundInput = {
   target: number

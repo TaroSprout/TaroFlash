@@ -1,11 +1,10 @@
 import {
-  canPlay,
-  chargesLeft,
   HAND_POWER_UPS,
   type HandCharges,
   type HandKey,
   type PendingChoice
 } from '@shared/powerups'
+import { canPlayRound, roundCharges } from '@shared/round'
 import { recordOf } from './session-progress'
 import { pendingChoiceOf, playContextOf } from './session-powerups'
 import type { SessionRecord } from './session-record-types'
@@ -42,7 +41,7 @@ export function pendingChoiceViewOf(session: StudySession): PendingChoiceView | 
 }
 
 export function chargesLeftOf(record: SessionRecord): HandCharges {
-  return record.powerups ? chargesLeft(record.powerups) : {}
+  return roundCharges(record.round)
 }
 
 export function playableOf(record: SessionRecord): HandPlayable {
@@ -52,9 +51,9 @@ export function playableOf(record: SessionRecord): HandPlayable {
 }
 
 function canPlayPowerUp(record: SessionRecord, key: HandKey): boolean {
-  if (record.phase !== 'studying' || !record.powerups) return false
+  if (record.phase !== 'studying') return false
 
   const ctx = playContextOf(record)
 
-  return canPlay(record.powerups, key, ctx)
+  return canPlayRound(record.round, key, ctx)
 }

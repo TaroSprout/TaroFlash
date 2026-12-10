@@ -31,8 +31,10 @@ import { passPlay as pass } from '@tests/fixtures/power-up-play'
 const HOT_RUN = {
   ...pass(),
   history: Array.from({ length: 15 }, (_, card_id) => ({
-    kind: 'answer',
-    answer: { ...pass().answer, card_id, weight: 1, difficulty_factor: 1 }
+    ...pass().answer,
+    card_id,
+    weight: 1,
+    difficulty_factor: 1
   }))
 }
 
