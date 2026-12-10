@@ -113,8 +113,22 @@ describe('the answer', () => {
 })
 
 describe('playOn', () => {
-  test('drops the clock when the next card is served', () => {
-    const clock = playOn(armed(), { facts: [{ kind: 'card-served', card_id: 2 }] })
+  const IDLE = { phase: 'idle' }
+
+  const FLINGING = { phase: 'flinging' }
+
+  function served(card_id) {
+    return { facts: [{ kind: 'card-served', card_id }], at: at(4000) }
+  }
+
+  test('starts a fresh clock for a card served with no handoff running', () => {
+    const clock = playOn(armed(), served(2), IDLE)
+
+    expect(playOf(clock, 2, at(4500))).toMatchObject({ think_ms: 500, flip_backs: 0 })
+  })
+
+  test('drops the clock for a card served mid-handoff, leaving it to its flip-in', () => {
+    const clock = playOn(armed(), served(2), FLINGING)
 
     expect(clock.card).toBeNull()
   })
@@ -122,6 +136,6 @@ describe('playOn', () => {
   test('keeps the clock through other facts', () => {
     const clock = armed()
 
-    expect(playOn(clock, { facts: [{ kind: 'score-moved' }] })).toEqual(clock)
+    expect(playOn(clock, { facts: [{ kind: 'score-moved' }], at: at(4000) }, IDLE)).toBe(clock)
   })
 })

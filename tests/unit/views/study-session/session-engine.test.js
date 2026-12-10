@@ -539,6 +539,19 @@ describe('card content', () => {
     expect(recordOf(engine).queue).toEqual([2])
   })
 
+  test('times the card served after the active one moves away', async () => {
+    const { engine, ports } = await studyingEngine()
+    intend(engine, { kind: 'move-cards', target: { kind: 'active' } })
+    await flushPromises()
+
+    fling(engine)
+
+    const [vars] = ports.api.saveReview.mock.calls.at(-1)
+
+    expect(vars.card_id).toBe(2)
+    expect(vars.play).toMatchObject({ think_ms: 0, answer_ms: null, flip_backs: 0 })
+  })
+
   test('a delete the prompt declines writes nothing', async () => {
     const { engine, ports } = await studyingEngine()
     ports.prompts.confirmDelete.mockResolvedValueOnce(false)
@@ -857,6 +870,26 @@ describe('a hand play', () => {
       session_id: SESSION_ID
     })
     expect(recordOf(engine).score.fortune).toBe(fortune)
+  })
+
+  test('times the picked card, so its saved review carries its play', async () => {
+    const { engine, ports } = await luckyEngine()
+    intend(engine, { kind: 'play-hand', key: 'draw_again' })
+    const [picked] = recordOf(engine).hand.offer.offered
+
+    intend(engine, { kind: 'pick-offer', card_id: picked })
+    fling(engine)
+
+    const [vars] = ports.api.saveReview.mock.calls.at(-1)
+
+    expect(vars.card_id).toBe(picked)
+    expect(vars.play).toEqual({
+      think_ms: 0,
+      answer_ms: null,
+      flip_backs: 0,
+      help_used: false,
+      swipe: null
+    })
   })
 
   test('charges raised mid-session allow no second play', async () => {
