@@ -1,6 +1,6 @@
 import type { Grade } from 'ts-fsrs'
 import type { HandCharges, HandKey, SlottedKey } from '@shared/powerups'
-import { positionAfter, positionOn, type NavStep } from './session-position'
+import { positionAfter, positionOn, type NavStep, type SessionPosition } from './session-position'
 import { isBareStage, isStage } from './study-stage'
 import { navStepFor, type NavIntent } from './session-navigation'
 import {
@@ -66,6 +66,8 @@ const AWAIT_LOADOUT: LoadoutWaitEffect = { kind: 'await-loadout' }
 
 const HELD_BY_OFFER: ReadonlySet<SessionIntent['kind']> = new Set(['grade', 'flip', 'edit-face'])
 
+const CANCELS_OFFER: ReadonlySet<SessionIntent['kind']> = new Set(['toggle-pouch', 'dismiss'])
+
 const HELD_BY_HANDOFF: ReadonlySet<SessionIntent['kind']> = new Set([
   'flip',
   'delete-cards',
@@ -73,6 +75,8 @@ const HELD_BY_HANDOFF: ReadonlySet<SessionIntent['kind']> = new Set([
 ])
 
 const OFFER_CANCELLED: SessionRequest = { type: 'offer-cancelled' }
+
+const PLAYED_POSITION: SessionPosition = { phase: 'study', stage: 'studying', overlay: null }
 
 const LEFT: SessionRequest = { type: 'left' }
 const EXITED: SessionRequest = { type: 'exited' }
@@ -129,6 +133,7 @@ function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext)
   const { session, ui } = state
 
   if (isHeld(state, intent.kind)) return stepped(ui, {})
+  if (cancelsOffer(state, intent.kind)) return requesting(ui, [OFFER_CANCELLED])
   if (isHandIntent(intent)) return handIntentStep(state, intent)
   if (intent.kind === 'grade') return gradeIntentStep(state, intent.grade, ctx)
   if (intent.kind === 'flip') {
@@ -158,6 +163,10 @@ function isHeld({ session, ui }: StudyState, kind: SessionIntent['kind']): boole
   if (HELD_BY_OFFER.has(kind) && isOfferOpen(session)) return true
 
   return HELD_BY_HANDOFF.has(kind) && ui.handoff.phase !== 'idle'
+}
+
+function cancelsOffer({ session }: StudyState, kind: SessionIntent['kind']): boolean {
+  return CANCELS_OFFER.has(kind) && isOfferOpen(session)
 }
 
 function startIntentStep(
@@ -199,11 +208,18 @@ function handIntentStep(state: StudyState, intent: HandIntent): InputStep {
 
 function playIntentStep({ session, ui }: StudyState, key: HandKey): InputStep {
   const active = activeCardOf(session)
-  const idle = ui.handoff.phase === 'idle' && isBareStage(ui.position, 'studying')
+  const idle = ui.handoff.phase === 'idle' && isPlayPosition(ui.position)
 
   if (!idle || !active || ui.flip?.card_id === active.id) return stepped(ui, {})
 
-  return requesting(ui, [{ type: 'hand-played', key }])
+  const position = isBareStage(ui.position, 'studying') ? ui.position : PLAYED_POSITION
+  const played = stepped(ui, { position })
+
+  return { ...played, requests: [{ type: 'hand-played', key }] }
+}
+
+function isPlayPosition(position: SessionPosition): boolean {
+  return isStage(position, 'studying') && position.overlay?.kind !== 'edit'
 }
 
 function gradeIntentStep({ session, ui }: StudyState, grade: Grade, ctx: StudyContext): InputStep {

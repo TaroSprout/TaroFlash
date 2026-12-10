@@ -20,7 +20,6 @@ export type HandIntent =
 export type OfferedCard = {
   card_id: number
   deck_id: Card['deck_id']
-  due: Review['due'] | undefined
 }
 
 export type Payment = { fortune: number; played: readonly HandKey[] }
@@ -39,7 +38,7 @@ export function isHandIntent<T extends { kind: string }>(
   return HAND_INTENT_KINDS.includes(intent.kind)
 }
 
-export function validOffer(record: SessionRecord): HandOffer | null {
+function validOffer(record: SessionRecord): HandOffer | null {
   const offer = record.hand?.offer ?? null
 
   if (!offer || offer.card_id !== activeId(record)) return null
@@ -61,13 +60,13 @@ export function isOfferOpen(session: StudySession): boolean {
   return record !== null && openOfferOf(record) !== null
 }
 
-export function chargesLeft(hand: HandState, key: HandKey): number {
+function chargesLeft(hand: HandState, key: HandKey): number {
   const played = hand.played.filter((playedKey) => playedKey === key)
 
   return (hand.charges[key] ?? 0) - played.length
 }
 
-export function payment(record: SessionRecord, powerUp: HandPowerUp<HandKey>): Payment | null {
+function payment(record: SessionRecord, powerUp: HandPowerUp<HandKey>): Payment | null {
   const { hand } = record
   const { key } = powerUp.item
 
@@ -80,14 +79,22 @@ export function payment(record: SessionRecord, powerUp: HandPowerUp<HandKey>): P
   return { fortune, played: [...hand.played, key] }
 }
 
+export function canPlayHand(record: SessionRecord, key: HandKey): boolean {
+  const powerUp = HAND_POWER_UP_BY_KEY[key]
+
+  if (record.phase !== 'studying' || !record.hand) return false
+  if (activeId(record) === null || openOfferOf(record)) return false
+  if (laterIds(record).length === 0) return false
+
+  return payment(record, powerUp) !== null
+}
+
 export function playHand(record: SessionRecord, key: HandKey): Transition {
   const powerUp = HAND_POWER_UP_BY_KEY[key]
   const card_id = activeId(record)
   const later = laterIds(record)
 
-  if (record.phase !== 'studying' || !record.hand) return unchanged(record)
-  if (card_id === null || openOfferOf(record) || later.length === 0) return unchanged(record)
-  if (!payment(record, powerUp)) return unchanged(record)
+  if (card_id === null || !canPlayHand(record, key)) return unchanged(record)
 
   const stored = validOffer(record)
   const { offers } = powerUp.change
@@ -159,7 +166,7 @@ export function offeredCardsOf(session: StudySession): OfferedCard[] | null {
 
     if (!card) return []
 
-    return [{ card_id, deck_id: card.deck_id, due: card.review?.due }]
+    return [{ card_id, deck_id: card.deck_id }]
   })
 }
 

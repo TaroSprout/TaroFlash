@@ -6,7 +6,7 @@ import { IDLE, type Handoff } from './session-handoff'
 import type { StudySession } from './session-types'
 import { isBareStage, isStage } from './study-stage'
 
-export type StudyOverlay = { kind: 'edit'; card_id: number }
+export type StudyOverlay = { kind: 'edit'; card_id: number } | { kind: 'pouch'; card_id: number }
 
 type HandOverlay = { kind: 'pouch' }
 
@@ -94,6 +94,12 @@ export function backFrom(position: SessionPosition): NavStep {
   if (isStage(position, 'hand')) return { hand: false }
 
   return { leave: true }
+}
+
+export function dismissFrom(position: SessionPosition): NavStep {
+  if (studyOverlayOf(position)?.kind === 'pouch') return { overlay: null }
+
+  return backFrom(position)
 }
 
 export function editFrom(

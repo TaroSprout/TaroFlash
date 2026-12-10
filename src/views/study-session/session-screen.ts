@@ -99,7 +99,8 @@ const SCREENS: Record<SessionScreenName, ScreenRow> = {
 export function screenNameOf(position: SessionPosition): SessionScreenName {
   if (position.phase === 'summary') return 'payout'
   if (position.stage === 'hand') return 'hand'
-  if (position.stage === 'studying') return position.overlay ? 'studying-edit' : 'studying'
+  if (position.stage === 'studying')
+    return position.overlay?.kind === 'edit' ? 'studying-edit' : 'studying'
 
   return position.stage === 'resuming' ? 'resuming' : 'round'
 }

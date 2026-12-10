@@ -1,8 +1,8 @@
 import type { Grade } from 'ts-fsrs'
-import type { HandCharges, SlottedKey } from '@shared/powerups'
+import { HAND_POWER_UPS, type HandCharges, type HandKey, type SlottedKey } from '@shared/powerups'
 import { bankedClips } from '@shared/rewards'
 import { displaySideOf } from './card-flip'
-import { handChargesOf, offeredCardsOf, type OfferedCard } from './session-hand-play'
+import { canPlayHand, handChargesOf, offeredCardsOf, type OfferedCard } from './session-hand-play'
 import { arrivalPreviewOf } from './session-powerups'
 import { isPouchOpen } from './session-chrome'
 import { editCardOf, type SessionPosition } from './session-position'
@@ -44,6 +44,7 @@ export type UiFacet = {
   can_edit: boolean
   editing: boolean
   pouch_open: boolean
+  hand_playable: HandPlayable
   handing_off: boolean
   preview_card: StudyCard | undefined
   preview_side: CardSide
@@ -57,6 +58,8 @@ export type UiFacet = {
 
 export type StudyView = SessionFacet & UiFacet
 
+type HandPlayable = Partial<Record<HandKey, boolean>>
+
 type RecordFacet = Pick<
   SessionFacet,
   | 'session_score'
@@ -68,6 +71,8 @@ type RecordFacet = Pick<
 >
 
 const NO_CHARGES: HandCharges = {}
+
+const NO_PLAYS: HandPlayable = {}
 
 const NO_RECORD: RecordFacet = {
   session_score: null,
@@ -128,6 +133,7 @@ export function uiFacetOf(state: StudyState): UiFacet {
     can_edit: isBareStage(position, 'studying') && handoff.phase === 'idle',
     editing: editCardOf(position) !== undefined,
     pouch_open: isPouchOpen(position),
+    hand_playable: handPlayableOf(state),
     handing_off,
     preview_card: handoff.phase !== 'idle' ? activeCardOf(state.session) : nextCardOf(state),
     preview_side: handoff.phase === 'flipping-in' ? handoff.side : 'cover',
@@ -138,6 +144,17 @@ export function uiFacetOf(state: StudyState): UiFacet {
     score_beat: state.ui.score,
     came_from: state.ui.came_from
   }
+}
+
+function handPlayableOf({ session, ui }: StudyState): HandPlayable {
+  const record = recordOf(session)
+  const active_id = record ? activeId(record) : null
+
+  if (!record || ui.handoff.phase !== 'idle' || ui.flip?.card_id === active_id) return NO_PLAYS
+
+  const playable = HAND_POWER_UPS.map(({ item }) => [item.key, canPlayHand(record, item.key)])
+
+  return Object.fromEntries(playable)
 }
 
 function departingOf(handoff: Handoff): Departing | null {
