@@ -41,6 +41,14 @@ vi.mock('@/layout-context/column-width', async (importOriginal) => {
   return { ...original, useColumnWidth: () => ({ atLeast: columnState.atLeast }) }
 })
 
+function activeAt(shop, selected) {
+  return shop.rows.map((_, index) => String(index === selected))
+}
+
+function expandedAt(shop, selected) {
+  return shop.rows.map((_, index) => (index === selected ? 'true' : undefined))
+}
+
 function mountShop({ two_column = true } = {}) {
   columnState.is_two_column.value = two_column
 
@@ -60,23 +68,10 @@ describe('Shop', () => {
     expect(mountShop().rows).toHaveLength(SHOP_LISTINGS.length)
   })
 
-  test('closes the list with three locked rows hidden from assistive tech', () => {
-    const list = mountShop().item_list
-
-    expect(list.locked.attributes('aria-hidden')).toBe('true')
-    expect(list.locked_rows.rows).toHaveLength(3)
-  })
-
   test('selects the first item by default', () => {
     const shop = mountShop()
 
-    expect(shop.rows.map((row) => row.attr('data-active'))).toEqual([
-      'true',
-      'false',
-      'false',
-      'false',
-      'false'
-    ])
+    expect(shop.rows.map((row) => row.attr('data-active'))).toEqual(activeAt(shop, 0))
     expect(shop.detail.name.text()).toBe('Redemption')
   })
 
@@ -85,13 +80,7 @@ describe('Shop', () => {
 
     await shop.rows[1].trigger('click')
 
-    expect(shop.rows.map((row) => row.attr('data-active'))).toEqual([
-      'false',
-      'true',
-      'false',
-      'false',
-      'false'
-    ])
+    expect(shop.rows.map((row) => row.attr('data-active'))).toEqual(activeAt(shop, 1))
     expect(shop.detail.name.text()).toBe('Hot Hand')
     expect(shop.detail.powerup_card.face.attributes('data-ink')).toBe('pink')
   })
@@ -106,24 +95,12 @@ describe('Shop', () => {
     const shop = mountShop({ two_column: false })
 
     expect(shop.detail.exists).toBe(false)
-    expect(shop.rows.map((row) => row.attr('data-expanded'))).toEqual([
-      'true',
-      undefined,
-      undefined,
-      undefined,
-      undefined
-    ])
+    expect(shop.rows.map((row) => row.attr('data-expanded'))).toEqual(expandedAt(shop, 0))
     expect(shop.item_list.inline_details).toHaveLength(1)
 
     await shop.rows[1].trigger('click')
 
-    expect(shop.rows.map((row) => row.attr('data-expanded'))).toEqual([
-      undefined,
-      'true',
-      undefined,
-      undefined,
-      undefined
-    ])
+    expect(shop.rows.map((row) => row.attr('data-expanded'))).toEqual(expandedAt(shop, 1))
     expect(shop.item_list.inline_detail.description.text()).toBe(
       'After several passes in a row, each later pass raises Fortune. Resets on fail.'
     )

@@ -5,7 +5,10 @@ import {
   steadyHandItem,
   beginnersLuckItem,
   redemptionItem,
-  drawAgainItem
+  drawAgainItem,
+  gritItem,
+  longShotItem,
+  consolationItem
 } from '@shared/items'
 
 describe('items', () => {
@@ -29,13 +32,28 @@ describe('items', () => {
     expect(drawAgainItem).toEqual({ key: 'draw_again', max: 10 })
   })
 
+  test('a Grit charge holds up to ten', () => {
+    expect(gritItem).toEqual({ key: 'grit', max: 10 })
+  })
+
+  test('a Long Shot charge holds up to ten', () => {
+    expect(longShotItem).toEqual({ key: 'long_shot', max: 10 })
+  })
+
+  test('a Consolation charge holds up to ten', () => {
+    expect(consolationItem).toEqual({ key: 'consolation', max: 10 })
+  })
+
   test('ITEMS lists every item', () => {
     expect(ITEMS).toEqual([
       redemptionItem,
       hotHandItem,
       beginnersLuckItem,
       steadyHandItem,
-      drawAgainItem
+      drawAgainItem,
+      gritItem,
+      longShotItem,
+      consolationItem
     ])
   })
 

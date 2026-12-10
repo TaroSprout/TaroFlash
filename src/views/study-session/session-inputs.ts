@@ -4,11 +4,12 @@ import type { HandKey, PlayAct } from '@shared/powerups'
 import { positionAfter, type NavStep, type SessionPosition } from './session-position'
 import { isStage } from './study-stage'
 import { navStepFor, type NavIntent } from './session-navigation'
-import { isGradable, type Handoff } from './session-handoff'
+import { holdReleased, isGradable, type Handoff, type StageStep } from './session-handoff'
 import { faceSideOf, flipStep, startStep, startingSideOf } from './card-flip'
 import { playFlipped, playHidden, playOf, playShown } from './card-play'
 import { animationDoneStep, isAnimationDone, type AnimationDone } from './session-animation-inputs'
 import { requesting, stepped, type InputStep } from './input-step'
+import { NO_EFFECTS } from './session-effects'
 import { editFaceStep, type EditFaceIntent } from './card-edit'
 import { answerRequests, isPromptAnswer, promptStep, type PromptIntent } from './session-prompts'
 import { scheduleGrade } from './session-grading'
@@ -113,9 +114,20 @@ function payoutStep(ui: StudyUi): InputStep {
 }
 
 function scoreStep({ session, ui }: StudyState, input: ScoreInput): InputStep {
-  const score = scoreAfter(ui.score, input, { session, handoff: ui.handoff })
+  const stage = bankReleased(ui, session, input)
+  const { handoff } = stage.state
+  const score = scoreAfter(ui.score, input, { session, handoff })
+  const effects = [...stage.effects, ...score.effects]
 
-  return stepped(ui, { score: score.state }, score.effects)
+  return stepped(ui, { handoff, score: score.state }, effects)
+}
+
+function bankReleased(ui: StudyUi, session: StudySession, input: ScoreInput): StageStep {
+  const stage = { handoff: ui.handoff }
+
+  if (input.type !== 'score-banked') return { state: stage, effects: NO_EFFECTS }
+
+  return holdReleased(stage, session)
 }
 
 function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext): InputStep {

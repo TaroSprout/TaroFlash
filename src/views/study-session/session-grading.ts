@@ -1,11 +1,13 @@
 import { createEmptyCard, Rating, State, TypeConvert, type FSRS, type Grade } from 'ts-fsrs'
-import { difficultyFactor } from '@shared/rewards'
+import { difficultyFactor, isHardCard } from '@shared/rewards'
 import type { CardReviewResult } from '@type/study-session'
 import { activeId, entryOf, isServing } from './session-progress'
-import { scoreAnswer, type Scoring } from './session-powerups'
+import { NO_PAYOUT, playAnswer } from './session-powerups'
 import { advance, noChange, settleEnding } from './session-record'
 import type {
   DealtCard,
+  Payout,
+  PlayedAnswer,
   ReviewEntry,
   SaveStatus,
   SessionEffect,
@@ -59,6 +61,7 @@ export function forecastOf(card: Card, scheduler: FSRS, now: Date): DealtCard {
     foil: foilOf(card),
     overdue: !is_new && isOverdue(card, now),
     lapsed: !is_new && isLapsed(card),
+    hard: isHardCard(difficulty),
     is_new,
     before_interval: prior.scheduled_days ?? 0,
     target_retention: targetOf(scheduler)
@@ -79,17 +82,18 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
     retrievability: scheduled.retrievability
   }
   const others = record.entries.filter((existing) => existing.card_id !== card_id)
-  const scoring = scoredPass(record, scheduled.result)
-  const graded: SessionRecord = { ...record, entries: [...others, entry], ...scoring }
+  const { score, powerups, payout } = playedAnswer(record, scheduled.result)
+  const graded: SessionRecord = { ...record, entries: [...others, entry], score, powerups }
 
   const save = saveEffects(graded, scheduled)
   const advanced = advance(graded)
+  const fired = failFired(scheduled.result, payout)
   const moved = scoreMoved(record.score, graded.score) ? [SCORE_MOVED] : []
 
   return {
     record: advanced.record,
     effects: [...save, ...advanced.effects],
-    facts: [...moved, ...advanced.facts]
+    facts: [...fired, ...moved, ...advanced.facts]
   }
 }
 
@@ -181,12 +185,19 @@ function canGrade(record: SessionRecord, card_id: number): boolean {
   return isServing(record) && activeId(record) === card_id
 }
 
-function scoredPass(record: SessionRecord, { card_id, passed }: CardReviewResult): Scoring {
+function playedAnswer(record: SessionRecord, { card_id, passed }: CardReviewResult): PlayedAnswer {
   const dealt = record.dealt[card_id]
+  const { score, powerups } = record
 
-  if (!dealt) return { score: record.score, powerups: record.powerups }
+  if (!dealt) return { score, powerups, payout: NO_PAYOUT }
 
-  return scoreAnswer(record, { ...dealt, card_id, passed })
+  return playAnswer(record, { ...dealt, card_id, passed })
+}
+
+function failFired({ card_id, passed }: CardReviewResult, { firings }: Payout): SessionFact[] {
+  if (passed || firings.length === 0) return []
+
+  return [{ kind: 'fail-fired', card_id, firings }]
 }
 
 function scoreMoved(before: SessionScore, after: SessionScore): boolean {

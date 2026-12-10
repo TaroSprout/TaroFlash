@@ -1,7 +1,9 @@
 import { computed, onScopeDispose, shallowRef, type ComputedRef } from 'vue'
 import type { Grade } from 'ts-fsrs'
+import type { PayoutFiring } from '@shared/powerups'
 import { emitSfx } from '@/sfx/bus'
 import { createImageWarmer } from '@/utils/image-warmer'
+import type { CardScoreSlot } from '@/utils/animations/card-score'
 import { useCardMutations } from '@/composables/card'
 import { useCardPrompts } from '@/composables/card-prompts'
 import type { MoveTargetPrompt, SessionPrompts } from '../session-prompts'
@@ -43,13 +45,25 @@ export type CardScoreHandles = {
   unregisterCardScore: (handle: CardScoreHandle) => void
 }
 
-export type StudyHandles = ActiveCardHandles & ScoreHeaderHandles & CardScoreHandles
+export type LoadoutHandle = { fire: (firings: readonly PayoutFiring[]) => CardScoreSlot[] }
+
+export type LoadoutHandles = {
+  registerLoadout: (handle: LoadoutHandle) => void
+  unregisterLoadout: (handle: LoadoutHandle) => void
+  fireLoadout: (firings: readonly PayoutFiring[]) => CardScoreSlot[]
+}
+
+export type StudyHandles = ActiveCardHandles &
+  ScoreHeaderHandles &
+  CardScoreHandles &
+  LoadoutHandles
 
 export type UseStudySession = ReturnType<typeof useStudySession>
 
 export function useStudySession(deck_ids: number[], ports: SessionPorts) {
   const prompts = useSessionPrompts()
   const active_card_handle = shallowRef<ActiveCardHandle | null>(null)
+  const loadout = useLoadoutRelay()
   const score_header = usePlayRelay<BankPlay>()
   const card_score = usePlayRelay<SweepPlay>()
   const study_ports: StudyPorts = {
@@ -106,6 +120,7 @@ export function useStudySession(deck_ids: number[], ports: SessionPorts) {
     registerActiveCard,
     unregisterActiveCard,
     activeCardEl,
+    ...loadout,
     registerScoreHeader: score_header.register,
     unregisterScoreHeader: score_header.unregister,
     registerCardScore: card_score.register,
@@ -124,6 +139,24 @@ function useVisibilityInputs(dispatch: (input: StudyInput) => void) {
   function dispatchVisibility() {
     dispatch({ type: document.hidden ? 'app-hidden' : 'app-shown' })
   }
+}
+
+function useLoadoutRelay(): LoadoutHandles {
+  const loadout = shallowRef<LoadoutHandle | null>(null)
+
+  function registerLoadout(handle: LoadoutHandle) {
+    loadout.value = handle
+  }
+
+  function unregisterLoadout(handle: LoadoutHandle) {
+    if (loadout.value === handle) loadout.value = null
+  }
+
+  function fireLoadout(firings: readonly PayoutFiring[]): CardScoreSlot[] {
+    return loadout.value?.fire(firings) ?? []
+  }
+
+  return { registerLoadout, unregisterLoadout, fireLoadout }
 }
 
 function usePlayRelay<P>() {

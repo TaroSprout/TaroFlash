@@ -181,6 +181,32 @@ describe('foil', () => {
   })
 })
 
+describe('hard', () => {
+  const DEAL = new Date(2026, 0, 2, 9, 0)
+
+  function dealtAt(difficulty) {
+    const card = reviewedCard(DEAL)
+
+    return forecastOf({ ...card, review: { ...card.review, difficulty } }, SCHEDULER, DEAL)
+  }
+
+  test.each([
+    [6.99, false],
+    [7, true],
+    [9.5, true]
+  ])('a card of difficulty %s is hard: %s', (difficulty, hard) => {
+    expect(dealtAt(difficulty).hard).toBe(hard)
+  })
+
+  test('a new card is not hard', () => {
+    expect(forecastOf({ id: 7 }, SCHEDULER, DEAL).hard).toBe(false)
+  })
+
+  test('a card whose difficulty is unreadable is not hard', () => {
+    expect(dealtAt(Number.NaN).hard).toBe(false)
+  })
+})
+
 describe('overdue and lapsed', () => {
   const DEAL = new Date(2026, 0, 2, 9, 0)
 
@@ -730,8 +756,8 @@ describe('grade with a loadout', () => {
     expect(score.firings).toEqual([{ card_id: 1, key: 'redemption' }])
   })
 
-  test('Redemption on a lapsed pass lifts Fortune by a tenth', () => {
-    expect(graded(['redemption'], { lapsed: true }).fortune).toBe(1.1)
+  test('Redemption leaves Fortune alone on a lapsed pass that is not overdue', () => {
+    expect(graded(['redemption'], { lapsed: true }).fortune).toBe(1)
   })
 
   test('Redemption on an overdue and lapsed pass lifts Fortune by a tenth, not two', () => {
@@ -745,7 +771,7 @@ describe('grade with a loadout', () => {
     expect(score.firings).toEqual([])
   })
 
-  test('Redemption does not fire on a pass that is neither overdue nor lapsed', () => {
+  test('Redemption does not fire on a pass that is not overdue', () => {
     expect(graded(['redemption'], {}).fortune).toBe(1)
   })
 
@@ -759,6 +785,41 @@ describe('grade with a loadout', () => {
     const next = grade(withDealt(from, 1, dealt), scheduled(1))
 
     expect(next.record.score.fortune).toBe(1.1)
+  })
+
+  test('Consolation scores a fail a fifth of its pass points, Fortune untouched', () => {
+    const score = graded(['consolation'], { passed: false })
+
+    expect(score.points).toBeCloseTo(10000 + 0.2 * POINTS_PER_PASS)
+    expect(score.fortune).toBe(1)
+    expect(score.firings).toEqual([{ card_id: 1, key: 'consolation' }])
+  })
+
+  test('Consolation publishes its firing on the failed card before the score moves', () => {
+    const powerups = startPowerUps(['consolation'], {})
+    const from = { ...record('studying', [1, 2]), score: BANKED, powerups }
+
+    const next = grade(withDealt(from, 1), scheduled(1, { passed: false }))
+
+    expect(next.facts).toEqual([
+      {
+        kind: 'fail-fired',
+        card_id: 1,
+        firings: [{ key: 'consolation', fortune: 0, points: 0.2 * POINTS_PER_PASS }]
+      },
+      SCORE_MOVED,
+      served(2)
+    ])
+  })
+
+  test('Consolation stays quiet on a pass', () => {
+    const powerups = startPowerUps(['consolation'], {})
+    const from = { ...record('studying', [1, 2]), score: BANKED, powerups }
+
+    const next = grade(withDealt(from, 1), scheduled(1))
+
+    expect(next.record.score.points).toBe(10200)
+    expect(next.facts).toEqual([SCORE_MOVED, served(2)])
   })
 
   test('an empty loadout keeps Fortune at 1 and banks the whole score', () => {

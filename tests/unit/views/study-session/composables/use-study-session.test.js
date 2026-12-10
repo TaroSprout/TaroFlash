@@ -208,8 +208,49 @@ describe('active card handle', () => {
   })
 })
 
+describe('loadout handle', () => {
+  const FIRINGS = [{ key: 'consolation', fortune: 0, points: 2 }]
+
+  test('fireLoadout hands the firings to the registered loadout and returns its slots', () => {
+    const { study } = makeStudySession()
+    const slots = [{ fires: true }]
+    const handle = { fire: vi.fn(() => slots) }
+    study.handles.registerLoadout(handle)
+
+    const fired = study.handles.fireLoadout(FIRINGS)
+
+    expect(handle.fire).toHaveBeenCalledExactlyOnceWith(FIRINGS)
+    expect(fired).toBe(slots)
+  })
+
+  test('with no loadout registered, fires no slots', () => {
+    const { study } = makeStudySession()
+
+    expect(study.handles.fireLoadout(FIRINGS)).toEqual([])
+  })
+
+  test('unregistering a stale loadout leaves the newer one in place', () => {
+    const { study } = makeStudySession()
+    const old_handle = { fire: vi.fn(() => []) }
+    const new_handle = { fire: vi.fn(() => []) }
+    study.handles.registerLoadout(old_handle)
+    study.handles.registerLoadout(new_handle)
+
+    study.handles.unregisterLoadout(old_handle)
+    study.handles.fireLoadout(FIRINGS)
+
+    expect(new_handle.fire).toHaveBeenCalledOnce()
+    expect(old_handle.fire).not.toHaveBeenCalled()
+  })
+})
+
 describe('score header handle', () => {
-  const BANK = { beat: 'bank', from: expect.any(Object), to: expect.any(Object) }
+  const BANK = {
+    beat: 'bank',
+    from: expect.any(Object),
+    to: expect.any(Object),
+    firings: []
+  }
 
   function bankOf(engine) {
     return engine.getState().ui.score.bank

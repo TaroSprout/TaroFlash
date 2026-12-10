@@ -320,7 +320,7 @@ describe('arrival preview', () => {
     const { score } = graded.session.record
 
     expect(score.points).toBeCloseTo(preview.points)
-    expect(preview.firings).toEqual([{ key: 'beginners_luck', fortune: 0.1 }])
+    expect(preview.firings).toEqual([{ key: 'beginners_luck', fortune: 0.1, points: 0 }])
     expect(score.fortune).toBeCloseTo(1 + 0.1)
   })
 

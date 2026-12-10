@@ -1,4 +1,4 @@
-import type { PowerUpKey, Spend, SpendAt } from '@shared/powerups'
+import type { PayoutFiring, PowerUpKey, Spend, SpendAt } from '@shared/powerups'
 
 export type AwardFact =
   | { kind: 'bank-score'; clips: number }
@@ -8,9 +8,13 @@ export type SessionFact =
   | { kind: 'card-served'; card_id: number }
   | { kind: 'study-started'; card_id: number }
   | { kind: 'score-moved' }
+  | { kind: 'fail-fired'; card_id: number; firings: readonly PayoutFiring[] }
   | AwardFact
 
-const AWARD_KINDS: readonly string[] = ['bank-score', 'spend'] satisfies readonly AwardFact['kind'][]
+const AWARD_KINDS: readonly string[] = [
+  'bank-score',
+  'spend'
+] satisfies readonly AwardFact['kind'][]
 
 export function droppedOnServe<T>(held: T | null, facts: readonly SessionFact[]): T | null {
   if (!held || !facts.some((fact) => fact.kind === 'card-served')) return held

@@ -1,4 +1,5 @@
 import type { ItemDeclaration, ItemKey } from '@shared/items'
+import { passPoints } from '@shared/rewards'
 import type { HandKey, SlottedKey } from './registry.ts'
 
 export type PowerUpPlay = 'slotted' | 'hand'
@@ -11,6 +12,7 @@ export type AnswerFacts = {
   foil: boolean
   overdue: boolean
   lapsed: boolean
+  hard: boolean
 }
 
 export type ScoredAnswerFacts = AnswerFacts & {
@@ -25,16 +27,22 @@ export type HistoryEntry =
 
 export type Firing = { card_id: number; key: SlottedKey }
 
-export type PayoutFiring = { key: SlottedKey; fortune: number }
+export type Raise = { fortune: number; points: number }
+
+export type PayoutFiring = Raise & { key: SlottedKey }
 
 export type AnswerPlay = {
   answer: AnswerFacts
   history: readonly HistoryEntry[]
 }
 
+export type ScoredAnswerPlay = AnswerPlay & { answer: ScoredAnswerFacts }
+
 export type Amount = number | ((play: AnswerPlay) => number)
 
-export type PowerUpChange = { kind: 'raise-fortune'; by: Amount }
+export type PowerUpChange =
+  | { kind: 'raise-fortune'; by: Amount }
+  | { kind: 'add-points'; share: Amount }
 
 export type HandChange = { kind: 'trade-card'; offers: number }
 
@@ -68,6 +76,8 @@ export const LOADOUT_SLOTS = 3
 
 export const SPENT_IF_FIRED = { charges: 1, spent: 'on-finish' } as const
 
+export const NO_RAISE: Raise = { fortune: 0, points: 0 }
+
 function round1(value: number): number {
   return Math.round(value * 10) / 10
 }
@@ -80,17 +90,34 @@ export function raiseFortune(by: Amount): PowerUpChange {
   return { kind: 'raise-fortune', by }
 }
 
+export function addPoints(share: Amount): PowerUpChange {
+  return { kind: 'add-points', share }
+}
+
 export function tradeCard(offers: number): HandChange {
   return { kind: 'trade-card', offers }
 }
 
-export function applyChange(fortune: number, change: PowerUpChange, play: AnswerPlay): number {
-  const boost = amountOf(change.by, play)
-
+export function applyChange(raised: Raise, change: PowerUpChange, play: ScoredAnswerPlay): Raise {
   switch (change.kind) {
     case 'raise-fortune':
-      return addFortune(fortune, boost)
+      return { ...raised, fortune: raisedFortune(raised.fortune, change.by, play) }
+    case 'add-points':
+      return { ...raised, points: raised.points + pointsShare(change.share, play) }
   }
+}
+
+function raisedFortune(fortune: number, by: Amount, play: AnswerPlay): number {
+  const boost = amountOf(by, play)
+
+  return addFortune(fortune, boost)
+}
+
+function pointsShare(share: Amount, play: ScoredAnswerPlay): number {
+  const fraction = amountOf(share, play)
+  const base = passPoints(play.answer)
+
+  return fraction * base
 }
 
 function amountOf(amount: Amount, play: AnswerPlay): number {

@@ -1,9 +1,13 @@
 import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
 import { gsap } from 'gsap'
 import {
+  BANK_COUNTED,
+  bankFiredScore,
   CARD_SCORE_FADE,
+  cardScoreSlots,
   cardScoreEnter,
   cardScoreLeave,
+  FIRED_BANK_LEAD,
   SWEEP_STEP,
   sweepCardScore
 } from '@/utils/animations/card-score'
@@ -11,12 +15,13 @@ import { BUMP_RISE } from '@/utils/animations/count-bump'
 
 const BASE = { points: 0, fortune: 0 }
 
-function slot(firing = 0) {
+function slot(firing = 0, points = 0) {
   return {
     card: document.createElement('div'),
     floater: document.createElement('span'),
-    fires: firing > 0,
-    firing
+    fires: firing > 0 || points > 0,
+    firing,
+    points
   }
 }
 
@@ -180,9 +185,125 @@ describe('sweepCardScore', () => {
     expect(timeline.duration()).toBeGreaterThan(CARD_SCORE_FADE + 2 * SWEEP_STEP)
   })
 
+  test('pops a points firing and counts its points on from the base', () => {
+    const counted = hooks()
+    const long_shot = slot(0, 3)
+    const base = { points: 2, fortune: 0 }
+    const timeline = sweepCardScore({ slots: [long_shot], base }, label(), counted)
+
+    timeline.time(CARD_SCORE_FADE + 2 * 0.06 + BUMP_RISE + 0.01)
+
+    expect(long_shot.card.style.transform).not.toBe('')
+    expect(Number(long_shot.floater.style.opacity)).toBeGreaterThan(0)
+
+    timeline.progress(1)
+
+    expect(counted.onPoints.mock.calls).toEqual([[1], [2], [3], [4], [5]])
+    expect(counted.onFortune).not.toHaveBeenCalled()
+    expect(counted.onFire.mock.calls).toEqual([[0]])
+  })
+
   test('an empty loadout only waits out the fade', () => {
     const timeline = sweepCardScore({ slots: [], base: BASE }, label(), hooks())
 
     expect(timeline.duration()).toBeCloseTo(CARD_SCORE_FADE)
+  })
+})
+
+describe('bankFiredScore', () => {
+  const FROM = { points: 10, fortune: 1 }
+  const TO = { points: 13, fortune: 1 }
+
+  test('starts the bank count as the last slot pop peaks', () => {
+    const counted = hooks()
+    const consolation = slot(0, 3)
+    const timeline = bankFiredScore({ slots: [consolation], from: FROM, to: TO }, label(), counted)
+
+    timeline.time(FIRED_BANK_LEAD + BUMP_RISE + 0.1)
+
+    expect(counted.onPoints).toHaveBeenCalled()
+  })
+
+  test('pops each firing slot as the bank counts', () => {
+    const counted = hooks()
+    const consolation = slot(0, 3)
+    const timeline = bankFiredScore(
+      { slots: [slot(), consolation], from: FROM, to: TO },
+      label(),
+      counted
+    )
+
+    timeline.time(FIRED_BANK_LEAD + BUMP_RISE + 0.01)
+
+    expect(consolation.card.style.transform).not.toBe('')
+    expect(Number(consolation.floater.style.opacity)).toBeGreaterThan(0)
+    expect(counted.onFire.mock.calls).toEqual([[0]])
+
+    timeline.progress(1)
+
+    expect(counted.onPoints.mock.calls.at(-1)).toEqual([13])
+  })
+
+  test('marks the end of the count before the floater finishes drifting', () => {
+    const counted = hooks()
+    const consolation = slot(0, 3)
+    const timeline = bankFiredScore({ slots: [consolation], from: FROM, to: TO }, label(), counted)
+    const at = timeline.labels[BANK_COUNTED]
+
+    timeline.time(at)
+
+    expect(counted.onPoints.mock.calls.at(-1)).toEqual([13])
+    expect(at).toBeLessThan(timeline.duration())
+  })
+
+  test('holds a pause before the first firing slot pops', () => {
+    const counted = hooks()
+    const consolation = slot(0, 3)
+    const timeline = bankFiredScore({ slots: [consolation], from: FROM, to: TO }, label(), counted)
+
+    timeline.time(FIRED_BANK_LEAD - 0.05)
+
+    expect(consolation.card.style.transform).toBe('')
+    expect(counted.onFire).not.toHaveBeenCalled()
+  })
+
+  test('leaves a quiet slot still', () => {
+    const quiet = slot()
+    const timeline = bankFiredScore({ slots: [quiet], from: FROM, to: TO }, label(), hooks())
+
+    timeline.time(0.05)
+
+    expect(quiet.card.style.transform).toBe('')
+  })
+
+  test('with no firing slot, counts at once', () => {
+    const counted = hooks()
+    const timeline = bankFiredScore({ slots: [], from: FROM, to: TO }, label(), counted)
+
+    timeline.time(0.2)
+
+    expect(counted.onPoints).toHaveBeenCalled()
+    expect(counted.onFire).not.toHaveBeenCalled()
+  })
+})
+
+describe('cardScoreSlots', () => {
+  test("pairs each loadout key with its slot's card and floater and its firing's raise", () => {
+    const cards = [document.createElement('div'), document.createElement('div')]
+    const floaters = [document.createElement('span'), document.createElement('span')]
+    const firings = [{ key: 'long_shot', fortune: 0, points: 2.5 }]
+
+    const slots = cardScoreSlots(['steady_hand', 'long_shot'], { cards, floaters }, firings)
+
+    expect(slots).toEqual([
+      { card: cards[0], floater: floaters[0], fires: false, firing: 0, points: 0 },
+      { card: cards[1], floater: floaters[1], fires: true, firing: 0, points: 2.5 }
+    ])
+  })
+
+  test('skips a slot with no card rendered', () => {
+    const slots = cardScoreSlots(['steady_hand'], { cards: [], floaters: [] }, [])
+
+    expect(slots).toEqual([])
   })
 })

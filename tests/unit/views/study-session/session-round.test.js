@@ -1,26 +1,8 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { FOIL_POINTS_FACTOR, POINTS_PER_PASS } from '@shared/rewards'
-import { passPoints, roundResult, roundTarget } from '@/views/study-session/session-round'
+import { FOIL_POINTS_FACTOR, passPoints } from '@shared/rewards'
+import { roundResult, roundTarget } from '@/views/study-session/session-round'
 
 const recall = (weight) => Math.exp(-weight)
-
-describe('passPoints', () => {
-  test('scores a pass at its weight times its difficulty factor times the pass points', () => {
-    expect(passPoints({ weight: 0.5, difficulty_factor: 0.25 })).toBe(0.5 * 0.25 * POINTS_PER_PASS)
-  })
-
-  test('scores a foil pass at the foil factor times the same plain pass', () => {
-    const plain = { weight: 0.5, difficulty_factor: 0.25, foil: false }
-
-    expect(passPoints({ ...plain, foil: true })).toBe(passPoints(plain) * FOIL_POINTS_FACTOR)
-  })
-
-  test('scores a forecast without foil as not foil', () => {
-    const plain = { weight: 0.5, difficulty_factor: 0.25, foil: false }
-
-    expect(passPoints({ weight: 0.5, difficulty_factor: 0.25 })).toBe(passPoints(plain))
-  })
-})
 
 describe('roundTarget', () => {
   test('sums each dealt card at its recall times its pass points', () => {

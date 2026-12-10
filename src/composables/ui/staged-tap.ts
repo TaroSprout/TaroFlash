@@ -8,7 +8,7 @@ import {
   playButtonSweep,
   playButtonTap
 } from '@/utils/animations/button-tap'
-import { settled } from '@/utils/motion/interrupt'
+import { settled, untilLabel } from '@/utils/motion/interrupt'
 import { emitSfx } from '@/sfx/bus'
 import { useMotionScope } from './motion-scope'
 import type { SfxRole } from '@/sfx/roles'
@@ -53,14 +53,6 @@ export interface TapCallOptions {
  */
 function playTapAudio(tapOpts: TapCallOptions) {
   if (tapOpts.audio) emitSfx(tapOpts.audio)
-}
-
-function untilPeak(timeline: gsap.core.Timeline, finished: Promise<void>) {
-  const peak = new Promise<void>((resolve) => {
-    timeline.call(resolve, undefined, BUTTON_TAP_PEAK)
-  })
-
-  return Promise.race([peak, finished])
 }
 
 export function useStagedTap(options: StagedTapOptions = {}) {
@@ -110,7 +102,7 @@ export function useStagedTap(options: StagedTapOptions = {}) {
         const timeline = scope.add(() => playButtonTap(target, { yoyo, hold, duration }))
         const finished = settled(timeline)
 
-        await untilPeak(timeline, finished)
+        await untilLabel(timeline, BUTTON_TAP_PEAK, finished)
         if (phase === 'peak') {
           playTapAudio(tapOpts)
           action?.(e)

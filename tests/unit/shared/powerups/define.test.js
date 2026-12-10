@@ -1,5 +1,13 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { addFortune, applyChange, definePowerUp, raiseFortune } from '@shared/powerups'
+import {
+  addFortune,
+  addPoints,
+  applyChange,
+  definePowerUp,
+  NO_RAISE,
+  raiseFortune
+} from '@shared/powerups'
+import { FOIL_POINTS_FACTOR, POINTS_PER_PASS } from '@shared/rewards'
 
 describe('definePowerUp', () => {
   test('returns the power-up it was given', () => {
@@ -30,30 +38,84 @@ describe('raiseFortune', () => {
   })
 })
 
+describe('addPoints', () => {
+  test('is an add-points change by the given share', () => {
+    expect(addPoints(0.2)).toEqual({ kind: 'add-points', share: 0.2 })
+  })
+})
+
 describe('applyChange', () => {
   const PLAY = {
-    answer: { passed: true, is_new: false, before_interval: 0, target_retention: 0.9 },
+    answer: {
+      card_id: 1,
+      passed: true,
+      is_new: false,
+      before_interval: 0,
+      target_retention: 0.9,
+      weight: 0.5,
+      difficulty_factor: 1,
+      foil: false
+    },
     history: [{ kind: 'hand-play', key: 'draw_again', card_id: 1, picked: 2 }]
   }
+  const PASS_POINTS = 0.5 * POINTS_PER_PASS
 
   test('a raise-fortune change adds its amount to fortune', () => {
-    expect(applyChange(1, raiseFortune(0.1), PLAY)).toBe(1.1)
+    expect(applyChange({ fortune: 1, points: 0 }, raiseFortune(0.1), PLAY)).toEqual({
+      fortune: 1.1,
+      points: 0
+    })
   })
 
   test('snaps the raised fortune to tenths', () => {
-    expect(applyChange(1.1, raiseFortune(0.2), PLAY)).toBe(1.3)
+    expect(applyChange({ fortune: 1.1, points: 0 }, raiseFortune(0.2), PLAY).fortune).toBe(1.3)
   })
 
   test('works out an amount from the play', () => {
     const byHistory = raiseFortune(({ history }) => history.length * 0.1)
 
-    expect(applyChange(1, byHistory, PLAY)).toBe(1.1)
+    expect(applyChange({ fortune: 1, points: 0 }, byHistory, PLAY).fortune).toBe(1.1)
   })
 
   test('snaps a worked-out amount to tenths', () => {
     const byTarget = raiseFortune(({ answer }) => answer.target_retention / 3)
 
-    expect(applyChange(1.1, byTarget, PLAY)).toBe(1.4)
+    expect(applyChange({ fortune: 1.1, points: 0 }, byTarget, PLAY).fortune).toBe(1.4)
+  })
+
+  test('an add-points change adds its share of the pass points, leaving fortune alone', () => {
+    expect(applyChange(NO_RAISE, addPoints(0.2), PLAY)).toEqual({
+      fortune: 0,
+      points: 0.2 * PASS_POINTS
+    })
+  })
+
+  test('an add-points change prices a foil card at its foil pass points', () => {
+    const foil = { ...PLAY, answer: { ...PLAY.answer, foil: true } }
+
+    expect(applyChange(NO_RAISE, addPoints(0.5), foil).points).toBeCloseTo(
+      0.5 * PASS_POINTS * FOIL_POINTS_FACTOR,
+      9
+    )
+  })
+
+  test('an add-points change prices a failed card as if passed', () => {
+    const failed = { ...PLAY, answer: { ...PLAY.answer, passed: false } }
+
+    expect(applyChange(NO_RAISE, addPoints(0.2), failed).points).toBe(0.2 * PASS_POINTS)
+  })
+
+  test('works out a share from the play', () => {
+    const byHistory = addPoints(({ history }) => history.length * 0.5)
+
+    expect(applyChange(NO_RAISE, byHistory, PLAY).points).toBe(0.5 * PASS_POINTS)
+  })
+
+  test('adds onto the points already raised', () => {
+    expect(applyChange({ fortune: 1, points: 10 }, addPoints(0.2), PLAY)).toEqual({
+      fortune: 1,
+      points: 10 + 0.2 * PASS_POINTS
+    })
   })
 })
 

@@ -131,7 +131,7 @@ describe('ShopDetail', () => {
 
     expect(detail.name.text()).toBe('Redemption')
     expect(detail.description.text()).toBe(
-      "Raises Fortune by +0.1 each time you pass a card that's overdue or one you forgot last time."
+      'Raises Fortune by +0.1 each time you pass an overdue card.'
     )
   })
 

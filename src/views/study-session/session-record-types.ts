@@ -98,4 +98,6 @@ export type RestoreInput = Omit<SeedInput, 'target' | 'dealt'> & {
   powerups?: PowerUpState
 }
 
-export type Forecast = { weight: number; difficulty_factor: number; foil: boolean }
+export type Scoring = Pick<SessionRecord, 'score' | 'powerups'>
+
+export type PlayedAnswer = Scoring & { payout: Payout }

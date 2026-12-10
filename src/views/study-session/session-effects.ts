@@ -17,7 +17,12 @@ export type SweepPlay = {
   firings: readonly PayoutFiring[]
 }
 
-export type BankPlay = { beat: 'bank'; from: ScoreShown; to: ScoreShown }
+export type BankPlay = {
+  beat: 'bank'
+  from: ScoreShown
+  to: ScoreShown
+  firings: readonly PayoutFiring[]
+}
 
 export type ScorePlay = SweepPlay | BankPlay
 

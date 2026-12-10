@@ -10,7 +10,9 @@ const { motion } = vi.hoisted(() => ({ motion: { quiet: false } }))
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub(motion) }))
 
-vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
+const { emitSfx } = vi.hoisted(() => ({ emitSfx: vi.fn() }))
+
+vi.mock('@/sfx/bus', () => ({ emitSfx, emitHoverSfx: vi.fn() }))
 
 vi.mock(
   '@/views/study-session/composables/study-session-context',
@@ -22,6 +24,7 @@ const mounted = []
 beforeEach(() => {
   motion.quiet = false
   sessionDispatch.mockClear()
+  emitSfx.mockClear()
 })
 
 afterEach(() => {
@@ -32,8 +35,17 @@ function beat(shown = {}, overrides = {}) {
   return { bank: 'still', shown: { points: 0, fortune: 1, ...shown }, arrival: null, ...overrides }
 }
 
-function mountScore({ score_beat = beat(), round_target = 1200, session_score = null } = {}) {
-  const handles = { registerScoreHeader: vi.fn(), unregisterScoreHeader: vi.fn() }
+function mountScore({
+  score_beat = beat(),
+  round_target = 1200,
+  session_score = null,
+  fired_slots = []
+} = {}) {
+  const handles = {
+    registerScoreHeader: vi.fn(),
+    unregisterScoreHeader: vi.fn(),
+    fireLoadout: vi.fn(() => fired_slots)
+  }
 
   mockSessionContext({
     view: { score_beat, round_target, session_score },
@@ -140,7 +152,12 @@ describe('SessionHeaderScore', () => {
 })
 
 describe('the score header handle', () => {
-  const BANK = { beat: 'bank', from: { points: 0, fortune: 1 }, to: { points: 3, fortune: 1.2 } }
+  const BANK = {
+    beat: 'bank',
+    from: { points: 0, fortune: 1 },
+    to: { points: 3, fortune: 1.2 },
+    firings: []
+  }
 
   test('registers on mount and unregisters on unmount', () => {
     const { wrapper, handles, header } = mountScore()
@@ -182,5 +199,57 @@ describe('the score header handle', () => {
     await flushPromises()
 
     expect(dispatched()).toEqual([{ type: 'score-banked' }])
+  })
+
+  describe('when a fail pays a power-up', () => {
+    const CONSOLATION = { key: 'consolation', fortune: 0, points: 2 }
+    const PAID = { ...BANK, to: { points: 2, fortune: 1 }, firings: [CONSOLATION] }
+
+    function firedSlot() {
+      const card = document.createElement('div')
+      const floater = document.createElement('span')
+
+      document.body.append(card, floater)
+
+      return { card, floater, fires: true, firing: 0, points: 2 }
+    }
+
+    test("fires the loadout with the bank's firings", () => {
+      const { handles, header } = mountScore()
+
+      header().play(PAID)
+
+      expect(handles.fireLoadout).toHaveBeenCalledExactlyOnceWith([CONSOLATION])
+    })
+
+    test('pops the paying slot and floats its points before the header counts them', async () => {
+      const slot = firedSlot()
+      const { wrapper, header } = mountScore({ fired_slots: [slot] })
+
+      header().play(PAID)
+      await vi.waitFor(() => expect(slot.card.style.transform).not.toBe(''), { timeout: 500 })
+
+      expect(wrapper.points.text()).toBe('0')
+
+      await vi.waitFor(() => expect(Number(slot.floater.style.opacity)).toBeGreaterThan(0), {
+        timeout: 500
+      })
+      await settle(2000)
+
+      const sounds = emitSfx.mock.calls.map(([role]) => role)
+
+      expect(sounds).toEqual(['payout.deal-1', 'gesture.tick', 'gesture.tick'])
+      expect(dispatched()).toEqual([{ type: 'score-banked' }])
+    })
+
+    test('under quiet motion leaves the loadout still', () => {
+      motion.quiet = true
+      const { handles, header } = mountScore()
+
+      header().play(PAID)
+
+      expect(handles.fireLoadout).not.toHaveBeenCalled()
+      expect(dispatched()).toEqual([{ type: 'score-banked' }])
+    })
   })
 })

@@ -6,6 +6,9 @@ import PowerupVerticalMirror from './vertical-mirror.vue'
 import PowerupConcentricRings from './concentric-rings.vue'
 import PowerupCroppedDisc from './cropped-disc.vue'
 import PowerupChevronField from './chevron-field.vue'
+import PowerupZigzag from './zigzag.vue'
+import PowerupThrowArc from './throw-arc.vue'
+import PowerupWave from './wave.vue'
 import type { PowerupDivision, PowerupPalette } from './types'
 
 type PowerupCardProps = {
@@ -21,7 +24,10 @@ const DIVISION_COMPONENTS: Record<PowerupDivision, Component> = {
   'vertical-mirror': PowerupVerticalMirror,
   'concentric-rings': PowerupConcentricRings,
   'cropped-disc': PowerupCroppedDisc,
-  'chevron-field': PowerupChevronField
+  'chevron-field': PowerupChevronField,
+  zigzag: PowerupZigzag,
+  'throw-arc': PowerupThrowArc,
+  wave: PowerupWave
 }
 
 const division_component = computed(() => DIVISION_COMPONENTS[division])
@@ -70,6 +76,16 @@ const division_component = computed(() => DIVISION_COMPONENTS[division])
 .powerup-card[data-ink='teal'] {
   --pu-base: var(--color-teal-500);
   --pu-deep: var(--color-teal-700);
+}
+
+.powerup-card[data-ink='orange'] {
+  --pu-base: var(--color-orange-700);
+  --pu-deep: var(--color-orange-800);
+}
+
+.powerup-card[data-ink='red'] {
+  --pu-base: var(--color-red-500);
+  --pu-deep: var(--color-red-700);
 }
 
 .powerup-card {

@@ -56,7 +56,12 @@ function mountSessionStudying({ active_card = CARD, score_beat = swept() } = {})
       departing: null,
       pending_choice: null
     },
-    handles: { registerCardScore: vi.fn(), unregisterCardScore: vi.fn() }
+    handles: {
+      registerCardScore: vi.fn(),
+      unregisterCardScore: vi.fn(),
+      registerLoadout: vi.fn(),
+      unregisterLoadout: vi.fn()
+    }
   })
 
   const wrapper = SessionStudying.mount({ global: { stubs: { CardStage: CardStageStub } } })

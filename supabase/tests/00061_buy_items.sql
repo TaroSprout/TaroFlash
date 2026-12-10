@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(26);
+SELECT plan(27);
 
 SELECT tests.create_user('61616161-6161-6161-6161-616161616101'::uuid, 'shop_member_alice');
 SELECT tests.create_user('61616161-6161-6161-6161-616161616102'::uuid, 'shop_member_bob');
@@ -215,6 +215,22 @@ SELECT is(
   public.get_owned_items(),
   '{"redemption":101}'::jsonb,
   'a -1 item row lowers the held count and a held count of zero drops the key'
+);
+
+SET LOCAL role = 'postgres';
+
+SELECT tests.create_user('61616161-6161-6161-6161-616161616103'::uuid, 'shop_member_carol');
+
+INSERT INTO public.paperclip_ledger (member_id, amount, rule_key, occasion)
+VALUES ('61616161-6161-6161-6161-616161616103'::uuid, 60, 'study.session_score', 'session:6161cccc-6161-6161-6161-616161616103:score');
+
+SELECT tests.set_claims('61616161-6161-6161-6161-616161616103'::uuid);
+SET LOCAL role = 'authenticated';
+
+SELECT is(
+  public.buy_items('[{"key":"grit","occasion":"h1","cost":15},{"key":"long_shot","occasion":"h2","cost":20},{"key":"consolation","occasion":"h3","cost":20}]'::jsonb),
+  '{"balance":5,"owned":{"grit":1,"long_shot":1,"consolation":1}}'::jsonb,
+  'grit, long_shot and consolation are power-ups the shop sells'
 );
 
 SELECT * FROM finish();

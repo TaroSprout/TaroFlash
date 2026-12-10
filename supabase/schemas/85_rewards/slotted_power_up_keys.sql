@@ -2,7 +2,7 @@ CREATE FUNCTION public.slotted_power_up_keys() RETURNS text[]
     LANGUAGE sql IMMUTABLE
     SET search_path TO 'public'
     AS $$
-  SELECT ARRAY['beginners_luck', 'steady_hand', 'hot_hand', 'redemption']::text[];
+  SELECT ARRAY['beginners_luck', 'steady_hand', 'hot_hand', 'redemption', 'grit', 'long_shot', 'consolation']::text[];
 $$;
 
 

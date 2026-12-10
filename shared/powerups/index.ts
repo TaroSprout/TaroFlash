@@ -1,8 +1,10 @@
 export {
   addFortune,
+  addPoints,
   applyChange,
   definePowerUp,
   LOADOUT_SLOTS,
+  NO_RAISE,
   raiseFortune,
   tradeCard,
   type Amount,
@@ -17,7 +19,9 @@ export {
   type PowerUp,
   type PowerUpChange,
   type PowerUpPlay,
+  type Raise,
   type ScoredAnswerFacts,
+  type ScoredAnswerPlay,
   type SlottedPowerUp,
   SPENT_IF_FIRED
 } from './define.ts'
@@ -52,6 +56,12 @@ export { STEADY_HAND_DAYS, steadyHand } from './steady-hand.ts'
 export { beginnersLuck } from './beginners-luck.ts'
 
 export { REDEMPTION_FORTUNE, redemption } from './redemption.ts'
+
+export { GRIT_FORTUNE_PER_STACK, GRIT_MAX_STACKS, grit, gritStacks } from './grit.ts'
+
+export { LONG_SHOT_SHARE, longShot } from './long-shot.ts'
+
+export { CONSOLATION_SHARE, consolation } from './consolation.ts'
 
 export { DRAW_AGAIN_COST, DRAW_AGAIN_OFFERS, drawAgain } from './draw-again.ts'
 

@@ -1,5 +1,11 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { REDEMPTION_FORTUNE, applyChange, raiseFortune, redemption } from '@shared/powerups'
+import {
+  NO_RAISE,
+  REDEMPTION_FORTUNE,
+  applyChange,
+  raiseFortune,
+  redemption
+} from '@shared/powerups'
 import { passPlay as play } from '@tests/fixtures/power-up-play'
 
 function fortuneAfter(facts) {
@@ -7,7 +13,12 @@ function fortuneAfter(facts) {
 
   if (!redemption.fires(answered)) return 0
 
-  return redemption.changes.reduce((fortune, change) => applyChange(fortune, change, answered), 0)
+  const raised = redemption.changes.reduce(
+    (sum, change) => applyChange(sum, change, answered),
+    NO_RAISE
+  )
+
+  return raised.fortune
 }
 
 describe('redemption', () => {
@@ -19,8 +30,8 @@ describe('redemption', () => {
     expect(redemption.fires(play({ overdue: true }))).toBe(true)
   })
 
-  test('fires on a passed lapsed card', () => {
-    expect(redemption.fires(play({ lapsed: true }))).toBe(true)
+  test('does not fire on a passed lapsed card that is not overdue', () => {
+    expect(redemption.fires(play({ lapsed: true }))).toBe(false)
   })
 
   test('fires on a passed card that is both overdue and lapsed', () => {
@@ -43,7 +54,7 @@ describe('redemption', () => {
     expect(redemption.fires(play({ passed: false, lapsed: true }))).toBe(false)
   })
 
-  test('does not fire on a pass that is neither overdue nor lapsed', () => {
+  test('does not fire on a pass that is not overdue', () => {
     expect(redemption.fires(play())).toBe(false)
   })
 

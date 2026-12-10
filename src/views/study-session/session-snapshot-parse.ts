@@ -108,7 +108,7 @@ function isDealtCard(value: unknown): value is DealtCard {
 
   const { weight, difficulty_factor, before_interval, target_retention, is_new, foil } = value
   const measures = [weight, difficulty_factor, before_interval, target_retention]
-  const flags = [value.overdue, value.lapsed]
+  const flags = [value.overdue, value.lapsed, value.hard]
 
   return (
     measures.every(isFiniteNumber) &&
@@ -126,7 +126,8 @@ function dealtCardOf({
   is_new,
   foil,
   overdue,
-  lapsed
+  lapsed,
+  hard
 }: DealtCard): DealtCard {
   return {
     weight,
@@ -136,7 +137,8 @@ function dealtCardOf({
     is_new,
     foil,
     overdue: overdue === true,
-    lapsed: lapsed === true
+    lapsed: lapsed === true,
+    hard: hard === true
   }
 }
 
@@ -182,8 +184,13 @@ function parsedHistory(history: unknown): HistoryEntry[] {
 function withAnswerFlags(entry: HistoryEntry): HistoryEntry {
   if (entry.kind !== 'answer') return entry
 
-  const { foil, overdue, lapsed } = entry.answer
-  const flags = { foil: foil === true, overdue: overdue === true, lapsed: lapsed === true }
+  const { foil, overdue, lapsed, hard } = entry.answer
+  const flags = {
+    foil: foil === true,
+    overdue: overdue === true,
+    lapsed: lapsed === true,
+    hard: hard === true
+  }
 
   return { ...entry, answer: { ...entry.answer, ...flags } }
 }
@@ -208,7 +215,7 @@ function isHistoryAnswer(value: unknown): boolean {
     typeof passed === 'boolean' &&
     typeof is_new === 'boolean' &&
     measures.every(isFiniteNumber) &&
-    [value.foil, value.overdue, value.lapsed].every(isOptionalFlag)
+    [value.foil, value.overdue, value.lapsed, value.hard].every(isOptionalFlag)
   )
 }
 

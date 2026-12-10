@@ -1,9 +1,9 @@
 import { shallowRef } from 'vue'
-import type { PayoutFiring, SlottedKey } from '@shared/powerups'
+import type { SlottedKey } from '@shared/powerups'
 import { dealSfx } from '@/components/rewards'
 import { useMotionScope } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
-import { sweepCardScore, type CardScoreSlot } from '@/utils/animations/card-score'
+import { cardScoreSlots, sweepCardScore } from '@/utils/animations/card-score'
 import type { ScoreShown, SweepPlay } from '../session-effects'
 import type { ScoreMotion } from './score-motion'
 
@@ -29,7 +29,9 @@ export function useCardScoreSweep(options: CardScoreSweepOptions) {
     if (!points_el || !fortune_el) return null
 
     const base = { points, fortune: 0 }
-    const slots = slotsOf(firings)
+    const loadout = options.loadout()
+    const slot_targets = { cards: options.cards(), floaters: options.floaters() }
+    const slots = cardScoreSlots(loadout, slot_targets, firings)
     const label = { points: points_el, fortune: fortune_el }
     const hooks = {
       onPoints: tick,
@@ -43,21 +45,6 @@ export function useCardScoreSweep(options: CardScoreSweepOptions) {
     const moved = slots.flatMap(({ card, floater }) => [card, floater])
 
     return { animation, targets: [points_el, fortune_el, ...moved] }
-  }
-
-  function slotsOf(firings: readonly PayoutFiring[]): CardScoreSlot[] {
-    const cards = options.cards()
-    const floaters = options.floaters()
-
-    return options.loadout().flatMap((key, slot) => {
-      const card = cards[slot]
-      const floater = floaters[slot]
-      const fired = firings.find((firing) => firing.key === key)
-
-      if (!card || !floater) return []
-
-      return [{ card, floater, fires: fired !== undefined, firing: fired?.fortune ?? 0 }]
-    })
   }
 
   function tick(points: number) {

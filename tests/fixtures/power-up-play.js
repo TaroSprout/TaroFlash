@@ -7,6 +7,7 @@ export function passPlay(facts = {}) {
     foil: false,
     overdue: false,
     lapsed: false,
+    hard: false,
     ...facts
   }
 
