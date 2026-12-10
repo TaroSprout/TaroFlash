@@ -7,6 +7,7 @@ import {
   SWEEP_STEP,
   sweepCardScore
 } from '@/utils/animations/card-score'
+import { BUMP_RISE } from '@/utils/animations/count-bump'
 
 const BASE = { points: 0, fortune: 0 }
 
@@ -128,7 +129,7 @@ describe('sweepCardScore', () => {
     const counted = hooks()
     const timeline = sweepCardScore({ slots: [firing], base: BASE }, label(), counted)
 
-    timeline.time(CARD_SCORE_FADE + 0.05)
+    timeline.time(CARD_SCORE_FADE + BUMP_RISE + 0.05)
 
     expect(Number(firing.floater.style.opacity)).toBeGreaterThan(0)
     expect(firing.floater.style.transform).toMatch(/,\s*-\d/)
@@ -137,6 +138,25 @@ describe('sweepCardScore', () => {
 
     expect(counted.onFortune.mock.calls).toEqual([[0.1], [0.2]])
     expect(counted.onPoints).not.toHaveBeenCalled()
+  })
+
+  test('keeps a floater hidden until its slot pops', () => {
+    const quiet = slot()
+    const firing = slot(0.2)
+    const timeline = sweepCardScore({ slots: [quiet, firing], base: BASE }, label(), hooks())
+    const peak = CARD_SCORE_FADE + SWEEP_STEP + BUMP_RISE
+
+    timeline.time(0)
+
+    expect(firing.floater.style.opacity).toBe('')
+
+    timeline.time(peak - 0.01)
+
+    expect(firing.floater.style.opacity).toBe('')
+
+    timeline.time(peak + 0.01)
+
+    expect(Number(firing.floater.style.opacity)).toBeGreaterThan(0)
   })
 
   test('carries the running Fortune from one firing slot to the next', () => {

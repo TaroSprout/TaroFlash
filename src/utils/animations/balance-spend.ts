@@ -50,6 +50,7 @@ export function driftFloater(el: HTMLElement, direction: 'down' | 'up' = 'down')
       y: drift,
       duration: FLOATER_DURATION,
       ease: 'out',
+      immediateRender: false,
       clearProps: 'transform,opacity'
     }
   )

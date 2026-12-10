@@ -1,7 +1,7 @@
 import { gsap } from 'gsap'
 
 const BUMP_SCALE = 1.15
-const BUMP_RISE = 0.07
+export const BUMP_RISE = 0.07
 const BUMP_FALL = 0.11
 
 export function bumpCount(el: HTMLElement, onPeak: () => void): gsap.core.Timeline {

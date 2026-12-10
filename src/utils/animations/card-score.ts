@@ -2,7 +2,7 @@ import { gsap } from 'gsap'
 import type { Play } from '@/utils/motion/transition'
 import { DURATIONS } from '@/utils/motion/vocabulary'
 import { driftFloater } from './balance-spend'
-import { bumpCount } from './count-bump'
+import { BUMP_RISE, bumpCount } from './count-bump'
 import {
   bankScore,
   countScore,
@@ -68,7 +68,7 @@ export function sweepCardScore(
 
     timeline.add(bump, cursor)
     timeline.add(count, cursor)
-    timeline.add(drift, cursor)
+    timeline.add(drift, cursor + BUMP_RISE)
     cursor += Math.max(SWEEP_STEP, counted)
     running = to
     rung++

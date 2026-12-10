@@ -68,6 +68,14 @@ describe('driftFloater', () => {
     expect(tween.vars).toMatchObject({ y: -20, opacity: 0, duration: 0.75 })
   })
 
+  test('leaves the floater hidden until the drift starts', () => {
+    const el = document.createElement('div')
+
+    driftFloater(el).pause()
+
+    expect(el.style.opacity).toBe('')
+  })
+
   test('hands the floater back to its hidden rest once it lands', () => {
     const el = document.createElement('div')
     const tween = driftFloater(el)
