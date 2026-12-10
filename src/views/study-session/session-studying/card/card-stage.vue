@@ -41,12 +41,12 @@ const motion = useMotionStore()
 const returning = ref(false)
 let awaiting_flip = false
 const stow = motionTransition(
-  (el) => stageCardReturn(el, { instant: motion.prefers_reduced_motion, deal: dealSound }),
+  (el) => stageCardReturn(el, { instant: motion.prefers_reduced_motion, rise_cue: returnSound }),
   (el) =>
     stageCardStow(el, {
       instant: motion.prefers_reduced_motion,
-      flip: flipAwaySound,
-      deal: dealSound
+      flip_cue: stowFlipSound,
+      drop_cue: stowSound
     })
 )
 
@@ -89,7 +89,7 @@ function onReturned() {
   if (display_side.value === 'cover') return emit('returned')
 
   awaiting_flip = true
-  void emitSfx('card.flip-back')
+  void emitSfx('offer.return-flip')
 }
 
 function onFlippedBack() {
@@ -99,12 +99,16 @@ function onFlippedBack() {
   emit('returned')
 }
 
-function dealSound() {
-  void emitSfx('hand.deal')
+function stowFlipSound() {
+  void emitSfx('offer.stow-flip')
 }
 
-function flipAwaySound() {
-  void emitSfx('card.flip-away')
+function stowSound() {
+  void emitSfx('offer.stow')
+}
+
+function returnSound() {
+  void emitSfx('offer.return')
 }
 
 function onStowLeave(el: Element, done: () => void) {

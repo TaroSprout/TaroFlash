@@ -25,7 +25,7 @@ const card_away = ref(hand_offer.value !== null)
 const pouch = usePouchAnchor(host)
 const offer_swap = motionTransition(
   (el) => studyOfferEnter(el, { instant: motion.prefers_reduced_motion, tick: tickTile }),
-  (el) => studyOfferLeave(el, { instant: motion.prefers_reduced_motion })
+  (el) => studyOfferLeave(el, { instant: motion.prefers_reduced_motion, tick: tickTile })
 )
 
 const { shown, visible } = useCardScoreMotion(
