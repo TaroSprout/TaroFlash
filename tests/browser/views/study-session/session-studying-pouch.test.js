@@ -38,6 +38,9 @@ const DECKS = [{ id: 1, cover_config: { palette: 'green' } }]
 const ANSWER = 'the secret answer'
 
 const mounted = []
+const hosts = []
+const DESKTOP_DIALOG = { width: 400, height: 596 }
+const PHONE_SHEET = { width: 347, height: 575 }
 
 beforeEach(() => {
   mockDispatch.mockClear()
@@ -46,6 +49,7 @@ beforeEach(() => {
 
 afterEach(() => {
   while (mounted.length > 0) mounted.pop().unmount()
+  while (hosts.length > 0) hosts.pop().remove()
 })
 
 function studyCard(id) {
@@ -55,6 +59,15 @@ function studyCard(id) {
 }
 
 const CARDS = [1, 2, 3, 4, 5].map(studyCard)
+
+function hostOf({ width, height }) {
+  const host = document.createElement('div')
+  host.style.cssText = `display: grid; width: ${width}px; height: ${height}px`
+  document.body.append(host)
+  hosts.push(host)
+
+  return host
+}
 
 function offerOf(...card_ids) {
   return card_ids.map((card_id) => ({ card_id, deck_id: 1 }))
@@ -131,7 +144,8 @@ function mount({
   hand_playable = { draw_again: true },
   hand_offer = null,
   hand_offer_key = null,
-  arrival = null
+  arrival = null,
+  size = DESKTOP_DIALOG
 } = {}) {
   mockSessionContext({
     view: {
@@ -154,7 +168,7 @@ function mount({
   })
 
   const wrapper = SessionStudying.mount({
-    attachTo: document.body,
+    attachTo: hostOf(size),
     global: { stubs: { CardStage: CardStageStub, transition: false } }
   })
   mounted.push(wrapper)
@@ -335,24 +349,25 @@ describe('SessionStudying offer', () => {
     expect(offer.cards[0].element.getBoundingClientRect().width).toBeCloseTo(full * 0.8, 0)
   })
 
-  test('choosing a card moves no card and drops Choose in below it', async () => {
+  test('choosing a card moves no card and shows Choose centred under the offered row', async () => {
     const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
     const boxOf = (id) =>
       offer.cards
         .find((card) => card.attributes('data-card-id') === id)
         .element.getBoundingClientRect()
     const before = ['4', '2', '3'].map(boxOf)
+    const row = offer.root.element.getBoundingClientRect()
 
-    await offer.tiles[1].trigger('click')
+    await tileOf(offer, '3').trigger('click')
     await vi.waitFor(() => expect(offer.choose.exists()).toBe(true))
 
-    const [four, two, three] = ['4', '2', '3'].map(boxOf)
+    const after = ['4', '2', '3'].map(boxOf)
     const choose = offer.choose.element.getBoundingClientRect()
 
-    expect([four, two, three].map(({ top, height }) => [top, height])).toEqual(
+    expect(after.map(({ top, height }) => [top, height])).toEqual(
       before.map(({ top, height }) => [top, height])
     )
-    expect(choose.top).toBeGreaterThanOrEqual(two.bottom)
+    expect(choose.left + choose.width / 2).toBeCloseTo(row.left + row.width / 2, 0)
     expect(
       offer.choose.element.contains(
         document.elementFromPoint(choose.left + choose.width / 2, choose.top + choose.height / 2)
@@ -360,6 +375,49 @@ describe('SessionStudying offer', () => {
     ).toBe(true)
     expect(offer.choose_button.icon_left.attributes('alt')).toBe('open-hand')
   })
+
+  test('switching the selection leaves Choose where it is', async () => {
+    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+
+    await tileOf(offer, '3').trigger('click')
+    const shown = offer.choose.element
+    const at = shown.getBoundingClientRect()
+    const spy = vi.spyOn(gsap, 'fromTo')
+
+    await tileOf(offer, '4').trigger('click')
+
+    expect(offer.choose.element).toBe(shown)
+    expect(offer.choose.element.getBoundingClientRect()).toEqual(at)
+    expect(spy).not.toHaveBeenCalled()
+    spy.mockRestore()
+  })
+
+  test.each([
+    ['the phone sheet', PHONE_SHEET],
+    ['the desktop dialog', DESKTOP_DIALOG]
+  ])(
+    'in %s Choose sits clear between the lowest a card can reach and the loadout',
+    async (_, size) => {
+      const { offer, loadout } = mount({ hand_offer: offerOf(4, 2, 3), size })
+      const row = offer.root.element.getBoundingClientRect()
+      const root = getComputedStyle(document.documentElement)
+      const card_w = parseFloat(root.getPropertyValue('--card-w-full')) * 0.8
+      const lowest =
+        row.top +
+        row.height / 2 +
+        (card_w * 8) / 7 / 2 +
+        36 +
+        (card_w * Math.sin((2 * Math.PI) / 180)) / 2
+
+      await tileOf(offer, '3').trigger('click')
+      const choose = offer.choose.element.getBoundingClientRect()
+      const floor = loadout.root.element.getBoundingClientRect().top
+
+      expect(choose.top - lowest).toBeGreaterThan(0)
+      expect(floor - choose.bottom).toBeGreaterThan(0)
+      expect(choose.top - lowest).toBeCloseTo(floor - choose.bottom, 0)
+    }
+  )
 
   test("shows the offered cards' stats larger than the hand tiles", () => {
     const { offer } = mount({ hand_offer: offerOf(2) })
