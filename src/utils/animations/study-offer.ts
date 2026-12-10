@@ -4,6 +4,7 @@ import { FLIP_DURATION } from './flip'
 import {
   STUDY_CARD_DROP_DURATION,
   STUDY_CARD_RISE_DURATION,
+  markedIn,
   studyCardsIn,
   studyCardsOut
 } from './study-deal'
@@ -63,7 +64,7 @@ export function studyOfferEnter(
   el: HTMLElement,
   { instant, tick }: OfferCues
 ): gsap.core.Animation {
-  const risers = marked(el, OFFER_RISER)
+  const risers = markedIn(el, OFFER_RISER)
   const rise = studyCardsIn(risers, { instant, delay: OFFER_RISE_DELAY, each: OFFER_STAGGER })
   const ticks = risers.map((_, index): TimedCue => ({ at: riseStartOf(index), play: tick }))
 
@@ -74,11 +75,11 @@ export function studyOfferLeave(
   el: HTMLElement,
   { instant, tick }: OfferCues
 ): gsap.core.Animation {
-  const risers = marked(el, OFFER_RISER)
+  const risers = markedIn(el, OFFER_RISER)
   const rise = studyCardsIn(risers, { instant, delay: 0, each: OFFER_STAGGER })
   const entry = gsap.timeline().add(rise, 0)
 
-  if (marked(el, CHOOSE_ANCHOR).length > 0) {
+  if (markedIn(el, CHOOSE_ANCHOR).length > 0) {
     const drop = offerChooseEnter(el, { instant })
     const at = Math.max(0, rise.totalDuration() - drop.duration())
 
@@ -119,7 +120,7 @@ export function stageCardReturn(
 }
 
 export function offerChooseEnter(el: HTMLElement, { instant }: StudyOfferOptions): gsap.core.Tween {
-  const anchors = marked(el, CHOOSE_ANCHOR)
+  const anchors = markedIn(el, CHOOSE_ANCHOR)
 
   return gsap.fromTo(
     anchors,
@@ -135,7 +136,7 @@ export function offerChooseEnter(el: HTMLElement, { instant }: StudyOfferOptions
 }
 
 export function offerChooseLeave(el: HTMLElement, { instant }: StudyOfferOptions): gsap.core.Tween {
-  const anchors = marked(el, CHOOSE_ANCHOR)
+  const anchors = markedIn(el, CHOOSE_ANCHOR)
 
   return gsap.to(anchors, {
     opacity: 0,
@@ -221,10 +222,4 @@ function playedBackwards(
       if (rested.length > 0) gsap.set(rested, { clearProps: RESTED_PROPS })
     }
   })
-}
-
-function marked(el: HTMLElement, selector: string): HTMLElement[] {
-  const found = el.querySelectorAll<HTMLElement>(selector)
-
-  return Array.from(found)
 }

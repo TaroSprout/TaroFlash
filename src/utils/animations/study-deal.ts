@@ -131,7 +131,7 @@ function studyDealIn(el: HTMLElement, { instant, delay }: StudyDealInOptions): g
   return timeline
 }
 
-function markedIn(el: Element, selector: string): HTMLElement[] {
+export function markedIn(el: Element, selector: string): HTMLElement[] {
   const found = el.querySelectorAll<HTMLElement>(selector)
 
   return Array.from(found)
