@@ -341,6 +341,30 @@ describe('SessionHeader', () => {
       expect(navButtons(wrapper)[0].attr('data-mode')).toBe('close')
     })
 
+    test('cross-fades the title into the score as the hand deals into studying', async () => {
+      const wrapper = mountHeader({ position: HAND, title: 'Your Hand' })
+
+      goTo(STUDYING, '')
+      await nextTick()
+
+      expect(SlotProbe.in(wrapper.center_swap, 'header-score').exists).toBe(true)
+      expect(wrapper.titles).toHaveLength(1)
+      await vi.waitFor(() => expect(wrapper.titles).toHaveLength(0))
+      expect(SlotProbe.in(wrapper.center_swap, 'header-score').exists).toBe(true)
+    })
+
+    test('fades the pouch out as the hand deals into studying', async () => {
+      const wrapper = mountHeader({ position: HAND, title: 'Your Hand' })
+
+      goTo(STUDYING, '')
+      await nextTick()
+
+      expect(SlotProbe.in(wrapper.header.end, 'session-header__pouch').exists).toBe(true)
+      await vi.waitFor(() =>
+        expect(SlotProbe.in(wrapper.header.end, 'session-header__pouch').exists).toBe(false)
+      )
+    })
+
     test('swaps instantly from the round page to studying', async () => {
       const wrapper = mountHeader({ position: COVER, title: 'Round' })
 

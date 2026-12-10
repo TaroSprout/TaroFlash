@@ -11,6 +11,10 @@ export class SessionHeader extends Section {
     return new DialogCardHeader(this)
   }
 
+  get center_swap() {
+    return this.el('center-swap')
+  }
+
   get titles() {
     return this.all('title')
   }
