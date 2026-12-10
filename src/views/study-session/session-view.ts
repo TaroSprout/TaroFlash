@@ -1,11 +1,12 @@
 import type { Grade } from 'ts-fsrs'
-import type { HandCharges, SlottedKey } from '@shared/powerups'
+import { loadoutOf, type HandCharges, type SlottedKey } from '@shared/powerups'
 import { bankedClips } from '@shared/rewards'
 import type { PayoutTally } from '@/components/rewards'
 import type { CardReviewResult } from '@type/study-session'
 import { displaySideOf } from './card-flip'
 import { indexDecks } from './deck-index'
 import { handChargesOf, offeredCardsOf, type OfferedCard } from './session-hand-play'
+import { arrivalPreview } from './session-powerups'
 import {
   categorySelectionOf,
   modeKindOf,
@@ -30,7 +31,7 @@ import {
 import type { Handoff } from './session-handoff'
 import type { PayoutBeat } from './payout-beat'
 import type { StudyState } from './session-state'
-import type { FaceSide, SessionRecord, SessionScore } from './session-record-types'
+import type { ArrivalPreview, FaceSide, SessionRecord, SessionScore } from './session-record-types'
 import { aggregateSession, type SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './session-types'
 
@@ -46,6 +47,7 @@ export type SessionFacet = {
   session_clips: number | null
   session_loadout: readonly SlottedKey[]
   round_target: number | null
+  arrival_preview: ArrivalPreview | null
   hand_offer: OfferedCard[] | null
   hand_charges: HandCharges
 }
@@ -71,7 +73,12 @@ export type StudyView = SessionFacet & UiFacet
 
 type RecordFacet = Pick<
   SessionFacet,
-  'session_score' | 'session_clips' | 'session_loadout' | 'round_target' | 'hand_charges'
+  | 'session_score'
+  | 'session_clips'
+  | 'session_loadout'
+  | 'round_target'
+  | 'arrival_preview'
+  | 'hand_charges'
 >
 
 const NO_CHARGES: HandCharges = {}
@@ -81,6 +88,7 @@ const NO_RECORD: RecordFacet = {
   session_clips: null,
   session_loadout: [],
   round_target: null,
+  arrival_preview: null,
   hand_charges: NO_CHARGES
 }
 
@@ -122,8 +130,23 @@ function recordFacetOf(record: SessionRecord | null): RecordFacet {
     session_clips: bankedClips(record.score),
     session_loadout: record.loadout,
     round_target: record.target,
+    arrival_preview: arrivalPreviewOf(record),
     hand_charges: handChargesOf(record)
   }
+}
+
+function arrivalPreviewOf(record: SessionRecord): ArrivalPreview | null {
+  const card_id = activeId(record)
+
+  if (record.phase !== 'studying' || card_id === null) return null
+
+  const dealt = record.dealt[card_id]
+
+  if (!dealt) return null
+
+  const loadout = loadoutOf(record.loadout)
+
+  return arrivalPreview(record.score, { ...dealt, card_id }, loadout)
 }
 
 export function uiFacetOf(state: StudyState): UiFacet {

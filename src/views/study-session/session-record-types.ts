@@ -11,6 +11,14 @@ export type ScoredAnswer = AnswerFacts & {
 
 export type DealtCard = Omit<ScoredAnswer, 'card_id' | 'passed'>
 
+export type PayoutFiring = { key: SlottedKey; fortune: number }
+
+export type Payout = { points: number; firings: readonly PayoutFiring[] }
+
+export type ArrivalPreview = Payout & { card_id: number }
+
+export type ArrivingCard = DealtCard & { card_id: number }
+
 export type Firing = {
   card_id: number
   key: SlottedKey
