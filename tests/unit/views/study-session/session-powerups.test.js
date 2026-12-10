@@ -13,7 +13,7 @@ import { grade } from '@/views/study-session/session-grading'
 import { dealOffer, pickOffer, playHand } from '@/views/study-session/session-hand-play'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { parseSnapshot } from '@/views/study-session/session-snapshot-parse'
-import { liveSession, scheduledGrade, withDealt } from '@tests/fixtures/study-session'
+import { DEALT_CARD, liveSession, scheduledGrade, withDealt } from '@tests/fixtures/study-session'
 
 const PLAIN = { difficulty_factor: 1, is_new: false, before_interval: 0, target_retention: 0.9 }
 
@@ -415,7 +415,7 @@ describe('playAnswer', () => {
 
 describe('arrivalPreview', () => {
   function arriving(card_id, facts = {}) {
-    return { ...PLAIN, foil: false, card_id, weight: 1, ...facts }
+    return { ...DEALT_CARD, card_id, ...facts }
   }
 
   test('previews exactly what a pass of the arriving card then banks', () => {
