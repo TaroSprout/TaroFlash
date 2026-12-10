@@ -3,17 +3,12 @@ import type { SliceInput } from './session-effects'
 import { lifecycleOf } from './session-progress'
 import type { SessionPosition } from './session-position'
 import type { PayoutInput } from './session-types'
-import { isSummaryView } from './study-stage'
 
 export type PayoutBeat = PayoutEntrance
 
-export const PAYOUT_START: PayoutBeat = 'score'
+export const PAYOUT_START: PayoutBeat = 'deal'
 
-const PAYOUT_INPUTS: readonly string[] = [
-  'payout-filled',
-  'payout-dealt',
-  'payout-settled'
-] satisfies readonly PayoutInput['type'][]
+const PAYOUT_INPUTS: readonly string[] = ['payout-dealt'] satisfies readonly PayoutInput['type'][]
 
 export function isPayoutInput<T extends { type: string }>(
   event: T
@@ -25,24 +20,6 @@ export function payoutOn(beat: PayoutBeat, { session }: Pick<SliceInput, 'sessio
   return lifecycleOf(session) === 'summary' ? beat : PAYOUT_START
 }
 
-export function payoutAfter(
-  beat: PayoutBeat,
-  position: SessionPosition,
-  input: PayoutInput
-): PayoutBeat {
-  if (!isSummaryView(position, 'payout')) return beat
-
-  if (beat === 'score' && input.type === 'payout-filled') {
-    return input.award_count > 0 ? 'deal' : 'settle'
-  }
-  if (beat === 'deal' && input.type === 'payout-dealt') return 'rest'
-  if (beat === 'settle' && input.type === 'payout-settled') return 'rest'
-
-  return beat
-}
-
-export function payoutAt(beat: PayoutBeat, position: SessionPosition): PayoutBeat {
-  if (position.phase !== 'summary' || isSummaryView(position, 'payout')) return beat
-
-  return 'rest'
+export function payoutAfter(beat: PayoutBeat, position: SessionPosition): PayoutBeat {
+  return position.phase === 'summary' && beat === 'deal' ? 'rest' : beat
 }

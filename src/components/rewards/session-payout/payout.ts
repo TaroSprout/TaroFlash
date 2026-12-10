@@ -1,41 +1,19 @@
-import { Rating } from 'ts-fsrs'
-import type { CardReviewResult } from '@type/study-session'
 import type { SfxRole } from '@/sfx/roles'
-import { REWARDS, sessionScore, type RewardKey } from '@shared/rewards'
-
-export type RatingSegment = {
-  key: 'again' | 'hard' | 'good' | 'easy'
-  rating: number
-  count: number
-  passed: boolean
-}
+import { sessionScore, type RewardKey } from '@shared/rewards'
 
 export type PayoutAward = {
   key: RewardKey
   amount: number
 }
 
-export type PayoutEntrance = 'score' | 'deal' | 'settle' | 'rest'
+export type PayoutBalance = {
+  before: number
+  after: number
+}
+
+export type PayoutEntrance = 'deal' | 'rest'
 
 export type PayoutStage = PayoutEntrance | 'cash'
-
-export type PayoutTally = {
-  correct: number
-  total: number
-  new_count: number
-}
-
-export type PayoutEarnings = {
-  awards: Record<RewardKey, number>
-  balance: number
-}
-
-const SEGMENTS = [
-  { key: 'again', rating: Rating.Again },
-  { key: 'hard', rating: Rating.Hard },
-  { key: 'good', rating: Rating.Good },
-  { key: 'easy', rating: Rating.Easy }
-] as const
 
 const DEAL_SFX = [
   'payout.deal-1',
@@ -49,31 +27,10 @@ const LABELS: Record<RewardKey, string> = {
   [sessionScore.key]: 'session-payout.session-score-card-label'
 }
 
-export function ratingOf(result: CardReviewResult) {
-  return result.rating ?? (result.passed ? Rating.Good : Rating.Again)
-}
+export function buildAwards(clips: number): PayoutAward[] {
+  if (clips <= 0) return []
 
-export function ratingSegments(results: CardReviewResult[]): RatingSegment[] {
-  return SEGMENTS.map((segment) => {
-    const members = results.filter((result) => ratingOf(result) === segment.rating)
-
-    return {
-      ...segment,
-      count: members.length,
-      passed: members.some((result) => result.passed)
-    }
-  })
-}
-
-export function buildAwards(earnings: PayoutEarnings | null): PayoutAward[] {
-  if (!earnings) return []
-
-  const awards: PayoutAward[] = REWARDS.map((reward) => ({
-    key: reward.key,
-    amount: earnings.awards[reward.key]
-  }))
-
-  return awards.filter((award) => award.amount > 0)
+  return [{ key: sessionScore.key, amount: clips }]
 }
 
 export function payoutLabelOf(key: RewardKey) {
@@ -84,12 +41,12 @@ export function totalEarned(awards: PayoutAward[]) {
   return awards.reduce((sum, award) => sum + award.amount, 0)
 }
 
-export function balanceAfter(earnings: PayoutEarnings | null) {
-  return earnings?.balance ?? 0
-}
+export function payoutBalance(balance: number | null, awards: PayoutAward[]): PayoutBalance | null {
+  if (balance === null) return null
 
-export function balanceBefore(earnings: PayoutEarnings | null, awards: PayoutAward[]) {
-  return Math.max(0, balanceAfter(earnings) - totalEarned(awards))
+  const before = Math.max(0, balance - totalEarned(awards))
+
+  return { before, after: balance }
 }
 
 export function dealSfx(step: number): SfxRole {

@@ -1,9 +1,4 @@
-import { categoryViewOf, type SessionPosition } from './session-position'
-import type { SummaryCategory } from './session-summary/aggregate'
-
-export function openCategoryOf(position: SessionPosition): SummaryCategory | null {
-  return categoryViewOf(position)?.category ?? null
-}
+import type { SessionPosition } from './session-position'
 
 export function isPouchOpen(position: SessionPosition): boolean {
   if (position.phase !== 'study' || position.stage !== 'hand') return false

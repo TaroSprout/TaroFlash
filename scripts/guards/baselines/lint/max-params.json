@@ -26,7 +26,6 @@
   "src/utils/animations/dock-leave.ts": 1,
   "src/utils/animations/overlay.ts": 1,
   "src/utils/animations/payout-awards.ts": 1,
-  "src/utils/animations/payout-score.ts": 1,
   "src/utils/animations/popover.ts": 1,
   "src/utils/animations/scrim-reveal.ts": 1,
   "src/utils/card-editor/selection-payload.ts": 1,
@@ -48,6 +47,5 @@
   "src/views/study-session/deck-index.ts": 1,
   "src/views/study-session/session-grading.ts": 1,
   "src/views/study-session/session-navigation.ts": 1,
-  "src/views/study-session/session-powerups.ts": 1,
-  "src/views/study-session/session-summary/aggregate.ts": 1
+  "src/views/study-session/session-powerups.ts": 1
 }

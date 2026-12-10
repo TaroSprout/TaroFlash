@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-08T00:00:00Z
+lastUpdated: 2026-12-09T00:00:00Z
 paths:
   - 'src/views/study-session/**'
   - 'src/composables/study-session/**'
@@ -25,6 +25,8 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - **End a session only through a record transition** — `stop`, or the finish its own transitions
   reach — never by writing `phase` from outside one.
 - Decide stop vs. release on leave in `reduce` (`left`), never at the call site.
+- **Skip the payout for a session that banks no clips by releasing in `reduce` when the record
+  reaches `summary`** — never by a Vue check on `session_clips`.
 - Hold the card-save `saving` flag on the live `StudySession`, never in a ref or the persisted
   record.
 - **Fetch the bootstrap by awaiting the query's `refetch()` inside the `api` port**, never by
@@ -64,7 +66,6 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - Add a `SessionFact` kind only together with the slice that reads it.
 - Never return facts from `step` — they end inside it.
 - **Answer `flip` and `edit-face` by position inside `inputStep`**, never by branching in Vue.
-- Keep a summary card's browse-face flip local to `summary-card.vue`, never in `StudyUi`.
 
 ## Effects and the shell
 
@@ -88,20 +89,15 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 
 ## Position
 
-- **Read where the user is from `StudyUi.position`** — never track a page, stage, open category,
-  editor flag, or selection as a separate ref beside it.
+- **Read where the user is from `StudyUi.position`** — never track a page, stage, or editor
+  flag as a separate ref beside it.
 - **Change the position only through a pure step in `session-position.ts`** — a new page or mode is
   a new `SessionPosition` variant plus its `backFrom` / `dismissFrom` rows, not an `if` ladder in a
   component.
 - **Put a step that moves within the hand stage — deal, undeal, the pouch — in `hand-position.ts`**,
   applied through `positionAfter`.
-- **Change a category view's mode only through a `CategoryView → CategoryView` step in
-  `category-view.ts`, applied to the position through `categoryStepFrom`.**
-- **Add a new category mode as a `CategoryMode` variant plus its `categoryStep` row.**
 - **Reconcile the position against the current session in `positionOn`** — stage follows
   lifecycle, overlays drop when their cards are gone; `positionOn` never takes a prior snapshot.
-- **Reconcile a category view through `categoryViewOn`, called from `positionOn`** — it drops to
-  stats when its cards are gone and prunes the selection to the cards still in it.
 - **Hold the study stage in `positionOn` while the departing card is in flight**, whatever the
   lifecycle reached under it.
 

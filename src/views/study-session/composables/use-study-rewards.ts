@@ -10,7 +10,6 @@ import { usePaperclipStore } from '@/stores/paperclips'
 import { useInventoryStore } from '@/stores/inventory'
 import { useRewardStore } from '@/stores/rewards'
 import type { AwardEffect, BankEffect, PlayEffect, SpendEffect } from '../session-types'
-import type { PayoutEarnings } from '@/components/rewards'
 import type { SessionPorts } from '../session-ports'
 
 type SessionWrite<Effect> = (effect: Effect, occasion: string) => void
@@ -61,19 +60,10 @@ export function useStudyRewardsPort(): SessionPorts['rewards'] {
   return { loadout, loadoutSettled, award, spend, charges, play }
 }
 
-export function useSessionEarnings(clips: () => number | null): ComputedRef<PayoutEarnings | null> {
+export function usePaperclipBalance(): ComputedRef<number | null> {
   const paperclips = usePaperclipStore()
 
-  return computed(() => {
-    const balance = paperclips.balance
-
-    if (balance === undefined) return null
-
-    return {
-      awards: { [sessionScore.key]: clips() ?? 0 },
-      balance
-    }
-  })
+  return computed(() => paperclips.balance ?? null)
 }
 
 export function useRoundLoadout(

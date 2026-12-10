@@ -17,7 +17,6 @@
   "src/views/admin/color-page/use-color-tuner.ts": 1,
   "src/views/deck/composables/edit-menu.ts": 1,
   "src/views/deck/composables/list-controller.ts": 1,
-  "src/views/study-session/session-inputs.ts": 1,
   "src/views/study-session/session-runner.ts": 1,
   "src/views/study-session/study-session.ts": 1
 }

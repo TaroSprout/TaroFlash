@@ -1,14 +1,8 @@
-import { categoryTargetCardsOf, type CategoryTarget } from './category-view'
-import { categoryViewOf, type SessionPosition } from './session-position'
 import { activeCardOf, cardsOf, type StudyCard } from './session-progress'
 import { NO_EFFECTS } from './session-effects'
 import type { PromptAnswer, SessionRequest, StudySession } from './session-types'
 
-export type CardTarget = { kind: 'active' } | CategoryTarget
-
-export type PromptIntent =
-  | { kind: 'delete-cards'; target: CardTarget }
-  | { kind: 'move-cards'; target: CardTarget }
+export type PromptIntent = { kind: 'delete-cards' } | { kind: 'move-cards' }
 
 export type MoveTargetPrompt = {
   kind: 'pick-move-target'
@@ -24,12 +18,8 @@ export type SessionPrompts = {
   pickMoveTarget: (prompt: MoveTargetPrompt) => Promise<{ deck_id: number } | undefined>
 }
 
-export function promptStep(
-  session: StudySession,
-  position: SessionPosition,
-  intent: PromptIntent
-): readonly PromptEffect[] {
-  const cards = targetCardsOf(session, position, intent.target)
+export function promptStep(session: StudySession, intent: PromptIntent): readonly PromptEffect[] {
+  const cards = activeCardsOf(session)
 
   if (cards.length === 0) return NO_EFFECTS
 
@@ -107,18 +97,6 @@ function departedCardsOf(session: StudySession, card_ids: number[], deck_id: num
   const moved = new Set(card_ids)
 
   return cardsOf(session).filter((card) => moved.has(card.id) && card.deck_id !== deck_id)
-}
-
-function targetCardsOf(
-  session: StudySession,
-  position: SessionPosition,
-  target: CardTarget
-): StudyCard[] {
-  if (target.kind === 'active') return activeCardsOf(session)
-
-  const view = categoryViewOf(position)
-
-  return categoryTargetCardsOf(session, view, target)
 }
 
 function activeCardsOf(session: StudySession): StudyCard[] {

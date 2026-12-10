@@ -1,3 +1,4 @@
+import { bankedClips } from '@shared/rewards'
 import { closeConfirmed, drop, holdExpired, start, stop } from './session-record'
 import { grade, saveConfirmed, saveFailed } from './session-grading'
 import { cancelOffer, dealOffer, pickOffer, playHand } from './session-hand-play'
@@ -65,7 +66,11 @@ function route(state: StudySession, event: SessionEvent): SessionTransition {
 
   const loaded = load(state, event)
 
-  return 'live' in loaded ? liveSession(loaded) : loaded
+  if (!('live' in loaded)) return loaded
+
+  const live = liveSession(loaded)
+
+  return concluded(state, live)
 }
 
 function isRecordEvent(event: SessionEvent): event is RecordEvent {
@@ -100,7 +105,21 @@ function stepLive(state: StudySession, step: SessionStep): SessionTransition {
 
   if (transition.record === state.record) return { state, effects, facts }
 
-  return { state: { ...state, record: transition.record }, effects, facts }
+  const next = { state: { ...state, record: transition.record }, effects, facts }
+
+  return concluded(state, next)
+}
+
+function concluded(before: StudySession, transition: SessionTransition): SessionTransition {
+  const record = recordOf(transition.state)
+
+  if (record?.phase !== 'summary' || recordOf(before)?.phase === 'summary') return transition
+  if (bankedClips(record.score) > 0) return transition
+
+  const released = release()
+  const effects = [...transition.effects, ...released.effects]
+
+  return { state: released.state, effects, facts: transition.facts }
 }
 
 function persisted(before: StudySession, next: SessionTransition): SessionTransition {

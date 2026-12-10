@@ -126,7 +126,6 @@
   "src/views/settings/account-access/use-email-actions.ts": 2,
   "src/views/settings/account-access/use-password-actions.ts": 9,
   "src/views/settings/tab-subscription/use-change-cc.ts": 1,
-  "src/views/study-session/session-summary/category-page/index.vue": 1,
   "src/views/welcome/section-features/index.vue": 1,
   "supabase/functions/_shared/assert-service-role.ts": 3,
   "supabase/functions/_shared/require-capability.test.ts": 6,

@@ -3,7 +3,7 @@ import { useStudySession } from './use-study-session'
 import { useSessionChrome } from './session-page'
 import { provideStudySessionContext, type StudySessionContext } from './study-session-context'
 import { buildDeckResolution } from '../deck-resolution'
-import { useRoundLoadout, useSessionEarnings, useStudyRewardsPort } from './use-study-rewards'
+import { usePaperclipBalance, useRoundLoadout, useStudyRewardsPort } from './use-study-rewards'
 
 type UseStudySessionControllerOptions = {
   deck_ids: number[]
@@ -30,7 +30,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const study = useStudySession(deck_ids, ports)
   const { view } = study
 
-  const session_earnings = useSessionEarnings(() => view.session_clips.value)
+  const paperclip_balance = usePaperclipBalance()
 
   const round_loadout = useRoundLoadout(rewards)
 
@@ -46,5 +46,5 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     chrome
   }
 
-  return { context, session_earnings }
+  return { context, paperclip_balance }
 }

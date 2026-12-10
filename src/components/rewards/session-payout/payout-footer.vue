@@ -8,23 +8,20 @@ import { hideFooter, revealFooter } from '@/utils/animations/payout-awards'
 import { handBack } from '@/utils/motion/interrupt'
 import { emitSfx } from '@/sfx/bus'
 import type { SfxRole } from '@/sfx/roles'
+import type { PayoutBalance } from './payout'
 
 type PayoutFooterProps = {
-  has_awards: boolean
   is_dealt: boolean
   total_earned: number
-  balance_before: number
-  balance_after: number
+  balance: PayoutBalance | null
 }
 
-const { has_awards, is_dealt, total_earned, balance_before, balance_after } =
-  defineProps<PayoutFooterProps>()
+const { is_dealt, total_earned, balance } = defineProps<PayoutFooterProps>()
 
 defineExpose({ reveal })
 
 const emit = defineEmits<{
   (e: 'cash-out'): void
-  (e: 'close'): void
 }>()
 
 const { t } = useI18n()
@@ -44,7 +41,7 @@ onBeforeUnmount(() => {
 function reveal(entrance_sfx: SfxRole) {
   if (!footer.value) return
 
-  const onEnter = has_awards ? () => emitSfx(entrance_sfx) : undefined
+  const onEnter = () => emitSfx(entrance_sfx)
 
   revealing = revealFooter(onEnter)(footer.value)
 }
@@ -57,17 +54,16 @@ function reveal(entrance_sfx: SfxRole) {
     class="mx-auto flex w-full max-w-95 flex-col items-center gap-3"
   >
     <div
-      v-if="has_awards"
+      v-if="balance"
       data-testid="session-payout__balance"
       class="flex items-center gap-2 text-lg text-ink"
     >
-      <ui-paperclips :amount="balance_before" />
+      <ui-paperclips :amount="balance.before" />
       <span aria-hidden="true">→</span>
-      <ui-paperclips data-testid="session-payout__balance-after" :amount="balance_after" iconless />
+      <ui-paperclips data-testid="session-payout__balance-after" :amount="balance.after" iconless />
     </div>
 
     <ui-button
-      v-if="has_awards"
       data-testid="session-payout__cash-out"
       full-width
       size="xl"
@@ -83,18 +79,6 @@ function reveal(entrance_sfx: SfxRole) {
           <ui-paperclips :amount="total_earned" />
         </span>
       </span>
-    </ui-button>
-
-    <ui-button
-      v-else
-      neutral
-      data-testid="session-payout__close"
-      full-width
-      size="xl"
-      :sfx="{ press: 'nav.page-forward' }"
-      @press="emit('close')"
-    >
-      {{ t('session-payout.close-button') }}
     </ui-button>
   </div>
 </template>
