@@ -26,21 +26,16 @@ export function useRoundCarousel(options: RoundCarouselOptions): RoundCarousel {
 
   const centred = ref(initial)
 
-  let settled = false
-  let moving = false
-
   const falloff = useRoundCardFalloff(scroller)
-  const rest = useScrollRest(scroller, settle)
-
-  usePress(scroller, moveStart, restore)
-
-  useEventListener(scroller, 'scroll', onScroll, { listener: { passive: true } })
+  const rest = useCarouselRest(scroller, centred, {
+    onMoveStart,
+    onSettle,
+    onRest: falloff.restyle
+  })
 
   onMounted(() => {
-    const el = scroller.value
-
-    if (el) jumpTo(el, centred.value)
-    settle()
+    realign()
+    rest.settle()
   })
 
   function centre(index: number) {
@@ -48,9 +43,8 @@ export function useRoundCarousel(options: RoundCarouselOptions): RoundCarousel {
 
     if (!el || alignedTo(el, index)) return
 
-    depart()
+    rest.depart()
     glideTo(el, index, { instant: motion.prefers_reduced_motion })
-    rest.expect()
   }
 
   function realign() {
@@ -59,10 +53,38 @@ export function useRoundCarousel(options: RoundCarouselOptions): RoundCarousel {
     if (el) jumpTo(el, centred.value)
   }
 
-  function onScroll() {
-    if (!resting()) depart()
+  return { centred, centre, realign }
+}
 
-    rest.expect()
+type CarouselRestHandlers = {
+  onMoveStart: () => void
+  onSettle: (index: number, card: HTMLElement) => void
+  onRest: () => void
+}
+
+function useCarouselRest(
+  scroller: Readonly<ShallowRef<HTMLElement | null>>,
+  centred: Ref<number>,
+  { onMoveStart, onSettle, onRest }: CarouselRestHandlers
+) {
+  let settled = false
+  let moving = false
+
+  const idle = useScrollRest(scroller, settle)
+
+  usePress(scroller, moveStart, restore)
+
+  useEventListener(scroller, 'scroll', onScroll, { listener: { passive: true } })
+
+  function depart() {
+    leave()
+    idle.expect()
+  }
+
+  function onScroll() {
+    if (!resting()) leave()
+
+    idle.expect()
   }
 
   function restore() {
@@ -77,7 +99,7 @@ export function useRoundCarousel(options: RoundCarouselOptions): RoundCarousel {
     return !!el && alignedTo(el, centred.value)
   }
 
-  function depart() {
+  function leave() {
     moving = true
     moveStart()
   }
@@ -98,7 +120,7 @@ export function useRoundCarousel(options: RoundCarouselOptions): RoundCarousel {
     const index = nearestCardOf(el, list)
     const card = list[index]
 
-    falloff.restyle()
+    onRest()
 
     if (!card) return
     if (settled && index === centred.value) return
@@ -109,7 +131,7 @@ export function useRoundCarousel(options: RoundCarouselOptions): RoundCarousel {
     onSettle(index, card)
   }
 
-  return { centred, centre, realign }
+  return { depart, settle }
 }
 
 function useScrollRest(scroller: Readonly<ShallowRef<HTMLElement | null>>, onRest: () => void) {
