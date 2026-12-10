@@ -27,10 +27,11 @@ import { indexDecks } from './deck-index'
 import { activeCardOf } from './session-progress'
 import { isHandIntent, isOfferOpen, type HandIntent } from './session-hand-play'
 import type { RunnerEffect } from './session-runner'
-import { isPayoutInput, payoutAfter, payoutAt, type PayoutInput } from './payout-beat'
+import { isPayoutInput, payoutAfter, payoutAt } from './payout-beat'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
 import type {
   LoadoutWaitEffect,
+  PayoutInput,
   SessionEvent,
   SessionRequest,
   SessionSettlement,

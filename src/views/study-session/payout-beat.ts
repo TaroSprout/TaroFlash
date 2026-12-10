@@ -2,14 +2,10 @@ import type { PayoutEntrance } from '@/components/rewards'
 import type { SliceInput } from './session-effects'
 import { lifecycleOf } from './session-progress'
 import type { SessionPosition } from './session-position'
+import type { PayoutInput } from './session-types'
 import { isSummaryView } from './study-stage'
 
 export type PayoutBeat = PayoutEntrance
-
-export type PayoutInput =
-  | { type: 'payout-filled'; award_count: number }
-  | { type: 'payout-dealt' }
-  | { type: 'payout-settled' }
 
 export const PAYOUT_START: PayoutBeat = 'score'
 
