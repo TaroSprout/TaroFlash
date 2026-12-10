@@ -164,7 +164,7 @@ describe('offerCardsRestack', () => {
 
     timeline.progress(1)
 
-    expect(timeline.duration()).toBeCloseTo(0.3)
+    expect(timeline.duration()).toBeCloseTo(0.2)
     expect(at_bottom).toEqual([
       [
         [-40, 16],
