@@ -12,12 +12,15 @@ const { t } = useI18n()
 
 const cards = computed<PouchListCard[]>(() =>
   HAND_POWER_UPS.flatMap(({ item: { key } }) => {
-    if ((hand_charges.value[key] ?? 0) <= 0) return []
+    const count = hand_charges.value[key] ?? 0
+
+    if (count <= 0) return []
 
     const name = t(`shop.item.${key}.name`)
     const action_label = t('study-session.studying.pouch-play-label', { name })
+    const count_label = t('shop.item-row.owned-label', { count })
 
-    return [{ key, action_label, dimmed: !hand_playable.value[key] }]
+    return [{ key, action_label, count_label, dimmed: !hand_playable.value[key] }]
   })
 )
 

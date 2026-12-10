@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { ItemKey } from '@shared/items'
+import UiClippedChip from '@/components/ui-kit/clipped-chip.vue'
 import UiTappable from '@/components/ui-kit/tappable.vue'
 import { PowerupCard, presentationOf } from '@/components/items'
 import type { SfxOptions } from '@/sfx/roles'
@@ -9,6 +10,7 @@ export type PouchListCard = {
   key: ItemKey
   action_label: string
   dimmed: boolean
+  count_label?: string
 }
 
 type HandPouchListProps = {
@@ -59,6 +61,14 @@ function onTap(card: PouchListCard) {
         class="relative block group-data-[dimmed=true]/pouch:opacity-50"
       >
         <powerup-card :division="card.division" :palette="card.palette" :icon="card.icon" />
+        <ui-clipped-chip
+          v-if="card.count_label"
+          data-testid="hand-pouch-list__count"
+          data-palette="yellow"
+          class="absolute -top-1.5 -right-2 flex h-4.5 min-w-4.5 items-center justify-center px-1.5 text-sm leading-none"
+        >
+          {{ card.count_label }}
+        </ui-clipped-chip>
       </span>
     </ui-tappable>
   </div>
