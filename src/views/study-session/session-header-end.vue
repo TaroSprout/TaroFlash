@@ -30,7 +30,7 @@ function equipBadge(): PouchBadge {
 
 function chargesBadge(): PouchBadge {
   const charges = Object.values(hand_charges.value)
-  const count = charges.reduce((total, left) => total + Math.max(left, 0), 0)
+  const count = charges.filter((left) => left > 0).length
   const badge_label = t('study-session.studying.pouch-badge-sr-label', { count })
 
   return { count, badge: count > 0, badge_label }
