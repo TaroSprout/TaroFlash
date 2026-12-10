@@ -62,6 +62,12 @@ function release() {
             @drag-cancel="release"
             @drag-end="release"
           />
+          <div
+            v-if="hand_offer"
+            data-testid="study-session__card-room"
+            aria-hidden="true"
+            class="invisible aspect-(--aspect-card) w-(--card-w-full) justify-self-center [grid-area:1/1]"
+          />
           <Transition :css="false" @enter="offer_swap.onEnter" @leave="offer_swap.onLeave">
             <study-offer v-if="hand_offer" class="[grid-area:1/1]" :offer="hand_offer" />
           </Transition>

@@ -12,7 +12,7 @@ const SLOT_TRAVEL = TRAVEL[24]
 const SLOT_RISE_DURATION = DURATIONS[200].s
 const SLOT_STAGGER = 0.04
 const CARD_TRAVEL = TRAVEL[96]
-const CARD_RISE_DURATION = DURATIONS[300].s
+export const STUDY_CARD_RISE_DURATION = DURATIONS[300].s
 
 export const STUDY_CARD_DROP_DURATION = DURATIONS[150].s
 
@@ -80,7 +80,7 @@ export function studyCardsIn(
 ): gsap.core.Tween {
   return staggerIn(cards, {
     travel: CARD_TRAVEL,
-    duration: CARD_RISE_DURATION,
+    duration: STUDY_CARD_RISE_DURATION,
     each,
     delay,
     instant

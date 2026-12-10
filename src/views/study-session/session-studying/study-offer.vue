@@ -32,7 +32,8 @@ type OfferCardView = HandTileView & {
 const { offer } = defineProps<StudyOfferProps>()
 
 const OFFER_SPREAD = 0.36
-const OFFER_TILT_GAIN = 3
+const OFFER_TILT_GAIN = 2
+const RIGHT_TIE_BREAK = 0.5
 const CHOOSE_SFX: SfxOptions = { press: 'ui.select' }
 const PLACED =
   'w-(--offer-card-w) translate-x-[calc(var(--offer-card-w)*var(--offer-shift)+var(--offer-jitter-x))] translate-y-(--offer-jitter-y) [grid-area:1/1]'
@@ -68,9 +69,25 @@ const offered = computed<OfferCardView[]>(() => {
   }))
 })
 
-const stacked = computed(() => [...offered.value].reverse())
+const stacked = computed(() => {
+  const chosen_at = offered.value.findIndex((card) => card.card_id === chosen_id.value)
+
+  if (chosen_at < 0) return [...offered.value].reverse()
+
+  return offered.value
+    .map((card, index) => ({ card, depth: depthFrom(index, chosen_at) }))
+    .sort((a, b) => b.depth - a.depth)
+    .map(({ card }) => card)
+})
 
 const chosen = computed(() => offered.value.find((card) => card.card_id === chosen_id.value))
+
+function depthFrom(index: number, chosen_at: number): number {
+  const distance = Math.abs(index - chosen_at)
+  const right_of_chosen = index > chosen_at ? RIGHT_TIE_BREAK : 0
+
+  return distance + right_of_chosen
+}
 
 function placementOf(card: OfferCardView): Record<string, string | number> {
   return {
@@ -104,7 +121,7 @@ function onPress(event: PointerEvent) {
     data-testid="study-offer"
     role="group"
     :aria-label="t('study-session.studying.offer-label')"
-    class="grid justify-items-center [--hand-tile-stats-nudge:--spacing(2)] [--hand-tile-stats-zoom:1.4] [--offer-card-w:calc(var(--card-w-full)*0.8)]"
+    class="grid items-center justify-items-center [--hand-tile-stats-nudge:--spacing(2)] [--hand-tile-stats-zoom:1.4] [--offer-card-w:calc(var(--card-w-full)*0.8)]"
   >
     <div
       v-for="card in stacked"
@@ -113,28 +130,35 @@ function onPress(event: PointerEvent) {
       data-offer-card
       :data-card-id="card.card_id"
       :data-active="card.card_id === chosen_id"
-      class="relative data-[active=true]:[&_.card-container]:outline-5 data-[active=true]:[&_.card-container]:outline-knockout"
+      class="relative"
       :class="PLACED"
       :style="placementOf(card)"
     >
-      <ui-tappable
-        data-testid="study-offer__tile"
-        :aria-label="t('study-session.studying.offer-card-label', { position: card.position })"
-        :aria-pressed="card.card_id === chosen_id"
-        :bgx="false"
-        :sfx="CHOOSE_SFX"
-        class="block w-full cursor-pointer drop-shadow-xs duration-150 ease-out pointer-fine:transition-[translate] pointer-fine:hover:-translate-y-(--travel-8)"
-        @tap="choose(card.card_id)"
-      >
-        <hand-tile :cover="card.cover" :tilt="card.tilt" :order="card.order" :stats="card.stats" />
-      </ui-tappable>
+      <div data-testid="study-offer__rise" data-offer-rise>
+        <ui-tappable
+          data-testid="study-offer__tile"
+          :aria-label="t('study-session.studying.offer-card-label', { position: card.position })"
+          :aria-pressed="card.card_id === chosen_id"
+          :bgx="false"
+          :sfx="CHOOSE_SFX"
+          class="block w-full cursor-pointer drop-shadow-xs duration-150 ease-out pointer-fine:transition-[translate] pointer-fine:hover:-translate-y-(--travel-8)"
+          @tap="choose(card.card_id)"
+        >
+          <hand-tile
+            :cover="card.cover"
+            :tilt="card.tilt"
+            :order="card.order"
+            :stats="card.stats"
+          />
+        </ui-tappable>
+      </div>
     </div>
     <Transition :css="false" @enter="choose_swap.onEnter" @leave="choose_swap.onLeave">
       <div
         v-if="chosen"
         :key="chosen.card_id"
         data-testid="study-offer__choose-slot"
-        class="pointer-events-none relative"
+        class="pointer-events-none relative aspect-(--aspect-card)"
         :class="PLACED"
         :style="placementOf(chosen)"
       >

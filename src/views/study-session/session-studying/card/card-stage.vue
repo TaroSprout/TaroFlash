@@ -2,7 +2,7 @@
 import Card from '@/components/card/index.vue'
 import StudyCard from './study-card.vue'
 import StudyCardEdit from './study-card-edit.vue'
-import { computed, onUnmounted } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import type { gsap } from 'gsap'
 import { type Grade } from 'ts-fsrs'
 import { coverCardBeforeEnter, coverCardEnter } from '@/utils/animations/session-intro'
@@ -35,6 +35,7 @@ const {
 const { activeCardEl } = handles
 const motion = useMotionStore()
 
+const returning = ref(false)
 const stow = motionTransition(
   (el) => stageCardReturn(el, { instant: motion.prefers_reduced_motion }),
   (el) => stageCardStow(el, { instant: motion.prefers_reduced_motion })
@@ -51,6 +52,8 @@ const { current_cover } = useCoverCarousel(
   () => activeCardEl()
 )
 
+const stage_side = computed<CardSide>(() => (returning.value ? 'cover' : display_side.value))
+
 const stage_card = computed(() => departing.value?.card ?? active_card.value)
 
 const preview_appearance = computed(() => resolution.appearanceFor(preview_card.value?.deck_id))
@@ -62,6 +65,18 @@ const card_view = computed<'loading' | 'edit' | 'read'>(() => {
 
   return 'read'
 })
+
+function onStowEnter(el: Element, done: () => void) {
+  returning.value = true
+  stow.onEnter(el, () => {
+    returning.value = false
+    done()
+  })
+}
+
+function onStowEnterCancelled() {
+  returning.value = false
+}
 
 function flipCurrentCard() {
   dispatch({ type: 'intent', intent: { kind: 'flip' } })
@@ -130,7 +145,12 @@ onUnmounted(() => cover_tween?.kill())
       </div>
     </div>
 
-    <Transition :css="false" @enter="stow.onEnter" @leave="stow.onLeave">
+    <Transition
+      :css="false"
+      @enter="onStowEnter"
+      @enter-cancelled="onStowEnterCancelled"
+      @leave="stow.onLeave"
+    >
       <div v-show="hand_offer === null" data-testid="study-card__stow">
         <transition
           :css="false"
@@ -146,7 +166,7 @@ onUnmounted(() => cover_tween?.kill())
             :key="stage_card.id"
             :card="stage_card"
             :departing="departing !== null"
-            :side="display_side"
+            :side="stage_side"
             :cover_override="current_cover"
             @side-changed="flipCurrentCard"
             @drag-progress="onDragProgress"
