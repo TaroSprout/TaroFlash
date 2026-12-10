@@ -37,6 +37,17 @@ const CardStageStub = defineComponent({
   }
 })
 
+const RaisedCardStageStub = defineComponent({
+  name: 'CardStage',
+  setup() {
+    return () =>
+      h('div', {
+        'data-testid': 'card-stage-stub',
+        style: 'position: fixed; inset: 0; z-index: 10'
+      })
+  }
+})
+
 const SCHEDULER = new FSRS(generatorParameters())
 const NOW = new Date()
 const DECKS = [{ id: 1, cover_config: { palette: 'green' } }]
@@ -156,7 +167,8 @@ function mount({
   hand_offer = null,
   hand_offer_key = null,
   arrival = null,
-  size = DESKTOP_DIALOG
+  size = DESKTOP_DIALOG,
+  stage = CardStageStub
 } = {}) {
   mockSessionContext({
     view: {
@@ -181,7 +193,7 @@ function mount({
 
   const wrapper = SessionStudying.mount({
     attachTo: hostOf(size),
-    global: { stubs: { CardStage: CardStageStub, transition: false } }
+    global: { stubs: { CardStage: stage, transition: false } }
   })
   mounted.push(wrapper)
 
@@ -220,6 +232,14 @@ describe('SessionStudying pouch', () => {
         intent({ kind: 'play-hand', key: 'draw_again' })
       )
     )
+  })
+
+  test('the open pouch shows above the study card', () => {
+    const { pouch_list } = mount({ pouch_open: true, stage: RaisedCardStageStub })
+    const box = pouch_list.root.element.getBoundingClientRect()
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+
+    expect(pouch_list.root.element.contains(hit)).toBe(true)
   })
 
   test('dims an unplayable power-up and ignores taps on it', async () => {
