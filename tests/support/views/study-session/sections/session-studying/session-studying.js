@@ -22,10 +22,6 @@ export class SessionStudying extends Section {
     return new SessionFlashcard(this).root
   }
 
-  get foot() {
-    return this.el('foot')
-  }
-
   get main() {
     return new SessionStudyingMain(this).root
   }

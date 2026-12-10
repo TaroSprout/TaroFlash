@@ -11,6 +11,7 @@ import {
 } from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { reviewedCard } from '@tests/helpers/reviewed-card'
+import { tileTiltOf } from '@/views/study-session/session-hand/hand-tiles'
 
 vi.mock(
   '@/views/study-session/composables/study-session-context',
@@ -59,7 +60,8 @@ function mount({
   pouch_open = false,
   hand_charges = { draw_again: 1 },
   hand_playable = { draw_again: true },
-  hand_offer = null
+  hand_offer = null,
+  hand_offer_key = null
 } = {}) {
   mockSessionContext({
     view: {
@@ -74,7 +76,8 @@ function mount({
       pouch_open,
       hand_charges,
       hand_playable,
-      hand_offer
+      hand_offer,
+      hand_offer_key
     },
     decks: { schedulerFor: () => SCHEDULER },
     handles: { registerCardScore: vi.fn(), unregisterCardScore: vi.fn() }
@@ -149,27 +152,25 @@ describe('SessionStudying offer', () => {
     expect(offer.exists).toBe(false)
   })
 
-  test('shows the offered cards as hand tiles above the loadout', () => {
-    const wrapper = mount({ hand_offer: offerOf(4, 2, 3) })
-    const { offer } = wrapper
+  test('shows the offered cards in the card area, in offer order', () => {
+    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+    const area = offer.root.element.parentElement
 
     expect(offer.root.attributes('aria-label')).toBe('Pick a card to swap in')
-    expect(offer.tiles.map((tile) => tile.attributes('data-card-id'))).toEqual(['4', '2', '3'])
-    expect(offer.tiles.map((tile) => tile.attributes('aria-label'))).toEqual([
-      'Swap in card 1',
-      'Swap in card 2',
-      'Swap in card 3'
-    ])
-    expect(offer.root.element.parentElement).toBe(wrapper.foot.element)
+    expect(area.dataset.testid).toBe('study-session__card-area')
+    expect(offer.cards.map((card) => card.attributes('data-card-id'))).toEqual(['4', '2', '3'])
   })
 
-  test('shows all the offered cards when fewer than three are offered', () => {
-    const { offer } = mount({ hand_offer: offerOf(5) })
+  test('tilts each offered card the way the hand tiles it', () => {
+    const { offer } = mount({ hand_offer: offerOf(4, 2) })
+    const tilts = offer.hand_tiles.map((tile) =>
+      tile.root.element.style.getPropertyValue('--hand-tile-tilt')
+    )
 
-    expect(offer.tiles).toHaveLength(1)
+    expect(tilts).toEqual([`${tileTiltOf(4)}deg`, `${tileTiltOf(2)}deg`])
   })
 
-  test("shows each tile's recall and difficulty, never its answer or due date", () => {
+  test("shows each card's recall and difficulty, never its answer or due date", () => {
     const { offer } = mount({ hand_offer: offerOf(2) })
     const [tile] = offer.hand_tiles
     const recall = Math.round(SCHEDULER.forgetting_curve(4, 10) * 100)
@@ -181,15 +182,74 @@ describe('SessionStudying offer', () => {
     expect(offer.root.text()).not.toContain(String(due))
   })
 
-  test('tapping an offered tile picks it', async () => {
+  test('tapping an offered card brings it to the front with a Choose button', async () => {
+    const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
+
+    expect(offer.choose.exists()).toBe(false)
+
+    await offer.tiles[0].trigger('click')
+
+    await vi.waitFor(() => expect(offer.choose.exists()).toBe(true))
+    expect(offer.cards.map((card) => card.attributes('data-card-id'))).toEqual(['2', '3', '4'])
+    expect(offer.cards[2].attributes('data-active')).toBe('true')
+    expect(offer.choose.text()).toBe('Choose')
+    expect(mockDispatch).not.toHaveBeenCalled()
+  })
+
+  test('Choose picks the card in front', async () => {
     const { offer } = mount({ hand_offer: offerOf(4, 2, 3) })
 
     await offer.tiles[1].trigger('click')
+    await vi.waitFor(() => expect(offer.choose.exists()).toBe(true))
+    await offer.choose.trigger('click')
 
     await vi.waitFor(() =>
       expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(
         intent({ kind: 'pick-offer', card_id: 2 })
       )
+    )
+  })
+
+  test('a press outside the offered cards cancels the offer', () => {
+    mount({ hand_offer: offerOf(4, 2, 3) })
+
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'cancel-offer' }))
+  })
+
+  test('a press on an offered card or the pouch leaves the offer open', () => {
+    const { offer, pouch_list } = mount({
+      pouch_open: true,
+      hand_offer: offerOf(4, 2, 3),
+      hand_offer_key: 'draw_again'
+    })
+    const on_card = new PointerEvent('pointerdown', { bubbles: true })
+    const on_pouch = new PointerEvent('pointerdown', { bubbles: true })
+
+    offer.tiles[0].element.dispatchEvent(on_card)
+    pouch_list.cards[0].element.dispatchEvent(on_pouch)
+
+    expect(mockDispatch).not.toHaveBeenCalled()
+  })
+
+  test('the played power-up shows active and stays tappable while its offer is open', async () => {
+    const { pouch_list } = mount({
+      pouch_open: true,
+      hand_playable: { draw_again: false },
+      hand_offer: offerOf(4, 2, 3),
+      hand_offer_key: 'draw_again'
+    })
+    const [card] = pouch_list.cards
+
+    expect(card.attributes('data-dimmed')).toBe('false')
+    expect(card.attributes('data-tap-active')).toBe('true')
+    expect(pouch_list.counts[0].attributes('data-active')).toBe('true')
+
+    await card.trigger('click')
+
+    await vi.waitFor(() =>
+      expect(mockDispatch).toHaveBeenCalledWith(intent({ kind: 'play-hand', key: 'draw_again' }))
     )
   })
 })

@@ -7,8 +7,16 @@ export class StudyOffer extends Section {
   static map = STUDY_OFFER
   static component = StudyOfferComponent
 
+  get cards() {
+    return this.all('card')
+  }
+
   get tiles() {
     return this.all('tile')
+  }
+
+  get choose() {
+    return this.el('choose')
   }
 
   get hand_tiles() {

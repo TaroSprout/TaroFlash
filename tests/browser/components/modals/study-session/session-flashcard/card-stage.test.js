@@ -8,6 +8,7 @@ import {
   mockSessionContext,
   sessionDispatch as mockDispatch
 } from '@tests/helpers/study-session-context-mock'
+import { motionStoreStub } from '@tests/fixtures/motion'
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
@@ -30,6 +31,10 @@ vi.mock(
   '@/views/study-session/composables/study-session-context',
   () => import('@tests/helpers/study-session-context-mock')
 )
+
+vi.mock('@/stores/motion', () => ({
+  useMotionStore: () => motionStoreStub({ prefers_reduced_motion: true })
+}))
 
 vi.mock('@/views/study-session/composables/card-preview', () => ({
   useCardPreview: (options) => {
@@ -217,6 +222,22 @@ describe('CardStage', () => {
     expect(wrapper.container.element.inert).toBe(inert)
   })
 
+  test('stows the study card out of view while an offer is open', () => {
+    const wrapper = mountCardStage({
+      active_card: makeCard(),
+      hand_offer: [{ card_id: 2, deck_id: 1 }]
+    })
+
+    expect(wrapper.study_card.exists()).toBe(true)
+    expect(wrapper.stow.element.style.display).toBe('none')
+  })
+
+  test('shows the stowed study card with no offer open', () => {
+    const wrapper = mountCardStage({ active_card: makeCard() })
+
+    expect(wrapper.stow.element.style.display).toBe('')
+  })
+
   test('renders nothing when loading overrides editing', () => {
     const wrapper = mountCardStage({ loading: true, editing: true, active_card: makeCard() })
 
@@ -390,6 +411,20 @@ describe('CardStage', () => {
     await nextFrames()
 
     expect(mockCycleCoverCard).toHaveBeenCalledWith(el, expect.any(Function))
+  })
+
+  test('the carousel holds while an offer turns the card to its cover', async () => {
+    const el = document.createElement('div')
+    mountCardStage({
+      display_side: 'cover',
+      active_card: makeCard(),
+      active_card_el: el,
+      covers: [{ id: 1 }, { id: 2 }],
+      hand_offer: [{ card_id: 2, deck_id: 1 }]
+    })
+    await nextFrames()
+
+    expect(mockCycleCoverCard).not.toHaveBeenCalled()
   })
 
   test('the carousel stops once the active card handle clears (activeCardEl returns undefined)', async () => {

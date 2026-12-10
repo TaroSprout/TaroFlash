@@ -459,13 +459,40 @@ describe('a hand play', () => {
     expect(state.ui.flip).toEqual({ card_id: 1, side: 'back' })
   })
 
-  test('playing from the studying pouch closes the pouch and asks for an offer', () => {
+  test('playing from the studying pouch keeps the pouch open and asks for an offer', () => {
     const pouched = intend(handState(), { kind: 'toggle-pouch' }).state
     const { state, effects } = intend(pouched, PLAY)
 
-    expect(viewOf(pouched).pouch_open).toBe(true)
-    expect(state.ui.position).toEqual(STUDYING)
+    expect(viewOf(state).pouch_open).toBe(true)
+    expect(state.ui.position).toEqual(pouched.ui.position)
     expect(effects).toEqual([{ kind: 'deal-offer', key: 'draw_again', card_id: 1, count: 3 }])
+  })
+
+  test('an open offer turns the card to its cover and names the played power-up', () => {
+    const view = viewOf(offered())
+
+    expect(view.display_side).toBe('cover')
+    expect(view.hand_offer_key).toBe('draw_again')
+  })
+
+  test('dismissing an offer played from the pouch leaves the pouch open', () => {
+    const pouched = intend(handState(), { kind: 'toggle-pouch' }).state
+    const played = intend(pouched, PLAY).state
+    const dealt = { type: 'offer-dealt', key: 'draw_again', card_id: 1, rolls: [0, 0, 0] }
+    const open = step(played, dealt, CTX).state
+    const { state } = intend(open, { kind: 'dismiss' })
+
+    expect(offeredIds(open)).toEqual([2, 3, 4])
+    expect(offeredIds(state)).toBeNull()
+    expect(viewOf(state).pouch_open).toBe(true)
+  })
+
+  test('cancelling the offer turns the card back to its starting side', () => {
+    const { state } = intend(offered(), { kind: 'cancel-offer' })
+    const view = viewOf(state)
+
+    expect(view.display_side).toBe('front')
+    expect(view.hand_offer_key).toBeNull()
   })
 
   test('the dealt offer shows three later cards', () => {
@@ -491,7 +518,8 @@ describe('a hand play', () => {
 
   test.each([
     ['toggle-pouch', { kind: 'toggle-pouch' }],
-    ['dismiss', { kind: 'dismiss' }]
+    ['dismiss', { kind: 'dismiss' }],
+    ['play-hand', { kind: 'play-hand', key: 'draw_again' }]
   ])('%s with the offer open cancels it without paying', (_, intent) => {
     const open = offered()
     const { state } = intend(open, intent)

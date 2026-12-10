@@ -1,6 +1,6 @@
 export const SESSION_STUDYING = {
   block: 'session-studying',
-  elements: ['foot']
+  elements: []
 }
 
 export const SESSION_FLASHCARD = {
