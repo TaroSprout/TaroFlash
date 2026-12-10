@@ -6,7 +6,8 @@ import { slotStub } from '@tests/helpers/slot-stub'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 import {
   mockSessionContext,
-  sessionDispatch as mockDispatch
+  sessionDispatch as mockDispatch,
+  useStudySessionContext
 } from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
@@ -230,6 +231,22 @@ describe('CardStage', () => {
 
     expect(wrapper.study_card.exists()).toBe(true)
     expect(wrapper.stow.element.style.display).toBe('none')
+  })
+
+  test('keeps the returning card on its cover until it has risen back, then turns it', async () => {
+    const wrapper = mountCardStage({
+      active_card: makeCard(),
+      display_side: 'cover',
+      hand_offer: [{ card_id: 2, deck_id: 1 }]
+    })
+    const { view } = useStudySessionContext()
+
+    view.hand_offer.value = null
+    display_side.value = 'front'
+    await nextTick()
+
+    expect(wrapper.study_card.props('side')).toBe('cover')
+    await vi.waitFor(() => expect(wrapper.study_card.props('side')).toBe('front'))
   })
 
   test('shows the stowed study card with no offer open', () => {

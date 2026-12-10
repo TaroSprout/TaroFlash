@@ -82,10 +82,10 @@ describe('tileJitterOf', () => {
   const ids = Array.from({ length: 200 }, (_, index) => index + 1)
   const jitters = ids.map(tileJitterOf)
 
-  test('nudges every card at most 8px across and 24px up or down', () => {
+  test('nudges every card at most 4px across and 36px up or down', () => {
     for (const { x, y } of jitters) {
-      expect(Math.abs(x)).toBeLessThanOrEqual(8)
-      expect(Math.abs(y)).toBeLessThanOrEqual(24)
+      expect(Math.abs(x)).toBeLessThanOrEqual(4)
+      expect(Math.abs(y)).toBeLessThanOrEqual(36)
     }
   })
 

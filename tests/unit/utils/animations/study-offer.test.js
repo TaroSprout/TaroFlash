@@ -2,7 +2,7 @@ import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { gsap } from 'gsap'
 import { marked } from '@tests/helpers/deal-stage'
 import { FLIP_DURATION } from '@/utils/animations/flip'
-import { STUDY_CARD_DROP_DURATION } from '@/utils/animations/study-deal'
+import { STUDY_CARD_DROP_DURATION, STUDY_CARD_RISE_DURATION } from '@/utils/animations/study-deal'
 import {
   offerChooseEnter,
   offerChooseLeave,
@@ -19,7 +19,7 @@ afterEach(() => {
 
 function offerRow(count = 3) {
   const el = document.createElement('div')
-  const cards = marked(el, 'data-offer-card', count)
+  const cards = marked(el, 'data-offer-rise', count)
   document.body.append(el)
 
   return { el, cards }
@@ -49,11 +49,26 @@ describe('stageCardStow', () => {
 })
 
 describe('stageCardReturn', () => {
-  test('raises the card once the offered cards have dropped away', () => {
-    const tween = stageCardReturn(stageCard(), { instant: false })
+  test('plays the stow drop backwards once every offered card has fallen', () => {
+    const card = stageCard()
+    const tween = stageCardReturn(card, { instant: false })
 
-    expect(tween.delay()).toBe(STUDY_CARD_DROP_DURATION)
-    expect(tween.vars).toMatchObject({ opacity: 1, clearProps: 'transform,opacity' })
+    tween.progress(0)
+    const hidden = card.style.opacity
+    tween.progress(1)
+
+    expect(tween.delay()).toBeCloseTo(STUDY_CARD_RISE_DURATION + 0.1)
+    expect(tween.duration()).toBeCloseTo(STUDY_CARD_DROP_DURATION)
+    expect(hidden).toBe('0')
+    expect(card.style.opacity).toBe('')
+    expect(card.style.transform).toBe('')
+  })
+
+  test('raises the card at once under reduced motion', () => {
+    const tween = stageCardReturn(stageCard(), { instant: true })
+
+    expect(tween.delay()).toBe(0)
+    expect(tween.duration()).toBe(0)
   })
 })
 
@@ -68,34 +83,66 @@ describe('studyOfferEnter', () => {
 })
 
 describe('studyOfferLeave', () => {
-  test('drops every offered card away at once', () => {
-    const { el, cards } = offerRow(2)
+  test('plays the rise backwards, last card first, ending every card hidden', () => {
+    const { el, cards } = offerRow(3)
     const tween = studyOfferLeave(el, { instant: false })
 
-    expect(tween.targets()).toEqual(cards)
+    tween.progress(0.1)
+    const early = cards.map((card) => Number(card.style.opacity || 1))
+    tween.progress(1)
+
     expect(tween.delay()).toBe(0)
-    expect(tween.vars).toMatchObject({ opacity: 0 })
+    expect(tween.duration()).toBeCloseTo(STUDY_CARD_RISE_DURATION + 0.1)
+    expect(early[2]).toBeLessThan(early[0])
+    expect(cards.map((card) => card.style.opacity)).toEqual(['0', '0', '0'])
+  })
+})
+
+function chooseSlot() {
+  const el = stageCard()
+  const [anchor] = marked(el, 'data-offer-choose', 1)
+
+  return { el, anchor }
+}
+
+describe('studyOfferLeave with Choose showing', () => {
+  test('lifts the Choose button back out as the cards start to fall', () => {
+    const { el, cards } = offerRow(3)
+    const [anchor] = marked(el, 'data-offer-choose', 1)
+    const tween = studyOfferLeave(el, { instant: false })
+
+    tween.progress(0.3)
+    const lifting = Number(anchor.style.opacity)
+    tween.progress(1)
+
+    expect(lifting).toBeLessThan(1)
+    expect(anchor.style.opacity).toBe('0')
+    expect(cards.map((card) => card.style.opacity)).toEqual(['0', '0', '0'])
   })
 })
 
 describe('offerChooseEnter', () => {
-  test('drops the Choose button down into place', () => {
-    const tween = offerChooseEnter(stageCard(), { instant: false })
+  test('drops the Choose anchor down into place', () => {
+    const { el, anchor } = chooseSlot()
+    const tween = offerChooseEnter(el, { instant: false })
 
+    expect(tween.targets()).toEqual([anchor])
     expect(tween.vars).toMatchObject({ y: 0, opacity: 1 })
   })
 
   test('shows the Choose button at once under reduced motion', () => {
-    const tween = offerChooseEnter(stageCard(), { instant: true })
+    const tween = offerChooseEnter(chooseSlot().el, { instant: true })
 
     expect(tween.duration()).toBe(0)
   })
 })
 
 describe('offerChooseLeave', () => {
-  test('fades the Choose button out', () => {
-    const tween = offerChooseLeave(stageCard(), { instant: false })
+  test('fades the Choose anchor out', () => {
+    const { el, anchor } = chooseSlot()
+    const tween = offerChooseLeave(el, { instant: false })
 
+    expect(tween.targets()).toEqual([anchor])
     expect(tween.vars).toMatchObject({ opacity: 0 })
   })
 })
