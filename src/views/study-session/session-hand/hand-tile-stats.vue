@@ -29,7 +29,7 @@ function labelOf(value: number | null): string | undefined {
   <div
     data-testid="hand-tile__stats"
     :data-palette="cover?.palette"
-    class="absolute top-3.5 right-3 flex w-5 mt-(--hand-tile-stats-nudge,0px) mr-(--hand-tile-stats-nudge,0px) [zoom:var(--hand-tile-stats-zoom,1)] flex-col items-center gap-px font-display text-[10px] leading-[1.2] text-(--color-accent) not-[[data-palette]]:text-ink overlay-downgrade:top-[7px] overlay-downgrade:right-[5.67px]"
+    class="absolute top-3.5 right-3 flex w-5 mt-(--hand-tile-stats-nudge,0px) mr-(--hand-tile-stats-nudge,0px) [zoom:var(--hand-tile-stats-zoom,1)] flex-col items-center gap-0.5 font-display text-[10px] leading-[1.2] text-(--color-accent) not-[[data-palette]]:text-ink overlay-downgrade:top-[7px] overlay-downgrade:right-[5.67px]"
   >
     <template v-if="stats.kind === 'new'">
       <ui-icon src="star" class="size-[15px] text-(--color-on-accent)" />
