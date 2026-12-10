@@ -1,6 +1,6 @@
 import type { ReviewLog } from 'ts-fsrs'
 import type { HandCharges, HandKey, SlottedKey } from '@shared/powerups'
-import type { CardReviewResult } from '@type/study-session'
+import type { CardReviewResult, ReviewPlay } from '@type/study-session'
 import type { SNAPSHOT_VERSION } from '@/composables/study-session'
 import type { AwardFact, SessionFact } from './session-facts'
 import type {
@@ -19,6 +19,7 @@ export type ScheduledGrade = {
   prior: Review
   log: ReviewLog
   retrievability?: number
+  play: ReviewPlay | null
 }
 
 export type QueueSeed = { session_id: string; cards: Card[]; sides: RolledSides; tier: number }

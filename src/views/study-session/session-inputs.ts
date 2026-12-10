@@ -1,34 +1,27 @@
 import type { Grade } from 'ts-fsrs'
+import type { ReviewPlay, SwipeSignals } from '@type/study-session'
 import type { HandCharges, HandKey, SlottedKey } from '@shared/powerups'
-import { positionAfter, positionOn, type NavStep, type SessionPosition } from './session-position'
+import { positionAfter, type NavStep, type SessionPosition } from './session-position'
 import { isStage } from './study-stage'
 import { navStepFor, type NavIntent } from './session-navigation'
-import {
-  IDLE,
-  dealInDone,
-  flingLanded,
-  flipInDone,
-  isGradable,
-  type Handoff,
-  type Stage
-} from './session-handoff'
-import { faceSideOf, flipStep, startStep } from './card-flip'
-import { NO_EFFECTS } from './session-effects'
+import { isGradable, type Handoff } from './session-handoff'
+import { faceSideOf, flipStep, startStep, startingSideOf } from './card-flip'
+import { playFlipped, playHidden, playOf, playShown } from './card-play'
+import { animationDoneStep, isAnimationDone, type AnimationDone } from './session-animation-inputs'
+import { requesting, stepped, type InputStep } from './input-step'
 import { editFaceStep, type EditFaceIntent } from './card-edit'
 import { answerRequests, isPromptAnswer, promptStep, type PromptIntent } from './session-prompts'
 import { scheduleGrade } from './session-grading'
 import { indexDecks } from './deck-index'
 import { activeCardOf } from './session-progress'
 import { isHandIntent, isOfferOpen, type HandIntent } from './session-hand-play'
-import type { RunnerEffect } from './session-runner'
 import { isPayoutInput, payoutAfter } from './payout-beat'
-import { isScoreInput, scoreAfter, scoreSettled } from './score-beat'
+import { isScoreInput, scoreAfter } from './score-beat'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
 import type {
   LoadoutWaitEffect,
   PayoutInput,
   ScoreInput,
-  SessionEvent,
   SessionRequest,
   SessionSettlement,
   StudySession
@@ -37,30 +30,27 @@ import type {
 export type SessionIntent =
   | { kind: 'start' }
   | { kind: 'flip' }
-  | { kind: 'grade'; grade: Grade }
+  | GradeIntent
   | NavIntent
   | EditFaceIntent
   | PromptIntent
   | HandIntent
 
+type VisibilityInput = { type: 'app-hidden' } | { type: 'app-shown' }
+
+type GradeIntent = { kind: 'grade'; grade: Grade; swipe?: SwipeSignals }
+
 export type StudyInput =
   | { type: 'intent'; intent: SessionIntent }
-  | { type: 'fling-landed' }
-  | { type: 'deal-in-done' }
-  | { type: 'flip-in-done' }
+  | AnimationDone
   | { type: 'grade-primed'; grade: Grade | null }
+  | VisibilityInput
   | PayoutInput
   | ScoreInput
 
 export type StudyEvent = StudyInput | SessionSettlement
 
-export type InputStep = {
-  ui: StudyUi
-  requests: readonly SessionEvent[]
-  effects: readonly RunnerEffect[]
-}
-
-const NO_REQUESTS: readonly SessionEvent[] = []
+type Answer = { grade: Grade; play: ReviewPlay | null }
 
 const AWAIT_LOADOUT: LoadoutWaitEffect = { kind: 'await-loadout' }
 
@@ -78,6 +68,11 @@ const HELD_BY_HANDOFF: ReadonlySet<SessionIntent['kind']> = new Set([
   'move-cards'
 ])
 
+const VISIBILITY: ReadonlySet<StudyEvent['type']> = new Set([
+  'app-hidden',
+  'app-shown'
+] satisfies VisibilityInput['type'][])
+
 const OFFER_CANCELLED: SessionRequest = { type: 'offer-cancelled' }
 
 const LEFT: SessionRequest = { type: 'left' }
@@ -87,10 +82,9 @@ export function inputStep(state: StudyState, event: StudyEvent, ctx: StudyContex
   const { session, ui } = state
 
   if (event.type === 'intent') return intentStep(state, event.intent, ctx)
-  if (event.type === 'fling-landed') return landingStep(state)
+  if (isAnimationDone(event)) return animationDoneStep(state, event, ctx)
   if (event.type === 'grade-primed') return stepped(ui, { primed: event.grade })
-  if (event.type === 'deal-in-done') return dealInDoneStep(state)
-  if (event.type === 'flip-in-done') return flipInDoneStep(state)
+  if (isVisibilityInput(event)) return visibilityStep(ui, event, ctx)
   if (event.type === 'loadout-settled') return loadoutSettledStep(ui, ctx)
   if (isPayoutInput(event)) return payoutStep(ui)
   if (isScoreInput(event)) return scoreStep(state, event)
@@ -99,6 +93,16 @@ export function inputStep(state: StudyState, event: StudyEvent, ctx: StudyContex
   const requests = answerRequests(session, event)
 
   return requesting(ui, requests)
+}
+
+function isVisibilityInput(event: StudyEvent): event is VisibilityInput {
+  return VISIBILITY.has(event.type)
+}
+
+function visibilityStep(ui: StudyUi, event: VisibilityInput, { at }: StudyContext): InputStep {
+  const play = event.type === 'app-hidden' ? playHidden(ui.play, at) : playShown(ui.play, at)
+
+  return stepped(ui, { play })
 }
 
 function payoutStep(ui: StudyUi): InputStep {
@@ -113,36 +117,14 @@ function scoreStep({ session, ui }: StudyState, input: ScoreInput): InputStep {
   return stepped(ui, { score: score.state }, score.effects)
 }
 
-function dealInDoneStep({ session, ui }: StudyState): InputStep {
-  const stage = stageOf(ui)
-  const step = dealInDone(stage, session)
-
-  return stepped(ui, step.state, step.effects)
-}
-
-function flipInDoneStep({ session, ui }: StudyState): InputStep {
-  if (ui.handoff.phase !== 'flipping-in') return stepped(ui, {})
-
-  const stage = stageOf(ui)
-  const flipped = flipInDone(stage)
-  const score = scoreSettled(ui.score, session)
-  const effects = [...flipped.effects, ...score.effects]
-
-  return stepped(ui, { ...flipped.state, score: score.state }, effects)
-}
-
 function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext): InputStep {
   const { session, ui } = state
 
   if (isHeld(state, intent.kind)) return stepped(ui, {})
   if (cancelsOffer(state, intent.kind)) return requesting(ui, [OFFER_CANCELLED])
   if (isHandIntent(intent)) return handIntentStep(state, intent)
-  if (intent.kind === 'grade') return gradeIntentStep(state, intent.grade, ctx)
-  if (intent.kind === 'flip') {
-    const flip = flipStep(session, ui.flip)
-
-    return stepped(ui, { flip: flip.state }, flip.effects)
-  }
+  if (intent.kind === 'grade') return gradeIntentStep(state, intent, ctx)
+  if (intent.kind === 'flip') return flipIntentStep(state, ctx)
   if (intent.kind === 'start') return startIntentStep(ui, ctx.loadout, ctx.charges)
   if (intent.kind === 'edit-face') {
     const requests = editFaceStep(ui.position, intent)
@@ -159,6 +141,19 @@ function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext)
   const step = navStepFor(session, ui.position, idle, intent)
 
   return navStep(state, step)
+}
+
+function flipIntentStep({ session, ui }: StudyState, { at }: StudyContext): InputStep {
+  const flip = flipStep(session, ui.flip)
+  const flipped = flip.state
+
+  if (!flipped || flipped === ui.flip) return stepped(ui, { flip: flipped }, flip.effects)
+
+  const active = activeCardOf(session)
+  const to_starting_side = flipped.side === startingSideOf(session, active)
+  const play = playFlipped(ui.play, { card_id: flipped.card_id, to_starting_side }, at)
+
+  return stepped(ui, { flip: flipped, play }, flip.effects)
 }
 
 function isHeld({ session, ui }: StudyState, kind: SessionIntent['kind']): boolean {
@@ -221,7 +216,11 @@ function isCardActionPosition(position: SessionPosition): boolean {
   return isStage(position, 'studying') && position.overlay?.kind !== 'edit'
 }
 
-function gradeIntentStep({ session, ui }: StudyState, grade: Grade, ctx: StudyContext): InputStep {
+function gradeIntentStep(
+  { session, ui }: StudyState,
+  { grade, swipe }: GradeIntent,
+  ctx: StudyContext
+): InputStep {
   const outgoing = activeCardOf(session)
   const idle = ui.handoff.phase === 'idle' && isCardActionPosition(ui.position)
 
@@ -231,15 +230,11 @@ function gradeIntentStep({ session, ui }: StudyState, grade: Grade, ctx: StudyCo
   const handoff: Handoff = { phase: 'flinging', outgoing, side }
   const flinging = stepped(ui, { handoff, primed: null, flip: null }, [{ kind: 'fling', grade }])
 
-  return { ...flinging, requests: gradedRequests(session, grade, ctx) }
-}
+  const timing = playOf(ui.play, outgoing.id, ctx.at)
+  const play = timing && { ...timing, swipe: swipe ?? null }
+  const answer: Answer = { grade, play }
 
-function landingStep({ session, ui }: StudyState): InputStep {
-  const stage = stageOf(ui)
-  const landed = flingLanded(stage, session)
-  const position = positionOn(ui.position, { session }, IDLE)
-
-  return stepped(ui, { ...landed.state, position }, landed.effects)
+  return { ...flinging, requests: gradedRequests(session, answer, ctx) }
 }
 
 function navStep(state: StudyState, step: NavStep | null): InputStep {
@@ -261,7 +256,11 @@ function leavingStep(ui: StudyUi, request: SessionRequest): InputStep {
   return { ...released, requests: [request] }
 }
 
-function gradedRequests(session: StudySession, grade: Grade, ctx: StudyContext): SessionRequest[] {
+function gradedRequests(
+  session: StudySession,
+  { grade, play }: Answer,
+  ctx: StudyContext
+): SessionRequest[] {
   const card = activeCardOf(session)
 
   if (!card || session.status !== 'live') return []
@@ -269,24 +268,5 @@ function gradedRequests(session: StudySession, grade: Grade, ctx: StudyContext):
   const scheduler = indexDecks(session.decks).schedulerFor(card.deck_id)
   const scheduled = scheduleGrade(card, scheduler, grade, ctx.at)
 
-  return [{ type: 'graded', scheduled }]
-}
-
-function stageOf({ handoff }: StudyUi): Stage {
-  return { handoff }
-}
-
-function requesting(ui: StudyUi, requests: readonly SessionEvent[]): InputStep {
-  return { ui, requests, effects: NO_EFFECTS }
-}
-
-function stepped(
-  ui: StudyUi,
-  patch: Partial<StudyUi>,
-  effects: readonly RunnerEffect[] = NO_EFFECTS
-): InputStep {
-  const keys = Object.keys(patch) as (keyof StudyUi)[]
-  const same = keys.every((key) => patch[key] === ui[key])
-
-  return { ui: same ? ui : { ...ui, ...patch }, requests: NO_REQUESTS, effects }
+  return [{ type: 'graded', scheduled: { ...scheduled, play } }]
 }

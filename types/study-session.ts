@@ -22,3 +22,17 @@ export type RoundResult = {
 }
 
 export type Run = { stage: number; tier: number }
+
+export type SwipeSignals = {
+  crossed_fail: boolean | null
+  velocity: number
+  straightness: number
+}
+
+export type ReviewPlay = {
+  think_ms: number
+  answer_ms: number | null
+  flip_backs: number
+  help_used: boolean
+  swipe: SwipeSignals | null
+}

@@ -29,7 +29,7 @@ export function scheduleGrade(
   scheduler: FSRS,
   grade: Grade,
   now: Date
-): ScheduledGrade {
+): Omit<ScheduledGrade, 'play'> {
   const prior = priorOf(card, now)
   const { card: review, log } = scheduler.next(prior, now, grade)
   const retrievability = recallChanceOf(card, scheduler, now)
@@ -206,6 +206,7 @@ function saveEffects(record: SessionRecord, scheduled: ScheduledGrade): SessionE
     deck_id,
     card: scheduled.review,
     log: scheduled.log,
+    play: scheduled.play,
     session_id: record.session_id
   }
 

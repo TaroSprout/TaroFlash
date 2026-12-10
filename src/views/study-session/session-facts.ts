@@ -17,6 +17,12 @@ const AWARD_KINDS: readonly string[] = [
   'spend-play'
 ] satisfies readonly AwardFact['kind'][]
 
+export function droppedOnServe<T>(held: T | null, facts: readonly SessionFact[]): T | null {
+  if (!held || !facts.some((fact) => fact.kind === 'card-served')) return held
+
+  return null
+}
+
 export function isAwardFact<T extends { kind: string }>(
   item: T
 ): item is Extract<T, { kind: AwardFact['kind'] }> {
