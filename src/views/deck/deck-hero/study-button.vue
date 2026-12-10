@@ -13,7 +13,6 @@ const { deck, disabled = false } = defineProps<StudyButtonProps>()
 
 const { t } = useI18n()
 
-const has_due_cards = computed(() => (deck.due_count ?? 0) > 0)
 const has_cards = computed(() => (deck.card_count ?? 0) > 0)
 const is_disabled = computed(() => disabled || deck.is_locked === true || !has_cards.value)
 
@@ -32,14 +31,7 @@ function onStudyClicked() {
     :disabled="is_disabled"
     @press="onStudyClicked"
   >
-    <div v-if="has_due_cards" class="text-(--color-on-accent)">
-      {{ t('deck-view.hero.study') }}
-      <span class="bg-(--color-on-accent) text-(--color-accent) px-1 py-0.5 -rotate-5 rounded-1.5">
-        {{ deck.due_count }}
-      </span>
-      {{ t('deck-view.hero.cards-label') }}
-    </div>
-    <div v-else class="text-(--color-on-accent)">
+    <div class="text-(--color-on-accent)">
       {{ t('deck-view.hero.study') }}
     </div>
   </ui-button>

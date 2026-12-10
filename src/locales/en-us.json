@@ -781,7 +781,6 @@
   "deck.settings-modal.review-pacing.step-preset-1m-10m-1d": "1m, 10m, 1d",
   "deck-view.load-error": "Couldn't load this deck. Please try again.",
   "deck-view.hero.study": "Study",
-  "deck-view.hero.cards-label": "Cards",
   "deck-view.mode-view.search": "Search",
   "deck-view.search-bar.open": "Search cards",
   "deck-view.search-bar.clear": "Clear search",
