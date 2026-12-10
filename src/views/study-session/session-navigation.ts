@@ -25,6 +25,11 @@ type PositionIntent = Extract<NavIntent, { kind: 'stop-edit' | 'back' | 'dismiss
 
 type StepFrom = (position: SessionPosition) => NavStep | null
 
+type ActiveStepFrom = (
+  position: SessionPosition,
+  active_card_id: number | undefined
+) => NavStep | null
+
 const POSITION_STEPS: Record<PositionIntent['kind'], StepFrom> = {
   'stop-edit': stopEditFrom,
   back: backFrom,
@@ -46,21 +51,19 @@ export function navStepFor(
   if (intent.kind === 'leave') return LEAVE
   if (intent.kind === 'exit') return EXIT
   if (intent.kind === 'deal') return idle ? DEAL : null
-  if (intent.kind === 'edit') return idle ? editOf(session, position) : null
+  if (intent.kind === 'edit') return idle ? activeStepOf(session, position, editFrom) : null
   if (intent.kind === 'toggle-pouch')
-    return idle || isStage(position, 'hand') ? pouchOf(session, position) : null
+    return idle || isStage(position, 'hand') ? activeStepOf(session, position, pouchFrom) : null
 
   return POSITION_STEPS[intent.kind](position)
 }
 
-function editOf(session: StudySession, position: SessionPosition): NavStep | null {
+function activeStepOf(
+  session: StudySession,
+  position: SessionPosition,
+  stepFrom: ActiveStepFrom
+): NavStep | null {
   const active_card_id = activeCardOf(session)?.id
 
-  return editFrom(position, active_card_id)
-}
-
-function pouchOf(session: StudySession, position: SessionPosition): NavStep | null {
-  const active_card_id = activeCardOf(session)?.id
-
-  return pouchFrom(position, active_card_id)
+  return stepFrom(position, active_card_id)
 }
