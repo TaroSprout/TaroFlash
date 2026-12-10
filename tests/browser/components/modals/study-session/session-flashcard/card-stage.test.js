@@ -3,6 +3,7 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { nextFrames } from '@tests/helpers/settle'
 import { CardStage } from '@tests/support/views/study-session/sections/card-stage/card-stage.js'
 import { slotStub } from '@tests/helpers/slot-stub'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 import {
   mockSessionContext,
   sessionDispatch as mockDispatch
@@ -15,7 +16,10 @@ const { preview_style } = await vi.hoisted(async () => {
   return { preview_style: ref({}) }
 })
 
-const { mockOnDragProgress } = vi.hoisted(() => ({ mockOnDragProgress: vi.fn() }))
+const { mockOnDragProgress, preview_options } = vi.hoisted(() => ({
+  mockOnDragProgress: vi.fn(),
+  preview_options: { current: null }
+}))
 
 const loading = ref(false)
 const active_card = ref(undefined)
@@ -28,7 +32,10 @@ vi.mock(
 )
 
 vi.mock('@/views/study-session/composables/card-preview', () => ({
-  useCardPreview: () => ({ preview_style, onDragProgress: mockOnDragProgress })
+  useCardPreview: (options) => {
+    preview_options.current = options
+    return { preview_style, onDragProgress: mockOnDragProgress }
+  }
 }))
 
 const { mockCycleCoverCard, mockResetCoverCard } = vi.hoisted(() => ({
@@ -81,12 +88,30 @@ vi.mock('@/utils/animations/session-intro', () => ({
 const StudyCardStub = defineComponent({
   name: 'StudyCard',
   props: ['card', 'side', 'cover_override', 'departing'],
-  emits: ['started', 'side-changed', 'drag-progress', 'drag-rating'],
-  setup(props, { expose }) {
+  emits: [
+    'started',
+    'side-changed',
+    'drag-progress',
+    'drag-rating',
+    'drag-start',
+    'drag-cancel',
+    'drag-end'
+  ],
+  setup(props, { emit, expose }) {
     // useCoverCarousel reads the active card's element via el(); expose it so the
     // carousel's watcher doesn't blow up resolving the (idle) card element.
     expose({ rate: vi.fn(), el: () => undefined })
-    return () => h('div', { 'data-testid': 'study-card-stub' })
+    return () =>
+      h(
+        'div',
+        { 'data-testid': 'study-card-stub' },
+        ['drag-start', 'drag-cancel', 'drag-end'].map((gesture) =>
+          h('button', {
+            'data-testid': `study-card-stub__${gesture}`,
+            onClick: () => emit(gesture)
+          })
+        )
+      )
   }
 })
 
@@ -202,6 +227,22 @@ describe('CardStage', () => {
     expect(wrapper.preview.exists()).toBe(true)
   })
 
+  test('wraps the preview card in the element the deal-in rises', () => {
+    const wrapper = mountCardStage({ active_card: makeCard(1), next_card: makeCard(2) })
+
+    expect(wrapper.deal.attributes('data-deal-card')).toBeDefined()
+    expect(wrapper.deal.element.contains(wrapper.preview_card.element)).toBe(true)
+  })
+
+  test.each([
+    [true, true],
+    [false, false]
+  ])('reveals the preview in full while handing off=%s', (handoff, revealed) => {
+    mountCardStage({ active_card: makeCard(1), next_card: makeCard(2), handoff })
+
+    expect(preview_options.current.revealed()).toBe(revealed)
+  })
+
   test('does not show preview card when loading', () => {
     const wrapper = mountCardStage({ loading: true, next_card: makeCard(2) })
 
@@ -242,6 +283,17 @@ describe('CardStage', () => {
 
     expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'grade-primed', grade: 3 })
   })
+
+  test.each(['drag-start', 'drag-cancel', 'drag-end'])(
+    'bubbles the study card %s',
+    async (event) => {
+      const wrapper = mountCardStage({ active_card: makeCard() })
+
+      await SlotProbe.in(wrapper, `study-card-stub__${event}`).trigger('click')
+
+      expect(wrapper.emitted(event)).toHaveLength(1)
+    }
+  )
 
   test('preview card @flip-complete dispatches flip-in-done', () => {
     const wrapper = mountCardStage({

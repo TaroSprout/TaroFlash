@@ -117,7 +117,8 @@ const {
         payout_beat: payout_beat_ref,
         session_clips: session_clips_ref,
         session_score: ref(null),
-        score_beat: ref({ beat: 'rest', card_id: null, shown: { points: 0, fortune: 1 } }),
+        score_beat: ref({ bank: 'still', shown: { points: 0, fortune: 1 }, arrival: null }),
+        round_target: ref(null),
         arrival_preview: ref(null),
         session_loadout: ref([]),
         round_loadout: ref([]),
@@ -575,13 +576,65 @@ describe('StudySession (index.vue)', () => {
       expect(SlotProbe.in(wrapper.payout_stage, 'session-payout-stub').exists).toBe(false)
     })
 
-    test('the outlet pager is always instant, including on arrival at the payout', async () => {
+    test('the payout stage is the only pager; the outlet swaps panes itself', () => {
       const { wrapper } = makeWrapper()
-      expect(wrapper.pagers.at(0).props('instant')).toBe(true)
 
-      await finishSession()
+      expect(wrapper.pagers).toHaveLength(1)
+      expect(SlotProbe.in(wrapper.outlet, 'session-studying-stub').exists).toBe(true)
+    })
+  })
 
-      expect(wrapper.pagers.at(0).props('instant')).toBe(true)
+  describe('the outlet pane swap', () => {
+    function dealtIn() {
+      return controllerMock.context.dispatch.mock.calls.filter(
+        ([input]) => input.type === 'deal-in-done'
+      )
+    }
+
+    beforeEach(() => {
+      controllerMock.context.dispatch.mockClear()
+      mockSessionPaneEnter.mockClear()
+    })
+
+    test('pops the studying pane in with no delay, then reports the deal-in done', async () => {
+      makeWrapper({ real_transition: true })
+      await moveTo(studyAt('cover'))
+      controllerMock.context.dispatch.mockClear()
+
+      await moveTo(studyAt('studying'))
+
+      expect(mockSessionPaneEnter).toHaveBeenCalledWith(expect.objectContaining({ instant: true }))
+      await vi.waitFor(() => expect(dealtIn().length).toBeGreaterThan(0))
+    })
+
+    test('deals the studying pane in from the hand, then reports the deal-in done', async () => {
+      makeWrapper({ real_transition: true })
+      await moveTo(studyAt('hand'))
+      mockSessionPaneEnter.mockClear()
+      controllerMock.context.dispatch.mockClear()
+
+      await moveTo(studyAt('studying'))
+
+      await vi.waitFor(() => expect(dealtIn().length).toBeGreaterThan(0))
+      expect(mockSessionPaneEnter).not.toHaveBeenCalled()
+    })
+
+    test('reports the deal-in done once a resumed session reaches studying', async () => {
+      position_ref.value = studyAt('resuming')
+      makeWrapper({ real_transition: true })
+
+      await moveTo(studyAt('studying'))
+
+      await vi.waitFor(() => expect(dealtIn().length).toBeGreaterThan(0))
+    })
+
+    test('reports no deal-in when the round pane enters', async () => {
+      makeWrapper({ real_transition: true })
+
+      await moveTo(studyAt('cover'))
+      await nextFrames()
+
+      expect(dealtIn()).toEqual([])
     })
   })
 

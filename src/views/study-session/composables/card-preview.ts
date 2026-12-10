@@ -2,6 +2,7 @@ import { computed, shallowRef } from 'vue'
 
 type CardPreviewOptions = {
   previewed_id: () => number | undefined
+  revealed: () => boolean
 }
 
 type PreviewReveal = {
@@ -12,12 +13,15 @@ type PreviewReveal = {
 
 const HIDDEN = { progress: 0, duration: 0 }
 
-export function useCardPreview({ previewed_id }: CardPreviewOptions) {
+const FULL = { progress: 1, duration: 0 }
+
+export function useCardPreview({ previewed_id, revealed }: CardPreviewOptions) {
   const reveal = shallowRef<PreviewReveal | null>(null)
 
   const shown = computed(() => {
     const current = reveal.value
 
+    if (revealed()) return FULL
     if (!current || current.card_id !== previewed_id()) return HIDDEN
 
     return current

@@ -3,9 +3,10 @@ import { nextTick, ref } from 'vue'
 import { useCardPreview } from '@/views/study-session/composables/card-preview'
 import { withSetup } from '@tests/helpers/mount-composable'
 
-function usePreview(next_card) {
+function usePreview(next_card, revealed = ref(false)) {
   return useCardPreview({
-    previewed_id: () => next_card.value?.id
+    previewed_id: () => next_card.value?.id,
+    revealed: () => revealed.value
   })
 }
 
@@ -104,5 +105,26 @@ describe('useCardPreview', () => {
     await nextTick()
 
     expect(result.preview_style.value.opacity).toBe(1)
+  })
+
+  test('shows the preview at full size while revealed, with no drag behind it', () => {
+    const next_card = ref({ id: 3 })
+    const revealed = ref(true)
+    const { result } = withSetup(() => usePreview(next_card, revealed))
+
+    expect(result.preview_style.value.opacity).toBe(1)
+    expect(result.preview_style.value.transform).toContain('scale(1)')
+    expect(result.preview_style.value.transition).toBe('none')
+  })
+
+  test('falls back to the drag reveal once no longer revealed', async () => {
+    const next_card = ref({ id: 3 })
+    const revealed = ref(true)
+    const { result } = withSetup(() => usePreview(next_card, revealed))
+
+    revealed.value = false
+    await nextTick()
+
+    expect(result.preview_style.value.opacity).toBe(0)
   })
 })

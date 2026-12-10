@@ -11,6 +11,12 @@ import { useCardPreview } from '@/views/study-session/composables/card-preview'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 import type { FaceSide } from '@/views/study-session/session-record-types'
 
+const emit = defineEmits<{
+  (e: 'drag-start'): void
+  (e: 'drag-cancel'): void
+  (e: 'drag-end'): void
+}>()
+
 const { view, dispatch, handles, decks: resolution } = useStudySessionContext()
 const {
   editing,
@@ -25,7 +31,8 @@ const {
 const { activeCardEl } = handles
 
 const { preview_style, onDragProgress } = useCardPreview({
-  previewed_id: () => preview_card.value?.id
+  previewed_id: () => preview_card.value?.id,
+  revealed: () => handoff.value
 })
 
 const { current_cover } = useCoverCarousel(
@@ -96,15 +103,17 @@ onUnmounted(() => cover_tween?.kill())
       class="absolute pointer-events-none"
       :style="preview_style"
     >
-      <card
-        :key="preview_card.id"
-        class="w-(--card-w-full)"
-        :side="next_card_side"
-        v-bind="preview_card"
-        :cover_config="preview_appearance.cover_config"
-        :card_attributes="preview_appearance.card_attributes"
-        @flip-complete="onNextCardFlipped"
-      />
+      <div data-testid="study-card__deal" data-deal-card>
+        <card
+          :key="preview_card.id"
+          class="w-(--card-w-full)"
+          :side="next_card_side"
+          v-bind="preview_card"
+          :cover_config="preview_appearance.cover_config"
+          :card_attributes="preview_appearance.card_attributes"
+          @flip-complete="onNextCardFlipped"
+        />
+      </div>
     </div>
 
     <transition
@@ -126,6 +135,9 @@ onUnmounted(() => cover_tween?.kill())
         @side-changed="flipCurrentCard"
         @drag-progress="onDragProgress"
         @drag-rating="onDragRating"
+        @drag-start="emit('drag-start')"
+        @drag-cancel="emit('drag-cancel')"
+        @drag-end="emit('drag-end')"
       />
     </transition>
     <study-card-edit
