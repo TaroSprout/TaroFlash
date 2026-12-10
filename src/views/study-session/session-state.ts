@@ -1,6 +1,7 @@
 import type { Grade } from 'ts-fsrs'
 import type { HandCharges, SlottedKey } from '@shared/powerups'
 import type { Flip } from './card-flip'
+import { PLAY_START, type PlayClock } from './card-play'
 import { UNOPENED } from './session-boot'
 import { IDLE, type Handoff } from './session-handoff'
 import { PAYOUT_START, type PayoutBeat } from './payout-beat'
@@ -17,6 +18,7 @@ export type StudyUi = {
   payout: PayoutBeat
   score: ScoreBeat
   came_from: SessionPosition | null
+  play: PlayClock
 }
 
 export type StudyState = { session: StudySession; ui: StudyUi }
@@ -37,6 +39,7 @@ export const INITIAL: StudyState = {
     start_held: false,
     payout: PAYOUT_START,
     score: SCORE_START,
-    came_from: null
+    came_from: null,
+    play: PLAY_START
   }
 }

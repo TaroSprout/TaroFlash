@@ -1,6 +1,7 @@
 import { positionOn } from './session-position'
 import { stageOn } from './session-handoff'
 import { flipOn } from './card-flip'
+import { playOn } from './card-play'
 import { payoutOn } from './payout-beat'
 import { scoreOn } from './score-beat'
 import { cameFromOn } from './session-screen'
@@ -54,11 +55,12 @@ function settleUi(ui: StudyUi, input: SliceInput): Step<StudyUi, SfxEffect | Sco
   const position = positionOn(ui.position, input, handoff)
   const stage = stageOn({ handoff }, input)
   const flip = flipOn(ui.flip, input)
+  const play = playOn(ui.play, input, stage.state.handoff)
   const payout = payoutOn(ui.payout, input)
   const score = scoreOn(ui.score, input, stage.state.handoff)
 
   return {
-    state: { ...ui, position, ...stage.state, flip, payout, score: score.state },
+    state: { ...ui, position, ...stage.state, flip, play, payout, score: score.state },
     effects: [...stage.effects, ...score.effects]
   }
 }

@@ -2,16 +2,27 @@ import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
 import { FRESH_RUN } from '@/utils/run/defaults'
 import type { ReviewLog } from 'ts-fsrs'
-import type { RoundResult, Run } from '@type/study-session'
+import type { ReviewPlay, RoundResult, Run, SwipeSignals } from '@type/study-session'
 
 export type RecordRoundVars = { session_id: string; round: RoundResult }
 
-export async function saveReview(
-  card_id: number,
-  card: Review,
-  log: ReviewLog,
+export type SaveReviewVars = {
+  card_id: number
+  deck_id: number
+  card: Review
+  log: ReviewLog
+  play: ReviewPlay | null
   session_id: string
-): Promise<void> {
+}
+
+export async function saveReview({
+  card_id,
+  card,
+  log,
+  play,
+  session_id
+}: SaveReviewVars): Promise<void> {
+  const play_signals = playSignalsOf(play)
   const { error } = await supabase.rpc('save_review', {
     p_card_id: card_id,
     p_session_id: session_id,
@@ -38,13 +49,53 @@ export async function saveReview(
       stability: log.stability,
       difficulty: log.difficulty,
       scheduled_days: log.scheduled_days,
-      review: log.review
+      review: log.review,
+      ...play_signals
     }
   })
 
   if (error) {
     logger.error(error.message)
     throw new Error(error.message)
+  }
+}
+
+const NO_SWIPE_SIGNALS = {
+  swipe_crossed_fail: null,
+  swipe_velocity: null,
+  swipe_straightness: null
+}
+
+const NO_PLAY_SIGNALS = {
+  think_ms: null,
+  answer_ms: null,
+  flip_backs: null,
+  help_used: null,
+  ...NO_SWIPE_SIGNALS
+}
+
+function playSignalsOf(play: ReviewPlay | null) {
+  if (!play) return NO_PLAY_SIGNALS
+
+  const swipe = swipeSignalsOf(play.swipe)
+  const answer_ms = play.answer_ms === null ? null : Math.round(play.answer_ms)
+
+  return {
+    think_ms: Math.round(play.think_ms),
+    answer_ms,
+    flip_backs: play.flip_backs,
+    help_used: play.help_used,
+    ...swipe
+  }
+}
+
+function swipeSignalsOf(swipe: SwipeSignals | null) {
+  if (!swipe) return NO_SWIPE_SIGNALS
+
+  return {
+    swipe_crossed_fail: swipe.crossed_fail,
+    swipe_velocity: swipe.velocity,
+    swipe_straightness: swipe.straightness
   }
 }
 

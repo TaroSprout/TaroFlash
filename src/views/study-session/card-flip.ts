@@ -2,6 +2,7 @@ import { indexDecks } from './deck-index'
 import { isOfferOpen } from './session-hand-play'
 import { activeCardOf, decksOf, isEnding, lifecycleOf, recordOf } from './session-progress'
 import type { FaceSide } from './session-record-types'
+import { droppedOnServe } from './session-facts'
 import type { StudySession } from './session-types'
 import { NO_EFFECTS, type SliceInput, type SfxEffect, type Step } from './session-effects'
 
@@ -37,9 +38,7 @@ export function displaySideOf(session: StudySession, flip: Flip | null): CardSid
 }
 
 export function flipOn(flip: Flip | null, { facts }: Pick<SliceInput, 'facts'>): Flip | null {
-  if (!flip || !facts.some((fact) => fact.kind === 'card-served')) return flip
-
-  return null
+  return droppedOnServe(flip, facts)
 }
 
 export function flipStep(session: StudySession, flip: Flip | null): FlipStep {

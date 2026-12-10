@@ -63,6 +63,7 @@ export function useStudySession(deck_ids: number[], ports: SessionPorts) {
   const engine = createStudySession({ deck_ids }, study_ports)
   const initial = engine.getState()
   const state = shallowRef(initial)
+  useVisibilityInputs(dispatch)
 
   const session = computed(() => state.value.session)
   const session_facet = computed(() => sessionViewOf(session.value))
@@ -112,6 +113,17 @@ export function useStudySession(deck_ids: number[], ports: SessionPorts) {
   }
 
   return { view, dispatch, handles }
+}
+
+function useVisibilityInputs(dispatch: (input: StudyInput) => void) {
+  if (document.hidden) dispatchVisibility()
+
+  document.addEventListener('visibilitychange', dispatchVisibility)
+  onScopeDispose(() => document.removeEventListener('visibilitychange', dispatchVisibility))
+
+  function dispatchVisibility() {
+    dispatch({ type: document.hidden ? 'app-hidden' : 'app-shown' })
+  }
 }
 
 function usePlayRelay<P>() {

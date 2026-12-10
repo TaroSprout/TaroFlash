@@ -59,6 +59,18 @@ function makeLog(overrides = {}) {
   }
 }
 
+function varsOf(card_id, card, log, play = null) {
+  return { card_id, deck_id: 7, card, log, play, session_id: SESSION_ID }
+}
+
+const PLAY = {
+  think_ms: 1234.6,
+  answer_ms: 800.2,
+  flip_backs: 2,
+  help_used: false,
+  swipe: { crossed_fail: true, velocity: 1.5, straightness: 0.8 }
+}
+
 // ── saveReview ────────────────────────────────────────────────────────────────
 
 describe('saveReview', () => {
@@ -67,7 +79,7 @@ describe('saveReview', () => {
     const card = makeCard()
     const log = makeLog()
 
-    await saveReview(42, card, log, SESSION_ID)
+    await saveReview(varsOf(42, card, log))
 
     expect(mocks.rpcMock).toHaveBeenCalledWith(
       'save_review',
@@ -95,7 +107,7 @@ describe('saveReview', () => {
     const card = makeCard({ learning_steps: 2 })
     const log = makeLog()
 
-    await saveReview(42, card, log, SESSION_ID)
+    await saveReview(varsOf(42, card, log))
 
     expect(mocks.rpcMock).toHaveBeenCalledWith(
       'save_review',
@@ -108,7 +120,7 @@ describe('saveReview', () => {
     const card = makeCard({ last_review: undefined })
     const log = makeLog()
 
-    await saveReview(42, card, log, SESSION_ID)
+    await saveReview(varsOf(42, card, log))
 
     expect(mocks.rpcMock).toHaveBeenCalledWith(
       'save_review',
@@ -121,7 +133,7 @@ describe('saveReview', () => {
     const card = makeCard()
     const log = makeLog({ rating: 4, state: 2 })
 
-    await saveReview(42, card, log, SESSION_ID)
+    await saveReview(varsOf(42, card, log))
 
     expect(mocks.rpcMock).toHaveBeenCalledWith(
       'save_review',
@@ -139,14 +151,66 @@ describe('saveReview', () => {
     )
   })
 
+  test('passes the play signals under p_log, rounding the times to whole ms', async () => {
+    mocks.rpcMock.mockResolvedValue({ error: null })
+
+    await saveReview(varsOf(42, makeCard(), makeLog(), PLAY))
+
+    expect(mocks.rpcMock.mock.calls[0][1].p_log).toEqual(
+      expect.objectContaining({
+        think_ms: 1235,
+        answer_ms: 800,
+        flip_backs: 2,
+        swipe_crossed_fail: true,
+        swipe_velocity: 1.5,
+        swipe_straightness: 0.8,
+        help_used: false
+      })
+    )
+  })
+
+  test('sends null swipe signals for an answer without a swipe', async () => {
+    mocks.rpcMock.mockResolvedValue({ error: null })
+
+    await saveReview(varsOf(42, makeCard(), makeLog(), { ...PLAY, answer_ms: null, swipe: null }))
+
+    expect(mocks.rpcMock.mock.calls[0][1].p_log).toEqual(
+      expect.objectContaining({
+        answer_ms: null,
+        swipe_crossed_fail: null,
+        swipe_velocity: null,
+        swipe_straightness: null,
+        help_used: false
+      })
+    )
+  })
+
+  test('sends every play signal as null when the answer carries no play', async () => {
+    mocks.rpcMock.mockResolvedValue({ error: null })
+
+    await saveReview(varsOf(42, makeCard(), makeLog()))
+
+    expect(mocks.rpcMock.mock.calls[0][1].p_log).toEqual(
+      expect.objectContaining({
+        think_ms: null,
+        answer_ms: null,
+        flip_backs: null,
+        swipe_crossed_fail: null,
+        swipe_velocity: null,
+        swipe_straightness: null,
+        help_used: null
+      })
+    )
+  })
+
   test('resolves without throwing when the RPC succeeds', async () => {
     mocks.rpcMock.mockResolvedValue({ error: null })
-    await expect(saveReview(1, makeCard(), makeLog(), SESSION_ID)).resolves.toBeUndefined()
+    await expect(saveReview(varsOf(1, makeCard(), makeLog()))).resolves.toBeUndefined()
   })
 
   test('logs and throws when the RPC returns an error', async () => {
     mocks.rpcMock.mockResolvedValue({ error: { message: 'boom' } })
-    await expect(saveReview(1, makeCard(), makeLog(), SESSION_ID)).rejects.toThrow('boom')
+    await expect(saveReview(varsOf(1, makeCard(), makeLog()))).rejects.toThrow('boom')
   })
 })
 

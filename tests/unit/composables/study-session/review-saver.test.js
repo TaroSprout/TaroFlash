@@ -9,7 +9,13 @@ vi.mock('@/api/reviews', () => ({
   useSaveReviewMutation: () => ({ mutateAsync })
 }))
 
-const vars = { card_id: 1, deck_id: 1, card: {}, log: {} }
+const vars = {
+  card_id: 1,
+  deck_id: 1,
+  card: {},
+  log: {},
+  play: { think_ms: 900, answer_ms: 400, flip_backs: 1, help_used: false, swipe: null }
+}
 
 function setOnline(value) {
   Object.defineProperty(navigator, 'onLine', { configurable: true, value })

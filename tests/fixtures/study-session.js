@@ -15,6 +15,10 @@ export const DEALT_CARD = {
   lapsed: false
 }
 
+export function intentInput(intent) {
+  return { type: 'intent', intent }
+}
+
 export function dealtFor(queue) {
   return Object.fromEntries(queue.map((id) => [id, DEALT_CARD]))
 }

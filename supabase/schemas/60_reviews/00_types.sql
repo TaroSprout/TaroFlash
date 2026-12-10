@@ -28,5 +28,12 @@ CREATE TYPE public.review_log_entry AS (
     stability      real,
     difficulty     real,
     scheduled_days smallint,
-    review         timestamp with time zone
+    review         timestamp with time zone,
+    think_ms           integer,
+    answer_ms          integer,
+    flip_backs         smallint,
+    swipe_crossed_fail boolean,
+    swipe_velocity     real,
+    swipe_straightness real,
+    help_used          boolean
 );

@@ -441,3 +441,40 @@ describe('view refs', () => {
     expect(study.view.primed.value).toBe(Rating.Good)
   })
 })
+
+describe('app visibility', () => {
+  function setHidden(hidden) {
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden)
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+
+  afterEach(() => vi.restoreAllMocks())
+
+  test('pauses the play clock while the app is hidden and resumes it when shown', async () => {
+    const { engine } = await studying()
+
+    setHidden(true)
+    expect(engine.getState().ui.play.hidden).toBe(true)
+
+    setHidden(false)
+    expect(engine.getState().ui.play.hidden).toBe(false)
+  })
+
+  test('opens paused when the app starts hidden', () => {
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+
+    const { engine } = makeStudySession()
+
+    expect(engine.getState().ui.play.hidden).toBe(true)
+  })
+
+  test('stops listening once the session is torn down', async () => {
+    await studying()
+    const removed = vi.spyOn(document, 'removeEventListener')
+
+    unmount()
+    unmount = null
+
+    expect(removed).toHaveBeenCalledWith('visibilitychange', expect.any(Function))
+  })
+})

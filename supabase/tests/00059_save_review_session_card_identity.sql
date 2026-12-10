@@ -28,7 +28,7 @@ CREATE FUNCTION pg_temp.save(
     )::public.review_card_state,
     p_log := ROW(
       p_rating, 0::smallint, p_review,
-      p_stability, 5.0, 1::smallint, p_review
+      p_stability, 5.0, 1::smallint, p_review, NULL, NULL, NULL, NULL, NULL, NULL, NULL
     )::public.review_log_entry,
     p_session_id := p_session_id
   )

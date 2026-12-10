@@ -47,7 +47,7 @@ CREATE FUNCTION pg_temp.save(p_card_id bigint, p_rating smallint) RETURNS void L
     )::public.review_card_state,
     p_log := ROW(
       p_rating, 0::smallint, '2026-01-01 10:00:00+00'::timestamptz,
-      1.0, 5.0, 1::smallint, '2026-01-01 10:00:00+00'::timestamptz
+      1.0, 5.0, 1::smallint, '2026-01-01 10:00:00+00'::timestamptz, NULL, NULL, NULL, NULL, NULL, NULL, NULL
     )::public.review_log_entry,
     p_session_id := NULL
   )

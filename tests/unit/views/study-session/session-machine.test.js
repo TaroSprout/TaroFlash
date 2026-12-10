@@ -70,7 +70,8 @@ describe('INITIAL', () => {
       start_held: false,
       payout: 'deal',
       score: { bank: 'still', shown: { points: 0, fortune: 1 }, arrival: null },
-      came_from: null
+      came_from: null,
+      play: { hidden: false, card: null }
     })
   })
 

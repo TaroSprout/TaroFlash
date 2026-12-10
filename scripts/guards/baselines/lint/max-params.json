@@ -9,7 +9,6 @@
   "scripts/guards/report.ts": 3,
   "scripts/lint-rules/compositor-only.js": 1,
   "src/api/cards/queries/cards-page.ts": 2,
-  "src/api/reviews/db/index.ts": 1,
   "src/components/layout-kit/stage/use-stage-driver.ts": 4,
   "src/composables/audio-reader/audio-chunker.ts": 2,
   "src/composables/card-prompts.ts": 1,
