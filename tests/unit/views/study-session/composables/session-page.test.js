@@ -9,14 +9,11 @@ vi.mock('vue-i18n', async () => {
 })
 
 const study = (stage, overlay = null) => ({ phase: 'study', stage, overlay })
-const summary = (view) => ({ phase: 'summary', view })
-const category = (mode, name = 'new') => summary({ kind: 'category', category: name, mode })
 
 const STUDYING = study('studying')
 const EDITING = study('studying', { kind: 'edit', card_id: 1 })
 const HAND = study('hand')
-const PAYOUT = summary({ kind: 'payout' })
-const STATS = summary({ kind: 'stats' })
+const PAYOUT = { phase: 'summary' }
 
 function chromeOf(start = STUDYING) {
   const position = ref(start)
@@ -34,18 +31,8 @@ describe('useSessionChrome / title', () => {
     expect(chromeOf(study('hand')).title.value).toBe('study-session.hand.title')
   })
 
-  test('is the category title on a category page', () => {
-    const chrome = chromeOf(category({ kind: 'browsing' }, 'stuck'))
-
-    expect(chrome.title.value).toBe('session-summary.category.stuck-title')
-  })
-
   test('is the round title while a session resumes', () => {
     expect(chromeOf(study('resuming')).title.value).toBe('study-session.round.title')
-  })
-
-  test('is the stats title on the stats page', () => {
-    expect(chromeOf(STATS).title.value).toBe('session-summary.stats-title')
   })
 
   test('is empty while studying', () => {
@@ -71,9 +58,7 @@ describe('useSessionChrome / screen and move', () => {
     ['studying', STUDYING, 'studying'],
     ['editing', EDITING, 'studying-edit'],
     ['hand', HAND, 'hand'],
-    ['payout', PAYOUT, 'payout'],
-    ['stats', STATS, 'stats'],
-    ['category', category({ kind: 'browsing' }), 'category']
+    ['payout', PAYOUT, 'payout']
   ])('%s → screen %s', (_name, position, name) => {
     expect(chromeOf(position).screen.value.name).toBe(name)
   })
@@ -135,18 +120,6 @@ describe('useSessionChrome / chrome_screen', () => {
     chrome.position.value = PAYOUT
 
     expect(chrome.chrome_screen.value.name).toBe('hand')
-  })
-
-  test('releases once the payout is left', () => {
-    const chrome = chromeOf()
-    expect(chrome.chrome_move.value.to.name).toBe('studying')
-    chrome.position.value = PAYOUT
-    expect(chrome.chrome_move.value.to.name).toBe('studying')
-
-    chrome.position.value = STATS
-
-    expect(chrome.chrome_screen.value.name).toBe('stats')
-    expect(chrome.chrome_move.value.from.name).toBe('studying')
   })
 
   test('is the payout itself when the payout is the first screen', () => {

@@ -7,13 +7,7 @@ import { createStudySession } from '@/views/study-session/session-engine'
 import { activeCardOf } from '@/views/study-session/session-progress'
 import { emptySessionScore, scoreAnswer } from '@/views/study-session/session-powerups'
 import { POINTS_PER_PASS } from '@shared/rewards'
-import {
-  liveSession,
-  studyEntry,
-  studyResult,
-  studyState,
-  withDealt
-} from '@tests/fixtures/study-session'
+import { liveSession, studyEntry, studyState, withDealt } from '@tests/fixtures/study-session'
 
 const ACTIVATED = new Date('2026-03-01T12:00:00Z')
 
@@ -85,7 +79,6 @@ describe('session reads', () => {
     expect(view).toMatchObject({
       cards: [],
       active_card: undefined,
-      results: [],
       can_start: false,
       loading: true
     })
@@ -104,23 +97,6 @@ describe('session reads', () => {
     const view = sessionViewOf(live({ served: [1] }))
 
     expect(view.active_card).toBe(view.cards[1])
-    expect(view.results).toEqual([studyResult(1)])
-  })
-
-  test('the payout tally counts the correct, total, and new results', () => {
-    const session = live()
-    const results = [
-      { card_id: 1, passed: true, is_new: true, lapses: 0 },
-      { card_id: 2, passed: true, is_new: false, lapses: 0 },
-      { card_id: 3, passed: false, is_new: false, lapses: 0 }
-    ]
-    const entries = results.map((result) => ({ ...studyEntry(result.card_id), result }))
-
-    const record = { ...session.record, entries, score: emptySessionScore() }
-
-    const view = sessionViewOf({ ...session, record })
-
-    expect(view.payout_tally).toEqual({ correct: 2, total: 3, new_count: 1 })
   })
 
   test('the session score is absent before the session is live', () => {

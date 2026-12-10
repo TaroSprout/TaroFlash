@@ -1,14 +1,17 @@
 import { vi } from 'vite-plus/test'
+import { Rating } from 'ts-fsrs'
 import { onMounted, onScopeDispose } from 'vue'
 import { useSessionPorts } from '@/views/study-session/composables/use-session-ports'
 import { createStudySession } from '@/views/study-session/session-engine'
+import { activeCardOf, recordOf } from '@/views/study-session/session-progress'
 import { mountComposable } from '@tests/helpers/mount-composable'
 
 export function mountSession({ deck_ids, presented, rewards, adapt }) {
   let engine
+  const exit = vi.fn()
 
   const app = mountComposable(() => {
-    const real = useSessionPorts({ deck_ids, rewards, exit: vi.fn() })
+    const real = useSessionPorts({ deck_ids, rewards, exit })
     const ports = {
       ...adapt(real),
       card: { fling: vi.fn() },
@@ -38,5 +41,23 @@ export function mountSession({ deck_ids, presented, rewards, adapt }) {
     dispatch({ type: 'flip-in-done' })
   }
 
-  return { app, dispatch, grade }
+  function finishWith(rating) {
+    const queued = recordOf(presented.value.session)?.queue.length ?? 0
+
+    for (let served = 0; served < queued; served++) {
+      if (!activeCardOf(presented.value.session)) return
+
+      grade(rating)
+    }
+  }
+
+  function finishWithClips() {
+    finishWith(Rating.Good)
+  }
+
+  function finishWithoutClips() {
+    finishWith(Rating.Again)
+  }
+
+  return { app, dispatch, grade, exit, finishWithClips, finishWithoutClips }
 }

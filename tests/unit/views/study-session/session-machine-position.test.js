@@ -3,19 +3,15 @@ import { positionOn } from '@/views/study-session/session-position'
 import { step } from '@/views/study-session/session-machine'
 import { INITIAL } from '@/views/study-session/session-state'
 import { viewOf } from '@/views/study-session/session-view'
-import { liveSession, studyEntry, studyState } from '@tests/fixtures/study-session'
+import { bankingScore, liveSession, studyEntry, studyState } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
 const POUCH = { kind: 'pouch' }
 const EDIT_1 = { kind: 'edit', card_id: 1 }
-const BROWSING = { kind: 'browsing' }
-const PAYOUT = { kind: 'payout' }
-const STATS = { kind: 'stats' }
 
 const study = (stage, overlay = null) => ({ phase: 'study', stage, overlay })
-const summary = (view) => ({ phase: 'summary', view })
-const category = (name, mode = BROWSING) => summary({ kind: 'category', category: name, mode })
+const PAYOUT = { phase: 'summary' }
 
 const FIRST_SEEN = { is_new: true, before_interval: 0, after_interval: 1 }
 
@@ -25,8 +21,11 @@ const live = (phase, options = {}) => liveSession({ phase, ...options })
 const LOADING = { status: 'loading', deck_ids: [1], attempt: 1, decks: [] }
 const COVER = live('cover')
 const STUDYING_1 = live('studying')
-const STUDYING_2 = live('studying', { entries: [entry(1)] })
-const SUMMARY = live('summary', { entries: [entry(1), entry(2, { is_new: false })] })
+const STUDYING_2 = live('studying', { entries: [entry(1)], score: bankingScore() })
+const SUMMARY = live('summary', {
+  entries: [entry(1), entry(2, { is_new: false })],
+  score: bankingScore()
+})
 
 const CTX = { at: NOW, loadout: [] }
 
@@ -46,46 +45,18 @@ function intend(state, intent) {
 
 describe('positionOn', () => {
   test('entering the summary opens the payout and drops any study overlay', () => {
-    expect(positionOn(study('studying', EDIT_1), { session: SUMMARY })).toEqual(summary(PAYOUT))
+    expect(positionOn(study('studying', EDIT_1), { session: SUMMARY })).toEqual(PAYOUT)
   })
 
   test.each([
     ['loading', study('loading')],
     ['bare studying', study('studying')]
   ])('the first summary arrival opens the payout from %s', (_name, at) => {
-    expect(positionOn(at, { session: SUMMARY })).toEqual(summary(PAYOUT))
+    expect(positionOn(at, { session: SUMMARY })).toEqual(PAYOUT)
   })
 
-  test('a change inside the summary keeps its view', () => {
-    const at = summary(STATS)
-
-    expect(positionOn(at, { session: SUMMARY })).toBe(at)
-  })
-
-  test('an emptied category falls back to the stats', () => {
-    const emptied = live('summary', { queue: [2], entries: SUMMARY.record.entries })
-
-    expect(positionOn(category('new'), { session: emptied })).toEqual(summary(STATS))
-  })
-
-  test('a category that still lists cards stays open', () => {
-    const at = category('new')
-    const trimmed = live('summary', { queue: [1], entries: SUMMARY.record.entries })
-
-    expect(positionOn(at, { session: trimmed })).toBe(at)
-  })
-
-  test('a card that leaves the session drops out of the selection', () => {
-    const at = category('correct', { kind: 'selecting', selected: [1, 2] })
-    const trimmed = live('summary', { queue: [1], entries: SUMMARY.record.entries })
-
-    expect(positionOn(at, { session: trimmed })).toEqual(
-      category('correct', { kind: 'selecting', selected: [1] })
-    )
-  })
-
-  test('a selection whose cards all stay is kept as is', () => {
-    const at = category('correct', { kind: 'selecting', selected: [1, 2] })
+  test('a change inside the summary keeps the payout', () => {
+    const at = PAYOUT
 
     expect(positionOn(at, { session: SUMMARY })).toBe(at)
   })
@@ -120,14 +91,22 @@ describe('step / starting position', () => {
     const { state } = intend(studyState(STUDYING_2), { kind: 'leave' })
 
     expect(state.session.record.phase).toBe('summary')
-    expect(state.ui.position).toEqual(summary(PAYOUT))
+    expect(state.ui.position).toEqual(PAYOUT)
   })
 
-  test('a session change inside the summary keeps the open category', () => {
-    const { state } = send(stateAt(SUMMARY, category('new')), { type: 'close-confirmed' })
+  test('a leave that banks no clips skips the summary and releases', () => {
+    const unbanked = live('studying', { entries: [entry(1)] })
+    const { state, effects } = intend(studyState(unbanked), { kind: 'leave' })
+
+    expect(state.session.status).toBe('released')
+    expect(effects).toContainEqual(EXIT)
+  })
+
+  test('a session change inside the summary keeps the payout', () => {
+    const { state } = send(stateAt(SUMMARY, PAYOUT), { type: 'close-confirmed' })
 
     expect(state.session.record.closed).toBe(true)
-    expect(state.ui.position).toEqual(category('new'))
+    expect(state.ui.position).toEqual(PAYOUT)
   })
 })
 
@@ -178,7 +157,7 @@ describe('step / leave and exit', () => {
   test.each([
     ['the bare study stage', STUDYING_1, study('studying')],
     ['the editor mid-study', STUDYING_1, study('studying', EDIT_1)],
-    ['the summary payout', SUMMARY, summary(PAYOUT)]
+    ['the summary payout', SUMMARY, PAYOUT]
   ])('back from %s leaves', (_name, session, position) => {
     const { state } = intend(stateAt(session, position), { kind: 'back' })
 
@@ -197,7 +176,7 @@ describe('step / leave and exit', () => {
   test('a step that does not apply returns the same state', () => {
     const start = stateAt(COVER, study('cover'))
 
-    expect(intend(start, { kind: 'show-stats' }).state).toBe(start)
+    expect(intend(start, { kind: 'stop-edit' }).state).toBe(start)
   })
 })
 
@@ -343,143 +322,10 @@ describe('step / can_edit', () => {
   test.each([
     ['loading', LOADING, study('loading')],
     ['cover', COVER, study('cover')],
-    ['summary', SUMMARY, summary(PAYOUT)],
+    ['summary', SUMMARY, PAYOUT],
     ['editing', STUDYING_1, study('studying', EDIT_1)]
   ])('is false on %s', (_name, session, position) => {
     expect(viewOf(stateAt(session, position)).can_edit).toBe(false)
-  })
-})
-
-describe('step / summary transitions', () => {
-  function walk(intents, position = summary(PAYOUT)) {
-    return intents.reduce(
-      (state, intent) => intend(state, intent).state,
-      stateAt(SUMMARY, position)
-    )
-  }
-
-  test('open-category only works from the stats', () => {
-    const open = { kind: 'open-category', category: 'new' }
-
-    expect(viewOf(walk([open])).open_category).toBeNull()
-    expect(viewOf(walk([{ kind: 'show-stats' }, open])).open_category).toBe('new')
-  })
-
-  test('open-category refuses a category with no cards', () => {
-    const state = walk([{ kind: 'open-category', category: 'stuck' }], summary(STATS))
-
-    expect(state.ui.position).toEqual(summary(STATS))
-  })
-
-  test('toggle-selecting enters and leaves selecting on a category, with its sfx', () => {
-    const entered = intend(stateAt(SUMMARY, category('new')), { kind: 'toggle-selecting' })
-    const left = intend(entered.state, { kind: 'toggle-selecting' })
-
-    expect(viewOf(entered.state).is_selecting).toBe(true)
-    expect(entered.effects).toEqual([{ kind: 'sfx', id: 'ui.select' }])
-    expect(viewOf(left.state).is_selecting).toBe(false)
-    expect(left.effects).toEqual([{ kind: 'sfx', id: 'ui.deselect' }])
-  })
-
-  test('select-card from browsing starts selecting with that card picked', () => {
-    const { state, effects } = intend(stateAt(SUMMARY, category('new')), {
-      kind: 'select-card',
-      card_id: 1
-    })
-
-    expect(viewOf(state).selected_ids).toEqual([1])
-    expect(effects).toEqual([{ kind: 'sfx', id: 'ui.select' }])
-  })
-
-  test('toggle-select-all picks every category card, then clears them', () => {
-    const all = walk([{ kind: 'toggle-selecting' }, { kind: 'toggle-select-all' }], category('new'))
-    const none = intend(all, { kind: 'toggle-select-all' })
-
-    expect(viewOf(all).all_selected).toBe(true)
-    expect(viewOf(none.state).selected_count).toBe(0)
-    expect(none.effects).toEqual([{ kind: 'sfx', id: 'ui.select' }])
-  })
-
-  test('back from selecting goes straight to the stats', () => {
-    const state = walk([{ kind: 'toggle-selecting' }, { kind: 'back' }], category('new'))
-
-    expect(state.ui.position).toEqual(summary(STATS))
-  })
-
-  test('back walks a summary card editor → category → stats → payout', () => {
-    const editing = walk([{ kind: 'summary-edit', card_id: 4 }], category('new'))
-    const browsing = intend(editing, { kind: 'back' }).state
-    const stats = intend(browsing, { kind: 'back' }).state
-    const payout = intend(stats, { kind: 'back' }).state
-
-    expect(browsing.ui.position).toEqual(category('new'))
-    expect(stats.ui.position).toEqual(summary(STATS))
-    expect(payout.ui.position).toEqual(summary(PAYOUT))
-  })
-
-  test('a summary card editor opens on the front of the card it edits', () => {
-    const state = walk([{ kind: 'summary-edit', card_id: 1 }], category('new'))
-
-    expect(viewOf(state).summary_editing_card?.id).toBe(1)
-    expect(viewOf(state).summary_editor_side).toBe('front')
-  })
-
-  test('flip turns the summary editor over and back, with the flip sfx', () => {
-    const opened = walk([{ kind: 'summary-edit', card_id: 1 }], category('new'))
-    const flipped = intend(opened, { kind: 'flip' })
-    const back = intend(flipped.state, { kind: 'flip' })
-
-    expect(viewOf(flipped.state).summary_editor_side).toBe('back')
-    expect(flipped.effects).toEqual([{ kind: 'sfx', id: 'card.flip-away' }])
-    expect(viewOf(back.state).summary_editor_side).toBe('front')
-    expect(back.effects).toEqual([{ kind: 'sfx', id: 'card.flip-back' }])
-  })
-
-  test('reopening the summary editor starts on the front again', () => {
-    const state = walk(
-      [
-        { kind: 'summary-edit', card_id: 1 },
-        { kind: 'flip' },
-        { kind: 'stop-edit' },
-        { kind: 'summary-edit', card_id: 1 }
-      ],
-      category('new')
-    )
-
-    expect(viewOf(state).summary_editor_side).toBe('front')
-  })
-
-  test('a summary card editor cannot open while selecting', () => {
-    const state = walk(
-      [{ kind: 'toggle-selecting' }, { kind: 'summary-edit', card_id: 4 }],
-      category('new')
-    )
-
-    expect(viewOf(state).summary_editing_card).toBeUndefined()
-    expect(viewOf(state).is_selecting).toBe(true)
-  })
-
-  test('stop-edit closes the summary card editor and keeps the category', () => {
-    const state = walk(
-      [{ kind: 'summary-edit', card_id: 4 }, { kind: 'stop-edit' }],
-      category('new')
-    )
-
-    expect(viewOf(state).summary_editing_card).toBeUndefined()
-    expect(viewOf(state).open_category).toBe('new')
-  })
-
-  test('close-category returns to the stats and resets the mode on the next open', () => {
-    const state = walk(
-      [
-        { kind: 'toggle-selecting' },
-        { kind: 'close-category' },
-        { kind: 'open-category', category: 'new' }
-      ],
-      category('new')
-    )
-
-    expect(state.ui.position).toEqual(category('new'))
   })
 })
 
@@ -500,17 +346,6 @@ describe('card write intents', () => {
     ])
   })
 
-  test('an edit-face in the summary editor saves the card being edited', () => {
-    const editing = { kind: 'editing', card_id: 1, side: 'back' }
-    const state = stateAt(SUMMARY, category('new', editing))
-
-    const { effects } = intend(state, { kind: 'edit-face', side: 'back', text: 'World' })
-
-    expect(effects).toEqual([
-      { kind: 'save-card', card: SUMMARY.cards.get(1), values: { back_text: 'World' } }
-    ])
-  })
-
   test('an edit-face with no editor open saves nothing', () => {
     const state = stateAt(STUDYING_1, study('studying'))
 
@@ -521,7 +356,7 @@ describe('card write intents', () => {
   })
 
   test('a confirmed delete deletes the cards in one write', () => {
-    const state = stateAt(SUMMARY, category('new'))
+    const state = stateAt(SUMMARY, PAYOUT)
 
     const { effects } = send(state, { type: 'delete-confirmed', card_ids: [1, 2] })
 
@@ -530,7 +365,7 @@ describe('card write intents', () => {
   })
 
   test('a move drops each moved card, persisting once', () => {
-    const state = stateAt(SUMMARY, category('new'))
+    const state = stateAt(SUMMARY, PAYOUT)
 
     const { state: next, effects } = send(state, {
       type: 'cards-moved',

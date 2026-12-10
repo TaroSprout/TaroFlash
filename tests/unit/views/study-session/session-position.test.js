@@ -1,52 +1,18 @@
 import { describe, test, expect } from 'vite-plus/test'
 import {
   backFrom,
-  categoryFrom,
-  categoryStepFrom,
-  closeCategoryFrom,
   editCardOf,
   editFrom,
   positionAfter,
-  statsFrom,
   stopEditFrom
 } from '@/views/study-session/session-position'
 import { pouchFrom } from '@/views/study-session/hand-position'
 import { isBareStage, isStage } from '@/views/study-session/study-stage'
-import { isPouchOpen, openCategoryOf } from '@/views/study-session/session-chrome'
+import { isPouchOpen } from '@/views/study-session/session-chrome'
 import { screenNameOf } from '@/views/study-session/session-screen'
-import { emptySessionScore } from '@/views/study-session/session-powerups'
 
 const POUCH = { kind: 'pouch' }
-const BROWSING = { kind: 'browsing' }
-const SELECTING = { kind: 'selecting', selected: [] }
-
-const NEW_RESULT = {
-  card_id: 1,
-  deck_id: 1,
-  is_new: true,
-  passed: true,
-  lapses: 0,
-  before_interval: 0,
-  after_interval: 1
-}
-const SUMMARY_SESSION = {
-  status: 'live',
-  record: {
-    session_id: 's1',
-    deck_ids: [1],
-    queue: [1],
-    phase: 'summary',
-    entries: [{ card_id: 1, result: NEW_RESULT, review: {}, prior: {}, save: 'saved' }],
-    score: emptySessionScore(),
-    sides: {}
-  },
-  cards: new Map([[1, { id: 1, deck_id: 1 }]]),
-  decks: []
-}
-
 const study = (stage, overlay = null) => ({ phase: 'study', stage, overlay })
-const summary = (view) => ({ phase: 'summary', view })
-const category = (mode, name = 'new') => summary({ kind: 'category', category: name, mode })
 
 const POSITIONS = {
   loading: study('loading'),
@@ -56,20 +22,12 @@ const POSITIONS = {
   'hand + pouch': study('hand', POUCH),
   studying: study('studying'),
   'studying + edit': study('studying', { kind: 'edit', card_id: 5 }),
-  payout: summary({ kind: 'payout' }),
-  stats: summary({ kind: 'stats' }),
-  'category browsing': category(BROWSING),
-  'category selecting': category(SELECTING),
-  'category editing': category({ kind: 'editing', card_id: 7, side: 'front' })
+  payout: { phase: 'summary' }
 }
 
 const LEAVE = { leave: true }
 const CLOSE_OVERLAY = { overlay: null }
 const TO_COVER = { hand: false }
-const TO_PAYOUT = { view: { kind: 'payout' } }
-const TO_STATS = { view: { kind: 'stats' } }
-const toMode = (mode) => ({ view: { kind: 'category', category: 'new', mode } })
-const TO_BROWSING = toMode(BROWSING)
 
 const NAMES = Object.keys(POSITIONS)
 
@@ -82,11 +40,7 @@ describe('backFrom', () => {
     'hand + pouch': TO_COVER,
     studying: LEAVE,
     'studying + edit': LEAVE,
-    payout: LEAVE,
-    stats: TO_PAYOUT,
-    'category browsing': TO_STATS,
-    'category selecting': TO_STATS,
-    'category editing': TO_BROWSING
+    payout: LEAVE
   }
 
   test('the table covers every position', () => {
@@ -107,11 +61,7 @@ describe('lookups', () => {
     'hand + pouch': 'hand',
     studying: 'studying',
     'studying + edit': 'studying-edit',
-    payout: 'payout',
-    stats: 'stats',
-    'category browsing': 'category',
-    'category selecting': 'category-selecting',
-    'category editing': 'category-editing'
+    payout: 'payout'
   }
 
   test('the table covers every position', () => {
@@ -122,11 +72,9 @@ describe('lookups', () => {
     expect(screenNameOf(POSITIONS[name])).toBe(EXPECTED[name])
   })
 
-  test.each(NAMES)('%s → open category, editing card, bare studying', (name) => {
+  test.each(NAMES)('%s → editing card, bare studying, open pouch', (name) => {
     const position = POSITIONS[name]
-    const in_category = name.startsWith('category')
 
-    expect(openCategoryOf(position)).toBe(in_category ? 'new' : null)
     expect(editCardOf(position)).toBe(name === 'studying + edit' ? 5 : undefined)
     expect(isBareStage(position, 'studying')).toBe(name === 'studying')
     expect(isPouchOpen(position)).toBe(name === 'hand + pouch')
@@ -135,10 +83,6 @@ describe('lookups', () => {
   test('isStage matches the study stage whatever the overlay', () => {
     expect(isStage(POSITIONS['studying + edit'], 'studying')).toBe(true)
     expect(isBareStage(POSITIONS['studying + edit'], 'studying')).toBe(false)
-  })
-
-  test('openCategoryOf names the category that is open', () => {
-    expect(openCategoryOf(category(BROWSING, 'stuck'))).toBe('stuck')
   })
 })
 
@@ -152,18 +96,8 @@ describe('transitions', () => {
       studying: { overlay: { kind: 'edit', card_id: 9 } }
     }).map((row) => ['editFrom', ...row]),
     ...table(stopEditFrom, {
-      'studying + edit': CLOSE_OVERLAY,
-      'category editing': TO_BROWSING
+      'studying + edit': CLOSE_OVERLAY
     }).map((row) => ['stopEditFrom', ...row]),
-    ...table(statsFrom, { payout: TO_STATS }).map((row) => ['statsFrom', ...row]),
-    ...table((position) => categoryFrom(position, SUMMARY_SESSION, 'new'), {
-      stats: { view: { kind: 'category', category: 'new', mode: BROWSING } }
-    }).map((row) => ['categoryFrom', ...row]),
-    ...table(closeCategoryFrom, {
-      'category browsing': TO_STATS,
-      'category selecting': TO_STATS,
-      'category editing': TO_STATS
-    }).map((row) => ['closeCategoryFrom', ...row]),
     ...table(pouchFrom, {
       hand: { pouch: true },
       'hand + pouch': { pouch: false }
@@ -172,39 +106,6 @@ describe('transitions', () => {
 
   test.each(CASES)('%s from %s', (_label, name, stepFrom, expected) => {
     expect(stepFrom(POSITIONS[name])).toEqual(expected)
-  })
-
-  test('categoryFrom refuses a category with no cards', () => {
-    expect(categoryFrom(POSITIONS.stats, SUMMARY_SESSION, 'stuck')).toBeNull()
-  })
-
-  test.each(['payout', 'stats'])('categoryStepFrom does nothing from %s', (name) => {
-    const position = POSITIONS[name]
-
-    expect(categoryStepFrom(position, SUMMARY_SESSION, { kind: 'toggle-selecting' })).toEqual({
-      state: position,
-      effects: []
-    })
-  })
-
-  test('categoryStepFrom keeps the same position when the view does not change', () => {
-    const position = POSITIONS['category browsing']
-    const step = categoryStepFrom(position, SUMMARY_SESSION, { kind: 'toggle-select-all' })
-
-    expect(step.state).toBe(position)
-    expect(step.effects).toEqual([])
-  })
-
-  test('categoryStepFrom lifts a category step into the position', () => {
-    const step = categoryStepFrom(POSITIONS['category browsing'], SUMMARY_SESSION, {
-      kind: 'select-card',
-      card_id: 1
-    })
-
-    expect(step).toEqual({
-      state: category({ kind: 'selecting', selected: [1] }),
-      effects: [{ kind: 'sfx', id: 'ui.select' }]
-    })
   })
 
   test('editFrom does nothing with no active card', () => {

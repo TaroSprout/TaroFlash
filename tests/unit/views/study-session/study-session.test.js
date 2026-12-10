@@ -6,7 +6,7 @@ import { reduce } from '@/views/study-session/study-session'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
 import { emptySessionScore } from '@/views/study-session/session-powerups'
 import { roundTarget } from '@/views/study-session/session-round'
-import { DEALT_CARD, dealtFor } from '@tests/fixtures/study-session'
+import { DEALT_CARD, bankingScore, dealtFor } from '@tests/fixtures/study-session'
 
 const AT = new Date('2026-03-01T12:00:00Z')
 
@@ -22,13 +22,18 @@ function card(id, overrides = {}) {
   }
 }
 
-function live(queue, cards = queue.map((id) => card(id)), phase = 'studying') {
+function live(
+  queue,
+  cards = queue.map((id) => card(id)),
+  phase = 'studying',
+  score = emptySessionScore()
+) {
   const record = {
     ...SESSION,
     queue,
     phase,
     entries: [],
-    score: emptySessionScore(),
+    score,
     closed: false,
     loadout: [],
     dealt: dealtFor(queue)
@@ -110,6 +115,15 @@ function ended(state) {
   ]
 }
 
+function released(record) {
+  return [
+    { kind: 'flush', deck_ids: record.deck_ids },
+    { kind: 'close', session_id: record.session_id },
+    { kind: 'clear-snapshot' },
+    { kind: 'exit' }
+  ]
+}
+
 describe('started', () => {
   test('lifts the start onto the session, keeping its cards', () => {
     const before = live([1], undefined, 'cover')
@@ -176,8 +190,8 @@ describe('graded', () => {
 })
 
 describe('left', () => {
-  function graded(phase) {
-    const before = live([1, 2], undefined, phase)
+  function graded(phase, score = bankingScore()) {
+    const before = live([1, 2], undefined, phase, score)
 
     return { ...before, record: { ...before.record, entries: [entry(1)] } }
   }
@@ -189,8 +203,17 @@ describe('left', () => {
     expect(effects).toEqual(ended(state))
   })
 
+  test('releases a studying session whose reviews bank no clips, after its flush and close', () => {
+    const before = graded('studying', emptySessionScore())
+
+    const { state, effects } = reduce(before, { type: 'left' })
+
+    expect(state.status).toBe('released')
+    expect(effects).toEqual(released(before.record))
+  })
+
   test('stops a studying session whose only review failed to save', () => {
-    const before = live([1, 2])
+    const before = live([1, 2], undefined, 'studying', bankingScore())
     const record = { ...before.record, entries: [entry(1, 'failed')] }
 
     const { state } = reduce({ ...before, record }, { type: 'left' })
@@ -386,12 +409,21 @@ describe('card-removed', () => {
   })
 
   test('removing the last card ends the session with its flush and close', () => {
-    const before = live([1])
+    const before = live([1], undefined, 'studying', bankingScore())
 
     const { state, effects } = reduce(before, { type: 'card-removed', card_id: 1 })
 
     expect(state.record.phase).toBe('summary')
     expect(effects).toEqual(ended(state))
+  })
+
+  test('removing the last card of a session that banks no clips releases it', () => {
+    const before = live([1])
+
+    const { state, effects } = reduce(before, { type: 'card-removed', card_id: 1 })
+
+    expect(state.status).toBe('released')
+    expect(effects).toEqual(released(before.record))
   })
 
   test('removing a card outside the queue changes nothing', () => {
@@ -499,11 +531,11 @@ describe('bootstrap-loaded', () => {
     expect(state.record.sides).toEqual({ 1: 'back' })
   })
 
-  test('an empty seed lands on the summary with its flush and close', () => {
+  test('an empty seed banks no clips, so it flushes, closes, and releases', () => {
     const { state, effects } = bootstrapped(opened(undefined).state, [])
 
-    expect(state.record.phase).toBe('summary')
-    expect(effects).toEqual([NO_COVERS, ...ended(state)])
+    expect(state.status).toBe('released')
+    expect(effects).toEqual([NO_COVERS, ...released({ deck_ids: [1], session_id: 'fresh' })])
   })
 
   test('warms each dealt deck cover once, in deal order', () => {
@@ -530,7 +562,7 @@ describe('bootstrap-loaded', () => {
   })
 
   test('restores at once when the snapshot queue is empty', () => {
-    const stored = snapshot({ queue: [], entries: [], completed: true })
+    const stored = snapshot({ queue: [], entries: [], completed: true, score: bankingScore() })
 
     const { state, effects } = bootstrapped(opened(stored).state)
 
@@ -538,6 +570,15 @@ describe('bootstrap-loaded', () => {
     expect(state.record.session_id).toBe('restored')
     expect(state.record.phase).toBe('summary')
     expect(effects).toEqual([NO_COVERS, ...ended(state)])
+  })
+
+  test('an empty completed snapshot that banks no clips releases at once', () => {
+    const stored = snapshot({ queue: [], entries: [], completed: true })
+
+    const { state, effects } = bootstrapped(opened(stored).state)
+
+    expect(state.status).toBe('released')
+    expect(effects).toEqual([NO_COVERS, ...released({ deck_ids: [1], session_id: 'restored' })])
   })
 
   test('drops a result from a stale attempt', () => {
@@ -621,13 +662,24 @@ describe('restore-loaded', () => {
   })
 
   test('stays on the summary of a completed session, flushing and closing it', () => {
-    const stored = snapshot({ entries: [entry(1), entry(2)], completed: true })
+    const entries = [entry(1), entry(2)]
+    const stored = snapshot({ entries, completed: true, score: bankingScore() })
     const resuming = bootstrapped(opened(stored).state).state
 
     const { state, effects } = restored(resuming)
 
     expect(state.record.phase).toBe('summary')
     expect(effects.slice(-3)).toEqual(ended(state))
+  })
+
+  test('releases a completed session that banks no clips, flushing and closing it first', () => {
+    const stored = snapshot({ entries: [entry(1), entry(2)], completed: true })
+    const resuming = bootstrapped(opened(stored).state).state
+
+    const { state, effects } = restored(resuming)
+
+    expect(state.status).toBe('released')
+    expect(effects.slice(-4)).toEqual(released({ deck_ids: [1], session_id: 'restored' }))
   })
 
   test('drops a result from a stale attempt', () => {
@@ -713,7 +765,7 @@ describe('persist', () => {
   })
 
   test('persists the record a transition lands on, after its other effects', () => {
-    const before = live([1])
+    const before = live([1], undefined, 'studying', bankingScore())
 
     const { state, effects } = reduce(before, { type: 'card-removed', card_id: 1 })
 
@@ -777,7 +829,7 @@ describe('save-settled', () => {
 
 describe('hold-expired', () => {
   test('fails the saves still pending and lands on the summary', () => {
-    const before = live([1])
+    const before = live([1], undefined, 'studying', bankingScore())
     const ending = {
       ...before,
       record: { ...before.record, phase: 'ending', entries: [entry(1, 'pending')] }
@@ -788,6 +840,21 @@ describe('hold-expired', () => {
     expect(state.record.phase).toBe('summary')
     expect(state.record.entries[0].save).toBe('failed')
     expect(effects[0]).toEqual({ kind: 'notify-save-failed', card_id: 1 })
+  })
+
+  test('a hold expiring on a session that banks no clips releases it', () => {
+    const before = live([1])
+    const ending = {
+      ...before,
+      record: { ...before.record, phase: 'ending', entries: [entry(1, 'pending')] }
+    }
+
+    const { state, effects } = reduce(ending, { type: 'hold-expired' })
+    const kinds = effects.map((effect) => effect.kind)
+
+    expect(state.status).toBe('released')
+    expect(kinds[0]).toBe('notify-save-failed')
+    expect(kinds.slice(-2)).toEqual(['clear-snapshot', 'exit'])
   })
 
   test('a hold that outlives the ending changes nothing', () => {

@@ -3,10 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
 import { shallowRef } from 'vue'
 import { sessionScore } from '@shared/rewards'
-import {
-  useSessionEarnings,
-  useStudyRewardsPort
-} from '@/views/study-session/composables/use-study-rewards'
+import { useStudyRewardsPort } from '@/views/study-session/composables/use-study-rewards'
 import { INITIAL } from '@/views/study-session/session-state'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { viewOf } from '@/views/study-session/session-view'
@@ -84,10 +81,6 @@ function storedPorts(stored) {
 function makeSession() {
   const presented = shallowRef(INITIAL)
   const port = useStudyRewardsPort()
-  const rewards = {
-    ...port,
-    earnings: useSessionEarnings(() => viewOf(presented.value).session_clips)
-  }
   let mounted
 
   async function open(stored) {
@@ -109,7 +102,7 @@ function makeSession() {
     mounted.grade(rating)
   }
 
-  return { presented, rewards, open, resume: open, send, review }
+  return { presented, open, resume: open, send, review }
 }
 
 async function passThenRegradeAgain() {
@@ -141,10 +134,10 @@ afterEach(() => {
 
 describe('a first pass stays in the score', () => {
   test('a pass re-graded to Again still banks its clips once the session ends', async () => {
-    const { presented, rewards } = await passThenRegradeAgain()
+    const { presented } = await passThenRegradeAgain()
 
     expect(viewOf(presented.value).active_card).toBeUndefined()
-    expect(rewards.earnings.value.awards['study.session_score']).toBe(7)
+    expect(viewOf(presented.value).session_clips).toBe(7)
     expect(rewardStore.award).toHaveBeenCalledExactlyOnceWith(sessionScore, 'session:s1:score', 7)
   })
 
@@ -153,10 +146,10 @@ describe('a first pass stays in the score', () => {
     const snapshot = JSON.parse(JSON.stringify(snapshotOf(recordOf(live.presented.value.session))))
     rewardStore.award.mockClear()
 
-    const { rewards, resume } = makeSession()
+    const { presented, resume } = makeSession()
     await resume(snapshot)
 
-    expect(rewards.earnings.value.awards['study.session_score']).toBe(7)
+    expect(viewOf(presented.value).session_clips).toBe(7)
     expect(rewardStore.award).not.toHaveBeenCalled()
   })
 })

@@ -12,23 +12,20 @@ vi.mock('vue-i18n', async (importOriginal) => {
 })
 
 const FOOTER_PROPS = {
-  has_awards: true,
   is_dealt: true,
   total_earned: 5,
-  balance_before: 45,
-  balance_after: 50
+  balance: { before: 45, after: 50 }
 }
 
 function mountFooter(props = {}) {
   return PayoutFooter.mount({ props: { ...FOOTER_PROPS, ...props } })
 }
 
-describe('payout-footer with awards', () => {
-  test('shows the cash-out button and no close button', () => {
+describe('payout-footer', () => {
+  test('shows the cash-out button', () => {
     const footer = mountFooter()
 
     expect(footer.cash_out.exists()).toBe(true)
-    expect(footer.close.exists()).toBe(false)
   })
 
   test('the cash-out button shows the total earned', () => {
@@ -38,17 +35,16 @@ describe('payout-footer with awards', () => {
     expect(amount.text()).toBe('7')
   })
 
-  test('pressing cash out emits cash-out and not close', async () => {
+  test('pressing cash out emits cash-out', async () => {
     const footer = mountFooter()
 
     await footer.cash_out.trigger('click')
 
     expect(footer.emitted('cash-out')).toHaveLength(1)
-    expect(footer.emitted('close')).toBeUndefined()
   })
 
   test('the balance line shows the before balance with the icon, and the after balance without one', () => {
-    const footer = mountFooter({ balance_before: 45, balance_after: 50 })
+    const footer = mountFooter({ balance: { before: 45, after: 50 } })
 
     const balance = footer.balance_paperclips
     expect(balance.icons).toHaveLength(1)
@@ -60,7 +56,7 @@ describe('payout-footer with awards', () => {
   })
 
   test('the after balance groups thousands like the before balance', () => {
-    const footer = mountFooter({ balance_before: 97723, balance_after: 97727 })
+    const footer = mountFooter({ balance: { before: 97723, after: 97727 } })
 
     const after = footer.balance_after
     expect(after.text()).toBe('97,727')
@@ -68,41 +64,27 @@ describe('payout-footer with awards', () => {
 })
 
 describe('payout-footer balance line', () => {
-  test('shows the balance line whenever there are awards', () => {
+  test('shows the balance line once the balance is known', () => {
     const footer = mountFooter()
 
     expect(footer.balance.exists()).toBe(true)
   })
 
-  test('hides the balance line without awards', () => {
-    const footer = mountFooter({ has_awards: false })
+  test('hides only the balance line while the balance is unknown', () => {
+    const footer = mountFooter({ balance: null })
 
     expect(footer.balance.exists()).toBe(false)
+    expect(footer.cash_out.exists()).toBe(true)
+    expect(footer.cash_out_amount.text()).toBe('5')
   })
 
-  test('the close button uses the payout close key', () => {
-    const footer = mountFooter({ has_awards: false })
+  test('shows the balance line once a late balance arrives', async () => {
+    const footer = mountFooter({ balance: null })
 
-    expect(footer.close.text()).toBe('session-payout.close-button')
-  })
-})
+    await footer.setProps({ balance: { before: 45, after: 50 } })
 
-describe('payout-footer without awards', () => {
-  test('shows the close button and neither the cash-out button nor the balance line', () => {
-    const footer = mountFooter({ has_awards: false, total_earned: 0 })
-
-    expect(footer.close.exists()).toBe(true)
-    expect(footer.cash_out.exists()).toBe(false)
-    expect(footer.balance.exists()).toBe(false)
-  })
-
-  test('pressing close emits close and not cash-out', async () => {
-    const footer = mountFooter({ has_awards: false })
-
-    await footer.close.trigger('click')
-
-    expect(footer.emitted('close')).toHaveLength(1)
-    expect(footer.emitted('cash-out')).toBeUndefined()
+    expect(footer.balance_paperclips.amount.text()).toBe('45')
+    expect(footer.balance_after.text()).toBe('50')
   })
 })
 

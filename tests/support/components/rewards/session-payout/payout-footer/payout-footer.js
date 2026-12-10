@@ -27,10 +27,6 @@ export class PayoutFooter extends Section {
     return this.el('cash-out-chip')
   }
 
-  get close() {
-    return this.el('close')
-  }
-
   get cash_out_amount() {
     return new Paperclips(() => this.cash_out).amount
   }

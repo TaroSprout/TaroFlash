@@ -2,7 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { step } from '@/views/study-session/session-machine'
 import { viewOf } from '@/views/study-session/session-view'
-import { liveSession, studyEntry, studyState } from '@tests/fixtures/study-session'
+import { bankingScore, liveSession, studyEntry, studyState } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
@@ -13,12 +13,12 @@ const SFX = { kind: 'sfx', id: 'nav.page-forward' }
 
 function live(
   phase = 'studying',
-  { queue = [1, 2, 3], served = [], entries, starting_side = 'front', sides = {} } = {}
+  { queue = [1, 2, 3], served = [], entries, starting_side = 'front', sides = {}, score } = {}
 ) {
   const decks = [{ id: 1, title: 'Deck', starting_side }]
   const recorded = entries ?? served.map((card_id) => studyEntry(card_id))
 
-  return liveSession({ phase, queue, entries: recorded, sides, decks })
+  return liveSession({ phase, queue, entries: recorded, sides, decks, score })
 }
 
 function stateAt(session, { handoff = IDLE, position } = {}) {
@@ -53,7 +53,7 @@ const flippingIn = (incoming_id = 2, side = 'front') => ({
   side
 })
 
-const GRADED = live('studying', { served: [1] })
+const GRADED = live('studying', { served: [1], score: bankingScore() })
 
 const EDITOR_OPEN = { phase: 'study', stage: 'studying', overlay: { kind: 'edit', card_id: 1 } }
 
