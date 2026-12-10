@@ -29,7 +29,7 @@ const { context, session_earnings } = provideStudySessionController({
   onClosed: close
 })
 const { view, dispatch } = context
-const { open_category, results, payout_tally } = view
+const { open_category, results, payout_tally, payout_beat } = view
 const { screen, move, chrome_screen } = context.chrome
 
 const chrome_hidden = computed(() => screen.value.chrome === 'hidden')
@@ -104,6 +104,10 @@ function onPaneEnterStart() {
           :results="results"
           :tally="payout_tally"
           :earnings="session_earnings"
+          :beat="payout_beat"
+          @filled="(award_count) => dispatch({ type: 'payout-filled', award_count })"
+          @dealt="dispatch({ type: 'payout-dealt' })"
+          @settled="dispatch({ type: 'payout-settled' })"
           @open-stats="intend({ kind: 'show-stats' })"
           @close="intend({ kind: 'exit' })"
         />

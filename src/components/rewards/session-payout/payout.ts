@@ -15,6 +15,10 @@ export type PayoutAward = {
   amount: number
 }
 
+export type PayoutEntrance = 'score' | 'deal' | 'settle' | 'rest'
+
+export type PayoutStage = PayoutEntrance | 'cash'
+
 export type PayoutTally = {
   correct: number
   total: number

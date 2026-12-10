@@ -21,8 +21,7 @@ import { emitSfx } from '@/sfx/bus'
 import { handBack } from '@/utils/motion/interrupt'
 import { createMotionGroup } from '@/utils/motion/motion-group'
 import type { Play } from '@/utils/motion/transition'
-import type { RatingSegment } from './payout'
-import type { PayoutStage } from './use-payout-flow'
+import type { PayoutStage, RatingSegment } from './payout'
 
 type Running = {
   animation: gsap.core.Animation

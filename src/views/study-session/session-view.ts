@@ -28,6 +28,7 @@ import {
   type StudyCard
 } from './session-progress'
 import type { Handoff } from './session-handoff'
+import type { PayoutBeat } from './payout-beat'
 import type { StudyState } from './session-state'
 import type { FaceSide, SessionRecord, SessionScore } from './session-record-types'
 import { aggregateSession, type SummaryCategory } from './session-summary/aggregate'
@@ -63,6 +64,7 @@ export type UiFacet = CategorySelection &
     display_side: CardSide
     primed: Grade | null
     departing: Departing | null
+    payout_beat: PayoutBeat
   }
 
 export type StudyView = SessionFacet & UiFacet
@@ -145,7 +147,8 @@ export function uiFacetOf(state: StudyState): UiFacet {
     preview_side: handoff.phase === 'flipping-in' ? handoff.side : 'cover',
     display_side: departing?.side ?? displaySideOf(state.session, state.ui.flip),
     primed: state.ui.primed,
-    departing
+    departing,
+    payout_beat: state.ui.payout
   }
 }
 
