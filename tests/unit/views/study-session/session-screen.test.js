@@ -21,10 +21,10 @@ const HAND_TITLE = 'study-session.hand.title'
 const EXPECTED = {
   loading: ['round', 'round', 'path', 'deal', ROUND_TITLE, 'ui.press', true, 'shown'],
   cover: ['round', 'round', 'path', 'deal', ROUND_TITLE, 'ui.press', true, 'shown'],
-  resuming: ['resuming', 'studying', null, 'none', ROUND_TITLE, 'ui.press', false, 'shown'],
+  resuming: ['resuming', 'studying', null, 'none', ROUND_TITLE, 'ui.press', true, 'shown'],
   hand: ['hand', 'round', 'hand', 'begin', HAND_TITLE, 'ui.press', true, 'shown'],
   'hand + pouch': ['hand', 'round', 'hand', 'begin', HAND_TITLE, 'ui.press', true, 'shown'],
-  studying: ['studying', 'studying', null, 'none', null, 'ui.press', false, 'shown'],
+  studying: ['studying', 'studying', null, 'none', null, 'ui.press', true, 'shown'],
   'studying + edit': [
     'studying-edit',
     'studying',
@@ -32,7 +32,7 @@ const EXPECTED = {
     'flip-done',
     null,
     'ui.press',
-    false,
+    true,
     'shown'
   ],
   payout: ['payout', 'payout', null, 'none', null, 'session.complete', false, 'hidden']

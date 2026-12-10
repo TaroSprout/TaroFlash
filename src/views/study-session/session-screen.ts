@@ -52,7 +52,7 @@ const STUDYING_ROW: ScreenRow = {
   toolbar: 'none',
   title: null,
   enter_sfx: 'ui.press',
-  full_width: false,
+  full_width: true,
   chrome: 'shown'
 }
 
