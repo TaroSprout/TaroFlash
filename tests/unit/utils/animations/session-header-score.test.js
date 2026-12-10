@@ -2,6 +2,7 @@ import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
 import { gsap } from 'gsap'
 import {
   SWEEP_STEP,
+  bankScore,
   countScore,
   popFortune,
   sweepLoadout
@@ -104,5 +105,54 @@ describe('popFortune', () => {
 
   test('pops nothing when Fortune holds', () => {
     expect(popFortune(document.createElement('div'), 0, vi.fn()).duration()).toBe(0)
+  })
+})
+
+describe('bankScore', () => {
+  function targets() {
+    return { points: document.createElement('span'), fortune: document.createElement('span') }
+  }
+
+  function hooks() {
+    return { onPoints: vi.fn(), onFortune: vi.fn() }
+  }
+
+  test('counts the points up to the banked score', () => {
+    const banked = hooks()
+    const timeline = bankScore(
+      { from: { points: 3, fortune: 1 }, to: { points: 6, fortune: 1 } },
+      targets(),
+      banked
+    )
+
+    timeline.progress(1)
+
+    expect(banked.onPoints.mock.calls).toEqual([[4], [5], [6]])
+  })
+
+  test('steps Fortune a tenth per pop and lands on the banked Fortune', () => {
+    const banked = hooks()
+    const timeline = bankScore(
+      { from: { points: 0, fortune: 1 }, to: { points: 0, fortune: 1.3 } },
+      targets(),
+      banked
+    )
+
+    timeline.progress(1)
+
+    expect(banked.onFortune.mock.calls).toEqual([[1.1], [1.2], [1.3]])
+  })
+
+  test('steps Fortune down a tenth per pop when it drops', () => {
+    const banked = hooks()
+    const timeline = bankScore(
+      { from: { points: 0, fortune: 1.4 }, to: { points: 0, fortune: 1.2 } },
+      targets(),
+      banked
+    )
+
+    timeline.progress(1)
+
+    expect(banked.onFortune.mock.calls).toEqual([[1.3], [1.2]])
   })
 })
