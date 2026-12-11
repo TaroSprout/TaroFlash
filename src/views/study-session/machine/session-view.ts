@@ -27,11 +27,13 @@ import {
   activeId,
   cardsOf,
   decksOf,
+  handLeftOf,
   lifecycleOf,
   nextId,
   recordOf,
   type StudyCard,
   type FaceSide,
+  type HandLeft,
   type SessionRecord,
   type StudySession
 } from '@/composables/study-session'
@@ -60,6 +62,7 @@ export type SessionFacet = {
   pending_choice: PendingChoiceView | null
   hand_charges: HandCharges
   overdue_ids: readonly number[]
+  hand_left: HandLeft | null
 }
 
 export type UiFacet = {
@@ -91,6 +94,7 @@ type RecordFacet = Pick<
   | 'arrival_preview'
   | 'hand_charges'
   | 'overdue_ids'
+  | 'hand_left'
 >
 
 const NO_CHARGES: HandCharges = {}
@@ -111,7 +115,8 @@ const NO_RECORD: RecordFacet = {
   round_target: null,
   arrival_preview: null,
   hand_charges: NO_CHARGES,
-  overdue_ids: NO_IDS
+  overdue_ids: NO_IDS,
+  hand_left: null
 }
 
 type Departing = { card: StudyCard; side: FaceSide }
@@ -159,7 +164,8 @@ function recordFacetOf(record: SessionRecord | null): RecordFacet {
     round_target: targetOf(record.round),
     arrival_preview: arrivalPreviewOf(record),
     hand_charges: chargesLeftOf(record),
-    overdue_ids: overdueIdsOf(record.round)
+    overdue_ids: overdueIdsOf(record.round),
+    hand_left: handLeftOf(record)
   }
 }
 

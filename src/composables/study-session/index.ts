@@ -12,6 +12,7 @@ export {
   type SessionState,
   type StudyCard
 } from './session-progress'
+export { handLeftOf, type HandLeft } from './session-hand-left'
 export { droppedOnServe, isAwardFact, type AwardFact, type SessionFact } from './session-facts'
 export {
   arrivalPreviewOf,
