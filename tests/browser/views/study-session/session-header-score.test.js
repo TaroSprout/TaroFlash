@@ -159,6 +159,14 @@ describe('SessionHeaderScore', () => {
     expect(wrapper.target_label.attributes('aria-hidden')).toBe('true')
   })
 
+  test('gives the award a visible size once the target is reached', () => {
+    const { wrapper } = mountScore({ score_beat: beat({ points: 2000, fortune: 1 }) })
+    const { width, height } = wrapper.target_icon.element.getBoundingClientRect()
+
+    expect(width).toBeGreaterThan(0)
+    expect(height).toBeGreaterThan(0)
+  })
+
   test('keeps the bar purple once the target is reached', () => {
     const { wrapper } = mountScore({ score_beat: beat({ points: 2000, fortune: 1 }) })
 
