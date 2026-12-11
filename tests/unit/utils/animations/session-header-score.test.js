@@ -1,6 +1,12 @@
 import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
 import { gsap } from 'gsap'
-import { bankScore, countScore, popFortune } from '@/utils/animations/session-header-score'
+import {
+  bankScore,
+  countScore,
+  popCount,
+  popFortune,
+  popLanding
+} from '@/utils/animations/session-header-score'
 
 afterEach(() => {
   gsap.globalTimeline.clear()
@@ -25,6 +31,43 @@ describe('countScore', () => {
     expect(onTick).not.toHaveBeenCalled()
   })
 
+  test('steps a large count in tidy chunks, landing on the total', () => {
+    const onTick = vi.fn()
+    const tween = countScore(0, 300, onTick)
+
+    tween.progress(1)
+
+    expect(onTick.mock.calls.flat()).toEqual([50, 100, 150, 200, 250, 300])
+  })
+
+  test('steps on round numbers and lands on an uneven total', () => {
+    const onTick = vi.fn()
+    const tween = countScore(3, 40, onTick)
+
+    tween.progress(1)
+
+    expect(onTick.mock.calls.flat()).toEqual([5, 10, 15, 20, 25, 30, 35, 40])
+  })
+
+  test('never ticks more than ten times', () => {
+    const onTick = vi.fn()
+    const tween = countScore(5, 105, onTick)
+
+    tween.progress(1)
+
+    expect(onTick.mock.calls.length).toBeLessThanOrEqual(10)
+    expect(onTick.mock.calls.at(-1)).toEqual([105])
+  })
+
+  test('ticks the first step as soon as the count starts', () => {
+    const onTick = vi.fn()
+    const tween = countScore(0, 300, onTick)
+
+    tween.progress(0.01)
+
+    expect(onTick.mock.calls).toEqual([[50]])
+  })
+
   test('ticks as it goes, not all at the end', () => {
     const onTick = vi.fn()
     const tween = countScore(0, 10, onTick)
@@ -33,6 +76,18 @@ describe('countScore', () => {
 
     expect(onTick.mock.calls.length).toBeGreaterThan(0)
     expect(onTick.mock.calls.length).toBeLessThan(10)
+  })
+})
+
+describe('popLanding', () => {
+  test('pops bigger than a step', () => {
+    const step = document.createElement('span')
+    const landing = document.createElement('span')
+
+    popCount(step).progress(0.4)
+    popLanding(landing).progress(0.4)
+
+    expect(gsap.getProperty(landing, 'scale')).toBeGreaterThan(gsap.getProperty(step, 'scale'))
   })
 })
 

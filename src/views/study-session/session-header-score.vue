@@ -91,7 +91,7 @@ function formatFortune(fortune: number): string {
         <div
           data-testid="session-header-score__fill"
           data-palette="purple"
-          class="absolute inset-y-0 left-0 rounded-1 bg-(--color-accent-text)"
+          class="absolute inset-y-0 left-0 rounded-1 bg-(--color-accent-text) transition-[width] duration-200 ease-out motion-reduce:transition-none"
           :style="{ width: fill_width }"
         ></div>
       </div>

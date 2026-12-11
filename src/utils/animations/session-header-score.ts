@@ -11,31 +11,72 @@ export type BankHooks = {
   onFortune: (fortune: number) => void
 }
 
-const COUNT_STEP = 0.06
-const COUNT_MAX = 0.9
+const BEAT_GAP = 0.06
+const MAX_BEATS = 10
+const DECADE = 10
+const TIDY_LEADS = [1, 2, DECADE / 2]
 const TENTHS = 10
 const POP_DURATION = 0.288
 const POP_PEAK = 0.4
 const POP_SCALE = 1.35
+const LANDING_SCALE = 1.6
 
 export function countScore(
   from: number,
   to: number,
   onTick: (value: number) => void
 ): gsap.core.Tween {
-  const counter = { value: from }
-  const steps = Math.max(0, Math.floor(to) - Math.floor(from))
-  const duration = Math.min(COUNT_MAX, steps * COUNT_STEP)
-  let next = Math.floor(from) + 1
+  const start = Math.floor(from)
+  const end = Math.floor(to)
+  const beats = countBeats(start, end)
+  const last = Math.max(0, beats.length - 1)
+  const duration = last * BEAT_GAP
+  const counter = { beat: 0 }
+  let next = 0
 
   function cross() {
-    while (next <= counter.value) {
-      onTick(next)
+    while (next < beats.length && next <= counter.beat) {
+      onTick(beats[next])
       next++
     }
   }
 
-  return gsap.to(counter, { value: to, duration, ease: 'out', onUpdate: cross })
+  return gsap.to(counter, { beat: last, duration, ease: 'none', onStart: cross, onUpdate: cross })
+}
+
+function countBeats(start: number, end: number): number[] {
+  if (end <= start) return []
+
+  let step = 1
+
+  while (beatCount(start, end, step) > MAX_BEATS) step = nextTidyStep(step)
+
+  return beatsBy(start, end, step)
+}
+
+function beatCount(start: number, end: number, step: number): number {
+  return Math.floor((end - 1) / step) - Math.floor(start / step) + 1
+}
+
+function beatsBy(start: number, end: number, step: number): number[] {
+  const beats: number[] = []
+
+  for (let value = (Math.floor(start / step) + 1) * step; value < end; value += step) {
+    beats.push(value)
+  }
+
+  beats.push(end)
+
+  return beats
+}
+
+function nextTidyStep(step: number): number {
+  const exponent = Math.log10(step)
+  const magnitude = DECADE ** Math.floor(exponent)
+  const lead = TIDY_LEADS.indexOf(step / magnitude)
+  const next_lead = TIDY_LEADS[lead + 1] ?? DECADE
+
+  return next_lead * magnitude
 }
 
 export function popFortune(
@@ -84,9 +125,13 @@ function toTenths(value: number): number {
   return Math.round(value * TENTHS) / TENTHS
 }
 
-export const popCount: Play = (el) => {
+export const popCount: Play = (el) => popTo(el, POP_SCALE)
+
+export const popLanding: Play = (el) => popTo(el, LANDING_SCALE)
+
+function popTo(el: HTMLElement, scale: number): gsap.core.Timeline {
   const timeline = gsap.timeline()
-  const rise = { scale: POP_SCALE, duration: POP_DURATION * POP_PEAK, ease: 'out' }
+  const rise = { scale, duration: POP_DURATION * POP_PEAK, ease: 'out' }
   const fall = { scale: 1, duration: POP_DURATION * (1 - POP_PEAK), ease: 'in-out' }
 
   timeline.fromTo(el, { scale: 1 }, rise)

@@ -3,8 +3,9 @@ import { dealSfx } from '@/components/rewards'
 import { useMotionScope } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 import { BANK_COUNTED, bankFiredScore, type FiredBank } from '@/utils/animations/card-score'
-import { popCount } from '@/utils/animations/session-header-score'
+import { popCount, popLanding } from '@/utils/animations/session-header-score'
 import { handBack, settled, untilLabel } from '@/utils/motion/interrupt'
+import type { Play } from '@/utils/motion/transition'
 import type { ScoreShown } from '../session-effects'
 import type { ScoreMotion } from './score-motion'
 
@@ -29,8 +30,9 @@ export function useScoreBank(targets: ScoreBankTargets) {
     counting.value = banked.from
 
     const bank_targets = { points: points_el, fortune: fortune_el }
+    const landing = Math.floor(banked.to.points)
     const hooks = {
-      onPoints: tick,
+      onPoints: (points: number) => tick(points, points === landing ? popLanding : popCount),
       onFortune: (fortune: number) => shift({ fortune }),
       onFire: deal
     }
@@ -42,13 +44,13 @@ export function useScoreBank(targets: ScoreBankTargets) {
     return { animation, targets: [points_el, fortune_el, ...moved], counted }
   }
 
-  function tick(points: number) {
+  function tick(points: number, play: Play) {
     const points_el = targets.points()
 
     shift({ points })
     emitSfx('gesture.tick')
 
-    if (points_el) popPoints(points_el)
+    if (points_el) popPoints(points_el, play)
   }
 
   function deal(rung: number) {
@@ -61,12 +63,12 @@ export function useScoreBank(targets: ScoreBankTargets) {
     if (counting.value) counting.value = { ...counting.value, ...change }
   }
 
-  function popPoints(el: HTMLElement) {
+  function popPoints(el: HTMLElement, play: Play) {
     const previous = pop.value
 
     if (previous) handBack(previous.animation, previous.targets)
 
-    pop.value = { animation: popCount(el), targets: [el] }
+    pop.value = { animation: play(el), targets: [el] }
   }
 
   function clear() {
