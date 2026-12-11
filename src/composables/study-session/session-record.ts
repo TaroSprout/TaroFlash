@@ -143,8 +143,8 @@ function enterSummary(record: SessionRecord): Transition {
   }
 }
 
-function bankFacts({ clips, spends }: FinishedRound): SessionFact[] {
-  const banked: SessionFact[] = clips > 0 ? [{ kind: 'bank-score', clips }] : []
+function bankFacts({ bonuses, spends }: FinishedRound): SessionFact[] {
+  const banked = bonuses.map(({ key, clips }): SessionFact => ({ kind: 'bank-score', key, clips }))
 
   return [...banked, ...spends.map(spendFact)]
 }

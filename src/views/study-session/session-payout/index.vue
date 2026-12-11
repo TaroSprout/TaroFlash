@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import { bonusClips, type StudyBonus } from '@shared/rewards'
 import type { RoundScore } from '@shared/round'
 import { dealSfx } from '@/components/rewards'
 import PayoutAwardRows from './payout-award-rows.vue'
@@ -15,7 +16,6 @@ import {
   buildAwards,
   NO_LOOT,
   payoutResultOf,
-  totalEarned,
   type PayoutEntrance,
   type PayoutStage
 } from './payout'
@@ -23,10 +23,11 @@ import {
 type SessionPayoutProps = {
   score: RoundScore | null
   target: number | null
+  bonuses: readonly StudyBonus[]
   beat: PayoutEntrance
 }
 
-const { score, target, beat } = defineProps<SessionPayoutProps>()
+const { score, target, bonuses, beat } = defineProps<SessionPayoutProps>()
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -52,8 +53,8 @@ let mounted = false
 let holding: gsap.core.Tween | undefined
 
 const result = computed(() => payoutResultOf(score, target))
-const awards = computed(() => buildAwards(result.value))
-const total_earned = computed(() => totalEarned(awards.value))
+const awards = computed(() => buildAwards(bonuses))
+const total_earned = computed(() => bonusClips(bonuses))
 
 const stage = computed<PayoutStage>(() => {
   if (is_cashing.value) return 'cash'

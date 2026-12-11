@@ -18,7 +18,11 @@ export type RoundState = {
   powerups: PowerUpState | null
   dealt: Readonly<Record<number, DealtCard>>
   target: number
+  tier: number
+  boss: boolean
 }
+
+export type RoundDepth = Pick<RoundState, 'tier' | 'boss'>
 
 export type Payout = { points: number; firings: readonly PayoutFiring[] }
 

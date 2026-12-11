@@ -9,7 +9,8 @@ import {
   type ScoredAnswerFacts,
   type Spend
 } from '@shared/powerups'
-import { ladderClips, passPoints } from '@shared/rewards'
+import { passPoints, type StudyBonus } from '@shared/rewards'
+import { roundBonuses } from './bonuses.ts'
 import { scoreCard, startScore } from './score.ts'
 import { roundResult, roundTarget } from './target.ts'
 import type {
@@ -17,6 +18,7 @@ import type {
   DealtCard,
   Payout,
   RoundAnswer,
+  RoundDepth,
   RoundLoadout,
   RoundResult,
   RoundState
@@ -28,17 +30,20 @@ export type PlayedRound = Omit<PlayOutcome, 'state'> & { round: RoundState }
 
 export type FinishedRound = {
   spends: readonly Spend[]
-  clips: number
+  bonuses: readonly StudyBonus[]
   result: RoundResult
 }
 
 export const NO_PAYOUT: Payout = { points: 0, firings: [] }
 
-export function dealRound(dealt: Readonly<Record<number, DealtCard>>, tier: number): RoundState {
+export function dealRound(
+  dealt: Readonly<Record<number, DealtCard>>,
+  { tier, boss }: RoundDepth
+): RoundState {
   const forecasts = Object.values(dealt)
   const target = roundTarget(forecasts, tier)
 
-  return { score: startScore(), answers: [], powerups: null, dealt, target }
+  return { score: startScore(), answers: [], powerups: null, dealt, target, tier, boss }
 }
 
 export function backfillRound(
@@ -95,9 +100,9 @@ export function finishRound(round: RoundState): FinishedRound {
   const { target, score } = round
   const spends = round.powerups ? finish(round.powerups) : []
   const result = roundResult({ target, ...score })
-  const clips = ladderClips(result)
+  const bonuses = roundBonuses(round)
 
-  return { spends, clips, result }
+  return { spends, bonuses, result }
 }
 
 export function historyOf(round: RoundState): ScoredAnswerFacts[] {

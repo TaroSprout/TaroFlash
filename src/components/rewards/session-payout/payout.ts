@@ -1,5 +1,5 @@
 import type { SfxRole } from '@/sfx/roles'
-import { scoreLadder, type RewardKey } from '@shared/rewards'
+import { roundCleared, scoreLadder, type RewardKey } from '@shared/rewards'
 
 export type PayoutAward = {
   key: RewardKey
@@ -15,7 +15,8 @@ const DEAL_SFX = [
 ] as const satisfies readonly SfxRole[]
 
 const LABELS: Record<RewardKey, string> = {
-  [scoreLadder.key]: 'session-payout.session-score-card-label'
+  [scoreLadder.key]: 'session-payout.session-score-card-label',
+  [roundCleared.key]: 'session-payout.award-row.round-cleared-label'
 }
 
 export function payoutLabelOf(key: RewardKey) {

@@ -1,16 +1,32 @@
 import { computed, type ComputedRef } from 'vue'
 import { HAND_POWER_UPS, type HandCharges, type SlottedKey, type SpendAt } from '@shared/powerups'
 import {
+  roundCleared,
+  roundClearedOccasion,
   scoreLadder,
   scoreLadderOccasion,
   sessionPlayOccasion,
-  sessionSpendOccasion
+  sessionSpendOccasion,
+  type Reward,
+  type StudyBonus
 } from '@shared/rewards'
 import type { RoundLoadout } from '@shared/round'
 import { useInventoryStore } from '@/stores/inventory'
 import { useRewardStore } from '@/stores/rewards'
 import type { BankEffect, SpendEffect } from '../machine/machine-types'
 import type { SessionPorts } from '../shell/session-ports'
+
+type BonusKey = StudyBonus['key']
+
+type BonusPayout = {
+  reward: Reward<BonusKey>
+  occasion: (session_id: string) => string
+}
+
+const BONUS_PAYOUTS: Record<BonusKey, BonusPayout> = {
+  [scoreLadder.key]: { reward: scoreLadder, occasion: scoreLadderOccasion },
+  [roundCleared.key]: { reward: roundCleared, occasion: roundClearedOccasion }
+}
 
 export function useStudyRewardsPort(): SessionPorts['rewards'] {
   const rewards = useRewardStore()
@@ -37,10 +53,11 @@ export function useStudyRewardsPort(): SessionPorts['rewards'] {
     })
   }
 
-  function award({ clips, session_id }: BankEffect): void {
-    const occasion = scoreLadderOccasion(session_id)
+  function award({ key, clips, session_id }: BankEffect): void {
+    const { reward, occasion } = BONUS_PAYOUTS[key]
+    const awarded_at = occasion(session_id)
 
-    rewards.award(scoreLadder, occasion, clips)
+    rewards.award(reward, awarded_at, clips)
   }
 
   function spend({ key, at, session_id }: SpendEffect): void {

@@ -1,6 +1,14 @@
 import type { ItemKey } from '@shared/items'
-import { ladderRung, SCORE_LADDER, scoreLadder, type RewardKey } from '@shared/rewards'
-import type { RoundScore } from '@shared/round'
+import {
+  ladderRung,
+  roundCleared,
+  SCORE_LADDER,
+  scoreLadder,
+  TARGET_REACH,
+  type RewardKey,
+  type StudyBonus
+} from '@shared/rewards'
+import { roundResult, type RoundScore } from '@shared/round'
 import { currentLocale } from '@/i18n'
 import { formatCount } from '@/utils/number'
 import type { TrackMark } from '../session-score/score-track.vue'
@@ -9,6 +17,7 @@ export type PayoutResult = {
   points: number
   fortune: number
   target: number
+  cleared: boolean
 }
 
 export type PayoutAward = {
@@ -28,48 +37,39 @@ export type PayoutStage = PayoutEntrance | 'cash'
 
 const PERCENT = 100
 
-const TARGET_REACH = 1
-
 const MARK_RANKS = { score: 0, target: 1, rung: 2 } as const
 
 const ROW_LABELS: Record<RewardKey, string> = {
-  [scoreLadder.key]: 'session-payout.award-row.score-ladder-label'
+  [scoreLadder.key]: 'session-payout.award-row.score-ladder-label',
+  [roundCleared.key]: 'session-payout.award-row.round-cleared-label'
 }
 
 export const NO_LOOT: readonly PayoutLoot[] = []
 
 export function payoutResultOf(score: RoundScore | null, target: number | null): PayoutResult {
-  return {
+  const round = {
     points: score?.points ?? 0,
     fortune: score?.fortune ?? scoreLadder.base_fortune,
     target: target ?? 0
   }
+  const { cleared } = roundResult(round)
+
+  return { ...round, cleared }
 }
 
-export function buildAwards(result: PayoutResult): PayoutAward[] {
-  const rung = rungOf(result)
-
-  if (!rung) return []
-
-  const percent = percentOf(rung.reach)
-
-  return [{ key: scoreLadder.key, amount: rung.clips, params: { percent } }]
+export function buildAwards(bonuses: readonly StudyBonus[]): PayoutAward[] {
+  return bonuses.map(awardOf)
 }
 
 export function rowLabelOf(key: RewardKey) {
   return ROW_LABELS[key]
 }
 
-export function totalEarned(awards: PayoutAward[]) {
-  return awards.reduce((sum, award) => sum + award.amount, 0)
-}
-
 export function trackEnd(result: PayoutResult): number {
-  const rung = rungOf(result)
+  if (result.target <= 0 || !result.cleared) return TARGET_REACH
 
-  if (result.target <= 0 || !rung || rung.reach < TARGET_REACH) return TARGET_REACH
-
-  const next = SCORE_LADDER.find((step) => step.reach > rung.reach)
+  const start = rungOf(result)?.reach ?? TARGET_REACH
+  const next = SCORE_LADDER.find((step) => step.reach > start)
 
   return next?.reach ?? reachOf(result)
 }
@@ -91,7 +91,7 @@ export function payoutMarks(result: PayoutResult): TrackMark[] {
   }
   const rung = rungOf(result)
 
-  if (!rung || rung.reach === TARGET_REACH) return [target_mark, score_mark]
+  if (!rung) return [target_mark, score_mark]
 
   const rung_mark = {
     at: rung.reach,
@@ -103,10 +103,18 @@ export function payoutMarks(result: PayoutResult): TrackMark[] {
   return [target_mark, rung_mark, score_mark]
 }
 
+function awardOf(bonus: StudyBonus): PayoutAward {
+  if (bonus.key === roundCleared.key) return { key: bonus.key, amount: bonus.clips, params: {} }
+
+  const percent = percentOf(bonus.reach)
+
+  return { key: bonus.key, amount: bonus.clips, params: { percent } }
+}
+
 function rungOf(result: PayoutResult) {
   const score = scoreOf(result)
 
-  return ladderRung({ score, target: result.target })
+  return ladderRung({ score, target: result.target, cleared: result.cleared })
 }
 
 function scoreOf({ points, fortune }: PayoutResult): number {
