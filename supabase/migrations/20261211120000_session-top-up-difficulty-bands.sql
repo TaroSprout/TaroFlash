@@ -95,7 +95,7 @@ AS $function$
               c.id AS card_id,
               row_number() OVER w AS weakness,
               ntile(3) OVER w AS band
-            FROM public.cards_with_images c
+            FROM public.cards c
             JOIN public.reviews rv ON rv.card_id = c.id
             WHERE c.deck_id = ANY(p_deck_ids)
               AND public.deck_lock_deadline(c.deck_id) IS NULL
