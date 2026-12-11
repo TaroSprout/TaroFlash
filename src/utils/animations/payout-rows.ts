@@ -1,8 +1,8 @@
 import { gsap } from 'gsap'
 
-const ROW_STAGGER = 0.2
+const ROW_STAGGER = 0.15
 const ROW_TRAVEL = 16
-const ROW_DURATION = 0.5
+const ROW_DURATION = 0.35
 
 export function hideRows(els: HTMLElement[]) {
   gsap.set(els, { opacity: 0, y: ROW_TRAVEL })

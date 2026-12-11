@@ -1,7 +1,7 @@
 import { gsap } from 'gsap'
 import { dealAward } from './payout-awards'
 
-const LOOT_FADE = 0.3
+const LOOT_FADE = 0.2
 const LOOT_RISE = 48
 
 export function hideLoot(heading: HTMLElement, cards: readonly HTMLElement[]) {
