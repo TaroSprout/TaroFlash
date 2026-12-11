@@ -1,6 +1,6 @@
 import type { PayoutFiring } from '@shared/powerups'
 import { scoreLadder } from '@shared/rewards'
-import { roundScore } from '@shared/round'
+import { roundResult, roundScore, targetOf } from '@shared/round'
 import type { ScoreEffect, ScoreShown } from './screen-effects'
 import { NO_EFFECTS, type SliceInput, type Step } from './step'
 import {
@@ -56,12 +56,19 @@ export function scoreOn(
 ): ScoreStep {
   const record = recordOf(session)
 
-  if (!record || !SCORING_PHASES.has(record.phase)) return rested(prev, record)
+  if (!record) return rested(prev, record)
 
   const bank = bankOn(prev, record, facts)
+
+  if (!SCORING_PHASES.has(record.phase)) return offStage(bank, record)
+
   const arrival = arrivalOn(bank.state, record, { facts, handoff })
 
   return chained(bank, arrival)
+}
+
+export function isBanking(beat: ScoreBeat): boolean {
+  return beat.bank !== 'still'
 }
 
 export function scoreAfter(
@@ -92,6 +99,14 @@ function bankOn(prev: ScoreBeat, record: SessionRecord, facts: readonly SessionF
   if (record.phase === 'ending' && prev.bank === 'still') return synced(prev, record)
 
   return still(prev)
+}
+
+function offStage(bank: ScoreStep, record: SessionRecord): ScoreStep {
+  if (!isBanking(bank.state)) return rested(bank.state, record)
+
+  const departed = withArrival(bank.state, null)
+
+  return chained(bank, departed)
 }
 
 function arrivalOn(
@@ -141,12 +156,21 @@ function banking(prev: ScoreBeat, record: SessionRecord, facts: readonly Session
   const firings = failFiringsOf(facts)
   const to = shownOf(record)
   const bank = firings.length > 0 ? 'firing' : 'counting'
+  const crosses_target = crossesTarget(record, prev.shown, to)
   const play: ScoreEffect = {
     kind: 'play-score',
-    play: { beat: 'bank', from: prev.shown, to, firings }
+    play: { beat: 'bank', from: prev.shown, to, firings, crosses_target }
   }
 
   return { state: { ...prev, bank }, effects: [play] }
+}
+
+function crossesTarget(record: SessionRecord, from: ScoreShown, to: ScoreShown): boolean {
+  const target = targetOf(record.round)
+
+  if (target <= 0) return false
+
+  return !roundResult({ target, ...from }).cleared && roundResult({ target, ...to }).cleared
 }
 
 function sweeping(prev: ScoreBeat, record: SessionRecord, card_id: number): ScoreStep {
