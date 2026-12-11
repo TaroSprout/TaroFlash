@@ -7,7 +7,7 @@ import type { ItemDeclaration, ItemKey } from '@shared/items'
 export const useInventoryStore = defineStore('inventory', () => {
   const ledger = useLedgerStore()
   const loadout = useLoadout(ownedCountOf)
-  const charges = useCharges(ownedCountOf)
+  const charges = useCharges(ownedCountOf, roomFor)
 
   function ownedCountOf(key: ItemKey): number {
     return ledger.visible.owned?.[key] ?? 0
@@ -28,6 +28,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     roomFor,
     isFull,
     spendCharges: charges.spendCharges,
+    grantItem: charges.grantItem,
     ...loadout
   }
 })
