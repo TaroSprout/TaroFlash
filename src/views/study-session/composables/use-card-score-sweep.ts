@@ -4,7 +4,7 @@ import { dealSfx } from '@/components/rewards'
 import { useMotionScope } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 import { cardScoreSlots, sweepCardScore } from '@/utils/animations/card-score'
-import type { ScoreShown, SweepPlay } from '../session-effects'
+import type { ScoreShown, SweepPlay } from '../machine/screen-effects'
 import type { ScoreMotion } from './score-motion'
 
 export type CardScoreTargets = {

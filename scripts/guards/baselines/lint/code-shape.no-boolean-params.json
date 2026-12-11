@@ -22,5 +22,5 @@
   "src/utils/reader/spread.ts": 5,
   "src/views/admin/color-page/color-math.ts": 1,
   "src/views/deck/composables/list-controller.ts": 1,
-  "src/views/study-session/session-navigation.ts": 1
+  "src/views/study-session/machine/session-navigation.ts": 1
 }

@@ -1,7 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { FSRS, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import {
-  handCoverImagesOf,
   handTilesOf,
   handTileViewsOf,
   offerCardsOf,
@@ -48,24 +47,6 @@ describe('handTilesOf', () => {
 
   test('deals no tiles from an empty hand', () => {
     expect(handTilesOf([], decks)).toEqual([])
-  })
-})
-
-describe('handCoverImagesOf', () => {
-  test('lists each image cover once, in deal order', () => {
-    const tiles = [
-      { card_id: 1, cover: { image_path: 'b.png' } },
-      { card_id: 2, cover: { image_path: 'a.png' } },
-      { card_id: 3, cover: { image_path: 'b.png' } }
-    ]
-
-    expect(handCoverImagesOf(tiles)).toEqual(['b.png', 'a.png'])
-  })
-
-  test('skips tiles with no cover or a cover without an image', () => {
-    const tiles = [{ card_id: 1 }, { card_id: 2, cover: GREEN }]
-
-    expect(handCoverImagesOf(tiles)).toEqual([])
   })
 })
 

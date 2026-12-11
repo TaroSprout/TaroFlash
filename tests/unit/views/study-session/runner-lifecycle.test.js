@@ -1,6 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
-import { createSessionLifecycle } from '@/views/study-session/runner-lifecycle'
+import { createSessionLifecycle } from '@/views/study-session/shell/runner-lifecycle'
 
 function makeLifecycle({ closeSession = vi.fn().mockResolvedValue(undefined) } = {}) {
   const timers = []

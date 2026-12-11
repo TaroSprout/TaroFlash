@@ -6,7 +6,7 @@ import { BANK_COUNTED, bankFiredScore, type FiredBank } from '@/utils/animations
 import { popCount, popLanding } from '@/utils/animations/session-header-score'
 import { handBack, settled, untilLabel } from '@/utils/motion/interrupt'
 import type { Play } from '@/utils/motion/transition'
-import type { ScoreShown } from '../session-effects'
+import type { ScoreShown } from '../machine/screen-effects'
 import type { ScoreMotion } from './score-motion'
 
 type ScoreBankTargets = {

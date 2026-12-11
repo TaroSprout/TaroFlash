@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-09T00:00:00Z
+lastUpdated: 2026-12-11T00:00:00Z
 paths:
   - 'src/views/study-session/**'
   - 'src/composables/study-session/**'
@@ -12,6 +12,19 @@ paths:
 
 **Owns the study-session lifecycle, the session machine, and the position contract.** Reaches you
 editing anything under `src/views/study-session/`, `src/composables/study-session/`, or their tests.
+
+## Layers
+
+- **Import only downward: the domain (`src/composables/study-session/`) → the machine
+  (`src/views/study-session/machine/`) → the shell (`src/views/study-session/shell/`) →
+  `useStudySession`.**
+- **Reach the domain from outside its folder only through `src/composables/study-session/index.ts`**,
+  while files inside it import their siblings directly, never `./index`.
+- **Treat `src/composables/study-session/` as a non-Vue domain module, the one exception to
+  [`composables`](./composables.md)' "reusable Vue primitive" meaning** — `no-restricted-imports`
+  in `vite.config.ts` bans `vue`, `pinia`, `@pinia/colada`, and `@/components/*` there.
+- **Never import `shell/` from `machine/`** — the machine declares the effects it returns in
+  `machine/machine-types.ts`, and the runner consumes them.
 
 ## Lifecycle
 
@@ -37,14 +50,18 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - **Hold every piece of session state in one `StudyState { session, ui }` (`session-state.ts`),
   changed only by `step` in `session-machine.ts`** — position, handoff, flip, and primed grade
   live in `StudyUi`, never in a ref or a second reducer.
-- **Never import `vue` into `session-machine.ts`, `session-engine.ts`, `session-runner.ts`, or any
-  module they import.**
+- **Never import `vue` into `machine/` or `shell/`.**
 - **Read the clock and randomness only through the `clock` and `random` ports in the engine shell
   and the runner** — `step` reads time only from `ctx.at`, which `createStudySession` stamps once
   per dispatch.
 - **Declare a type the machine modules share in a types-only leaf** — the record and its effects in
-  `session-record-types.ts`, the session, its events and effects in `session-types.ts` — never in a
-  runtime module a sibling imports back.
+  `session-record-types.ts`, the session, its events and effects in `session-types.ts`, the
+  settlements, award effects, and `RunnerEffect` in `machine/machine-types.ts` — never in a runtime
+  module a sibling imports back.
+- **Keep `session-types.ts` domain-only** — a type `reduce` never handles goes in
+  `machine/machine-types.ts`.
+- **Put the step plumbing (`Step`, `SliceInput`, `NO_EFFECTS`) in `machine/step.ts` and the screen
+  effects (fling, sfx, score) in `machine/screen-effects.ts`.**
 - **Dispatch from a component only a `StudyInput` (`session-inputs.ts`)**, never a
   `SessionSettlement` or a `SessionRequest`.
 - **Report a `SessionSettlement` only from the runner or the shell's `open()`**, never from Vue.

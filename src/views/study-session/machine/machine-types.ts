@@ -1,0 +1,29 @@
+import type { AwardFact, DomainSettlement, StudyEffect } from '@/composables/study-session'
+import type { PromptEffect } from './session-prompts'
+import type { FlingEffect, ScoreEffect, SfxEffect } from './screen-effects'
+
+export type PromptAnswer =
+  | { type: 'delete-confirmed'; card_ids: number[] }
+  | { type: 'cards-moved'; card_ids: number[]; deck_id: number }
+
+export type LoadoutSettled = { type: 'loadout-settled' }
+
+export type PayoutInput = { type: 'payout-dealt' }
+
+export type ScoreInput = { type: 'score-swept' } | { type: 'score-banked' }
+
+export type SessionSettlement = DomainSettlement | PromptAnswer | LoadoutSettled
+
+export type AwardEffect = AwardFact & { session_id: string }
+
+export type BankEffect = Extract<AwardEffect, { kind: 'bank-score' }>
+
+export type SpendEffect = Extract<AwardEffect, { kind: 'spend' }>
+
+export type LoadoutWaitEffect = { kind: 'await-loadout' }
+
+export type InteractionEffect = FlingEffect | SfxEffect | ScoreEffect | PromptEffect
+
+export type RunnerEffect = StudyEffect | AwardEffect | InteractionEffect | LoadoutWaitEffect
+
+export type RunnerReport = SessionSettlement

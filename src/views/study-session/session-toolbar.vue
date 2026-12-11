@@ -5,7 +5,7 @@ import UiButton from '@/components/ui-kit/button/index.vue'
 import StudyFlipDoneFooter from './study-flip-done-footer.vue'
 import { toolbarSwap } from '@/utils/animations/toolbar-swap'
 import { useStudySessionContext } from './composables/study-session-context'
-import type { SessionIntent } from './session-inputs'
+import type { SessionIntent } from './machine/session-inputs'
 
 const { view, chrome, dispatch } = useStudySessionContext()
 const { loading, can_start } = view

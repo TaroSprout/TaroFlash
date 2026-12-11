@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
-import { step } from '@/views/study-session/session-machine'
-import { viewOf } from '@/views/study-session/session-view'
+import { step } from '@/views/study-session/machine/session-machine'
+import { viewOf } from '@/views/study-session/machine/session-view'
 import { bankingScore, liveSession, studyEntry, studyState } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')

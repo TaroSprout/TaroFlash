@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { answerRequests, promptStep } from '@/views/study-session/session-prompts'
+import { answerRequests, promptStep } from '@/views/study-session/machine/session-prompts'
 import { liveSession, studyEntry } from '@tests/fixtures/study-session'
 
 const QUEUE = [1, 2, 3]

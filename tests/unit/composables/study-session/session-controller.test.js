@@ -63,8 +63,8 @@ function ranEffects() {
   return fakeEngine.current.ran
 }
 
-vi.mock('@/views/study-session/session-engine', async () => {
-  const { step } = await import('@/views/study-session/session-machine')
+vi.mock('@/views/study-session/shell/session-engine', async () => {
+  const { step } = await import('@/views/study-session/machine/session-machine')
   const { studyState } = await import('@tests/fixtures/study-session')
 
   return {
@@ -117,7 +117,7 @@ vi.mock('@/sfx/bus', () => ({
   emitHoverSfx: vi.fn()
 }))
 
-vi.mock('@/views/study-session/deck-resolution', () => ({
+vi.mock('@/views/study-session/composables/deck-resolution', () => ({
   buildDeckResolution: () => ({})
 }))
 

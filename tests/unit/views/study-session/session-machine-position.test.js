@@ -1,8 +1,8 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { positionOn } from '@/views/study-session/session-position'
-import { step } from '@/views/study-session/session-machine'
-import { INITIAL } from '@/views/study-session/session-state'
-import { viewOf } from '@/views/study-session/session-view'
+import { positionOn } from '@/views/study-session/machine/session-position'
+import { step } from '@/views/study-session/machine/session-machine'
+import { INITIAL } from '@/views/study-session/machine/session-state'
+import { viewOf } from '@/views/study-session/machine/session-view'
 import {
   bankingScore,
   liveSession,

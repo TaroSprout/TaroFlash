@@ -1,7 +1,7 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { flushPromises } from '@vue/test-utils'
-import { createSessionRunner } from '@/views/study-session/session-runner'
+import { createSessionRunner } from '@/views/study-session/shell/session-runner'
 
 const CARD = { id: 1, deck_id: 1, front_text: 'front 1', review: null }
 

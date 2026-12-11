@@ -7,7 +7,7 @@ import {
   playOf,
   playOn,
   playShown
-} from '@/views/study-session/card-play'
+} from '@/views/study-session/machine/card-play'
 
 const T0 = new Date('2026-03-01T12:00:00.000Z')
 

@@ -5,6 +5,6 @@
   "src/utils/animations/payout-awards.ts": 8,
   "src/views/admin/color-page/catalog.ts": 3,
   "src/views/admin/color-page/state.ts": 1,
-  "src/views/study-session/session-progress.ts": 4,
-  "src/views/study-session/session-record.ts": 1
+  "src/composables/study-session/session-progress.ts": 4,
+  "src/composables/study-session/session-record.ts": 1
 }

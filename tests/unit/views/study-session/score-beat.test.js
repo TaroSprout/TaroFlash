@@ -1,8 +1,8 @@
 import { startPowerUps } from '@shared/powerups'
 import { describe, test, expect } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
-import { step } from '@/views/study-session/session-machine'
-import { SCORE_START, isScoreInput } from '@/views/study-session/score-beat'
+import { step } from '@/views/study-session/machine/session-machine'
+import { SCORE_START, isScoreInput } from '@/views/study-session/machine/score-beat'
 import { liveSession, studyState, withDealt } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')

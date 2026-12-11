@@ -10,7 +10,7 @@ import {
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { emitSfx } from '@/sfx/bus'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
-import { screenOf } from '@/views/study-session/session-screen'
+import { screenOf } from '@/views/study-session/machine/session-screen'
 
 vi.mock(
   '@/views/study-session/composables/study-session-context',

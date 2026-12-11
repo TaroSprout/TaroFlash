@@ -1,14 +1,14 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
-import { createStudySession } from '@/views/study-session/session-engine'
-import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
-import { activeId, isServing } from '@/views/study-session/session-progress'
+import { createStudySession } from '@/views/study-session/shell/session-engine'
+import { SUMMARY_HOLD_MS } from '@/composables/study-session/session-record'
+import { activeId, isServing } from '@/composables/study-session/session-progress'
 import { bankingScore, studyEntry, testRound } from '@tests/fixtures/study-session'
 
 const { transitions } = vi.hoisted(() => ({ transitions: { heard: null } }))
 
-vi.mock('@/views/study-session/study-session', async (importOriginal) => {
+vi.mock('@/composables/study-session/study-session', async (importOriginal) => {
   const actual = await importOriginal()
 
   function reduceAll(state, events) {

@@ -5,6 +5,7 @@ import {
   clearPersistedSession,
   readResumableDeckIds
 } from '@/composables/study-session/session-persistence'
+import { testRound } from '@tests/fixtures/study-session'
 
 const STORAGE_KEY = 'study-session'
 
@@ -22,6 +23,7 @@ function makeSnapshot(overrides = {}) {
     sides: {},
     closed: false,
     completed: false,
+    round: testRound(),
     ...overrides
   }
 }
@@ -126,6 +128,22 @@ describe('readResumableDeckIds', () => {
     ['not ids', ['1']]
   ])('clears a snapshot whose deck ids are %s', (_name, deck_ids) => {
     writeStoredSnapshot(makeSnapshot({ deck_ids }))
+
+    expect(readResumableDeckIds()).toBeUndefined()
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+  })
+})
+
+describe('readResumableDeckIds — full parse', () => {
+  test('clears a current-version snapshot whose round is malformed', () => {
+    writeStoredSnapshot(makeSnapshot({ round: { score: 'broken' } }))
+
+    expect(readResumableDeckIds()).toBeUndefined()
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+  })
+
+  test('clears a current-version snapshot whose entries are malformed', () => {
+    writeStoredSnapshot(makeSnapshot({ entries: [{ card_id: 'x' }] }))
 
     expect(readResumableDeckIds()).toBeUndefined()
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull()

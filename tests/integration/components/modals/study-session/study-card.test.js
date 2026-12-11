@@ -4,7 +4,7 @@ import { defineComponent, h, nextTick, ref, useAttrs } from 'vue'
 import { Rating } from 'ts-fsrs'
 import StudyCardComponent from '@/views/study-session/session-studying/card/study-card.vue'
 import { StudyCard } from '@tests/support/views/study-session/sections/study-card/study-card.js'
-import { buildDeckResolution } from '@/views/study-session/deck-resolution'
+import { buildDeckResolution } from '@/views/study-session/composables/deck-resolution'
 import { provideStudySessionContext } from '@/views/study-session/composables/study-session-context'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────

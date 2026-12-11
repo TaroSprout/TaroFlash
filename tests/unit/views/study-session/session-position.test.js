@@ -6,11 +6,11 @@ import {
   editFrom,
   positionAfter,
   stopEditFrom
-} from '@/views/study-session/session-position'
-import { pouchFrom } from '@/views/study-session/hand-position'
-import { isBareStage, isStage } from '@/views/study-session/study-stage'
-import { isPouchOpen } from '@/views/study-session/session-chrome'
-import { screenNameOf } from '@/views/study-session/session-screen'
+} from '@/views/study-session/machine/session-position'
+import { pouchFrom } from '@/views/study-session/machine/hand-position'
+import { isBareStage, isStage } from '@/views/study-session/machine/study-stage'
+import { isPouchOpen } from '@/views/study-session/machine/session-chrome'
+import { screenNameOf } from '@/views/study-session/machine/session-screen'
 
 const POUCH = { kind: 'pouch' }
 const study = (stage, overlay = null) => ({ phase: 'study', stage, overlay })

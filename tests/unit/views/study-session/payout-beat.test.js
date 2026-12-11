@@ -4,9 +4,9 @@ import {
   isPayoutInput,
   payoutAfter,
   payoutOn
-} from '@/views/study-session/payout-beat'
+} from '@/views/study-session/machine/payout-beat'
 import { liveSession } from '@tests/fixtures/study-session'
-import { UNOPENED } from '@/views/study-session/session-boot'
+import { UNOPENED } from '@/composables/study-session/session-boot'
 
 const PAYOUT = { phase: 'summary' }
 const STUDYING = { phase: 'study', stage: 'studying', overlay: null }

@@ -1,6 +1,6 @@
-const STORAGE_KEY = 'study-session'
+import { parseSnapshot } from './session-snapshot-parse'
 
-export const SNAPSHOT_VERSION = 8
+const STORAGE_KEY = 'study-session'
 
 export function readStoredSnapshot(): unknown {
   const stored = localStorage.getItem(STORAGE_KEY)
@@ -29,20 +29,9 @@ export function readResumableDeckIds(): number[] | undefined {
 
   if (stored === undefined) return undefined
 
-  const deck_ids = resumableDeckIds(stored)
+  const snapshot = parseSnapshot(stored)
 
-  if (!deck_ids) clearPersistedSession()
+  if (!snapshot) clearPersistedSession()
 
-  return deck_ids
-}
-
-function resumableDeckIds(value: unknown): number[] | undefined {
-  if (!value || typeof value !== 'object') return undefined
-
-  const { version, deck_ids } = value as Record<string, unknown>
-
-  if (version !== SNAPSHOT_VERSION || !Array.isArray(deck_ids)) return undefined
-  if (!deck_ids.every(Number.isInteger)) return undefined
-
-  return deck_ids as number[]
+  return snapshot?.deck_ids
 }

@@ -1,6 +1,6 @@
 import { State, TypeConvert, type FSRS } from 'ts-fsrs'
 import { clamp } from '@/utils/clamp'
-import { difficultyOf, recallChanceOf } from '../session-grading'
+import { difficultyOf, recallChanceOf } from '@/composables/study-session'
 
 export type HandTile = {
   card_id: number
@@ -129,12 +129,6 @@ export function readingOrderOf(index: number, count: number): number {
   const cols = Math.ceil(count / HAND_ROWS)
 
   return row * cols + col
-}
-
-export function handCoverImagesOf(tiles: readonly HandTile[]): string[] {
-  const paths = tiles.map((tile) => tile.cover?.image_path).filter((path): path is string => !!path)
-
-  return [...new Set(paths)]
 }
 
 function jitterOf(card_id: number, { salt, reach }: { salt: number; reach: number }): number {

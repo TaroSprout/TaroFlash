@@ -1,7 +1,7 @@
 import { computed, type ComputedRef, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { SessionPosition } from '../session-position'
-import { screenOf, type SessionScreen } from '../session-screen'
+import type { SessionPosition } from '../machine/session-position'
+import { screenOf, type SessionScreen } from '../machine/session-screen'
 import type { SessionMove } from '../session-screen-move'
 
 function moveOf(screen: ComputedRef<SessionScreen>) {

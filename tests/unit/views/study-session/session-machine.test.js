@@ -1,10 +1,10 @@
 import { startPowerUps } from '@shared/powerups'
 import { describe, test, expect } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
-import { step } from '@/views/study-session/session-machine'
-import { INITIAL } from '@/views/study-session/session-state'
-import { sessionViewOf, viewOf } from '@/views/study-session/session-view'
-import { UNOPENED } from '@/views/study-session/session-boot'
+import { step } from '@/views/study-session/machine/session-machine'
+import { INITIAL } from '@/views/study-session/machine/session-state'
+import { sessionViewOf, viewOf } from '@/views/study-session/machine/session-view'
+import { UNOPENED } from '@/composables/study-session/session-boot'
 import {
   bankingScore,
   liveSession,

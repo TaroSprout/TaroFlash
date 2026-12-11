@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { screenOf } from '@/views/study-session/session-screen'
+import { screenOf } from '@/views/study-session/machine/session-screen'
 import { dealsIn, enterSfxOf, headerFades } from '@/views/study-session/session-screen-move'
 
 const study = (stage, overlay = null) => ({ phase: 'study', stage, overlay })
