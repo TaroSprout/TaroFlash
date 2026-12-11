@@ -8,12 +8,16 @@ export type SweepFill = {
 
 export type SweepMark = {
   el: HTMLElement
+  label: HTMLElement
   at: number
+  blocker: HTMLElement | null
 }
 
 const FILL_DURATION = 0.6
 const MARK_POP_DURATION = 0.35
 const MARK_HIDDEN_SCALE = 0.4
+const LABEL_FADE_DURATION = 0.25
+const LAND_DURATION = Math.max(MARK_POP_DURATION, LABEL_FADE_DURATION)
 const PERCENT = 100
 
 export function hideTrack(fills: readonly HTMLElement[], marks: readonly HTMLElement[]) {
@@ -21,28 +25,46 @@ export function hideTrack(fills: readonly HTMLElement[], marks: readonly HTMLEle
   gsap.set(marks, { opacity: 0, scale: MARK_HIDDEN_SCALE })
 }
 
-export function placeTrack(fills: readonly SweepFill[], marks: readonly HTMLElement[]) {
+export function placeTrack(fills: readonly SweepFill[], marks: readonly SweepMark[]) {
+  const mark_els = marks.map((mark) => mark.el)
+  const labels = marks.map((mark) => mark.label)
+
   for (const fill of fills) {
     const width = percentOf(fill.to)
 
     gsap.set(fill.el, { width })
   }
 
-  gsap.set(marks, { clearProps: 'transform,opacity' })
+  gsap.killTweensOf([...mark_els, ...labels])
+  gsap.set(mark_els, { clearProps: 'transform,opacity' })
+  gsap.set(labels, { clearProps: 'opacity' })
 }
 
 export function sweepTrack(
   fills: readonly SweepFill[],
-  marks: readonly SweepMark[]
+  marks: readonly SweepMark[],
+  onLand: () => void
 ): gsap.core.Timeline {
   const timeline = gsap.timeline()
+  const popped: SweepMark[] = []
   let waiting = [...marks]
 
   function popReached(front: number) {
     const reached = waiting.filter((mark) => mark.at <= front)
 
     waiting = waiting.filter((mark) => mark.at > front)
-    reached.forEach((mark) => popMark(mark.el))
+    reached.forEach(reveal)
+  }
+
+  function reveal(mark: SweepMark) {
+    const is_blocked = popped.some((other) => other.el === mark.blocker)
+    const losers = popped.filter((other) => other.blocker === mark.el)
+
+    if (is_blocked) gsap.set(mark.label, { opacity: 0 })
+
+    popMark(mark.el)
+    losers.forEach((loser) => fadeLabel(loser.label))
+    popped.push(mark)
   }
 
   for (const fill of fills) {
@@ -54,6 +76,7 @@ export function sweepTrack(
   }
 
   timeline.call(() => popReached(Infinity))
+  timeline.call(onLand, [], `+=${LAND_DURATION}`)
 
   return timeline
 }
@@ -78,6 +101,10 @@ function popMark(el: HTMLElement) {
   }
 
   return gsap.to(el, to)
+}
+
+function fadeLabel(el: HTMLElement) {
+  return gsap.to(el, { opacity: 0, duration: LABEL_FADE_DURATION, ease: 'out' })
 }
 
 function percentOf(reach: number): string {

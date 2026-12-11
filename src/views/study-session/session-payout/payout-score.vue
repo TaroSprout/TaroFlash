@@ -2,7 +2,7 @@
 import { computed, onMounted, useTemplateRef } from 'vue'
 import ScoreTally from '../session-score/score-tally.vue'
 import ScoreTrack, { type TrackFill } from '../session-score/score-track.vue'
-import { LADDER_SPAN, payoutMarks, type PayoutResult } from './payout'
+import { payoutMarks, trackEnd, type PayoutResult } from './payout'
 
 type PayoutScoreProps = {
   result: PayoutResult
@@ -27,6 +27,8 @@ const fills = computed<TrackFill[]>(() => {
 
 const marks = computed(() => payoutMarks(result))
 
+const span = computed(() => trackEnd(result))
+
 onMounted(() => {
   if (!is_dealt) track.value?.hide()
 })
@@ -48,7 +50,7 @@ function cancel() {
       class="w-full"
       :eased="false"
       :target="result.target"
-      :span="LADDER_SPAN"
+      :span="span"
       :fills="fills"
       :marks="marks"
     />

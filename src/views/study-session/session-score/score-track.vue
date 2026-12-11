@@ -1,7 +1,16 @@
 <script setup lang="ts">
-import { computed, type ComponentPublicInstance } from 'vue'
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useTemplateRef,
+  type ComponentPublicInstance
+} from 'vue'
 import { useI18n } from 'vue-i18n'
+import { observeElementSize, readElementSize } from '@/layout-context'
 import { formatCount } from '@/utils/number'
+import { labelBlockers } from './label-blockers'
 import { useTrackSweep } from './use-track-sweep'
 
 export type TrackFill = {
@@ -12,6 +21,7 @@ export type TrackFill = {
 export type TrackMark = {
   at: number
   label: string
+  rank: number
 }
 
 type ScoreTrackProps = {
@@ -41,10 +51,21 @@ defineExpose({ hide: () => hide(), sweep: () => sweep(), cancel: () => cancel() 
 
 const { t } = useI18n()
 
+const frame = useTemplateRef<HTMLElement>('frame')
+
 const fill_els: HTMLElement[] = []
 const mark_els: HTMLElement[] = []
+const label_els: HTMLElement[] = []
 
-const { hide, sweep, cancel } = useTrackSweep({ fills: sweepFills, marks: sweepMarks })
+const track_width = ref(0)
+const label_widths = ref<number[]>([])
+
+const { hide, sweep, cancel, is_playing } = useTrackSweep({
+  fills: sweepFills,
+  marks: sweepMarks
+})
+
+let unobserve: (() => void) | undefined
 
 const max = computed(() => target * span)
 
@@ -58,11 +79,31 @@ const ordered_layers = computed(() => fillLayersOf(fills, max.value))
 
 const layers = computed(() => [...ordered_layers.value].reverse())
 
+const blockers = computed(() => {
+  const boxes = marks.map((mark, index) => {
+    const center = (mark.at / span) * track_width.value
+    const half = (label_widths.value[index] ?? 0) / 2
+
+    return { rank: mark.rank, left: center - half, right: center + half }
+  })
+
+  return labelBlockers(boxes)
+})
+
 const track_label = computed(() => {
   const target_label = formatCount(target)
 
   return t('study-session.score.target-track-label', { target: target_label })
 })
+
+onMounted(() => {
+  if (!frame.value || marks.length === 0) return
+
+  measure()
+  unobserve = observeElementSize(frame.value, measure)
+})
+
+onBeforeUnmount(() => unobserve?.())
 
 function fillLayersOf(track_fills: readonly TrackFill[], track_max: number): FillLayer[] {
   let reached = 0
@@ -97,9 +138,31 @@ function sweepFills() {
 function sweepMarks() {
   return marks.flatMap((mark, index) => {
     const el = mark_els[index]
+    const label = label_els[index]
 
-    return el ? [{ el, at: mark.at / span }] : []
+    if (!el || !label) return []
+
+    return [{ el, label, at: mark.at / span, blocker: blockerElOf(index) }]
   })
+}
+
+function blockerElOf(index: number): HTMLElement | null {
+  const blocker = blockers.value[index]
+
+  if (blocker === null || blocker === undefined) return null
+
+  return mark_els[blocker] ?? null
+}
+
+function measure() {
+  if (!frame.value) return
+
+  track_width.value = readElementSize(frame.value).width
+  label_widths.value = label_els.map((el) => readElementSize(el).width)
+}
+
+function isLabelHidden(index: number): boolean {
+  return !is_playing.value && blockers.value[index] !== null
 }
 
 function keepEl(list: HTMLElement[], index: number, el: ElementRef) {
@@ -114,6 +177,7 @@ function markLeft(mark: TrackMark): string {
 <template>
   <div data-testid="score-track">
     <div
+      ref="frame"
       data-testid="score-track__frame"
       class="relative"
       :class="{ 'pb-[calc(--spacing(1.75)+var(--text-base))]': marks.length > 0 }"
@@ -148,14 +212,19 @@ function markLeft(mark: TrackMark): string {
       >
         <div
           v-for="(mark, index) in marks"
-          :key="mark.at"
+          :key="mark.rank"
           :ref="(el) => keepEl(mark_els, index, el)"
           data-testid="score-track__mark"
           class="absolute -top-0.75 flex -translate-x-1/2 flex-col items-center gap-1"
           :style="{ left: markLeft(mark) }"
         >
           <span class="h-3.5 w-0.5 rounded-0_5 bg-ink/40"></span>
-          <span class="font-display text-base leading-none whitespace-nowrap text-ink-muted">
+          <span
+            :ref="(el) => keepEl(label_els, index, el)"
+            data-testid="score-track__label"
+            class="font-display text-base leading-none whitespace-nowrap text-ink-muted"
+            :class="{ 'opacity-0': isLabelHidden(index) }"
+          >
             {{ mark.label }}
           </span>
         </div>

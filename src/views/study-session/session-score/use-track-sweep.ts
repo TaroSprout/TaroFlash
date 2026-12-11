@@ -1,5 +1,5 @@
 import type { gsap } from 'gsap'
-import { onBeforeUnmount } from 'vue'
+import { onBeforeUnmount, readonly, ref } from 'vue'
 import {
   hideTrack,
   placeTrack,
@@ -17,6 +17,7 @@ type TrackSweepTargets = {
 export function useTrackSweep({ fills, marks }: TrackSweepTargets) {
   let hidden = false
   let running: gsap.core.Timeline | undefined
+  const is_playing = ref(false)
 
   onBeforeUnmount(cancel)
 
@@ -25,6 +26,7 @@ export function useTrackSweep({ fills, marks }: TrackSweepTargets) {
     const mark_els = markEls()
 
     hidden = true
+    is_playing.value = true
     hideTrack(fill_els, mark_els)
   }
 
@@ -32,8 +34,9 @@ export function useTrackSweep({ fills, marks }: TrackSweepTargets) {
     const sweep_fills = fills()
     const sweep_marks = marks()
 
-    running = sweepTrack(sweep_fills, sweep_marks)
+    running = sweepTrack(sweep_fills, sweep_marks, land)
     hidden = false
+    is_playing.value = true
 
     return settled(running)
   }
@@ -41,18 +44,23 @@ export function useTrackSweep({ fills, marks }: TrackSweepTargets) {
   function cancel() {
     if (!hidden && !running) return
 
-    const sweep_fills = fills()
-    const mark_els = markEls()
-
     running?.kill()
+    land()
+  }
+
+  function land() {
+    const sweep_fills = fills()
+    const sweep_marks = marks()
+
     running = undefined
     hidden = false
-    placeTrack(sweep_fills, mark_els)
+    is_playing.value = false
+    placeTrack(sweep_fills, sweep_marks)
   }
 
   function markEls(): HTMLElement[] {
     return marks().map((mark) => mark.el)
   }
 
-  return { hide, sweep, cancel }
+  return { hide, sweep, cancel, is_playing: readonly(is_playing) }
 }

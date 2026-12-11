@@ -30,11 +30,11 @@ const PERCENT = 100
 
 const TARGET_REACH = 1
 
+const MARK_RANKS = { score: 0, target: 1, rung: 2 } as const
+
 const ROW_LABELS: Record<RewardKey, string> = {
   [scoreLadder.key]: 'session-payout.award-row.score-ladder-label'
 }
-
-export const LADDER_SPAN = SCORE_LADDER[SCORE_LADDER.length - 1].reach
 
 export const NO_LOOT: readonly PayoutLoot[] = []
 
@@ -64,21 +64,53 @@ export function totalEarned(awards: PayoutAward[]) {
   return awards.reduce((sum, award) => sum + award.amount, 0)
 }
 
+export function trackEnd(result: PayoutResult): number {
+  const rung = rungOf(result)
+
+  if (result.target <= 0 || !rung || rung.reach < TARGET_REACH) return TARGET_REACH
+
+  const next = SCORE_LADDER.find((step) => step.reach > rung.reach)
+
+  return next?.reach ?? reachOf(result)
+}
+
 export function payoutMarks(result: PayoutResult): TrackMark[] {
   if (result.target <= 0) return []
 
-  const target_mark = { at: TARGET_REACH, label: formatCount(result.target) }
+  const target_mark = {
+    at: TARGET_REACH,
+    label: formatCount(result.target),
+    rank: MARK_RANKS.target
+  }
+  const score_mark = { at: reachOf(result), label: scoreLabelOf(result), rank: MARK_RANKS.score }
   const rung = rungOf(result)
 
-  if (!rung || rung.reach === TARGET_REACH) return [target_mark]
+  if (!rung || rung.reach === TARGET_REACH) return [target_mark, score_mark]
 
-  const rung_mark = { at: rung.reach, label: formatPercent(rung.reach) }
+  const rung_mark = { at: rung.reach, label: formatPercent(rung.reach), rank: MARK_RANKS.rung }
 
-  return [target_mark, rung_mark]
+  return [target_mark, rung_mark, score_mark]
 }
 
-function rungOf({ points, fortune, target }: PayoutResult) {
-  return ladderRung({ score: points * fortune, target })
+function rungOf(result: PayoutResult) {
+  const score = scoreOf(result)
+
+  return ladderRung({ score, target: result.target })
+}
+
+function scoreOf({ points, fortune }: PayoutResult): number {
+  return points * fortune
+}
+
+function reachOf(result: PayoutResult): number {
+  return scoreOf(result) / result.target
+}
+
+function scoreLabelOf(result: PayoutResult): string {
+  const score = scoreOf(result)
+  const whole = Math.floor(score)
+
+  return formatCount(whole)
 }
 
 function percentOf(reach: number): number {
