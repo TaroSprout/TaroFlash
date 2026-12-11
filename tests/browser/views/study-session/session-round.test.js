@@ -124,8 +124,14 @@ describe('SessionRound', () => {
     const checks = [0, 1, 2].map((index) => wrapper.card(index).check.exists())
 
     expect(numerals).toEqual(['I', 'II', 'III'])
-    expect(wrapper.card(0).name.text()).toBe('Round One')
     expect(checks).toEqual([true, true, false])
+  })
+
+  test("names each card by its stage's look", () => {
+    const wrapper = mount()
+    const names = [0, 1, 2].map((index) => wrapper.card(index).name.text())
+
+    expect(names).toEqual(['The Candle', 'The Lone Deck', 'The Crowned Moon'])
   })
 
   test('tilts an ordinary card by its look and leaves a boss card upright', () => {
