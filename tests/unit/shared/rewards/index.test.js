@@ -1,32 +1,31 @@
 import { describe, test, expect } from 'vite-plus/test'
 import {
-  bankedClips,
   difficultyFactor,
   FOIL_POINTS_FACTOR,
   HARD_CARD_DIFFICULTY,
   isHardCard,
+  ladderClips,
   PASS_DIFFICULTY_FLOOR,
   passPoints,
-  POINTS_PER_CLIP,
   POINTS_PER_PASS,
   REWARDS,
-  sessionScore,
+  SCORE_LADDER,
+  scoreLadder,
+  scoreLadderOccasion,
   sessionPlayOccasion,
-  sessionScoreOccasion,
   sessionSpendOccasion
 } from '@shared/rewards'
 
 describe('study rewards', () => {
-  test('a session score starts at a base fortune of one', () => {
-    expect(sessionScore).toEqual({
-      key: 'study.session_score',
+  test('the score ladder starts a round at a base fortune of one', () => {
+    expect(scoreLadder).toEqual({
+      key: 'study.score_ladder',
       base_fortune: 1
     })
   })
 
-  test('a full-weight pass is worth 200 points, and 60 points make a clip', () => {
+  test('a full-weight pass is worth 200 points', () => {
     expect(POINTS_PER_PASS).toBe(200)
-    expect(POINTS_PER_CLIP).toBe(60)
   })
 
   test('the easiest pass keeps a quarter of its points', () => {
@@ -34,7 +33,7 @@ describe('study rewards', () => {
   })
 
   test('REWARDS lists every study reward', () => {
-    expect(REWARDS).toEqual([sessionScore])
+    expect(REWARDS).toEqual([scoreLadder])
   })
 
   test('every reward has a unique key', () => {
@@ -44,49 +43,79 @@ describe('study rewards', () => {
   })
 })
 
-describe('sessionScoreOccasion', () => {
-  test('names the session it scores', () => {
-    expect(sessionScoreOccasion('s1')).toBe('session:s1:score')
+describe('scoreLadderOccasion', () => {
+  test('names the session it pays the ladder for', () => {
+    expect(scoreLadderOccasion('s1')).toBe('session:s1:ladder')
   })
 })
 
 describe('sessionSpendOccasion', () => {
-  test('names the session it spends in, apart from its score', () => {
+  test('names the session it spends in, apart from its ladder payout', () => {
     expect(sessionSpendOccasion('s1')).toBe('session:s1:spend')
-    expect(sessionSpendOccasion('s1')).not.toBe(sessionScoreOccasion('s1'))
+    expect(sessionSpendOccasion('s1')).not.toBe(scoreLadderOccasion('s1'))
   })
 })
 
-describe('bankedClips', () => {
-  test.each([
-    [{ points: 0, fortune: 1 }, 0],
-    [{ points: 59, fortune: 1 }, 0],
-    [{ points: 60, fortune: 1 }, 1],
-    [{ points: 100, fortune: 1 }, 1],
-    [{ points: 320, fortune: 1 }, 5],
-    [{ points: 40, fortune: 1.5 }, 1],
-    [{ points: 60, fortune: 2 }, 2]
-  ])('floors points × fortune ÷ 60 for %o', (score, banked) => {
-    expect(bankedClips(score)).toBe(banked)
+describe('ladderClips', () => {
+  test('climbs seven steps from a quarter of the target to half again past it', () => {
+    expect(SCORE_LADDER).toEqual([
+      { reach: 0.25, clips: 2 },
+      { reach: 0.5, clips: 4 },
+      { reach: 0.75, clips: 6 },
+      { reach: 1, clips: 10 },
+      { reach: 1.1, clips: 12 },
+      { reach: 1.25, clips: 15 },
+      { reach: 1.5, clips: 20 }
+    ])
   })
 
   test.each([
-    [[1, 1, 1], 1, 10],
-    [[1, 1, 1, 1, 1], 1, 16],
-    [[1, 1, 1, 1, 1, 1], 1, 20],
-    [[0.5, 0.25], 1.1, 2],
-    [[1, 1, 1, 1, 0.5, 0.5], 1.2, 20],
-    [[0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4], 1, 17],
-    [[0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3], 1, 10],
-    [[0.3], 1, 1]
-  ])(
-    'banks a clip per 60 fortune-scaled points for weights %o at fortune %s',
-    (weights, fortune, clips) => {
-      const points = weights.reduce((sum, weight) => sum + weight * POINTS_PER_PASS, 0)
+    [249, 0],
+    [250, 2],
+    [499, 2],
+    [500, 4],
+    [749, 4],
+    [750, 6],
+    [999, 6],
+    [1000, 10],
+    [1099, 10],
+    [1100, 12],
+    [1249, 12],
+    [1250, 15],
+    [1499, 15],
+    [1500, 20],
+    [3000, 20]
+  ])('a score of %d against a target of 1000 pays %d', (score, clips) => {
+    expect(ladderClips({ score, target: 1000 })).toBe(clips)
+  })
 
-      expect(bankedClips({ points, fortune })).toBe(clips)
-    }
-  )
+  test.each([
+    [300, 2],
+    [600, 4],
+    [800, 6]
+  ])('a failed round scoring %d of 1000 still pays %d', (score, clips) => {
+    expect(ladderClips({ score, target: 1000 })).toBe(clips)
+  })
+
+  test('a round with no target pays nothing', () => {
+    expect(ladderClips({ score: 0, target: 0 })).toBe(0)
+    expect(ladderClips({ score: 500, target: 0 })).toBe(0)
+  })
+
+  test('a round that scores nothing pays nothing', () => {
+    expect(ladderClips({ score: 0, target: 1000 })).toBe(0)
+  })
+
+  test('a score a float error short of a step still reaches it', () => {
+    expect(ladderClips({ score: 3.3, target: 3 })).toBe(12)
+  })
+
+  test('pays only the highest step reached, never the sum of the steps', () => {
+    const total = SCORE_LADDER.reduce((sum, step) => sum + step.clips, 0)
+
+    expect(ladderClips({ score: 2000, target: 1000 })).toBe(20)
+    expect(ladderClips({ score: 2000, target: 1000 })).not.toBe(total)
+  })
 })
 
 describe('difficultyFactor', () => {

@@ -13,7 +13,7 @@ import {
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
 import { startPowerUps } from '@shared/powerups'
 import { answerRound, historyOf } from '@shared/round'
-import { bankedClips, FOIL_POINTS_FACTOR, POINTS_PER_CLIP, POINTS_PER_PASS } from '@shared/rewards'
+import { FOIL_POINTS_FACTOR, POINTS_PER_PASS } from '@shared/rewards'
 import {
   dealtFor,
   scheduledGrade as scheduled,
@@ -434,12 +434,11 @@ describe('recall and weight', () => {
     expect(next.record.round.score.points).toBeCloseTo(86.6, 1)
   })
 
-  test('an on-time pass at 0.9 recall and difficulty 5.5 scores 13.2 points and banks no clip', () => {
+  test('an on-time pass at 0.9 recall and difficulty 5.5 scores 13.2 points', () => {
     const card = reviewed(State.Review, { days: 3, difficulty: 5.5 })
     const { score } = dealtAndGraded(card, recalling(0.9)).record.round
 
     expect(score.points).toBeCloseTo(13.2, 1)
-    expect(bankedClips(score)).toBe(0)
   })
 
   test('a grade scores its pass at its weight', () => {
@@ -720,12 +719,12 @@ describe('grade with a loadout', () => {
     return { ...next.round.score, firings: next.round.powerups.firings }
   }
 
-  test("Beginner's Luck on a new pass lifts Fortune to 1.1 and the banked clips with it", () => {
+  test("Beginner's Luck on a new pass lifts Fortune to 1.1 and the scored total with it", () => {
     const score = graded(['beginners_luck'], { is_new: true })
 
     expect(score.fortune).toBe(1.1)
     expect(score.firings).toEqual([{ card_id: 1, key: 'beginners_luck' }])
-    expect(bankedClips(score)).toBe(Math.floor((10200 * 1.1) / POINTS_PER_CLIP))
+    expect(score.points * score.fortune).toBeCloseTo(10200 * 1.1)
   })
 
   test('Steady Hand fires on a pass held 21 days', () => {
@@ -740,7 +739,7 @@ describe('grade with a loadout', () => {
     const score = graded(['beginners_luck', 'steady_hand'], { is_new: true, before_interval: 21 })
 
     expect(score.fortune).toBe(1.2)
-    expect(bankedClips(score)).toBe(Math.floor((10200 * 1.2) / POINTS_PER_CLIP))
+    expect(score.points * score.fortune).toBeCloseTo(10200 * 1.2)
   })
 
   test('a failed new card leaves Fortune alone', () => {
@@ -830,12 +829,11 @@ describe('grade with a loadout', () => {
     expect(next.facts).toEqual([SCORE_MOVED, served(2)])
   })
 
-  test('an empty loadout keeps Fortune at 1 and banks the whole score', () => {
+  test('an empty loadout keeps Fortune at 1 and scores the whole points', () => {
     const score = graded([], { is_new: true, before_interval: 90 })
 
     expect(score.fortune).toBe(1)
     expect(score.points).toBe(10200)
-    expect(bankedClips(score)).toBe(Math.floor(10200 / POINTS_PER_CLIP))
   })
 })
 

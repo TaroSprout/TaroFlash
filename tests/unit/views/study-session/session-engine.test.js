@@ -35,7 +35,7 @@ function card(id, overrides = {}) {
 
 function snapshot({ score, target, dealt, powerups, ...overrides } = {}) {
   return {
-    version: 7,
+    version: 8,
     round: testRound({ score, target, dealt, powerups }),
     session_id: 'sess-1',
     deck_ids: [1],
@@ -735,7 +735,7 @@ describe('awards', () => {
 
     expect(recordOf(engine).phase).toBe('summary')
     expect(ports.rewards.award).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ kind: 'bank-score', clips: 17 })
+      expect.objectContaining({ kind: 'bank-score', clips: 20 })
     )
   })
 
@@ -825,7 +825,7 @@ describe('the loadout', () => {
     expect(recordOf(engine).round.score.fortune).toBe(1)
   })
 
-  test("a locked Beginner's Luck lifts Fortune on each new pass and the clips it banks", async () => {
+  test("a locked Beginner's Luck lifts Fortune on each new pass and banks the top step", async () => {
     const cards = Array.from({ length: 12 }, (_, i) => card(i + 1))
     const { engine, ports } = await studyingEngine({ cards, loadout: ['beginners_luck'] })
 
@@ -834,8 +834,9 @@ describe('the loadout', () => {
       await flushPromises()
     }
 
+    expect(recordOf(engine).round.score.fortune).toBeCloseTo(2.2)
     expect(ports.rewards.award).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ kind: 'bank-score', clips: 38 })
+      expect.objectContaining({ kind: 'bank-score', clips: 20 })
     )
   })
 })

@@ -12,8 +12,8 @@ import {
   redemption,
   startPowerUps
 } from '@shared/powerups'
-import { bankedClips, FOIL_POINTS_FACTOR, POINTS_PER_CLIP, POINTS_PER_PASS } from '@shared/rewards'
-import { answerRound, historyOf, previewRound, startScore } from '@shared/round'
+import { FOIL_POINTS_FACTOR, ladderClips, POINTS_PER_PASS } from '@shared/rewards'
+import { answerRound, historyOf, previewRound, roundResult, startScore } from '@shared/round'
 import { playPowerUp } from '@/views/study-session/session-powerups'
 import { grade } from '@/views/study-session/session-grading'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
@@ -168,7 +168,7 @@ describe('answerRound with foil', () => {
 
     expect(foil.fortune).toBe(plain.fortune)
     expect(foil.firings).toEqual(plain.firings)
-    expect(bankedClips(foil)).toBe(Math.floor((200 * FOIL_POINTS_FACTOR * 1.1) / POINTS_PER_CLIP))
+    expect(foil.points * foil.fortune).toBeCloseTo(200 * FOIL_POINTS_FACTOR * 1.1)
   })
 
   test('the appended history entry carries foil', () => {
@@ -713,37 +713,37 @@ describe('firedKeys', () => {
   })
 })
 
-describe('bankedClips over scored answers', () => {
-  test('banks thirty-three clips for ten full-weight passes', () => {
+const LADDER_TARGET = 2000
+
+function ladderOf(score) {
+  return ladderClips(roundResult({ target: LADDER_TARGET, ...score }))
+}
+
+describe('ladderClips over scored answers', () => {
+  test('pays the cleared step for ten full-weight passes', () => {
     const answers = Array.from({ length: 10 }, (_, i) => answer(i + 1))
 
-    expect(bankedClips(scoreOf(answers))).toBe(33)
+    expect(ladderOf(scoreOf(answers))).toBe(10)
   })
 
-  test('banks ten clips for three full-weight passes at full difficulty', () => {
+  test('pays the first step for three full-weight passes at full difficulty', () => {
     const answers = [1, 2, 3].map((id) => answer(id))
 
-    expect(bankedClips(scoreOf(answers))).toBe(10)
+    expect(ladderOf(scoreOf(answers))).toBe(2)
   })
 
-  test('banks two clips for three full-weight passes at the difficulty floor', () => {
+  test('pays nothing for three full-weight passes at the difficulty floor', () => {
     const answers = [1, 2, 3].map((id) => answer(id, true, 1, { difficulty_factor: 0.25 }))
 
-    expect(bankedClips(scoreOf(answers))).toBe(2)
-  })
-
-  test('banks nothing for one full-weight pass at the difficulty floor', () => {
-    const answers = [answer(1, true, 1, { difficulty_factor: 0.25 })]
-
-    expect(bankedClips(scoreOf(answers))).toBe(0)
+    expect(ladderOf(scoreOf(answers))).toBe(0)
   })
 })
 
-describe('bankedClips over a boosted score', () => {
-  test('banks against the raised fortune', () => {
+describe('ladderClips over a boosted score', () => {
+  test('climbs against the raised fortune', () => {
     const answers = Array.from({ length: 10 }, (_, i) => answer(i + 1, true, 1, NEW))
 
-    expect(bankedClips(scoreOf(answers, [beginnersLuck]))).toBe(66)
+    expect(ladderOf(scoreOf(answers, [beginnersLuck]))).toBe(20)
   })
 })
 

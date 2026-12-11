@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { answer, finish, startPowerUps } from '@shared/powerups'
-import { bankedClips, passPoints } from '@shared/rewards'
+import { ladderClips, passPoints } from '@shared/rewards'
 import {
   answerRound,
   backfillRound,
@@ -183,11 +183,12 @@ describe('finishRound', () => {
     const round = { ...luckyRound(), target: 1 }
     const { round: answered } = answerRound(round, { card_id: 1, passed: true })
     const { score, target } = answered
+    const result = roundResult({ target, ...score })
 
     expect(finishRound(answered)).toEqual({
       spends: finish(answered.powerups),
-      clips: bankedClips(score),
-      result: roundResult({ target, ...score })
+      clips: ladderClips(result),
+      result
     })
     expect(finishRound(answered).spends).toEqual([
       { key: 'beginners_luck', at: { kind: 'finish' } }
@@ -196,6 +197,12 @@ describe('finishRound', () => {
 
   test('spends nothing on a round without power-ups', () => {
     expect(finishRound(testRound()).spends).toEqual([])
+  })
+
+  test('pays the ladder step that points times fortune reaches against the target', () => {
+    const round = testRound({ score: { points: 300, fortune: 1.5 }, target: 400 })
+
+    expect(finishRound(round).clips).toBe(12)
   })
 })
 

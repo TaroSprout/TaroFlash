@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(20);
+SELECT plan(21);
 
 SELECT tests.create_user('58585858-5858-5858-5858-585858585801'::uuid, 'award_member_alice');
 SELECT tests.create_user('58585858-5858-5858-5858-585858585802'::uuid, 'award_member_bob');
@@ -15,7 +15,7 @@ SELECT is(
 );
 
 SELECT is(
-  public.award_paperclips('[{"key":"study.session_score","occasion":"session:58585858-0000-0000-0000-000000000001:score","amount":50}]'::jsonb),
+  public.award_paperclips('[{"key":"study.score_ladder","occasion":"session:58585858-0000-0000-0000-000000000001:ladder","amount":50}]'::jsonb),
   50::bigint,
   'a session score is banked as sent'
 );
@@ -23,32 +23,38 @@ SELECT is(
 SELECT results_eq(
   $$ SELECT rule_key, occasion, amount FROM public.paperclip_ledger
       WHERE member_id = '58585858-5858-5858-5858-585858585801'::uuid $$,
-  $$ VALUES ('study.session_score'::text, 'session:58585858-0000-0000-0000-000000000001:score'::text, 50::bigint) $$,
+  $$ VALUES ('study.score_ladder'::text, 'session:58585858-0000-0000-0000-000000000001:ladder'::text, 50::bigint) $$,
   'the award lands as one ledger row with its key, occasion and amount'
 );
 
 SELECT is(
-  public.award_paperclips('[{"key":"study.session_score","occasion":"session:58585858-0000-0000-0000-000000000001:score","amount":1}]'::jsonb),
+  public.award_paperclips('[{"key":"study.score_ladder","occasion":"session:58585858-0000-0000-0000-000000000001:ladder","amount":1}]'::jsonb),
   50::bigint,
   'repeating a session score in a later call adds nothing'
 );
 
 SELECT is(
-  public.award_paperclips('[{"key":"study.session_score","occasion":"session:58585858-0000-0000-0000-000000000002:score","amount":2}]'::jsonb),
+  public.award_paperclips('[{"key":"study.score_ladder","occasion":"session:58585858-0000-0000-0000-000000000002:ladder","amount":2}]'::jsonb),
   52::bigint,
   'a second session''s score is awarded in full'
 );
 
 SELECT is(
-  public.award_paperclips('[{"key":"study.session_score","occasion":"session:58585858-0000-0000-0000-000000000004:score","amount":1},{"key":"study.session_score","occasion":"session:58585858-0000-0000-0000-000000000004:score","amount":1}]'::jsonb),
+  public.award_paperclips('[{"key":"study.score_ladder","occasion":"session:58585858-0000-0000-0000-000000000004:ladder","amount":1},{"key":"study.score_ladder","occasion":"session:58585858-0000-0000-0000-000000000004:ladder","amount":1}]'::jsonb),
   53::bigint,
   'repeating a score inside one call adds it once'
 );
 
 SELECT is(
-  public.award_paperclips('[{"key":"study.unknown","occasion":"session:58585858-0000-0000-0000-000000000002:score","amount":1}]'::jsonb),
+  public.award_paperclips('[{"key":"study.unknown","occasion":"session:58585858-0000-0000-0000-000000000002:ladder","amount":1}]'::jsonb),
   53::bigint,
   'an unknown rule key is skipped'
+);
+
+SELECT is(
+  public.award_paperclips('[{"key":"study.session_score","occasion":"session:58585858-0000-0000-0000-000000000005:score","amount":5}]'::jsonb),
+  53::bigint,
+  'the retired session_score key is dropped'
 );
 
 SELECT is(
@@ -64,13 +70,13 @@ SELECT is(
 );
 
 SELECT is(
-  public.award_paperclips('[{"key":"study.session_score","occasion":"","amount":1},{"key":"study.session_score","amount":1}]'::jsonb),
+  public.award_paperclips('[{"key":"study.score_ladder","occasion":"","amount":1},{"key":"study.score_ladder","amount":1}]'::jsonb),
   53::bigint,
   'an empty or missing occasion is skipped'
 );
 
 SELECT is(
-  public.award_paperclips('[{"key":"study.session_score","occasion":"session:58585858-0000-0000-0000-000000000002:score","amount":0},{"key":"study.session_score","occasion":"session:58585858-0000-0000-0000-000000000002:score","amount":-2},{"key":"study.session_score","occasion":"session:58585858-0000-0000-0000-000000000002:score","amount":0.5}]'::jsonb),
+  public.award_paperclips('[{"key":"study.score_ladder","occasion":"session:58585858-0000-0000-0000-000000000002:ladder","amount":0},{"key":"study.score_ladder","occasion":"session:58585858-0000-0000-0000-000000000002:ladder","amount":-2},{"key":"study.score_ladder","occasion":"session:58585858-0000-0000-0000-000000000002:ladder","amount":0.5}]'::jsonb),
   53::bigint,
   'a zero, negative or sub-clip amount is skipped'
 );
@@ -89,7 +95,7 @@ SELECT is(
 
 SELECT lives_ok(
   $$ SELECT public.award_paperclips(
-       (SELECT jsonb_agg(jsonb_build_object('key', 'study.session_score', 'occasion', 'session:' || gen_random_uuid() || ':score', 'amount', 1))
+       (SELECT jsonb_agg(jsonb_build_object('key', 'study.score_ladder', 'occasion', 'session:' || gen_random_uuid() || ':ladder', 'amount', 1))
           FROM generate_series(1, 100) AS n)
      ) $$,
   'exactly 100 awards in one call are accepted'
@@ -97,7 +103,7 @@ SELECT lives_ok(
 
 SELECT throws_ok(
   $$ SELECT public.award_paperclips(
-       (SELECT jsonb_agg(jsonb_build_object('key', 'study.session_score', 'occasion', 'session:' || gen_random_uuid() || ':score', 'amount', 1))
+       (SELECT jsonb_agg(jsonb_build_object('key', 'study.score_ladder', 'occasion', 'session:' || gen_random_uuid() || ':ladder', 'amount', 1))
           FROM generate_series(1, 101) AS n)
      ) $$,
   '54000',
@@ -106,7 +112,7 @@ SELECT throws_ok(
 );
 
 SELECT throws_ok(
-  $$ SELECT public.award_paperclips('{"key":"study.session_score"}'::jsonb) $$,
+  $$ SELECT public.award_paperclips('{"key":"study.score_ladder"}'::jsonb) $$,
   '22023',
   'Awards must be a JSON array',
   'a payload that is not an array is refused'
@@ -122,7 +128,7 @@ SELECT is(
 );
 
 SELECT is(
-  public.award_paperclips('[{"key":"study.session_score","occasion":"session:58585858-0000-0000-0000-000000000001:score","amount":50}]'::jsonb),
+  public.award_paperclips('[{"key":"study.score_ladder","occasion":"session:58585858-0000-0000-0000-000000000001:ladder","amount":50}]'::jsonb),
   50::bigint,
   'another member banks the same occasion separately and sees only their own balance'
 );

@@ -14,13 +14,13 @@ import {
 
 const base = { balance: 10, owned: { beginners_luck: 1 }, loadout: ['beginners_luck'] }
 
-const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amount: 5 })
+const award = awardOp({ key: 'study.score_ladder', occasion: 'session:s1', amount: 5 })
 const buy = buyOp({ key: 'redemption', occasion: 'u1', cost: 4 })
 const spend = spendOp({ key: 'beginners_luck', occasion: 'session:s1:spend' })
 
 describe('op ids', () => {
   test('an award id is its kind, key and occasion', () => {
-    expect(award.id).toBe('award:["study.session_score","session:s1"]')
+    expect(award.id).toBe('award:["study.score_ladder","session:s1"]')
   })
 
   test('a buy id is its occasion', () => {
@@ -162,14 +162,14 @@ describe('foldLoaded', () => {
 
 describe('nextRun', () => {
   test('takes the leading run of one kind', () => {
-    const second = awardOp({ key: 'study.session_score', occasion: 'session:s2', amount: 1 })
+    const second = awardOp({ key: 'study.score_ladder', occasion: 'session:s2', amount: 1 })
 
     expect(nextRun([award, second, buy, award])).toEqual([award, second])
   })
 
   test('caps a run at the batch limit', () => {
     const awards = Array.from({ length: MAX_BATCH + 5 }, (_, index) =>
-      awardOp({ key: 'study.session_score', occasion: `session:${index}`, amount: 1 })
+      awardOp({ key: 'study.score_ladder', occasion: `session:${index}`, amount: 1 })
     )
 
     expect(nextRun(awards)).toHaveLength(MAX_BATCH)
@@ -206,6 +206,7 @@ describe('parseOp', () => {
     ['null', null],
     ['an unknown kind', { kind: 'gift', id: 'g1' }],
     ['an award with an unknown key', { ...award, key: 'nope' }],
+    ['an award under the retired session score key', { ...award, key: 'study.session_score' }],
     ['an award with no amount', { ...award, amount: 0 }],
     ['an award with a fractional amount', { ...award, amount: 1.5 }],
     ['a buy with an unknown item', { ...buy, key: 'nope' }],

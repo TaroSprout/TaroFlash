@@ -30,8 +30,8 @@ declaration, the reward or paperclips store, or a feature's `use-<feature>-rewar
   components, and other composables report moments to it, never award directly.
 - **Build the occasion with the reward's own `<reward>Occasion()` from
   `shared/rewards/<feature>.ts`, never an inline `occasion(...)`.**
-  - Bad: `occasion('session', session_id, 'score')` in `use-study-rewards.ts`.
-  - Good: `sessionScoreOccasion(session_id)`.
+  - Bad: `occasion('session', session_id, 'ladder')` in `use-study-rewards.ts`.
+  - Good: `scoreLadderOccasion(session_id)`.
 
 ## Balances
 

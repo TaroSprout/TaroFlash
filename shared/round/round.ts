@@ -9,7 +9,7 @@ import {
   type ScoredAnswerFacts,
   type Spend
 } from '@shared/powerups'
-import { bankedClips, passPoints } from '@shared/rewards'
+import { ladderClips, passPoints } from '@shared/rewards'
 import { scoreCard, startScore } from './score.ts'
 import { roundResult, roundTarget } from './target.ts'
 import type {
@@ -94,8 +94,8 @@ export function playRound(round: RoundState, act: PlayAct, ctx: PlayContext): Pl
 export function finishRound(round: RoundState): FinishedRound {
   const { target, score } = round
   const spends = round.powerups ? finish(round.powerups) : []
-  const clips = bankedClips(score)
   const result = roundResult({ target, ...score })
+  const clips = ladderClips(result)
 
   return { spends, clips, result }
 }

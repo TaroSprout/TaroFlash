@@ -58,7 +58,7 @@ function entry(card_id, save = 'saved') {
 
 function snapshot({ score, target, dealt, powerups, ...overrides } = {}) {
   return {
-    version: 7,
+    version: 8,
     round: testRound({ score, target, dealt, powerups }),
     session_id: 'restored',
     deck_ids: [1],
@@ -250,7 +250,7 @@ describe('left', () => {
     const { effects, facts } = reduce({ ...before, record }, { type: 'left' })
 
     expect(effects.some((effect) => effect.kind === 'bank-score')).toBe(false)
-    expect(facts).toEqual([{ kind: 'bank-score', clips: 1 }])
+    expect(facts).toEqual([{ kind: 'bank-score', clips: 20 }])
   })
 
   test('releases a studying session with nothing reviewed', () => {

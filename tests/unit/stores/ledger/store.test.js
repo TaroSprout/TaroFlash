@@ -44,7 +44,7 @@ import { webStorage } from '@/stores/sync/device-storage'
 import { createOutbox } from '@/stores/sync/outbox'
 import { clearDeviceStorage, trackDeviceStorage } from '@tests/helpers/device-storage'
 
-const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amount: 5 })
+const award = awardOp({ key: 'study.score_ladder', occasion: 'session:s1', amount: 5 })
 const buy = buyOp({ key: 'redemption', occasion: 'u1', cost: 4 })
 const spend = spendOp({ key: 'beginners_luck', occasion: 'session:s1:spend' })
 
@@ -154,7 +154,7 @@ describe('useLedgerStore', () => {
 
     expect(sendMock).toHaveBeenCalledWith({
       kind: 'award',
-      awards: [{ key: 'study.session_score', occasion: 'session:s1', amount: 5 }]
+      awards: [{ key: 'study.score_ladder', occasion: 'session:s1', amount: 5 }]
     })
   })
 
