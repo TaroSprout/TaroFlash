@@ -153,6 +153,7 @@ async function fetchRunRounds(limit: number): Promise<RunRound[]> {
     .from('study_sessions')
     .select('round_stage, round_score, round_target, round_cleared')
     .not('round_stage', 'is', null)
+    .order('round_recorded_at', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false })
     .limit(limit)
 

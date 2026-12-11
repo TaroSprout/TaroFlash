@@ -120,7 +120,8 @@ CREATE TABLE public.study_sessions (
     round_target double precision,
     round_score double precision,
     round_cleared boolean,
-    round_stage integer
+    round_stage integer,
+    round_recorded_at timestamp with time zone
 );
 
 

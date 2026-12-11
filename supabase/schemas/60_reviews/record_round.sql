@@ -25,13 +25,14 @@ BEGIN
 
   SELECT stage INTO v_stage FROM public.runs WHERE member_id = v_uid FOR UPDATE;
 
-  INSERT INTO public.study_sessions (id, member_id, round_target, round_score, round_cleared, round_stage)
-  VALUES (p_session_id, v_uid, p_target, p_score, p_cleared, v_stage)
+  INSERT INTO public.study_sessions (id, member_id, round_target, round_score, round_cleared, round_stage, round_recorded_at)
+  VALUES (p_session_id, v_uid, p_target, p_score, p_cleared, v_stage, now())
   ON CONFLICT (id) DO UPDATE
      SET round_target = EXCLUDED.round_target,
          round_score = EXCLUDED.round_score,
          round_cleared = EXCLUDED.round_cleared,
-         round_stage = EXCLUDED.round_stage
+         round_stage = EXCLUDED.round_stage,
+         round_recorded_at = EXCLUDED.round_recorded_at
    WHERE public.study_sessions.member_id = v_uid
      AND public.study_sessions.round_target IS NULL
   RETURNING true INTO v_written;
