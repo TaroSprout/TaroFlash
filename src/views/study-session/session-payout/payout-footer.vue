@@ -8,15 +8,13 @@ import { hideFooter, revealFooter } from '@/utils/animations/payout-awards'
 import { handBack } from '@/utils/motion/interrupt'
 import { emitSfx } from '@/sfx/bus'
 import type { SfxRole } from '@/sfx/roles'
-import type { PayoutBalance } from './payout'
 
 type PayoutFooterProps = {
   is_dealt: boolean
   total_earned: number
-  balance: PayoutBalance | null
 }
 
-const { is_dealt, total_earned, balance } = defineProps<PayoutFooterProps>()
+const { is_dealt, total_earned } = defineProps<PayoutFooterProps>()
 
 defineExpose({ reveal })
 
@@ -53,16 +51,6 @@ function reveal(entrance_sfx: SfxRole) {
     data-testid="session-payout__footer"
     class="mx-auto flex w-full max-w-95 flex-col items-center gap-3"
   >
-    <div
-      v-if="balance"
-      data-testid="session-payout__balance"
-      class="flex items-center gap-2 text-lg text-ink"
-    >
-      <ui-paperclips :amount="balance.before" />
-      <span aria-hidden="true">→</span>
-      <ui-paperclips data-testid="session-payout__balance-after" :amount="balance.after" iconless />
-    </div>
-
     <ui-button
       data-testid="session-payout__cash-out"
       full-width

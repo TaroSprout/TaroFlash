@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import SessionStudying from './session-studying/index.vue'
 import SessionRound from './session-round/index.vue'
-import { REWARD_FINISHES, SessionPayout } from '@/components/rewards'
+import { REWARD_FINISHES } from '@/components/rewards'
+import SessionPayout from './session-payout/index.vue'
 import { useFinishWarmup } from '@/components/ui-kit/finish-layer'
 import SessionHeader from './session-header.vue'
 import SessionToolbar from './session-toolbar.vue'
@@ -23,12 +24,12 @@ const { deck_ids } = defineProps<{
 const { close, onCloseRequest } = useLayerContext()
 useFinishWarmup(REWARD_FINISHES)
 
-const { context, paperclip_balance } = provideStudySessionController({
+const { context } = provideStudySessionController({
   deck_ids,
   onClosed: close
 })
 const { view, dispatch } = context
-const { session_clips, payout_beat } = view
+const { session_score, round_target, payout_beat } = view
 const { screen, move, chrome_screen } = context.chrome
 const pane_swap = useSessionPaneSwap(context)
 
@@ -93,8 +94,8 @@ function onPaneEnterStart() {
           v-if="screen.pane === 'payout'"
           key="payout"
           class="pointer-events-auto absolute inset-0"
-          :clips="session_clips ?? 0"
-          :balance="paperclip_balance"
+          :score="session_score"
+          :target="round_target"
           :beat="payout_beat"
           @dealt="dispatch({ type: 'payout-dealt' })"
           @close="intend({ kind: 'exit' })"
