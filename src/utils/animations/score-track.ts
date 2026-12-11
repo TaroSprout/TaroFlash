@@ -19,7 +19,7 @@ export type SweepHooks = {
   onMilestone?: (step: number) => void
 }
 
-const FILL_DURATION = 0.6
+const SWEEP_LEG = 0.45
 const MARK_POP_DURATION = 0.45
 const MARK_FADE_IN_DURATION = 0.1
 const MARK_HIDDEN_SCALE = 0.15
@@ -54,35 +54,49 @@ export function sweepTrack(
   { onLand, onMilestone }: SweepHooks
 ): gsap.core.Timeline {
   const timeline = gsap.timeline()
+  const front = { at: 0 }
+  const reaches = fills.map((fill) => fill.to)
+  const score_at = Math.max(0, ...reaches)
   const popped: SweepMark[] = []
   let milestones = 0
   let waiting = [...marks]
 
-  function popReached(front: number) {
-    const reached = waiting.filter((mark) => mark.at <= front)
+  function paint() {
+    for (const fill of fills) {
+      const reach = Math.min(front.at, fill.to)
+      const width = percentOf(reach)
 
-    waiting = waiting.filter((mark) => mark.at > front)
+      gsap.set(fill.el, { width })
+    }
+
+    popReached(front.at)
+  }
+
+  function popReached(reached_at: number) {
+    const reached = waiting.filter((mark) => mark.at <= reached_at)
+
+    waiting = waiting.filter((mark) => mark.at > reached_at)
     reached.forEach(reveal)
   }
 
   function reveal(mark: SweepMark) {
     const is_blocked = popped.some((other) => other.el === mark.blocker)
     const losers = popped.filter((other) => other.blocker === mark.el)
+    const chimes = mark.is_milestone && mark.at <= score_at
 
     if (is_blocked) gsap.set(mark.label, { opacity: 0 })
 
     popMark(mark.el)
-    if (mark.is_milestone) onMilestone?.(milestones++)
+    if (chimes) onMilestone?.(milestones++)
     losers.forEach((loser) => fadeLabel(loser.label))
     popped.push(mark)
   }
 
-  for (const fill of fills) {
-    if (fill.to <= fill.from) continue
+  for (const stop of legStops(marks, score_at)) {
+    const leg = gsap.to(front, { at: stop, duration: SWEEP_LEG, ease: 'none' })
 
-    const tween = sweepFill(fill, popReached)
-
-    timeline.add(tween)
+    leg.eventCallback('onUpdate', paint)
+    timeline.add(leg)
   }
 
   timeline.call(() => popReached(Infinity))
@@ -91,14 +105,14 @@ export function sweepTrack(
   return timeline
 }
 
-function sweepFill({ el, from, to }: SweepFill, onFront: (front: number) => void) {
-  const start = { width: percentOf(from) }
-  const end = { width: percentOf(to), duration: FILL_DURATION, ease: 'out' }
-  const tween = gsap.fromTo(el, start, end)
+function legStops(marks: readonly SweepMark[], score_at: number): number[] {
+  const milestones = marks
+    .filter((mark) => mark.is_milestone && mark.at > 0 && mark.at < score_at)
+    .map((mark) => mark.at)
+    .sort((a, b) => a - b)
+  const stops = [...new Set(milestones)]
 
-  tween.eventCallback('onUpdate', () => onFront(from + (to - from) * tween.ratio))
-
-  return tween
+  return score_at > 0 ? [...stops, score_at] : stops
 }
 
 function popMark(el: HTMLElement) {
