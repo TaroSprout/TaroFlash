@@ -3,7 +3,7 @@ import { Rating } from 'ts-fsrs'
 import { onMounted, onScopeDispose } from 'vue'
 import { useSessionPorts } from '@/views/study-session/composables/use-session-ports'
 import { createStudySession } from '@/views/study-session/shell/session-engine'
-import { activeCardOf, recordOf } from '@/composables/study-session/session-progress'
+import { activeCardOf, recordOf } from '@/composables/study-session'
 import { mountComposable } from '@tests/helpers/mount-composable'
 
 export function mountSession({ deck_ids, presented, rewards, adapt }) {
