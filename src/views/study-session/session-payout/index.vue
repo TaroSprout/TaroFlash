@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import type { RoundScore } from '@shared/round'
 import { dealSfx } from '@/components/rewards'
 import PayoutAwardRows from './payout-award-rows.vue'
@@ -34,12 +34,14 @@ defineOptions({ name: 'SessionPayout' })
 
 const motion = useMotionStore()
 
+const score_block = useTemplateRef('score_block')
 const rows = useTemplateRef('rows')
+const loot = useTemplateRef('loot')
 const footer = useTemplateRef('footer')
 
 const { is_cashing, cashOut } = usePayoutFlow({
   cash: () => Promise.resolve(),
-  cancel: () => rows.value?.cancel(),
+  cancel: () => cancel(),
   onFinished: () => emit('close')
 })
 
@@ -67,35 +69,41 @@ onBeforeUnmount(() => {
   mounted = false
 })
 
-async function play(played: PayoutEntrance, prev?: PayoutEntrance) {
-  if (played === 'rest') return land(prev)
+async function play(played: PayoutEntrance) {
+  if (played === 'rest') return
 
   if (!motion.prefers_reduced_motion) await deal()
 
   if (!mounted || beat !== played || is_cashing.value) return
 
   emit('dealt')
-  await advance(played)
 }
 
-async function advance(played: PayoutEntrance) {
-  await nextTick()
-
-  if (!mounted || beat === played) return
-
-  return play(beat, played)
-}
-
-function deal() {
-  return rows.value?.deal() ?? Promise.resolve()
-}
-
-function land(prev?: PayoutEntrance) {
-  if (prev !== 'deal' || motion.prefers_reduced_motion || is_cashing.value) return
-
+async function deal() {
   const entrance_sfx = dealSfx(awards.value.length)
+  const steps = [
+    () => score_block.value?.sweep(),
+    () => rows.value?.deal(),
+    () => loot.value?.deal(),
+    () => footer.value?.reveal(entrance_sfx)
+  ]
 
-  footer.value?.reveal(entrance_sfx)
+  for (const step of steps) {
+    if (halted()) return
+
+    await step()
+  }
+}
+
+function halted() {
+  return !mounted || is_cashing.value
+}
+
+function cancel() {
+  score_block.value?.cancel()
+  rows.value?.cancel()
+  loot.value?.cancel()
+  footer.value?.cancel()
 }
 </script>
 
@@ -109,9 +117,9 @@ function land(prev?: PayoutEntrance) {
         data-testid="session-payout__column"
         class="mx-auto flex w-full max-w-110 flex-col gap-6 px-(--dialog-px)"
       >
-        <payout-score class="mb-6" :result="result" />
+        <payout-score ref="score_block" class="mb-6" :result="result" :is_dealt="is_dealt" />
         <payout-award-rows ref="rows" :awards="awards" :is_dealt="is_dealt" />
-        <payout-loot :loot="NO_LOOT" />
+        <payout-loot ref="loot" :loot="NO_LOOT" :is_dealt="is_dealt" />
       </div>
     </div>
 

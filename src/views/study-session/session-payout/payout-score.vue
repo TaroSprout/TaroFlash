@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, useTemplateRef } from 'vue'
 import ScoreTally from '../session-score/score-tally.vue'
 import ScoreTrack, { type TrackFill } from '../session-score/score-track.vue'
 import { LADDER_SPAN, payoutMarks, type PayoutResult } from './payout'
 
 type PayoutScoreProps = {
   result: PayoutResult
+  is_dealt: boolean
 }
 
-const { result } = defineProps<PayoutScoreProps>()
+const { result, is_dealt } = defineProps<PayoutScoreProps>()
+
+defineExpose({ sweep, cancel })
+
+const track = useTemplateRef<InstanceType<typeof ScoreTrack>>('track')
 
 const fills = computed<TrackFill[]>(() => {
   const { points, fortune } = result
@@ -21,13 +26,27 @@ const fills = computed<TrackFill[]>(() => {
 })
 
 const marks = computed(() => payoutMarks(result))
+
+onMounted(() => {
+  if (!is_dealt) track.value?.hide()
+})
+
+function sweep(): Promise<void> {
+  return track.value?.sweep() ?? Promise.resolve()
+}
+
+function cancel() {
+  track.value?.cancel()
+}
 </script>
 
 <template>
   <div data-testid="session-payout__score" class="flex flex-col items-center gap-4">
     <score-tally :points="result.points" :fortune="result.fortune" />
     <score-track
+      ref="track"
       class="w-full"
+      :eased="false"
       :target="result.target"
       :span="LADDER_SPAN"
       :fills="fills"

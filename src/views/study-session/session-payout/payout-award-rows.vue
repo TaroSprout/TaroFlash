@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import UiListRow from '@/components/ui-kit/list-row.vue'
 import UiPaperclips from '@/components/ui-kit/paperclips.vue'
 import { dealSfx } from '@/components/rewards'
-import { dealRows, hideRows } from '@/utils/animations/payout-rows'
+import { dealRows, hideRows, restRows } from '@/utils/animations/payout-rows'
 import { handBack, settled } from '@/utils/motion/interrupt'
 import { emitSfx } from '@/sfx/bus'
 import { rowLabelOf, type PayoutAward } from './payout'
@@ -24,11 +24,15 @@ const { t } = useI18n()
 const rows = useTemplateRef<InstanceType<typeof UiListRow>[]>('rows')
 
 let dealing: gsap.core.Timeline | undefined
+let hidden = false
 
 onMounted(() => {
   const els = rowElements()
 
-  if (!is_dealt && els.length) hideRows(els)
+  if (is_dealt || !els.length) return
+
+  hidden = true
+  hideRows(els)
 })
 
 onBeforeUnmount(cancel)
@@ -39,16 +43,18 @@ function deal(): Promise<void> {
   if (!els.length) return Promise.resolve()
 
   dealing = dealRows(els, announce)
+  hidden = false
 
   return settled(dealing)
 }
 
 function cancel() {
-  if (!dealing) return
-
   const els = rowElements()
 
-  handBack(dealing, els)
+  if (dealing) handBack(dealing, els)
+  if (hidden) restRows(els)
+
+  hidden = false
 }
 
 function rowElements(): HTMLElement[] {

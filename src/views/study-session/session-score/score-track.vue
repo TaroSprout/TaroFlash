@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, type ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatCount } from '@/utils/number'
+import { useTrackSweep } from './use-track-sweep'
 
 export type TrackFill = {
   value: number
@@ -18,9 +19,12 @@ type ScoreTrackProps = {
   span?: number
   fills: readonly TrackFill[]
   marks?: readonly TrackMark[]
+  eased?: boolean
 }
 
-type FillLayer = TrackFill & { width: string }
+type FillLayer = TrackFill & { order: number; from: number; reach: number }
+
+type ElementRef = Element | ComponentPublicInstance | null
 
 const PERCENT = 100
 
@@ -29,9 +33,18 @@ const TONE_CLASSES: Record<TrackFill['tone'], string> = {
   bonus: 'bg-(--color-accent-text)/55'
 }
 
-const { target, span = 1, fills, marks = [] } = defineProps<ScoreTrackProps>()
+const EASED_CLASSES = 'transition-[width] duration-200 ease-out motion-reduce:transition-none'
+
+const { target, span = 1, fills, marks = [], eased = true } = defineProps<ScoreTrackProps>()
+
+defineExpose({ hide: () => hide(), sweep: () => sweep(), cancel: () => cancel() })
 
 const { t } = useI18n()
+
+const fill_els: HTMLElement[] = []
+const mark_els: HTMLElement[] = []
+
+const { hide, sweep, cancel } = useTrackSweep({ fills: sweepFills, marks: sweepMarks })
 
 const max = computed(() => target * span)
 
@@ -41,7 +54,9 @@ const filled = computed(() => {
   return Math.min(total, max.value)
 })
 
-const layers = computed(() => fillLayersOf(fills, max.value).reverse())
+const ordered_layers = computed(() => fillLayersOf(fills, max.value))
+
+const layers = computed(() => [...ordered_layers.value].reverse())
 
 const track_label = computed(() => {
   const target_label = formatCount(target)
@@ -52,21 +67,47 @@ const track_label = computed(() => {
 function fillLayersOf(track_fills: readonly TrackFill[], track_max: number): FillLayer[] {
   let reached = 0
 
-  return track_fills.map((fill) => {
+  return track_fills.map((fill, order) => {
+    const from = reached
+
     reached = Math.min(reached + Math.max(fill.value, 0), track_max)
 
-    return { ...fill, width: shareOf(reached, track_max) }
+    return { ...fill, order, from: shareOf(from, track_max), reach: shareOf(reached, track_max) }
   })
 }
 
-function shareOf(value: number, track_max: number): string {
-  if (track_max <= 0) return '0%'
+function shareOf(value: number, track_max: number): number {
+  if (track_max <= 0) return 0
 
-  return `${(value / track_max) * PERCENT}%`
+  return value / track_max
+}
+
+function percentOf(share: number): string {
+  return `${share * PERCENT}%`
+}
+
+function sweepFills() {
+  return ordered_layers.value.flatMap((layer) => {
+    const el = fill_els[layer.order]
+
+    return el ? [{ el, from: layer.from, to: layer.reach }] : []
+  })
+}
+
+function sweepMarks() {
+  return marks.flatMap((mark, index) => {
+    const el = mark_els[index]
+
+    return el ? [{ el, at: mark.at / span }] : []
+  })
+}
+
+function keepEl(list: HTMLElement[], index: number, el: ElementRef) {
+  if (el instanceof HTMLElement) list[index] = el
 }
 
 function markLeft(mark: TrackMark): string {
-  return `${(mark.at / span) * PERCENT}%`
+  return percentOf(mark.at / span)
 }
 </script>
 
@@ -87,14 +128,15 @@ function markLeft(mark: TrackMark): string {
         class="relative h-2 overflow-hidden rounded-1 bg-well"
       >
         <div
-          v-for="(layer, index) in layers"
-          :key="index"
+          v-for="layer in layers"
+          :key="layer.order"
+          :ref="(el) => keepEl(fill_els, layer.order, el)"
           data-testid="score-track__fill"
           data-palette="purple"
           :data-tone="layer.tone"
-          class="absolute inset-y-0 left-0 rounded-1 transition-[width] duration-200 ease-out motion-reduce:transition-none"
-          :class="TONE_CLASSES[layer.tone]"
-          :style="{ width: layer.width }"
+          class="absolute inset-y-0 left-0 rounded-1"
+          :class="[TONE_CLASSES[layer.tone], { [EASED_CLASSES]: eased }]"
+          :style="{ width: percentOf(layer.reach) }"
         ></div>
       </div>
 
@@ -105,8 +147,9 @@ function markLeft(mark: TrackMark): string {
         class="absolute inset-x-0 top-0"
       >
         <div
-          v-for="mark in marks"
+          v-for="(mark, index) in marks"
           :key="mark.at"
+          :ref="(el) => keepEl(mark_els, index, el)"
           data-testid="score-track__mark"
           class="absolute -top-0.75 flex -translate-x-1/2 flex-col items-center gap-1"
           :style="{ left: markLeft(mark) }"

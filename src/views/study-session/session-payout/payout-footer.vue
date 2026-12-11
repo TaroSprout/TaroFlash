@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
-import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import UiPaperclips from '@/components/ui-kit/paperclips.vue'
-import { hideFooter, revealFooter } from '@/utils/animations/payout-awards'
-import { handBack } from '@/utils/motion/interrupt'
+import { hideFooter } from '@/utils/animations/payout-awards'
+import { revealAndCount } from '@/utils/animations/payout-footer'
+import { handBack, settled } from '@/utils/motion/interrupt'
 import { emitSfx } from '@/sfx/bus'
 import type { SfxRole } from '@/sfx/roles'
 
@@ -16,7 +17,7 @@ type PayoutFooterProps = {
 
 const { is_dealt, total_earned } = defineProps<PayoutFooterProps>()
 
-defineExpose({ reveal })
+defineExpose({ reveal, cancel })
 
 const emit = defineEmits<{
   (e: 'cash-out'): void
@@ -26,22 +27,41 @@ const { t } = useI18n()
 
 const footer = useTemplateRef<HTMLElement>('footer')
 
+const counted = ref<number | null>(is_dealt ? null : 0)
+
 let revealing: gsap.core.Animation | undefined
+
+const shown_total = computed(() => counted.value ?? total_earned)
 
 onMounted(() => {
   if (!is_dealt && footer.value) hideFooter(footer.value)
 })
 
-onBeforeUnmount(() => {
+onBeforeUnmount(cancel)
+
+function reveal(entrance_sfx: SfxRole): Promise<void> {
+  const el = footer.value
+
+  if (!el) return Promise.resolve()
+
+  const hooks = {
+    onEnter: () => emitSfx(entrance_sfx),
+    onCount: (value: number) => (counted.value = value)
+  }
+
+  revealing = revealAndCount(el, total_earned, hooks)
+
+  return settled(revealing).then(settle)
+}
+
+function cancel() {
   if (revealing && footer.value) handBack(revealing, footer.value)
-})
 
-function reveal(entrance_sfx: SfxRole) {
-  if (!footer.value) return
+  settle()
+}
 
-  const onEnter = () => emitSfx(entrance_sfx)
-
-  revealing = revealFooter(onEnter)(footer.value)
+function settle() {
+  counted.value = null
 }
 </script>
 
@@ -64,7 +84,7 @@ function reveal(entrance_sfx: SfxRole) {
           data-testid="session-payout__cash-out-chip"
           class="bg-(--color-on-accent) text-(--color-accent) px-1 py-0.5 rounded-1.5"
         >
-          <ui-paperclips :amount="total_earned" />
+          <ui-paperclips :amount="shown_total" />
         </span>
       </span>
     </ui-button>
