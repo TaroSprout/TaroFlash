@@ -110,8 +110,7 @@ function announce(index: number) {
         <powerup-card :division="item.division" :palette="item.palette" :icon="item.icon" />
         <ui-clipped-chip
           data-testid="session-payout__loot-count"
-          data-palette="yellow"
-          class="absolute -top-1.5 -right-2 flex h-4.5 min-w-4.5 items-center justify-center px-1.5 text-sm leading-none"
+          class="absolute -top-1 -right-1 flex h-5.5 min-w-5.5 items-center justify-center px-2 text-base leading-none [--chip-bg:var(--color-ink)] [--chip-fg:var(--color-surface)]"
         >
           {{ item.count_label }}
         </ui-clipped-chip>
