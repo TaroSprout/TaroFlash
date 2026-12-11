@@ -956,25 +956,62 @@ describe('close-confirmed', () => {
   })
 })
 
-describe('exited', () => {
-  test('releases a live session, clearing its snapshot, then exits', () => {
-    const { state, effects } = reduce(live([1]), { type: 'exited' })
+describe('next-round', () => {
+  const PRIOR_CLIMB = { stage: 1, rounds: [] }
 
-    expect(state).toEqual({ status: 'released' })
-    expect(effects).toEqual([{ kind: 'clear-snapshot' }, { kind: 'exit' }])
+  function summary() {
+    return { ...live([1], undefined, 'summary'), climb: PRIOR_CLIMB }
+  }
+
+  test('loads the next round of the same decks, clearing the summary snapshot', () => {
+    const { state, effects } = reduce(summary(), { type: 'next-round' })
+
+    expect(state).toEqual({
+      status: 'loading',
+      deck_ids: [1],
+      attempt: 1,
+      decks: DECKS,
+      climb: PRIOR_CLIMB
+    })
+    expect(effects).toEqual([{ kind: 'clear-snapshot' }, fetchBootstrapOf(state)])
   })
 
-  test('releases a session still loading', () => {
-    const { state } = reduce(opened(undefined).state, { type: 'exited' })
+  test('is ignored before the summary', () => {
+    const before = live([1])
 
-    expect(state).toEqual({ status: 'released' })
+    const { state, effects } = reduce(before, { type: 'next-round' })
+
+    expect(state).toBe(before)
+    expect(effects).toEqual([])
   })
 
+  test('is ignored while loading', () => {
+    const loading = opened(undefined).state
+
+    const { state } = reduce(loading, { type: 'next-round' })
+
+    expect(state).toBe(loading)
+  })
+
+  test('the bootstrap reply seeds a fresh live round on the new climb', () => {
+    const loading = reduce(summary(), { type: 'next-round' }).state
+
+    const { state } = bootstrapped(loading)
+
+    expect(state.status).toBe('live')
+    expect(state.record.session_id).toBe('fresh')
+    expect(state.record.phase).toBe('cover')
+    expect(state.climb).toBe(CLIMB)
+  })
+})
+
+describe('released', () => {
   test('a released session absorbs later results', () => {
-    const released = reduce(live([1]), { type: 'exited' }).state
+    const released = reduce(opened(undefined).state, { type: 'left' }).state
 
     const { state, effects } = reduce(released, { type: 'hold-expired' })
 
+    expect(released).toEqual({ status: 'released' })
     expect(state).toBe(released)
     expect(effects).toEqual([])
   })

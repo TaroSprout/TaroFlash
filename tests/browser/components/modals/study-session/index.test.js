@@ -193,12 +193,12 @@ const SessionStudyingStub = defineComponent({
 const SessionPayoutStub = defineComponent({
   name: 'SessionPayout',
   props: ['score', 'target', 'bonuses', 'beat'],
-  emits: ['dealt', 'close'],
+  emits: ['dealt', 'cash-out'],
   setup(_props, { emit }) {
     return () =>
       h('div', { 'data-testid': 'session-payout-stub' }, [
         h('button', { 'data-testid': 'payout-dealt-btn', onClick: () => emit('dealt') }),
-        h('button', { 'data-testid': 'payout-close-btn', onClick: () => emit('close') })
+        h('button', { 'data-testid': 'payout-cash-out-btn', onClick: () => emit('cash-out') })
       ])
   }
 })
@@ -459,14 +459,17 @@ describe('StudySession (index.vue)', () => {
     expect(controllerMock.context.dispatch).toHaveBeenCalledWith({ type: 'payout-dealt' })
   })
 
-  test('the payout close event exits the session', async () => {
+  test('the payout cash-out event intends a cash out without closing', async () => {
     const { wrapper, close } = makeWrapper()
     await finishSession()
 
-    await SlotProbe.in(wrapper, 'payout-close-btn').trigger('click')
+    await SlotProbe.in(wrapper, 'payout-cash-out-btn').trigger('click')
 
-    expect(mockExit).toHaveBeenCalledOnce()
-    expect(close).toHaveBeenCalledOnce()
+    expect(controllerMock.context.dispatch).toHaveBeenCalledWith({
+      type: 'intent',
+      intent: { kind: 'cash-out' }
+    })
+    expect(close).not.toHaveBeenCalled()
   })
 
   test.each(['loading', 'cover'])('the %s stage renders the round page, not studying', (stage) => {

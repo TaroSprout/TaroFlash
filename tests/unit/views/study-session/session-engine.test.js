@@ -394,15 +394,68 @@ describe('grading', () => {
   })
 })
 
-describe('exit', () => {
-  test('releases, clears the snapshot, and leaves through the host', async () => {
-    const { engine, ports } = await openedEngine()
+describe('cash out', () => {
+  async function paidOut() {
+    const made = await studyingEngine()
+    grade(made.engine)
+    await flushPromises()
+    intend(made.engine, { kind: 'leave' })
+    await flushPromises()
 
-    intend(engine, { kind: 'exit' })
+    return made
+  }
 
-    expect(sessionOf(engine).status).toBe('released')
+  test('loads the next round in place, clearing the snapshot without exiting', async () => {
+    const { engine, ports } = await paidOut()
+    ports.api.fetchBootstrap.mockClear()
+    ports.random.uuid.mockReturnValue('next-session')
+
+    intend(engine, { kind: 'cash-out' })
+
+    expect(sessionOf(engine).status).toBe('loading')
     expect(ports.storage.clear).toHaveBeenCalledOnce()
-    expect(ports.host.exit).toHaveBeenCalledOnce()
+
+    await flushPromises()
+
+    expect(ports.api.fetchBootstrap).toHaveBeenCalledExactlyOnceWith([1])
+    expect(recordOf(engine)).toMatchObject({ session_id: 'next-session', phase: 'cover' })
+    expect(engine.getState().ui.position).toEqual({
+      phase: 'study',
+      stage: 'cover',
+      overlay: null
+    })
+    expect(ports.host.exit).not.toHaveBeenCalled()
+  })
+
+  test('fetches the next round only after the round is recorded', async () => {
+    const { engine, ports } = await studyingEngine()
+    let record
+    ports.api.recordRound.mockReturnValue(new Promise((resolve) => (record = resolve)))
+    grade(engine)
+    await flushPromises()
+    intend(engine, { kind: 'leave' })
+    await flushPromises()
+    ports.api.fetchBootstrap.mockClear()
+
+    intend(engine, { kind: 'cash-out' })
+    await flushPromises()
+
+    expect(ports.api.fetchBootstrap).not.toHaveBeenCalled()
+
+    record()
+    await flushPromises()
+
+    expect(ports.api.fetchBootstrap).toHaveBeenCalledOnce()
+  })
+
+  test('is ignored before the summary', async () => {
+    const { engine, ports } = await studyingEngine()
+    const before = engine.getState()
+
+    intend(engine, { kind: 'cash-out' })
+
+    expect(engine.getState()).toBe(before)
+    expect(ports.storage.clear).not.toHaveBeenCalled()
   })
 })
 

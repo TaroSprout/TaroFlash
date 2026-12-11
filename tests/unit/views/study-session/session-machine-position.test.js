@@ -153,7 +153,7 @@ describe('step / resuming a stored session', () => {
   })
 })
 
-describe('step / leave and exit', () => {
+describe('step / leave and cash out', () => {
   test.each([
     ['loading', LOADING, study('loading')],
     ['cover', COVER, study('cover')],
@@ -173,6 +173,22 @@ describe('step / leave and exit', () => {
     const { state } = intend(stateAt(session, position), { kind: 'back' })
 
     expect(state.session.status).toBe('released')
+  })
+
+  test('cash out from the payout returns to the round page while the next round loads', () => {
+    const { state, effects } = intend(stateAt(SUMMARY, PAYOUT), { kind: 'cash-out' })
+
+    expect(state.session.status).toBe('loading')
+    expect(state.ui.position).toEqual(study('loading'))
+    expect(state.ui.came_from).toEqual(PAYOUT)
+    expect(effects).toContainEqual({ kind: 'clear-snapshot' })
+    expect(effects).not.toContainEqual(EXIT)
+  })
+
+  test('cash out outside the payout changes nothing', () => {
+    const start = stateAt(STUDYING_1, study('studying'))
+
+    expect(intend(start, { kind: 'cash-out' }).state).toBe(start)
   })
 
   test('a position step leaves the state with no effects', () => {

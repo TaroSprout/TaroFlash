@@ -356,13 +356,15 @@ describe('session-controller', () => {
     expect(onClosed).toHaveBeenCalledOnce()
   })
 
-  test('the exit intent exits the session through the engine', () => {
+  test('the cash-out intent loads the next round through the engine, without exiting', () => {
+    state.value = 'summary'
     const { context } = makeController()
 
-    intend(context, { kind: 'exit' })
+    intend(context, { kind: 'cash-out' })
 
-    expect(mockDispatch).toHaveBeenCalledWith({ type: 'intent', intent: { kind: 'exit' } })
-    expect(ranEffects()).toContainEqual({ kind: 'exit' })
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'intent', intent: { kind: 'cash-out' } })
+    expect(ranEffects()).toContainEqual({ kind: 'fetch-bootstrap', attempt: 1, deck_ids: [1] })
+    expect(ranEffects()).not.toContainEqual({ kind: 'exit' })
   })
 
   test('opens the engine once mounted', () => {

@@ -1,6 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { createApp, h, nextTick, ref } from 'vue'
-import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { settleMicrotasks } from '@tests/helpers/settle'
@@ -137,56 +136,16 @@ afterEach(() => {
 })
 
 describe('exiting the session', () => {
-  test('clears the snapshot and closes', async () => {
+  test('dismissing with nothing reviewed clears the snapshot and closes', async () => {
     const { controller, onClosed } = makeController()
     await seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
     await nextTick()
 
-    intend(controller.context, 'exit')
+    intend(controller.context, 'dismiss')
     await nextTick()
 
     expect(readStoredSnapshot()).toBeUndefined()
     expect(onClosed).toHaveBeenCalledOnce()
-  })
-
-  test('a save settling after the exit leaves the snapshot cleared', async () => {
-    let resolveSave
-    mockSaveReview.mockReturnValueOnce(new Promise((resolve) => (resolveSave = resolve)))
-    const { controller } = makeController()
-    await seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
-    intend(controller.context, 'deal')
-    intend(controller.context, 'start')
-    controller.context.dispatch({ type: 'deal-in-done' })
-    controller.context.dispatch({ type: 'flip-in-done' })
-    landFling(controller.context, Rating.Good)
-    await nextTick()
-
-    intend(controller.context, 'exit')
-    resolveSave()
-    await flushPromises()
-    await nextTick()
-
-    expect(readStoredSnapshot()).toBeUndefined()
-  })
-
-  test('the stop hold expiring after the exit leaves the snapshot cleared', async () => {
-    vi.useFakeTimers()
-    mockSaveReview.mockReturnValueOnce(new Promise(() => {}))
-    const { controller } = makeController()
-    await seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
-    intend(controller.context, 'deal')
-    intend(controller.context, 'start')
-    controller.context.dispatch({ type: 'deal-in-done' })
-    controller.context.dispatch({ type: 'flip-in-done' })
-    landFling(controller.context, Rating.Good)
-    intend(controller.context, 'dismiss')
-    await nextTick()
-
-    intend(controller.context, 'exit')
-    await vi.advanceTimersByTimeAsync(1000)
-    await nextTick()
-
-    expect(readStoredSnapshot()).toBeUndefined()
   })
 
   test('unmounting during the stop hold cancels it', async () => {

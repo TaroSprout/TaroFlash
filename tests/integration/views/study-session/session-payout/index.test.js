@@ -249,13 +249,13 @@ describe('SessionPayout (index.vue)', () => {
     expect(wrapper.footer.cash_out_amount.text()).toBe('0')
   })
 
-  test('cash out emits close at once', async () => {
+  test('cash out emits cash-out at once', async () => {
     const wrapper = mountPayout({ beat: 'rest' })
 
     await wrapper.footer.cash_out.trigger('click')
     await flushPromises()
 
-    expect(wrapper.emitted('close')).toHaveLength(1)
+    expect(wrapper.emitted('cash-out')).toHaveLength(1)
   })
 
   describe('deal sequence', () => {
@@ -416,7 +416,7 @@ describe('SessionPayout (index.vue)', () => {
       expect(holdHandles()[1].kill).toHaveBeenCalled()
       expect(dealRows).not.toHaveBeenCalled()
       expect(wrapper.emitted('dealt')).toBeUndefined()
-      expect(wrapper.emitted('close')).toHaveLength(1)
+      expect(wrapper.emitted('cash-out')).toHaveLength(1)
     })
 
     test('unmounting during a hold stops the sequence there', async () => {
@@ -501,7 +501,7 @@ describe('SessionPayout (index.vue)', () => {
       expect(restLoot).toHaveBeenCalled()
       expect(dealRows).not.toHaveBeenCalled()
       expect(wrapper.emitted('dealt')).toBeUndefined()
-      expect(wrapper.emitted('close')).toHaveLength(1)
+      expect(wrapper.emitted('cash-out')).toHaveLength(1)
     })
 
     test('cashing out mid-rise leaves the chip on the total', async () => {
@@ -517,7 +517,7 @@ describe('SessionPayout (index.vue)', () => {
       expect(handleOf(riseFooter).kill).toHaveBeenCalled()
       expect(wrapper.footer.cash_out_chip_amount.text()).toBe('15')
       expect(wrapper.emitted('dealt')).toBeUndefined()
-      expect(wrapper.emitted('close')).toHaveLength(1)
+      expect(wrapper.emitted('cash-out')).toHaveLength(1)
     })
   })
 })

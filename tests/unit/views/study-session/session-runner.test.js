@@ -267,6 +267,14 @@ describe('createSessionRunner — round', () => {
 })
 
 describe('createSessionRunner — bootstrap', () => {
+  const FRESH = { stage: 1, tier: 0, rounds: [] }
+
+  const ROUND_RECORD = {
+    kind: 'record-round',
+    session_id: 's1',
+    round: { target: 10, score: 4, cleared: false }
+  }
+
   function bootstrapPorts(bootstrap) {
     return {
       ...portsWith(),
@@ -298,6 +306,36 @@ describe('createSessionRunner — bootstrap', () => {
     expect(loaded.type).toBe('bootstrap-loaded')
     expect(loaded.draft.cards.map((card) => card.id).sort()).toEqual([1, 5, 7])
   })
+  test('waits for a pending round record before it fetches the next bootstrap', async () => {
+    const ports = bootstrapPorts({ decks: [], cards: [], top_up: [], run: FRESH })
+    const recording = deferred()
+    ports.api.recordRound = vi.fn(() => recording.promise)
+    const runner = createSessionRunner(ports, vi.fn())
+
+    runner.run([ROUND_RECORD, { kind: 'fetch-bootstrap', attempt: 1, deck_ids: [1] }])
+    await flushPromises()
+
+    expect(ports.api.fetchBootstrap).not.toHaveBeenCalled()
+
+    recording.resolve()
+    await flushPromises()
+
+    expect(ports.api.fetchBootstrap).toHaveBeenCalledExactlyOnceWith([1])
+  })
+
+  test('still fetches the next bootstrap when the round record fails', async () => {
+    const ports = bootstrapPorts({ decks: [], cards: [], top_up: [], run: FRESH })
+    ports.api.recordRound = vi.fn().mockRejectedValue(new Error('offline'))
+    const report = vi.fn()
+    const runner = createSessionRunner(ports, report)
+
+    runner.run([ROUND_RECORD, { kind: 'fetch-bootstrap', attempt: 1, deck_ids: [1] }])
+    await flushPromises()
+
+    expect(ports.api.fetchBootstrap).toHaveBeenCalledOnce()
+    expect(report.mock.calls[0][0].type).toBe('bootstrap-loaded')
+  })
+
   test('the draft carries the run tier', async () => {
     const run = { stage: 4, tier: 1, rounds: [] }
     const ports = bootstrapPorts({ decks: [], cards: [], top_up: [], run })
