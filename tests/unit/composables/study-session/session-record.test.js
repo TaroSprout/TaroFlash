@@ -15,13 +15,13 @@ import { DEALT_CARD, liveSession, testRound } from '@tests/fixtures/study-sessio
 
 const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false }
 
-const DEALT = { ...DEALT_CARD, weight: 0.1 }
+const DEALT = DEALT_CARD
 
 const DEALT_IDS = Array.from({ length: 10 }, (_, index) => index + 1)
 
 const ALL_DEALT = Object.fromEntries(DEALT_IDS.map((id) => [id, DEALT]))
 
-const TARGET = 100
+const TARGET = 250
 
 const FLUSH = { kind: 'flush', deck_ids: [1] }
 const CLOSE = { kind: 'close', session_id: 's1' }
@@ -332,14 +332,14 @@ describe('spending charges on reaching the summary', () => {
   })
 
   test('banks the score and spends the fired power-ups side by side', () => {
-    expect(stop(firedRecord('studying', [BEGINNERS_LUCK_ON_1], 100)).facts).toEqual([
+    expect(stop(firedRecord('studying', [BEGINNERS_LUCK_ON_1], TARGET)).facts).toEqual([
       bank(10),
       spend('beginners_luck')
     ])
   })
 
   test('spends nothing when no power-up fired', () => {
-    expect(stop(firedRecord('studying', [], 100)).facts).toEqual([bank(10)])
+    expect(stop(firedRecord('studying', [], TARGET)).facts).toEqual([bank(10)])
   })
 
   test('with both equipped, spends only the one that fired', () => {
@@ -358,7 +358,7 @@ describe('spending charges on reaching the summary', () => {
   })
 
   test('a restored summary emits no bank or spend facts', () => {
-    const { round } = firedRecord('summary', [BEGINNERS_LUCK_ON_1], 100)
+    const { round } = firedRecord('summary', [BEGINNERS_LUCK_ON_1], TARGET)
     const input = { ...SESSION, queue: [1], entries: [], round, completed: true }
 
     expect(restore({ ...input }).facts).toEqual([])
@@ -473,16 +473,16 @@ describe('round', () => {
     transition.effects.find((effect) => effect.kind === 'record-round')
 
   test('finishing records the round alongside banking the score', () => {
-    const from = record('studying', [1, 2, 3, 4], passingEntries(3), { target: 30 })
+    const from = record('studying', [1, 2, 3, 4], passingEntries(3), { target: 75 })
 
     const stopped = stop(from)
 
     expect(stopped.facts).toEqual([bank(20)])
     expect(roundOf(stopped)).toMatchObject({
       session_id: 's1',
-      round: { target: 30, cleared: true }
+      round: { target: 75, cleared: true }
     })
-    expect(roundOf(stopped).round.score).toBeCloseTo(60)
+    expect(roundOf(stopped).round.score).toBeCloseTo(150)
   })
 
   test('a finish with nothing passed still records the round, failed', () => {
@@ -491,7 +491,7 @@ describe('round', () => {
     const stopped = stop(record('studying', [1, 2], entries))
 
     expect(roundOf(stopped).round).toEqual({
-      target: 100,
+      target: 250,
       score: 0,
       cleared: false
     })

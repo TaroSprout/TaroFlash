@@ -9,7 +9,7 @@ function facts(passed, target_retention) {
 }
 
 function entryOf(answer, card_id) {
-  return { ...answer, card_id, weight: 1, difficulty_factor: 1 }
+  return { ...answer, card_id, risk: 0, hardness: 0 }
 }
 
 function boostOf(play) {

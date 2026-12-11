@@ -1,14 +1,17 @@
 import { describe, test, expect } from 'vite-plus/test'
 import {
-  difficultyFactor,
+  cardHardness,
   FOIL_POINTS_FACTOR,
-  HARD_CARD_DIFFICULTY,
+  HARD_CARD_RATING,
+  hardnessRating,
   isHardCard,
   ladderClips,
-  PASS_DIFFICULTY_FLOOR,
+  lapseRate,
   passPoints,
+  passRisk,
   POINTS_PER_PASS,
   REWARDS,
+  roundRecall,
   SCORE_LADDER,
   scoreLadder,
   scoreLadderOccasion,
@@ -24,12 +27,8 @@ describe('study rewards', () => {
     })
   })
 
-  test('a full-weight pass is worth 200 points', () => {
-    expect(POINTS_PER_PASS).toBe(200)
-  })
-
-  test('the easiest pass keeps a quarter of its points', () => {
-    expect(PASS_DIFFICULTY_FLOOR).toBe(0.25)
+  test('the safest pass on the easiest card is worth 50 points', () => {
+    expect(POINTS_PER_PASS).toBe(50)
   })
 
   test('REWARDS lists every study reward', () => {
@@ -118,36 +117,67 @@ describe('ladderClips', () => {
   })
 })
 
-describe('difficultyFactor', () => {
+describe('roundRecall', () => {
+  test('keeps a known recall chance', () => {
+    expect(roundRecall(0.8)).toBe(0.8)
+  })
+
+  test.each([[undefined], [Number.NaN]])(
+    'counts an unknown recall of %s as even odds',
+    (recall) => {
+      expect(roundRecall(recall)).toBe(0.5)
+    }
+  )
+})
+
+describe('passRisk', () => {
   test.each([
-    [1, 0.25],
-    [4, 0.5],
-    [5.5, 0.625],
-    [7, 0.75],
-    [10, 1]
-  ])('scales linearly from the floor at difficulty %d', (difficulty, factor) => {
-    expect(difficultyFactor(difficulty)).toBeCloseTo(factor)
+    [1, 0],
+    [0.95, 0],
+    [0.625, 0.5],
+    [0.3, 1],
+    [0.1, 1]
+  ])('a recall chance of %s carries a risk of %s', (recall, risk) => {
+    expect(passRisk(recall)).toBeCloseTo(risk)
   })
 
-  test('the easiest card scores at the floor', () => {
-    expect(difficultyFactor(1)).toBe(PASS_DIFFICULTY_FLOOR)
+  test('a new card counts as a 75% recall chance', () => {
+    expect(passRisk(undefined)).toBeCloseTo(0.2 / 0.65)
+  })
+})
+
+describe('lapseRate', () => {
+  test('starts a never-reviewed card at the prior rate', () => {
+    expect(lapseRate({ lapses: 0, reps: 0 })).toBeCloseTo(0.15)
   })
 
-  test('the hardest card scores in full', () => {
-    expect(difficultyFactor(10)).toBe(1)
+  test("smooths the card's own fails into the prior", () => {
+    expect(lapseRate({ lapses: 2, reps: 6 })).toBeCloseTo(0.26)
   })
+})
 
-  test('a card with no difficulty yet scores at the midpoint', () => {
-    expect(difficultyFactor(undefined)).toBe(0.625)
-  })
-
+describe('cardHardness', () => {
   test.each([
-    [0, 0.25],
-    [-3, 0.25],
-    [11, 1],
-    [42, 1]
-  ])('clamps an out-of-range difficulty of %d', (difficulty, factor) => {
-    expect(difficultyFactor(difficulty)).toBe(factor)
+    [0, 0, 0.25],
+    [2, 6, 0.525],
+    [0, 30, 0],
+    [9, 8, 1]
+  ])('%d lapses over %d reviews is a hardness of %s', (lapses, reps, hardness) => {
+    expect(cardHardness({ lapses, reps })).toBeCloseTo(hardness)
+  })
+})
+
+describe('hardnessRating', () => {
+  test.each([
+    [0, 1],
+    [0.1, 1],
+    [0.3, 2],
+    [0.5, 3],
+    [0.7, 4],
+    [0.9, 5],
+    [1, 5]
+  ])('a hardness of %s rates %d', (hardness, rating) => {
+    expect(hardnessRating(hardness)).toBe(rating)
   })
 })
 
@@ -169,38 +199,42 @@ describe('sessionPlayOccasion', () => {
 })
 
 describe('passPoints', () => {
-  test('scores a pass at its weight times its difficulty factor times the pass points', () => {
-    expect(passPoints({ weight: 0.5, difficulty_factor: 0.25 })).toBe(0.5 * 0.25 * POINTS_PER_PASS)
+  test('scores the safest pass on the easiest card at the pass points', () => {
+    expect(passPoints({ risk: 0, hardness: 0 })).toBe(POINTS_PER_PASS)
+  })
+
+  test('scores the riskiest pass on the hardest card at three times the pass points', () => {
+    expect(passPoints({ risk: 1, hardness: 1 })).toBe(3 * POINTS_PER_PASS)
+  })
+
+  test('adds the risk and hardness bonuses onto the pass points', () => {
+    expect(passPoints({ risk: 0.5, hardness: 0.25 })).toBe(1.75 * POINTS_PER_PASS)
   })
 
   test('scores a foil pass at the foil factor times the same plain pass', () => {
-    const plain = { weight: 0.5, difficulty_factor: 0.25, foil: false }
+    const plain = { risk: 0.5, hardness: 0.25, foil: false }
 
     expect(passPoints({ ...plain, foil: true })).toBe(passPoints(plain) * FOIL_POINTS_FACTOR)
   })
 
   test('scores a forecast without foil as not foil', () => {
-    const plain = { weight: 0.5, difficulty_factor: 0.25, foil: false }
+    const plain = { risk: 0.5, hardness: 0.25, foil: false }
 
-    expect(passPoints({ weight: 0.5, difficulty_factor: 0.25 })).toBe(passPoints(plain))
+    expect(passPoints({ risk: 0.5, hardness: 0.25 })).toBe(passPoints(plain))
   })
 })
 
 describe('isHardCard', () => {
-  test('a card is hard from difficulty 7', () => {
-    expect(HARD_CARD_DIFFICULTY).toBe(7)
+  test('a card is hard from a rating of 4', () => {
+    expect(HARD_CARD_RATING).toBe(4)
   })
 
   test.each([
-    [6.99, false],
-    [7, true],
-    [10, true],
-    [1, false]
-  ])('difficulty %s is hard: %s', (difficulty, hard) => {
-    expect(isHardCard(difficulty)).toBe(hard)
-  })
-
-  test('a card with no difficulty yet is not hard', () => {
-    expect(isHardCard(undefined)).toBe(false)
+    [0, false],
+    [0.5, false],
+    [0.7, true],
+    [1, true]
+  ])('a hardness of %s is hard: %s', (hardness, hard) => {
+    expect(isHardCard(hardness)).toBe(hard)
   })
 })

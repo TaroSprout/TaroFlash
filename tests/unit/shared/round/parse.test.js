@@ -77,7 +77,20 @@ describe('parseRound', () => {
   })
 
   test('drops a single bad dealt card, keeping the rest', () => {
-    const dealt = { ...stored(VALID).dealt, 3: { ...DEALT_CARD, weight: 'heavy' } }
+    const dealt = { ...stored(VALID).dealt, 3: { ...DEALT_CARD, risk: 'heavy' } }
+
+    expect(parseRound({ ...stored(VALID), dealt }).dealt).toEqual(VALID.dealt)
+  })
+
+  test('drops a dealt card stored under the old weighting', () => {
+    const old = { ...DEALT_CARD, recall: undefined, risk: undefined, hardness: undefined }
+    const dealt = { ...stored(VALID).dealt, 3: { ...old, weight: 1, difficulty_factor: 1 } }
+
+    expect(parseRound({ ...stored(VALID), dealt }).dealt).toEqual(VALID.dealt)
+  })
+
+  test('drops a dealt card whose hardness is outside 0 to 1', () => {
+    const dealt = { ...stored(VALID).dealt, 3: { ...DEALT_CARD, hardness: 1.5 } }
 
     expect(parseRound({ ...stored(VALID), dealt }).dealt).toEqual(VALID.dealt)
   })

@@ -4,12 +4,15 @@ import { snapshotOf } from '@/composables/study-session/session-snapshot'
 import { UNOPENED } from '@/composables/study-session/session-boot'
 import { reduce } from '@/composables/study-session/study-session'
 import { SUMMARY_HOLD_MS } from '@/composables/study-session/session-record'
+import { passPoints } from '@shared/rewards'
 import { roundTarget, startScore } from '@shared/round'
 import { DEALT_CARD, bankingScore, dealtFor, testRound } from '@tests/fixtures/study-session'
 
 const AT = new Date('2026-03-01T12:00:00Z')
 
 const SESSION = { session_id: 's1', deck_ids: [1], sides: {} }
+
+const NEW_CARD_POINTS = passPoints({ risk: 0.2 / 0.65, hardness: 0.25 })
 
 function card(id, overrides = {}) {
   return {
@@ -58,7 +61,7 @@ function entry(card_id, save = 'saved') {
 
 function snapshot({ score, target, dealt, powerups, ...overrides } = {}) {
   return {
-    version: 8,
+    version: 9,
     round: testRound({ score, target, dealt, powerups }),
     session_id: 'restored',
     deck_ids: [1],
@@ -521,7 +524,7 @@ describe('bootstrap-loaded', () => {
   test('fixes the round target at deal, counting a never-reviewed card at even recall', () => {
     const { state } = bootstrapped(opened(undefined).state, [card(1, { review: null })])
 
-    expect(state.record.round.target).toBeCloseTo(0.5 * Math.LN2 * 0.625 * 200)
+    expect(state.record.round.target).toBeCloseTo(0.5 * NEW_CARD_POINTS)
   })
 
   test("freezes each dealt card's pass facts, the target summing the same facts", () => {
@@ -529,8 +532,9 @@ describe('bootstrap-loaded', () => {
 
     expect(state.record.round.dealt).toEqual({
       1: {
-        weight: Math.LN2,
-        difficulty_factor: 0.625,
+        recall: 0.5,
+        risk: expect.closeTo(0.2 / 0.65),
+        hardness: expect.closeTo(0.25),
         foil: false,
         overdue: false,
         lapsed: false,
@@ -551,7 +555,7 @@ describe('bootstrap-loaded', () => {
 
     const { state } = bootstrapped(opened(undefined).state, undefined, { draft })
 
-    expect(state.record.round.target).toBeCloseTo(0.5 * Math.LN2 * 0.625 * 200 * 1.5625)
+    expect(state.record.round.target).toBeCloseTo(0.5 * NEW_CARD_POINTS * 1.5625)
   })
 
   test("carries the run's climb onto the live session", () => {
@@ -681,7 +685,7 @@ describe('restore-loaded', () => {
   })
 
   test('keeps the pass facts the snapshot froze at the deal', () => {
-    const frozen = { ...DEALT_CARD, weight: 3, is_new: true }
+    const frozen = { ...DEALT_CARD, risk: 0.8, is_new: true }
     const stored = snapshot({ dealt: { 1: frozen, 2: frozen } })
     const resuming = bootstrapped(opened(stored).state).state
 
@@ -691,14 +695,14 @@ describe('restore-loaded', () => {
   })
 
   test('deals pass facts at the load for a queued card the snapshot has none for', () => {
-    const frozen = { ...DEALT_CARD, weight: 3 }
+    const frozen = { ...DEALT_CARD, risk: 0.8 }
     const stored = snapshot({ dealt: { 1: frozen } })
     const resuming = bootstrapped(opened(stored).state).state
 
     const { state } = restored(resuming, [card(1), card(2, { review: null })])
 
     expect(state.record.round.dealt[1]).toEqual(frozen)
-    expect(state.record.round.dealt[2]).toMatchObject({ weight: Math.LN2, is_new: true })
+    expect(state.record.round.dealt[2]).toMatchObject({ recall: 0.5, is_new: true })
   })
 
   test("warms the restored hand's deck covers in its stored order", () => {

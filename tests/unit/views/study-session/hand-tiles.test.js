@@ -127,13 +127,13 @@ describe('tileStatsOf', () => {
     expect(tileStatsOf(card, SCHEDULER, READING)).toEqual({ kind: 'new' })
   })
 
-  test('reads a reviewed card as its recall percent and difficulty', () => {
+  test('reads a reviewed card as its recall percent and hardness rating', () => {
     const expected = Math.round(SCHEDULER.forgetting_curve(4, 10) * 100)
 
-    expect(tileStatsOf(reviewed({ difficulty: 6.6 }), SCHEDULER, READING)).toEqual({
+    expect(tileStatsOf(reviewed({ lapses: 3, reps: 6 }), SCHEDULER, READING)).toEqual({
       kind: 'known',
       recall: expected,
-      difficulty: 7,
+      hardness: 4,
       overdue: false
     })
   })
@@ -164,11 +164,13 @@ describe('tileStatsOf', () => {
   })
 
   test.each([
-    [0.2, 1],
-    [12, 10],
-    [4.5, 5]
-  ])('clamps and rounds a difficulty of %s to %s', (difficulty, shown) => {
-    expect(tileStatsOf(reviewed({ difficulty }), SCHEDULER, READING).difficulty).toBe(shown)
+    [0, 30, 1],
+    [1, 6, 2],
+    [2, 6, 3],
+    [3, 6, 4],
+    [8, 8, 5]
+  ])('rates a card with %d lapses over %d reviews at %d', (lapses, reps, shown) => {
+    expect(tileStatsOf(reviewed({ lapses, reps }), SCHEDULER, READING).hardness).toBe(shown)
   })
 })
 

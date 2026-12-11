@@ -2,36 +2,41 @@ import { describe, test, expect } from 'vite-plus/test'
 import { FOIL_POINTS_FACTOR, passPoints } from '@shared/rewards'
 import { roundResult, roundTarget } from '@shared/round'
 
-const recall = (weight) => Math.exp(-weight)
-
 describe('roundTarget', () => {
   test('sums each dealt card at its recall times its pass points', () => {
     const dealt = [
-      { weight: 0.2, difficulty_factor: 1 },
-      { weight: Math.LN2, difficulty_factor: 0.625 }
+      { recall: 0.9, risk: 0.1, hardness: 0 },
+      { recall: 0.5, risk: 0.3, hardness: 0.25 }
     ]
-    const expected = recall(0.2) * passPoints(dealt[0]) + 0.5 * passPoints(dealt[1])
+    const expected = 0.9 * passPoints(dealt[0]) + 0.5 * passPoints(dealt[1])
 
     expect(roundTarget(dealt, 0)).toBeCloseTo(expected, 12)
   })
 
   test('counts an overdue or lapsed card the same as a plain one', () => {
-    const plain = { weight: 0.2, difficulty_factor: 1, foil: false, overdue: false, lapsed: false }
+    const plain = {
+      recall: 0.9,
+      risk: 0.1,
+      hardness: 0,
+      foil: false,
+      overdue: false,
+      lapsed: false
+    }
     const flagged = { ...plain, overdue: true, lapsed: true }
 
     expect(roundTarget([flagged], 0)).toBe(roundTarget([plain], 0))
   })
 
   test('counts a foil card at its recall times its foil pass points', () => {
-    const plain = { weight: 0.2, difficulty_factor: 1, foil: false }
+    const plain = { recall: 0.9, risk: 0.1, hardness: 0, foil: false }
     const foil = { ...plain, foil: true }
 
     expect(roundTarget([foil], 0)).toBeCloseTo(roundTarget([plain], 0) * FOIL_POINTS_FACTOR, 12)
-    expect(roundTarget([foil], 0)).toBeCloseTo(recall(0.2) * passPoints(foil), 12)
+    expect(roundTarget([foil], 0)).toBeCloseTo(0.9 * passPoints(foil), 12)
   })
 
   test.each([1, 2])('scales the baseline by 1.25 per tier at tier %i', (tier) => {
-    const dealt = [{ weight: 0.2, difficulty_factor: 1 }]
+    const dealt = [{ recall: 0.9, risk: 0.1, hardness: 0 }]
 
     expect(roundTarget(dealt, tier)).toBeCloseTo(roundTarget(dealt, 0) * 1.25 ** tier, 12)
   })
