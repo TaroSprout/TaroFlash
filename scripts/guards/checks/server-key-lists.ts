@@ -14,6 +14,18 @@ type RewardsModule = {
   REWARDS: readonly { key: string }[]
 }
 
+type ItemsModule = {
+  ITEMS: readonly { key: string; max: number }[]
+}
+
+type CapListSpec = {
+  file: string
+  what: string
+  pattern: RegExp
+  constant: string
+  items: ItemsModule['ITEMS']
+}
+
 type Site = {
   file: string
   what: string
@@ -73,6 +85,32 @@ function keyListSite(
   }
 }
 
+function cappedKeys(text: string): Map<string, number> {
+  const pairs = [...text.matchAll(/\('([^']+)',\s*(\d+)\)/g)]
+
+  return new Map(pairs.map(([, key, cap]) => [key, Number(cap)]))
+}
+
+function capListSite({ file, what, pattern, constant, items }: CapListSpec): Site {
+  const keys = items.map(({ key }) => key)
+  const keyList = keyListSite(file, what, pattern, constant, keys)
+
+  return {
+    ...keyList,
+    mismatch: (captured) => {
+      const keyMismatch = keyList.mismatch(captured)
+      if (keyMismatch) return keyMismatch
+
+      const server = cappedKeys(captured)
+      const wrong = items.filter(({ key, max }) => server.get(key) !== max)
+      if (wrong.length === 0) return null
+
+      const parts = wrong.map(({ key, max }) => `${key} is ${server.get(key)}, not ${max}`)
+      return `${what} is out of sync with ${constant}: ${parts.join('; ')}`
+    }
+  }
+}
+
 function readSchema(file: string): string {
   try {
     return readRepoFile(`${SCHEMA_DIR}/${file}`)
@@ -106,6 +144,7 @@ async function sites(): Promise<Site[]> {
   const { POWER_UPS, SLOTTED_POWER_UPS, LOADOUT_SLOTS } =
     await importShared<PowerUpsModule>('powerups')
   const { REWARDS } = await importShared<RewardsModule>('rewards')
+  const { ITEMS } = await importShared<ItemsModule>('items')
 
   return [
     keyListSite(
@@ -144,15 +183,22 @@ async function sites(): Promise<Site[]> {
       /VALUES\s+((?:\('[^']+'\),?\s*)+)\)\s*AS r\(rule_key\)/g,
       'REWARDS',
       REWARDS.map(({ key }) => key)
-    )
+    ),
+    capListSite({
+      file: 'item_max.sql',
+      what: 'item_max() VALUES cap list',
+      pattern: /VALUES\s+((?:\('[^']+',\s*\d+\),?\s*)+)\)\s*AS m\(item_key, cap\)/g,
+      constant: 'ITEMS',
+      items: ITEMS
+    })
   ]
 }
 
 const check: GuardCheck = {
   id: 'server-key-lists',
   description:
-    'Power-up keys, slotted power-up keys, loadout size, and reward keys in the rewards SQL match shared/',
-  why: 'Power-up keys, slotted power-up keys, loadout size, and reward keys are declared once in shared/, and SQL that drifts from them silently drops keys or enforces the wrong limit.',
+    'Power-up keys, slotted power-up keys, loadout size, reward keys, and item caps in the rewards SQL match shared/',
+  why: 'Power-up keys, slotted power-up keys, loadout size, reward keys, and item caps are declared once in shared/, and SQL that drifts from them silently drops keys or enforces the wrong limit.',
   fix: "Change the SQL in supabase/schemas/85_rewards/ to match the shared constant, never the constant to match the SQL, then generate a migration with `supabase db diff -f <name>`; if the SQL was restructured, update this check's pattern rather than dropping the site.",
   run: async () => (await sites()).flatMap(siteViolations)
 }
