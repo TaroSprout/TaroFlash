@@ -114,6 +114,17 @@ describe('roundPathEnter', () => {
     expect(roundPathEnter(layer, { delay: 0.3, instant: true }).delay()).toBe(0)
   })
 
+  test('starts each card just outside the path when given a reach, then flies it to rest', () => {
+    const { layer, stops } = pathLayer()
+
+    roundPathEnter(layer, { outside: reach })
+
+    expect(gsap.getProperty(stops[0], 'x')).toBeLessThan(0)
+    expect(gsap.getProperty(stops[2], 'y')).toBeLessThan(0)
+    expect(gsap.getProperty(stops[3], 'x')).toBeGreaterThan(0)
+    expect(tweenOf(stops[2]).vars).toMatchObject({ x: 0, y: 0 })
+  })
+
   test('fades the line layer back in', () => {
     const { layer, line } = pathLayer()
 

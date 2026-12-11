@@ -62,10 +62,19 @@ function mount({
   cards = [],
   decks = [],
   viewport = 'desktop',
-  insets = { start: 0, end: 0 }
+  insets = { start: 0, end: 0 },
+  loading = false
 } = {}) {
   mockSessionContext({
-    view: { run_climb, round_target, cards, decks, pouch_open: false, overdue_ids: [] },
+    view: {
+      run_climb,
+      round_target,
+      cards,
+      decks,
+      loading,
+      pouch_open: false,
+      overdue_ids: []
+    },
     chrome: { screen },
     decks: { schedulerFor: () => SCHEDULER }
   })
@@ -110,6 +119,12 @@ describe('SessionRound', () => {
     const wrapper = mount()
 
     expect(wrapper.stop_kinds).toEqual(['finished', 'finished', 'current', 'locked'])
+  })
+
+  test('shows no round cards until the run has loaded', () => {
+    const wrapper = mount({ loading: true })
+
+    expect(wrapper.stop_kinds).toEqual([])
   })
 
   test('lays out a fresh run as the current round then a locked round', () => {
