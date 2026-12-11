@@ -8,6 +8,7 @@ import {
   dealRound,
   equipRound,
   finishRound,
+  handLeftOf,
   historyOf,
   NO_PAYOUT,
   playRound,
@@ -285,5 +286,20 @@ describe('historyOf', () => {
     expect(historyOf(testRound({ dealt: dealtFor([1]), answers }))).toEqual([
       { ...DEALT_CARD, card_id: 1, passed: true }
     ])
+  })
+})
+
+describe('handLeftOf', () => {
+  test('a fresh round has its whole hand left', () => {
+    expect(handLeftOf(testRound({ dealt: dealtFor([1, 2, 3]) }))).toEqual({ left: 3, size: 3 })
+  })
+
+  test('each answer takes one card off what is left', () => {
+    const round = answerRound(testRound({ dealt: dealtFor([1, 2, 3]) }), {
+      card_id: 2,
+      passed: false
+    }).round
+
+    expect(handLeftOf(round)).toEqual({ left: 2, size: 3 })
   })
 })
