@@ -21,6 +21,7 @@ type Clearance = { up: number; down: number; left: number; right: number }
 export type RoundPathOptions = {
   instant?: boolean
   delay?: number
+  stretch?: number
   onStart?: () => void
   outside?: Reach
 }
@@ -77,7 +78,7 @@ export function roundPathFall(
 
 export function roundPathEnter(
   el: HTMLElement,
-  { instant = false, delay = 0, onStart, outside }: RoundPathOptions = {}
+  { instant = false, delay = 0, stretch = 1, onStart, outside }: RoundPathOptions = {}
 ): gsap.core.Timeline {
   if (outside) placeOutside(el, outside)
 
@@ -91,7 +92,7 @@ export function roundPathEnter(
     stops,
     {
       ...AT_REST,
-      duration: instant ? 0 : FLY_AWAY_DURATION,
+      duration: instant ? 0 : FLY_AWAY_DURATION * stretch,
       ease: 'out',
       clearProps: 'transform'
     },
@@ -101,7 +102,7 @@ export function roundPathEnter(
     lines,
     {
       opacity: 1,
-      duration: instant ? 0 : LINE_FADE_DURATION,
+      duration: instant ? 0 : LINE_FADE_DURATION * stretch,
       ease: 'out',
       clearProps: 'opacity'
     },

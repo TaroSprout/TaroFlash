@@ -9,11 +9,10 @@ import SessionToolbar from './session-toolbar.vue'
 import SessionHandLeft from './session-hand-left.vue'
 import { computed } from 'vue'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
-import { DialogCardPager, DialogCardToolbar } from '@/components/layout-kit/dialog-card'
-import { emitSfx } from '@/sfx/bus'
+import { DialogCardToolbar } from '@/components/layout-kit/dialog-card'
 import { provideStudySessionController } from './composables/session-controller'
 import { useSessionPaneSwap } from './composables/session-pane-swap'
-import { enterSfxOf } from './session-screen-move'
+import { useSessionPayoutSwap } from './composables/session-payout-swap'
 import type { SessionIntent } from './machine/session-inputs'
 import { useLayerContext } from '@/overlay'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
@@ -30,15 +29,15 @@ const { context } = provideStudySessionController({
   onClosed: close
 })
 const { view, dispatch } = context
-const { session_score, round_target, round_bonuses, round_loot, payout_beat, hand_left } = view
-const { screen, move, chrome_screen } = context.chrome
+const { round_bonuses, round_loot, payout_beat, hand_left } = view
+const { screen } = context.chrome
 const pane_swap = useSessionPaneSwap(context)
+const payout_swap = useSessionPayoutSwap(context)
 
 const studying_key = computed(() => (screen.value.name === 'resuming' ? 'resuming' : 'studying'))
 
-const chrome_hidden = computed(() => screen.value.chrome === 'hidden')
-const hand_left_shown = computed(() => screen.value.pane === 'studying' && !chrome_hidden.value)
-const toolbar_hidden = computed(() => chrome_hidden.value || chrome_screen.value.toolbar === 'none')
+const hand_left_shown = computed(() => screen.value.pane === 'studying')
+const toolbar_hidden = computed(() => screen.value.toolbar === 'none')
 
 onCloseRequest(() => {
   intend({ kind: 'dismiss' })
@@ -48,12 +47,6 @@ onCloseRequest(() => {
 function intend(intent: SessionIntent) {
   dispatch({ type: 'intent', intent })
 }
-
-function onPaneEnterStart() {
-  const role = enterSfxOf(move.value)
-
-  emitSfx(role)
-}
 </script>
 
 <template>
@@ -61,9 +54,7 @@ function onPaneEnterStart() {
     data-testid="study-session"
     class="bgx-dot-grid bgx-size-15 bgx-opacity-25 dark:bgx-opacity-10 bgx-color-(--color-raised-pattern)"
   >
-    <Transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
-      <session-header v-show="!chrome_hidden" :inert="chrome_hidden" />
-    </Transition>
+    <session-header />
 
     <div
       data-testid="study-session__outlet"
@@ -97,24 +88,19 @@ function onPaneEnterStart() {
       </Transition>
     </template>
 
-    <div
-      data-testid="study-session__payout-stage"
-      class="pointer-events-none relative row-span-full"
-    >
-      <dialog-card-pager @enter-start="onPaneEnterStart">
+    <div data-testid="study-session__payout-stage" class="pointer-events-none relative">
+      <Transition :css="false" @enter="payout_swap.onEnter" @leave="payout_swap.onLeave">
         <session-payout
           v-if="screen.pane === 'payout'"
           key="payout"
           class="pointer-events-auto absolute inset-0"
-          :score="session_score"
-          :target="round_target"
           :bonuses="round_bonuses"
           :drops="round_loot"
           :beat="payout_beat"
           @dealt="dispatch({ type: 'payout-dealt' })"
           @cash-out="intend({ kind: 'cash-out' })"
         />
-      </dialog-card-pager>
+      </Transition>
     </div>
   </dialog-card>
 </template>

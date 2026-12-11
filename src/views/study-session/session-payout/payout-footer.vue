@@ -55,6 +55,7 @@ function cancel() {
   <div
     ref="footer"
     data-testid="session-payout__footer"
+    data-payout-fade
     class="mx-auto flex w-full max-w-95 flex-col items-center gap-3"
   >
     <ui-button

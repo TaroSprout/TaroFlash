@@ -5,10 +5,10 @@ import { useStudySessionContext } from './composables/study-session-context'
 import { useSessionHeaderSwap } from './composables/session-header-swap'
 
 const { chrome } = useStudySessionContext()
-const { chrome_screen } = chrome
+const { screen } = chrome
 const { swap, intend } = useSessionHeaderSwap()
 
-const nav = computed(() => chrome_screen.value.header.nav)
+const nav = computed(() => screen.value.header.nav)
 </script>
 
 <template>

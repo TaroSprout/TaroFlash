@@ -13,6 +13,7 @@ import type { SessionPorts, StudyPorts } from '../shell/session-ports'
 import type { ScoreInput } from '../machine/machine-types'
 import type { BankPlay, PathPlay, ScorePlay, SweepPlay } from '../machine/screen-effects'
 import type { StudyInput } from '../machine/session-inputs'
+import { usePayoutScoreRelay, type PayoutScoreHandles } from './payout-score-relay'
 
 export type ActiveCardHandle = {
   fling: (grade: Grade) => void
@@ -64,7 +65,8 @@ export type StudyHandles = ActiveCardHandles &
   ScoreHeaderHandles &
   RoundPathHandles &
   CardScoreHandles &
-  LoadoutHandles
+  LoadoutHandles &
+  PayoutScoreHandles
 
 export type UseStudySession = ReturnType<typeof useStudySession>
 
@@ -72,6 +74,7 @@ export function useStudySession(deck_ids: number[], ports: SessionPorts) {
   const prompts = useSessionPrompts()
   const active_card = useActiveCardRelay()
   const loadout = useLoadoutRelay()
+  const payout_score = usePayoutScoreRelay()
   const score_header = usePlayRelay<BankPlay>()
   const card_score = usePlayRelay<SweepPlay>()
   const round_path = usePlayRelay<PathPlay>()
@@ -117,6 +120,7 @@ export function useStudySession(deck_ids: number[], ports: SessionPorts) {
   const handles: StudyHandles = {
     ...active_card.handles,
     ...loadout,
+    ...payout_score,
     registerScoreHeader: score_header.register,
     unregisterScoreHeader: score_header.unregister,
     registerCardScore: card_score.register,

@@ -1,5 +1,6 @@
 import type { Ref } from 'vue'
-import { cashAward, dealAward, pushBackAward } from '@/utils/animations/payout-awards'
+import { dealAward, pushBackAward } from '@/utils/animations/payout-awards'
+import { cashAward } from '@/utils/animations/payout-cash'
 import { emitSfx } from '@/sfx/bus'
 import { createMotionGroup } from '@/utils/motion/motion-group'
 import { dealSfx } from '../payout'

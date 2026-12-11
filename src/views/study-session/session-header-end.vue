@@ -10,15 +10,15 @@ type PouchBadge = { count: number; badge: boolean; badge_label: string }
 
 const { view, chrome } = useStudySessionContext()
 const { pouch_open, hand_charges, pending_choice } = view
-const { chrome_screen } = chrome
+const { screen } = chrome
 const { swap, intend } = useSessionHeaderSwap()
 const { t } = useI18n()
 const inventory = useInventoryStore()
 
-const end = computed(() => chrome_screen.value.header.end)
+const end = computed(() => screen.value.header.end)
 
 const pouch_badge = computed<PouchBadge>(() =>
-  chrome_screen.value.name === 'hand' ? equipBadge() : chargesBadge()
+  screen.value.name === 'hand' ? equipBadge() : chargesBadge()
 )
 
 function equipBadge(): PouchBadge {

@@ -9,12 +9,12 @@ import type { SessionIntent } from './machine/session-inputs'
 
 const { view, chrome, dispatch } = useStudySessionContext()
 const { loading, can_start, can_deal } = view
-const { chrome_screen } = chrome
+const { screen } = chrome
 
 const { t } = useI18n()
 
-const toolbar = computed(() => chrome_screen.value.toolbar)
-const toolbar_key = computed(() => `${chrome_screen.value.pane}:${chrome_screen.value.toolbar}`)
+const toolbar = computed(() => screen.value.toolbar)
+const toolbar_key = computed(() => `${screen.value.pane}:${screen.value.toolbar}`)
 
 function intend(intent: SessionIntent) {
   dispatch({ type: 'intent', intent })

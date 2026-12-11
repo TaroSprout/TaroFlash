@@ -6,27 +6,31 @@ import { SIDE_SCALE } from './round-path'
 import { useStudySessionContext } from '../composables/study-session-context'
 import { tileInSight } from '../composables/hand-sight'
 import { useMotionStore } from '@/stores/motion'
-import { handDealSwaps } from '@/utils/animations/hand-deal'
-import { roundPathFall } from '@/utils/animations/round-path-deal'
+import { handDealSwaps, type Arrival } from '@/utils/animations/hand-deal'
+import { RETURN_STRETCH, roundPathFall } from '@/utils/animations/round-path-deal'
 import { doneWhenSettled } from '@/utils/motion/interrupt'
+import { CASH_OUT_DURATION } from '@/utils/animations/payout-cash'
+import { cashesOut } from '../session-screen-move'
 import { emitSfx } from '@/sfx/bus'
 import { clearanceFrom } from '@/layout-context'
 import { useDialogCardViewport } from '@/components/layout-kit/dialog-card'
 
+const ON_CUE: Arrival = { delay: 0, stretch: 1 }
 const DESKTOP_CARD_ROOM = '[--round-card-room:calc(100cqw_-_2*(--spacing(6)))]'
 const MOBILE_CARD_ROOM =
   '[--round-peek:--spacing(4)] [--round-card-room:calc((50cqw_+_var(--dialog-inset-start)_-_var(--round-gap)_-_var(--round-peek))/(1_-_var(--round-side-scale)/2))]'
 
 const { view, chrome, dispatch } = useStudySessionContext()
 const { run_loaded, round_return } = view
-const { screen } = chrome
+const { screen, move } = chrome
 const motion = useMotionStore()
 const viewport = useDialogCardViewport()
 const { path: path_swap, hand: hand_swap } = handDealSwaps(() => motion.prefers_reduced_motion, {
   tick: () => emitSfx('hand.tile'),
   returning: () => emitSfx('hand.deal'),
   seen: tileInSight,
-  reach: clearanceFrom
+  reach: clearanceFrom,
+  arrival: arrivalOf
 })
 
 const path_layer = useTemplateRef<InstanceType<typeof RoundPathLayer>>('path_layer')
@@ -38,6 +42,12 @@ const path_run = computed(() => (round_return.value?.finished.cleared === false 
 const card_room = computed(() =>
   viewport.value === 'mobile' ? MOBILE_CARD_ROOM : DESKTOP_CARD_ROOM
 )
+
+function arrivalOf(): Arrival {
+  if (round_return.value === null || !cashesOut(move.value)) return ON_CUE
+
+  return { delay: CASH_OUT_DURATION, stretch: RETURN_STRETCH }
+}
 
 function onPathEnter(el: Element, done: () => void) {
   const entered = () => {
