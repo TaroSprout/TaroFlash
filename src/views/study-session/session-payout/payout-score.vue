@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, useTemplateRef } from 'vue'
+import { dealSfx } from '@/components/rewards'
+import { emitSfx } from '@/sfx/bus'
 import ScoreTally from '../session-score/score-tally.vue'
 import ScoreTrack, { type TrackFill } from '../session-score/score-track.vue'
 import { payoutMarks, trackEnd, type PayoutResult } from './payout'
@@ -34,7 +36,13 @@ onMounted(() => {
 })
 
 function sweep(): Promise<void> {
-  return track.value?.sweep() ?? Promise.resolve()
+  return track.value?.sweep(chime) ?? Promise.resolve()
+}
+
+function chime(step: number) {
+  const role = dealSfx(step)
+
+  emitSfx(role)
 }
 
 function cancel() {

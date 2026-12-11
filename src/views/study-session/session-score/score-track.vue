@@ -22,6 +22,7 @@ export type TrackMark = {
   at: number
   label: string
   rank: number
+  is_milestone: boolean
 }
 
 type ScoreTrackProps = {
@@ -47,7 +48,11 @@ const EASED_CLASSES = 'transition-[width] duration-200 ease-out motion-reduce:tr
 
 const { target, span = 1, fills, marks = [], eased = true } = defineProps<ScoreTrackProps>()
 
-defineExpose({ hide: () => hide(), sweep: () => sweep(), cancel: () => cancel() })
+defineExpose({
+  hide: () => hide(),
+  sweep: (onMilestone?: (step: number) => void) => sweep(onMilestone),
+  cancel: () => cancel()
+})
 
 const { t } = useI18n()
 
@@ -142,7 +147,15 @@ function sweepMarks() {
 
     if (!el || !label) return []
 
-    return [{ el, label, at: mark.at / span, blocker: blockerElOf(index) }]
+    return [
+      {
+        el,
+        label,
+        at: mark.at / span,
+        blocker: blockerElOf(index),
+        is_milestone: mark.is_milestone
+      }
+    ]
   })
 }
 

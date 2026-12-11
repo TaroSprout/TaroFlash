@@ -5,6 +5,7 @@ import {
   placeTrack,
   sweepTrack,
   type SweepFill,
+  type SweepHooks,
   type SweepMark
 } from '@/utils/animations/score-track'
 import { settled } from '@/utils/motion/interrupt'
@@ -30,11 +31,11 @@ export function useTrackSweep({ fills, marks }: TrackSweepTargets) {
     hideTrack(fill_els, mark_els)
   }
 
-  function sweep(): Promise<void> {
+  function sweep(onMilestone?: SweepHooks['onMilestone']): Promise<void> {
     const sweep_fills = fills()
     const sweep_marks = marks()
 
-    running = sweepTrack(sweep_fills, sweep_marks, land)
+    running = sweepTrack(sweep_fills, sweep_marks, { onLand: land, onMilestone })
     hidden = false
     is_playing.value = true
 

@@ -80,14 +80,25 @@ export function payoutMarks(result: PayoutResult): TrackMark[] {
   const target_mark = {
     at: TARGET_REACH,
     label: formatCount(result.target),
-    rank: MARK_RANKS.target
+    rank: MARK_RANKS.target,
+    is_milestone: true
   }
-  const score_mark = { at: reachOf(result), label: scoreLabelOf(result), rank: MARK_RANKS.score }
+  const score_mark = {
+    at: reachOf(result),
+    label: scoreLabelOf(result),
+    rank: MARK_RANKS.score,
+    is_milestone: false
+  }
   const rung = rungOf(result)
 
   if (!rung || rung.reach === TARGET_REACH) return [target_mark, score_mark]
 
-  const rung_mark = { at: rung.reach, label: formatPercent(rung.reach), rank: MARK_RANKS.rung }
+  const rung_mark = {
+    at: rung.reach,
+    label: formatPercent(rung.reach),
+    rank: MARK_RANKS.rung,
+    is_milestone: true
+  }
 
   return [target_mark, rung_mark, score_mark]
 }

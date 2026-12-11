@@ -11,11 +11,19 @@ export type SweepMark = {
   label: HTMLElement
   at: number
   blocker: HTMLElement | null
+  is_milestone: boolean
+}
+
+export type SweepHooks = {
+  onLand: () => void
+  onMilestone?: (step: number) => void
 }
 
 const FILL_DURATION = 0.6
-const MARK_POP_DURATION = 0.35
-const MARK_HIDDEN_SCALE = 0.4
+const MARK_POP_DURATION = 0.45
+const MARK_FADE_IN_DURATION = 0.1
+const MARK_HIDDEN_SCALE = 0.15
+const MARK_POP_EASE = 'spring-strong'
 const LABEL_FADE_DURATION = 0.25
 const LAND_DURATION = Math.max(MARK_POP_DURATION, LABEL_FADE_DURATION)
 const PERCENT = 100
@@ -43,10 +51,11 @@ export function placeTrack(fills: readonly SweepFill[], marks: readonly SweepMar
 export function sweepTrack(
   fills: readonly SweepFill[],
   marks: readonly SweepMark[],
-  onLand: () => void
+  { onLand, onMilestone }: SweepHooks
 ): gsap.core.Timeline {
   const timeline = gsap.timeline()
   const popped: SweepMark[] = []
+  let milestones = 0
   let waiting = [...marks]
 
   function popReached(front: number) {
@@ -63,6 +72,7 @@ export function sweepTrack(
     if (is_blocked) gsap.set(mark.label, { opacity: 0 })
 
     popMark(mark.el)
+    if (mark.is_milestone) onMilestone?.(milestones++)
     losers.forEach((loser) => fadeLabel(loser.label))
     popped.push(mark)
   }
@@ -92,15 +102,17 @@ function sweepFill({ el, from, to }: SweepFill, onFront: (front: number) => void
 }
 
 function popMark(el: HTMLElement) {
-  const to = {
-    opacity: 1,
+  const fade_in = { opacity: 1, duration: MARK_FADE_IN_DURATION, ease: 'out' }
+  const pop = {
     scale: 1,
     duration: MARK_POP_DURATION,
-    ease: 'spring',
+    ease: MARK_POP_EASE,
     clearProps: 'transform,opacity'
   }
 
-  return gsap.to(el, to)
+  gsap.to(el, fade_in)
+
+  return gsap.to(el, pop)
 }
 
 function fadeLabel(el: HTMLElement) {
