@@ -1,10 +1,16 @@
-import { describe, test, expect } from 'vite-plus/test'
+import { describe, test, expect, vi } from 'vite-plus/test'
+import { hideTrack } from '@/utils/animations/score-track'
 import { PayoutScore } from '@tests/support/views/study-session/sections/session-payout/payout-score/payout-score.js'
 
-function mountScore(result = {}) {
-  return PayoutScore.mount({
-    props: { result: { points: 800, fortune: 1.5, target: 1000, ...result } }
-  })
+vi.mock('@/utils/animations/score-track', async (importOriginal) => ({
+  ...(await importOriginal()),
+  hideTrack: vi.fn()
+}))
+
+function mountScore(result = {}, is_dealt = true) {
+  const props = { result: { points: 800, fortune: 1.5, target: 1000, ...result }, is_dealt }
+
+  return PayoutScore.mount({ props })
 }
 
 describe('PayoutScore', () => {
@@ -39,5 +45,27 @@ describe('PayoutScore', () => {
     const wrapper = mountScore({ points: 1000, fortune: 1 })
 
     expect(wrapper.track.marks.map((mark) => mark.text())).toEqual(['1,000'])
+  })
+
+  test('hides the bar fills and marks on mount while the deal is pending', () => {
+    vi.mocked(hideTrack).mockClear()
+    const wrapper = mountScore({}, false)
+
+    const fills = wrapper.track.fills.map((fill) => fill.element).reverse()
+    const marks = wrapper.track.marks.map((mark) => mark.element)
+    expect(hideTrack).toHaveBeenCalledWith(fills, marks)
+  })
+
+  test('leaves the bar alone on mount once dealt', () => {
+    vi.mocked(hideTrack).mockClear()
+    mountScore()
+
+    expect(hideTrack).not.toHaveBeenCalled()
+  })
+
+  test('sets the fills straight, without the eased width transition', () => {
+    const wrapper = mountScore()
+
+    expect(wrapper.track.fill_of('base').classes()).not.toContain('transition-[width]')
   })
 })

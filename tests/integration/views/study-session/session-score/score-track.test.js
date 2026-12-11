@@ -72,4 +72,16 @@ describe('ScoreTrack', () => {
 
     expect(wrapper.marks).toEqual([])
   })
+
+  test('eases its fills to a new width by default', () => {
+    const wrapper = mountTrack({ fills: [{ value: 250, tone: 'base' }] })
+
+    expect(wrapper.fill_of('base').classes()).toContain('transition-[width]')
+  })
+
+  test('sets its fills straight when not eased', () => {
+    const wrapper = mountTrack({ eased: false, fills: [{ value: 250, tone: 'base' }] })
+
+    expect(wrapper.fill_of('base').classes()).not.toContain('transition-[width]')
+  })
 })

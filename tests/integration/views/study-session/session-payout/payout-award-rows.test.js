@@ -6,7 +6,8 @@ import { PayoutAwardRows } from '@tests/support/views/study-session/sections/ses
 
 vi.mock('@/utils/animations/payout-rows', () => ({
   dealRows: vi.fn(),
-  hideRows: vi.fn()
+  hideRows: vi.fn(),
+  restRows: vi.fn()
 }))
 
 const LADDER_AWARD = { key: 'study.score_ladder', amount: 12, params: { percent: 110 } }

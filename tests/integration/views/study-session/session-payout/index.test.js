@@ -1,10 +1,12 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { defineComponent, h, ref } from 'vue'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
-import { spyAnimation } from '@tests/helpers/motion-animation'
 import { emitSfx } from '@/sfx/bus'
-import { hideFooter, revealFooter } from '@/utils/animations/payout-awards'
-import { dealRows, hideRows } from '@/utils/animations/payout-rows'
+import { hideFooter } from '@/utils/animations/payout-awards'
+import { revealAndCount } from '@/utils/animations/payout-footer'
+import { dealLoot, hideLoot, restLoot } from '@/utils/animations/payout-loot'
+import { dealRows, hideRows, restRows } from '@/utils/animations/payout-rows'
+import { hideTrack, placeTrack, sweepTrack } from '@/utils/animations/score-track'
 import SessionPayoutComponent from '@/views/study-session/session-payout/index.vue'
 import { SessionPayout } from '@tests/support/views/study-session/sections/session-payout/session-payout.js'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
@@ -20,13 +22,27 @@ vi.mock('@/stores/motion', async () => {
 
 vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
   ...(await importOriginal()),
-  hideFooter: vi.fn(),
-  revealFooter: vi.fn()
+  hideFooter: vi.fn()
+}))
+
+vi.mock('@/utils/animations/payout-footer', () => ({ revealAndCount: vi.fn() }))
+
+vi.mock('@/utils/animations/payout-loot', () => ({
+  dealLoot: vi.fn(),
+  hideLoot: vi.fn(),
+  restLoot: vi.fn()
 }))
 
 vi.mock('@/utils/animations/payout-rows', () => ({
   dealRows: vi.fn(),
-  hideRows: vi.fn()
+  hideRows: vi.fn(),
+  restRows: vi.fn()
+}))
+
+vi.mock('@/utils/animations/score-track', () => ({
+  hideTrack: vi.fn(),
+  placeTrack: vi.fn(),
+  sweepTrack: vi.fn()
 }))
 
 const PAYOUT_PROPS = {
@@ -51,6 +67,8 @@ const Machine = defineComponent({
 
 const GLOBAL = { provide: { [dialogCardViewportKey]: { value: 'desktop' } } }
 
+const STEPS = [sweepTrack, dealRows, dealLoot, revealAndCount]
+
 function mountPayout(props = {}, { driven = true } = {}) {
   const options = { props: { ...PAYOUT_PROPS, ...props }, global: GLOBAL }
 
@@ -60,10 +78,9 @@ function mountPayout(props = {}, { driven = true } = {}) {
 }
 
 let handles
-let revealMotion
 
-function controlledHandle() {
-  const handle = { finished: false }
+function heldHandle(step) {
+  const handle = { step, finished: false }
   const done = new Promise((resolve) => {
     handle.resolveDone = () => {
       handle.finished = true
@@ -75,14 +92,30 @@ function controlledHandle() {
     if (name === 'onInterrupt') handle.interrupt = fn
   }
   handle.progress = () => (handle.finished ? 1 : 0)
-  handle.cancel = vi.fn(() => handle.interrupt?.())
-  handle.kill = handle.cancel
+  handle.kill = vi.fn(() => handle.interrupt?.())
   handles.push(handle)
   return handle
 }
 
-function holdDeal() {
-  vi.mocked(dealRows).mockImplementation(() => controlledHandle())
+function handleOf(step) {
+  return handles.find((handle) => handle.step === step)
+}
+
+async function land(step) {
+  handleOf(step).resolveDone()
+  await flushPromises()
+}
+
+async function landAll() {
+  for (const step of STEPS) {
+    await flushPromises()
+    handleOf(step)?.resolveDone()
+  }
+  await flushPromises()
+}
+
+function footerHooks() {
+  return vi.mocked(revealAndCount).mock.calls[0][2]
 }
 
 enableAutoUnmount(afterEach)
@@ -92,17 +125,22 @@ describe('SessionPayout (index.vue)', () => {
     motion.reduced = false
     handles = []
     vi.mocked(emitSfx).mockClear()
-    vi.mocked(dealRows).mockReset().mockImplementation(spyAnimation)
-    vi.mocked(hideRows).mockReset()
-    revealMotion = vi.fn(spyAnimation)
-    vi.mocked(revealFooter)
-      .mockReset()
-      .mockImplementation(() => revealMotion)
-    vi.mocked(hideFooter).mockReset()
-  })
-
-  afterEach(() => {
-    vi.restoreAllMocks()
+    for (const step of STEPS) {
+      vi.mocked(step)
+        .mockReset()
+        .mockImplementation(() => heldHandle(step))
+    }
+    for (const mock of [
+      hideTrack,
+      placeTrack,
+      hideRows,
+      restRows,
+      hideLoot,
+      restLoot,
+      hideFooter
+    ]) {
+      vi.mocked(mock).mockReset()
+    }
   })
 
   test('renders the score, award rows and loot in the content region above the footer', () => {
@@ -124,7 +162,7 @@ describe('SessionPayout (index.vue)', () => {
   })
 
   test('shows one award row for the rung the score reached', () => {
-    const wrapper = mountPayout()
+    const wrapper = mountPayout({ beat: 'rest' })
 
     expect(wrapper.rows.keys).toEqual(['study.score_ladder'])
     expect(wrapper.rows.label_of(0).text()).toBe('Hit 125% of the Target')
@@ -132,7 +170,7 @@ describe('SessionPayout (index.vue)', () => {
   })
 
   test('shows no award row below the first rung', () => {
-    const wrapper = mountPayout({ score: { points: 100, fortune: 1 } })
+    const wrapper = mountPayout({ beat: 'rest', score: { points: 100, fortune: 1 } })
 
     expect(wrapper.rows.rows).toEqual([])
     expect(wrapper.footer.cash_out_amount.text()).toBe('0')
@@ -145,14 +183,14 @@ describe('SessionPayout (index.vue)', () => {
     expect(wrapper.loot.items).toEqual([])
   })
 
-  test('the cash-out total adds up the award rows', () => {
-    const wrapper = mountPayout()
+  test('at rest the cash-out total adds up the award rows', () => {
+    const wrapper = mountPayout({ beat: 'rest' })
 
     expect(wrapper.footer.cash_out_amount.text()).toBe('15')
   })
 
   test('a missing score and target read as nothing earned', () => {
-    const wrapper = mountPayout({ score: null, target: null })
+    const wrapper = mountPayout({ beat: 'rest', score: null, target: null })
 
     expect(wrapper.score.tally.points.text()).toBe('0')
     expect(wrapper.rows.rows).toEqual([])
@@ -160,7 +198,7 @@ describe('SessionPayout (index.vue)', () => {
   })
 
   test('cash out emits close at once', async () => {
-    const wrapper = mountPayout()
+    const wrapper = mountPayout({ beat: 'rest' })
 
     await wrapper.footer.cash_out.trigger('click')
     await flushPromises()
@@ -168,82 +206,107 @@ describe('SessionPayout (index.vue)', () => {
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
-  describe('deal flow', () => {
-    test('deals the award rows on mount', async () => {
+  describe('deal sequence', () => {
+    test('hides the bar, rows, loot and footer on mount', () => {
       const wrapper = mountPayout()
-      await flushPromises()
 
-      expect(dealRows).toHaveBeenCalledTimes(1)
-      expect(dealRows.mock.calls[0][0]).toEqual(wrapper.rows.row_elements)
+      expect(hideTrack).toHaveBeenCalledTimes(1)
+      expect(hideRows).toHaveBeenCalledWith(wrapper.rows.row_elements)
+      expect(hideLoot).toHaveBeenCalledTimes(1)
+      expect(hideFooter).toHaveBeenCalledWith(wrapper.footer.footer.element)
     })
 
-    test('plays deal-1 as the row arrives', async () => {
+    test('starts by sweeping the bar, with the base then the bonus and the marks it passes', async () => {
       mountPayout()
       await flushPromises()
 
-      dealRows.mock.calls[0][1](0)
+      const [fills, marks] = vi.mocked(sweepTrack).mock.calls[0]
+      expect(fills.map(({ from, to }) => [from, to])).toEqual([
+        [0, 1000 / 1500],
+        [1000 / 1500, 1250 / 1500]
+      ])
+      expect(marks.map(({ at }) => at)).toEqual([1 / 1.5, 1.25 / 1.5])
+      expect(dealRows).not.toHaveBeenCalled()
+    })
+
+    test('runs each step only once the one before it settles', async () => {
+      mountPayout()
+      await flushPromises()
+
+      await land(sweepTrack)
+      expect(dealRows).toHaveBeenCalledTimes(1)
+      expect(dealLoot).not.toHaveBeenCalled()
+
+      await land(dealRows)
+      expect(dealLoot).toHaveBeenCalledTimes(1)
+      expect(revealAndCount).not.toHaveBeenCalled()
+
+      await land(dealLoot)
+      expect(revealAndCount).toHaveBeenCalledTimes(1)
+    })
+
+    test('reports dealt only once the whole sequence has played', async () => {
+      const wrapper = mountPayout()
+      await flushPromises()
+      await land(sweepTrack)
+      await land(dealRows)
+      await land(dealLoot)
+      expect(wrapper.emitted('dealt')).toBeUndefined()
+
+      await land(revealAndCount)
+
+      expect(wrapper.emitted('dealt')).toHaveLength(1)
+    })
+
+    test('plays a deal rung as each row arrives', async () => {
+      mountPayout()
+      await flushPromises()
+      await land(sweepTrack)
+
+      vi.mocked(dealRows).mock.calls[0][1](0)
 
       expect(vi.mocked(emitSfx).mock.calls.map((call) => call[0])).toEqual(['payout.deal-1'])
     })
 
-    test('plays the next deal rung as the cash-out button enters', async () => {
+    test('plays the next deal rung as the footer enters', async () => {
       mountPayout()
       await flushPromises()
+      await land(sweepTrack)
+      await land(dealRows)
+      await land(dealLoot)
       vi.mocked(emitSfx).mockClear()
 
-      const [onEnter] = vi.mocked(revealFooter).mock.calls[0]
-      onEnter()
+      footerHooks().onEnter()
 
       expect(vi.mocked(emitSfx).mock.calls.map((call) => call[0])).toEqual(['payout.deal-2'])
     })
 
-    test('reveals the footer only once the rows are dealt', async () => {
-      holdDeal()
+    test('counts the cash-out chip up from 0 to the total', async () => {
       const wrapper = mountPayout()
       await flushPromises()
-      expect(revealFooter).not.toHaveBeenCalled()
+      expect(wrapper.footer.cash_out_chip_amount.text()).toBe('0')
 
-      handles[0].resolveDone()
+      await land(sweepTrack)
+      await land(dealRows)
+      await land(dealLoot)
+      expect(vi.mocked(revealAndCount).mock.calls[0][1]).toBe(15)
+
+      footerHooks().onCount(8)
       await flushPromises()
+      expect(wrapper.footer.cash_out_chip_amount.text()).toBe('8')
 
-      expect(revealMotion).toHaveBeenCalledWith(wrapper.footer.footer.element)
+      await land(revealAndCount)
+      expect(wrapper.footer.cash_out_chip_amount.text()).toBe('15')
     })
 
-    test('hides the rows and the footer on mount while the deal is pending', () => {
-      const wrapper = mountPayout()
-
-      expect(hideRows).toHaveBeenCalledWith(wrapper.rows.row_elements)
-      expect(hideFooter).toHaveBeenCalledWith(wrapper.footer.footer.element)
-    })
-
-    test('with no rows the deal lands at once and the footer still reveals', async () => {
+    test('with no rows the row step passes at once', async () => {
       const wrapper = mountPayout({ score: { points: 100, fortune: 1 } })
       await flushPromises()
+      await land(sweepTrack)
 
       expect(dealRows).not.toHaveBeenCalled()
-      expect(wrapper.emitted('dealt')).toHaveLength(1)
-      expect(revealMotion).toHaveBeenCalledWith(wrapper.footer.footer.element)
-    })
-
-    test('unmounting cancels the running deal motion', async () => {
-      holdDeal()
-      const wrapper = mountPayout()
-      await flushPromises()
-
-      wrapper.unmount()
-
-      expect(handles[0].cancel).toHaveBeenCalled()
-    })
-
-    test('unmounting cancels the reveal', async () => {
-      const reveal = spyAnimation()
-      revealMotion.mockReturnValue(reveal)
-      const wrapper = mountPayout()
-      await flushPromises()
-
-      wrapper.unmount()
-
-      expect(reveal.kill).toHaveBeenCalledTimes(1)
+      expect(dealLoot).toHaveBeenCalledTimes(1)
+      expect(wrapper.emitted('dealt')).toBeUndefined()
     })
   })
 
@@ -252,108 +315,86 @@ describe('SessionPayout (index.vue)', () => {
       return mountPayout({ beat, ...props }, { driven: false })
     }
 
-    test('the deal beat deals on mount, reports dealt once the deal lands, then reveals at rest', async () => {
-      holdDeal()
-      const wrapper = mountPayout()
-      await flushPromises()
-
-      expect(dealRows).toHaveBeenCalledTimes(1)
-      expect(wrapper.emitted('dealt')).toBeUndefined()
-
-      handles[0].resolveDone()
-      await flushPromises()
-
-      expect(wrapper.emitted('dealt')).toHaveLength(1)
-      expect(revealMotion).toHaveBeenCalledWith(wrapper.footer.footer.element)
-    })
-
-    test('a landed deal holds off the reveal until the beat moves to rest', async () => {
-      holdDeal()
-      const wrapper = mountAt('deal')
-      await flushPromises()
-
-      handles[0].resolveDone()
-      await flushPromises()
-
-      expect(wrapper.emitted('dealt')).toHaveLength(1)
-      expect(revealFooter).not.toHaveBeenCalled()
-    })
-
-    test('mounting at rest plays nothing and shows the rows and the footer', async () => {
+    test('mounting at rest hides and plays nothing and shows the final total', async () => {
       const wrapper = mountAt('rest')
       await flushPromises()
 
-      expect(dealRows).not.toHaveBeenCalled()
-      expect(hideRows).not.toHaveBeenCalled()
-      expect(revealFooter).not.toHaveBeenCalled()
-      expect(hideFooter).not.toHaveBeenCalled()
-      expect(wrapper.rows.keys).toEqual(['study.score_ladder'])
-      expect(wrapper.footer.cash_out.exists()).toBe(true)
-    })
-
-    test('leaving the deal for rest before it lands does not reveal', async () => {
-      holdDeal()
-      const wrapper = mountAt('deal')
-      await flushPromises()
-
-      await wrapper.setProps({ beat: 'rest' })
-      handles[0].resolveDone()
-      await flushPromises()
-
+      for (const mock of [hideTrack, hideRows, hideLoot, hideFooter, ...STEPS]) {
+        expect(mock).not.toHaveBeenCalled()
+      }
+      expect(wrapper.footer.cash_out_chip_amount.text()).toBe('15')
       expect(wrapper.emitted('dealt')).toBeUndefined()
-      expect(revealFooter).not.toHaveBeenCalled()
     })
 
-    test('under reduced motion every beat completes at once without playing', async () => {
+    test('under reduced motion the deal beat completes at once without playing', async () => {
       motion.reduced = true
       const wrapper = mountPayout()
       await flushPromises()
 
       expect(wrapper.emitted('dealt')).toHaveLength(1)
-      expect(dealRows).not.toHaveBeenCalled()
-      expect(revealFooter).not.toHaveBeenCalled()
+      for (const mock of [hideTrack, hideRows, hideLoot, hideFooter, ...STEPS]) {
+        expect(mock).not.toHaveBeenCalled()
+      }
     })
 
-    test('unmounting mid-deal cancels it and reports nothing afterwards', async () => {
-      holdDeal()
+    test('leaving the deal for rest mid-sequence plays it out but reports no dealt', async () => {
       const wrapper = mountAt('deal')
       await flushPromises()
+
+      await wrapper.setProps({ beat: 'rest' })
+      await landAll()
+
+      expect(revealAndCount).toHaveBeenCalledTimes(1)
+      expect(wrapper.emitted('dealt')).toBeUndefined()
+    })
+
+    test('unmounting mid-sequence cancels it and reports nothing afterwards', async () => {
+      const wrapper = mountAt('deal')
+      await flushPromises()
+      await land(sweepTrack)
       const emitted = () => wrapper.emitted()
 
       wrapper.unmount()
-      handles.forEach((handle) => handle.resolveDone())
-      await flushPromises()
+      await landAll()
 
-      expect(handles[0].cancel).toHaveBeenCalled()
+      expect(handleOf(dealRows).kill).toHaveBeenCalled()
+      expect(dealLoot).not.toHaveBeenCalled()
       expect(emitted().dealt).toBeUndefined()
-    })
-
-    test('cashing out mid-deal reports no dealt', async () => {
-      holdDeal()
-      const wrapper = mountAt('deal')
-      await flushPromises()
-
-      await wrapper.footer.cash_out.trigger('click')
-      handles.forEach((handle) => handle.resolveDone())
-      await flushPromises()
-
-      expect(wrapper.emitted('dealt')).toBeUndefined()
-      expect(wrapper.emitted('close')).toHaveLength(1)
     })
   })
 
   describe('cash flow', () => {
-    test('cashing out mid-deal cancels the deal and skips the reveal', async () => {
-      holdDeal()
+    test('cashing out mid-sweep lands the bar, shows the rest and stops the sequence', async () => {
       const wrapper = mountPayout()
       await flushPromises()
 
       await wrapper.footer.cash_out.trigger('click')
-      handles.forEach((handle) => handle.resolveDone())
+      await landAll()
+
+      expect(handleOf(sweepTrack).kill).toHaveBeenCalled()
+      expect(placeTrack).toHaveBeenCalled()
+      expect(restRows).toHaveBeenCalledWith(wrapper.rows.row_elements)
+      expect(restLoot).toHaveBeenCalled()
+      expect(dealRows).not.toHaveBeenCalled()
+      expect(wrapper.emitted('dealt')).toBeUndefined()
+      expect(wrapper.emitted('close')).toHaveLength(1)
+    })
+
+    test('cashing out mid-count lands the chip on the total', async () => {
+      const wrapper = mountPayout()
+      await flushPromises()
+      await land(sweepTrack)
+      await land(dealRows)
+      await land(dealLoot)
+      footerHooks().onCount(4)
+
+      await wrapper.footer.cash_out.trigger('click')
       await flushPromises()
 
-      expect(handles[0].cancel).toHaveBeenCalled()
-      expect(revealFooter).not.toHaveBeenCalled()
+      expect(handleOf(revealAndCount).kill).toHaveBeenCalled()
+      expect(wrapper.footer.cash_out_chip_amount.text()).toBe('15')
+      expect(wrapper.emitted('dealt')).toBeUndefined()
+      expect(wrapper.emitted('close')).toHaveLength(1)
     })
   })
 })
