@@ -6,15 +6,6 @@ export type PayoutAward = {
   amount: number
 }
 
-export type PayoutBalance = {
-  before: number
-  after: number
-}
-
-export type PayoutEntrance = 'deal' | 'rest'
-
-export type PayoutStage = PayoutEntrance | 'cash'
-
 const DEAL_SFX = [
   'payout.deal-1',
   'payout.deal-2',
@@ -27,26 +18,8 @@ const LABELS: Record<RewardKey, string> = {
   [scoreLadder.key]: 'session-payout.session-score-card-label'
 }
 
-export function buildAwards(clips: number): PayoutAward[] {
-  if (clips <= 0) return []
-
-  return [{ key: scoreLadder.key, amount: clips }]
-}
-
 export function payoutLabelOf(key: RewardKey) {
   return LABELS[key]
-}
-
-export function totalEarned(awards: PayoutAward[]) {
-  return awards.reduce((sum, award) => sum + award.amount, 0)
-}
-
-export function payoutBalance(balance: number | null, awards: PayoutAward[]): PayoutBalance | null {
-  if (balance === null) return null
-
-  const before = Math.max(0, balance - totalEarned(awards))
-
-  return { before, after: balance }
 }
 
 export function dealSfx(step: number): SfxRole {

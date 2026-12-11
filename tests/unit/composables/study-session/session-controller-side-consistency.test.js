@@ -49,7 +49,6 @@ vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
     award: vi.fn(),
     powerUps: () => ({ equipped: [], charges: {} })
   }),
-  usePaperclipBalance: () => ref(null),
   useRoundLoadout: () => ref([])
 }))
 

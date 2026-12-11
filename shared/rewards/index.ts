@@ -21,11 +21,13 @@ export {
 } from './pass-points.ts'
 export {
   ladderClips,
+  ladderRung,
   SCORE_LADDER,
   scoreLadder,
   scoreLadderOccasion,
   sessionPlayOccasion,
-  sessionSpendOccasion
+  sessionSpendOccasion,
+  type LadderRung
 } from './study.ts'
 
 export const REWARDS = [...STUDY_REWARDS] as const

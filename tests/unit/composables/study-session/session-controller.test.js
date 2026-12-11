@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { createApp, h, nextTick, ref } from 'vue'
+import { createApp, h, ref } from 'vue'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 import { studyState, testRound } from '@tests/fixtures/study-session'
@@ -129,17 +129,10 @@ vi.mock('@/composables/card', () => ({
   useCardMutations: () => ({ moveCards: vi.fn() })
 }))
 
-const studyRewards = await vi.hoisted(async () => {
-  const { ref } = await import('vue')
-  return {
-    award: vi.fn(),
-    balance: ref(null)
-  }
-})
+const { studyRewards } = vi.hoisted(() => ({ studyRewards: { award: vi.fn() } }))
 
 vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
   useStudyRewardsPort: () => ({ award: studyRewards.award }),
-  usePaperclipBalance: () => studyRewards.balance,
   useRoundLoadout: () => ref([])
 }))
 
@@ -191,7 +184,6 @@ describe('session-controller', () => {
     active_card.value = { id: 1, deck_id: 1 }
     mockDispatch.mockReset()
     studyRewards.award.mockClear()
-    studyRewards.balance.value = null
     capturedConnect.current = null
     capturedPortsDeps.current = null
     localStorage.clear()
@@ -239,17 +231,6 @@ describe('session-controller', () => {
   })
 
   describe('study rewards', () => {
-    test('paperclip_balance is the shown paperclip balance', async () => {
-      const { controller } = makeController()
-
-      expect(controller.paperclip_balance.value).toBeNull()
-
-      studyRewards.balance.value = 10
-      await nextTick()
-
-      expect(controller.paperclip_balance.value).toBe(10)
-    })
-
     test('reads the session clips from the study view live', () => {
       state.value = 'loading'
       const { context } = makeController()

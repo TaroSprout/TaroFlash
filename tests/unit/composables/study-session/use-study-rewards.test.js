@@ -1,11 +1,10 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 
-const { rewardStore, paperclipStore, inventoryStore } = await vi.hoisted(async () => {
+const { rewardStore, inventoryStore } = await vi.hoisted(async () => {
   const { reactive } = await import('vue')
 
   return {
     rewardStore: reactive({ award: () => 0 }),
-    paperclipStore: reactive({ balance: 10 }),
     inventoryStore: reactive({
       startingLoadout: [],
       loadoutReady: () => Promise.resolve(),
@@ -16,13 +15,10 @@ const { rewardStore, paperclipStore, inventoryStore } = await vi.hoisted(async (
 
 vi.mock('@/stores/rewards', () => ({ useRewardStore: () => rewardStore }))
 
-vi.mock('@/stores/paperclips', () => ({ usePaperclipStore: () => paperclipStore }))
-
 vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => inventoryStore }))
 
 import { scoreLadder } from '@shared/rewards'
 import {
-  usePaperclipBalance,
   useRoundLoadout,
   useStudyRewardsPort
 } from '@/views/study-session/composables/use-study-rewards'
@@ -32,7 +28,6 @@ let award
 beforeEach(() => {
   award = vi.fn()
   rewardStore.award = award
-  paperclipStore.balance = 10
   inventoryStore.startingLoadout = []
   inventoryStore.loadoutReady = () => Promise.resolve()
   inventoryStore.ownedCountOf = () => 0
@@ -168,25 +163,5 @@ describe('useRoundLoadout', () => {
     inventoryStore.startingLoadout = null
 
     expect(useRoundLoadout(useStudyRewardsPort()).value).toEqual([])
-  })
-})
-
-describe('usePaperclipBalance', () => {
-  test('is null until the balance is known', () => {
-    paperclipStore.balance = undefined
-
-    expect(usePaperclipBalance().value).toBeNull()
-  })
-
-  test('reads the shown balance', () => {
-    expect(usePaperclipBalance().value).toBe(10)
-  })
-
-  test('follows the shown balance', () => {
-    const balance = usePaperclipBalance()
-
-    paperclipStore.balance = 14
-
-    expect(balance.value).toBe(14)
   })
 })

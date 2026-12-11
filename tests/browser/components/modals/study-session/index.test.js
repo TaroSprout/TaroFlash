@@ -60,9 +60,9 @@ const {
   session_decks_ref,
   editing_ref,
   cards_ref,
-  session_clips_ref,
+  session_score_ref,
+  round_target_ref,
   payout_beat_ref,
-  paperclip_balance_ref,
   mockBack,
   mockDismiss,
   mockStartSession,
@@ -81,9 +81,9 @@ const {
   const session_decks_ref = ref([{ id: 1, title: 'My Deck' }])
   const editing_ref = ref(false)
   const cards_ref = ref([])
-  const session_clips_ref = ref(null)
+  const session_score_ref = ref(null)
+  const round_target_ref = ref(null)
   const payout_beat_ref = ref('deal')
-  const paperclip_balance_ref = ref(null)
   const mockBack = vi.fn()
   const mockDismiss = vi.fn()
   const mockStartSession = vi.fn()
@@ -118,10 +118,10 @@ const {
         decks: session_decks_ref,
         cards: cards_ref,
         payout_beat: payout_beat_ref,
-        session_clips: session_clips_ref,
-        session_score: ref(null),
+        session_clips: ref(null),
+        session_score: session_score_ref,
         score_beat: ref({ bank: 'still', shown: { points: 0, fortune: 1 }, arrival: null }),
-        round_target: ref(null),
+        round_target: round_target_ref,
         arrival_preview: ref(null),
         session_loadout: ref([]),
         round_loadout: ref([]),
@@ -133,8 +133,7 @@ const {
       },
       dispatch: mockDispatch,
       handles: { registerScoreHeader: vi.fn(), unregisterScoreHeader: vi.fn() }
-    },
-    paperclip_balance: paperclip_balance_ref
+    }
   }
 
   return {
@@ -144,9 +143,9 @@ const {
     session_decks_ref,
     editing_ref,
     cards_ref,
-    session_clips_ref,
+    session_score_ref,
+    round_target_ref,
     payout_beat_ref,
-    paperclip_balance_ref,
     mockBack,
     mockDismiss,
     mockStartSession,
@@ -189,7 +188,7 @@ const SessionStudyingStub = defineComponent({
 
 const SessionPayoutStub = defineComponent({
   name: 'SessionPayout',
-  props: ['clips', 'balance', 'beat'],
+  props: ['score', 'target', 'beat'],
   emits: ['dealt', 'close'],
   setup(_props, { emit }) {
     return () =>
@@ -287,9 +286,9 @@ describe('StudySession (index.vue)', () => {
     session_decks_ref.value = [{ id: 1, title: 'My Deck' }]
     editing_ref.value = false
     cards_ref.value = []
-    session_clips_ref.value = null
+    session_score_ref.value = null
+    round_target_ref.value = null
     payout_beat_ref.value = 'deal'
-    paperclip_balance_ref.value = null
     capturedControllerOptions.current = null
     captured_veto = undefined
   })
@@ -416,24 +415,28 @@ describe('StudySession (index.vue)', () => {
     expect(SlotProbe.in(wrapper, 'session-studying-stub').exists).toBe(false)
   })
 
-  test('the session clips, paperclip balance, and payout beat are forwarded to session-payout', async () => {
+  test('the session score, round target, and payout beat are forwarded to session-payout', async () => {
     const { wrapper } = makeWrapper()
-    session_clips_ref.value = 3
-    paperclip_balance_ref.value = 340
+    session_score_ref.value = { points: 900, fortune: 1.5 }
+    round_target_ref.value = 1000
     payout_beat_ref.value = 'rest'
 
     await finishSession()
 
-    expect(wrapper.payout_component.props()).toEqual({ clips: 3, balance: 340, beat: 'rest' })
+    expect(wrapper.payout_component.props()).toEqual({
+      score: { points: 900, fortune: 1.5 },
+      target: 1000,
+      beat: 'rest'
+    })
   })
 
-  test('session-payout reads zero clips while the view has none', async () => {
+  test('session-payout reads no score or target while the view has none', async () => {
     const { wrapper } = makeWrapper()
 
     await finishSession()
 
-    expect(wrapper.payout_component.props('clips')).toBe(0)
-    expect(wrapper.payout_component.props('balance')).toBeNull()
+    expect(wrapper.payout_component.props('score')).toBeNull()
+    expect(wrapper.payout_component.props('target')).toBeNull()
   })
 
   test('the payout dealt event dispatches payout-dealt', async () => {

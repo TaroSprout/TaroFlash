@@ -70,7 +70,7 @@ describe('ShopItemRow', () => {
     const row = mountRow()
 
     expect(row.name.text()).toBe('Redemption')
-    expect(row.owned.text()).toBe('×0')
+    expect(row.medal.owned.text()).toBe('×0')
     expect(row.price.amount.text()).toBe(String(REDEMPTION.cost))
   })
 
@@ -80,17 +80,17 @@ describe('ShopItemRow', () => {
     const row = mountRow()
 
     expect(inventoryStore.ownedCountOf).toHaveBeenCalledWith(REDEMPTION.key)
-    expect(row.owned.text()).toBe('×3')
+    expect(row.medal.owned.text()).toBe('×3')
   })
 
   test('pins the owned count to the medal on the yellow palette', () => {
     const row = mountRow()
 
-    expect(row.medal_owned.attributes('data-palette')).toBe('yellow')
+    expect(row.medal.owned.attributes('data-palette')).toBe('yellow')
   })
 
   test.each([true, false])('the owned chip follows the row selected state (%s)', (active) => {
-    const chip = mountRow({ active }).owned
+    const chip = mountRow({ active }).medal.owned
 
     expect(chip.attributes('data-active')).toBe(String(active))
   })
@@ -99,7 +99,7 @@ describe('ShopItemRow', () => {
     shop.owned.value = 1
     inventoryStore.ownedCountOf.mockImplementation(() => shop.owned.value)
     const row = mountRow()
-    const chip = row.owned
+    const chip = row.medal.owned
 
     shop.owned.value = 2
     await shop.events.purchased.emit({
@@ -138,13 +138,13 @@ describe('ShopItemRow', () => {
     await nextTick()
 
     expect(bumpCount).not.toHaveBeenCalled()
-    expect(row.owned.text()).toBe('×3')
+    expect(row.medal.owned.text()).toBe('×3')
   })
 
   test('tints its medal with the item palette', () => {
     const row = mountRow()
 
-    expect(row.medal.attributes('data-palette')).toBe('teal')
+    expect(row.medal.root.attributes('data-palette')).toBe('teal')
   })
 
   test('an active row holds the selected state on the yellow palette without the tap sweep', () => {

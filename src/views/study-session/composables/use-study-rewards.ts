@@ -7,7 +7,6 @@ import {
   sessionSpendOccasion
 } from '@shared/rewards'
 import type { RoundLoadout } from '@shared/round'
-import { usePaperclipStore } from '@/stores/paperclips'
 import { useInventoryStore } from '@/stores/inventory'
 import { useRewardStore } from '@/stores/rewards'
 import type { BankEffect, SpendEffect } from '../machine/machine-types'
@@ -51,12 +50,6 @@ export function useStudyRewardsPort(): SessionPorts['rewards'] {
   }
 
   return { powerUps, settled, award, spend }
-}
-
-export function usePaperclipBalance(): ComputedRef<number | null> {
-  const paperclips = usePaperclipStore()
-
-  return computed(() => paperclips.balance ?? null)
 }
 
 export function useRoundLoadout(

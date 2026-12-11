@@ -1,6 +1,7 @@
 import SessionHeaderScoreComponent from '@/views/study-session/session-header-score.vue'
-import { FortuneMark } from '@/components/items'
 import { Section } from '@tests/support/vtu/section'
+import { ScoreTally } from '../session-score/score-tally/score-tally.js'
+import { ScoreTrack } from '../session-score/score-track/score-track.js'
 import { SESSION_HEADER_SCORE } from './selectors.js'
 
 export class SessionHeaderScore extends Section {
@@ -8,23 +9,23 @@ export class SessionHeaderScore extends Section {
   static component = SessionHeaderScoreComponent
 
   get tally() {
-    return this.el('tally')
+    return new ScoreTally(this)
   }
 
   get points() {
-    return this.el('points')
+    return this.tally.points
   }
 
   get times() {
-    return this.el('times')
+    return this.tally.times
   }
 
   get times_sr() {
-    return this.el('times-sr')
+    return this.tally.times_sr
   }
 
   get fortune() {
-    return this.child(FortuneMark)
+    return this.tally.fortune
   }
 
   get target() {
@@ -32,11 +33,11 @@ export class SessionHeaderScore extends Section {
   }
 
   get track() {
-    return this.el('track')
+    return new ScoreTrack(this).bar
   }
 
   get fill() {
-    return this.el('fill')
+    return new ScoreTrack(this).fill
   }
 
   get target_label() {

@@ -1,6 +1,7 @@
 import ShopItemRowComponent from '@/views/shop/shop-item-row.vue'
 import { Section } from '@tests/support/vtu/section'
 import { Paperclips } from '@tests/support/components/ui-kit/paperclips/paperclips.js'
+import { ShopItemMedal } from '../shop-item-medal/shop-item-medal.js'
 import { SHOP_ITEM_ROW } from './selectors.js'
 
 export class ShopItemRow extends Section {
@@ -8,15 +9,7 @@ export class ShopItemRow extends Section {
   static component = ShopItemRowComponent
 
   get medal() {
-    return this.el('medal')
-  }
-
-  get owned() {
-    return this.el('owned')
-  }
-
-  get medal_owned() {
-    return new ShopItemRow(() => this.medal, { rootless: true }).owned
+    return new ShopItemMedal(this)
   }
 
   get name() {

@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { usePayoutFlow } from '@/components/rewards/session-payout/use-payout-flow'
+import { usePayoutFlow } from '@/views/study-session/session-payout/use-payout-flow'
 import { mountComposable } from '@tests/helpers/mount-composable'
 
 const { motion } = vi.hoisted(() => ({ motion: { prefers_reduced_motion: false } }))
