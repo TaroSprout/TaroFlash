@@ -13,6 +13,8 @@ const DESKTOP_INSETS = {
 
 const LANE_FOOT_PB = 'max(0px, calc(var(--dialog-px) - env(safe-area-inset-bottom)))'
 
+const MOBILE_COLUMN_PB = 'max(0px, calc(env(safe-area-inset-bottom) - var(--keyboard-height, 0px)))'
+
 const MOBILE_INSETS = {
   '--dialog-inset-start': 'var(--content-start)',
   '--dialog-inset-end': 'var(--content-end)'
@@ -41,16 +43,17 @@ const inset_style = computed(() => (viewport.value === 'mobile' ? MOBILE_INSETS 
 
 const corner_class = computed(() => {
   if (lane.active.value)
-    return 'bottom-(--dock-box-bottom) left-[calc(100%-var(--dock-lane-width)+var(--dock-axis))] -translate-x-1/2 transition-[bottom,left] duration-(--dock-move)'
-  if (viewport.value === 'mobile')
-    return 'right-(--content-end) bottom-[calc(env(safe-area-inset-bottom)+var(--dialog-px))]'
+    return 'bottom-[max(var(--dock-box-bottom),var(--dialog-foot-edge))] left-[calc(100%-var(--dock-lane-width)+var(--dock-axis))] -translate-x-1/2 transition-[bottom,left] duration-(--dock-move)'
+  if (viewport.value === 'mobile') return 'right-(--content-end) bottom-(--dialog-foot-edge)'
 
-  return 'right-(--dialog-px) bottom-(--dialog-px)'
+  return 'right-(--dialog-px) bottom-(--dialog-foot-edge)'
 })
 
 const content_grid_style = computed(() => ({
   '--content-grid-padding': viewport.value === 'mobile' ? '0px' : 'var(--dialog-px)',
   '--dialog-foot-pb': lane.active.value ? LANE_FOOT_PB : 'var(--dialog-px)',
+  '--dialog-column-pb': viewport.value === 'mobile' ? MOBILE_COLUMN_PB : '0px',
+  '--dialog-foot-edge': 'calc(var(--dialog-column-pb) + var(--dialog-foot-pb))',
   '--content-grid-max-width': size_spec.value.content_max_width,
   '--content-grid-breakout-max-width': size_spec.value.content_breakout_max_width,
   ...inset_style.value
@@ -75,7 +78,7 @@ const content_grid_style = computed(() => ({
       class="content-grid relative h-full w-full grid-rows-[auto_minmax(0,1fr)_auto] [:where(&>*)]:row-start-2 [&>[data-floating]]:z-10 has-[[data-dialog-card-toolbar]]:[--dialog-body-pb:0px]"
       :class="
         viewport === 'mobile'
-          ? 'pl-(--content-start) pr-(--content-end) pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--keyboard-height,0px)))]'
+          ? 'pl-(--content-start) pr-(--content-end) pb-(--dialog-column-pb)'
           : ''
       "
       :style="content_grid_style"
@@ -86,10 +89,12 @@ const content_grid_style = computed(() => ({
         v-if="slots.corner"
         data-testid="dialog-card__corner"
         data-floating
-        class="ui-kit-btn-tokens--base pointer-events-none absolute col-auto! row-auto! flex w-(--btn-height) justify-center"
+        class="ui-kit-btn-tokens--xl pointer-events-none absolute col-auto! row-auto! h-(--btn-height)"
         :class="corner_class"
       >
-        <slot name="corner"></slot>
+        <div class="ui-kit-btn-tokens--base flex h-full w-(--btn-height) items-end justify-center">
+          <slot name="corner"></slot>
+        </div>
       </div>
     </div>
   </div>
