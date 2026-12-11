@@ -20,6 +20,7 @@ export {
   type PassForecast
 } from './pass-points.ts'
 export {
+  lootOccasion,
   roundCleared,
   roundClearedOccasion,
   scoreLadder,

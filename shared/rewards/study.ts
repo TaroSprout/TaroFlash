@@ -32,3 +32,7 @@ export function sessionPlayOccasion(
 ): string {
   return occasion('session', session_id, 'play', play_index, charge_index)
 }
+
+export function lootOccasion(session_id: string, index: number): string {
+  return occasion('session', session_id, 'loot', index)
+}
