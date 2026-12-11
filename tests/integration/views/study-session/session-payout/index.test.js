@@ -3,7 +3,6 @@ import { defineComponent, h, ref } from 'vue'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { emitSfx } from '@/sfx/bus'
 import { hideFooter } from '@/utils/animations/payout-awards'
-import { revealAndCount } from '@/utils/animations/payout-footer'
 import { holdPayout } from '@/utils/animations/payout-holds'
 import { dealLoot, hideLoot, restLoot } from '@/utils/animations/payout-loot'
 import { dealRows, hideRows, restRows } from '@/utils/animations/payout-rows'
@@ -12,7 +11,10 @@ import SessionPayoutComponent from '@/views/study-session/session-payout/index.v
 import { SessionPayout } from '@tests/support/views/study-session/sections/session-payout/session-payout.js'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 
-const { motion } = vi.hoisted(() => ({ motion: { reduced: false } }))
+const { motion, riseFooter } = vi.hoisted(() => ({
+  motion: { reduced: false },
+  riseFooter: vi.fn()
+}))
 
 vi.mock('@/stores/motion', async () => {
   const { motionStoreStub } = await import('@tests/fixtures/motion')
@@ -23,10 +25,9 @@ vi.mock('@/stores/motion', async () => {
 
 vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
   ...(await importOriginal()),
-  hideFooter: vi.fn()
+  hideFooter: vi.fn(),
+  revealFooter: (onEnter) => (el) => riseFooter(el, onEnter)
 }))
-
-vi.mock('@/utils/animations/payout-footer', () => ({ revealAndCount: vi.fn() }))
 
 vi.mock('@/utils/animations/payout-holds', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -73,7 +74,7 @@ const Machine = defineComponent({
 
 const GLOBAL = { provide: { [dialogCardViewportKey]: { value: 'desktop' } } }
 
-const STEPS = [sweepTrack, dealRows, dealLoot, revealAndCount]
+const STEPS = [sweepTrack, dealRows, dealLoot, riseFooter]
 
 function mountPayout(props = {}, { driven = true } = {}) {
   const options = { props: { ...PAYOUT_PROPS, ...props }, global: GLOBAL }
@@ -140,7 +141,7 @@ async function landAll() {
 }
 
 function footerHooks() {
-  return vi.mocked(revealAndCount).mock.calls[0][2]
+  return { onEnter: vi.mocked(riseFooter).mock.calls[0][1] }
 }
 
 enableAutoUnmount(afterEach)
@@ -267,10 +268,10 @@ describe('SessionPayout (index.vue)', () => {
 
       await land(dealRows)
       expect(dealLoot).toHaveBeenCalledTimes(1)
-      expect(revealAndCount).not.toHaveBeenCalled()
+      expect(riseFooter).not.toHaveBeenCalled()
 
       await land(dealLoot)
-      expect(revealAndCount).toHaveBeenCalledTimes(1)
+      expect(riseFooter).toHaveBeenCalledTimes(1)
     })
 
     test('reports dealt only once the whole sequence has played', async () => {
@@ -281,7 +282,7 @@ describe('SessionPayout (index.vue)', () => {
       await land(dealLoot)
       expect(wrapper.emitted('dealt')).toBeUndefined()
 
-      await land(revealAndCount)
+      await land(riseFooter)
 
       expect(wrapper.emitted('dealt')).toHaveLength(1)
     })
@@ -309,21 +310,12 @@ describe('SessionPayout (index.vue)', () => {
       expect(vi.mocked(emitSfx).mock.calls.map((call) => call[0])).toEqual(['payout.deal-2'])
     })
 
-    test('counts the cash-out chip up from 0 to the total', async () => {
+    test('the cash-out chip holds the settled total from the start', async () => {
       const wrapper = mountPayout()
       await flushPromises()
-      expect(wrapper.footer.cash_out_chip_amount.text()).toBe('0')
+      expect(wrapper.footer.cash_out_chip_amount.text()).toBe('15')
 
-      await land(sweepTrack)
-      await land(dealRows)
-      await land(dealLoot)
-      expect(vi.mocked(revealAndCount).mock.calls[0][1]).toBe(15)
-
-      footerHooks().onCount(8)
-      await flushPromises()
-      expect(wrapper.footer.cash_out_chip_amount.text()).toBe('8')
-
-      await land(revealAndCount)
+      await landAll()
       expect(wrapper.footer.cash_out_chip_amount.text()).toBe('15')
     })
 
@@ -380,10 +372,10 @@ describe('SessionPayout (index.vue)', () => {
       await landHold(2)
       await land(dealLoot)
       expect(vi.mocked(holdPayout).mock.calls.at(-1)).toEqual([0.25])
-      expect(revealAndCount).not.toHaveBeenCalled()
+      expect(riseFooter).not.toHaveBeenCalled()
 
       await landHold(3)
-      expect(revealAndCount).toHaveBeenCalledTimes(1)
+      expect(riseFooter).toHaveBeenCalledTimes(1)
     })
 
     test('cashing out during a hold stops the sequence there', async () => {
@@ -451,7 +443,7 @@ describe('SessionPayout (index.vue)', () => {
       await wrapper.setProps({ beat: 'rest' })
       await landAll()
 
-      expect(revealAndCount).toHaveBeenCalledTimes(1)
+      expect(riseFooter).toHaveBeenCalledTimes(1)
       expect(wrapper.emitted('dealt')).toBeUndefined()
     })
 
@@ -487,18 +479,17 @@ describe('SessionPayout (index.vue)', () => {
       expect(wrapper.emitted('close')).toHaveLength(1)
     })
 
-    test('cashing out mid-count lands the chip on the total', async () => {
+    test('cashing out mid-rise leaves the chip on the total', async () => {
       const wrapper = mountPayout()
       await flushPromises()
       await land(sweepTrack)
       await land(dealRows)
       await land(dealLoot)
-      footerHooks().onCount(4)
 
       await wrapper.footer.cash_out.trigger('click')
       await flushPromises()
 
-      expect(handleOf(revealAndCount).kill).toHaveBeenCalled()
+      expect(handleOf(riseFooter).kill).toHaveBeenCalled()
       expect(wrapper.footer.cash_out_chip_amount.text()).toBe('15')
       expect(wrapper.emitted('dealt')).toBeUndefined()
       expect(wrapper.emitted('close')).toHaveLength(1)
