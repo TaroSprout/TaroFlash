@@ -4,6 +4,7 @@ import type { StudyBonus } from '@shared/rewards'
 export type AwardFact =
   | { kind: 'bank-score'; key: StudyBonus['key']; clips: number }
   | { kind: 'spend'; key: PowerUpKey; at: SpendAt }
+  | { kind: 'grant-loot'; key: PowerUpKey; index: number }
 
 export type SessionFact =
   | { kind: 'card-served'; card_id: number }
@@ -14,7 +15,8 @@ export type SessionFact =
 
 const AWARD_KINDS: readonly string[] = [
   'bank-score',
-  'spend'
+  'spend',
+  'grant-loot'
 ] satisfies readonly AwardFact['kind'][]
 
 export function droppedOnServe<T>(held: T | null, facts: readonly SessionFact[]): T | null {
