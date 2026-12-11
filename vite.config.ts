@@ -11,6 +11,8 @@ import tailwindcss from '@tailwindcss/vite'
 import { lintBaselineOverrides } from './scripts/guards/lint-baseline.ts'
 import {
   rootRestrictedImports,
+  sessionDomainRestrictedImports,
+  sessionMachineRestrictedImports,
   sharedRestrictedImports,
   sharedRewardsRestrictedImports,
   sharedRewardsRootRestrictedImports,
@@ -168,6 +170,18 @@ export default defineConfig({
         files: ['shared/rewards/*.ts'],
         rules: {
           'no-restricted-imports': ['error', sharedRewardsRootRestrictedImports]
+        }
+      },
+      {
+        files: ['src/composables/study-session/**'],
+        rules: {
+          'no-restricted-imports': ['error', sessionDomainRestrictedImports]
+        }
+      },
+      {
+        files: ['src/views/study-session/machine/**'],
+        rules: {
+          'no-restricted-imports': ['error', sessionMachineRestrictedImports]
         }
       },
       {

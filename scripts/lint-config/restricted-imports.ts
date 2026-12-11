@@ -25,6 +25,28 @@ const REWARDS_RESTRICTED_IMPORT_PATHS = [
   { name: '@shared/rewards/index.ts', message: REWARDS_BARREL_MESSAGE }
 ]
 
+const FRAMEWORK_FREE_MESSAGE =
+  'The study-session domain and machine run without Vue or Pinia so they stay pure and testable. Expose plain state and let a composable in views/study-session/composables bind it.'
+
+const FRAMEWORK_FREE_PATHS = [
+  ...RESTRICTED_IMPORT_PATHS,
+  { name: 'vue', message: FRAMEWORK_FREE_MESSAGE },
+  { name: 'pinia', message: FRAMEWORK_FREE_MESSAGE },
+  { name: '@pinia/colada', message: FRAMEWORK_FREE_MESSAGE }
+]
+
+const NO_COMPONENTS_PATTERN = {
+  group: ['@/components/*'],
+  message:
+    'The study-session domain and machine never import a component. Declare the type or value they need on their own side and let the view bind the two.'
+}
+
+const NO_SHELL_PATTERN = {
+  group: ['../shell/*', '@/views/study-session/shell/*'],
+  message:
+    'The machine returns effects and never reaches the shell that runs them. Declare the effect type in machine-types.ts and let the runner consume it.'
+}
+
 export const rootRestrictedImports = {
   paths: RESTRICTED_IMPORT_PATHS,
   patterns: RESTRICTED_IMPORT_PATTERNS
@@ -51,4 +73,14 @@ export const sharedRewardsRootRestrictedImports = {
     ...SHARED_IMPORT_PATTERNS,
     { regex: '^\\./index(\\.ts)?$', message: REWARDS_BARREL_MESSAGE }
   ]
+}
+
+export const sessionDomainRestrictedImports = {
+  paths: FRAMEWORK_FREE_PATHS,
+  patterns: [...RESTRICTED_IMPORT_PATTERNS, NO_COMPONENTS_PATTERN]
+}
+
+export const sessionMachineRestrictedImports = {
+  paths: FRAMEWORK_FREE_PATHS,
+  patterns: [...RESTRICTED_IMPORT_PATTERNS, NO_COMPONENTS_PATTERN, NO_SHELL_PATTERN]
 }
