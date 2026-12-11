@@ -35,6 +35,7 @@ const frame_style = computed(() => ({ rotate: `${tilt.value}deg` }))
     <round-card-boss
       v-else-if="look.kind === 'boss'"
       :boss="look.boss"
+      :name="look.name"
       :numeral="numeral"
       :finished="finished"
     />

@@ -2,15 +2,16 @@
 import { useI18n } from 'vue-i18n'
 import UiImage from '@/components/ui-kit/image.vue'
 import RoundCardFront from './round-card-front.vue'
-import type { RoundBoss } from './round-look'
+import type { RoundBoss, RoundName } from './round-look'
 
 type RoundCardBossProps = {
   boss: RoundBoss
+  name: RoundName
   numeral: string
   finished: boolean
 }
 
-const { boss, numeral, finished } = defineProps<RoundCardBossProps>()
+const { boss, name, numeral, finished } = defineProps<RoundCardBossProps>()
 
 const { t } = useI18n()
 </script>
@@ -18,6 +19,7 @@ const { t } = useI18n()
 <template>
   <round-card-front
     :data-boss="boss"
+    :name="name"
     :numeral="numeral"
     :finished="finished"
     class="round-card-boss"

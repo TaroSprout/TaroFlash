@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import UiIcon from '@/components/ui-kit/icon.vue'
+import type { RoundName } from './round-look'
 
 type RoundCardFrontProps = {
+  name: RoundName
   numeral: string
   finished: boolean
 }
@@ -14,7 +16,7 @@ const CORNERS = [
   'right-[calc(34*var(--round-px))] bottom-[calc(34*var(--round-px))]'
 ]
 
-const { numeral, finished } = defineProps<RoundCardFrontProps>()
+const { name, numeral, finished } = defineProps<RoundCardFrontProps>()
 
 defineSlots<{
   rules?: () => unknown
@@ -61,7 +63,7 @@ const { t } = useI18n()
         data-testid="round-card__name"
         class="rounded-[calc(17*var(--round-px))] bg-(--round-pill) px-[calc(20*var(--round-px))] py-[calc(5*var(--round-px))] text-[calc(19*var(--round-px))] leading-[calc(24*var(--round-px))] text-(--round-on-pill)"
       >
-        {{ t('study-session.round.card-name') }}
+        {{ t(`study-session.round.card-name.${name}`) }}
       </span>
     </div>
   </div>

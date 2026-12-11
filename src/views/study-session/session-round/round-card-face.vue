@@ -28,6 +28,7 @@ const check_shift = computed(() =>
   <round-card-front
     :data-palette="look.palette"
     :data-window="look.window"
+    :name="look.name"
     :numeral="numeral"
     :finished="finished"
     :class="check_shift"
