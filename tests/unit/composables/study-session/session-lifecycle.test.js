@@ -56,7 +56,7 @@ const SESSION_ID = 'a1b2c3d4-0000-4000-8000-000000000000'
 
 const IDENTITY = { session_id: SESSION_ID, deck_ids: [1, 2] }
 
-const SNAPSHOT = { version: 7, ...IDENTITY, sides: {}, closed: false }
+const SNAPSHOT = { version: 8, ...IDENTITY, sides: {}, closed: false }
 
 const OTHER_DECK_ID = 2
 
@@ -960,7 +960,7 @@ describe('awards', () => {
 
     expect(award).toHaveBeenCalledExactlyOnceWith({
       kind: 'bank-score',
-      clips: 7,
+      clips: 20,
       session_id: 's1'
     })
   })

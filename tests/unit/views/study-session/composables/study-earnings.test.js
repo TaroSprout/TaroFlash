@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
 import { shallowRef } from 'vue'
-import { sessionScore } from '@shared/rewards'
+import { scoreLadder } from '@shared/rewards'
 import { useStudyRewardsPort } from '@/views/study-session/composables/use-study-rewards'
 import { INITIAL } from '@/views/study-session/machine/session-state'
 import { snapshotOf } from '@/composables/study-session/session-snapshot'
@@ -146,8 +146,8 @@ describe('a first pass stays in the score', () => {
     const { presented } = await passThenRegradeAgain()
 
     expect(viewOf(presented.value).active_card).toBeUndefined()
-    expect(viewOf(presented.value).session_clips).toBe(7)
-    expect(rewardStore.award).toHaveBeenCalledExactlyOnceWith(sessionScore, 'session:s1:score', 7)
+    expect(viewOf(presented.value).session_clips).toBe(20)
+    expect(rewardStore.award).toHaveBeenCalledExactlyOnceWith(scoreLadder, 'session:s1:ladder', 20)
   })
 
   test('a refresh after the session ends shows the same score without banking it again', async () => {
@@ -158,7 +158,7 @@ describe('a first pass stays in the score', () => {
     const { presented, resume } = makeSession()
     await resume(snapshot)
 
-    expect(viewOf(presented.value).session_clips).toBe(7)
+    expect(viewOf(presented.value).session_clips).toBe(20)
     expect(rewardStore.award).not.toHaveBeenCalled()
   })
 })

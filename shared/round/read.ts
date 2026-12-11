@@ -8,7 +8,8 @@ import {
   type PlayContext,
   type SlottedKey
 } from '@shared/powerups'
-import { bankedClips } from '@shared/rewards'
+import { ladderClips } from '@shared/rewards'
+import { roundResult } from './target.ts'
 import type { RoundScore, RoundState } from './types.ts'
 
 const NO_KEYS: readonly SlottedKey[] = []
@@ -18,7 +19,9 @@ export function roundScore(round: RoundState): RoundScore {
 }
 
 export function roundClips(round: RoundState): number {
-  return bankedClips(round.score)
+  const result = roundResult({ target: round.target, ...round.score })
+
+  return ladderClips(result)
 }
 
 export function roundLoadout(round: RoundState): readonly SlottedKey[] {

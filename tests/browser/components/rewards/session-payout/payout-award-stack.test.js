@@ -6,7 +6,7 @@ import { PayoutAwardStack } from '@tests/support/components/rewards/session-payo
 
 let stack
 
-const STACK_PROPS = { awards: [{ key: 'study.session_score', amount: 3 }], is_dealt: false }
+const STACK_PROPS = { awards: [{ key: 'study.score_ladder', amount: 3 }], is_dealt: false }
 const pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
 
 function mountStack(props = {}) {
@@ -16,7 +16,7 @@ function mountStack(props = {}) {
     attachTo: document.body
   })
 
-  return getComputedStyle(stack.award('study.session_score').element)
+  return getComputedStyle(stack.award('study.score_ladder').element)
 }
 
 afterEach(() => {

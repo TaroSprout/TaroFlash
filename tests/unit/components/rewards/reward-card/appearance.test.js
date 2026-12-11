@@ -3,7 +3,7 @@ import { appearanceOf, REWARD_FINISHES } from '@/components/rewards/reward-card/
 
 describe('appearanceOf', () => {
   test('a session score wears the payout paperclip look', () => {
-    expect(appearanceOf('study.session_score')).toEqual({ palette: 'teal', finish: 'plain' })
+    expect(appearanceOf('study.score_ladder')).toEqual({ palette: 'teal', finish: 'plain' })
   })
 
   test('REWARD_FINISHES lists only the finishes a reward wears', () => {

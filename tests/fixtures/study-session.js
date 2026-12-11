@@ -1,6 +1,5 @@
 import { Rating } from 'ts-fsrs'
 import { startPowerUps } from '@shared/powerups'
-import { POINTS_PER_CLIP } from '@shared/rewards'
 import { startScore } from '@shared/round'
 import { START_POSITION, positionOn } from '@/views/study-session/machine/session-position'
 import { INITIAL } from '@/views/study-session/machine/session-state'
@@ -30,7 +29,7 @@ export function testRound({
   answers = [],
   powerups = null,
   dealt = {},
-  target = 0
+  target = 1
 } = {}) {
   return { score, answers, powerups, dealt, target }
 }
@@ -104,6 +103,6 @@ export function studyState(session, ui = {}, at = new Date('2026-03-01T12:00:00Z
   return { session, ui: { ...INITIAL.ui, position, ...ui } }
 }
 
-export function bankingScore(clips = 1) {
-  return { ...startScore(), points: clips * POINTS_PER_CLIP }
+export function bankingScore() {
+  return { ...startScore(), points: 1 }
 }

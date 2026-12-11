@@ -42,7 +42,7 @@ import { awardOp, buyOp, useLedgerStore } from '@/stores/ledger'
 import { usePaperclipStore } from '@/stores/paperclips'
 import { clearDeviceStorage, trackDeviceStorage } from '@tests/helpers/device-storage'
 
-const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amount: 3 })
+const award = awardOp({ key: 'study.score_ladder', occasion: 'session:s1', amount: 3 })
 const buy = buyOp({ key: 'redemption', occasion: 'u1', cost: 2 })
 
 describe('usePaperclipStore', () => {

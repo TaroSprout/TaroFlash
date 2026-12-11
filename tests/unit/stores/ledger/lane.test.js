@@ -34,7 +34,7 @@ import { clearDeviceStorage, trackDeviceStorage } from '@tests/helpers/device-st
 const { add: addToOutbox, read: readOutbox } = createOutbox('ledger', parseOp, webStorage)
 
 function award(n) {
-  return awardOp({ key: 'study.session_score', occasion: `e${n}`, amount: 1 })
+  return awardOp({ key: 'study.score_ladder', occasion: `e${n}`, amount: 1 })
 }
 
 function awards(count, from = 0) {

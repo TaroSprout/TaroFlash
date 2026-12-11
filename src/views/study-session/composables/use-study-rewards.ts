@@ -1,9 +1,9 @@
 import { computed, type ComputedRef } from 'vue'
 import { HAND_POWER_UPS, type HandCharges, type SlottedKey, type SpendAt } from '@shared/powerups'
 import {
+  scoreLadder,
+  scoreLadderOccasion,
   sessionPlayOccasion,
-  sessionScore,
-  sessionScoreOccasion,
   sessionSpendOccasion
 } from '@shared/rewards'
 import type { RoundLoadout } from '@shared/round'
@@ -39,9 +39,9 @@ export function useStudyRewardsPort(): SessionPorts['rewards'] {
   }
 
   function award({ clips, session_id }: BankEffect): void {
-    const occasion = sessionScoreOccasion(session_id)
+    const occasion = scoreLadderOccasion(session_id)
 
-    rewards.award(sessionScore, occasion, clips)
+    rewards.award(scoreLadder, occasion, clips)
   }
 
   function spend({ key, at, session_id }: SpendEffect): void {

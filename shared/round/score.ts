@@ -1,9 +1,9 @@
 import { addFortune, type PayoutFiring } from '@shared/powerups'
-import { sessionScore } from '@shared/rewards'
+import { scoreLadder } from '@shared/rewards'
 import type { Payout, RoundScore } from './types.ts'
 
 export function startScore(): RoundScore {
-  return { points: 0, fortune: sessionScore.base_fortune }
+  return { points: 0, fortune: scoreLadder.base_fortune }
 }
 
 export function scoreCard(score: RoundScore, payout: Payout): RoundScore {

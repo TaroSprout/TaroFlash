@@ -10,7 +10,7 @@ import {
   play,
   startPowerUps
 } from '@shared/powerups'
-import { sessionScore } from '@shared/rewards'
+import { scoreLadder } from '@shared/rewards'
 
 const PLAIN = { difficulty_factor: 1, is_new: false, before_interval: 0, target_retention: 0.9 }
 const NEW = { is_new: true }
@@ -39,7 +39,7 @@ function answered(answers, equipped = []) {
 function folded(payouts) {
   const deltas = payouts.flat().map(({ fortune }) => fortune)
 
-  return deltas.reduce(addFortune, sessionScore.base_fortune)
+  return deltas.reduce(addFortune, scoreLadder.base_fortune)
 }
 
 function run(count, target_retention = 0.9) {

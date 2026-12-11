@@ -248,7 +248,7 @@ describe('session rewards', () => {
 
     expect(state.session.record.phase).toBe('summary')
     expect(effectsOf(effects, 'bank-score')).toEqual([
-      { kind: 'bank-score', clips: 1, session_id: 's1' }
+      { kind: 'bank-score', clips: 20, session_id: 's1' }
     ])
     expect(kinds.indexOf('bank-score')).toBeLessThan(kinds.indexOf('flush'))
     expect(kinds.at(-1)).toBe('persist')
