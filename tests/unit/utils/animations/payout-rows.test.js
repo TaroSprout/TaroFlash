@@ -34,7 +34,7 @@ vi.mock('gsap', () => ({
   }
 }))
 
-import { dealRows, hideRows } from '@/utils/animations/payout-rows'
+import { dealRows, hideRows, restRows } from '@/utils/animations/payout-rows'
 
 function rows(count) {
   return Array.from({ length: count }, () => document.createElement('li'))
@@ -52,6 +52,16 @@ describe('hideRows', () => {
     hideRows(els)
 
     expect(mockSet).toHaveBeenCalledWith(els, { opacity: 0, y: 16 })
+  })
+})
+
+describe('restRows', () => {
+  test('hands every row back to its rest', () => {
+    const els = rows(2)
+
+    restRows(els)
+
+    expect(mockSet).toHaveBeenCalledWith(els, { clearProps: 'transform,opacity' })
   })
 })
 
