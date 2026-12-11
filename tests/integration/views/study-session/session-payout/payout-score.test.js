@@ -49,7 +49,7 @@ describe('PayoutScore', () => {
     const gap = wrapper.track.fill_of('gap')
 
     expect(gap.classes()).not.toContain('bgx-diagonal-stripes')
-    expect(gap.find('span').classes()).toContain('bgx-diagonal-stripes')
+    expect(wrapper.track.stripes.classes()).toContain('bgx-diagonal-stripes')
     expect(gap.attributes('style')).toContain('left: 50%')
     expect(gap.attributes('style')).toContain('width: 50%')
   })

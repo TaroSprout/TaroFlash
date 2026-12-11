@@ -232,7 +232,11 @@ function markLeft(mark: TrackMark): string {
           :class="[TONE_CLASSES[layer.tone], { [EASED_CLASSES]: eased }]"
           :style="fillStyle(layer)"
         >
-          <span v-if="layer.tone === 'gap'" :class="GAP_STRIPES"></span>
+          <span
+            v-if="layer.tone === 'gap'"
+            data-testid="score-track__stripes"
+            :class="GAP_STRIPES"
+          ></span>
         </div>
       </div>
 

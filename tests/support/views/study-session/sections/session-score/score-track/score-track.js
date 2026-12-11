@@ -14,6 +14,10 @@ export class ScoreTrack extends Section {
     return this.el('fill')
   }
 
+  get stripes() {
+    return this.el('stripes')
+  }
+
   get fills() {
     return this.all('fill')
   }
