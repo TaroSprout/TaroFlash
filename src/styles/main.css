@@ -142,6 +142,20 @@
      one tuning pass for light, one for dark. Dark in stations.css. */
   --color-mat: var(--color-brown-200);
 
+  --color-boss-night-face: var(--color-brown-800);
+  --color-boss-night-gilt: var(--color-yellow-500);
+  --color-boss-night-gilt-deep: var(--color-yellow-700);
+  --color-boss-night-on-gilt: var(--color-brown-700);
+  --color-boss-gilt-frame: var(--color-yellow-500);
+  --color-boss-gilt-face: var(--color-brown-50);
+  --color-boss-gilt-rule: var(--color-yellow-700);
+  --color-boss-gilt-ink: var(--color-red-700);
+  --color-boss-gilt-on-ink: var(--color-white);
+  --color-boss-gilt-tab: var(--color-red-500);
+  --color-boss-wax-face: var(--color-brown-100);
+  --color-boss-wax-seal: var(--color-red-600);
+  --color-boss-wax-ink: var(--color-purple-700);
+
   --color-glass: color-mix(in srgb, var(--color-white) 85%, transparent);
 
   /* The single fade every unavailable control wears. */

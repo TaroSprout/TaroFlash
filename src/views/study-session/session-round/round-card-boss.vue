@@ -76,33 +76,33 @@ const { t } = useI18n()
 
 <style scoped>
 .round-card-boss[data-boss='night-crown'] {
-  --round-face: var(--color-brown-800);
-  --round-rule: var(--color-yellow-500);
-  --round-rule-inner: var(--color-yellow-700);
-  --round-sparkle: var(--color-yellow-500);
-  --round-ink: var(--color-yellow-500);
-  --round-pill: var(--color-yellow-500);
-  --round-on-pill: var(--color-brown-700);
+  --round-face: var(--color-boss-night-face);
+  --round-rule: var(--color-boss-night-gilt);
+  --round-rule-inner: var(--color-boss-night-gilt-deep);
+  --round-sparkle: var(--color-boss-night-gilt);
+  --round-ink: var(--color-boss-night-gilt);
+  --round-pill: var(--color-boss-night-gilt);
+  --round-on-pill: var(--color-boss-night-on-gilt);
 }
 
 .round-card-boss[data-boss='gilt-edge'] {
-  --round-face: var(--color-yellow-500);
-  --round-face-inner: var(--color-brown-50);
-  --round-rule: var(--color-yellow-700);
-  --round-sparkle: var(--color-yellow-700);
-  --round-ink: var(--color-red-700);
-  --round-pill: var(--color-red-700);
-  --round-on-pill: var(--color-white);
-  --round-tab: var(--color-red-500);
-  --round-on-tab: var(--color-white);
+  --round-face: var(--color-boss-gilt-frame);
+  --round-face-inner: var(--color-boss-gilt-face);
+  --round-rule: var(--color-boss-gilt-rule);
+  --round-sparkle: var(--color-boss-gilt-rule);
+  --round-ink: var(--color-boss-gilt-ink);
+  --round-pill: var(--color-boss-gilt-ink);
+  --round-on-pill: var(--color-boss-gilt-on-ink);
+  --round-tab: var(--color-boss-gilt-tab);
+  --round-on-tab: var(--color-boss-gilt-on-ink);
 }
 
 .round-card-boss[data-boss='wax-seal'] {
-  --round-face: var(--color-brown-100);
-  --round-rule: var(--color-red-600);
-  --round-sparkle: var(--color-red-600);
-  --round-ink: var(--color-purple-700);
-  --round-pill: var(--color-purple-700);
-  --round-on-pill: var(--color-brown-100);
+  --round-face: var(--color-boss-wax-face);
+  --round-rule: var(--color-boss-wax-seal);
+  --round-sparkle: var(--color-boss-wax-seal);
+  --round-ink: var(--color-boss-wax-ink);
+  --round-pill: var(--color-boss-wax-ink);
+  --round-on-pill: var(--color-boss-wax-face);
 }
 </style>
