@@ -24,6 +24,10 @@ export class DialogCard extends Section {
     return this.el('toolbar')
   }
 
+  get corner() {
+    return this.el('corner')
+  }
+
   get header() {
     return new DialogCardHeader(this)
   }
