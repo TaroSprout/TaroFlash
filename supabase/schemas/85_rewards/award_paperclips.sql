@@ -30,7 +30,7 @@ BEGIN
         FROM jsonb_array_elements(p_awards) WITH ORDINALITY AS e(value, ord)
     ) a
     JOIN (
-      VALUES ('study.session_score')
+      VALUES ('study.score_ladder')
     ) AS r(rule_key) ON r.rule_key = a.rule_key
    WHERE a.occasion IS NOT NULL
      AND a.amount > 0

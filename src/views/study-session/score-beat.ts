@@ -1,5 +1,5 @@
 import type { PayoutFiring } from '@shared/powerups'
-import { sessionScore } from '@shared/rewards'
+import { scoreLadder } from '@shared/rewards'
 import { roundScore } from '@shared/round'
 import {
   NO_EFFECTS,
@@ -33,7 +33,7 @@ type ScoreContext = { session: StudySession; handoff: Handoff }
 
 export const SCORE_START: ScoreBeat = {
   bank: 'still',
-  shown: { points: 0, fortune: sessionScore.base_fortune },
+  shown: { points: 0, fortune: scoreLadder.base_fortune },
   arrival: null
 }
 

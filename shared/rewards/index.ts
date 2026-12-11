@@ -12,11 +12,11 @@ export {
   type PassForecast
 } from './pass-points.ts'
 export {
-  bankedClips,
-  POINTS_PER_CLIP,
+  ladderClips,
+  SCORE_LADDER,
+  scoreLadder,
+  scoreLadderOccasion,
   sessionPlayOccasion,
-  sessionScore,
-  sessionScoreOccasion,
   sessionSpendOccasion
 } from './study.ts'
 
