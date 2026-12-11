@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
 import RoundCard from './round-card.vue'
 import RoundLine from './round-line.vue'
 import SessionHand from '../session-hand/index.vue'
@@ -23,8 +24,9 @@ const DESKTOP_CARD_ROOM = '[--round-card-room:calc(100cqw_-_2*(--spacing(6)))]'
 const MOBILE_CARD_ROOM =
   '[--round-peek:--spacing(4)] [--round-card-room:calc((50cqw_+_var(--dialog-inset-start)_-_var(--round-gap)_-_var(--round-peek))/(1_-_var(--round-side-scale)/2))]'
 
+const { t } = useI18n()
 const { view, chrome } = useStudySessionContext()
-const { round_target } = view
+const { round_target, run_climb } = view
 const { screen } = chrome
 const motion = useMotionStore()
 const viewport = useDialogCardViewport()
@@ -42,7 +44,7 @@ const stage_style = { '--round-side-scale': SIDE_SCALE }
 
 let lifted: HTMLElement | null = null
 
-const stops = computed(() => roundPathOf(round_target.value))
+const stops = computed(() => roundPathOf(run_climb.value, round_target.value))
 const current_index = computed(() => currentIndexOf(stops.value))
 const line_stop = computed(() => stops.value[line_index.value ?? current_index.value])
 const dealt = computed(() => screen.value.scene === 'hand')
@@ -109,13 +111,16 @@ function unsettle() {
               type="button"
               data-testid="session-round__stop"
               :data-kind="stop.kind"
+              :aria-label="
+                stop.kind === 'locked' ? t('study-session.round.locked-label') : undefined
+              "
               :data-centred="index === centred || undefined"
               class="w-(--round-card-w) shrink-0 cursor-pointer snap-center snap-always [scale:var(--round-scale,1)]"
               @click="centre(index)"
             >
               <div data-testid="session-round__lift">
                 <div data-testid="session-round__fly" data-deal-stop>
-                  <round-card :kind="stop.kind" />
+                  <round-card :stop="stop" />
                 </div>
               </div>
             </button>

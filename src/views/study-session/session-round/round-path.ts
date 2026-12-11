@@ -1,23 +1,22 @@
 import { clamp } from '@/utils/clamp'
+import type { RunClimb, RunRound } from '@type/study-session'
 
 export type RoundStop =
-  | { kind: 'finished'; score: number; target: number }
-  | { kind: 'current'; target: number | null }
-  | { kind: 'locked' }
+  | { kind: 'finished'; stage: number; score: number; target: number }
+  | { kind: 'current'; stage: number; target: number | null }
+  | { kind: 'locked'; stage: number }
 
 export const SIDE_SCALE = 0.86
 
-const PLACEHOLDER_SCORE = 1340
-const PLACEHOLDER_TARGET = 1200
+export function roundPathOf(climb: RunClimb, target: number | null): RoundStop[] {
+  const finished = climb.rounds.map(finishedStopOf)
+  const whole_target = target === null ? null : Math.floor(target)
 
-export function roundPathOf(target: number | null): RoundStop[] {
-  const finished: RoundStop = {
-    kind: 'finished',
-    score: PLACEHOLDER_SCORE,
-    target: PLACEHOLDER_TARGET
-  }
-
-  return [finished, finished, { kind: 'current', target }, { kind: 'locked' }]
+  return [
+    ...finished,
+    { kind: 'current', stage: climb.stage, target: whole_target },
+    { kind: 'locked', stage: climb.stage + 1 }
+  ]
 }
 
 export function currentIndexOf(stops: readonly RoundStop[]): number {
@@ -46,4 +45,8 @@ function towardSide(distance: number, side: number): number {
   const clamped = clamp(distance, 0, 1)
 
   return 1 - (1 - side) * clamped
+}
+
+function finishedStopOf({ stage, score, target }: RunRound): RoundStop {
+  return { kind: 'finished', stage, score: Math.floor(score), target: Math.floor(target) }
 }
