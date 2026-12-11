@@ -36,11 +36,28 @@ describe('PayoutScore', () => {
     expect(wrapper.track.bar.attributes('aria-valuemax')).toBe('1250')
   })
 
-  test('ends the track at the score past the top rung, full', () => {
+  test('ends the track at the score past the top rung, full, with no gap', () => {
     const wrapper = mountScore({ points: 1000, fortune: 1.8 })
 
     expect(wrapper.track.bar.attributes('aria-valuemax')).toBe('1800')
     expect(wrapper.track.fill_of('bonus').attributes('style')).toContain('width: 100%')
+    expect(wrapper.track.fill_of('gap')).toBeUndefined()
+  })
+
+  test('stripes the gap from the score to the bar end', () => {
+    const wrapper = mountScore({ points: 500, fortune: 1 })
+    const gap = wrapper.track.fill_of('gap')
+
+    expect(gap.classes()).toContain('bgx-diagonal-stripes')
+    expect(gap.attributes('style')).toContain('left: 50%')
+    expect(gap.attributes('style')).toContain('width: 50%')
+  })
+
+  test('leaves the gap out of the filled value', () => {
+    const wrapper = mountScore({ points: 500, fortune: 1 })
+
+    expect(wrapper.track.fill_of('gap').exists()).toBe(true)
+    expect(wrapper.track.bar.attributes('aria-valuenow')).toBe('500')
   })
 
   test('fills the points as the base and the fortune bonus after it', () => {

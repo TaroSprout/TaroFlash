@@ -249,8 +249,10 @@ describe('SessionPayout (index.vue)', () => {
       const [fills, marks] = vi.mocked(sweepTrack).mock.calls[0]
       expect(fills.map(({ from, to }) => [from, to])).toEqual([
         [0, 1000 / 1500],
-        [1000 / 1500, 1250 / 1500]
+        [1000 / 1500, 1250 / 1500],
+        [1250 / 1500, 1]
       ])
+      expect(fills.map(({ is_anchored }) => is_anchored)).toEqual([false, false, true])
       expect(marks.map(({ at }) => at)).toEqual([1 / 1.5, 1.25 / 1.5, 1.25 / 1.5])
       expect(dealRows).not.toHaveBeenCalled()
     })
@@ -336,30 +338,48 @@ describe('SessionPayout (index.vue)', () => {
     })
   })
 
+  describe('bar chimes', () => {
+    test('climbs the deal rungs, one per bar stop', async () => {
+      mountPayout()
+      await flushPromises()
+      await landHold(0)
+      const { onStop } = vi.mocked(sweepTrack).mock.calls[0][2]
+      vi.mocked(emitSfx).mockClear()
+
+      onStop(0)
+      onStop(1)
+
+      expect(vi.mocked(emitSfx).mock.calls.map((call) => call[0])).toEqual([
+        'payout.deal-1',
+        'payout.deal-2'
+      ])
+    })
+  })
+
   describe('holds', () => {
     test('holds before the sweep, the rows, the loot and the footer, in that order', async () => {
       heldHolds()
       mountPayout()
       await flushPromises()
 
-      expect(vi.mocked(holdPayout).mock.calls).toEqual([[0.3]])
+      expect(vi.mocked(holdPayout).mock.calls).toEqual([[0.15]])
       expect(sweepTrack).not.toHaveBeenCalled()
 
       await landHold(0)
       expect(sweepTrack).toHaveBeenCalledTimes(1)
 
       await land(sweepTrack)
-      expect(vi.mocked(holdPayout).mock.calls.at(-1)).toEqual([0.4])
+      expect(vi.mocked(holdPayout).mock.calls.at(-1)).toEqual([0.2])
       expect(dealRows).not.toHaveBeenCalled()
 
       await landHold(1)
       await land(dealRows)
-      expect(vi.mocked(holdPayout).mock.calls.at(-1)).toEqual([0.35])
+      expect(vi.mocked(holdPayout).mock.calls.at(-1)).toEqual([0.15])
       expect(dealLoot).not.toHaveBeenCalled()
 
       await landHold(2)
       await land(dealLoot)
-      expect(vi.mocked(holdPayout).mock.calls.at(-1)).toEqual([0.5])
+      expect(vi.mocked(holdPayout).mock.calls.at(-1)).toEqual([0.25])
       expect(revealAndCount).not.toHaveBeenCalled()
 
       await landHold(3)
