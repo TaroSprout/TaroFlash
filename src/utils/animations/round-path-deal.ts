@@ -19,6 +19,7 @@ export type RoundPathOptions = {
   instant?: boolean
   delay?: number
   onStart?: () => void
+  outside?: Reach
 }
 
 export type RoundPathLeaveOptions = {
@@ -49,8 +50,10 @@ export function roundPathLeave(
 
 export function roundPathEnter(
   el: HTMLElement,
-  { instant = false, delay = 0, onStart }: RoundPathOptions = {}
+  { instant = false, delay = 0, onStart, outside }: RoundPathOptions = {}
 ): gsap.core.Timeline {
+  if (outside) placeOutside(el, outside)
+
   const stops = el.querySelectorAll<HTMLElement>(STOP)
   const lines = linesOf(el)
   const timeline = gsap.timeline({ delay: instant ? 0 : delay })
@@ -79,6 +82,12 @@ export function roundPathEnter(
   )
 
   return timeline
+}
+
+function placeOutside(el: HTMLElement, reach: Reach) {
+  const placing = roundPathLeave(el, { instant: true, reach })
+
+  placing.progress(1)
 }
 
 function past(clip: HTMLElement, reach: Reach, edge: keyof Clearance) {
