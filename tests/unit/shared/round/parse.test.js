@@ -13,7 +13,8 @@ const VALID = testRound({
   dealt: { 1: DEALT_CARD, 2: { ...DEALT_CARD, foil: true } },
   target: 30,
   tier: 2,
-  boss: true
+  boss: true,
+  crossed_on: 1
 })
 
 function stored(round) {
@@ -68,6 +69,18 @@ describe('parseRound', () => {
     ['not a boolean', 'true']
   ])('rejects a boss flag %s', (_, boss) => {
     expect(parseRound({ ...stored(VALID), boss })).toBeUndefined()
+  })
+
+  test.each([
+    ['missing', undefined],
+    ['fractional', 1.5],
+    ['not a number', '1']
+  ])('rejects a crossing card %s', (_, crossed_on) => {
+    expect(parseRound({ ...stored(VALID), crossed_on })).toBeUndefined()
+  })
+
+  test('accepts a round with no crossing card', () => {
+    expect(parseRound({ ...stored(VALID), crossed_on: null }).crossed_on).toBeNull()
   })
 
   test.each([
