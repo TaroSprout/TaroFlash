@@ -63,7 +63,7 @@ vi.mock('@/api/reviews', () => ({
 const VARS = { card_id: 1, deck_id: 1, card: {}, log: {}, session_id: 's' }
 
 function makePorts() {
-  const rewards = { award: vi.fn(), spend: vi.fn() }
+  const rewards = { award: vi.fn(), spend: vi.fn(), grant: vi.fn() }
   const exit = vi.fn()
   const ports = useSessionPorts({ deck_ids: [1, 2], rewards, exit })
 

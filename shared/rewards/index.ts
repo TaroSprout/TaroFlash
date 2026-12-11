@@ -23,6 +23,7 @@ export {
 export {
   lastCard,
   lastCardOccasion,
+  lootOccasion,
   roundCleared,
   roundClearedOccasion,
   scoreLadder,

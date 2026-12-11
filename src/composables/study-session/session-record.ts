@@ -1,6 +1,7 @@
 import {
   equipRound,
   finishRound,
+  roundLoot,
   type FinishedRound,
   type RoundLoadout,
   type RoundResult
@@ -125,7 +126,7 @@ function finish(record: SessionRecord): Transition {
   const ending: SessionRecord = { ...record, phase: 'ending' }
   const round_ending = roundEndingOf(ending)
   const finished = finishRound(ending.round, round_ending)
-  const banked = bankFacts(finished)
+  const banked = [...bankFacts(finished), ...lootFacts(ending)]
   const round = roundEffects(ending, finished.result)
 
   if (hasPendingSaves(ending)) return { record: ending, effects: [...round, HOLD], facts: banked }
@@ -149,6 +150,12 @@ function bankFacts({ bonuses, spends }: FinishedRound): SessionFact[] {
   const banked = bonuses.map(({ key, clips }): SessionFact => ({ kind: 'bank-score', key, clips }))
 
   return [...banked, ...spends.map(spendFact)]
+}
+
+function lootFacts({ session_id, round }: SessionRecord): SessionFact[] {
+  const loot = roundLoot(session_id, round)
+
+  return loot.map((key, index): SessionFact => ({ kind: 'grant-loot', key, index }))
 }
 
 function roundEffects({ session_id, entries }: SessionRecord, round: RoundResult): SessionEffect[] {

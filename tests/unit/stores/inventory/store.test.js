@@ -4,19 +4,27 @@ import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada, useQueryCache } from '@pinia/colada'
 import { hotHandItem, redemptionItem } from '@shared/items'
 
-const { shared, fetchOwnedItemsMock, fetchLoadoutMock, setLoadoutMock, spendChargesMock } =
-  vi.hoisted(() => ({
-    shared: { slots: 3 },
-    fetchOwnedItemsMock: vi.fn(),
-    fetchLoadoutMock: vi.fn(),
-    setLoadoutMock: vi.fn(),
-    spendChargesMock: vi.fn()
-  }))
+const {
+  shared,
+  fetchOwnedItemsMock,
+  fetchLoadoutMock,
+  setLoadoutMock,
+  spendChargesMock,
+  grantItemsMock
+} = vi.hoisted(() => ({
+  shared: { slots: 3 },
+  fetchOwnedItemsMock: vi.fn(),
+  fetchLoadoutMock: vi.fn(),
+  setLoadoutMock: vi.fn(),
+  spendChargesMock: vi.fn(),
+  grantItemsMock: vi.fn()
+}))
 
 vi.mock('@/api/ledger/db', () => ({
   sendLedgerRun: async (request) => {
     if (request.kind === 'equip') return { loadout: await setLoadoutMock(request.keys) }
     if (request.kind === 'spend') return spendChargesMock(request.spends)
+    if (request.kind === 'grant') return grantItemsMock(request.grants)
 
     return new Promise(() => {})
   }
@@ -120,6 +128,7 @@ describe('useInventoryStore', () => {
     fetchLoadoutMock.mockReset().mockImplementation(async () => shared.stored)
     setLoadoutMock.mockReset().mockImplementation(async (keys) => (shared.stored = keys))
     spendChargesMock.mockReset().mockReturnValue(deferred().promise)
+    grantItemsMock.mockReset().mockReturnValue(deferred().promise)
     start()
   })
 
@@ -582,6 +591,53 @@ describe('useInventoryStore', () => {
       await settle()
 
       expect(store.ownedCountOf('beginners_luck')).toBe(1)
+    })
+  })
+
+  describe('grantItem', () => {
+    test('a grant shows at once and is sent', async () => {
+      await owning({ grit: 1 })
+
+      store.grantItem('grit', 'session:s1:loot:0')
+
+      expect(store.ownedCountOf('grit')).toBe(2)
+
+      await settle()
+
+      expect(grantItemsMock).toHaveBeenCalledExactlyOnceWith([
+        { key: 'grit', occasion: 'session:s1:loot:0' }
+      ])
+    })
+
+    test('the same occasion grants once', async () => {
+      await owning({})
+
+      store.grantItem('grit', 'session:s1:loot:0')
+      store.grantItem('grit', 'session:s1:loot:0')
+
+      expect(ledger.ops).toHaveLength(1)
+      expect(store.ownedCountOf('grit')).toBe(1)
+    })
+
+    test('an item that looks capped is still sent, for the server to cap', async () => {
+      await owning({ grit: 10 })
+
+      store.grantItem('grit', 'session:s1:loot:0')
+      await settle()
+
+      expect(grantItemsMock).toHaveBeenCalledExactlyOnceWith([
+        { key: 'grit', occasion: 'session:s1:loot:0' }
+      ])
+    })
+
+    test('sends nothing while signed out', async () => {
+      await owning({})
+      shared.session.user = undefined
+
+      store.grantItem('grit', 'session:s1:loot:0')
+      await settle()
+
+      expect(grantItemsMock).not.toHaveBeenCalled()
     })
   })
 

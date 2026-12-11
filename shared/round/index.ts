@@ -32,6 +32,8 @@ export {
 
 export { clearTierOf, roundBonuses, roundClips } from './bonuses.ts'
 
+export { LOOT_DROPS, roundLoot } from './loot.ts'
+
 export {
   canPlayRound,
   isDealt,

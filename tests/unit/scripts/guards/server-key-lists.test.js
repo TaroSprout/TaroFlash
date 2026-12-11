@@ -6,7 +6,10 @@ afterEach(cleanupSandboxes)
 const DIR = 'supabase/schemas/85_rewards'
 
 const SHARED = {
-  'shared/items/index.ts': "export const beginnersLuckItem = { key: 'beginners_luck', max: 10 }",
+  'shared/items/index.ts': lines(
+    "export const beginnersLuckItem = { key: 'beginners_luck', max: 10 }",
+    "export const ITEMS = [beginnersLuckItem, { key: 'steady_hand', max: 5 }]"
+  ),
   'shared/powerups/index.ts': lines(
     "import { beginnersLuckItem } from '@shared/items'",
     'export const LOADOUT_SLOTS = 3',
@@ -28,7 +31,8 @@ const sql = ({
   slotted = "'beginners_luck', 'steady_hand'",
   limits = [3, 3],
   table = 3,
-  rewards = "('study.session_score'), ('study.streak')"
+  rewards = "('study.session_score'), ('study.streak')",
+  caps = "('beginners_luck', 10), ('steady_hand', 5)"
 } = {}) => ({
   [`${DIR}/power_up_keys.sql`]: `  SELECT ARRAY[${keys}]::text[];`,
   [`${DIR}/slotted_power_up_keys.sql`]: `  SELECT ARRAY[${slotted}]::text[];`,
@@ -38,7 +42,8 @@ const sql = ({
     '    JOIN (',
     `      VALUES ${rewards}`,
     '    ) AS r(rule_key) ON r.rule_key = a.rule_key'
-  )
+  ),
+  [`${DIR}/item_max.sql`]: lines('    FROM (', `      VALUES ${caps}`, '    ) AS m(item_key, cap)')
 })
 
 const check = (overrides) =>
@@ -104,6 +109,22 @@ describe('server-key-lists', () => {
   it('flags a reward key missing from award_paperclips', () => {
     expect(check({ rewards: "('study.session_score')" })[0].message).toBe(
       'award_paperclips VALUES key list is out of sync with REWARDS: missing study.streak'
+    )
+  })
+
+  it('flags an item missing from item_max', () => {
+    expect(check({ caps: "('beginners_luck', 10)" })).toEqual([
+      {
+        file: `${DIR}/item_max.sql`,
+        line: 2,
+        message: 'item_max() VALUES cap list is out of sync with ITEMS: missing steady_hand'
+      }
+    ])
+  })
+
+  it('flags an item_max cap that differs from its item max', () => {
+    expect(check({ caps: "('beginners_luck', 10), ('steady_hand', 9)" })[0].message).toBe(
+      'item_max() VALUES cap list is out of sync with ITEMS: steady_hand is 9, not 5'
     )
   })
 

@@ -10,7 +10,7 @@ import {
   SUMMARY_HOLD_MS
 } from '@/composables/study-session/session-record'
 import { startPowerUps } from '@shared/powerups'
-import { answerRound, startScore } from '@shared/round'
+import { answerRound, roundLoot, startScore } from '@shared/round'
 import { DEALT_CARD, liveSession, testRound } from '@tests/fixtures/study-session'
 
 const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false }
@@ -61,6 +61,12 @@ const lastCard = banked('study.last_card')
 const synergy = banked('study.synergy')
 const served = (card_id) => ({ kind: 'card-served', card_id })
 const spend = (key) => ({ kind: 'spend', key, at: { kind: 'finish' } })
+const looted = (key, index) => ({ kind: 'grant-loot', key, index })
+
+const CLEARED_ROUND = testRound({ score: { points: 1, fortune: 1 }, target: 1 })
+const [DROP] = roundLoot('s1', CLEARED_ROUND)
+const [BOSS_DROP_0, BOSS_DROP_1] = roundLoot('s1', { ...CLEARED_ROUND, boss: true })
+const LOOT = looted(DROP, 0)
 
 const BEGINNERS_LUCK_ON_1 = { card_id: 1, key: 'beginners_luck' }
 
@@ -278,13 +284,13 @@ describe('stop', () => {
   test('banks the clear once on reaching the summary with the score on the target', () => {
     const stopped = stop(record('studying', [1, 2, 3, 4, 5, 6], passingEntries(5)))
 
-    expect(stopped.facts).toEqual([cleared(10)])
+    expect(stopped.facts).toEqual([cleared(10), LOOT])
   })
 
   test('banks the clear, then the overshoot step, for a higher score', () => {
     const stopped = stop(record('studying', [1, 2, 3, 4, 5, 6, 7], passingEntries(6)))
 
-    expect(stopped.facts).toEqual([cleared(10), ladder(2)])
+    expect(stopped.facts).toEqual([cleared(10), ladder(2), LOOT])
   })
 
   test('pays no last card when stopped right after the pass that crossed the target', () => {
@@ -308,7 +314,7 @@ describe('stop', () => {
   test('holding for a pending save banks the score on entering the hold', () => {
     const entries = [...passingEntries(4), entry(5, 'pending')]
 
-    expect(stop(record('studying', [1, 2, 3, 4, 5, 6], entries)).facts).toEqual([cleared(10)])
+    expect(stop(record('studying', [1, 2, 3, 4, 5, 6], entries)).facts).toEqual([cleared(10), LOOT])
   })
 
   test('with a save pending holds in the ending phase', () => {
@@ -350,12 +356,13 @@ describe('spending charges on reaching the summary', () => {
   test('banks the score and spends the fired power-ups side by side', () => {
     expect(stop(firedRecord('studying', [BEGINNERS_LUCK_ON_1], TARGET)).facts).toEqual([
       cleared(10),
-      spend('beginners_luck')
+      spend('beginners_luck'),
+      LOOT
     ])
   })
 
   test('spends nothing when no power-up fired', () => {
-    expect(stop(firedRecord('studying', [], TARGET)).facts).toEqual([cleared(10)])
+    expect(stop(firedRecord('studying', [], TARGET)).facts).toEqual([cleared(10), LOOT])
   })
 
   test('with both equipped, spends only the one that fired', () => {
@@ -391,6 +398,37 @@ describe('spending charges on reaching the summary', () => {
 
     expect(restored.facts).toEqual([served(2)])
     expect(stopped.facts).toEqual([spend('beginners_luck')])
+  })
+})
+
+describe('granting loot on reaching the summary', () => {
+  test('a cleared round grants one drop after the bank facts', () => {
+    const stopped = stop(record('studying', [1, 2, 3, 4, 5, 6], passingEntries(5)))
+
+    expect(stopped.facts.filter((fact) => fact.kind === 'grant-loot')).toEqual([LOOT])
+  })
+
+  test('a cleared boss round grants two drops', () => {
+    const from = record('studying', [1, 2, 3, 4, 5, 6], passingEntries(5))
+    const boss = { ...from, round: { ...from.round, boss: true } }
+
+    expect(stop(boss).facts.filter((fact) => fact.kind === 'grant-loot')).toEqual([
+      looted(BOSS_DROP_0, 0),
+      looted(BOSS_DROP_1, 1)
+    ])
+  })
+
+  test('a failed round grants nothing', () => {
+    const stopped = stop(record('studying', [1, 2, 3, 4, 5], passingEntries(4)))
+
+    expect(stopped.facts.filter((fact) => fact.kind === 'grant-loot')).toEqual([])
+  })
+
+  test('a restored summary grants nothing', () => {
+    const { round } = record('summary', [1], passingEntries(5))
+    const input = { ...SESSION, queue: [1], entries: [], round, completed: true }
+
+    expect(restore(input).facts).toEqual([])
   })
 })
 
@@ -454,13 +492,13 @@ describe('drop', () => {
   test('pays the last card when the dropped card was all that followed the crossing pass', () => {
     const next = drop(record('studying', [1, 2, 3, 4, 5, 6], passingEntries(5)), 6)
 
-    expect(next.facts).toEqual([cleared(10), lastCard(5)])
+    expect(next.facts).toEqual([cleared(10), lastCard(5), LOOT])
   })
 
   test('pays no last card when another card was answered after the crossing pass', () => {
     const next = drop(record('studying', [1, 2, 3, 4, 5, 6, 7], passingEntries(6)), 7)
 
-    expect(next.facts).toEqual([cleared(10), ladder(2)])
+    expect(next.facts).toEqual([cleared(10), ladder(2), LOOT])
   })
 
   test('dropping the only card on the cover finishes the session', () => {
@@ -506,7 +544,7 @@ describe('round', () => {
 
     const stopped = stop(from)
 
-    expect(stopped.facts).toEqual([cleared(10), ladder(10)])
+    expect(stopped.facts).toEqual([cleared(10), ladder(10), LOOT])
     expect(roundOf(stopped)).toMatchObject({
       session_id: 's1',
       round: { target: 75, cleared: true }

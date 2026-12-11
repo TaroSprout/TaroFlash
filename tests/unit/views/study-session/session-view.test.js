@@ -9,7 +9,7 @@ import { snapshotOf } from '@/composables/study-session/session-snapshot'
 import { drop } from '@/composables/study-session/session-record'
 import { startPowerUps } from '@shared/powerups'
 import { POINTS_PER_PASS } from '@shared/rewards'
-import { answerRound } from '@shared/round'
+import { answerRound, roundLoot } from '@shared/round'
 import {
   liveSession,
   studyEntry,
@@ -114,6 +114,7 @@ describe('session reads', () => {
     expect(view.session_score).toBeNull()
     expect(view.session_clips).toBeNull()
     expect(view.round_bonuses).toEqual([])
+    expect(view.round_loot).toEqual([])
   })
 
   test('the session score reads what the live record has earned', () => {
@@ -156,6 +157,21 @@ describe('session reads', () => {
     ])
   })
 
+  test('the round loot is the seeded roll of the live record', () => {
+    const session = live({ queue: [1, 2, 3, 4, 5, 6, 7], served: [1, 2, 3, 4, 5, 6] })
+
+    const view = sessionViewOf(session)
+
+    expect(view.round_loot).toHaveLength(1)
+    expect(view.round_loot).toEqual(roundLoot(session.record.session_id, session.record.round))
+  })
+
+  test('the round loot is empty for a round short of its target', () => {
+    const view = sessionViewOf(live({ queue: [1, 2, 3] }))
+
+    expect(view.round_loot).toEqual([])
+  })
+
   test('the study view carries the session reads', () => {
     const state = studyState(live(), {}, ACTIVATED)
 
@@ -193,7 +209,8 @@ function enginePorts(
       powerUps: () => ({ equipped: loadout ?? [], charges: {} }),
       settled: () => Promise.resolve(),
       award: vi.fn(),
-      spend: vi.fn()
+      spend: vi.fn(),
+      grant: vi.fn()
     },
     notices: { saveFailed: vi.fn(), loadFailed: vi.fn() },
     host: { exit: vi.fn() }

@@ -255,7 +255,8 @@ describe('left', () => {
     expect(effects.some((effect) => effect.kind === 'bank-score')).toBe(false)
     expect(facts).toEqual([
       { kind: 'bank-score', key: 'study.round_cleared', clips: 10 },
-      { kind: 'bank-score', key: 'study.score_ladder', clips: 10 }
+      { kind: 'bank-score', key: 'study.score_ladder', clips: 10 },
+      { kind: 'grant-loot', key: expect.any(String), index: 0 }
     ])
   })
 

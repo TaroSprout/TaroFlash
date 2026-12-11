@@ -37,3 +37,7 @@ export function lastCardOccasion(session_id: string): string {
 export function synergyOccasion(session_id: string): string {
   return occasion('session', session_id, 'synergy')
 }
+
+export function lootOccasion(session_id: string, index: number): string {
+  return occasion('session', session_id, 'loot', index)
+}

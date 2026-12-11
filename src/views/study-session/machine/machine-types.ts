@@ -20,6 +20,8 @@ export type BankEffect = Extract<AwardEffect, { kind: 'bank-score' }>
 
 export type SpendEffect = Extract<AwardEffect, { kind: 'spend' }>
 
+export type GrantEffect = Extract<AwardEffect, { kind: 'grant-loot' }>
+
 export type LoadoutWaitEffect = { kind: 'await-loadout' }
 
 export type InteractionEffect = FlingEffect | SfxEffect | ScoreEffect | PromptEffect

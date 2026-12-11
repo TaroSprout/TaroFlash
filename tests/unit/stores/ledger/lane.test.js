@@ -25,7 +25,7 @@ vi.mock('@/stores/session', async () => {
 
 import { awardOp } from '@/stores/ledger'
 import { ledgerDomain } from '@/stores/ledger/domain'
-import { parseOp } from '@/stores/ledger/ops'
+import { parseOp } from '@/stores/ledger/op-builders'
 import { useSyncEngine } from '@/stores/sync'
 import { webStorage } from '@/stores/sync/device-storage'
 import { createOutbox } from '@/stores/sync/outbox'

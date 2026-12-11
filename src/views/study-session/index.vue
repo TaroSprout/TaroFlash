@@ -30,7 +30,7 @@ const { context } = provideStudySessionController({
   onClosed: close
 })
 const { view, dispatch } = context
-const { session_score, round_target, round_bonuses, payout_beat, hand_left } = view
+const { session_score, round_target, round_bonuses, round_loot, payout_beat, hand_left } = view
 const { screen, move, chrome_screen } = context.chrome
 const pane_swap = useSessionPaneSwap(context)
 
@@ -109,6 +109,7 @@ function onPaneEnterStart() {
           :score="session_score"
           :target="round_target"
           :bonuses="round_bonuses"
+          :drops="round_loot"
           :beat="payout_beat"
           @dealt="dispatch({ type: 'payout-dealt' })"
           @close="intend({ kind: 'exit' })"

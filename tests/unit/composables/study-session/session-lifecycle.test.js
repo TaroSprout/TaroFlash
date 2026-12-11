@@ -119,7 +119,8 @@ function makeSession({ draft = (cards) => cards, loadout = [] } = {}) {
         powerUps: () => ({ equipped: loadout, charges: {} }),
         settled: () => Promise.resolve(),
         award,
-        spend: vi.fn()
+        spend: vi.fn(),
+        grant: vi.fn()
       },
       adapt: adaptPorts(sources)
     })

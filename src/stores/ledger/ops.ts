@@ -1,27 +1,9 @@
-import { isItemKey, type ChargeSpend, type OwnedItems } from '@/api/inventory'
+import type { ChargeSpend, ItemGrant, OwnedItems } from '@/api/inventory'
 import type { LedgerBase, LedgerRequest, LedgerState } from '@/api/ledger'
 import type { PaperclipAward } from '@/api/rewards'
 import type { ShopPurchase } from '@/api/shop'
-import { isCount, isPlainObject, isString } from '@shared/guards'
 import type { ItemKey } from '@shared/items'
-import { isPowerUpKey, isSlottedKey, type SlottedKey } from '@shared/powerups'
-import { REWARDS, type RewardKey } from '@shared/rewards'
-
-export type AwardOp = { kind: 'award'; id: string } & PaperclipAward
-
-export type BuyOp = { kind: 'buy'; id: string } & ShopPurchase
-
-export type SpendOp = { kind: 'spend'; id: string } & ChargeSpend
-
-export type EquipOp = { kind: 'equip'; id: string; keys: SlottedKey[] }
-
-export type LedgerOp = AwardOp | BuyOp | SpendOp | EquipOp
-
-export type LedgerKind = LedgerOp['kind']
-
-type StoredOp = Record<string, unknown>
-
-type OpParser = (stored: StoredOp) => LedgerOp | undefined
+import type { AwardOp, BuyOp, GrantOp, LedgerKind, LedgerOp, SpendOp } from './op-builders'
 
 type OpOfKind<Kind extends LedgerKind> = Extract<LedgerOp, { kind: Kind }>
 
@@ -29,44 +11,12 @@ type RequestBuilder = (run: readonly LedgerOp[]) => LedgerRequest
 
 export const MAX_BATCH = 100
 
-const PARSERS: Record<LedgerKind, OpParser> = {
-  award: parseAward,
-  buy: parseBuy,
-  spend: parseSpend,
-  equip: parseEquip
-}
-
 const REQUESTS: Record<LedgerKind, RequestBuilder> = {
   award: (run) => ({ kind: 'award', awards: ofKind(run, 'award').map(awardPayload) }),
   buy: (run) => ({ kind: 'buy', purchases: ofKind(run, 'buy').map(buyPayload) }),
   spend: (run) => ({ kind: 'spend', spends: ofKind(run, 'spend').map(spendPayload) }),
+  grant: (run) => ({ kind: 'grant', grants: ofKind(run, 'grant').map(grantPayload) }),
   equip: (run) => ({ kind: 'equip', keys: ofKind(run, 'equip').at(-1)?.keys ?? [] })
-}
-
-export function awardOp({ key, occasion, amount }: PaperclipAward): AwardOp {
-  const id = `award:${JSON.stringify([key, occasion])}`
-
-  return { kind: 'award', id, key, occasion, amount }
-}
-
-export function buyOp({ key, occasion, cost }: ShopPurchase): BuyOp {
-  return { kind: 'buy', id: `buy:${occasion}`, key, occasion, cost }
-}
-
-export function spendOp({ key, occasion }: ChargeSpend): SpendOp {
-  const id = `spend:${JSON.stringify([key, occasion])}`
-
-  return { kind: 'spend', id, key, occasion }
-}
-
-export function equipOp(keys: readonly SlottedKey[]): EquipOp {
-  const id = `equip:${crypto.randomUUID()}`
-
-  return equipWith(id, keys)
-}
-
-function equipWith(id: string, keys: readonly SlottedKey[]): EquipOp {
-  return { kind: 'equip', id, keys: [...keys] }
 }
 
 export function apply(state: LedgerState, op: LedgerOp): LedgerState {
@@ -77,6 +27,8 @@ export function apply(state: LedgerState, op: LedgerOp): LedgerState {
       return { ...state, balance: state.balance - op.cost, owned: adjust(state.owned, op.key, 1) }
     case 'spend':
       return spend(state, op)
+    case 'grant':
+      return { ...state, owned: adjust(state.owned, op.key, 1) }
     case 'equip':
       return { ...state, loadout: [...op.keys] }
   }
@@ -151,41 +103,6 @@ function spendPayload({ key, occasion }: SpendOp): ChargeSpend {
   return { key, occasion }
 }
 
-export function parseOp(data: unknown): LedgerOp | undefined {
-  if (!isPlainObject(data) || !isLedgerKind(data.kind)) return undefined
-
-  return PARSERS[data.kind](data)
-}
-
-function isLedgerKind(kind: unknown): kind is LedgerKind {
-  return isString(kind) && Object.hasOwn(PARSERS, kind)
-}
-
-function isRewardKey(key: unknown): key is RewardKey {
-  return REWARDS.some((reward) => reward.key === key)
-}
-
-function parseAward({ key, occasion, amount }: StoredOp): AwardOp | undefined {
-  if (!isRewardKey(key) || typeof occasion !== 'string' || !isCount(amount, 1)) return undefined
-
-  return awardOp({ key, occasion, amount })
-}
-
-function parseBuy({ key, occasion, cost }: StoredOp): BuyOp | undefined {
-  if (typeof key !== 'string' || !isItemKey(key)) return undefined
-  if (typeof occasion !== 'string' || !isCount(cost, 0)) return undefined
-
-  return buyOp({ key, occasion, cost })
-}
-
-function parseSpend({ key, occasion }: StoredOp): SpendOp | undefined {
-  if (!isPowerUpKey(key) || typeof occasion !== 'string') return undefined
-
-  return spendOp({ key, occasion })
-}
-
-function parseEquip({ id, keys }: StoredOp): EquipOp | undefined {
-  if (typeof id !== 'string' || !Array.isArray(keys) || !keys.every(isSlottedKey)) return undefined
-
-  return equipWith(id, keys)
+function grantPayload({ key, occasion }: GrantOp): ItemGrant {
+  return { key, occasion }
 }

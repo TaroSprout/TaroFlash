@@ -28,6 +28,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     roomFor,
     isFull,
     spendCharges: charges.spendCharges,
+    grantItem: charges.grantItem,
     ...loadout
   }
 })

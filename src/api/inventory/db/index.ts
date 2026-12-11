@@ -9,6 +9,8 @@ export type LoadoutKeys = SlottedKey[]
 
 export type ChargeSpend = { key: PowerUpKey; occasion: string }
 
+export type ItemGrant = { key: PowerUpKey; occasion: string }
+
 const ITEM_KEY_LIST: readonly string[] = ITEMS.map(({ key }) => key)
 
 const ITEM_KEYS: ReadonlySet<string> = new Set(ITEM_KEY_LIST)

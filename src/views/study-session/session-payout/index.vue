@@ -2,6 +2,7 @@
 import type { gsap } from 'gsap'
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { bonusClips, type StudyBonus } from '@shared/rewards'
+import type { PowerUpKey } from '@shared/powerups'
 import type { RoundScore } from '@shared/round'
 import { dealSfx } from '@/components/rewards'
 import PayoutAwardRows from './payout-award-rows.vue'
@@ -14,7 +15,7 @@ import { holdPayout, PAYOUT_HOLDS } from '@/utils/animations/payout-holds'
 import { settled } from '@/utils/motion/interrupt'
 import {
   buildAwards,
-  NO_LOOT,
+  buildLoot,
   payoutResultOf,
   type PayoutEntrance,
   type PayoutStage
@@ -24,10 +25,11 @@ type SessionPayoutProps = {
   score: RoundScore | null
   target: number | null
   bonuses: readonly StudyBonus[]
+  drops: readonly PowerUpKey[]
   beat: PayoutEntrance
 }
 
-const { score, target, bonuses, beat } = defineProps<SessionPayoutProps>()
+const { score, target, bonuses, drops, beat } = defineProps<SessionPayoutProps>()
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -54,6 +56,7 @@ let holding: gsap.core.Tween | undefined
 
 const result = computed(() => payoutResultOf(score, target))
 const awards = computed(() => buildAwards(bonuses))
+const loot_items = computed(() => buildLoot(drops))
 const total_earned = computed(() => bonusClips(bonuses))
 
 const stage = computed<PayoutStage>(() => {
@@ -135,7 +138,7 @@ function cancel() {
       >
         <payout-score ref="score_block" class="mb-6" :result="result" :is_dealt="is_dealt" />
         <payout-award-rows ref="rows" :awards="awards" :is_dealt="is_dealt" />
-        <payout-loot ref="loot" :loot="NO_LOOT" :is_dealt="is_dealt" />
+        <payout-loot ref="loot" :loot="loot_items" :is_dealt="is_dealt" />
       </div>
     </div>
 

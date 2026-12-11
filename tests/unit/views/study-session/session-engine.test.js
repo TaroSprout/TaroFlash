@@ -105,7 +105,8 @@ function fakePorts({
         ),
         settled: vi.fn(() => (pending ? settled : Promise.resolve())),
         award: vi.fn(),
-        spend: vi.fn()
+        spend: vi.fn(),
+        grant: vi.fn()
       },
       notices: {
         saveFailed: vi.fn(),

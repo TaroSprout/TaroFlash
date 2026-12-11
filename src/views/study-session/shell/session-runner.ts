@@ -94,6 +94,7 @@ function runRewardEffect(
 ) {
   if (effect.kind === 'roll-power-up') return rollPowerUp(ports, effect, report)
   if (effect.kind === 'spend') return ports.rewards.spend(effect)
+  if (effect.kind === 'grant-loot') return ports.rewards.grant(effect)
 
   ports.rewards.award(effect)
 }

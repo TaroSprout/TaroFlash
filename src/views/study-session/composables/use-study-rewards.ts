@@ -3,6 +3,7 @@ import { HAND_POWER_UPS, type HandCharges, type SlottedKey, type SpendAt } from 
 import {
   lastCard,
   lastCardOccasion,
+  lootOccasion,
   roundCleared,
   roundClearedOccasion,
   scoreLadder,
@@ -17,7 +18,7 @@ import {
 import type { RoundLoadout } from '@shared/round'
 import { useInventoryStore } from '@/stores/inventory'
 import { useRewardStore } from '@/stores/rewards'
-import type { BankEffect, SpendEffect } from '../machine/machine-types'
+import type { BankEffect, GrantEffect, SpendEffect } from '../machine/machine-types'
 import type { SessionPorts } from '../shell/session-ports'
 
 type BonusKey = StudyBonus['key']
@@ -72,7 +73,13 @@ export function useStudyRewardsPort(): SessionPorts['rewards'] {
     inventory.spendCharges([key], occasion)
   }
 
-  return { powerUps, settled, award, spend }
+  function grant({ key, index, session_id }: GrantEffect): void {
+    const occasion = lootOccasion(session_id, index)
+
+    inventory.grantItem(key, occasion)
+  }
+
+  return { powerUps, settled, award, spend, grant }
 }
 
 export function useRoundLoadout(

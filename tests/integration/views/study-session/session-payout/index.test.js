@@ -59,6 +59,7 @@ const PAYOUT_PROPS = {
     { key: 'study.round_cleared', clips: 10 },
     { key: 'study.score_ladder', clips: 5, reach: 1.25 }
   ],
+  drops: [],
   beat: 'deal'
 }
 
@@ -222,6 +223,16 @@ describe('SessionPayout (index.vue)', () => {
 
     expect(wrapper.loot.heading.text()).toBe('Loot')
     expect(wrapper.loot.items).toEqual([])
+  })
+
+  test('shows the drops as loot items with their counts', () => {
+    const wrapper = mountPayout({ beat: 'rest', drops: ['grit', 'redemption', 'grit'] })
+
+    expect(wrapper.loot.items.map((item) => item.attributes('data-key'))).toEqual([
+      'grit',
+      'redemption'
+    ])
+    expect(wrapper.loot.counts.map((count) => count.text())).toEqual(['2', '1'])
   })
 
   test('at rest the cash-out total adds up the award rows', () => {

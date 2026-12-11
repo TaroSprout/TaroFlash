@@ -6,7 +6,7 @@ import type { Run } from '@type/study-session'
 import type { ScorePlay } from '../machine/screen-effects'
 import type { SessionPrompts } from '../machine/session-prompts'
 import type { SaveStatus, PersistedSession, RoundEffect } from '@/composables/study-session'
-import type { BankEffect, SpendEffect } from '../machine/machine-types'
+import type { BankEffect, GrantEffect, SpendEffect } from '../machine/machine-types'
 
 export type SessionBootstrap = {
   decks: SessionDeck[]
@@ -34,6 +34,7 @@ export type SessionPorts = {
     settled(): Promise<void>
     award(effect: BankEffect): void
     spend(effect: SpendEffect): void
+    grant(effect: GrantEffect): void
   }
   notices: {
     saveFailed(): void
