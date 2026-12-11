@@ -45,6 +45,16 @@ describe('shake — full motion', () => {
   })
 })
 
+describe('shake — stretched', () => {
+  test('stretches every step of the rattle by the given factor', () => {
+    const element = el()
+
+    shake(element, { stretch: 1.5 })
+
+    for (const tween of shakeTweens(element)) expect(tween.duration()).toBeCloseTo(0.12)
+  })
+})
+
 describe('shake — the quiet motion policy', () => {
   test('resolves immediately without animating when motion is quiet', async () => {
     mockUseMotionStore.mockReturnValue({ quiet: true })

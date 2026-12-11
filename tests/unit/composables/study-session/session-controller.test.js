@@ -45,7 +45,14 @@ function sessionFor(lifecycle, card) {
   }
   const session_cards = new Map(card ? [[card.id, card]] : [])
 
-  return { status: 'live', record, cards: session_cards, decks: [], saving: false }
+  return {
+    status: 'live',
+    record,
+    cards: session_cards,
+    decks: [],
+    climb: { stage: 1, rounds: [] },
+    saving: false
+  }
 }
 
 function currentSession() {

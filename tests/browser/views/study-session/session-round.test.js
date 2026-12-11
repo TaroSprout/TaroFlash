@@ -72,11 +72,13 @@ function mount({
       cards,
       decks,
       run_loaded,
+      round_return: null,
       pouch_open: false,
       overdue_ids: []
     },
     chrome: { screen },
-    decks: { schedulerFor: () => SCHEDULER }
+    decks: { schedulerFor: () => SCHEDULER },
+    handles: { registerRoundPath: vi.fn(), unregisterRoundPath: vi.fn() }
   })
 
   const host = dialogContentHost(insets)
@@ -119,6 +121,17 @@ describe('SessionRound', () => {
     const wrapper = mount()
 
     expect(wrapper.stop_kinds).toEqual(['finished', 'finished', 'current', 'locked'])
+  })
+
+  test('scales a round card added after the path settles down to the side size', async () => {
+    const wrapper = mount()
+    const { run_climb } = useStudySessionContext().view
+
+    run_climb.value = { stage: 4, rounds: MID_RUN.rounds }
+    await vi.waitFor(() => {
+      const added = wrapper.stops.at(-1).element.style.getPropertyValue('--round-scale')
+      expect(Number(added)).toBeLessThan(1)
+    })
   })
 
   test('shows no round cards until the run has loaded', () => {

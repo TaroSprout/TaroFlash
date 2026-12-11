@@ -72,7 +72,8 @@ describe('INITIAL', () => {
       payout: 'deal',
       score: { bank: 'still', shown: { points: 0, fortune: 1 }, arrival: null },
       came_from: null,
-      play: { hidden: false, card: null }
+      play: { hidden: false, card: null },
+      round_return: null
     })
   })
 

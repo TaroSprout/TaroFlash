@@ -4,8 +4,14 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 
 vi.mock('gsap', () => ({
   gsap: {
-    fromTo: vi.fn((_el, _from, to) => to?.onComplete?.()),
-    to: vi.fn((_el, opts) => opts?.onComplete?.())
+    fromTo: vi.fn((_el, _from, to) => {
+      to?.onComplete?.()
+      return { kind: 'enter' }
+    }),
+    to: vi.fn((_el, opts) => {
+      opts?.onComplete?.()
+      return { kind: 'leave' }
+    })
   }
 }))
 
@@ -92,6 +98,16 @@ describe('flip', () => {
     test('passes the element as the first argument', () => {
       flipLeave(el, 'x', done)
       expect(to.mock.calls[0][0]).toBe(el)
+    })
+  })
+
+  describe('handing back the tween', () => {
+    test('flipEnter returns its tween so a caller can pace it', () => {
+      expect(flipEnter(el, 'y', done)).toEqual({ kind: 'enter' })
+    })
+
+    test('flipLeave returns its tween so a caller can pace it', () => {
+      expect(flipLeave(el, 'y', done)).toEqual({ kind: 'leave' })
     })
   })
 })

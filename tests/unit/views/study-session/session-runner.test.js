@@ -18,6 +18,7 @@ function portsWith(prompts = {}) {
   return {
     card: { fling: vi.fn() },
     score: { play: vi.fn() },
+    path: { play: vi.fn() },
     covers: { warm: vi.fn() },
     sfx: vi.fn(),
     prompts: {
@@ -80,6 +81,14 @@ describe('createSessionRunner', () => {
     runner.run([{ kind: 'play-score', play }])
 
     expect(ports.score.play).toHaveBeenCalledExactlyOnceWith(play)
+  })
+
+  test('hands a round path play to the path port', () => {
+    const { ports, runner } = makeRunner()
+
+    runner.run([{ kind: 'play-round-path', play: 'glide' }])
+
+    expect(ports.path.play).toHaveBeenCalledExactlyOnceWith('glide')
   })
 
   test('routes a charge spend to the spend port, not the award port', () => {
