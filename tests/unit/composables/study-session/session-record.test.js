@@ -54,10 +54,11 @@ function passingEntries(count) {
   return Array.from({ length: count }, (_, index) => entry(index + 1))
 }
 
-const cleared = (clips) => ({ kind: 'bank-score', key: 'study.round_cleared', clips })
-const ladder = (clips) => ({ kind: 'bank-score', key: 'study.score_ladder', clips })
-const lastCard = (clips) => ({ kind: 'bank-score', key: 'study.last_card', clips })
-const synergy = (clips) => ({ kind: 'bank-score', key: 'study.synergy', clips })
+const banked = (key) => (clips) => ({ kind: 'bank-score', key, clips })
+const cleared = banked('study.round_cleared')
+const ladder = banked('study.score_ladder')
+const lastCard = banked('study.last_card')
+const synergy = banked('study.synergy')
 const served = (card_id) => ({ kind: 'card-served', card_id })
 const spend = (key) => ({ kind: 'spend', key, at: { kind: 'finish' } })
 
