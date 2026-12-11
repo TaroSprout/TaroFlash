@@ -6,6 +6,26 @@ import { ROUND_CARD, ROUND_LINE, SESSION_ROUND } from './selectors.js'
 export class RoundCard extends Section {
   static map = ROUND_CARD
 
+  get face() {
+    return this.root.attributes('data-face')
+  }
+
+  get tilt() {
+    return this.root.element.style.rotate
+  }
+
+  get front() {
+    return this.el('front')
+  }
+
+  get back() {
+    return this.el('back')
+  }
+
+  get tab() {
+    return this.el('tab')
+  }
+
   get numeral() {
     return this.el('numeral')
   }

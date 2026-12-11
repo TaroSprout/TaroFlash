@@ -47,7 +47,16 @@ afterEach(() => {
   while (hosts.length > 0) hosts.pop().remove()
 })
 
+const MID_RUN = {
+  stage: 3,
+  rounds: [
+    { stage: 1, score: 1340, target: 1200 },
+    { stage: 2, score: 1340, target: 1200 }
+  ]
+}
+
 function mount({
+  run_climb = MID_RUN,
   round_target = 1234.9,
   screen = ROUND,
   cards = [],
@@ -56,7 +65,7 @@ function mount({
   insets = { start: 0, end: 0 }
 } = {}) {
   mockSessionContext({
-    view: { round_target, cards, decks, pouch_open: false, overdue_ids: [] },
+    view: { run_climb, round_target, cards, decks, pouch_open: false, overdue_ids: [] },
     chrome: { screen },
     decks: { schedulerFor: () => SCHEDULER }
   })
@@ -97,19 +106,61 @@ function lineShown(wrapper) {
 }
 
 describe('SessionRound', () => {
-  test('lays out the path as two finished rounds, the current round, then a locked round', () => {
+  test("lays out the run's finished rounds, the current round, then a locked round", () => {
     const wrapper = mount()
 
     expect(wrapper.stop_kinds).toEqual(['finished', 'finished', 'current', 'locked'])
   })
 
-  test('every card shows the placeholder face, with a check only on finished rounds', () => {
-    const wrapper = mount()
-    const checks = [0, 1, 2, 3].map((index) => wrapper.card(index).check.exists())
+  test('lays out a fresh run as the current round then a locked round', () => {
+    const wrapper = mount({ run_climb: { stage: 1, rounds: [] } })
 
-    expect(wrapper.card(3).numeral.text()).toBe('I')
-    expect(wrapper.card(3).name.text()).toBe('Round One')
-    expect(checks).toEqual([true, true, false, false])
+    expect(wrapper.stop_kinds).toEqual(['current', 'locked'])
+  })
+
+  test('numbers each card by its stage and shows a check only on finished rounds', () => {
+    const wrapper = mount()
+    const numerals = [0, 1, 2].map((index) => wrapper.card(index).numeral.text())
+    const checks = [0, 1, 2].map((index) => wrapper.card(index).check.exists())
+
+    expect(numerals).toEqual(['I', 'II', 'III'])
+    expect(wrapper.card(0).name.text()).toBe('Round One')
+    expect(checks).toEqual([true, true, false])
+  })
+
+  test('tilts an ordinary card by its look and leaves a boss card upright', () => {
+    const wrapper = mount()
+
+    expect(wrapper.card(0).tilt).toBe('-2deg')
+    expect(wrapper.card(1).tilt).toBe('1.5deg')
+    expect(wrapper.card(2).tilt).toBe('0deg')
+  })
+
+  test('shows the locked round face down, with no numeral, name or check', () => {
+    const wrapper = mount()
+    const locked = wrapper.card(3)
+
+    expect(locked.face).toBe('back')
+    expect(locked.back.exists()).toBe(true)
+    expect(locked.back.attributes('data-boss')).toBeUndefined()
+    expect(locked.front.exists()).toBe(false)
+    expect(locked.numeral.exists()).toBe(false)
+    expect(locked.check.exists()).toBe(false)
+    expect(wrapper.stops[3].attributes('aria-label')).toBe('Locked round')
+  })
+
+  test('shows a locked boss round on the boss back', () => {
+    const wrapper = mount({ run_climb: { stage: 2, rounds: [MID_RUN.rounds[0]] } })
+
+    expect(wrapper.card(2).back.attributes('data-boss')).toBe('true')
+    expect(wrapper.stops[2].attributes('aria-label')).toBe('Locked round')
+  })
+
+  test("tabs the Gilt Edge boss's front", () => {
+    const wrapper = mount({ run_climb: { stage: 6, rounds: [] } })
+
+    expect(wrapper.card(0).tab.text()).toBe('BOSS')
+    expect(wrapper.card(0).numeral.text()).toBe('VI')
   })
 
   test('centres the current round on mount and shows its floored target', async () => {

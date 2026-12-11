@@ -8,36 +8,49 @@ import {
   scaleAt
 } from '@/views/study-session/session-round/round-path'
 
+const FRESH = { stage: 1, rounds: [] }
+
+const MID_RUN = {
+  stage: 3,
+  rounds: [
+    { stage: 1, score: 1340.7, target: 1200.2 },
+    { stage: 2, score: 2999.6, target: 2500.9 }
+  ]
+}
+
 describe('roundPathOf', () => {
-  test('lays the path out as finished, finished, current, locked', () => {
-    expect(roundPathOf(900).map((stop) => stop.kind)).toEqual([
-      'finished',
-      'finished',
-      'current',
-      'locked'
+  test('lays a fresh run out as the current round, then a locked one', () => {
+    expect(roundPathOf(FRESH, 900)).toEqual([
+      { kind: 'current', stage: 1, target: 900 },
+      { kind: 'locked', stage: 2 }
     ])
   })
 
-  test('carries the real target on the current stop only', () => {
-    const stops = roundPathOf(987.6)
+  test("lays a run's finished rounds before its current and locked rounds, each at its stage", () => {
+    expect(roundPathOf(MID_RUN, 3200)).toEqual([
+      { kind: 'finished', stage: 1, score: 1340, target: 1200 },
+      { kind: 'finished', stage: 2, score: 2999, target: 2500 },
+      { kind: 'current', stage: 3, target: 3200 },
+      { kind: 'locked', stage: 4 }
+    ])
+  })
 
-    expect(stops[2]).toEqual({ kind: 'current', target: 987.6 })
-    expect(stops[0]).toEqual({ kind: 'finished', score: 1340, target: 1200 })
-    expect(stops[3]).toEqual({ kind: 'locked' })
+  test('floors the current target', () => {
+    expect(roundPathOf(FRESH, 987.6)[0]).toEqual({ kind: 'current', stage: 1, target: 987 })
   })
 
   test('keeps a missing target missing', () => {
-    expect(roundPathOf(null)[2]).toEqual({ kind: 'current', target: null })
+    expect(roundPathOf(FRESH, null)[0]).toEqual({ kind: 'current', stage: 1, target: null })
   })
 })
 
 describe('currentIndexOf', () => {
   test('finds the current stop', () => {
-    expect(currentIndexOf(roundPathOf(1))).toBe(2)
+    expect(currentIndexOf(roundPathOf(MID_RUN, 1))).toBe(2)
   })
 
   test('falls back to the first stop when none is current', () => {
-    expect(currentIndexOf([{ kind: 'locked' }])).toBe(0)
+    expect(currentIndexOf([{ kind: 'locked', stage: 2 }])).toBe(0)
   })
 })
 
