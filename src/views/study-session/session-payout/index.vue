@@ -109,7 +109,7 @@ function land(prev?: PayoutEntrance) {
         data-testid="session-payout__column"
         class="mx-auto flex w-full max-w-110 flex-col gap-6 px-(--dialog-px)"
       >
-        <payout-score :result="result" />
+        <payout-score class="mb-6" :result="result" />
         <payout-award-rows ref="rows" :awards="awards" :is_dealt="is_dealt" />
         <payout-loot :loot="NO_LOOT" />
       </div>

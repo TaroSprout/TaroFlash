@@ -35,12 +35,12 @@ describe('PayoutAwardRows', () => {
     expect(wrapper.label_of(0).text()).toBe('Hit 110% of the Target')
   })
 
-  test('shows the award amount in teal paperclips', () => {
+  test('shows the award amount in blue paperclips', () => {
     const wrapper = mountRows()
 
     const paperclips = wrapper.paperclips_of(0)
     expect(paperclips.amount.text()).toBe('12')
-    expect(paperclips.attr('data-palette')).toBe('teal')
+    expect(paperclips.attr('data-palette')).toBe('blue')
   })
 
   test('shows no rows without awards', () => {

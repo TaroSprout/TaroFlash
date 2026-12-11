@@ -26,7 +26,7 @@ const PERCENT = 100
 
 const TONE_CLASSES: Record<TrackFill['tone'], string> = {
   base: 'bg-(--color-accent-text)',
-  bonus: 'bg-(--color-accent-muted)'
+  bonus: 'bg-(--color-accent-text)/55'
 }
 
 const { target, span = 1, fills, marks = [] } = defineProps<ScoreTrackProps>()
@@ -75,7 +75,7 @@ function markLeft(mark: TrackMark): string {
     <div
       data-testid="score-track__frame"
       class="relative"
-      :class="{ 'pb-[calc(--spacing(1)+var(--text-base))]': marks.length > 0 }"
+      :class="{ 'pb-[calc(--spacing(1.75)+var(--text-base))]': marks.length > 0 }"
     >
       <div
         data-testid="score-track__bar"
@@ -108,10 +108,10 @@ function markLeft(mark: TrackMark): string {
           v-for="mark in marks"
           :key="mark.at"
           data-testid="score-track__mark"
-          class="absolute top-0 flex -translate-x-1/2 flex-col items-center gap-1"
+          class="absolute -top-0.75 flex -translate-x-1/2 flex-col items-center gap-1"
           :style="{ left: markLeft(mark) }"
         >
-          <span class="h-2 w-px bg-ink-muted"></span>
+          <span class="h-3.5 w-0.5 rounded-0_5 bg-ink/40"></span>
           <span class="font-display text-base leading-none whitespace-nowrap text-ink-muted">
             {{ mark.label }}
           </span>

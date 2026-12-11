@@ -2,6 +2,7 @@
 import type { gsap } from 'gsap'
 import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import UiListRow from '@/components/ui-kit/list-row.vue'
 import UiPaperclips from '@/components/ui-kit/paperclips.vue'
 import { dealSfx } from '@/components/rewards'
 import { dealRows, hideRows } from '@/utils/animations/payout-rows'
@@ -20,26 +21,38 @@ defineExpose({ deal, cancel })
 
 const { t } = useI18n()
 
-const rows = useTemplateRef<HTMLElement[]>('rows')
+const rows = useTemplateRef<InstanceType<typeof UiListRow>[]>('rows')
 
 let dealing: gsap.core.Timeline | undefined
 
 onMounted(() => {
-  if (!is_dealt && rows.value?.length) hideRows(rows.value)
+  const els = rowElements()
+
+  if (!is_dealt && els.length) hideRows(els)
 })
 
 onBeforeUnmount(cancel)
 
 function deal(): Promise<void> {
-  if (!rows.value?.length) return Promise.resolve()
+  const els = rowElements()
 
-  dealing = dealRows(rows.value, announce)
+  if (!els.length) return Promise.resolve()
+
+  dealing = dealRows(els, announce)
 
   return settled(dealing)
 }
 
 function cancel() {
-  if (dealing && rows.value) handBack(dealing, rows.value)
+  if (!dealing) return
+
+  const els = rowElements()
+
+  handBack(dealing, els)
+}
+
+function rowElements(): HTMLElement[] {
+  return (rows.value ?? []).map((row) => row.$el as HTMLElement)
 }
 
 function announce(index: number) {
@@ -51,18 +64,21 @@ function announce(index: number) {
 
 <template>
   <ul data-testid="session-payout__awards" class="flex flex-col gap-2">
-    <li
+    <ui-list-row
       v-for="award in awards"
       :key="award.key"
       ref="rows"
+      as="li"
       data-testid="session-payout__award-row"
       :data-key="award.key"
-      class="flex items-center justify-between gap-3 rounded-4 bg-raised px-4 py-3 text-lg text-ink"
     >
       <span data-testid="session-payout__award-label">{{
         t(rowLabelOf(award.key), award.params)
       }}</span>
-      <ui-paperclips data-palette="teal" :amount="award.amount" />
-    </li>
+
+      <template #trailing>
+        <ui-paperclips data-palette="blue" :amount="award.amount" />
+      </template>
+    </ui-list-row>
   </ul>
 </template>
