@@ -22,6 +22,8 @@ export type RoundState = {
   boss: boolean
 }
 
+export type HandLeft = { left: number; size: number }
+
 export type RoundDepth = Pick<RoundState, 'tier' | 'boss'>
 
 export type Payout = { points: number; firings: readonly PayoutFiring[] }
