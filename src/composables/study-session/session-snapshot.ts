@@ -1,10 +1,11 @@
 import { createEmptyCard } from 'ts-fsrs'
-import { SNAPSHOT_VERSION } from './session-persistence'
 import { isServing } from './session-progress'
 import type { RestoreInput, ReviewEntry, SessionRecord } from './session-record-types'
 import type { PersistedSession } from './session-types'
 
 export type PersistedEntry = ReviewEntry
+
+export const SNAPSHOT_VERSION = 7
 
 export function snapshotOf(record: SessionRecord): PersistedSession {
   return {

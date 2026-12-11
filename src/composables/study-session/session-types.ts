@@ -2,7 +2,7 @@ import type { ReviewLog } from 'ts-fsrs'
 import type { HandKey, PlayAct } from '@shared/powerups'
 import type { RoundLoadout, RoundState } from '@shared/round'
 import type { CardReviewResult, ReviewPlay, RunClimb } from '@type/study-session'
-import type { SNAPSHOT_VERSION } from './session-persistence'
+import type { SNAPSHOT_VERSION } from './session-snapshot'
 import type { SessionFact } from './session-facts'
 import type { RolledSides, SaveStatus, SessionEffect, SessionRecord } from './session-record-types'
 

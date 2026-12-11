@@ -1,5 +1,5 @@
 import { isRoundAnswer, parseRound } from '@shared/round'
-import { SNAPSHOT_VERSION } from './session-persistence'
+import { SNAPSHOT_VERSION } from './session-snapshot'
 import type { FaceSide, ReviewEntry, RolledSides, SaveStatus } from './session-record-types'
 import type { PersistedSession } from './session-types'
 
