@@ -619,14 +619,15 @@ describe('useInventoryStore', () => {
       expect(store.ownedCountOf('grit')).toBe(1)
     })
 
-    test('an item at its cap is not sent', async () => {
+    test('an item that looks capped is still sent, for the server to cap', async () => {
       await owning({ grit: 10 })
 
       store.grantItem('grit', 'session:s1:loot:0')
       await settle()
 
-      expect(ledger.ops).toEqual([])
-      expect(grantItemsMock).not.toHaveBeenCalled()
+      expect(grantItemsMock).toHaveBeenCalledExactlyOnceWith([
+        { key: 'grit', occasion: 'session:s1:loot:0' }
+      ])
     })
 
     test('sends nothing while signed out', async () => {
