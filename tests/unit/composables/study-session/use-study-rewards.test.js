@@ -156,6 +156,20 @@ describe('useStudyRewardsPort', () => {
       expect(spendCharges).toHaveBeenCalledExactlyOnceWith(['draw_again'], occasion)
     })
   })
+
+  describe('grant', () => {
+    test.each([
+      [0, 'session:s1:loot:0'],
+      [1, 'session:s1:loot:1']
+    ])('grants drop %i under its own loot occasion', (index, occasion) => {
+      const grantItem = vi.fn()
+      inventoryStore.grantItem = grantItem
+
+      rewards.grant({ kind: 'grant-loot', key: 'grit', index, session_id: 's1' })
+
+      expect(grantItem).toHaveBeenCalledExactlyOnceWith('grit', occasion)
+    })
+  })
 })
 
 describe('useRoundLoadout', () => {

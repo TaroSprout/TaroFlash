@@ -39,7 +39,7 @@ function makeRunner(prompts) {
 function rewardsRunner() {
   const made = makeRunner()
 
-  made.ports.rewards = { award: vi.fn(), spend: vi.fn() }
+  made.ports.rewards = { award: vi.fn(), spend: vi.fn(), grant: vi.fn() }
 
   return made
 }
@@ -120,6 +120,17 @@ describe('createSessionRunner', () => {
 
     expect(ports.rewards.spend).toHaveBeenCalledExactlyOnceWith(effect)
     expect(ports.rewards.award).not.toHaveBeenCalled()
+  })
+
+  test('routes a loot drop to the grant port', () => {
+    const { ports, runner } = rewardsRunner()
+    const effect = { kind: 'grant-loot', key: 'grit', index: 0, session_id: 's1' }
+
+    runner.run([effect])
+
+    expect(ports.rewards.grant).toHaveBeenCalledExactlyOnceWith(effect)
+    expect(ports.rewards.award).not.toHaveBeenCalled()
+    expect(ports.rewards.spend).not.toHaveBeenCalled()
   })
 
   test('deals an offer by reporting a roll per offered card', () => {

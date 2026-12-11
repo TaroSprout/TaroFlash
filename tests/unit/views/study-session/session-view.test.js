@@ -193,7 +193,8 @@ function enginePorts(
       powerUps: () => ({ equipped: loadout ?? [], charges: {} }),
       settled: () => Promise.resolve(),
       award: vi.fn(),
-      spend: vi.fn()
+      spend: vi.fn(),
+      grant: vi.fn()
     },
     notices: { saveFailed: vi.fn(), loadFailed: vi.fn() },
     host: { exit: vi.fn() }
