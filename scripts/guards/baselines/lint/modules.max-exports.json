@@ -1,7 +1,6 @@
 {
   "src/api/session.ts": 16,
   "src/overlay/placement/resolve.ts": 1,
-  "src/stores/ledger/ops.ts": 1,
   "src/utils/animations/payout-awards.ts": 8,
   "src/views/admin/color-page/catalog.ts": 3,
   "src/views/admin/color-page/state.ts": 1,

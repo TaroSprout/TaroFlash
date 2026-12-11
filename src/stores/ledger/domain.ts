@@ -1,6 +1,7 @@
 import { sendLedgerRun, type LedgerPatch, type LedgerState } from '@/api/ledger'
 import type { SyncDomain, SyncSent } from '@/stores/sync'
-import { apply, nextRun, parseOp, requestOf, type LedgerOp } from './ops'
+import { parseOp, type LedgerOp } from './op-builders'
+import { apply, nextRun, requestOf } from './ops'
 
 type LedgerDomain = SyncDomain<LedgerOp, LedgerState, LedgerPatch>
 

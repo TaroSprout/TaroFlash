@@ -3,6 +3,7 @@ import {
   parseLoadout,
   parseOwned,
   type ChargeSpend,
+  type ItemGrant,
   type LoadoutKeys,
   type OwnedItems
 } from '@/api/inventory'
@@ -19,6 +20,7 @@ export type LedgerRequest =
   | { kind: 'award'; awards: PaperclipAward[] }
   | { kind: 'buy'; purchases: ShopPurchase[] }
   | { kind: 'spend'; spends: ChargeSpend[] }
+  | { kind: 'grant'; grants: ItemGrant[] }
   | { kind: 'equip'; keys: LoadoutKeys }
 
 type LedgerField = keyof LedgerState
@@ -35,6 +37,7 @@ const parseAwarded = parseField('balance')
 const parsePurchased = parseFields('balance', 'owned')
 const parseSpent = parseFields('owned', 'loadout')
 const parseEquipped = parseField('loadout')
+const parseGranted = parseField('owned')
 
 function fail(message: string): never {
   logger.error(message)
@@ -63,6 +66,8 @@ export function sendLedgerRun(request: LedgerRequest): Promise<LedgerPatch> {
       return callRpc('buy_items', { p_purchases: request.purchases }, parsePurchased)
     case 'spend':
       return callRpc('spend_charges', { p_spends: request.spends }, parseSpent)
+    case 'grant':
+      return callRpc('grant_items', { p_grants: request.grants }, parseGranted)
     case 'equip':
       return callRpc('set_loadout', { p_keys: request.keys }, parseEquipped)
   }
