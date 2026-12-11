@@ -22,6 +22,10 @@ export class ScoreTrack extends Section {
     return this.all('mark')
   }
 
+  get labels() {
+    return this.all('label')
+  }
+
   fill_of(tone) {
     return this.fills.find((fill) => fill.attributes('data-tone') === tone)
   }

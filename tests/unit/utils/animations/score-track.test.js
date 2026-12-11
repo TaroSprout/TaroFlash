@@ -4,17 +4,19 @@ const gsapMock = vi.hoisted(() => {
   const timelines = []
   const tweens = []
   const set = vi.fn()
+  const killTweensOf = vi.fn()
 
   function timeline() {
-    const state = { added: [], calls: [] }
+    const state = { added: [], calls: [], positions: [] }
     const tl = {
       state,
       add: (child) => {
         state.added.push(child)
         return tl
       },
-      call: (fn) => {
+      call: (fn, params, position) => {
         state.calls.push(fn)
+        state.positions.push(position)
         return tl
       }
     }
@@ -45,7 +47,7 @@ const gsapMock = vi.hoisted(() => {
     return tween
   }
 
-  return { timelines, tweens, set, timeline, fromTo, to }
+  return { timelines, tweens, set, killTweensOf, timeline, fromTo, to }
 })
 
 vi.mock('gsap', () => ({
@@ -53,7 +55,8 @@ vi.mock('gsap', () => ({
     timeline: gsapMock.timeline,
     fromTo: gsapMock.fromTo,
     to: gsapMock.to,
-    set: gsapMock.set
+    set: gsapMock.set,
+    killTweensOf: gsapMock.killTweensOf
   }
 }))
 
@@ -68,14 +71,31 @@ function front(tween, ratio) {
   tween.callbacks.onUpdate()
 }
 
+function mark(at, blocker = null) {
+  return { el: el(), label: el(), at, blocker }
+}
+
 function pops() {
-  return gsapMock.tweens.filter((tween) => tween.kind === 'to').map((tween) => tween.target)
+  return gsapMock.tweens
+    .filter((tween) => tween.kind === 'to' && tween.vars.scale === 1)
+    .map((tween) => tween.target)
+}
+
+function fades() {
+  return gsapMock.tweens
+    .filter((tween) => tween.kind === 'to' && tween.vars.opacity === 0)
+    .map((tween) => tween.target)
+}
+
+function popAll(timeline) {
+  timeline.state.calls.at(-2)()
 }
 
 beforeEach(() => {
   gsapMock.timelines.length = 0
   gsapMock.tweens.length = 0
   gsapMock.set.mockClear()
+  gsapMock.killTweensOf.mockClear()
 })
 
 describe('hideTrack', () => {
@@ -91,14 +111,16 @@ describe('hideTrack', () => {
 })
 
 describe('placeTrack', () => {
-  test('sets each fill to its full reach and hands the marks back to their rest', () => {
+  test('sets each fill to its full reach and hands the marks and labels back to their rest', () => {
     const base = el()
-    const marks = [el()]
+    const placed = mark(0.5)
 
-    placeTrack([{ el: base, from: 0, to: 0.5 }], marks)
+    placeTrack([{ el: base, from: 0, to: 0.5 }], [placed])
 
     expect(gsapMock.set).toHaveBeenCalledWith(base, { width: '50%' })
-    expect(gsapMock.set).toHaveBeenCalledWith(marks, { clearProps: 'transform,opacity' })
+    expect(gsapMock.killTweensOf).toHaveBeenCalledWith([placed.el, placed.label])
+    expect(gsapMock.set).toHaveBeenCalledWith([placed.el], { clearProps: 'transform,opacity' })
+    expect(gsapMock.set).toHaveBeenCalledWith([placed.label], { clearProps: 'opacity' })
   })
 })
 
@@ -112,7 +134,8 @@ describe('sweepTrack', () => {
         { el: base, from: 0, to: 0.4 },
         { el: bonus, from: 0.4, to: 0.6 }
       ],
-      []
+      [],
+      vi.fn()
     )
 
     const [base_sweep, bonus_sweep] = timeline.state.added
@@ -130,59 +153,53 @@ describe('sweepTrack', () => {
         { el: el(), from: 0, to: 0.4 },
         { el: el(), from: 0.4, to: 0.4 }
       ],
-      []
+      [],
+      vi.fn()
     )
 
     expect(timeline.state.added).toHaveLength(1)
   })
 
   test('pops each mark as the fill front passes it', () => {
-    const near = el()
-    const far = el()
-    const timeline = sweepTrack(
-      [{ el: el(), from: 0, to: 0.8 }],
-      [
-        { el: near, at: 0.2 },
-        { el: far, at: 0.6 }
-      ]
-    )
+    const near = mark(0.2)
+    const far = mark(0.6)
+    const timeline = sweepTrack([{ el: el(), from: 0, to: 0.8 }], [near, far], vi.fn())
     const [sweep] = timeline.state.added
 
     front(sweep, 0.5)
-    expect(pops()).toEqual([near])
+    expect(pops()).toEqual([near.el])
 
     front(sweep, 1)
-    expect(pops()).toEqual([near, far])
+    expect(pops()).toEqual([near.el, far.el])
   })
 
   test('pops a mark only once', () => {
-    const mark = el()
-    const timeline = sweepTrack([{ el: el(), from: 0, to: 1 }], [{ el: mark, at: 0.2 }])
+    const once = mark(0.2)
+    const timeline = sweepTrack([{ el: el(), from: 0, to: 1 }], [once], vi.fn())
     const [sweep] = timeline.state.added
 
     front(sweep, 0.5)
     front(sweep, 1)
 
-    expect(pops()).toEqual([mark])
+    expect(pops()).toEqual([once.el])
   })
 
   test('pops a mark the fill never reaches once the sweep ends', () => {
-    const beyond = el()
-    const timeline = sweepTrack([{ el: el(), from: 0, to: 0.5 }], [{ el: beyond, at: 0.9 }])
+    const beyond = mark(0.9)
+    const timeline = sweepTrack([{ el: el(), from: 0, to: 0.5 }], [beyond], vi.fn())
     const [sweep] = timeline.state.added
 
     front(sweep, 1)
     expect(pops()).toEqual([])
 
-    timeline.state.calls.at(-1)()
-    expect(pops()).toEqual([beyond])
+    popAll(timeline)
+    expect(pops()).toEqual([beyond.el])
   })
 
   test('springs a mark into place and hands it back to its rest', () => {
-    const mark = el()
-    const timeline = sweepTrack([], [{ el: mark, at: 0.5 }])
+    const timeline = sweepTrack([], [mark(0.5)], vi.fn())
 
-    timeline.state.calls.at(-1)()
+    popAll(timeline)
 
     const [pop] = gsapMock.tweens
     expect(pop.vars).toMatchObject({
@@ -191,5 +208,40 @@ describe('sweepTrack', () => {
       ease: 'spring',
       clearProps: 'transform,opacity'
     })
+  })
+
+  test('fades a shown label out once the mark it loses to pops', () => {
+    const rung = mark(0.5)
+    const score = mark(0.8)
+    rung.blocker = score.el
+    const timeline = sweepTrack([{ el: el(), from: 0, to: 0.8 }], [rung, score], vi.fn())
+    const [sweep] = timeline.state.added
+
+    front(sweep, 0.7)
+    expect(fades()).toEqual([])
+
+    front(sweep, 1)
+    expect(fades()).toEqual([rung.label])
+  })
+
+  test('pops a mark with its label already hidden when it loses to one shown before it', () => {
+    const target = mark(0.4)
+    const rung = mark(0.5, target.el)
+    const timeline = sweepTrack([{ el: el(), from: 0, to: 0.8 }], [target, rung], vi.fn())
+    const [sweep] = timeline.state.added
+
+    front(sweep, 1)
+
+    expect(gsapMock.set).toHaveBeenCalledWith(rung.label, { opacity: 0 })
+    expect(pops()).toEqual([target.el, rung.el])
+    expect(fades()).toEqual([])
+  })
+
+  test('lands once the last pop and fade have played out', () => {
+    const onLand = vi.fn()
+    const timeline = sweepTrack([], [], onLand)
+
+    expect(timeline.state.calls.at(-1)).toBe(onLand)
+    expect(timeline.state.positions.at(-1)).toBe('+=0.35')
   })
 })

@@ -1,12 +1,12 @@
 import { describe, test, expect } from 'vite-plus/test'
 import {
   buildAwards,
-  LADDER_SPAN,
   NO_LOOT,
   payoutMarks,
   payoutResultOf,
   rowLabelOf,
-  totalEarned
+  totalEarned,
+  trackEnd
 } from '@/views/study-session/session-payout/payout'
 
 function result(points, fortune = 1, target = 1000) {
@@ -67,26 +67,70 @@ describe('payout / totalEarned', () => {
   })
 })
 
+describe('payout / trackEnd', () => {
+  test('ends at the target below it', () => {
+    expect(trackEnd(result(800))).toBe(1)
+  })
+
+  test('ends at the next rung when the score lands exactly on the target', () => {
+    expect(trackEnd(result(1000))).toBe(1.1)
+  })
+
+  test('ends at the next rung between rungs', () => {
+    expect(trackEnd(result(1200))).toBe(1.25)
+  })
+
+  test('ends at the rung above when the score lands exactly on a rung', () => {
+    expect(trackEnd(result(1100))).toBe(1.25)
+  })
+
+  test('ends at the score itself on the top rung', () => {
+    expect(trackEnd(result(1500))).toBe(1.5)
+  })
+
+  test('ends at the score itself past the top rung', () => {
+    expect(trackEnd(result(1800))).toBe(1.8)
+  })
+
+  test('ends at the target without one', () => {
+    expect(trackEnd(result(500, 1, 0))).toBe(1)
+  })
+})
+
 describe('payout / payoutMarks', () => {
-  test('marks the target and the reached rung', () => {
+  test('marks the target, the reached rung and the score', () => {
     expect(payoutMarks(result(1250))).toEqual([
-      { at: 1, label: '1,000' },
-      { at: 1.25, label: '125%' }
+      { at: 1, label: '1,000', rank: 1 },
+      { at: 1.25, label: '125%', rank: 2 },
+      { at: 1.25, label: '1,250', rank: 0 }
     ])
   })
 
-  test('marks only the target when the rung is the target itself', () => {
-    expect(payoutMarks(result(1000))).toEqual([{ at: 1, label: '1,000' }])
+  test('marks the score times the fortune, floored', () => {
+    const score = payoutMarks(result(601, 1.5)).at(-1)
+
+    expect(score).toEqual({ at: 0.9015, label: '901', rank: 0 })
   })
 
-  test('marks only the target below the first rung', () => {
-    expect(payoutMarks(result(100))).toEqual([{ at: 1, label: '1,000' }])
+  test('skips the rung when it is the target itself', () => {
+    expect(payoutMarks(result(1000))).toEqual([
+      { at: 1, label: '1,000', rank: 1 },
+      { at: 1, label: '1,000', rank: 0 }
+    ])
+  })
+
+  test('skips the rung below the first one', () => {
+    expect(payoutMarks(result(100))).toEqual([
+      { at: 1, label: '1,000', rank: 1 },
+      { at: 0.1, label: '100', rank: 0 }
+    ])
   })
 
   test('marks a rung short of the target too', () => {
     expect(payoutMarks(result(750))).toEqual([
-      { at: 1, label: '1,000' },
-      { at: 0.75, label: '75%' }
+      { at: 1, label: '1,000', rank: 1 },
+      { at: 0.75, label: '75%', rank: 2 },
+      { at: 0.75, label: '750', rank: 0 }
     ])
   })
 
@@ -96,10 +140,6 @@ describe('payout / payoutMarks', () => {
 })
 
 describe('payout / constants', () => {
-  test('the ladder span reaches the top rung', () => {
-    expect(LADDER_SPAN).toBe(1.5)
-  })
-
   test('no loot is an empty list', () => {
     expect(NO_LOOT).toEqual([])
   })

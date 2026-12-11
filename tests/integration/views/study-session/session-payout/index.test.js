@@ -158,7 +158,7 @@ describe('SessionPayout (index.vue)', () => {
 
     expect(wrapper.score.tally.points.text()).toBe('1,000')
     expect(wrapper.score.tally.fortune.text()).toBe('1.3')
-    expect(wrapper.score.track.marks.map((mark) => mark.text())).toEqual(['1,000', '125%'])
+    expect(wrapper.score.track.marks.map((mark) => mark.text())).toEqual(['1,000', '125%', '1,250'])
   })
 
   test('shows one award row for the rung the score reached', () => {
@@ -225,7 +225,7 @@ describe('SessionPayout (index.vue)', () => {
         [0, 1000 / 1500],
         [1000 / 1500, 1250 / 1500]
       ])
-      expect(marks.map(({ at }) => at)).toEqual([1 / 1.5, 1.25 / 1.5])
+      expect(marks.map(({ at }) => at)).toEqual([1 / 1.5, 1.25 / 1.5, 1.25 / 1.5])
       expect(dealRows).not.toHaveBeenCalled()
     })
 
