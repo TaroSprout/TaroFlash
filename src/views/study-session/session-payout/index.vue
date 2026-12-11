@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { gsap } from 'gsap'
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import type { RoundScore } from '@shared/round'
 import { dealSfx } from '@/components/rewards'
@@ -8,6 +9,8 @@ import PayoutLoot from './payout-loot.vue'
 import PayoutScore from './payout-score.vue'
 import { usePayoutFlow } from './use-payout-flow'
 import { useMotionStore } from '@/stores/motion'
+import { holdPayout, PAYOUT_HOLDS } from '@/utils/animations/payout-holds'
+import { settled } from '@/utils/motion/interrupt'
 import {
   buildAwards,
   NO_LOOT,
@@ -46,6 +49,7 @@ const { is_cashing, cashOut } = usePayoutFlow({
 })
 
 let mounted = false
+let holding: gsap.core.Tween | undefined
 
 const result = computed(() => payoutResultOf(score, target))
 const awards = computed(() => buildAwards(result.value))
@@ -82,9 +86,13 @@ async function play(played: PayoutEntrance) {
 async function deal() {
   const entrance_sfx = dealSfx(awards.value.length)
   const steps = [
+    () => hold(PAYOUT_HOLDS.before_sweep),
     () => score_block.value?.sweep(),
+    () => hold(PAYOUT_HOLDS.before_rows),
     () => rows.value?.deal(),
+    () => hold(PAYOUT_HOLDS.before_loot),
     () => loot.value?.deal(),
+    () => hold(PAYOUT_HOLDS.before_footer),
     () => footer.value?.reveal(entrance_sfx)
   ]
 
@@ -95,11 +103,18 @@ async function deal() {
   }
 }
 
+function hold(seconds: number): Promise<void> {
+  holding = holdPayout(seconds)
+
+  return settled(holding)
+}
+
 function halted() {
   return !mounted || is_cashing.value
 }
 
 function cancel() {
+  holding?.kill()
   score_block.value?.cancel()
   rows.value?.cancel()
   loot.value?.cancel()
