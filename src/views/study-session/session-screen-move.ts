@@ -1,5 +1,5 @@
 import type { SfxRole } from '@/sfx/roles'
-import type { SessionScreen } from './session-screen'
+import type { SessionScreen } from './machine/session-screen'
 
 export type SessionMove = { from: SessionScreen | null; to: SessionScreen }
 

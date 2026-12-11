@@ -24,7 +24,7 @@ vi.mock('@/composables/card', () => ({
   useCardMutations: () => ({ moveCards: mockMoveCards })
 }))
 
-vi.mock('@/views/study-session/session-engine', async (importOriginal) => {
+vi.mock('@/views/study-session/shell/session-engine', async (importOriginal) => {
   const actual = await importOriginal()
 
   return {

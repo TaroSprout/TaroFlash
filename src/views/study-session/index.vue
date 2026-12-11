@@ -12,7 +12,7 @@ import { emitSfx } from '@/sfx/bus'
 import { provideStudySessionController } from './composables/session-controller'
 import { useSessionPaneSwap } from './composables/session-pane-swap'
 import { enterSfxOf } from './session-screen-move'
-import type { SessionIntent } from './session-inputs'
+import type { SessionIntent } from './machine/session-inputs'
 import { useLayerContext } from '@/overlay'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 

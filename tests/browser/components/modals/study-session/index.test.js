@@ -11,7 +11,7 @@ import { nextFrames } from '@tests/helpers/settle'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { slotStub } from '@tests/helpers/slot-stub'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
-import { cameFromOn } from '@/views/study-session/session-screen'
+import { cameFromOn } from '@/views/study-session/machine/session-screen'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 // DialogCard claims the status bar text; stubbed so it doesn't need the theme store.

@@ -1,8 +1,8 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
-import { createStudySession } from '@/views/study-session/session-engine'
-import { viewOf } from '@/views/study-session/session-view'
+import { createStudySession } from '@/views/study-session/shell/session-engine'
+import { viewOf } from '@/views/study-session/machine/session-view'
 import { intentInput } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')

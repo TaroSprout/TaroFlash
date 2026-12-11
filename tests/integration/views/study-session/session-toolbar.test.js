@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { SessionToolbar } from '@tests/support/views/study-session/sections/session-toolbar/session-toolbar.js'
-import { screenOf } from '@/views/study-session/session-screen'
+import { screenOf } from '@/views/study-session/machine/session-screen'
 import {
   intent as sessionIntent,
   mockSessionContext,

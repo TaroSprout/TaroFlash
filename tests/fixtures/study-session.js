@@ -2,8 +2,8 @@ import { Rating } from 'ts-fsrs'
 import { startPowerUps } from '@shared/powerups'
 import { POINTS_PER_CLIP } from '@shared/rewards'
 import { startScore } from '@shared/round'
-import { START_POSITION, positionOn } from '@/views/study-session/session-position'
-import { INITIAL } from '@/views/study-session/session-state'
+import { START_POSITION, positionOn } from '@/views/study-session/machine/session-position'
+import { INITIAL } from '@/views/study-session/machine/session-state'
 
 export const DEALT_CARD = {
   weight: 1,

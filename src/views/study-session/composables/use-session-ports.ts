@@ -20,7 +20,7 @@ import {
 import { useNoticeStore } from '@/stores/notice-store'
 import { FRESH_RUN } from '@/utils/run/defaults'
 import { useReviewSaver } from './review-saver'
-import type { SessionPorts } from '../session-ports'
+import type { SessionPorts } from '../shell/session-ports'
 
 type SessionPortsDeps = {
   deck_ids: number[]

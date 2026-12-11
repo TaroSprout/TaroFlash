@@ -5,7 +5,7 @@ import {
   type RoundEffect,
   type StudyEffect
 } from '@/composables/study-session'
-import { answerOf, type PromptEffect } from './session-prompts'
+import { answerOf, type PromptEffect } from '../machine/session-prompts'
 import { createSessionLifecycle } from './runner-lifecycle'
 import type {
   AwardEffect,
@@ -14,7 +14,7 @@ import type {
   RunnerEffect,
   RunnerReport,
   SessionSettlement
-} from './machine-types'
+} from '../machine/machine-types'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SessionBootstrap, SessionPorts, StudyPorts } from './session-ports'
 

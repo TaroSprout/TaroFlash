@@ -3,9 +3,9 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { flushPromises } from '@vue/test-utils'
 import { computed, shallowRef } from 'vue'
 import { createEmptyCard, Rating, State } from 'ts-fsrs'
-import { INITIAL } from '@/views/study-session/session-state'
+import { INITIAL } from '@/views/study-session/machine/session-state'
 import { snapshotOf } from '@/composables/study-session/session-snapshot'
-import { viewOf } from '@/views/study-session/session-view'
+import { viewOf } from '@/views/study-session/machine/session-view'
 import {
   isEnding,
   lifecycleOf,

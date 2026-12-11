@@ -4,7 +4,7 @@ import {
   isPayoutInput,
   payoutAfter,
   payoutOn
-} from '@/views/study-session/payout-beat'
+} from '@/views/study-session/machine/payout-beat'
 import { liveSession } from '@tests/fixtures/study-session'
 import { UNOPENED } from '@/composables/study-session/session-boot'
 

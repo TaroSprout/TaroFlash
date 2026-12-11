@@ -1,8 +1,13 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
-import { step } from '@/views/study-session/session-machine'
+import { step } from '@/views/study-session/machine/session-machine'
 import { dealtFor, studyState, testRound } from '@tests/fixtures/study-session'
-import { displaySideOf, flipOn, flipStep, startingSideOf } from '@/views/study-session/card-flip'
+import {
+  displaySideOf,
+  flipOn,
+  flipStep,
+  startingSideOf
+} from '@/views/study-session/machine/card-flip'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 

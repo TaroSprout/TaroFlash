@@ -2,7 +2,7 @@ import { useSessionPorts } from './use-session-ports'
 import { useStudySession } from './use-study-session'
 import { useSessionChrome } from './session-page'
 import { provideStudySessionContext, type StudySessionContext } from './study-session-context'
-import { buildDeckResolution } from '../deck-resolution'
+import { buildDeckResolution } from './deck-resolution'
 import { usePaperclipBalance, useRoundLoadout, useStudyRewardsPort } from './use-study-rewards'
 
 type UseStudySessionControllerOptions = {

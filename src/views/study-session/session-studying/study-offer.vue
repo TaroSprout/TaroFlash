@@ -14,7 +14,7 @@ import {
   type HandTileView,
   type TileJitter
 } from '../session-hand/hand-tiles'
-import type { OfferedCard } from '../session-powerup-view'
+import type { OfferedCard } from '../machine/session-powerup-view'
 import { tuckOffsets, type TuckSize } from '@/utils/animations/offer-tuck'
 import type { SfxOptions } from '@/sfx/roles'
 import { useEventListener } from '@/composables/ui'

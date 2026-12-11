@@ -5,7 +5,7 @@ import { defineComponent, h, nextTick, reactive } from 'vue'
 import { SessionHeader } from '@tests/support/views/study-session/sections/session-header/session-header.js'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 import { setupTestPinia } from '@tests/fixtures/pinia'
-import { screenOf } from '@/views/study-session/session-screen'
+import { screenOf } from '@/views/study-session/machine/session-screen'
 import {
   intent,
   mockSessionContext,
