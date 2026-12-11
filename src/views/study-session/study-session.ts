@@ -149,8 +149,15 @@ function leave(state: StudySession): SessionTransition {
   return release()
 }
 
-function liveSession({ live, cards, decks, warm }: LiveSeed): SessionTransition {
-  const state: StudySession = { status: 'live', record: live.record, cards, decks, saving: false }
+function liveSession({ live, cards, decks, climb, warm }: LiveSeed): SessionTransition {
+  const state: StudySession = {
+    status: 'live',
+    record: live.record,
+    cards,
+    decks,
+    climb,
+    saving: false
+  }
 
   return { state, effects: [warm, ...live.effects], facts: live.facts }
 }

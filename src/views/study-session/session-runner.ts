@@ -170,8 +170,9 @@ function createSessionLoader(ports: SessionPorts, report: (event: SessionSettlem
     const session_id = ports.random.uuid()
 
     const draft = { session_id, ...queue, tier: run.tier }
+    const climb = { stage: run.stage, rounds: run.rounds }
 
-    return { type: 'bootstrap-loaded', attempt, decks, draft, at }
+    return { type: 'bootstrap-loaded', attempt, decks, climb, draft, at }
   }
 
   function fetchCards({ attempt, card_ids }: EffectOf<'fetch-cards'>) {

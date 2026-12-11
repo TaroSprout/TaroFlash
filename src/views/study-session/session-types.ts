@@ -1,7 +1,7 @@
 import type { ReviewLog } from 'ts-fsrs'
 import type { HandKey, PlayAct } from '@shared/powerups'
 import type { RoundLoadout, RoundState } from '@shared/round'
-import type { CardReviewResult, ReviewPlay } from '@type/study-session'
+import type { CardReviewResult, ReviewPlay, RunClimb } from '@type/study-session'
 import type { SNAPSHOT_VERSION } from '@/composables/study-session'
 import type { AwardFact, SessionFact } from './session-facts'
 import type { RolledSides, SaveStatus, SessionEffect, SessionRecord } from './session-record-types'
@@ -30,6 +30,7 @@ type Boot = {
   deck_ids: number[]
   attempt: number
   decks: readonly SessionDeck[]
+  climb: RunClimb
   pending_restore?: PersistedSession
 }
 
@@ -41,6 +42,7 @@ export type StudySession =
       record: SessionRecord
       cards: ReadonlyMap<number, Card>
       decks: readonly SessionDeck[]
+      climb: RunClimb
       saving: boolean
     }
   | { status: 'released' }
@@ -51,6 +53,7 @@ type DomainSettlement =
       type: 'bootstrap-loaded'
       attempt: number
       decks: SessionDeck[]
+      climb: RunClimb
       draft: QueueSeed
       at: Date
     }

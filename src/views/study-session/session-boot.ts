@@ -1,4 +1,5 @@
 import { createEmptyCard } from 'ts-fsrs'
+import { FRESH_CLIMB } from '@/utils/run/defaults'
 import { backfillRound, dealRound, isDealt, type DealtCard } from '@shared/round'
 import { indexDecks } from './deck-index'
 import { forecastOf } from './session-grading'
@@ -6,6 +7,7 @@ import { restore, seed, start } from './session-record'
 import { restoreInputOf } from './session-snapshot'
 import { parseSnapshot } from './session-snapshot-parse'
 import { handCoverImagesOf, handTilesOf } from './session-hand/hand-tiles'
+import type { RunClimb } from '@type/study-session'
 import type { RestoreInput, Transition } from './session-record-types'
 import type {
   BootEffect,
@@ -23,12 +25,19 @@ export type LiveSeed = {
   live: Transition
   cards: ReadonlyMap<number, Card>
   decks: readonly SessionDeck[]
+  climb: RunClimb
   warm: BootEffect
 }
 
 export type BootTransition = SessionTransition | LiveSeed
 
-export const UNOPENED: StudySession = { status: 'loading', deck_ids: [], attempt: 0, decks: [] }
+export const UNOPENED: StudySession = {
+  status: 'loading',
+  deck_ids: [],
+  attempt: 0,
+  decks: [],
+  climb: FRESH_CLIMB
+}
 
 const RELEASED: StudySession = { status: 'released' }
 
@@ -44,7 +53,13 @@ export function open(state: StudySession, deck_ids: number[], stored: unknown): 
   if (state !== UNOPENED) return unchanged(state)
   if (!deck_ids.length) return release()
 
-  const opened: LoadingSession = { status: 'loading', deck_ids, attempt: 1, decks: [] }
+  const opened: LoadingSession = {
+    status: 'loading',
+    deck_ids,
+    attempt: 1,
+    decks: [],
+    climb: FRESH_CLIMB
+  }
   const snapshot = parseSnapshot(stored)
   const fetch = fetchBootstrap(opened)
 
@@ -82,9 +97,9 @@ function fetchBootstrap({ attempt, deck_ids }: LoadingSession): BootEffect {
 
 function bootstrapLoaded(
   state: LoadingSession,
-  { decks, draft, at }: Extract<SessionEvent, { type: 'bootstrap-loaded' }>
+  { decks, climb, draft, at }: Extract<SessionEvent, { type: 'bootstrap-loaded' }>
 ): BootTransition {
-  const loaded: LoadingSession = { ...state, decks }
+  const loaded: LoadingSession = { ...state, decks, climb }
   const snapshot = loaded.pending_restore
 
   if (!snapshot) return seedLive(loaded, draft, at)
@@ -114,7 +129,7 @@ function seedLive(state: LoadingSession, draft: QueueSeed, at: Date): LiveSeed {
     round
   })
 
-  return liveSeedOf(live, cards, state.decks)
+  return liveSeedOf(live, cards, state)
 }
 
 function dealtOf(
@@ -151,17 +166,17 @@ function restoreLoaded(state: LoadingSession, cards: Card[], at: Date): BootTran
   const restored = restore({ ...input, round })
   const live = resume(restored)
 
-  return liveSeedOf(live, content, state.decks)
+  return liveSeedOf(live, content, state)
 }
 
 function liveSeedOf(
   live: Transition,
   cards: ReadonlyMap<number, Card>,
-  decks: readonly SessionDeck[]
+  { decks, climb }: LoadingSession
 ): LiveSeed {
   const warm = warmCovers(live.record.queue, cards, decks)
 
-  return { live, cards, decks, warm }
+  return { live, cards, decks, climb, warm }
 }
 
 function warmCovers(
