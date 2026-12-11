@@ -717,8 +717,11 @@ describe('firedKeys', () => {
 
 const LADDER_TARGET = 10 * POINTS_PER_PASS
 
+const NO_MOMENTS = { clear_tier: 0, last_card: false, best_synergy: 0 }
+
 function ladderOf(score) {
-  const bonuses = studyBonuses(roundResult({ target: LADDER_TARGET, ...score }), 0)
+  const result = roundResult({ target: LADDER_TARGET, ...score })
+  const bonuses = studyBonuses(result, NO_MOMENTS)
 
   return bonuses.reduce((sum, { clips }) => sum + clips, 0)
 }

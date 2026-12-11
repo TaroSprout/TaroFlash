@@ -17,7 +17,7 @@ vi.mock('@/stores/rewards', () => ({ useRewardStore: () => rewardStore }))
 
 vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => inventoryStore }))
 
-import { roundCleared, scoreLadder } from '@shared/rewards'
+import { lastCard, roundCleared, scoreLadder, synergy } from '@shared/rewards'
 import {
   useRoundLoadout,
   useStudyRewardsPort
@@ -96,6 +96,18 @@ describe('useStudyRewardsPort', () => {
       rewards.award({ kind: 'bank-score', key: roundCleared.key, clips: 13, session_id: 's1' })
 
       expect(award).toHaveBeenCalledExactlyOnceWith(roundCleared, 'session:s1:cleared', 13)
+    })
+
+    test('banks a last card under the last card occasion', () => {
+      rewards.award({ kind: 'bank-score', key: lastCard.key, clips: 5, session_id: 's1' })
+
+      expect(award).toHaveBeenCalledExactlyOnceWith(lastCard, 'session:s1:last-card', 5)
+    })
+
+    test('banks synergy under the synergy occasion', () => {
+      rewards.award({ kind: 'bank-score', key: synergy.key, clips: 4, session_id: 's1' })
+
+      expect(award).toHaveBeenCalledExactlyOnceWith(synergy, 'session:s1:synergy', 4)
     })
 
     test('reads the session id from the award effect', () => {

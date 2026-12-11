@@ -15,7 +15,7 @@ beforeEach(() => {
 
 function makeSnapshot(overrides = {}) {
   return {
-    version: 10,
+    version: 11,
     session_id: 'a1b2c3d4-0000-4000-8000-000000000000',
     deck_ids: [1],
     queue: [10, 11],

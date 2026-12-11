@@ -56,7 +56,7 @@ const SESSION_ID = 'a1b2c3d4-0000-4000-8000-000000000000'
 
 const IDENTITY = { session_id: SESSION_ID, deck_ids: [1, 2] }
 
-const SNAPSHOT = { version: 10, ...IDENTITY, sides: {}, closed: false }
+const SNAPSHOT = { version: 11, ...IDENTITY, sides: {}, closed: false }
 
 const OTHER_DECK_ID = 2
 
