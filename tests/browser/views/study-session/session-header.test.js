@@ -4,6 +4,7 @@ import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/tes
 import { defineComponent, h, nextTick, reactive } from 'vue'
 import { SessionHeader } from '@tests/support/views/study-session/sections/session-header/session-header.js'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
+import { PayoutScore } from '@tests/support/views/study-session/sections/session-payout/payout-score/payout-score.js'
 import { setupTestPinia } from '@tests/fixtures/pinia'
 import { screenOf } from '@/views/study-session/machine/session-screen'
 import {
@@ -80,6 +81,8 @@ const STUDYING = study('studying')
 const RESUMING = study('resuming')
 const COVER = study('cover')
 const HAND = study('hand')
+const PAYOUT = { phase: 'summary' }
+const PAYOUT_SCORE_HANDLES = { registerPayoutScore: vi.fn(), unregisterPayoutScore: vi.fn() }
 
 const mounted = []
 
@@ -100,13 +103,24 @@ function mountHeader({
   hand_charges = {},
   pending_choice = null,
   position = STUDYING,
-  title = 'My Deck'
+  title = 'My Deck',
+  session_score = null,
+  round_target = null
 } = {}) {
-  const chrome_screen = screenOf(position)
+  const screen = screenOf(position)
 
   mockSessionContext({
-    view: { can_edit, pouch_open, hand_charges, pending_choice },
-    chrome: { title, chrome_screen, chrome_move: { from: null, to: chrome_screen } }
+    view: {
+      can_edit,
+      pouch_open,
+      hand_charges,
+      pending_choice,
+      session_score,
+      round_target,
+      payout_beat: 'rest'
+    },
+    chrome: { title, screen, chrome_move: { from: null, to: screen } },
+    handles: PAYOUT_SCORE_HANDLES
   })
 
   const wrapper = SessionHeader.mount({
@@ -250,6 +264,58 @@ describe('SessionHeader', () => {
     expect(SlotProbe.in(wrapper, 'header-score').exists).toBe(false)
   })
 
+  describe('payout', () => {
+    test('tallies the payout score in place of the title', () => {
+      const session_score = { points: 900, fortune: 1.5 }
+      const wrapper = mountHeader({ position: PAYOUT, session_score, round_target: 1000 })
+
+      const score = new PayoutScore(wrapper.header)
+      expect(score.tally.points.text()).toBe('900')
+      expect(score.tally.fortune.text()).toBe('1.5')
+      expect(wrapper.header.title.exists()).toBe(false)
+    })
+
+    test('hands the payout its score to sweep while it is shown', () => {
+      PAYOUT_SCORE_HANDLES.registerPayoutScore.mockClear()
+      PAYOUT_SCORE_HANDLES.unregisterPayoutScore.mockClear()
+      const wrapper = mountHeader({ position: PAYOUT })
+
+      const [handle] = PAYOUT_SCORE_HANDLES.registerPayoutScore.mock.calls[0]
+      expect(handle).toEqual({ sweep: expect.any(Function), cancel: expect.any(Function) })
+
+      wrapper.wrapper.unmount()
+      mounted.pop()
+
+      expect(PAYOUT_SCORE_HANDLES.unregisterPayoutScore).toHaveBeenCalledWith(handle)
+    })
+
+    test('closes from the payout', () => {
+      const wrapper = mountHeader({ position: PAYOUT })
+
+      expect(
+        SlotProbe.every(wrapper.header.start, { block: 'nav-button' })[0].attr('data-mode')
+      ).toBe('close')
+    })
+
+    test('fades the payout score into the round title on Cash Out', async () => {
+      const wrapper = mountHeader({ position: PAYOUT })
+      const { chrome } = useStudySessionContext()
+      const to = screenOf(study('loading'))
+
+      chrome.chrome_move.value = { from: chrome.screen.value, to }
+      chrome.screen.value = to
+      chrome.title.value = 'Round'
+      await nextTick()
+
+      expect(SlotProbe.in(wrapper.header.root, 'session-header__payout-score').exists).toBe(true)
+      expect(wrapper.titles).toHaveLength(1)
+
+      await vi.waitFor(() =>
+        expect(SlotProbe.in(wrapper.header.root, 'session-header__payout-score').exists).toBe(false)
+      )
+    })
+  })
+
   describe('hand page', () => {
     const position = HAND
 
@@ -377,8 +443,8 @@ describe('SessionHeader', () => {
       const { chrome } = useStudySessionContext()
       const to = screenOf(position)
 
-      chrome.chrome_move.value = { from: chrome.chrome_screen.value, to }
-      chrome.chrome_screen.value = to
+      chrome.chrome_move.value = { from: chrome.screen.value, to }
+      chrome.screen.value = to
       chrome.title.value = title
     }
 

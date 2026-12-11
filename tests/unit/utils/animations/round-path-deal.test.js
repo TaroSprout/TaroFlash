@@ -86,6 +86,14 @@ describe('roundPathEnter', () => {
     expect(tweenOf(stops[2]).vars).toMatchObject({ duration: FLY_AWAY_DURATION, ease: 'out' })
   })
 
+  test('stretches the slide in by the factor the caller asks for', () => {
+    const { layer, stops } = pathLayer()
+
+    roundPathEnter(layer, { stretch: 1.5 })
+
+    expect(tweenOf(stops[2]).vars.duration).toBeCloseTo(FLY_AWAY_DURATION * 1.5)
+  })
+
   test('fires its start cue once the hold is over', () => {
     const { layer } = pathLayer()
     let started = 0

@@ -40,16 +40,7 @@ describe('useSessionChrome / title', () => {
     expect(chromeOf().title.value).toBe('')
   })
 
-  test('keeps its pre-payout value while on the payout', () => {
-    const chrome = chromeOf(HAND)
-    expect(chrome.title.value).toBe('study-session.hand.title')
-
-    chrome.position.value = PAYOUT
-
-    expect(chrome.title.value).toBe('study-session.hand.title')
-  })
-
-  test('is empty when the payout is the first screen', () => {
+  test('is empty on the payout, which shows the score instead', () => {
     expect(chromeOf(PAYOUT).title.value).toBe('')
   })
 })
@@ -107,20 +98,5 @@ describe('useSessionChrome / screen and move', () => {
 
     expect(chrome.chrome_move.value.from.name).toBe('round')
     expect(chrome.chrome_move.value.to.name).toBe('hand')
-  })
-})
-
-describe('useSessionChrome / chrome_screen', () => {
-  test('holds the last shown screen while on the payout', () => {
-    const chrome = chromeOf(HAND)
-    expect(chrome.chrome_screen.value.name).toBe('hand')
-
-    chrome.position.value = PAYOUT
-
-    expect(chrome.chrome_screen.value.name).toBe('hand')
-  })
-
-  test('is the payout itself when the payout is the first screen', () => {
-    expect(chromeOf(PAYOUT).chrome_screen.value.name).toBe('payout')
   })
 })

@@ -23,9 +23,9 @@ const POSITIONS = {
 }
 
 function mountToolbar(name, { loading = false, can_start = true, can_deal = can_start } = {}) {
-  const chrome_screen = screenOf(POSITIONS[name])
+  const screen = screenOf(POSITIONS[name])
 
-  mockSessionContext({ view: { loading, can_start, can_deal }, chrome: { chrome_screen } })
+  mockSessionContext({ view: { loading, can_start, can_deal }, chrome: { screen } })
   return SessionToolbar.mount({
     shallow: true,
     global: { renderStubDefaultSlot: true }

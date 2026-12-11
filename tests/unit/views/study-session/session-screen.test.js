@@ -1,6 +1,11 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { screenOf } from '@/views/study-session/machine/session-screen'
-import { dealsIn, enterSfxOf, headerFades } from '@/views/study-session/session-screen-move'
+import {
+  cashesOut,
+  dealsIn,
+  enterSfxOf,
+  headerFades
+} from '@/views/study-session/session-screen-move'
 
 const study = (stage, overlay = null) => ({ phase: 'study', stage, overlay })
 
@@ -20,24 +25,15 @@ const ROUND_TITLE = 'study-session.round.title'
 const HAND_TITLE = 'study-session.hand.title'
 
 const EXPECTED = {
-  loading: ['round', 'round', 'path', 'deal', ROUND_TITLE, 'ui.press', true, 'shown'],
-  cover: ['round', 'round', 'path', 'deal', ROUND_TITLE, 'ui.press', true, 'shown'],
-  resuming: ['resuming', 'studying', null, 'none', ROUND_TITLE, 'ui.press', true, 'shown'],
-  hand: ['hand', 'round', 'hand', 'begin', HAND_TITLE, 'ui.press', true, 'shown'],
-  'hand + pouch': ['hand', 'round', 'hand', 'begin', HAND_TITLE, 'ui.press', true, 'shown'],
-  studying: ['studying', 'studying', null, 'none', null, 'ui.press', true, 'shown'],
-  'studying + edit': [
-    'studying-edit',
-    'studying',
-    null,
-    'flip-done',
-    null,
-    'ui.press',
-    true,
-    'shown'
-  ],
-  'studying + pouch': ['studying', 'studying', null, 'none', null, 'ui.press', true, 'shown'],
-  payout: ['payout', 'payout', null, 'none', null, 'session.complete', false, 'hidden']
+  loading: ['round', 'round', 'path', 'deal', ROUND_TITLE, 'ui.press', true],
+  cover: ['round', 'round', 'path', 'deal', ROUND_TITLE, 'ui.press', true],
+  resuming: ['resuming', 'studying', null, 'none', ROUND_TITLE, 'ui.press', true],
+  hand: ['hand', 'round', 'hand', 'begin', HAND_TITLE, 'ui.press', true],
+  'hand + pouch': ['hand', 'round', 'hand', 'begin', HAND_TITLE, 'ui.press', true],
+  studying: ['studying', 'studying', null, 'none', null, 'ui.press', true],
+  'studying + edit': ['studying-edit', 'studying', null, 'flip-done', null, 'ui.press', true],
+  'studying + pouch': ['studying', 'studying', null, 'none', null, 'ui.press', true],
+  payout: ['payout', 'payout', null, 'none', null, 'session.complete', false]
 }
 
 const HEADERS = {
@@ -49,7 +45,7 @@ const HEADERS = {
   studying: ['stop', 'score', 'pouch', null],
   'studying + edit': ['stop', 'score', 'pouch', null],
   'studying + pouch': ['stop', 'score', 'pouch', null],
-  payout: ['close', 'plain-title', 'none', null]
+  payout: ['close', 'payout-score', 'none', null]
 }
 
 const NAMES = Object.keys(POSITIONS)
@@ -65,9 +61,9 @@ describe('screenOf', () => {
 
   test.each(NAMES)('%s → screen fields', (name) => {
     const { name: screen_name, pane, scene, toolbar, title_key, enter_sfx } = screen(name)
-    const { full_width, chrome } = screen(name)
+    const { full_width } = screen(name)
 
-    expect([screen_name, pane, scene, toolbar, title_key, enter_sfx, full_width, chrome]).toEqual(
+    expect([screen_name, pane, scene, toolbar, title_key, enter_sfx, full_width]).toEqual(
       EXPECTED[name]
     )
   })
@@ -87,10 +83,23 @@ describe('headerFades', () => {
     ['hand', 'studying', true],
     ['hand + pouch', 'studying', true],
     ['studying', 'payout', false],
+    ['payout', 'loading', true],
     ['hand', 'hand + pouch', false],
     [null, 'cover', false]
   ])('%s → %s fades: %s', (from, to, fades) => {
     expect(headerFades(move(from, to))).toBe(fades)
+  })
+})
+
+describe('cashesOut', () => {
+  test.each([
+    ['payout', 'loading', true],
+    ['payout', 'cover', true],
+    ['studying', 'payout', false],
+    ['hand', 'cover', false],
+    [null, 'cover', false]
+  ])('%s → %s cashes out: %s', (from, to, cashes) => {
+    expect(cashesOut(move(from, to))).toBe(cashes)
   })
 })
 

@@ -8,12 +8,21 @@ import { dealLoot, hideLoot, restLoot } from '@/utils/animations/payout-loot'
 import { dealRows, hideRows, restRows } from '@/utils/animations/payout-rows'
 import { hideTrack, placeTrack, sweepTrack } from '@/utils/animations/score-track'
 import SessionPayoutComponent from '@/views/study-session/session-payout/index.vue'
+import SessionHeaderPayoutScore from '@/views/study-session/session-header-payout-score.vue'
+import { payoutResultOf } from '@/views/study-session/session-payout/payout'
+import { usePayoutScoreRelay } from '@/views/study-session/composables/payout-score-relay'
+import { PayoutScore } from '@tests/support/views/study-session/sections/session-payout/payout-score/payout-score.js'
 import { SessionPayout } from '@tests/support/views/study-session/sections/session-payout/session-payout.js'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 
-const { motion, riseFooter } = vi.hoisted(() => ({
+const { motion, riseFooter, relay } = vi.hoisted(() => ({
   motion: { reduced: false },
-  riseFooter: vi.fn()
+  riseFooter: vi.fn(),
+  relay: { handles: null }
+}))
+
+vi.mock('@/views/study-session/composables/study-session-context', () => ({
+  useStudySessionContext: () => ({ handles: relay.handles })
 }))
 
 vi.mock('@/stores/motion', async () => {
@@ -66,14 +75,19 @@ const PAYOUT_PROPS = {
 const Machine = defineComponent({
   inheritAttrs: false,
   setup(_props, { attrs }) {
+    const { score, target, ...payout } = attrs
     const beat = ref(attrs.beat)
+    const result = payoutResultOf(score, target)
+    const is_dealt = attrs.beat === 'rest' || motion.reduced
 
-    return () =>
+    return () => [
+      h(SessionHeaderPayoutScore, { result, is_dealt }),
       h(SessionPayoutComponent, {
-        ...attrs,
+        ...payout,
         beat: beat.value,
         onDealt: () => (beat.value = 'rest')
       })
+    ]
   }
 })
 
@@ -84,7 +98,11 @@ const STEPS = [sweepTrack, dealRows, dealLoot, riseFooter]
 function mountPayout(props = {}, { driven = true } = {}) {
   const options = { props: { ...PAYOUT_PROPS, ...props }, global: GLOBAL }
 
-  if (!driven) return SessionPayout.mount(options)
+  if (!driven) {
+    const { score: _score, target: _target, ...payout } = options.props
+
+    return SessionPayout.mount({ ...options, props: payout })
+  }
 
   return SessionPayout.mount_within(Machine, options)
 }
@@ -149,11 +167,16 @@ function footerHooks() {
   return { onEnter: vi.mocked(riseFooter).mock.calls[0][1] }
 }
 
+function scoreOf(wrapper) {
+  return new PayoutScore(wrapper.host)
+}
+
 enableAutoUnmount(afterEach)
 
 describe('SessionPayout (index.vue)', () => {
   beforeEach(() => {
     motion.reduced = false
+    relay.handles = usePayoutScoreRelay()
     handles = []
     vi.mocked(emitSfx).mockClear()
     for (const step of STEPS) {
@@ -175,10 +198,11 @@ describe('SessionPayout (index.vue)', () => {
     }
   })
 
-  test('renders the score, award rows and loot in the content region above the footer', () => {
+  test('renders the award rows and loot in the content region above the footer, the score in the header', () => {
     const wrapper = mountPayout()
 
-    expect(wrapper.score.score.exists()).toBe(true)
+    expect(scoreOf(wrapper).score.exists()).toBe(true)
+    expect(wrapper.score.score.exists()).toBe(false)
     expect(wrapper.content_rows.exists()).toBe(true)
     expect(wrapper.loot.section.exists()).toBe(true)
     expect(wrapper.content_footer.exists()).toBe(false)
@@ -188,9 +212,13 @@ describe('SessionPayout (index.vue)', () => {
   test('tallies the session score against its target', () => {
     const wrapper = mountPayout()
 
-    expect(wrapper.score.tally.points.text()).toBe('1,000')
-    expect(wrapper.score.tally.fortune.text()).toBe('1.3')
-    expect(wrapper.score.track.marks.map((mark) => mark.text())).toEqual(['1,000', '125%', '1,250'])
+    expect(scoreOf(wrapper).tally.points.text()).toBe('1,000')
+    expect(scoreOf(wrapper).tally.fortune.text()).toBe('1.3')
+    expect(scoreOf(wrapper).track.marks.map((mark) => mark.text())).toEqual([
+      '1,000',
+      '125%',
+      '1,250'
+    ])
   })
 
   test('shows the clear row first, then the row for the rung the score reached', () => {
@@ -244,7 +272,7 @@ describe('SessionPayout (index.vue)', () => {
   test('a missing score and target read as nothing earned', () => {
     const wrapper = mountPayout({ beat: 'rest', score: null, target: null, bonuses: [] })
 
-    expect(wrapper.score.tally.points.text()).toBe('0')
+    expect(scoreOf(wrapper).tally.points.text()).toBe('0')
     expect(wrapper.rows.rows).toEqual([])
     expect(wrapper.footer.cash_out_amount.text()).toBe('0')
   })
@@ -475,7 +503,6 @@ describe('SessionPayout (index.vue)', () => {
     test('unmounting mid-sequence cancels it and reports nothing afterwards', async () => {
       const wrapper = mountAt('deal')
       await flushPromises()
-      await land(sweepTrack)
       const emitted = () => wrapper.emitted()
 
       wrapper.unmount()

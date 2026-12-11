@@ -3,6 +3,7 @@ import { gsap } from 'gsap'
 import { flushPromises } from '@vue/test-utils'
 import { hand, marked, pathLayer, ticker, tweenOf } from '@tests/helpers/deal-stage'
 import { RETURN_OVERLAP, handDealOut, handDealSwaps } from '@/utils/animations/hand-deal'
+import { FLY_AWAY_DURATION } from '@/utils/animations/round-path-deal'
 
 afterEach(() => {
   gsap.globalTimeline.clear()
@@ -57,6 +58,19 @@ describe('handDealSwaps', () => {
 
     expect(gsap.getProperty(path.stops[0], 'x')).toBeLessThan(0)
     expect(returnOf(path.stops).delay()).toBe(0)
+  })
+
+  test('holds the round cards back by the arrival the caller asks for', () => {
+    const { path } = stage()
+    const swaps = handDealSwaps(
+      () => false,
+      cues({ arrival: () => ({ delay: 0.1, stretch: 1.5 }) })
+    )
+
+    swaps.path.onEnter(path.layer, vi.fn())
+
+    expect(returnOf(path.stops).delay()).toBeCloseTo(0.1)
+    expect(tweenOf(path.stops[0]).vars.duration).toBeCloseTo(FLY_AWAY_DURATION * 1.5)
   })
 
   test('Back brings the round cards in only once the grid is nearly gone', () => {

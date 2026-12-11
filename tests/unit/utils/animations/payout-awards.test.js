@@ -59,7 +59,6 @@ vi.mock('gsap/CustomEase', () => ({
 
 import { gsap } from 'gsap'
 import {
-  cashAward,
   dealAward,
   peekAward,
   peekPose,
@@ -198,48 +197,6 @@ describe('payout-awards', () => {
       dealAward(0, STACK)(el)
 
       expect(playedTimeline().state.sets).toEqual([])
-    })
-  })
-
-  describe('cashAward', () => {
-    test('drops the card off stage over 0.2s with no opacity fade', () => {
-      const el = document.createElement('div')
-
-      cashAward(0, 2, STACK)(el)
-
-      const [drop] = playedTimeline().state.tweens
-      expect(drop.vars.y).toBe(2 * 30 + 400 + 40)
-      expect(drop.vars.duration).toBe(0.2)
-      expect(drop.vars).not.toHaveProperty('opacity')
-    })
-
-    test('each card starts at its current depth times 0.02s', () => {
-      const first = document.createElement('div')
-      const last = document.createElement('div')
-
-      cashAward(0, 2, STACK)(first)
-      const first_drop = playedTimeline().state.tweens[0]
-      cashAward(2, 0, STACK)(last)
-      const last_drop = playedTimeline().state.tweens[0]
-
-      expect(first_drop.position).toBeCloseTo(0.04)
-      expect(last_drop.position).toBe(0)
-    })
-
-    test('the stagger follows the depth argument, not the dom index', () => {
-      const el = document.createElement('div')
-
-      cashAward(0, 0, STACK)(el)
-
-      expect(playedTimeline().state.tweens[0].position).toBe(0)
-    })
-
-    test('the drop distance still follows the resting depth of the dom index', () => {
-      const el = document.createElement('div')
-
-      cashAward(0, 0, STACK)(el)
-
-      expect(playedTimeline().state.tweens[0].vars.y).toBe(2 * 30 + 400 + 40)
     })
   })
 
