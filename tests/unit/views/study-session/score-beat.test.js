@@ -2,8 +2,8 @@ import { startPowerUps } from '@shared/powerups'
 import { describe, test, expect } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { step } from '@/views/study-session/machine/session-machine'
-import { SCORE_START, isScoreInput } from '@/views/study-session/machine/score-beat'
-import { liveSession, studyState, withDealt } from '@tests/fixtures/study-session'
+import { SCORE_START, isBanking, isScoreInput } from '@/views/study-session/machine/score-beat'
+import { liveSession, studyState, withDealt, withRound } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
@@ -16,8 +16,10 @@ const BANKED = { type: 'score-banked' }
 
 const HAND = startPowerUps([], { draw_again: 1 })
 
-function live({ phase = 'studying', queue = [1, 2, 3] } = {}) {
-  return liveSession({ phase, queue, decks: DECKS })
+function live({ phase = 'studying', queue = [1, 2, 3], target = 1 } = {}) {
+  const session = liveSession({ phase, queue, decks: DECKS })
+
+  return { ...session, record: withRound(session.record, { target }) }
 }
 
 function intend(state, intent) {
@@ -28,8 +30,8 @@ function send(state, input) {
   return step(state, input, CTX).state
 }
 
-function started(queue = [1, 2, 3]) {
-  const cover = studyState(live({ phase: 'cover', queue }))
+function started(queue = [1, 2, 3], target = 1) {
+  const cover = studyState(live({ phase: 'cover', queue, target }))
   const hand = intend(cover, { kind: 'deal' })
 
   return intend(hand, { kind: 'start' })
@@ -45,8 +47,8 @@ function dealtIn(state) {
   return flippedIn(dealt)
 }
 
-function swept(queue) {
-  return send(dealtIn(started(queue)), SWEPT)
+function swept(queue, target) {
+  return send(dealtIn(started(queue, target)), SWEPT)
 }
 
 function landed(state) {
@@ -165,12 +167,19 @@ describe('the score beat', () => {
     expect(banked.ui.score).toEqual({ bank: 'still', shown: scoreOf(banking), arrival: null })
   })
 
-  test('leaving the study stage mid-bank rests on the record score', () => {
+  test('a summary reached mid-bank keeps counting until the bank lands', () => {
     const banking = graded(swept([1]))
     const summary = send(banking, { type: 'save-settled', card_id: 1, outcome: 'saved' })
+    const banked = send(summary, BANKED)
 
     expect(summary.session.record.phase).toBe('summary')
-    expect(summary.ui.score).toEqual({ bank: 'still', shown: scoreOf(banking), arrival: null })
+    expect(summary.ui.score).toEqual(banking.ui.score)
+    expect(banked.ui.score).toEqual({ bank: 'still', shown: scoreOf(banking), arrival: null })
+  })
+
+  test('isBanking is true only while a bank counts or fires', () => {
+    expect(isBanking(SCORE_START)).toBe(false)
+    expect(isBanking(graded(swept()).ui.score)).toBe(true)
   })
 
   test('a studying record with no arrival shows its active card already swept', () => {
@@ -249,7 +258,13 @@ describe('the score plays', () => {
     })
 
     expect(playsOf(grading)).toEqual([
-      { beat: 'bank', from: SCORE_START.shown, to: scoreOf(grading.state), firings: [] }
+      {
+        beat: 'bank',
+        from: SCORE_START.shown,
+        to: scoreOf(grading.state),
+        firings: [],
+        crosses_target: true
+      }
     ])
   })
 
@@ -268,7 +283,8 @@ describe('the score plays', () => {
         beat: 'bank',
         from: SCORE_START.shown,
         to: scoreOf(grading.state),
-        firings: [{ key: 'consolation', fortune: 0, points: expect.any(Number) }]
+        firings: [{ key: 'consolation', fortune: 0, points: expect.any(Number) }],
+        crosses_target: expect.any(Boolean)
       }
     ])
     expect(scoreOf(grading.state).points).toBeGreaterThan(0)
@@ -298,5 +314,46 @@ describe('the score plays', () => {
 
   test('a finished sweep asks for nothing', () => {
     expect(playsOf(stepped(dealtIn(started()), SWEPT))).toEqual([])
+  })
+})
+
+describe('the bank crossing the round target', () => {
+  function bankOf(state) {
+    const flipped = intend(state, { kind: 'flip' })
+    const { effects } = step(
+      flipped,
+      { type: 'intent', intent: { kind: 'grade', grade: Rating.Good } },
+      CTX
+    )
+
+    return effects.find((effect) => effect.kind === 'play-score').play
+  }
+
+  function passedScore() {
+    const { points, fortune } = bankOf(swept([1, 2, 3], 1_000_000)).to
+
+    return points * fortune
+  }
+
+  test('a bank from under the target to over it crosses', () => {
+    expect(bankOf(swept()).crosses_target).toBe(true)
+  })
+
+  test('a bank landing exactly on the target crosses', () => {
+    expect(bankOf(swept([1, 2, 3], passedScore())).crosses_target).toBe(true)
+  })
+
+  test('a bank that stays under the target does not cross', () => {
+    expect(bankOf(swept([1, 2, 3], 1_000_000)).crosses_target).toBe(false)
+  })
+
+  test('a bank from a score already over the target does not cross', () => {
+    const banked = send(landed(graded(swept())), BANKED)
+
+    expect(bankOf(send(banked, SWEPT)).crosses_target).toBe(false)
+  })
+
+  test('a round with no target never crosses', () => {
+    expect(bankOf(swept([1, 2, 3], 0)).crosses_target).toBe(false)
   })
 })

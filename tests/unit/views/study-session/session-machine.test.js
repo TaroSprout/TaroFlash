@@ -148,8 +148,12 @@ describe('a landed fling', () => {
 
     const { state } = land(settled, CTX)
 
-    expect(state.ui.position).toEqual({ phase: 'summary' })
+    expect(state.ui.position).toEqual({ phase: 'study', stage: 'studying', overlay: null })
     expect(state.ui.handoff).toEqual({ phase: 'idle' })
+
+    const banked = step(state, { type: 'score-banked' }, CTX).state
+
+    expect(banked.ui.position).toEqual({ phase: 'summary' })
   })
 })
 
@@ -158,8 +162,9 @@ describe('the payout entrance', () => {
     const banking = live({ queue: [1], score: bankingScore() })
     const flying = graded(idle(banking), Rating.Good, CTX).state
     const settled = step(flying, { type: 'save-settled', card_id: 1, outcome: 'saved' }, CTX).state
+    const landed = land(settled, CTX).state
 
-    return land(settled, CTX).state
+    return step(landed, { type: 'score-banked' }, CTX).state
   }
 
   function payout(state, input) {

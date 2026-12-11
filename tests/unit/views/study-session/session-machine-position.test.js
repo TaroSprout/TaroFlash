@@ -1,5 +1,8 @@
 import { describe, test, expect } from 'vite-plus/test'
+import { Rating } from 'ts-fsrs'
 import { positionOn } from '@/views/study-session/machine/session-position'
+import { IDLE } from '@/views/study-session/machine/session-handoff'
+import { SCORE_START } from '@/views/study-session/machine/score-beat'
 import { step } from '@/views/study-session/machine/session-machine'
 import { INITIAL } from '@/views/study-session/machine/session-state'
 import { viewOf } from '@/views/study-session/machine/session-view'
@@ -88,6 +91,50 @@ describe('positionOn', () => {
     ['cover', COVER]
   ])('%s drops an edit overlay', (stage, session) => {
     expect(positionOn(study('studying', EDIT_1), { session })).toEqual(study(stage))
+  })
+
+  test.each(['counting', 'firing'])(
+    'a summary reached while the score is %s holds the study stage',
+    (bank) => {
+      const at = study('studying')
+      const hold = { handoff: IDLE, score: { ...SCORE_START, bank } }
+
+      expect(positionOn(at, { session: SUMMARY }, hold)).toBe(at)
+    }
+  )
+
+  test('a summary reached with the score still opens the payout', () => {
+    const hold = { handoff: IDLE, score: SCORE_START }
+
+    expect(positionOn(study('studying'), { session: SUMMARY }, hold)).toEqual(PAYOUT)
+  })
+})
+
+describe('step / the last bank holds the payout', () => {
+  function lastPassLanded() {
+    const studying = studyState(
+      live('studying', { queue: [1], decks: [{ id: 1, starting_side: 'front' }] })
+    )
+    const flipped = intend(studying, { kind: 'flip' }).state
+    const graded = intend(flipped, { kind: 'grade', grade: Rating.Good }).state
+    const settled = send(graded, { type: 'save-settled', card_id: 1, outcome: 'saved' }).state
+
+    return send(settled, { type: 'fling-landed' }).state
+  }
+
+  test('the study stage holds after the landing until the score banks, then opens the payout', () => {
+    const landed = lastPassLanded()
+    const banked = send(landed, { type: 'score-banked' }).state
+
+    expect(landed.session.record.phase).toBe('summary')
+    expect(landed.ui.position).toEqual(study('studying'))
+    expect(banked.ui.position).toEqual(PAYOUT)
+  })
+
+  test('dismissing mid-hold leaves the session', () => {
+    const { state } = intend(lastPassLanded(), { kind: 'dismiss' })
+
+    expect(state.session.status).toBe('released')
   })
 })
 

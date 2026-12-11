@@ -253,7 +253,8 @@ describe('score header handle', () => {
     beat: 'bank',
     from: expect.any(Object),
     to: expect.any(Object),
-    firings: []
+    firings: [],
+    crosses_target: expect.any(Boolean)
   }
 
   function bankOf(engine) {
