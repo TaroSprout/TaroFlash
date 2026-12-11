@@ -1,4 +1,5 @@
 import { STUDY_REWARDS } from './study.ts'
+export { sessionPlayOccasion, sessionSpendOccasion } from './session-spend.ts'
 
 export { defineReward, occasion, type Reward } from './define.ts'
 export { FOIL_POINTS_FACTOR } from './card-mods.ts'
@@ -26,8 +27,6 @@ export {
   roundClearedOccasion,
   scoreLadder,
   scoreLadderOccasion,
-  sessionPlayOccasion,
-  sessionSpendOccasion,
   synergy,
   synergyOccasion
 } from './study.ts'
