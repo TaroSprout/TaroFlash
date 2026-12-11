@@ -294,12 +294,14 @@ describe('run climb', () => {
     const view = sessionViewOf({ status: 'released' })
 
     expect(view.run_climb).toEqual({ stage: 1, rounds: [] })
+    expect(view.run_loaded).toBe(false)
   })
 
   test("carries the run's stage and finished rounds onto the live session", async () => {
     const engine = await opened([{ id: 1, deck_id: 1, review: null }], { run })
 
     expect(viewOf(engine.getState()).run_climb).toEqual({ stage: 3, rounds: run.rounds })
+    expect(viewOf(engine.getState()).run_loaded).toBe(true)
   })
 
   test('carries the climb onto a resumed session', async () => {

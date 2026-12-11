@@ -63,7 +63,7 @@ function mount({
   decks = [],
   viewport = 'desktop',
   insets = { start: 0, end: 0 },
-  loading = false
+  run_loaded = true
 } = {}) {
   mockSessionContext({
     view: {
@@ -71,7 +71,7 @@ function mount({
       round_target,
       cards,
       decks,
-      loading,
+      run_loaded,
       pouch_open: false,
       overdue_ids: []
     },
@@ -122,7 +122,7 @@ describe('SessionRound', () => {
   })
 
   test('shows no round cards until the run has loaded', () => {
-    const wrapper = mount({ loading: true })
+    const wrapper = mount({ run_loaded: false })
 
     expect(wrapper.stop_kinds).toEqual([])
   })
