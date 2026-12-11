@@ -18,8 +18,9 @@ const MOBILE_INSETS = {
   '--dialog-inset-end': 'var(--content-end)'
 }
 
-defineSlots<{
+const slots = defineSlots<{
   default(): any
+  corner?(): any
 }>()
 
 const { placement_option } = useLayerContext()
@@ -37,6 +38,15 @@ useThemeStatusBarText(() => viewport.value === 'mobile')
 const size_spec = computed(() => dialogCardSizeSpec(placement_option.value))
 
 const inset_style = computed(() => (viewport.value === 'mobile' ? MOBILE_INSETS : DESKTOP_INSETS))
+
+const corner_class = computed(() => {
+  if (lane.active.value)
+    return 'bottom-(--dock-box-bottom) left-[calc(100%-var(--dock-lane-width)+var(--dock-axis))] -translate-x-1/2 transition-[bottom,left] duration-(--dock-move)'
+  if (viewport.value === 'mobile')
+    return 'right-(--content-end) bottom-[calc(env(safe-area-inset-bottom)+var(--dialog-px))]'
+
+  return 'right-(--dialog-px) bottom-(--dialog-px)'
+})
 
 const content_grid_style = computed(() => ({
   '--content-grid-padding': viewport.value === 'mobile' ? '0px' : 'var(--dialog-px)',
@@ -71,6 +81,16 @@ const content_grid_style = computed(() => ({
       :style="content_grid_style"
     >
       <slot></slot>
+
+      <div
+        v-if="slots.corner"
+        data-testid="dialog-card__corner"
+        data-floating
+        class="ui-kit-btn-tokens--base pointer-events-none absolute col-auto! row-auto! flex w-(--btn-height) justify-center"
+        :class="corner_class"
+      >
+        <slot name="corner"></slot>
+      </div>
     </div>
   </div>
 </template>
