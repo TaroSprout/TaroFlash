@@ -3,6 +3,7 @@ export type {
   DealtCard,
   Payout,
   RoundAnswer,
+  RoundDepth,
   RoundLoadout,
   RoundResult,
   RoundScore,
@@ -11,7 +12,7 @@ export type {
 
 export { scoreCard, startScore } from './score.ts'
 
-export { BOSS_TARGET_GROWTH, roundResult, roundTarget } from './target.ts'
+export { BOSS_EVERY, BOSS_TARGET_GROWTH, isBossStage, roundResult, roundTarget } from './target.ts'
 
 export {
   answerRound,
@@ -28,12 +29,13 @@ export {
   type PlayedRound
 } from './round.ts'
 
+export { clearTierOf, roundBonuses, roundClips } from './bonuses.ts'
+
 export {
   canPlayRound,
   isDealt,
   overdueIdsOf,
   roundCharges,
-  roundClips,
   roundLoadout,
   roundPending,
   roundScore,

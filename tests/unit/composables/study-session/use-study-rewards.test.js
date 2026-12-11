@@ -17,7 +17,7 @@ vi.mock('@/stores/rewards', () => ({ useRewardStore: () => rewardStore }))
 
 vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => inventoryStore }))
 
-import { scoreLadder } from '@shared/rewards'
+import { roundCleared, scoreLadder } from '@shared/rewards'
 import {
   useRoundLoadout,
   useStudyRewardsPort
@@ -86,14 +86,20 @@ describe('useStudyRewardsPort', () => {
   })
 
   describe('award', () => {
-    test('banks the session score under the session score occasion', () => {
-      rewards.award({ kind: 'bank-score', clips: 3, session_id: 's1' })
+    test('banks a ladder step under the score ladder occasion', () => {
+      rewards.award({ kind: 'bank-score', key: scoreLadder.key, clips: 3, session_id: 's1' })
 
       expect(award).toHaveBeenCalledExactlyOnceWith(scoreLadder, 'session:s1:ladder', 3)
     })
 
+    test('banks a clear under the round cleared occasion', () => {
+      rewards.award({ kind: 'bank-score', key: roundCleared.key, clips: 13, session_id: 's1' })
+
+      expect(award).toHaveBeenCalledExactlyOnceWith(roundCleared, 'session:s1:cleared', 13)
+    })
+
     test('reads the session id from the award effect', () => {
-      rewards.award({ kind: 'bank-score', clips: 1, session_id: 's2' })
+      rewards.award({ kind: 'bank-score', key: scoreLadder.key, clips: 1, session_id: 's2' })
 
       expect(award).toHaveBeenCalledWith(scoreLadder, 'session:s2:ladder', 1)
     })

@@ -44,6 +44,15 @@ describe('PayoutAwardRows', () => {
     expect(paperclips.attr('data-palette')).toBe('blue')
   })
 
+  test('labels the clear row Round Cleared, ahead of the ladder row', () => {
+    const cleared = { key: 'study.round_cleared', amount: 10, params: {} }
+    const wrapper = mountRows({ awards: [cleared, LADDER_AWARD] })
+
+    expect(wrapper.keys).toEqual(['study.round_cleared', 'study.score_ladder'])
+    expect(wrapper.label_of(0).text()).toBe('Round Cleared')
+    expect(wrapper.label_of(1).text()).toBe('Hit 110% of the Target')
+  })
+
   test('shows no rows without awards', () => {
     const wrapper = mountRows({ awards: [] })
 

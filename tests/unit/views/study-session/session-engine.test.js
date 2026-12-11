@@ -36,7 +36,7 @@ function card(id, overrides = {}) {
 
 function snapshot({ score, target, dealt, powerups, ...overrides } = {}) {
   return {
-    version: 9,
+    version: 10,
     round: testRound({ score, target, dealt, powerups }),
     session_id: 'sess-1',
     deck_ids: [1],
@@ -725,7 +725,7 @@ describe('dispose', () => {
 })
 
 describe('awards', () => {
-  test('bank the session score through the rewards port once it ends', async () => {
+  test('bank each session bonus through the rewards port once it ends', async () => {
     const cards = Array.from({ length: 12 }, (_, i) => card(i + 1))
     const { engine, ports } = await studyingEngine({ cards })
 
@@ -735,9 +735,10 @@ describe('awards', () => {
     }
 
     expect(recordOf(engine).phase).toBe('summary')
-    expect(ports.rewards.award).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ kind: 'bank-score', clips: 20 })
-    )
+    expect(ports.rewards.award.mock.calls).toEqual([
+      [expect.objectContaining({ kind: 'bank-score', key: 'study.round_cleared', clips: 10 })],
+      [expect.objectContaining({ kind: 'bank-score', key: 'study.score_ladder', clips: 10 })]
+    ])
   })
 
   async function finishedEngine(options) {
@@ -788,7 +789,7 @@ describe('awards', () => {
 
     expect(roundOf(ports).cleared).toBe(false)
     expect(ports.rewards.award).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ kind: 'bank-score', clips: 4 })
+      expect.objectContaining({ kind: 'bank-score', key: 'study.score_ladder', clips: 4 })
     )
   })
 
@@ -836,9 +837,10 @@ describe('the loadout', () => {
     }
 
     expect(recordOf(engine).round.score.fortune).toBeCloseTo(2.2)
-    expect(ports.rewards.award).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ kind: 'bank-score', clips: 20 })
-    )
+    expect(ports.rewards.award.mock.calls).toEqual([
+      [expect.objectContaining({ kind: 'bank-score', key: 'study.round_cleared', clips: 10 })],
+      [expect.objectContaining({ kind: 'bank-score', key: 'study.score_ladder', clips: 10 })]
+    ])
   })
 })
 

@@ -2,7 +2,7 @@ import { isItemKey, type ChargeSpend, type OwnedItems } from '@/api/inventory'
 import type { LedgerBase, LedgerRequest, LedgerState } from '@/api/ledger'
 import type { PaperclipAward } from '@/api/rewards'
 import type { ShopPurchase } from '@/api/shop'
-import { isFiniteNumber, isPlainObject, isString } from '@shared/guards'
+import { isCount, isPlainObject, isString } from '@shared/guards'
 import type { ItemKey } from '@shared/items'
 import { isPowerUpKey, isSlottedKey, type SlottedKey } from '@shared/powerups'
 import { REWARDS, type RewardKey } from '@shared/rewards'
@@ -163,10 +163,6 @@ function isLedgerKind(kind: unknown): kind is LedgerKind {
 
 function isRewardKey(key: unknown): key is RewardKey {
   return REWARDS.some((reward) => reward.key === key)
-}
-
-function isCount(value: unknown, min: number): value is number {
-  return isFiniteNumber(value) && Number.isInteger(value) && value >= min
 }
 
 function parseAward({ key, occasion, amount }: StoredOp): AwardOp | undefined {

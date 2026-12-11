@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { FOIL_POINTS_FACTOR, passPoints } from '@shared/rewards'
-import { roundResult, roundTarget } from '@shared/round'
+import { isBossStage, roundResult, roundTarget } from '@shared/round'
 
 describe('roundTarget', () => {
   test('sums each dealt card at its recall times its pass points', () => {
@@ -64,5 +64,13 @@ describe('roundResult', () => {
     const result = roundResult({ target: 5, points: 0, fortune: 1 })
 
     expect(result).toEqual({ target: 5, score: 0, cleared: false })
+  })
+})
+
+describe('isBossStage', () => {
+  test('marks every third stage as a boss', () => {
+    const stages = [1, 2, 3, 4, 5, 6].filter(isBossStage)
+
+    expect(stages).toEqual([3, 6])
   })
 })

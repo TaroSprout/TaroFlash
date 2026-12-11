@@ -1,3 +1,4 @@
+import { isCount } from '@shared/guards'
 import { parsePowerUps } from '@shared/powerups'
 import type { DealtCard, RoundAnswer, RoundScore, RoundState } from './types.ts'
 
@@ -6,9 +7,10 @@ export function parseRound(value: unknown): RoundState | undefined {
 
   const score = parsedScore(value.score)
   const dealt = parsedDealt(value.dealt)
-  const { answers, target } = value
+  const { answers, target, tier, boss } = value
 
   if (!score || !dealt || !isFiniteNumber(target)) return undefined
+  if (!isCount(tier, 0) || typeof boss !== 'boolean') return undefined
   if (!Array.isArray(answers) || !answers.every(isRoundAnswer)) return undefined
 
   return {
@@ -16,7 +18,9 @@ export function parseRound(value: unknown): RoundState | undefined {
     answers: answers.map(({ card_id, passed }) => ({ card_id, passed })),
     powerups: parsePowerUps(value.powerups) ?? null,
     dealt,
-    target
+    target,
+    tier,
+    boss
   }
 }
 

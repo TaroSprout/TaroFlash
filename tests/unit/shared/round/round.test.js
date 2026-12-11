@@ -1,9 +1,10 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { answer, finish, startPowerUps } from '@shared/powerups'
-import { ladderClips, passPoints } from '@shared/rewards'
+import { passPoints } from '@shared/rewards'
 import {
   answerRound,
   backfillRound,
+  clearTierOf,
   dealRound,
   equipRound,
   finishRound,
@@ -11,6 +12,8 @@ import {
   NO_PAYOUT,
   playRound,
   previewRound,
+  roundBonuses,
+  roundClips,
   roundResult,
   roundTarget,
   startScore
@@ -29,12 +32,14 @@ describe('dealRound', () => {
   test('starts a fresh round over the dealt cards, targeted at the tier', () => {
     const dealt = { 1: DEALT_CARD, 2: { ...DEALT_CARD, risk: 0.5 } }
 
-    expect(dealRound(dealt, 2)).toEqual({
+    expect(dealRound(dealt, { tier: 2, boss: true })).toEqual({
       score: startScore(),
       answers: [],
       powerups: null,
       dealt,
-      target: roundTarget(Object.values(dealt), 2)
+      target: roundTarget(Object.values(dealt), 2),
+      tier: 2,
+      boss: true
     })
   })
 })
@@ -179,7 +184,7 @@ describe('playRound', () => {
 })
 
 describe('finishRound', () => {
-  test('spends the fired power-ups, banks the clips and settles the result', () => {
+  test('spends the fired power-ups, banks the bonuses and settles the result', () => {
     const round = { ...luckyRound(), target: 1 }
     const { round: answered } = answerRound(round, { card_id: 1, passed: true })
     const { score, target } = answered
@@ -187,7 +192,7 @@ describe('finishRound', () => {
 
     expect(finishRound(answered)).toEqual({
       spends: finish(answered.powerups),
-      clips: ladderClips(result),
+      bonuses: roundBonuses(answered),
       result
     })
     expect(finishRound(answered).spends).toEqual([
@@ -199,10 +204,61 @@ describe('finishRound', () => {
     expect(finishRound(testRound()).spends).toEqual([])
   })
 
-  test('pays the ladder step that points times fortune reaches against the target', () => {
+  test('pays the clear, then the ladder step that points times fortune reaches', () => {
     const round = testRound({ score: { points: 300, fortune: 1.5 }, target: 400 })
 
-    expect(finishRound(round).clips).toBe(12)
+    expect(finishRound(round).bonuses).toEqual([
+      { key: 'study.round_cleared', clips: 10 },
+      { key: 'study.score_ladder', clips: 2, reach: 1.1 }
+    ])
+  })
+})
+
+describe('clearTierOf', () => {
+  test.each([
+    [0, false, 0],
+    [0, true, 1],
+    [1, false, 1],
+    [1, true, 2]
+  ])('a tier %d round, boss %s, clears at tier %d', (tier, boss, clear_tier) => {
+    expect(clearTierOf(testRound({ tier, boss }))).toBe(clear_tier)
+  })
+})
+
+describe('roundBonuses', () => {
+  test('a cleared boss round at tier 0 pays thirteen for the clear', () => {
+    const round = testRound({ score: { points: 100, fortune: 1 }, target: 100, boss: true })
+
+    expect(roundBonuses(round)).toEqual([{ key: 'study.round_cleared', clips: 13 }])
+  })
+
+  test('a cleared boss round at tier 1 pays sixteen for the clear', () => {
+    const round = testRound({
+      score: { points: 100, fortune: 1 },
+      target: 100,
+      tier: 1,
+      boss: true
+    })
+
+    expect(roundBonuses(round)).toEqual([{ key: 'study.round_cleared', clips: 16 }])
+  })
+
+  test('a missed round pays only its below-target step', () => {
+    const round = testRound({ score: { points: 75, fortune: 1 }, target: 100, tier: 3 })
+
+    expect(roundBonuses(round)).toEqual([{ key: 'study.score_ladder', clips: 6, reach: 0.75 }])
+  })
+})
+
+describe('roundClips', () => {
+  test('sums every bonus the round pays', () => {
+    const round = testRound({ score: { points: 150, fortune: 1 }, target: 100 })
+
+    expect(roundClips(round)).toBe(20)
+  })
+
+  test('pays nothing for an unanswered round', () => {
+    expect(roundClips(testRound({ target: 100 }))).toBe(0)
   })
 })
 

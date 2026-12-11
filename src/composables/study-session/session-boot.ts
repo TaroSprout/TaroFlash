@@ -1,6 +1,6 @@
 import { createEmptyCard } from 'ts-fsrs'
 import { FRESH_CLIMB } from '@/utils/run/defaults'
-import { backfillRound, dealRound, isDealt, type DealtCard } from '@shared/round'
+import { backfillRound, dealRound, isBossStage, isDealt, type DealtCard } from '@shared/round'
 import { coverPathsOf, indexDecks } from './deck-index'
 import { forecastOf } from './session-grading'
 import { restore, seed, start } from './session-record'
@@ -118,7 +118,8 @@ function seedLive(state: LoadingSession, draft: QueueSeed, at: Date): LiveSeed {
   const queue = draft.cards.map((card) => card.id)
   const dealing = [...cards.values()]
   const dealt = dealtOf(state.decks, dealing, at)
-  const round = dealRound(dealt, draft.tier)
+  const boss = isBossStage(state.climb.stage)
+  const round = dealRound(dealt, { tier: draft.tier, boss })
 
   const live = seed({
     session_id: draft.session_id,

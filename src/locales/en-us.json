@@ -500,6 +500,7 @@
   "session-payout.session-score-card-label": "Paperclips Paid Out",
   "session-payout.award-card-button-label": "{name}, {count} paperclip | {name}, {count} paperclips",
   "session-payout.cash-out-button": "Cash Out",
+  "session-payout.award-row.round-cleared-label": "Round Cleared",
   "session-payout.award-row.score-ladder-label": "Hit {percent}% of the Target",
   "session-payout.loot-heading": "Loot",
   "study-session.score.times-label": "×",

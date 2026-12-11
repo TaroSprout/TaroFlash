@@ -20,15 +20,24 @@ export {
   type PassForecast
 } from './pass-points.ts'
 export {
-  ladderClips,
-  ladderRung,
-  SCORE_LADDER,
+  roundCleared,
+  roundClearedOccasion,
   scoreLadder,
   scoreLadderOccasion,
   sessionPlayOccasion,
-  sessionSpendOccasion,
-  type LadderRung
+  sessionSpendOccasion
 } from './study.ts'
+export {
+  bonusClips,
+  ladderClips,
+  ladderRung,
+  roundClearedClips,
+  SCORE_LADDER,
+  studyBonuses,
+  TARGET_REACH,
+  type LadderRung,
+  type StudyBonus
+} from './study-bonuses.ts'
 
 export const REWARDS = [...STUDY_REWARDS] as const
 

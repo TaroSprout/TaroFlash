@@ -1,3 +1,5 @@
+import { BOSS_EVERY, isBossStage } from '@shared/round'
+
 export type RoundWindow = 'arch' | 'porthole' | 'leaf' | 'window'
 
 export type RoundBoss = 'night-crown' | 'gilt-edge' | 'wax-seal'
@@ -15,8 +17,6 @@ export type RoundName =
 export type RoundLook =
   | { kind: 'ordinary'; name: RoundName; palette: PaletteName; window: RoundWindow; tilt: number }
   | { kind: 'boss'; name: RoundName; boss: RoundBoss }
-
-const BOSS_EVERY = 3
 
 const PALETTES: readonly PaletteName[] = [
   'red',
@@ -43,10 +43,6 @@ const BOSS_NAMES: Record<RoundBoss, readonly RoundName[]> = {
   'night-crown': ['crowned-moon', 'night-owl'],
   'gilt-edge': ['old-bones'],
   'wax-seal': ['sealed-letter']
-}
-
-export function isBossStage(stage: number): boolean {
-  return stage % BOSS_EVERY === 0
 }
 
 export function roundLookOf(stage: number): RoundLook {

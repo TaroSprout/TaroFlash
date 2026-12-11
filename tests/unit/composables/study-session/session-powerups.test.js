@@ -12,7 +12,7 @@ import {
   redemption,
   startPowerUps
 } from '@shared/powerups'
-import { FOIL_POINTS_FACTOR, ladderClips, POINTS_PER_PASS } from '@shared/rewards'
+import { FOIL_POINTS_FACTOR, POINTS_PER_PASS, studyBonuses } from '@shared/rewards'
 import { answerRound, historyOf, previewRound, roundResult, startScore } from '@shared/round'
 import { playPowerUp } from '@/composables/study-session/session-powerups'
 import { grade } from '@/composables/study-session/session-grading'
@@ -718,11 +718,13 @@ describe('firedKeys', () => {
 const LADDER_TARGET = 10 * POINTS_PER_PASS
 
 function ladderOf(score) {
-  return ladderClips(roundResult({ target: LADDER_TARGET, ...score }))
+  const bonuses = studyBonuses(roundResult({ target: LADDER_TARGET, ...score }), 0)
+
+  return bonuses.reduce((sum, { clips }) => sum + clips, 0)
 }
 
-describe('ladderClips over scored answers', () => {
-  test('pays the cleared step for ten safe passes on easy cards', () => {
+describe('study bonuses over scored answers', () => {
+  test('pays the clear for ten safe passes on easy cards', () => {
     const answers = Array.from({ length: 10 }, (_, i) => answer(i + 1))
 
     expect(ladderOf(scoreOf(answers))).toBe(10)
@@ -739,7 +741,7 @@ describe('ladderClips over scored answers', () => {
   })
 })
 
-describe('ladderClips over a boosted score', () => {
+describe('study bonuses over a boosted score', () => {
   test('climbs against the raised fortune', () => {
     const answers = Array.from({ length: 10 }, (_, i) => answer(i + 1, true, 0, NEW))
 

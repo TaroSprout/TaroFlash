@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { isBossStage, roundLookOf } from '@/views/study-session/session-round/round-look'
+import { roundLookOf } from '@/views/study-session/session-round/round-look'
 
 describe('roundLookOf', () => {
   test('gives the opening rounds the looks the mock draws', () => {
@@ -60,13 +60,5 @@ describe('round names', () => {
     const names = [3, 6, 9, 12].map((stage) => roundLookOf(stage).name)
 
     expect(names).toEqual(['crowned-moon', 'old-bones', 'sealed-letter', 'night-owl'])
-  })
-})
-
-describe('isBossStage', () => {
-  test('marks every third stage as a boss', () => {
-    const stages = [1, 2, 3, 4, 5, 6].filter(isBossStage)
-
-    expect(stages).toEqual([3, 6])
   })
 })

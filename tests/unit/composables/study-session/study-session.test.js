@@ -61,7 +61,7 @@ function entry(card_id, save = 'saved') {
 
 function snapshot({ score, target, dealt, powerups, ...overrides } = {}) {
   return {
-    version: 9,
+    version: 10,
     round: testRound({ score, target, dealt, powerups }),
     session_id: 'restored',
     deck_ids: [1],
@@ -253,7 +253,10 @@ describe('left', () => {
     const { effects, facts } = reduce({ ...before, record }, { type: 'left' })
 
     expect(effects.some((effect) => effect.kind === 'bank-score')).toBe(false)
-    expect(facts).toEqual([{ kind: 'bank-score', clips: 20 }])
+    expect(facts).toEqual([
+      { kind: 'bank-score', key: 'study.round_cleared', clips: 10 },
+      { kind: 'bank-score', key: 'study.score_ladder', clips: 10 }
+    ])
   })
 
   test('releases a studying session with nothing reviewed', () => {
@@ -556,6 +559,22 @@ describe('bootstrap-loaded', () => {
     const { state } = bootstrapped(opened(undefined).state, undefined, { draft })
 
     expect(state.record.round.target).toBeCloseTo(0.5 * NEW_CARD_POINTS * 1.5625)
+  })
+
+  test('deals the round at the run tier, off a boss stage', () => {
+    const draft = { session_id: 'fresh', cards: [card(1)], sides: {}, tier: 2 }
+
+    const { state } = bootstrapped(opened(undefined).state, undefined, { draft })
+
+    expect(state.record.round).toMatchObject({ tier: 2, boss: false })
+  })
+
+  test('marks a round dealt on a boss stage as a boss round', () => {
+    const climb = { stage: 3, rounds: [] }
+
+    const { state } = bootstrapped(opened(undefined).state, undefined, { climb })
+
+    expect(state.record.round).toMatchObject({ tier: 0, boss: true })
   })
 
   test("carries the run's climb onto the live session", () => {

@@ -30,9 +30,11 @@ export function testRound({
   answers = [],
   powerups = null,
   dealt = {},
-  target = 1
+  target = 1,
+  tier = 0,
+  boss = false
 } = {}) {
-  return { score, answers, powerups, dealt, target }
+  return { score, answers, powerups, dealt, target, tier, boss }
 }
 
 export function withRound(record, changes) {

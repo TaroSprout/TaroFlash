@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(21);
+SELECT plan(22);
 
 SELECT tests.create_user('58585858-5858-5858-5858-585858585801'::uuid, 'award_member_alice');
 SELECT tests.create_user('58585858-5858-5858-5858-585858585802'::uuid, 'award_member_bob');
@@ -46,50 +46,56 @@ SELECT is(
 );
 
 SELECT is(
+  public.award_paperclips('[{"key":"study.round_cleared","occasion":"session:58585858-0000-0000-0000-000000000004:cleared","amount":10}]'::jsonb),
+  63::bigint,
+  'a round-cleared bonus is banked beside the same session''s ladder rung'
+);
+
+SELECT is(
   public.award_paperclips('[{"key":"study.unknown","occasion":"session:58585858-0000-0000-0000-000000000002:ladder","amount":1}]'::jsonb),
-  53::bigint,
+  63::bigint,
   'an unknown rule key is skipped'
 );
 
 SELECT is(
   public.award_paperclips('[{"key":"study.session_score","occasion":"session:58585858-0000-0000-0000-000000000005:score","amount":5}]'::jsonb),
-  53::bigint,
+  63::bigint,
   'the retired session_score key is dropped'
 );
 
 SELECT is(
   public.award_paperclips('[{"key":"study.pass_clip","occasion":"session:s9:passes:5","amount":1},{"key":"study.close_call","occasion":"session:s9:close-call:1","amount":1},{"key":"study.hot_streak","occasion":"session:s9:hot-streak","amount":1}]'::jsonb),
-  53::bigint,
+  63::bigint,
   'the retired pass_clip, close_call and hot_streak keys are dropped'
 );
 
 SELECT is(
   public.award_paperclips('[{"key":"study.session_completion_bonus","occasion":"session:s1","amount":100},{"key":"study.card_passed","occasion":"session:s1:passes:20","amount":1}]'::jsonb),
-  53::bigint,
+  63::bigint,
   'the retired session_completion_bonus and card_passed keys are dropped'
 );
 
 SELECT is(
   public.award_paperclips('[{"key":"study.score_ladder","occasion":"","amount":1},{"key":"study.score_ladder","amount":1}]'::jsonb),
-  53::bigint,
+  63::bigint,
   'an empty or missing occasion is skipped'
 );
 
 SELECT is(
   public.award_paperclips('[{"key":"study.score_ladder","occasion":"session:58585858-0000-0000-0000-000000000002:ladder","amount":0},{"key":"study.score_ladder","occasion":"session:58585858-0000-0000-0000-000000000002:ladder","amount":-2},{"key":"study.score_ladder","occasion":"session:58585858-0000-0000-0000-000000000002:ladder","amount":0.5}]'::jsonb),
-  53::bigint,
+  63::bigint,
   'a zero, negative or sub-clip amount is skipped'
 );
 
 SELECT is(
   (SELECT count(*)::int FROM public.paperclip_ledger WHERE member_id = '58585858-5858-5858-5858-585858585801'::uuid),
-  3,
+  4,
   'skipped awards write no ledger rows'
 );
 
 SELECT is(
   public.award_paperclips('[]'::jsonb),
-  53::bigint,
+  63::bigint,
   'an empty batch returns the current balance'
 );
 

@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import {
+  bonusClips,
   cardHardness,
   FOIL_POINTS_FACTOR,
   HARD_CARD_RATING,
@@ -12,13 +13,20 @@ import {
   passRisk,
   POINTS_PER_PASS,
   REWARDS,
+  roundCleared,
+  roundClearedClips,
+  roundClearedOccasion,
   roundRecall,
   SCORE_LADDER,
   scoreLadder,
   scoreLadderOccasion,
   sessionPlayOccasion,
-  sessionSpendOccasion
+  sessionSpendOccasion,
+  studyBonuses,
+  TARGET_REACH
 } from '@shared/rewards'
+
+const resultOf = (score, target = 1000) => ({ score, target, cleared: score >= target })
 
 describe('study rewards', () => {
   test('the score ladder starts a round at a base fortune of one', () => {
@@ -28,12 +36,20 @@ describe('study rewards', () => {
     })
   })
 
+  test('clearing a round pays ten clips plus three per clear tier', () => {
+    expect(roundCleared).toEqual({
+      key: 'study.round_cleared',
+      base_clips: 10,
+      clips_per_tier: 3
+    })
+  })
+
   test('the safest pass on the easiest card is worth 50 points', () => {
     expect(POINTS_PER_PASS).toBe(50)
   })
 
   test('REWARDS lists every study reward', () => {
-    expect(REWARDS).toEqual([scoreLadder])
+    expect(REWARDS).toEqual([scoreLadder, roundCleared])
   })
 
   test('every reward has a unique key', () => {
@@ -49,6 +65,13 @@ describe('scoreLadderOccasion', () => {
   })
 })
 
+describe('roundClearedOccasion', () => {
+  test('names the session it pays the clear for, apart from its ladder payout', () => {
+    expect(roundClearedOccasion('s1')).toBe('session:s1:cleared')
+    expect(roundClearedOccasion('s1')).not.toBe(scoreLadderOccasion('s1'))
+  })
+})
+
 describe('sessionSpendOccasion', () => {
   test('names the session it spends in, apart from its ladder payout', () => {
     expect(sessionSpendOccasion('s1')).toBe('session:s1:spend')
@@ -57,16 +80,16 @@ describe('sessionSpendOccasion', () => {
 })
 
 describe('ladderClips', () => {
-  test('climbs seven steps from a quarter of the target to half again past it', () => {
+  test('climbs three steps below the target and three past it, with no step at the target', () => {
     expect(SCORE_LADDER).toEqual([
       { reach: 0.25, clips: 2 },
       { reach: 0.5, clips: 4 },
       { reach: 0.75, clips: 6 },
-      { reach: 1, clips: 10 },
-      { reach: 1.1, clips: 12 },
-      { reach: 1.25, clips: 15 },
-      { reach: 1.5, clips: 20 }
+      { reach: 1.1, clips: 2 },
+      { reach: 1.25, clips: 5 },
+      { reach: 1.5, clips: 10 }
     ])
+    expect(SCORE_LADDER.map(({ reach }) => reach)).not.toContain(TARGET_REACH)
   })
 
   test.each([
@@ -77,44 +100,42 @@ describe('ladderClips', () => {
     [749, 4],
     [750, 6],
     [999, 6],
-    [1000, 10],
-    [1099, 10],
-    [1100, 12],
-    [1249, 12],
-    [1250, 15],
-    [1499, 15],
-    [1500, 20],
-    [3000, 20]
+    [1000, 0],
+    [1099, 0],
+    [1100, 2],
+    [1249, 2],
+    [1250, 5],
+    [1499, 5],
+    [1500, 10],
+    [3000, 10]
   ])('a score of %d against a target of 1000 pays %d', (score, clips) => {
-    expect(ladderClips({ score, target: 1000 })).toBe(clips)
+    expect(ladderClips(resultOf(score))).toBe(clips)
   })
 
-  test.each([
-    [300, 2],
-    [600, 4],
-    [800, 6]
-  ])('a failed round scoring %d of 1000 still pays %d', (score, clips) => {
-    expect(ladderClips({ score, target: 1000 })).toBe(clips)
+  test('a cleared round never pays a below-target step', () => {
+    expect(ladderClips(resultOf(1050))).toBe(0)
+    expect(ladderClips(resultOf(1050))).not.toBe(6)
+  })
+
+  test('a failed round never pays an overshoot step', () => {
+    expect(ladderClips({ score: 1200, target: 1000, cleared: false })).toBe(6)
   })
 
   test('a round with no target pays nothing', () => {
-    expect(ladderClips({ score: 0, target: 0 })).toBe(0)
-    expect(ladderClips({ score: 500, target: 0 })).toBe(0)
+    expect(ladderClips({ score: 0, target: 0, cleared: true })).toBe(0)
+    expect(ladderClips({ score: 500, target: 0, cleared: true })).toBe(0)
   })
 
   test('a round that scores nothing pays nothing', () => {
-    expect(ladderClips({ score: 0, target: 1000 })).toBe(0)
+    expect(ladderClips(resultOf(0))).toBe(0)
   })
 
   test('a score a float error short of a step still reaches it', () => {
-    expect(ladderClips({ score: 3.3, target: 3 })).toBe(12)
+    expect(ladderClips(resultOf(3.3, 3))).toBe(2)
   })
 
   test('pays only the highest step reached, never the sum of the steps', () => {
-    const total = SCORE_LADDER.reduce((sum, step) => sum + step.clips, 0)
-
-    expect(ladderClips({ score: 2000, target: 1000 })).toBe(20)
-    expect(ladderClips({ score: 2000, target: 1000 })).not.toBe(total)
+    expect(ladderClips(resultOf(2000))).toBe(10)
   })
 })
 
@@ -123,25 +144,99 @@ describe('ladderRung', () => {
     [249, undefined],
     [250, 0.25],
     [999, 0.75],
-    [1000, 1],
+    [1000, undefined],
+    [1099, undefined],
+    [1100, 1.1],
     [1499, 1.25],
     [1500, 1.5],
     [3000, 1.5]
   ])('a score of %d against a target of 1000 reaches the %s rung', (score, reach) => {
-    expect(ladderRung({ score, target: 1000 })?.reach).toBe(reach)
+    expect(ladderRung(resultOf(score))?.reach).toBe(reach)
   })
 
   test('hands back the whole rung, clips included', () => {
-    expect(ladderRung({ score: 1100, target: 1000 })).toEqual({ reach: 1.1, clips: 12 })
+    expect(ladderRung(resultOf(1100))).toEqual({ reach: 1.1, clips: 2 })
   })
 
   test('reaches no rung with no target or no score', () => {
-    expect(ladderRung({ score: 500, target: 0 })).toBeUndefined()
-    expect(ladderRung({ score: 0, target: 1000 })).toBeUndefined()
+    expect(ladderRung({ score: 500, target: 0, cleared: true })).toBeUndefined()
+    expect(ladderRung(resultOf(0))).toBeUndefined()
   })
 
   test('a score a float error short of a rung still reaches it', () => {
-    expect(ladderRung({ score: 3.3, target: 3 })?.reach).toBe(1.1)
+    expect(ladderRung(resultOf(3.3, 3))?.reach).toBe(1.1)
+  })
+})
+
+describe('roundClearedClips', () => {
+  test.each([
+    [0, 10],
+    [1, 13],
+    [2, 16],
+    [5, 25]
+  ])('a clear at tier %d pays %d', (clear_tier, clips) => {
+    expect(roundClearedClips(clear_tier)).toBe(clips)
+  })
+})
+
+describe('bonusClips', () => {
+  test('sums the bonuses clips', () => {
+    const bonuses = [
+      { key: roundCleared.key, clips: 10 },
+      { key: scoreLadder.key, clips: 5, reach: 1.25 }
+    ]
+
+    expect(bonusClips(bonuses)).toBe(15)
+  })
+
+  test('is 0 with no bonuses', () => {
+    expect(bonusClips([])).toBe(0)
+  })
+})
+
+describe('studyBonuses', () => {
+  test.each([
+    [1000, 10],
+    [1100, 12],
+    [1250, 15],
+    [1500, 20],
+    [750, 6]
+  ])('a tier 0 round scoring %d of 1000 pays %d in all', (score, total) => {
+    const bonuses = studyBonuses(resultOf(score), 0)
+
+    expect(bonuses.reduce((sum, { clips }) => sum + clips, 0)).toBe(total)
+  })
+
+  test('a cleared round pays the clear first, then the overshoot step', () => {
+    expect(studyBonuses(resultOf(1100), 0)).toEqual([
+      { key: 'study.round_cleared', clips: 10 },
+      { key: 'study.score_ladder', clips: 2, reach: 1.1 }
+    ])
+  })
+
+  test('a round cleared short of the first overshoot step pays the clear alone', () => {
+    expect(studyBonuses(resultOf(1050), 0)).toEqual([{ key: 'study.round_cleared', clips: 10 }])
+  })
+
+  test('a missed round pays only its below-target step', () => {
+    expect(studyBonuses(resultOf(750), 0)).toEqual([
+      { key: 'study.score_ladder', clips: 6, reach: 0.75 }
+    ])
+  })
+
+  test('the clear grows with the clear tier', () => {
+    expect(studyBonuses(resultOf(1000), 1)).toEqual([{ key: 'study.round_cleared', clips: 13 }])
+    expect(studyBonuses(resultOf(1000), 2)).toEqual([{ key: 'study.round_cleared', clips: 16 }])
+  })
+
+  test('a clear a float error short of the target is not a clear', () => {
+    expect(studyBonuses({ score: 999.9999999999, target: 1000, cleared: false }, 0)).toEqual([
+      { key: 'study.score_ladder', clips: 6, reach: 0.75 }
+    ])
+  })
+
+  test('a round with no target pays nothing, even though it counts as cleared', () => {
+    expect(studyBonuses({ score: 0, target: 0, cleared: true }, 0)).toEqual([])
   })
 })
 

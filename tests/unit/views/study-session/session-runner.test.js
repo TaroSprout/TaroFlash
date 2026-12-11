@@ -99,7 +99,7 @@ describe('createSessionRunner', () => {
 
   test('routes a banked score to the award port', () => {
     const { ports, runner } = rewardsRunner()
-    const effect = { kind: 'bank-score', clips: 2, session_id: 's1' }
+    const effect = { kind: 'bank-score', key: 'study.score_ladder', clips: 2, session_id: 's1' }
 
     runner.run([effect])
 

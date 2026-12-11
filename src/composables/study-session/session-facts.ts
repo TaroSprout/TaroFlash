@@ -1,7 +1,8 @@
 import type { PayoutFiring, PowerUpKey, Spend, SpendAt } from '@shared/powerups'
+import type { StudyBonus } from '@shared/rewards'
 
 export type AwardFact =
-  | { kind: 'bank-score'; clips: number }
+  | { kind: 'bank-score'; key: StudyBonus['key']; clips: number }
   | { kind: 'spend'; key: PowerUpKey; at: SpendAt }
 
 export type SessionFact =

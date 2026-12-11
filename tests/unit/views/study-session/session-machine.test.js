@@ -248,7 +248,8 @@ describe('session rewards', () => {
 
     expect(state.session.record.phase).toBe('summary')
     expect(effectsOf(effects, 'bank-score')).toEqual([
-      { kind: 'bank-score', clips: 20, session_id: 's1' }
+      { kind: 'bank-score', key: 'study.round_cleared', clips: 10, session_id: 's1' },
+      { kind: 'bank-score', key: 'study.score_ladder', clips: 10, session_id: 's1' }
     ])
     expect(kinds.indexOf('bank-score')).toBeLessThan(kinds.indexOf('flush'))
     expect(kinds.at(-1)).toBe('persist')
@@ -261,7 +262,7 @@ describe('session rewards', () => {
 
     expect(state.session.record.phase).toBe('ending')
     expect(persist.snapshot.completed).toBe(true)
-    expect(effectsOf(effects, 'bank-score')).toHaveLength(1)
+    expect(effectsOf(effects, 'bank-score')).toHaveLength(2)
     expect(kinds.indexOf('bank-score')).toBeLessThan(kinds.indexOf('persist'))
   })
 

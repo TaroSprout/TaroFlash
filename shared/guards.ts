@@ -6,6 +6,10 @@ export function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }
 
+export function isCount(value: unknown, min: number): value is number {
+  return isFiniteNumber(value) && Number.isInteger(value) && value >= min
+}
+
 export function isString(value: unknown): value is string {
   return typeof value === 'string'
 }

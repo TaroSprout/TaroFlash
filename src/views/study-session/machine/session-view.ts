@@ -1,8 +1,10 @@
 import type { Grade } from 'ts-fsrs'
 import type { RunClimb } from '@type/study-session'
 import type { HandCharges, SlottedKey } from '@shared/powerups'
+import type { StudyBonus } from '@shared/rewards'
 import {
   overdueIdsOf,
+  roundBonuses,
   roundClips,
   roundLoadout,
   roundScore,
@@ -49,6 +51,7 @@ export type SessionFacet = {
   loading: boolean
   session_score: RoundScore | null
   session_clips: number | null
+  round_bonuses: readonly StudyBonus[]
   session_loadout: readonly SlottedKey[]
   round_target: number | null
   run_climb: RunClimb
@@ -82,6 +85,7 @@ type RecordFacet = Pick<
   SessionFacet,
   | 'session_score'
   | 'session_clips'
+  | 'round_bonuses'
   | 'session_loadout'
   | 'round_target'
   | 'arrival_preview'
@@ -97,9 +101,12 @@ const NO_IDS: readonly number[] = []
 
 const NO_KEYS: readonly SlottedKey[] = []
 
+const NO_BONUSES: readonly StudyBonus[] = []
+
 const NO_RECORD: RecordFacet = {
   session_score: null,
   session_clips: null,
+  round_bonuses: NO_BONUSES,
   session_loadout: NO_KEYS,
   round_target: null,
   arrival_preview: null,
@@ -147,6 +154,7 @@ function recordFacetOf(record: SessionRecord | null): RecordFacet {
   return {
     session_score: roundScore(record.round),
     session_clips: roundClips(record.round),
+    round_bonuses: roundBonuses(record.round),
     session_loadout: roundLoadout(record.round),
     round_target: targetOf(record.round),
     arrival_preview: arrivalPreviewOf(record),
