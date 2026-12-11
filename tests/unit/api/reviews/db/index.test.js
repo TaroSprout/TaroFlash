@@ -258,18 +258,69 @@ describe('recordRound', () => {
 })
 
 describe('fetchRun', () => {
+  const rounds = { data: [], error: null }
+  const chain = {}
+
   beforeEach(() => {
+    rounds.data = []
+    rounds.error = null
     mocks.maybeSingleMock.mockReset()
-    mocks.fromMock.mockReset().mockReturnValue({
-      select: () => ({ maybeSingle: mocks.maybeSingleMock })
+    chain.not = vi.fn(() => chain)
+    chain.order = vi.fn(() => chain)
+    chain.limit = vi.fn(() => Promise.resolve(rounds))
+    mocks.fromMock.mockReset().mockImplementation((table) => {
+      if (table === 'runs') return { select: () => ({ maybeSingle: mocks.maybeSingleMock }) }
+
+      return { select: () => chain }
     })
   })
 
-  test("reads the member's run", async () => {
-    mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 4, tier: 1 }, error: null })
+  function row(round_stage, round_score = 100, round_target = 90) {
+    return { round_stage, round_score, round_target, round_cleared: true }
+  }
 
-    await expect(fetchRun()).resolves.toEqual({ stage: 4, tier: 1 })
+  test('reads a run at its first stage with no finished rounds and no rounds fetch', async () => {
+    mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 1, tier: 0 }, error: null })
+
+    await expect(fetchRun()).resolves.toEqual({ stage: 1, tier: 0, rounds: [] })
+    expect(mocks.fromMock).toHaveBeenCalledOnce()
     expect(mocks.fromMock).toHaveBeenCalledWith('runs')
+  })
+
+  test("reads the run's finished rounds, newest first, capped at the rounds behind its stage", async () => {
+    mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 3, tier: 0 }, error: null })
+    rounds.data = [row(2, 250, 200), row(1, 120, 100)]
+
+    await expect(fetchRun()).resolves.toEqual({
+      stage: 3,
+      tier: 0,
+      rounds: [
+        { stage: 1, score: 120, target: 100 },
+        { stage: 2, score: 250, target: 200 }
+      ]
+    })
+    expect(mocks.fromMock).toHaveBeenCalledWith('study_sessions')
+    expect(chain.not).toHaveBeenCalledWith('round_stage', 'is', null)
+    expect(chain.order).toHaveBeenCalledWith('created_at', { ascending: false })
+    expect(chain.limit).toHaveBeenCalledWith(2)
+  })
+
+  test('cuts the rounds at the newest first-stage round', async () => {
+    mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 3, tier: 0 }, error: null })
+    rounds.data = [row(2), row(1), row(4), row(3)]
+
+    const run = await fetchRun()
+
+    expect(run.rounds.map((round) => round.stage)).toEqual([1, 2])
+  })
+
+  test('sorts the rounds by stage whatever order they were recorded in', async () => {
+    mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 4, tier: 1 }, error: null })
+    rounds.data = [row(2), row(3), row(1)]
+
+    const run = await fetchRun()
+
+    expect(run.rounds.map((round) => round.stage)).toEqual([1, 2, 3])
   })
 
   test('reads a member with no run as a fresh run', async () => {
@@ -282,5 +333,13 @@ describe('fetchRun', () => {
     mocks.maybeSingleMock.mockResolvedValue({ data: null, error: { message: 'denied' } })
 
     await expect(fetchRun()).rejects.toThrow('denied')
+  })
+
+  test('rejects with the error message when the rounds read fails', async () => {
+    mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 2, tier: 0 }, error: null })
+    rounds.data = null
+    rounds.error = { message: 'no rounds' }
+
+    await expect(fetchRun()).rejects.toThrow('no rounds')
   })
 })
