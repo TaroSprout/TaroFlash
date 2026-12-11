@@ -31,11 +31,11 @@ export function useTrackSweep({ fills, marks }: TrackSweepTargets) {
     hideTrack(fill_els, mark_els)
   }
 
-  function sweep(onMilestone?: SweepHooks['onMilestone']): Promise<void> {
+  function sweep(onStop?: SweepHooks['onStop']): Promise<void> {
     const sweep_fills = fills()
     const sweep_marks = marks()
 
-    running = sweepTrack(sweep_fills, sweep_marks, { onLand: land, onMilestone })
+    running = sweepTrack(sweep_fills, sweep_marks, { onLand: land, onStop })
     hidden = false
     is_playing.value = true
 

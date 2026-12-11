@@ -15,7 +15,7 @@ import { useTrackSweep } from './use-track-sweep'
 
 export type TrackFill = {
   value: number
-  tone: 'base' | 'bonus'
+  tone: 'base' | 'bonus' | 'gap'
 }
 
 export type TrackMark = {
@@ -41,7 +41,8 @@ const PERCENT = 100
 
 const TONE_CLASSES: Record<TrackFill['tone'], string> = {
   base: 'bg-(--color-accent-text)',
-  bonus: 'bg-(--color-accent-text)/55'
+  bonus: 'bg-(--color-accent-text)/55',
+  gap: 'bgx-diagonal-stripes bgx-size-2 bgx-opacity-40 bgx-color-(--color-raised-pattern)'
 }
 
 const EASED_CLASSES = 'transition-[width] duration-200 ease-out motion-reduce:transition-none'
@@ -50,7 +51,7 @@ const { target, span = 1, fills, marks = [], eased = true } = defineProps<ScoreT
 
 defineExpose({
   hide: () => hide(),
-  sweep: (onMilestone?: (step: number) => void) => sweep(onMilestone),
+  sweep: (onStop?: (step: number) => void) => sweep(onStop),
   cancel: () => cancel()
 })
 
@@ -75,7 +76,8 @@ let unobserve: (() => void) | undefined
 const max = computed(() => target * span)
 
 const filled = computed(() => {
-  const total = fills.reduce((sum, fill) => sum + Math.max(fill.value, 0), 0)
+  const scored = fills.filter((fill) => !isAnchored(fill))
+  const total = scored.reduce((sum, fill) => sum + Math.max(fill.value, 0), 0)
 
   return Math.min(total, max.value)
 })
@@ -136,7 +138,7 @@ function sweepFills() {
   return ordered_layers.value.flatMap((layer) => {
     const el = fill_els[layer.order]
 
-    return el ? [{ el, from: layer.from, to: layer.reach }] : []
+    return el ? [{ el, from: layer.from, to: layer.reach, is_anchored: isAnchored(layer) }] : []
   })
 }
 
@@ -178,6 +180,16 @@ function isLabelHidden(index: number): boolean {
   return !is_playing.value && blockers.value[index] !== null
 }
 
+function isAnchored(fill: TrackFill): boolean {
+  return fill.tone === 'gap'
+}
+
+function fillStyle(layer: FillLayer) {
+  if (!isAnchored(layer)) return { width: percentOf(layer.reach) }
+
+  return { left: percentOf(layer.from), width: percentOf(layer.reach - layer.from) }
+}
+
 function keepEl(list: HTMLElement[], index: number, el: ElementRef) {
   if (el instanceof HTMLElement) list[index] = el
 }
@@ -213,7 +225,7 @@ function markLeft(mark: TrackMark): string {
           :data-tone="layer.tone"
           class="absolute inset-y-0 left-0 rounded-1"
           :class="[TONE_CLASSES[layer.tone], { [EASED_CLASSES]: eased }]"
-          :style="{ width: percentOf(layer.reach) }"
+          :style="fillStyle(layer)"
         ></div>
       </div>
 

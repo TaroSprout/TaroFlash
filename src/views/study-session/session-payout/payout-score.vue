@@ -17,19 +17,21 @@ defineExpose({ sweep, cancel })
 
 const track = useTemplateRef<InstanceType<typeof ScoreTrack>>('track')
 
-const fills = computed<TrackFill[]>(() => {
-  const { points, fortune } = result
-  const bonus = points * fortune - points
+const span = computed(() => trackEnd(result))
 
-  return [
+const fills = computed<TrackFill[]>(() => {
+  const { points, fortune, target } = result
+  const score = points * fortune
+  const gap = target * span.value - score
+  const scored: TrackFill[] = [
     { value: points, tone: 'base' },
-    { value: bonus, tone: 'bonus' }
+    { value: score - points, tone: 'bonus' }
   ]
+
+  return gap > 0 ? [...scored, { value: gap, tone: 'gap' }] : scored
 })
 
 const marks = computed(() => payoutMarks(result))
-
-const span = computed(() => trackEnd(result))
 
 onMounted(() => {
   if (!is_dealt) track.value?.hide()

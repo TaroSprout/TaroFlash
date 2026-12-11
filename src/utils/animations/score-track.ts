@@ -4,6 +4,7 @@ export type SweepFill = {
   el: HTMLElement
   from: number
   to: number
+  is_anchored: boolean
 }
 
 export type SweepMark = {
@@ -16,12 +17,13 @@ export type SweepMark = {
 
 export type SweepHooks = {
   onLand: () => void
-  onMilestone?: (step: number) => void
+  onStop?: (step: number) => void
 }
 
-const SWEEP_LEG = 0.45
-const MARK_POP_DURATION = 0.45
-const MARK_FADE_IN_DURATION = 0.1
+const SWEEP_LEG = 0.3
+const STOP_SLACK = 1e-6
+const MARK_POP_DURATION = 0.25
+const MARK_FADE_IN_DURATION = 0.05
 const MARK_HIDDEN_SCALE = 0.15
 const MARK_POP_EASE = 'spring-strong'
 const LABEL_FADE_DURATION = 0.25
@@ -38,7 +40,7 @@ export function placeTrack(fills: readonly SweepFill[], marks: readonly SweepMar
   const labels = marks.map((mark) => mark.label)
 
   for (const fill of fills) {
-    const width = percentOf(fill.to)
+    const width = widthOf(fill, fill.to)
 
     gsap.set(fill.el, { width })
   }
@@ -51,20 +53,16 @@ export function placeTrack(fills: readonly SweepFill[], marks: readonly SweepMar
 export function sweepTrack(
   fills: readonly SweepFill[],
   marks: readonly SweepMark[],
-  { onLand, onMilestone }: SweepHooks
+  { onLand, onStop }: SweepHooks
 ): gsap.core.Timeline {
   const timeline = gsap.timeline()
   const front = { at: 0 }
-  const reaches = fills.map((fill) => fill.to)
-  const score_at = Math.max(0, ...reaches)
   const popped: SweepMark[] = []
-  let milestones = 0
   let waiting = [...marks]
 
   function paint() {
     for (const fill of fills) {
-      const reach = Math.min(front.at, fill.to)
-      const width = percentOf(reach)
+      const width = widthOf(fill, front.at)
 
       gsap.set(fill.el, { width })
     }
@@ -73,31 +71,31 @@ export function sweepTrack(
   }
 
   function popReached(reached_at: number) {
-    const reached = waiting.filter((mark) => mark.at <= reached_at)
+    const reach = reached_at + STOP_SLACK
+    const reached = waiting.filter((mark) => mark.at <= reach)
 
-    waiting = waiting.filter((mark) => mark.at > reached_at)
+    waiting = waiting.filter((mark) => mark.at > reach)
     reached.forEach(reveal)
   }
 
   function reveal(mark: SweepMark) {
     const is_blocked = popped.some((other) => other.el === mark.blocker)
     const losers = popped.filter((other) => other.blocker === mark.el)
-    const chimes = mark.is_milestone && mark.at <= score_at
 
     if (is_blocked) gsap.set(mark.label, { opacity: 0 })
 
     popMark(mark.el)
-    if (chimes) onMilestone?.(milestones++)
     losers.forEach((loser) => fadeLabel(loser.label))
     popped.push(mark)
   }
 
-  for (const stop of legStops(marks, score_at)) {
+  legStops(fills, marks).forEach((stop, step) => {
     const leg = gsap.to(front, { at: stop, duration: SWEEP_LEG, ease: 'none' })
 
     leg.eventCallback('onUpdate', paint)
+    leg.eventCallback('onComplete', () => onStop?.(step))
     timeline.add(leg)
-  }
+  })
 
   timeline.call(() => popReached(Infinity))
   timeline.call(onLand, [], `+=${LAND_DURATION}`)
@@ -105,14 +103,24 @@ export function sweepTrack(
   return timeline
 }
 
-function legStops(marks: readonly SweepMark[], score_at: number): number[] {
-  const milestones = marks
-    .filter((mark) => mark.is_milestone && mark.at > 0 && mark.at < score_at)
-    .map((mark) => mark.at)
+function legStops(fills: readonly SweepFill[], marks: readonly SweepMark[]): number[] {
+  const score_ends = fills.filter((fill) => !fill.is_anchored).map((fill) => fill.to)
+  const bar_ends = fills.map((fill) => fill.to)
+  const score_at = Math.max(0, ...score_ends)
+  const bar_end = Math.max(0, ...bar_ends)
+  const milestones = marks.filter((mark) => mark.is_milestone).map((mark) => mark.at)
+  const stops = [score_at, bar_end, ...milestones]
+    .filter((at) => at > 0 && at <= bar_end + STOP_SLACK)
     .sort((a, b) => a - b)
-  const stops = [...new Set(milestones)]
 
-  return score_at > 0 ? [...stops, score_at] : stops
+  return stops.filter((stop, index) => index === 0 || stop - stops[index - 1] > STOP_SLACK)
+}
+
+function widthOf({ from, to, is_anchored }: SweepFill, front: number): string {
+  const reach = Math.min(front, to)
+  const share = is_anchored ? Math.max(0, reach - from) : reach
+
+  return percentOf(share)
 }
 
 function popMark(el: HTMLElement) {
