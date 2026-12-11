@@ -92,7 +92,7 @@ function newCard(id) {
 }
 
 function knownCard(id) {
-  return reviewedCard(NOW, { id, difficulty: 3.6 })
+  return reviewedCard(NOW, { id, lapses: 3, reps: 6 })
 }
 
 function mount({ pouch_open = ref(false), lane, cards = [], overdue_ids = [], frame } = {}) {
@@ -184,13 +184,13 @@ describe('SessionHand tile block', () => {
 })
 
 describe('SessionHand tiles', () => {
-  test("shows a reviewed card's recall and difficulty", () => {
+  test("shows a reviewed card's recall and hardness", () => {
     const wrapper = mount({ cards: [knownCard(1)], frame: DESKTOP })
     const [tile] = wrapper.tiles
     const recall = Math.round(SCHEDULER.forgetting_curve(4, 10) * 100)
 
     expect(tile.recall.text()).toBe(String(recall))
-    expect(tile.difficulty.text()).toBe('4')
+    expect(tile.hardness.text()).toBe('4')
     expect(tile.new_mark.exists()).toBe(false)
   })
 
@@ -221,7 +221,7 @@ describe('SessionHand tiles', () => {
 
     expect(tile.battery.exists()).toBe(true)
     expect(tile.recall.exists()).toBe(false)
-    expect(tile.difficulty.text()).toBe('4')
+    expect(tile.hardness.text()).toBe('4')
   })
 
   test('colours the stats from the deck cover palette', () => {

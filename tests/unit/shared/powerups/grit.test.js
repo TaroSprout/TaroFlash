@@ -16,7 +16,7 @@ import { passPlay } from '@tests/fixtures/power-up-play'
 function entry(passed, hard, card_id = 1) {
   const { answer } = passPlay({ passed, hard })
 
-  return { ...answer, card_id, weight: 1, difficulty_factor: 1 }
+  return { ...answer, card_id, risk: 0, hardness: 0 }
 }
 
 const HARD_FAIL = entry(false, true)

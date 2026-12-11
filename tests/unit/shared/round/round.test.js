@@ -27,7 +27,7 @@ function luckyRound(dealt = { 1: NEW_CARD, 2: DEALT_CARD }) {
 
 describe('dealRound', () => {
   test('starts a fresh round over the dealt cards, targeted at the tier', () => {
-    const dealt = { 1: DEALT_CARD, 2: { ...DEALT_CARD, weight: 0.5 } }
+    const dealt = { 1: DEALT_CARD, 2: { ...DEALT_CARD, risk: 0.5 } }
 
     expect(dealRound(dealt, 2)).toEqual({
       score: startScore(),

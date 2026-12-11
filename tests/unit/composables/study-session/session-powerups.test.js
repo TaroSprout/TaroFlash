@@ -29,10 +29,10 @@ import {
   withDealt
 } from '@tests/fixtures/study-session'
 
-const PLAIN = { difficulty_factor: 1, is_new: false, before_interval: 0, target_retention: 0.9 }
+const PLAIN = { hardness: 0, is_new: false, before_interval: 0, target_retention: 0.9 }
 
-function answer(card_id, passed = true, weight = 1, facts = {}) {
-  return { ...PLAIN, card_id, passed, weight, ...facts }
+function answer(card_id, passed = true, risk = 0, facts = {}) {
+  return { ...PLAIN, card_id, passed, risk, ...facts }
 }
 
 function roundOf(from, loadout = []) {
@@ -101,26 +101,26 @@ describe('answerRound', () => {
     expect(scoreOf([]).points).toBe(0)
   })
 
-  test('adds 200 points per full-weight pass', () => {
+  test('adds the pass points per safe pass on an easy card', () => {
     const answers = [1, 2, 3, 4, 5].map((id) => answer(id))
 
-    expect(scoreOf(answers).points).toBeCloseTo(1000)
+    expect(scoreOf(answers).points).toBeCloseTo(5 * POINTS_PER_PASS)
   })
 
-  test('scales each pass by its weight', () => {
+  test("adds each pass's risk bonus", () => {
     const answers = [answer(1, true, 0.5), answer(2, true, 0.25)]
 
-    expect(scoreOf(answers).points).toBeCloseTo(150)
+    expect(scoreOf(answers).points).toBeCloseTo(2.75 * POINTS_PER_PASS)
   })
 
   test('ignores failed answers', () => {
-    expect(scoreOf([answer(1, false), answer(2)]).points).toBeCloseTo(200)
+    expect(scoreOf([answer(1, false), answer(2)]).points).toBeCloseTo(POINTS_PER_PASS)
   })
 
   test('counts only the first pass of a card', () => {
-    const answers = [answer(1, true, 0.5), answer(1, true, 1)]
+    const answers = [answer(1, true, 0.5), answer(1, true, 0)]
 
-    expect(scoreOf(answers).points).toBeCloseTo(100)
+    expect(scoreOf(answers).points).toBeCloseTo(1.5 * POINTS_PER_PASS)
   })
 
   test('a fail scores the card, so a later pass of it adds nothing', () => {
@@ -128,20 +128,20 @@ describe('answerRound', () => {
   })
 
   test('a fail after the first pass does not take it back', () => {
-    expect(scoreOf([answer(1), answer(1, false)]).points).toBeCloseTo(200)
+    expect(scoreOf([answer(1), answer(1, false)]).points).toBeCloseTo(POINTS_PER_PASS)
   })
 
-  test('scales each pass by its difficulty factor', () => {
+  test("adds each pass's hardness bonus", () => {
     const answers = [
-      answer(1, true, 1, { difficulty_factor: 0.25 }),
-      answer(2, true, 0.5, { difficulty_factor: 0.625 })
+      answer(1, true, 0, { hardness: 0.25 }),
+      answer(2, true, 0.5, { hardness: 0.5 })
     ]
 
-    expect(scoreOf(answers).points).toBeCloseTo(0.25 * 200 + 0.5 * 0.625 * 200)
+    expect(scoreOf(answers).points).toBeCloseTo(3.25 * POINTS_PER_PASS)
   })
 
-  test('a fail scores nothing whatever its difficulty factor', () => {
-    expect(scoreOf([answer(1, false, 1, { difficulty_factor: 1 })]).points).toBe(0)
+  test('a fail scores nothing whatever its hardness', () => {
+    expect(scoreOf([answer(1, false, 0, { hardness: 1 })]).points).toBe(0)
   })
 
   test('records each scored card once', () => {
@@ -155,24 +155,26 @@ describe('answerRound', () => {
 
 describe('answerRound with foil', () => {
   test('a foil pass scores the foil factor times its points', () => {
-    expect(scoreOf([answer(1, true, 0.5, FOIL)]).points).toBeCloseTo(100 * FOIL_POINTS_FACTOR)
+    expect(scoreOf([answer(1, true, 0.5, FOIL)]).points).toBeCloseTo(
+      1.5 * POINTS_PER_PASS * FOIL_POINTS_FACTOR
+    )
   })
 
   test('a foil fail scores nothing', () => {
-    expect(scoreOf([answer(1, false, 1, FOIL)]).points).toBe(0)
+    expect(scoreOf([answer(1, false, 0, FOIL)]).points).toBe(0)
   })
 
   test("a slotted power-up's Fortune change is the same for a foil and a plain answer", () => {
-    const plain = scoreOf([answer(1, true, 1, NEW)], [beginnersLuck])
-    const foil = scoreOf([answer(1, true, 1, { ...NEW, ...FOIL })], [beginnersLuck])
+    const plain = scoreOf([answer(1, true, 0, NEW)], [beginnersLuck])
+    const foil = scoreOf([answer(1, true, 0, { ...NEW, ...FOIL })], [beginnersLuck])
 
     expect(foil.fortune).toBe(plain.fortune)
     expect(foil.firings).toEqual(plain.firings)
-    expect(foil.points * foil.fortune).toBeCloseTo(200 * FOIL_POINTS_FACTOR * 1.1)
+    expect(foil.points * foil.fortune).toBeCloseTo(POINTS_PER_PASS * FOIL_POINTS_FACTOR * 1.1)
   })
 
   test('the appended history entry carries foil', () => {
-    const foil = answer(1, true, 1, FOIL)
+    const foil = answer(1, true, 0, FOIL)
 
     expect(scoreOf([foil]).history).toEqual([foil])
   })
@@ -180,7 +182,7 @@ describe('answerRound with foil', () => {
 
 describe('answerRound with Grit', () => {
   test('a pass after two tough fails raises Fortune by two tenths', () => {
-    const answers = [answer(1, false, 1, HARD), answer(2, false, 1, HARD), answer(3)]
+    const answers = [answer(1, false, 0, HARD), answer(2, false, 0, HARD), answer(3)]
     const score = scoreOf(answers, [grit])
 
     expect(score.fortune).toBe(1.2)
@@ -188,7 +190,7 @@ describe('answerRound with Grit', () => {
   })
 
   test('previews the waiting stacks on the arriving card', () => {
-    const from = scoreOf([answer(1, false, 1, HARD)], [grit])
+    const from = scoreOf([answer(1, false, 0, HARD)], [grit])
     const preview = previewWith(from, { ...DEALT_CARD, card_id: 9 }, [grit])
 
     expect(preview.firings).toEqual([{ key: 'grit', fortune: 0.1, points: 0 }])
@@ -199,7 +201,7 @@ describe('answerRound with Long Shot', () => {
   test('a passed tough card scores half again its points, Fortune untouched', () => {
     const score = scoreOf([answer(1, true, 0.5, HARD)], [longShot])
 
-    expect(score.points).toBeCloseTo(1.5 * 0.5 * POINTS_PER_PASS)
+    expect(score.points).toBeCloseTo(1.5 * 1.5 * POINTS_PER_PASS)
     expect(score.fortune).toBe(1)
     expect(score.firings).toEqual([{ card_id: 1, key: 'long_shot' }])
   })
@@ -207,23 +209,23 @@ describe('answerRound with Long Shot', () => {
   test('pays its points apart from the base points of the card', () => {
     const { payout } = playedWith(startScore(), answer(1, true, 0.5, HARD), [longShot])
 
-    expect(payout.points).toBeCloseTo(0.5 * POINTS_PER_PASS)
+    expect(payout.points).toBeCloseTo(1.5 * POINTS_PER_PASS)
     expect(payout.firings).toEqual([
-      { key: 'long_shot', fortune: 0, points: 0.25 * POINTS_PER_PASS }
+      { key: 'long_shot', fortune: 0, points: 0.75 * POINTS_PER_PASS }
     ])
   })
 
   test('an easier pass scores its plain points', () => {
-    expect(scoreOf([answer(1, true, 0.5)], [longShot]).points).toBeCloseTo(0.5 * POINTS_PER_PASS)
+    expect(scoreOf([answer(1, true, 0.5)], [longShot]).points).toBeCloseTo(1.5 * POINTS_PER_PASS)
   })
 
   test('previews its points on an arriving tough card', () => {
-    const card = { ...DEALT_CARD, card_id: 9, weight: 0.5, hard: true }
+    const card = { ...DEALT_CARD, card_id: 9, risk: 0.5, hard: true }
     const preview = previewWith(startScore(), card, [longShot])
 
-    expect(preview.points).toBeCloseTo(0.5 * POINTS_PER_PASS)
+    expect(preview.points).toBeCloseTo(1.5 * POINTS_PER_PASS)
     expect(preview.firings).toEqual([
-      { key: 'long_shot', fortune: 0, points: 0.25 * POINTS_PER_PASS }
+      { key: 'long_shot', fortune: 0, points: 0.75 * POINTS_PER_PASS }
     ])
   })
 })
@@ -232,7 +234,7 @@ describe('answerRound with Consolation', () => {
   test('a fail scores a fifth of its pass points before Fortune', () => {
     const score = scoreOf([answer(1, false, 0.5)], [consolation])
 
-    expect(score.points).toBeCloseTo(0.2 * 0.5 * POINTS_PER_PASS)
+    expect(score.points).toBeCloseTo(0.2 * 1.5 * POINTS_PER_PASS)
     expect(score.fortune).toBe(1)
     expect(score.scored).toEqual([1])
     expect(score.firings).toEqual([{ card_id: 1, key: 'consolation' }])
@@ -243,22 +245,22 @@ describe('answerRound with Consolation', () => {
 
     expect(payout.points).toBe(0)
     expect(payout.firings).toEqual([
-      { key: 'consolation', fortune: 0, points: 0.1 * POINTS_PER_PASS }
+      { key: 'consolation', fortune: 0, points: 0.3 * POINTS_PER_PASS }
     ])
   })
 
   test('a pass scores its plain points', () => {
-    expect(scoreOf([answer(1, true, 0.5)], [consolation]).points).toBeCloseTo(0.5 * POINTS_PER_PASS)
+    expect(scoreOf([answer(1, true, 0.5)], [consolation]).points).toBeCloseTo(1.5 * POINTS_PER_PASS)
   })
 
   test('a failed card scores once, so a later pass of it adds nothing', () => {
     const score = scoreOf([answer(1, false, 0.5), answer(1, true, 0.5)], [consolation])
 
-    expect(score.points).toBeCloseTo(0.1 * POINTS_PER_PASS)
+    expect(score.points).toBeCloseTo(0.3 * POINTS_PER_PASS)
   })
 
   test('never shows on the arriving card', () => {
-    const card = { ...DEALT_CARD, card_id: 9, weight: 0.5 }
+    const card = { ...DEALT_CARD, card_id: 9, risk: 0.5 }
 
     expect(previewWith(startScore(), card, [consolation]).firings).toEqual([])
   })
@@ -266,14 +268,14 @@ describe('answerRound with Consolation', () => {
 
 describe('answerRound with a loadout', () => {
   test('an empty loadout keeps the base fortune and fires nothing', () => {
-    const score = scoreOf([answer(1, true, 1, NEW)])
+    const score = scoreOf([answer(1, true, 0, NEW)])
 
     expect(score.fortune).toBe(1)
     expect(score.firings).toEqual([])
   })
 
   test('a slotted power-up whose condition a pass meets raises fortune by its payoff', () => {
-    const score = scoreOf([answer(1, true, 1, NEW)], [beginnersLuck])
+    const score = scoreOf([answer(1, true, 0, NEW)], [beginnersLuck])
 
     expect(score.fortune).toBe(1.1)
     expect(score.firings).toEqual([{ card_id: 1, key: 'beginners_luck' }])
@@ -287,14 +289,14 @@ describe('answerRound with a loadout', () => {
   })
 
   test('a failed new card fires nothing', () => {
-    const score = scoreOf([answer(1, false, 1, NEW)], [beginnersLuck])
+    const score = scoreOf([answer(1, false, 0, NEW)], [beginnersLuck])
 
     expect(score.fortune).toBe(1)
     expect(score.firings).toEqual([])
   })
 
   test('a failed long-held card fires nothing', () => {
-    const score = scoreOf([answer(1, false, 1, LONG_HELD)], [steadyHand])
+    const score = scoreOf([answer(1, false, 0, LONG_HELD)], [steadyHand])
 
     expect(score.fortune).toBe(1)
     expect(score.firings).toEqual([])
@@ -310,27 +312,27 @@ describe('answerRound with a loadout', () => {
   })
 
   test('a fail then a pass of the same new card fires nothing', () => {
-    const score = scoreOf([answer(1, false, 1, NEW), answer(1, true, 1, NEW)], [beginnersLuck])
+    const score = scoreOf([answer(1, false, 0, NEW), answer(1, true, 0, NEW)], [beginnersLuck])
 
     expect(score.fortune).toBe(1)
     expect(score.firings).toEqual([])
   })
 
   test('a re-pass of a scored card pays no second boost', () => {
-    const score = scoreOf([answer(1, true, 1, NEW), answer(1, true, 1, NEW)], [beginnersLuck])
+    const score = scoreOf([answer(1, true, 0, NEW), answer(1, true, 0, NEW)], [beginnersLuck])
 
     expect(score.fortune).toBe(1.1)
     expect(score.firings).toEqual([{ card_id: 1, key: 'beginners_luck' }])
   })
 
   test('a fail after the pass of a new card pays no second boost', () => {
-    const score = scoreOf([answer(1, true, 1, NEW), answer(1, false, 1, NEW)], [beginnersLuck])
+    const score = scoreOf([answer(1, true, 0, NEW), answer(1, false, 0, NEW)], [beginnersLuck])
 
     expect(score.fortune).toBe(1.1)
   })
 
   test('a power-up firing on several cards records a firing per card', () => {
-    const answers = [1, 2, 3].map((id) => answer(id, true, 1, NEW))
+    const answers = [1, 2, 3].map((id) => answer(id, true, 0, NEW))
     const score = scoreOf(answers, [beginnersLuck])
 
     expect(score.fortune).toBe(1.3)
@@ -342,7 +344,7 @@ describe('answerRound with a loadout', () => {
   })
 
   test('both power-ups firing on different cards each pay and are both recorded', () => {
-    const answers = [answer(1, true, 1, NEW), answer(2, true, 1, LONG_HELD)]
+    const answers = [answer(1, true, 0, NEW), answer(2, true, 0, LONG_HELD)]
     const score = scoreOf(answers, [beginnersLuck, steadyHand])
 
     expect(score.fortune).toBe(1.2)
@@ -353,21 +355,21 @@ describe('answerRound with a loadout', () => {
   })
 
   test("Beginner's Luck raises 0.1 per new pass", () => {
-    const answers = [answer(1, true, 1, NEW), answer(2, true, 1, NEW)]
+    const answers = [answer(1, true, 0, NEW), answer(2, true, 0, NEW)]
 
     expect(scoreOf(answers, [beginnersLuck]).fortune).toBe(1.2)
   })
 
   test('Steady Hand raises 0.1 on a pass held 21 days', () => {
-    expect(scoreOf([answer(1, true, 1, { before_interval: 21 })], [steadyHand]).fortune).toBe(1.1)
+    expect(scoreOf([answer(1, true, 0, { before_interval: 21 })], [steadyHand]).fortune).toBe(1.1)
   })
 
   test('Steady Hand raises nothing on a pass held 20 days', () => {
-    expect(scoreOf([answer(1, true, 1, { before_interval: 20 })], [steadyHand]).fortune).toBe(1)
+    expect(scoreOf([answer(1, true, 0, { before_interval: 20 })], [steadyHand]).fortune).toBe(1)
   })
 
   test('both equipped, a new pass raises 0.1 once', () => {
-    const score = scoreOf([answer(1, true, 1, NEW)], [beginnersLuck, steadyHand])
+    const score = scoreOf([answer(1, true, 0, NEW)], [beginnersLuck, steadyHand])
 
     expect(score.fortune).toBe(1.1)
     expect(score.firings).toEqual([{ card_id: 1, key: 'beginners_luck' }])
@@ -375,7 +377,7 @@ describe('answerRound with a loadout', () => {
 
   test('both power-ups firing on one new long-held pass raise fortune to 1.2', () => {
     const score = scoreOf(
-      [answer(1, true, 1, { ...NEW, ...LONG_HELD })],
+      [answer(1, true, 0, { ...NEW, ...LONG_HELD })],
       [beginnersLuck, steadyHand]
     )
 
@@ -386,7 +388,7 @@ describe('answerRound with a loadout', () => {
 
 describe('answerRound history', () => {
   test('records every answer in order, fails included', () => {
-    const answers = [answer(1, false), answer(2), answer(3, false, 1, NEW)]
+    const answers = [answer(1, false), answer(2), answer(3, false, 0, NEW)]
 
     expect(scoreOf(answers).history).toEqual(answers)
   })
@@ -486,7 +488,7 @@ describe('replaying a saved round', () => {
 
 describe('answerRound with hot hand', () => {
   function run(count, target_retention) {
-    return Array.from({ length: count }, (_, i) => answer(i + 1, true, 1, { target_retention }))
+    return Array.from({ length: count }, (_, i) => answer(i + 1, true, 0, { target_retention }))
   }
 
   test('a 20-pass run at 90% ends at Fortune 4.0', () => {
@@ -529,7 +531,7 @@ describe('fortune folding', () => {
 
   function run(count) {
     return Array.from({ length: count }, (_, i) =>
-      answer(i + 1, true, 1, { target_retention: 0.9 })
+      answer(i + 1, true, 0, { target_retention: 0.9 })
     )
   }
 
@@ -550,7 +552,7 @@ describe('fortune folding', () => {
 
   test('a 20-pass Hot Hand run at 80% folds its firings to Fortune 6.7', () => {
     const answers = Array.from({ length: 20 }, (_, i) =>
-      answer(i + 1, true, 1, { target_retention: 0.8 })
+      answer(i + 1, true, 0, { target_retention: 0.8 })
     )
     const { score, payouts } = played(answers, [hotHand])
 
@@ -559,7 +561,7 @@ describe('fortune folding', () => {
   })
 
   test('Steady Hand and Redemption on one answer each pay a tenth', () => {
-    const pass = answer(1, true, 1, { ...LONG_HELD, overdue: true })
+    const pass = answer(1, true, 0, { ...LONG_HELD, overdue: true })
     const { score, payouts } = played([pass], [steadyHand, redemption])
 
     expect(score.fortune).toBe(1.2)
@@ -571,7 +573,7 @@ describe('fortune folding', () => {
   })
 
   test('Hot Hand, Steady Hand and Redemption on one answer fold to the tenth', () => {
-    const pass = answer(11, true, 1, { ...LONG_HELD, overdue: true, target_retention: 0.9 })
+    const pass = answer(11, true, 0, { ...LONG_HELD, overdue: true, target_retention: 0.9 })
     const { score, payouts } = played([...run(10), pass], [hotHand, steadyHand, redemption])
 
     expect(score.fortune).toBe(1.9)
@@ -594,7 +596,7 @@ describe('answerRound payout', () => {
     const reverse = playedWith(startScore(), pass, [beginnersLuck, steadyHand]).payout
 
     expect(forward).toEqual({
-      points: 0.5 * POINTS_PER_PASS,
+      points: 1.5 * POINTS_PER_PASS,
       firings: [
         { key: 'steady_hand', fortune: 0.1, points: 0 },
         { key: 'beginners_luck', fortune: 0.1, points: 0 }
@@ -604,7 +606,7 @@ describe('answerRound payout', () => {
   })
 
   test('a fail pays out nothing', () => {
-    const fail = answer(1, false, 1, NEW_LONG_HELD)
+    const fail = answer(1, false, 0, NEW_LONG_HELD)
 
     const { payout } = playedWith(startScore(), fail, [beginnersLuck, steadyHand])
 
@@ -625,8 +627,8 @@ describe('previewRound', () => {
 
   test('previews exactly what a pass of the arriving card then banks', () => {
     const loadout = [beginnersLuck, steadyHand]
-    const from = scoreOf([answer(1, true, 1, NEW)], loadout)
-    const card = arriving(2, { ...NEW, ...LONG_HELD, weight: 0.4 })
+    const from = scoreOf([answer(1, true, 0, NEW)], loadout)
+    const card = arriving(2, { ...NEW, ...LONG_HELD, risk: 0.4 })
 
     const preview = previewWith(from, card, loadout)
     const banked = scoredWith(from, { ...card, passed: true }, loadout)
@@ -682,28 +684,28 @@ describe('firedKeys', () => {
   })
 
   test('lists a power-up that fired on several cards once', () => {
-    const answers = [1, 2, 3].map((id) => answer(id, true, 1, NEW))
+    const answers = [1, 2, 3].map((id) => answer(id, true, 0, NEW))
 
     expect(firedKeys(scoreOf(answers, [beginnersLuck]))).toEqual(['beginners_luck'])
   })
 
   test('lists redemption once it fired on a pass', () => {
-    const answers = [answer(1, true, 1, { overdue: true }), answer(2, true, 1, { overdue: true })]
+    const answers = [answer(1, true, 0, { overdue: true }), answer(2, true, 0, { overdue: true })]
 
     expect(firedKeys(scoreOf(answers, [redemption]))).toEqual(['redemption'])
   })
 
   test('leaves redemption out when it never fired', () => {
-    const answers = [answer(1), answer(2, false, 1, { overdue: true, lapsed: true })]
+    const answers = [answer(1), answer(2, false, 0, { overdue: true, lapsed: true })]
 
     expect(firedKeys(scoreOf(answers, [redemption]))).toEqual([])
   })
 
   test('lists keys in the order they first fired', () => {
     const answers = [
-      answer(1, true, 1, LONG_HELD),
-      answer(2, true, 1, NEW),
-      answer(3, true, 1, LONG_HELD)
+      answer(1, true, 0, LONG_HELD),
+      answer(2, true, 0, NEW),
+      answer(3, true, 0, LONG_HELD)
     ]
 
     expect(firedKeys(scoreOf(answers, [beginnersLuck, steadyHand]))).toEqual([
@@ -713,35 +715,33 @@ describe('firedKeys', () => {
   })
 })
 
-const LADDER_TARGET = 2000
+const LADDER_TARGET = 10 * POINTS_PER_PASS
 
 function ladderOf(score) {
   return ladderClips(roundResult({ target: LADDER_TARGET, ...score }))
 }
 
 describe('ladderClips over scored answers', () => {
-  test('pays the cleared step for ten full-weight passes', () => {
+  test('pays the cleared step for ten safe passes on easy cards', () => {
     const answers = Array.from({ length: 10 }, (_, i) => answer(i + 1))
 
     expect(ladderOf(scoreOf(answers))).toBe(10)
   })
 
-  test('pays the first step for three full-weight passes at full difficulty', () => {
+  test('pays the first step for three safe passes on easy cards', () => {
     const answers = [1, 2, 3].map((id) => answer(id))
 
     expect(ladderOf(scoreOf(answers))).toBe(2)
   })
 
-  test('pays nothing for three full-weight passes at the difficulty floor', () => {
-    const answers = [1, 2, 3].map((id) => answer(id, true, 1, { difficulty_factor: 0.25 }))
-
-    expect(ladderOf(scoreOf(answers))).toBe(0)
+  test('pays nothing for one safe pass on an easy card', () => {
+    expect(ladderOf(scoreOf([answer(1)]))).toBe(0)
   })
 })
 
 describe('ladderClips over a boosted score', () => {
   test('climbs against the raised fortune', () => {
-    const answers = Array.from({ length: 10 }, (_, i) => answer(i + 1, true, 1, NEW))
+    const answers = Array.from({ length: 10 }, (_, i) => answer(i + 1, true, 0, NEW))
 
     expect(ladderOf(scoreOf(answers, [beginnersLuck]))).toBe(20)
   })

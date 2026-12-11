@@ -11,6 +11,8 @@ export function reviewedCard(
     days = 4,
     stability = 10,
     difficulty = 5,
+    reps = 3,
+    lapses = 0,
     scheduled_days = 0,
     last_review
   } = {}
@@ -20,7 +22,8 @@ export function reviewedCard(
     state,
     stability,
     difficulty,
-    reps: 3,
+    reps,
+    lapses,
     scheduled_days,
     last_review: last_review === undefined ? new Date(now.getTime() - days * DAY) : last_review
   }

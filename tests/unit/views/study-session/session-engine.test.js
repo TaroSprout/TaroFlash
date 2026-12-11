@@ -1,6 +1,7 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
+import { passPoints } from '@shared/rewards'
 import { createStudySession } from '@/views/study-session/shell/session-engine'
 import { SUMMARY_HOLD_MS } from '@/composables/study-session/session-record'
 import { activeId, isServing } from '@/composables/study-session/session-progress'
@@ -35,7 +36,7 @@ function card(id, overrides = {}) {
 
 function snapshot({ score, target, dealt, powerups, ...overrides } = {}) {
   return {
-    version: 8,
+    version: 9,
     round: testRound({ score, target, dealt, powerups }),
     session_id: 'sess-1',
     deck_ids: [1],
@@ -756,7 +757,7 @@ describe('awards', () => {
 
   test('record the round once, at the target fixed at deal', async () => {
     const { ports } = await finishedEngine({ cards: twelveCards() })
-    const pass = Math.LN2 * 0.625 * 200
+    const pass = passPoints({ risk: 0.2 / 0.65, hardness: 0.25 })
 
     expect(ports.api.recordRound).toHaveBeenCalledExactlyOnceWith({
       kind: 'record-round',

@@ -29,8 +29,8 @@ export class HandTile extends Section {
     return this.el('recall')
   }
 
-  get difficulty() {
-    return this.el('difficulty')
+  get hardness() {
+    return this.el('hardness')
   }
 
   get new_mark() {

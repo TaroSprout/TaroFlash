@@ -1,5 +1,5 @@
 import { createEmptyCard, Rating, State, TypeConvert, type FSRS, type Grade } from 'ts-fsrs'
-import { difficultyFactor, isHardCard } from '@shared/rewards'
+import { cardHardness, isHardCard, passRisk, roundRecall } from '@shared/rewards'
 import {
   answerRound,
   roundScore,
@@ -22,8 +22,6 @@ import type { ScheduledGrade } from './session-types'
 
 const DAY_MS = 86_400_000
 const FALLBACK_TARGET = 0.9
-const NEW_CARD_RECALL = 0.5
-const MIN_RECALL = 1e-6
 
 const SCORE_MOVED: SessionFact = { kind: 'score-moved' }
 
@@ -54,16 +52,17 @@ export function scheduleGrade(
 export function forecastOf(card: Card, scheduler: FSRS, now: Date): DealtCard {
   const prior = priorOf(card, now)
   const recall = recallChanceOf(card, scheduler, now)
-  const difficulty = difficultyOf(card)
+  const hardness = hardnessOf(card)
   const is_new = (prior.reps ?? 0) === 0
 
   return {
-    weight: passWeight(recall),
-    difficulty_factor: difficultyFactor(difficulty),
+    recall: roundRecall(recall),
+    risk: passRisk(recall),
+    hardness,
     foil: foilOf(card),
     overdue: !is_new && isOverdue(card, now),
     lapsed: !is_new && isLapsed(card),
-    hard: isHardCard(difficulty),
+    hard: isHardCard(hardness),
     is_new,
     before_interval: prior.scheduled_days ?? 0,
     target_retention: targetOf(scheduler)
@@ -116,16 +115,6 @@ export function saveFailed(record: SessionRecord, card_id: number): Transition {
   return { ...settled, effects: [notice, ...settled.effects] }
 }
 
-export function passWeight(recall: number | undefined): number {
-  const known = recall !== undefined && Number.isFinite(recall) ? recall : NEW_CARD_RECALL
-  const floored = Math.max(MIN_RECALL, known)
-  const clamped = Math.min(1, floored)
-
-  if (clamped === 1) return 0
-
-  return -Math.log(clamped)
-}
-
 function priorOf(card: Card, now: Date): Review {
   return card.review ?? (createEmptyCard(now) as Review)
 }
@@ -172,12 +161,11 @@ function isLapsed(card: Card): boolean {
   return card.last_rating === Rating.Again
 }
 
-export function difficultyOf(card: Card): number | undefined {
-  const review = card.review
+export function hardnessOf(card: Card): number {
+  const lapses = card.review?.lapses ?? 0
+  const reps = card.review?.reps ?? 0
 
-  if (!review || TypeConvert.state(review.state) === State.New) return undefined
-
-  return Number.isFinite(review.difficulty) ? review.difficulty : undefined
+  return cardHardness({ lapses, reps })
 }
 
 function targetOf(scheduler: FSRS): number {

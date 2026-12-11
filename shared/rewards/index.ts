@@ -3,12 +3,20 @@ import { STUDY_REWARDS } from './study.ts'
 export { defineReward, occasion, type Reward } from './define.ts'
 export { FOIL_POINTS_FACTOR } from './card-mods.ts'
 export {
-  difficultyFactor,
-  HARD_CARD_DIFFICULTY,
+  cardHardness,
+  HARD_CARD_RATING,
+  hardnessRating,
   isHardCard,
-  PASS_DIFFICULTY_FLOOR,
+  lapseRate,
+  type LapseRecord
+} from './card-hardness.ts'
+export {
+  NEW_CARD_RISK_RECALL,
+  NEW_CARD_ROUND_RECALL,
   passPoints,
+  passRisk,
   POINTS_PER_PASS,
+  roundRecall,
   type PassForecast
 } from './pass-points.ts'
 export {

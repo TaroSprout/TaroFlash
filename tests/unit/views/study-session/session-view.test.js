@@ -117,7 +117,7 @@ describe('session reads', () => {
   test('the session score reads what the live record has earned', () => {
     const view = sessionViewOf(live({ queue: [1, 2, 3, 4, 5, 6], served: [1, 2, 3, 4, 5] }))
 
-    expect(view.session_score).toEqual({ points: 1000, fortune: 1 })
+    expect(view.session_score).toEqual({ points: 5 * POINTS_PER_PASS, fortune: 1 })
   })
 
   test('the session clips are the banked figure of the live score', () => {
@@ -208,7 +208,7 @@ describe('through the real engine', () => {
     ]
     const engine = await opened(cards, {
       stored: {
-        version: 8,
+        version: 9,
         round: testRound(),
         session_id: 's1',
         deck_ids: [1],
@@ -351,7 +351,7 @@ describe('arrival preview', () => {
 
   test('previews exactly the points and firings the pass then banks', () => {
     const state = studying((session) =>
-      withRound(withDealt(session.record, 1, { is_new: true, weight: 0.5 }), {
+      withRound(withDealt(session.record, 1, { is_new: true, risk: 0.5 }), {
         powerups: startPowerUps(['beginners_luck'], {})
       })
     )
@@ -367,7 +367,7 @@ describe('arrival preview', () => {
 
   test('moves to the card a Swap serves', () => {
     const state = studying((session) =>
-      withRound(withDealt(session.record, 3, { weight: 0.25 }), {
+      withRound(withDealt(session.record, 3, { risk: 0.25 }), {
         score: { ...session.record.round.score, fortune: 1.2 },
         powerups: startPowerUps([], { draw_again: 1 })
       })
@@ -389,7 +389,7 @@ describe('arrival preview', () => {
     expect(viewOf(state).arrival_preview.card_id).toBe(1)
     expect(viewOf(swapped).arrival_preview).toEqual({
       card_id: 3,
-      points: 0.25 * POINTS_PER_PASS,
+      points: 1.25 * POINTS_PER_PASS,
       firings: []
     })
   })

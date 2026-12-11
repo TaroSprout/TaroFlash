@@ -40,7 +40,7 @@ describe('snapshotOf', () => {
     const live = record({ entries })
 
     expect(snapshotOf(live)).toEqual({
-      version: 8,
+      version: 9,
       session_id: 's1',
       deck_ids: [1, 2],
       queue: [1, 2, 3],
@@ -84,7 +84,7 @@ describe('restoreInputOf', () => {
 
   function snapshot({ score, answers, powerups, dealt, target, ...overrides } = {}) {
     return {
-      version: 8,
+      version: 9,
       round: testRound({ score, answers, powerups, dealt, target }),
       session_id: 's1',
       deck_ids: [2, 1],
@@ -223,7 +223,7 @@ describe('restoreInputOf', () => {
 describe('parseSnapshot', () => {
   function stored({ score, answers, powerups, dealt, target, ...overrides } = {}) {
     return {
-      version: 8,
+      version: 9,
       round: testRound({ score, answers, powerups, dealt, target }),
       session_id: 's1',
       deck_ids: [1],
@@ -476,7 +476,7 @@ describe('parseSnapshot', () => {
   })
 
   test('round-trips the dealt pass facts through its snapshot and storage', () => {
-    const dealt = { 1: DEALT_CARD, 2: { ...DEALT_CARD, weight: 2.5, is_new: true, foil: true } }
+    const dealt = { 1: DEALT_CARD, 2: { ...DEALT_CARD, risk: 0.8, is_new: true, foil: true } }
     const parsed = parseSnapshot(written(record({ dealt })))
 
     expect(parsed.round.dealt).toEqual(dealt)
@@ -485,7 +485,7 @@ describe('parseSnapshot', () => {
 
   test.each([
     ['a key that is not a card id', { x: DEALT_CARD }],
-    ['a measure that is not finite', { 1: { ...DEALT_CARD, weight: Infinity } }],
+    ['a measure that is not finite', { 1: { ...DEALT_CARD, risk: Infinity } }],
     ['a missing measure', { 1: { ...DEALT_CARD, target_retention: undefined } }],
     ['a new flag that is not a boolean', { 1: { ...DEALT_CARD, is_new: 'yes' } }],
     ['a foil flag that is not a boolean', { 1: { ...DEALT_CARD, foil: 1 } }],
@@ -629,7 +629,7 @@ describe('a mid-session restore', () => {
     expect(restored.record.round.score).toEqual(score)
     expect(restored.record.round.powerups).toEqual(powerups)
     expect(stopped.record.round.score.fortune).toBe(1.2)
-    expect(stopped.record.round.score.points).toBe(4200)
+    expect(stopped.record.round.score.points).toBe(4050)
     expect(stopped.facts).toEqual([
       { kind: 'bank-score', clips: 20 },
       { kind: 'spend', key: 'beginners_luck', at: { kind: 'finish' } }

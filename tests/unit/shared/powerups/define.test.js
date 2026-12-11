@@ -52,13 +52,13 @@ describe('applyChange', () => {
       is_new: false,
       before_interval: 0,
       target_retention: 0.9,
-      weight: 0.5,
-      difficulty_factor: 1,
+      risk: 0.5,
+      hardness: 0,
       foil: false
     },
     history: [{ card_id: 0, passed: false, is_new: false, before_interval: 0 }]
   }
-  const PASS_POINTS = 0.5 * POINTS_PER_PASS
+  const PASS_POINTS = 1.5 * POINTS_PER_PASS
 
   test('a raise-fortune change adds its amount to fortune', () => {
     expect(applyChange({ fortune: 1, points: 0 }, raiseFortune(0.1), PLAY)).toEqual({

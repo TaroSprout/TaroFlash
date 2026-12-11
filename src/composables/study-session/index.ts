@@ -19,7 +19,7 @@ export {
   pendingChoiceOf,
   playContextOf
 } from './session-powerups'
-export { difficultyOf, recallChanceOf, scheduleGrade } from './session-grading'
+export { hardnessOf, recallChanceOf, scheduleGrade } from './session-grading'
 export { draftQueue, indexDecks, type DeckIndex } from './deck-index'
 export {
   readStoredSnapshot,

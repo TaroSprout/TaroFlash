@@ -5,8 +5,9 @@ import { START_POSITION, positionOn } from '@/views/study-session/machine/sessio
 import { INITIAL } from '@/views/study-session/machine/session-state'
 
 export const DEALT_CARD = {
-  weight: 1,
-  difficulty_factor: 1,
+  recall: 0.5,
+  risk: 0,
+  hardness: 0,
   is_new: false,
   before_interval: 0,
   target_retention: 0.9,

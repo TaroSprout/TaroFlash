@@ -12,13 +12,13 @@ import {
 } from '@shared/powerups'
 import { scoreLadder } from '@shared/rewards'
 
-const PLAIN = { difficulty_factor: 1, is_new: false, before_interval: 0, target_retention: 0.9 }
+const PLAIN = { risk: 0, hardness: 0, is_new: false, before_interval: 0, target_retention: 0.9 }
 const NEW = { is_new: true }
 const LONG_HELD = { before_interval: 30 }
 const ROLLS = [0, 0, 0]
 
 function scored(card_id, passed = true, facts = {}) {
-  return { ...PLAIN, card_id, passed, weight: 1, ...facts }
+  return { ...PLAIN, card_id, passed, ...facts }
 }
 
 function answered(answers, equipped = []) {

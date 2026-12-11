@@ -74,7 +74,7 @@ afterEach(() => {
 })
 
 function studyCard(id) {
-  const card = reviewedCard(NOW, { id, difficulty: 3.6 })
+  const card = reviewedCard(NOW, { id, lapses: 3, reps: 6 })
 
   return { ...card, deck_id: 1, front_text: `front ${id}`, back_text: ANSWER }
 }
@@ -322,14 +322,14 @@ describe('SessionStudying offer', () => {
     expect(nudges).toEqual(expected)
   })
 
-  test("shows each card's recall and difficulty, never its answer or due date", () => {
+  test("shows each card's recall and hardness, never its answer or due date", () => {
     const { offer } = mount({ pending_choice: offerOf(2) })
     const [tile] = offer.hand_tiles
     const recall = Math.round(SCHEDULER.forgetting_curve(4, 10) * 100)
     const due = CARDS[1].review.due
 
     expect(tile.recall.text()).toBe(String(recall))
-    expect(tile.difficulty.text()).toBe('4')
+    expect(tile.hardness.text()).toBe('4')
     expect(offer.root.text()).not.toContain(ANSWER)
     expect(offer.root.text()).not.toContain(String(due))
   })
