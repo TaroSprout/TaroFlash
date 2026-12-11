@@ -19,6 +19,12 @@ describe('ScoreTrack', () => {
     expect(wrapper.bar.attributes('aria-valuemax')).toBe('1000')
   })
 
+  test('takes a caller label for the progressbar over the target default', () => {
+    const wrapper = mountTrack({ label: 'Target reached: 1,000' })
+
+    expect(wrapper.bar.attributes('aria-label')).toBe('Target reached: 1,000')
+  })
+
   test('fills one tone as a share of the target', () => {
     const wrapper = mountTrack({ fills: [{ value: 250, tone: 'base' }] })
 
