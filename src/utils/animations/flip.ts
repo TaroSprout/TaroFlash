@@ -10,8 +10,8 @@ const FLIP_ENTER_DURATION = 0.2
 
 export const FLIP_DURATION = FLIP_LEAVE_DURATION + FLIP_ENTER_DURATION
 
-export function flipEnter(el: Element, axis: FlipAxis, done: () => void) {
-  gsap.fromTo(
+export function flipEnter(el: Element, axis: FlipAxis, done: () => void): gsap.core.Tween {
+  return gsap.fromTo(
     el,
     { [ROTATE[axis]]: -60, translateY: '-12px', scale: 0.95 },
     {
@@ -27,8 +27,8 @@ export function flipEnter(el: Element, axis: FlipAxis, done: () => void) {
   )
 }
 
-export function flipLeave(el: Element, axis: FlipAxis, done: () => void) {
-  gsap.to(el, {
+export function flipLeave(el: Element, axis: FlipAxis, done: () => void): gsap.core.Tween {
+  return gsap.to(el, {
     [ROTATE[axis]]: 60,
     translateY: '8px',
     scale: 0.95,

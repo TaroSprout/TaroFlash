@@ -77,7 +77,7 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
   of award kinds.
 - **Branch on the event type only inside `inputStep`**, never in `step` after it returns.
 - **Give each UI slice a module that exports its state type and its `…On(prev, SliceInput)` row**
-  — `positionOn`, `stageOn`, `flipOn`, `previewOn` — and never import
+  — `positionOn`, `stageOn`, `flipOn`, `previewOn`, `returnOn` — and never import
   `session-machine.ts` or `session-inputs.ts` from a slice.
 - **React in a slice to the event and the step's `SessionFact`s (`card-served`, award facts)**,
   never by diffing the session against a prior snapshot.
@@ -96,7 +96,7 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - **Commit a domain transition at its intent, never on an animation's completion** — the handoff
   holds only the departing card's visual.
 - **End an animation-gated phase or a prompt by dispatching its completion** (`fling-landed`,
-  `flip-in-done`, `delete-confirmed`, `cards-moved`), never by awaiting a
+  `flip-in-done`, `round-stamped`, `delete-confirmed`, `cards-moved`), never by awaiting a
   promise or holding a resolver in `step`.
 - **Write a card edit or delete only through a `SessionRequest` whose effect runs through the `api`
   port** — a move alone writes inside the move-target prompt, whose answer returns as `cards-moved`.

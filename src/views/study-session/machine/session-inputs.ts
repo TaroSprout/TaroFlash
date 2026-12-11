@@ -23,9 +23,16 @@ import {
   type StudySession
 } from '@/composables/study-session'
 import { isPayoutInput, payoutAfter } from './payout-beat'
+import { isReturnInput, returnAfter, returnOf } from './round-return'
 import { isScoreInput, scoreAfter } from './score-beat'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
-import type { LoadoutWaitEffect, PayoutInput, ScoreInput, SessionSettlement } from './machine-types'
+import type {
+  LoadoutWaitEffect,
+  PayoutInput,
+  ReturnInput,
+  ScoreInput,
+  SessionSettlement
+} from './machine-types'
 
 export type SessionIntent =
   | { kind: 'start' }
@@ -51,6 +58,7 @@ export type StudyInput =
   | { type: 'grade-primed'; grade: Grade | null }
   | VisibilityInput
   | PayoutInput
+  | ReturnInput
   | ScoreInput
 
 export type StudyEvent = StudyInput | SessionSettlement
@@ -97,6 +105,7 @@ export function inputStep(state: StudyState, event: StudyEvent, ctx: StudyContex
   if (isVisibilityInput(event)) return visibilityStep(ui, event, ctx)
   if (event.type === 'loadout-settled') return loadoutSettledStep(ui, ctx)
   if (isPayoutInput(event)) return payoutStep(ui)
+  if (isReturnInput(event)) return returnStep(state, event)
   if (isScoreInput(event)) return scoreStep(state, event)
   if (!isPromptAnswer(event)) return requesting(ui, [event])
 
@@ -119,6 +128,12 @@ function payoutStep(ui: StudyUi): InputStep {
   const payout = payoutAfter(ui.payout, ui.position)
 
   return stepped(ui, { payout })
+}
+
+function returnStep({ session, ui }: StudyState, input: ReturnInput): InputStep {
+  const round_return = returnAfter(ui.round_return, input, session)
+
+  return stepped(ui, { round_return: round_return.state }, round_return.effects)
 }
 
 function scoreStep({ session, ui }: StudyState, input: ScoreInput): InputStep {
@@ -150,7 +165,7 @@ function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext)
   if (intent.kind === 'cash-out') return cashOutStep(state)
   if (isCardIntent(intent)) return cardIntentStep(state, intent)
 
-  const idle = ui.handoff.phase === 'idle'
+  const idle = ui.handoff.phase === 'idle' && ui.round_return === null
   const step = navStepFor(session, ui.position, idle, intent)
 
   return navStep(state, step)
@@ -282,7 +297,9 @@ function leavingStep(ui: StudyUi): InputStep {
 function cashOutStep({ session, ui }: StudyState): InputStep {
   if (ui.position.phase !== 'summary' || lifecycleOf(session) !== 'summary') return stepped(ui, {})
 
-  return requesting(ui, [NEXT_ROUND])
+  const round_return = returnOf(session)
+
+  return requesting({ ...ui, round_return }, [NEXT_ROUND])
 }
 
 function gradedRequests(

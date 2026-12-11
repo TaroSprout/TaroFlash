@@ -11,7 +11,7 @@ import { uiFacetOf, sessionViewOf, type StudyView } from '../machine/session-vie
 import { createStudySession } from '../shell/session-engine'
 import type { SessionPorts, StudyPorts } from '../shell/session-ports'
 import type { ScoreInput } from '../machine/machine-types'
-import type { BankPlay, ScorePlay, SweepPlay } from '../machine/screen-effects'
+import type { BankPlay, PathPlay, ScorePlay, SweepPlay } from '../machine/screen-effects'
 import type { StudyInput } from '../machine/session-inputs'
 
 export type ActiveCardHandle = {
@@ -32,6 +32,13 @@ export type ActiveCardHandles = {
 type PlayHandle<P> = { play: (play: P) => void }
 
 export type ScoreHeaderHandle = PlayHandle<BankPlay>
+
+export type RoundPathHandle = PlayHandle<PathPlay>
+
+export type RoundPathHandles = {
+  registerRoundPath: (handle: RoundPathHandle) => void
+  unregisterRoundPath: (handle: RoundPathHandle) => void
+}
 
 export type CardScoreHandle = PlayHandle<SweepPlay>
 
@@ -55,6 +62,7 @@ export type LoadoutHandles = {
 
 export type StudyHandles = ActiveCardHandles &
   ScoreHeaderHandles &
+  RoundPathHandles &
   CardScoreHandles &
   LoadoutHandles
 
@@ -62,14 +70,16 @@ export type UseStudySession = ReturnType<typeof useStudySession>
 
 export function useStudySession(deck_ids: number[], ports: SessionPorts) {
   const prompts = useSessionPrompts()
-  const active_card_handle = shallowRef<ActiveCardHandle | null>(null)
+  const active_card = useActiveCardRelay()
   const loadout = useLoadoutRelay()
   const score_header = usePlayRelay<BankPlay>()
   const card_score = usePlayRelay<SweepPlay>()
+  const round_path = usePlayRelay<PathPlay>()
   const study_ports: StudyPorts = {
     ...ports,
-    card: { fling: (grade) => active_card_handle.value?.fling(grade) },
+    card: { fling: active_card.fling },
     score: { play: routeScore },
+    path: { play: round_path.play },
     sfx: (id) => void emitSfx(id),
     prompts,
     covers: createImageWarmer()
@@ -98,18 +108,6 @@ export function useStudySession(deck_ids: number[], ports: SessionPorts) {
     engine.dispatch(input)
   }
 
-  function registerActiveCard(handle: ActiveCardHandle) {
-    active_card_handle.value = handle
-  }
-
-  function unregisterActiveCard(handle: ActiveCardHandle) {
-    if (active_card_handle.value === handle) active_card_handle.value = null
-  }
-
-  function activeCardEl() {
-    return active_card_handle.value?.el()
-  }
-
   function routeScore(score_play: ScorePlay) {
     if (score_play.beat === 'sweep') return card_score.play(score_play)
 
@@ -117,14 +115,14 @@ export function useStudySession(deck_ids: number[], ports: SessionPorts) {
   }
 
   const handles: StudyHandles = {
-    registerActiveCard,
-    unregisterActiveCard,
-    activeCardEl,
+    ...active_card.handles,
     ...loadout,
     registerScoreHeader: score_header.register,
     unregisterScoreHeader: score_header.unregister,
     registerCardScore: card_score.register,
-    unregisterCardScore: card_score.unregister
+    unregisterCardScore: card_score.unregister,
+    registerRoundPath: round_path.register,
+    unregisterRoundPath: round_path.unregister
   }
 
   return { view, dispatch, handles }
@@ -139,6 +137,30 @@ function useVisibilityInputs(dispatch: (input: StudyInput) => void) {
   function dispatchVisibility() {
     dispatch({ type: document.hidden ? 'app-hidden' : 'app-shown' })
   }
+}
+
+function useActiveCardRelay() {
+  const active_card_handle = shallowRef<ActiveCardHandle | null>(null)
+
+  function registerActiveCard(handle: ActiveCardHandle) {
+    active_card_handle.value = handle
+  }
+
+  function unregisterActiveCard(handle: ActiveCardHandle) {
+    if (active_card_handle.value === handle) active_card_handle.value = null
+  }
+
+  function activeCardEl() {
+    return active_card_handle.value?.el()
+  }
+
+  function fling(grade: Grade) {
+    active_card_handle.value?.fling(grade)
+  }
+
+  const handles: ActiveCardHandles = { registerActiveCard, unregisterActiveCard, activeCardEl }
+
+  return { fling, handles }
 }
 
 function useLoadoutRelay(): LoadoutHandles {

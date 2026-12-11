@@ -43,6 +43,7 @@ import { editCardOf, type SessionPosition } from './session-position'
 import { isBareStage } from './study-stage'
 import type { Handoff } from './session-handoff'
 import type { PayoutBeat } from './payout-beat'
+import type { RoundReturn } from './round-return'
 import type { ScoreBeat } from './score-beat'
 import type { StudyState } from './session-state'
 
@@ -82,6 +83,8 @@ export type UiFacet = {
   payout_beat: PayoutBeat
   score_beat: ScoreBeat
   came_from: SessionPosition | null
+  round_return: RoundReturn
+  can_deal: boolean
 }
 
 export type StudyView = SessionFacet & UiFacet
@@ -195,7 +198,9 @@ export function uiFacetOf(state: StudyState): UiFacet {
     departing,
     payout_beat: state.ui.payout,
     score_beat: state.ui.score,
-    came_from: state.ui.came_from
+    came_from: state.ui.came_from,
+    round_return: state.ui.round_return,
+    can_deal: lifecycleOf(state.session) === 'cover' && state.ui.round_return === null
   }
 }
 

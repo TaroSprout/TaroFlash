@@ -181,10 +181,21 @@ function usePress(
 
 function useRoundCardFalloff(scroller: Readonly<ShallowRef<HTMLElement | null>>) {
   let frame: number | undefined
+  let cards_change: MutationObserver | undefined
 
   useEventListener(scroller, 'scroll', scheduleRestyle, { listener: { passive: true } })
 
+  onMounted(() => {
+    const el = scroller.value
+
+    if (!el) return
+
+    cards_change = new MutationObserver(scheduleRestyle)
+    cards_change.observe(el, { childList: true })
+  })
+
   onBeforeUnmount(() => {
+    cards_change?.disconnect()
     if (frame !== undefined) cancelAnimationFrame(frame)
   })
 

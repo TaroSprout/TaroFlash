@@ -27,6 +27,7 @@ const INTERACTION_KINDS: ReadonlySet<RunnerEffect['kind']> = new Set([
   'fling',
   'sfx',
   'play-score',
+  'play-round-path',
   'confirm-delete',
   'pick-move-target'
 ])
@@ -146,6 +147,7 @@ function createInteractions(ports: StudyPorts, report: (answer: PromptAnswer) =>
     if (effect.kind === 'fling') return ports.card.fling(effect.grade)
     if (effect.kind === 'sfx') return ports.sfx(effect.id)
     if (effect.kind === 'play-score') return ports.score.play(effect.play)
+    if (effect.kind === 'play-round-path') return ports.path.play(effect.play)
 
     ask(effect)
   }

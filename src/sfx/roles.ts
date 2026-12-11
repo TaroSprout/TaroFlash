@@ -69,6 +69,10 @@ export const ROLES = {
   'hand.deal': { sound: 'slide_up' },
   'hand.tile': { sound: TYPING_CHATTER, bus: 'interface', debounce: 0, volume: 0.3 },
 
+  'round.stamp': { sound: 'deal_woody_1' },
+  'round.reveal': { sound: 'slide_up' },
+  'round.miss': { sound: 'etc_error_swipe' },
+
   'offer.stow-flip': { sound: 'slide_up' },
   'offer.stow': { sound: 'transition_down' },
   'offer.return': { sound: 'transition_up' },

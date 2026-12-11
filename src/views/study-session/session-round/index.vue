@@ -7,6 +7,8 @@ import { useStudySessionContext } from '../composables/study-session-context'
 import { tileInSight } from '../composables/hand-sight'
 import { useMotionStore } from '@/stores/motion'
 import { handDealSwaps } from '@/utils/animations/hand-deal'
+import { roundPathFall } from '@/utils/animations/round-path-deal'
+import { doneWhenSettled } from '@/utils/motion/interrupt'
 import { emitSfx } from '@/sfx/bus'
 import { clearanceFrom } from '@/layout-context'
 import { useDialogCardViewport } from '@/components/layout-kit/dialog-card'
@@ -15,8 +17,8 @@ const DESKTOP_CARD_ROOM = '[--round-card-room:calc(100cqw_-_2*(--spacing(6)))]'
 const MOBILE_CARD_ROOM =
   '[--round-peek:--spacing(4)] [--round-card-room:calc((50cqw_+_var(--dialog-inset-start)_-_var(--round-gap)_-_var(--round-peek))/(1_-_var(--round-side-scale)/2))]'
 
-const { view, chrome } = useStudySessionContext()
-const { run_loaded } = view
+const { view, chrome, dispatch } = useStudySessionContext()
+const { run_loaded, round_return } = view
 const { screen } = chrome
 const motion = useMotionStore()
 const viewport = useDialogCardViewport()
@@ -31,13 +33,35 @@ const path_layer = useTemplateRef<InstanceType<typeof RoundPathLayer>>('path_lay
 const stage_style = { '--round-side-scale': SIDE_SCALE }
 
 const dealt = computed(() => screen.value.scene === 'hand')
+const path_shown = computed(() => run_loaded.value || round_return.value !== null)
+const path_run = computed(() => (round_return.value?.finished.cleared === false ? 'missed' : 'run'))
 const card_room = computed(() =>
   viewport.value === 'mobile' ? MOBILE_CARD_ROOM : DESKTOP_CARD_ROOM
 )
 
 function onPathEnter(el: Element, done: () => void) {
+  const entered = () => {
+    done()
+    dispatch({ type: 'round-path-entered' })
+  }
+
   path_layer.value?.realign()
-  path_swap.onEnter(el, done)
+  path_swap.onEnter(el, entered)
+}
+
+function onPathLeave(el: Element, done: () => void) {
+  const path = el as HTMLElement
+
+  if (path.dataset.run !== 'missed') return path_swap.onLeave(el, done)
+
+  emitSfx('card.shuffle')
+
+  const fall = roundPathFall(path, {
+    instant: motion.prefers_reduced_motion,
+    reach: clearanceFrom
+  })
+
+  doneWhenSettled(fall, done)
 }
 </script>
 
@@ -49,10 +73,12 @@ function onPathEnter(el: Element, done: () => void) {
       :class="card_room"
       :style="stage_style"
     >
-      <Transition appear :css="false" @enter="onPathEnter" @leave="path_swap.onLeave">
+      <Transition appear mode="out-in" :css="false" @enter="onPathEnter" @leave="onPathLeave">
         <round-path-layer
-          v-if="run_loaded"
+          v-if="path_shown"
           v-show="!dealt"
+          :key="path_run"
+          :data-run="path_run"
           ref="path_layer"
           class="[grid-area:1/1]"
           :inert="dealt"
