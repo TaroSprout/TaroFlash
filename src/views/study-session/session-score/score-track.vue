@@ -26,6 +26,7 @@ type ScoreTrackProps = {
   fills: readonly TrackFill[]
   marks?: readonly TrackMark[]
   eased?: boolean
+  label?: string
 }
 
 type FillLayer = TrackFill & { order: number; from: number; reach: number }
@@ -45,7 +46,7 @@ const GAP_STRIPES =
 
 const EASED_CLASSES = 'transition-[width] duration-200 ease-out motion-reduce:transition-none'
 
-const { target, span = 1, fills, marks = [], eased = true } = defineProps<ScoreTrackProps>()
+const { target, span = 1, fills, marks = [], eased = true, label } = defineProps<ScoreTrackProps>()
 
 defineExpose({
   hide: () => hide(),
@@ -90,6 +91,8 @@ const ordered_layers = computed(() => fillLayersOf(fills, max.value))
 const layers = computed(() => [...ordered_layers.value].reverse())
 
 const track_label = computed(() => {
+  if (label !== undefined) return label
+
   const target_label = formatCount(target)
 
   return t('study-session.score.target-track-label', { target: target_label })
