@@ -26,6 +26,8 @@ export type RoundCarousel = {
   realign: () => void
 }
 
+type Nearest = { index: number; lift: number }
+
 export function useRoundCarousel(options: RoundCarouselOptions): RoundCarousel {
   const { scroller, line, initial, onNearest } = options
 
@@ -208,8 +210,6 @@ function nearestCardOf(scroller: HTMLElement, cards: HTMLElement[]): number {
   return centredIndexOf(offset, pitch, cards.length)
 }
 
-type Nearest = { index: number; lift: number }
-
 function restyleCards(scroller: HTMLElement): Nearest | null {
   const cards = cardsOf(scroller)
   const centre = snapCentreOf(scroller)
@@ -230,9 +230,10 @@ function restyleCards(scroller: HTMLElement): Nearest | null {
 
 function restyleCard(card: HTMLElement, distance: number): number {
   const lift = liftAt(distance)
+  const scale = scaleAt(distance)
   const raise = card.firstElementChild
 
-  card.style.setProperty('--round-scale', `${scaleAt(distance)}`)
+  card.style.setProperty('--round-scale', `${scale}`)
 
   if (raise instanceof HTMLElement) {
     raise.style.setProperty('--round-lift', `${lift}`)
