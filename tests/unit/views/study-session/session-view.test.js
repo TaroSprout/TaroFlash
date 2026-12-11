@@ -5,6 +5,7 @@ import { step } from '@/views/study-session/session-machine'
 import { sessionViewOf, viewOf } from '@/views/study-session/session-view'
 import { createStudySession } from '@/views/study-session/session-engine'
 import { activeCardOf } from '@/views/study-session/session-progress'
+import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { startPowerUps } from '@shared/powerups'
 import { POINTS_PER_PASS } from '@shared/rewards'
 import { answerRound } from '@shared/round'
@@ -142,12 +143,13 @@ function failedEntry(card_id, prior, review) {
   return { ...studyEntry(card_id, { rating: Rating.Good }), review, prior, save: 'failed' }
 }
 
-function enginePorts(cards, { save, stored, random = 0.25, loadout } = {}) {
+function enginePorts(
+  cards,
+  { save, stored, random = 0.25, loadout, run = { stage: 1, tier: 0, rounds: [] } } = {}
+) {
   return {
     api: {
-      fetchBootstrap: vi
-        .fn()
-        .mockResolvedValue({ decks: DECKS, cards, top_up: [], run: { stage: 1, tier: 0 } }),
+      fetchBootstrap: vi.fn().mockResolvedValue({ decks: DECKS, cards, top_up: [], run }),
       fetchCards: vi.fn().mockResolvedValue(cards),
       saveReview: vi.fn(save ?? (() => Promise.resolve('saved'))),
       flushDeckReviews: vi.fn(),
@@ -275,6 +277,42 @@ describe('round target', () => {
     expect(sessionViewOf({ status: 'loading', decks: [] }).round_target).toBeNull()
     expect(viewOf(engine.getState()).round_target).toEqual(expect.any(Number))
     expect(viewOf(engine.getState()).round_target).toBe(session.record.round.target)
+  })
+})
+
+describe('run climb', () => {
+  const run = {
+    stage: 3,
+    tier: 0,
+    rounds: [
+      { stage: 1, score: 120, target: 100 },
+      { stage: 2, score: 250, target: 200 }
+    ]
+  }
+
+  test('is an empty climb before the session is live', () => {
+    const view = sessionViewOf({ status: 'released' })
+
+    expect(view.run_climb).toEqual({ stage: 1, rounds: [] })
+    expect(view.run_loaded).toBe(false)
+  })
+
+  test("carries the run's stage and finished rounds onto the live session", async () => {
+    const engine = await opened([{ id: 1, deck_id: 1, review: null }], { run })
+
+    expect(viewOf(engine.getState()).run_climb).toEqual({ stage: 3, rounds: run.rounds })
+    expect(viewOf(engine.getState()).run_loaded).toBe(true)
+  })
+
+  test('carries the climb onto a resumed session', async () => {
+    const cards = [{ id: 1, deck_id: 1, review: null }]
+    const fresh = await opened(cards)
+    const stored = snapshotOf(fresh.getState().session.record)
+
+    const engine = await opened(cards, { run, stored })
+
+    expect(engine.getState().session.record.phase).toBe('studying')
+    expect(viewOf(engine.getState()).run_climb).toEqual({ stage: 3, rounds: run.rounds })
   })
 })
 

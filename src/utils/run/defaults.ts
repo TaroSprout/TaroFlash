@@ -1,3 +1,5 @@
-import type { Run } from '@type/study-session'
+import type { Run, RunClimb } from '@type/study-session'
 
-export const FRESH_RUN: Run = { stage: 1, tier: 0 }
+export const FRESH_RUN: Run = { stage: 1, tier: 0, rounds: [] }
+
+export const FRESH_CLIMB: RunClimb = { stage: FRESH_RUN.stage, rounds: FRESH_RUN.rounds }

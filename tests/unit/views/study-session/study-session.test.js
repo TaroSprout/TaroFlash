@@ -75,6 +75,8 @@ function opened(stored, deck_ids = [1]) {
   return reduce(UNOPENED, { type: 'opened', deck_ids, stored })
 }
 
+const CLIMB = { stage: 2, rounds: [{ stage: 1, score: 120, target: 100 }] }
+
 function bootstrapped(state, cards = [card(1), card(2)], overrides = {}) {
   const draft = { session_id: 'fresh', cards, sides: {}, tier: 0 }
 
@@ -82,6 +84,7 @@ function bootstrapped(state, cards = [card(1), card(2)], overrides = {}) {
     type: 'bootstrap-loaded',
     attempt: state.attempt,
     decks: DECKS,
+    climb: CLIMB,
     draft,
     at: AT,
     ...overrides
@@ -453,7 +456,13 @@ describe('opened', () => {
   test('starts loading the deck set with nothing to resume', () => {
     const { state, effects } = opened(undefined, [1, 2])
 
-    expect(state).toEqual({ status: 'loading', deck_ids: [1, 2], attempt: 1, decks: [] })
+    expect(state).toEqual({
+      status: 'loading',
+      deck_ids: [1, 2],
+      attempt: 1,
+      decks: [],
+      climb: { stage: 1, rounds: [] }
+    })
     expect(effects).toEqual([fetchBootstrapOf(state)])
   })
 
@@ -545,6 +554,12 @@ describe('bootstrap-loaded', () => {
     expect(state.record.round.target).toBeCloseTo(0.5 * Math.LN2 * 0.625 * 200 * 1.5625)
   })
 
+  test("carries the run's climb onto the live session", () => {
+    const { state } = bootstrapped(opened(undefined).state)
+
+    expect(state.climb).toBe(CLIMB)
+  })
+
   test('gives a never-reviewed card an empty review dated at the load', () => {
     const { state } = bootstrapped(opened(undefined).state, [card(1, { review: null })])
 
@@ -619,6 +634,14 @@ describe('bootstrap-loaded', () => {
 })
 
 describe('restore-loaded', () => {
+  test("carries the run's climb onto the restored session", () => {
+    const resuming = bootstrapped(opened(snapshot()).state).state
+
+    const { state } = restored(resuming)
+
+    expect(state.climb).toBe(CLIMB)
+  })
+
   test('restores the snapshot over the fetched cards and starts it', () => {
     const resuming = bootstrapped(opened(snapshot()).state).state
 

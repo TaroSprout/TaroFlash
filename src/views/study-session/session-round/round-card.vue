@@ -1,49 +1,44 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { computed } from 'vue'
 import UiCardFrame from '@/components/ui-kit/card-frame.vue'
-import UiIcon from '@/components/ui-kit/icon.vue'
+import RoundCardBack from './round-card-back.vue'
+import RoundCardBoss from './round-card-boss.vue'
+import RoundCardFace from './round-card-face.vue'
+import { romanNumeral } from '@/utils/number'
+import { roundLookOf } from './round-look'
 import type { RoundStop } from './round-path'
 
 type RoundCardProps = {
-  kind: RoundStop['kind']
+  stop: RoundStop
 }
 
-const { kind } = defineProps<RoundCardProps>()
+const { stop } = defineProps<RoundCardProps>()
 
-const { t } = useI18n()
+const look = computed(() => roundLookOf(stop.stage))
+const numeral = computed(() => romanNumeral(stop.stage))
+const finished = computed(() => stop.kind === 'finished')
+const face = computed(() => (stop.kind === 'locked' ? 'back' : 'front'))
+const tilt = computed(() => (look.value.kind === 'ordinary' ? look.value.tilt : 0))
+const frame_style = computed(() => ({ rotate: `${tilt.value}deg` }))
 </script>
 
 <template>
-  <ui-card-frame :class="kind === 'current' ? 'rotate-1' : '-rotate-1'">
-    <div
-      data-testid="round-card"
-      :data-kind="kind"
-      data-palette="red"
-      class="relative flex size-full flex-col items-center rounded-14 bg-card px-11.5 pt-6.5 pb-13 text-ink [box-shadow:calc(var(--bevel-lg)*var(--round-lift,0))_calc(var(--bevel-lg)*var(--round-lift,0))_0_0_var(--shadow-color)]"
-    >
-      <div aria-hidden="true" class="absolute inset-4 rounded-10 border-2 border-line"></div>
-      <span data-testid="round-card__numeral" class="font-display text-2xl">
-        {{ t('study-session.round.card-numeral') }}
-      </span>
-      <div
-        aria-hidden="true"
-        class="relative mt-2 w-full flex-1 rounded-t-full rounded-b-3_5 bg-(--color-accent-muted)"
-      >
-        <div
-          v-if="kind === 'finished'"
-          data-testid="round-card__check"
-          data-palette="success"
-          class="absolute top-2 right-2 grid size-10 place-items-center rounded-full bg-(--color-accent) text-(--color-on-accent)"
-        >
-          <ui-icon src="check" class="size-6" />
-        </div>
-      </div>
-      <span
-        data-testid="round-card__name"
-        class="relative mt-4 rounded-5 bg-(--color-accent) px-5.5 py-1.5 font-display text-2xl text-(--color-on-accent)"
-      >
-        {{ t('study-session.round.card-name') }}
-      </span>
-    </div>
+  <ui-card-frame
+    data-testid="round-card"
+    :data-kind="stop.kind"
+    :data-face="face"
+    :data-look="look.kind"
+    class="[--round-px:calc(100cqi/270)]"
+    :style="frame_style"
+  >
+    <round-card-back v-if="face === 'back'" :boss="look.kind === 'boss'" />
+    <round-card-boss
+      v-else-if="look.kind === 'boss'"
+      :boss="look.boss"
+      :name="look.name"
+      :numeral="numeral"
+      :finished="finished"
+    />
+    <round-card-face v-else :look="look" :numeral="numeral" :finished="finished" />
   </ui-card-frame>
 </template>

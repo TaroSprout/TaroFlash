@@ -16,9 +16,7 @@ const { t } = useI18n()
 const current_target = computed(() => {
   if (stop.kind !== 'current' || stop.target === null) return null
 
-  const whole_target = Math.floor(stop.target)
-
-  return formatCount(whole_target)
+  return formatCount(stop.target)
 })
 
 const finished_score = computed(() => {

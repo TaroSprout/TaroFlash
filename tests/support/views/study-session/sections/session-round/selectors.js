@@ -5,7 +5,7 @@ export const SESSION_ROUND = {
 
 export const ROUND_CARD = {
   block: 'round-card',
-  elements: ['numeral', 'name', 'check']
+  elements: ['front', 'back', 'numeral', 'window', 'name', 'check', 'tab']
 }
 
 export const ROUND_LINE = {

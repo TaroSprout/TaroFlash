@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { formatCount } from '@/utils/number'
+import { formatCount, romanNumeral } from '@/utils/number'
 
 describe('formatCount', () => {
   test('groups thousands for the given locale', () => {
@@ -16,5 +16,31 @@ describe('formatCount', () => {
 
   test('drops fractions', () => {
     expect(formatCount(1234.6, 'en-us')).toBe('1,235')
+  })
+})
+
+describe('romanNumeral', () => {
+  test('writes the first twelve stages', () => {
+    const numerals = Array.from({ length: 12 }, (_, index) => romanNumeral(index + 1))
+
+    expect(numerals).toEqual([
+      'I',
+      'II',
+      'III',
+      'IV',
+      'V',
+      'VI',
+      'VII',
+      'VIII',
+      'IX',
+      'X',
+      'XI',
+      'XII'
+    ])
+  })
+
+  test('subtracts before fifty', () => {
+    expect(romanNumeral(40)).toBe('XL')
+    expect(romanNumeral(49)).toBe('XLIX')
   })
 })

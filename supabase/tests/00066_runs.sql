@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(14);
+SELECT plan(15);
 
 SELECT tests.create_user('66666666-6666-6666-6666-666666666666'::uuid, 'owner_member_00066');
 SELECT tests.create_user('66666666-6666-6666-6666-666666666667'::uuid, 'other_member_00066');
@@ -56,6 +56,19 @@ SELECT is(
    )),
   ARRAY[1, 2, 3, 4],
   'each round stores the stage it was played at'
+);
+
+SELECT is(
+  (SELECT count(*) FROM public.study_sessions
+   WHERE round_recorded_at IS NOT NULL
+     AND id IN (
+       'eeee0001-0000-0000-0000-000000000001',
+       'eeee0002-0000-0000-0000-000000000002',
+       'eeee0003-0000-0000-0000-000000000003',
+       'eeee0004-0000-0000-0000-000000000004'
+     ))::int,
+  4,
+  'each round stores when it was recorded'
 );
 
 SELECT public.record_round('eeee0003-0000-0000-0000-000000000003'::uuid, 10, 12, true);

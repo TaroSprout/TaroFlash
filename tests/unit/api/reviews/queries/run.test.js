@@ -13,7 +13,9 @@ import { runKey, useRunQuery } from '@/api/reviews/queries/run'
 
 beforeEach(() => {
   useQuerySpy.mockClear()
-  fetchRunMock.mockReset().mockResolvedValue({ stage: 2, tier: 0 })
+  fetchRunMock
+    .mockReset()
+    .mockResolvedValue({ stage: 2, tier: 0, rounds: [{ stage: 1, score: 120, target: 100 }] })
 })
 
 describe('useRunQuery', () => {
@@ -33,7 +35,11 @@ describe('useRunQuery', () => {
   test('reads the run through the db call', async () => {
     const { query } = useRunQuery()
 
-    await expect(query()).resolves.toEqual({ stage: 2, tier: 0 })
+    await expect(query()).resolves.toEqual({
+      stage: 2,
+      tier: 0,
+      rounds: [{ stage: 1, score: 120, target: 100 }]
+    })
     expect(fetchRunMock).toHaveBeenCalledOnce()
   })
 })

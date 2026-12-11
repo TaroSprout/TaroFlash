@@ -1,4 +1,5 @@
 import type { Grade } from 'ts-fsrs'
+import type { RunClimb } from '@type/study-session'
 import type { HandCharges, SlottedKey } from '@shared/powerups'
 import {
   overdueIdsOf,
@@ -9,6 +10,7 @@ import {
   type ArrivalPreview,
   type RoundScore
 } from '@shared/round'
+import { FRESH_CLIMB } from '@/utils/run/defaults'
 import { displaySideOf } from './card-flip'
 import {
   chargesLeftOf,
@@ -48,6 +50,8 @@ export type SessionFacet = {
   session_clips: number | null
   session_loadout: readonly SlottedKey[]
   round_target: number | null
+  run_climb: RunClimb
+  run_loaded: boolean
   arrival_preview: ArrivalPreview | null
   pending_choice: PendingChoiceView | null
   hand_charges: HandCharges
@@ -117,16 +121,23 @@ export function sessionViewOf(session: StudySession): SessionFacet {
   const cards = cardsOf(session)
   const active_id = record ? activeId(record) : null
   const decks = decksOf(session)
+  const run_climb = climbOf(session)
 
   return {
     cards,
     active_card: cards.find((card) => card.id === active_id),
     decks,
+    run_climb,
+    run_loaded: session.status === 'live',
     can_start: lifecycle === 'cover',
     loading: session.status === 'loading',
     pending_choice: pendingChoiceViewOf(session),
     ...recordFacetOf(record)
   }
+}
+
+function climbOf(session: StudySession): RunClimb {
+  return session.status === 'released' ? FRESH_CLIMB : session.climb
 }
 
 function recordFacetOf(record: SessionRecord | null): RecordFacet {

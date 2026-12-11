@@ -56,8 +56,9 @@ export function handDealSwaps(instant: Instant, { tick, returning, seen, reach }
 
   function enterPath(el: HTMLElement, options: DealOptions): gsap.core.Animation {
     const delay = returnDelay()
+    const outside = grid_leave ? undefined : reach
 
-    return roundPathEnter(el, { ...options, delay, onStart: returning })
+    return roundPathEnter(el, { ...options, delay, outside, onStart: returning })
   }
 
   const path_enter = playing(enterPath, instant)

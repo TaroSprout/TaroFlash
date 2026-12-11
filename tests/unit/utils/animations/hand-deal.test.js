@@ -49,6 +49,16 @@ describe('handDealSwaps', () => {
     return tweenOf(stops[2]).parent
   }
 
+  test('the first entry flies the round cards in from outside the path', () => {
+    const { path } = stage()
+    const swaps = handDealSwaps(() => false, cues())
+
+    swaps.path.onEnter(path.layer, vi.fn())
+
+    expect(gsap.getProperty(path.stops[0], 'x')).toBeLessThan(0)
+    expect(returnOf(path.stops).delay()).toBe(0)
+  })
+
   test('Back brings the round cards in only once the grid is nearly gone', () => {
     const { path, hand } = stage()
     const swaps = handDealSwaps(() => false, cues())
