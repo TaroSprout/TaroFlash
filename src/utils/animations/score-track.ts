@@ -60,13 +60,10 @@ export function sweepTrack(
 
 function sweepFill({ el, from, to }: SweepFill, onFront: (front: number) => void) {
   const start = { width: percentOf(from) }
-  const end = {
-    width: percentOf(to),
-    duration: FILL_DURATION,
-    ease: 'out',
-    onUpdate: () => onFront(from + (to - from) * tween.ratio)
-  }
+  const end = { width: percentOf(to), duration: FILL_DURATION, ease: 'out' }
   const tween = gsap.fromTo(el, start, end)
+
+  tween.eventCallback('onUpdate', () => onFront(from + (to - from) * tween.ratio))
 
   return tween
 }

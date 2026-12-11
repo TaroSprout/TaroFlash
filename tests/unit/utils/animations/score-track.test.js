@@ -23,7 +23,18 @@ const gsapMock = vi.hoisted(() => {
   }
 
   function fromTo(target, from, to) {
-    const tween = { kind: 'fromTo', target, from, to, ratio: 0 }
+    const tween = {
+      kind: 'fromTo',
+      target,
+      from,
+      to,
+      ratio: 0,
+      callbacks: {},
+      eventCallback: (name, fn) => {
+        tween.callbacks[name] = fn
+      }
+    }
+    to.onUpdate?.()
     tweens.push(tween)
     return tween
   }
@@ -54,7 +65,7 @@ function el() {
 
 function front(tween, ratio) {
   tween.ratio = ratio
-  tween.to.onUpdate()
+  tween.callbacks.onUpdate()
 }
 
 function pops() {
