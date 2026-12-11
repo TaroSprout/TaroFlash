@@ -167,6 +167,18 @@ describe('SessionHeaderScore', () => {
     expect(height).toBeGreaterThan(0)
   })
 
+  test('paints the award purple', () => {
+    const { wrapper } = mountScore({ score_beat: beat({ points: 2000, fortune: 1 }) })
+
+    expect(wrapper.target_icon.attributes('data-palette')).toBe('purple')
+  })
+
+  test('shows no burst on a score that was already past the target', () => {
+    const { wrapper } = mountScore({ score_beat: beat({ points: 2000, fortune: 1 }) })
+
+    expect(wrapper.burst.exists()).toBe(false)
+  })
+
   test('keeps the bar purple once the target is reached', () => {
     const { wrapper } = mountScore({ score_beat: beat({ points: 2000, fortune: 1 }) })
 
@@ -269,6 +281,17 @@ describe('the score header handle', () => {
       })
 
       expect(dispatched()).toEqual([])
+
+      await settle(2500)
+    })
+
+    test('bursts on the award as the count reaches the target', async () => {
+      const { wrapper, header } = mountScore({ round_target: 5 })
+
+      header().play(CROSSING)
+      await vi.waitFor(() => expect(wrapper.burst.exists()).toBe(true), { timeout: 1500 })
+
+      expect(wrapper.burst.attributes('data-palette')).toBe('purple')
 
       await settle(2500)
     })
