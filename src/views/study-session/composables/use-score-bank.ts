@@ -16,7 +16,7 @@ type ScoreBankTargets = {
 
 export type BankMotion = ScoreMotion & { counted: Promise<void> }
 
-export function useScoreBank(targets: ScoreBankTargets) {
+export function useScoreBank(targets: ScoreBankTargets, onShift: (shown: ScoreShown) => void) {
   const motions = useMotionScope()
   const counting = shallowRef<ScoreShown | null>(null)
   const pop = shallowRef<ScoreMotion | null>(null)
@@ -60,7 +60,10 @@ export function useScoreBank(targets: ScoreBankTargets) {
   }
 
   function shift(change: Partial<ScoreShown>) {
-    if (counting.value) counting.value = { ...counting.value, ...change }
+    if (!counting.value) return
+
+    counting.value = { ...counting.value, ...change }
+    onShift(counting.value)
   }
 
   function popPoints(el: HTMLElement, play: Play) {

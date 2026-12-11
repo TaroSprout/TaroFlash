@@ -6,26 +6,16 @@ import RoundLine from './round-line.vue'
 import { currentIndexOf, roundPathOf } from './round-path'
 import { useRoundCarousel } from '../composables/round-carousel'
 import { useStudySessionContext } from '../composables/study-session-context'
-import { useMotionStore } from '@/stores/motion'
-import {
-  dropRoundCard,
-  hideRoundLine,
-  liftRoundCard,
-  showRoundLine
-} from '@/utils/animations/round-path'
 
 defineExpose({ realign: () => realign() })
 
 const { t } = useI18n()
 const { view } = useStudySessionContext()
 const { round_target, run_climb } = view
-const motion = useMotionStore()
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
 const line = useTemplateRef<HTMLElement>('line')
 const line_index = ref<number | null>(null)
-
-let lifted: HTMLElement | null = null
 
 const stops = computed(() => roundPathOf(run_climb.value, round_target.value))
 const current_index = computed(() => currentIndexOf(stops.value))
@@ -33,30 +23,10 @@ const line_stop = computed(() => stops.value[line_index.value ?? current_index.v
 
 const { centre, centred, realign } = useRoundCarousel({
   scroller,
+  line,
   initial: current_index.value,
-  onMoveStart: unsettle,
-  onSettle: settle
+  onNearest: (index) => (line_index.value = index)
 })
-
-function settle(index: number, card: HTMLElement) {
-  const lift = card.firstElementChild
-  const motion_options = { instant: motion.prefers_reduced_motion }
-
-  line_index.value = index
-  lifted = lift instanceof HTMLElement ? lift : null
-
-  if (lifted) liftRoundCard(lifted, motion_options)
-  if (line.value) showRoundLine(line.value, motion_options)
-}
-
-function unsettle() {
-  const motion_options = { instant: motion.prefers_reduced_motion }
-
-  if (lifted) dropRoundCard(lifted, motion_options)
-  if (line.value) hideRoundLine(line.value, motion_options)
-
-  lifted = null
-}
 </script>
 
 <template>

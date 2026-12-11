@@ -35,7 +35,7 @@ function landingStep({ session, ui }: StudyState): InputStep {
   const stage = stageOf(ui)
   const held = ui.score.bank === 'firing'
   const landed = flingLanded(stage, session, { held })
-  const position = positionOn(ui.position, { session }, IDLE)
+  const position = positionOn(ui.position, { session }, { handoff: IDLE, score: ui.score })
 
   return stepped(ui, { ...landed.state, position }, landed.effects)
 }

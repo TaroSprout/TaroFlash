@@ -57,12 +57,12 @@ function gateRewards(before: StudySession, reduced: SessionTransition): GatedRew
 
 function settleUi(ui: StudyUi, input: SliceInput): Step<StudyUi, SfxEffect | ScoreEffect> {
   const { handoff } = ui
-  const position = positionOn(ui.position, input, handoff)
   const stage = stageOn({ handoff }, input)
   const flip = flipOn(ui.flip, input)
   const play = playOn(ui.play, input, stage.state.handoff)
   const payout = payoutOn(ui.payout, input)
   const score = scoreOn(ui.score, input, stage.state.handoff)
+  const position = positionOn(ui.position, input, { handoff, score: score.state })
 
   return {
     state: { ...ui, position, ...stage.state, flip, play, payout, score: score.state },

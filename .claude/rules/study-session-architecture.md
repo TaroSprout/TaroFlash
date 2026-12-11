@@ -68,7 +68,8 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - **Produce a `SessionRequest` (`graded`, `started`, `left`, `card-save-requested`, …) only inside
   `inputStep`**, never by dispatching it.
 - **Keep `step`'s order fixed: `inputStep` → one `reduceAll` fold → reward gate → `settleUi`
-  (position → stage → flip → preview)** — a new slice joins that sequence, never a second pass.
+  (stage → flip → play → payout → score → position)** — a new slice joins that sequence, never a
+  second pass; position settles last because it holds on the settled score.
 - **Turn an award fact into an `AwardEffect` only in `step`'s reward gate** — never in
   `reduceAll`, a record transition, or the runner.
 - Tell an award apart only through `isAwardFact` (`session-facts.ts`), never through a second list
@@ -115,8 +116,8 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
   applied through `positionAfter`.
 - **Reconcile the position against the current session in `positionOn`** — stage follows
   lifecycle, overlays drop when their cards are gone; `positionOn` never takes a prior snapshot.
-- **Hold the study stage in `positionOn` while the departing card is in flight**, whatever the
-  lifecycle reached under it.
+- **Hold the study stage in `positionOn` while the departing card is in flight or the score is still
+  banking**, whatever the lifecycle reached under it — the payout waits for the last count-up.
 
 ## Tests
 

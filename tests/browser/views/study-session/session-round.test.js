@@ -114,6 +114,22 @@ function lineShown(wrapper) {
   return wrapper.line.element.style.opacity === '1'
 }
 
+function liftOf(wrapper, index) {
+  return Number(wrapper.lift(index).element.style.getPropertyValue('--round-lift'))
+}
+
+function scrollLeftFor(wrapper, index) {
+  const path = wrapper.path.element
+  const stop = wrapper.stops[index].element
+
+  return path.scrollLeft + centreOf(stop) - centreOf(path)
+}
+
+function scrollTo(path, left) {
+  Object.defineProperty(path, 'scrollLeft', { configurable: true, get: () => left })
+  path.dispatchEvent(new Event('scroll'))
+}
+
 describe('SessionRound', () => {
   test("lays out the run's finished rounds, the current round, then a locked round", () => {
     const wrapper = mount()
@@ -245,16 +261,47 @@ describe('SessionRound', () => {
     expect(wrapper.line_content.value.exists()).toBe(false)
   })
 
-  test('scrolling away from the centred round hides the line', async () => {
+  test('scrolling halfway between two rounds hides the line and lowers both', async () => {
     const wrapper = mount()
     const path = wrapper.path.element
 
     await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
 
-    Object.defineProperty(path, 'scrollLeft', { configurable: true, get: () => 0 })
-    path.dispatchEvent(new Event('scroll'))
+    const halfway = (path.scrollLeft + scrollLeftFor(wrapper, 1)) / 2
+    scrollTo(path, halfway)
 
-    await vi.waitFor(() => expect(wrapper.line.element.style.opacity).toBe('0'))
+    await vi.waitFor(() => expect(Number(wrapper.line.element.style.opacity)).toBeCloseTo(0))
+    expect(liftOf(wrapper, 1)).toBeCloseTo(0)
+    expect(liftOf(wrapper, 2)).toBeCloseTo(0)
+  })
+
+  test('raises a round as it scrolls toward the centre', async () => {
+    const wrapper = mount()
+    const path = wrapper.path.element
+
+    await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
+    expect(liftOf(wrapper, 2)).toBe(1)
+    expect(wrapper.lift(2).element.style.translate).toContain('-36')
+
+    const quarter = path.scrollLeft + (scrollLeftFor(wrapper, 1) - path.scrollLeft) / 4
+    scrollTo(path, quarter)
+
+    await vi.waitFor(() => expect(liftOf(wrapper, 2)).toBeCloseTo(0.5))
+    expect(Number(wrapper.line.element.style.opacity)).toBeCloseTo(0.5)
+    expect(liftOf(wrapper, 1)).toBeCloseTo(0)
+  })
+
+  test("swaps the line to the nearer round's once past halfway", async () => {
+    const wrapper = mount()
+    const path = wrapper.path.element
+
+    await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
+
+    const past_halfway = path.scrollLeft + ((scrollLeftFor(wrapper, 1) - path.scrollLeft) * 3) / 4
+    scrollTo(path, past_halfway)
+
+    await vi.waitFor(() => expect(wrapper.line_content.value.text()).toBe('1,340 / 1,200'))
+    expect(liftOf(wrapper, 1)).toBeCloseTo(0.5)
   })
 
   describe('once the hand is dealt', () => {
@@ -328,7 +375,7 @@ describe('SessionRound', () => {
       expect(wrapper.line_content.value.text()).toBe('1,340 / 1,200')
       expect(lineShown(wrapper)).toBe(true)
       expect(wrapper.fly(0).element.style.transform).toBe('')
-      expect(wrapper.lift(0).element.style.transform).toContain('-36')
+      expect(wrapper.lift(0).element.style.translate).toContain('-36')
     })
 
     test('Back returns to the round the player left after the path is laid out afresh behind the hand', async () => {

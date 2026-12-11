@@ -432,17 +432,74 @@ describe('DialogCard', () => {
       placement.value = 'sheet'
       const wrapper = mountCard()
 
-      expect(wrapper.content.classes()).toContain(
-        'pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--keyboard-height,0px)))]'
+      expect(wrapper.content.classes()).toContain('pb-(--dialog-column-pb)')
+      expect(wrapper.content.attributes('style')).toContain(
+        '--dialog-column-pb: max(0px, calc(env(safe-area-inset-bottom) - var(--keyboard-height, 0px)))'
       )
     })
 
     test('the content grid pads nothing extra on desktop', () => {
       const wrapper = mountCard()
 
-      expect(wrapper.content.classes()).not.toContain(
-        'pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--keyboard-height,0px)))]'
+      expect(wrapper.content.classes()).not.toContain('pb-(--dialog-column-pb)')
+      expect(wrapper.content.attributes('style')).toContain('--dialog-column-pb: 0px')
+    })
+  })
+
+  describe('corner', () => {
+    function mountWithCorner() {
+      return mountCard(
+        {},
+        {
+          default: () =>
+            h(
+              'div',
+              {
+                style:
+                  'min-height: 200px; padding-bottom: var(--dialog-foot-pb); display: flex; align-items: flex-end'
+              },
+              h('div', { 'data-testid': 'foot-row', style: 'height: 20px; width: 100%' })
+            ),
+          corner: () =>
+            h('div', { 'data-testid': 'corner-child', style: 'width: 10px; height: 10px' })
+        },
+        { attach: true }
       )
+    }
+
+    test.each([
+      ['desktop', 'center'],
+      ['mobile', 'sheet']
+    ])('on %s the corner box is a base button wide and an xl button tall', (_, value) => {
+      placement.value = value
+      const wrapper = mountWithCorner()
+      const box = wrapper.corner.element.getBoundingClientRect()
+
+      expect(box.width).toBe(40)
+      expect(box.height).toBe(50)
+      wrapper.unmount()
+    })
+
+    test.each([
+      ['desktop', 'center'],
+      ['mobile', 'sheet']
+    ])("on %s the corner box's bottom meets the footer row's content bottom", (_, value) => {
+      placement.value = value
+      const wrapper = mountWithCorner()
+      const corner = wrapper.corner.element.getBoundingClientRect()
+      const foot = SlotProbe.in(wrapper, 'foot-row').root.element.getBoundingClientRect()
+
+      expect(corner.bottom).toBeCloseTo(foot.bottom, 0)
+      wrapper.unmount()
+    })
+
+    test('pins the corner content to the bottom of the box', () => {
+      const wrapper = mountWithCorner()
+      const corner = wrapper.corner.element.getBoundingClientRect()
+      const child = SlotProbe.in(wrapper, 'corner-child').root.element.getBoundingClientRect()
+
+      expect(child.bottom).toBeCloseTo(corner.bottom, 0)
+      wrapper.unmount()
     })
   })
 

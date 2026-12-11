@@ -7,6 +7,9 @@ export type RoundStop =
   | { kind: 'locked'; stage: number }
 
 export const SIDE_SCALE = 0.86
+export const LIFT_DISTANCE = 36
+
+const LIFT_REACH = 0.5
 
 export function roundPathOf(climb: RunClimb, target: number | null): RoundStop[] {
   const finished = climb.rounds.map(finishedStopOf)
@@ -27,6 +30,12 @@ export function currentIndexOf(stops: readonly RoundStop[]): number {
 
 export function scaleAt(distance: number): number {
   return towardSide(distance, SIDE_SCALE)
+}
+
+export function liftAt(distance: number): number {
+  const reach = clamp(Math.abs(distance) / LIFT_REACH, 0, 1)
+
+  return (1 + Math.cos(Math.PI * reach)) / 2
 }
 
 export function centredIndexOf(scroll_left: number, pitch: number, count: number): number {

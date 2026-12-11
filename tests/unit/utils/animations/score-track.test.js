@@ -39,7 +39,9 @@ const gsapMock = vi.hoisted(() => {
     return tween
   }
 
-  return { timelines, tweens, set, killTweensOf, timeline, to }
+  const parseEase = vi.fn(() => (progress) => progress)
+
+  return { timelines, tweens, set, killTweensOf, timeline, to, parseEase }
 })
 
 vi.mock('gsap', () => ({
@@ -47,7 +49,8 @@ vi.mock('gsap', () => ({
     timeline: gsapMock.timeline,
     to: gsapMock.to,
     set: gsapMock.set,
-    killTweensOf: gsapMock.killTweensOf
+    killTweensOf: gsapMock.killTweensOf,
+    parseEase: gsapMock.parseEase
   }
 }))
 
@@ -78,6 +81,24 @@ function fill(from, to, is_anchored = false) {
 
 function mark(at, blocker = null, is_milestone = true) {
   return { el: el(), label: el(), at, blocker, is_milestone }
+}
+
+function view(overrides = {}) {
+  return {
+    windowed: [el(), el()],
+    span: 1,
+    start: { from: 0, to: 1 },
+    end: { from: 0, to: 1 },
+    ...overrides
+  }
+}
+
+function track(fills, marks, windows = view()) {
+  return { fills, marks, view: windows }
+}
+
+function windowSets(windowed) {
+  return gsapMock.set.mock.calls.filter(([target]) => target === windowed).map(([, vars]) => vars)
 }
 
 function hooks(onStop = vi.fn()) {
@@ -112,10 +133,21 @@ describe('hideTrack', () => {
     const fills = [el(), el()]
     const marks = [el()]
 
-    hideTrack(fills, marks)
+    hideTrack(fills, marks, view())
 
     expect(gsapMock.set).toHaveBeenCalledWith(fills, { width: '0%' })
     expect(gsapMock.set).toHaveBeenCalledWith(marks, { opacity: 0, scale: 0.15 })
+  })
+
+  test('opens the window on its start, the target at the right edge', () => {
+    const windows = view({ span: 1.5, end: { from: 0.5, to: 1.5 } })
+
+    hideTrack([], [], windows)
+
+    expect(gsapMock.set).toHaveBeenCalledWith(windows.windowed, {
+      '--track-from': 0,
+      '--track-to': 1
+    })
   })
 })
 
@@ -124,7 +156,7 @@ describe('placeTrack', () => {
     const base = el()
     const placed = mark(0.5)
 
-    placeTrack([{ el: base, from: 0, to: 0.5, is_anchored: false }], [placed])
+    placeTrack(track([{ el: base, from: 0, to: 0.5, is_anchored: false }], [placed]))
 
     expect(gsapMock.set).toHaveBeenCalledWith(base, { width: '50%' })
     expect(gsapMock.killTweensOf).toHaveBeenCalledWith([placed.el, placed.label])
@@ -135,9 +167,32 @@ describe('placeTrack', () => {
   test('sets an anchored fill to its own stretch only', () => {
     const gap = fill(0.6, 1, true)
 
-    placeTrack([gap], [])
+    placeTrack(track([gap], []))
 
     expect(gsapMock.set).toHaveBeenCalledWith(gap.el, { width: '40%' })
+  })
+
+  test('sizes each fill as a share of the span', () => {
+    const base = fill(0, 1.2)
+
+    placeTrack(track([base], [], view({ span: 1.5 })))
+
+    expect(gsapMock.set).toHaveBeenCalledWith(base.el, { width: '80%' })
+  })
+
+  test('hands the window back to its resting fit', () => {
+    const windows = view()
+    for (const windowed of windows.windowed) {
+      windowed.style.setProperty('--track-from', '0')
+      windowed.style.setProperty('--track-to', '1')
+    }
+
+    placeTrack({ fills: [], marks: [], view: windows })
+
+    for (const windowed of windows.windowed) {
+      expect(windowed.style.getPropertyValue('--track-from')).toBe('')
+      expect(windowed.style.getPropertyValue('--track-to')).toBe('')
+    }
   })
 })
 
@@ -147,7 +202,10 @@ describe('sweepTrack', () => {
     const target = mark(0.4)
     const score = mark(0.8, null, false)
 
-    const timeline = sweepTrack([fill(0, 0.5), fill(0.5, 0.8)], [rung, target, score], hooks())
+    const timeline = sweepTrack(
+      track([fill(0, 0.5), fill(0.5, 0.8)], [rung, target, score], view()),
+      hooks()
+    )
 
     expect(legsOf(timeline).map((leg) => leg.vars.at)).toEqual([0.4, 0.6, 0.8])
   })
@@ -157,8 +215,11 @@ describe('sweepTrack', () => {
     const target = mark(1)
 
     const timeline = sweepTrack(
-      [fill(0, 0.5), fill(0.5, 0.6), fill(0.6, 1, true)],
-      [target, rung, mark(0.6, null, false)],
+      track(
+        [fill(0, 0.5), fill(0.5, 0.6), fill(0.6, 1, true)],
+        [target, rung, mark(0.6, null, false)],
+        view()
+      ),
       hooks()
     )
 
@@ -166,31 +227,34 @@ describe('sweepTrack', () => {
   })
 
   test('ends at the score when there is no gap', () => {
-    const timeline = sweepTrack([fill(0, 0.7), fill(0.7, 1)], [mark(0.8)], hooks())
+    const timeline = sweepTrack(track([fill(0, 0.7), fill(0.7, 1)], [mark(0.8)], view()), hooks())
 
     expect(legsOf(timeline).map((leg) => leg.vars.at)).toEqual([0.8, 1])
   })
 
   test('folds a milestone that sits on the score into one stop', () => {
-    const timeline = sweepTrack([fill(0, 0.5), fill(0.5, 0.8)], [mark(0.8 + 1e-9)], hooks())
+    const timeline = sweepTrack(
+      track([fill(0, 0.5), fill(0.5, 0.8)], [mark(0.8 + 1e-9)], view()),
+      hooks()
+    )
 
     expect(legsOf(timeline).map((leg) => leg.vars.at)).toEqual([0.8])
   })
 
   test('makes no stop of the base end on its own', () => {
-    const timeline = sweepTrack([fill(0, 0.5), fill(0.5, 0.5)], [], hooks())
+    const timeline = sweepTrack(track([fill(0, 0.5), fill(0.5, 0.5)], [], view()), hooks())
 
     expect(legsOf(timeline).map((leg) => leg.vars.at)).toEqual([0.5])
   })
 
   test('sweeps nothing with nothing to fill', () => {
-    const timeline = sweepTrack([fill(0, 0)], [mark(1)], hooks())
+    const timeline = sweepTrack(track([fill(0, 0)], [mark(1)], view()), hooks())
 
     expect(legsOf(timeline)).toEqual([])
   })
 
   test('gives every leg the same duration at constant speed, whatever its distance', () => {
-    const timeline = sweepTrack([fill(0, 0.9)], [mark(0.1), mark(0.8)], hooks())
+    const timeline = sweepTrack(track([fill(0, 0.9)], [mark(0.1), mark(0.8)], view()), hooks())
 
     for (const leg of legsOf(timeline)) {
       expect(leg.vars).toMatchObject({ duration: 0.3, ease: 'none' })
@@ -200,7 +264,7 @@ describe('sweepTrack', () => {
   test('keeps the base and bonus on the front, each stopping at its own reach', () => {
     const base = fill(0, 0.5)
     const bonus = fill(0.5, 0.8)
-    const timeline = sweepTrack([base, bonus], [], hooks())
+    const timeline = sweepTrack(track([base, bonus], [], view()), hooks())
     const [leg] = legsOf(timeline)
 
     moveFront(leg, 0.3)
@@ -214,7 +278,7 @@ describe('sweepTrack', () => {
 
   test('grows the gap from the score end only', () => {
     const gap = fill(0.5, 1, true)
-    const timeline = sweepTrack([fill(0, 0.5), gap], [], hooks())
+    const timeline = sweepTrack(track([fill(0, 0.5), gap], [], view()), hooks())
     const [leg] = legsOf(timeline)
 
     moveFront(leg, 0.25)
@@ -227,8 +291,11 @@ describe('sweepTrack', () => {
   test('climbs the chime one step per stop, through the score and on across the gap', () => {
     const onStop = vi.fn()
     const timeline = sweepTrack(
-      [fill(0, 0.5), fill(0.5, 0.6), fill(0.6, 1, true)],
-      [mark(1), mark(0.75), mark(0.6, null, false)],
+      track(
+        [fill(0, 0.5), fill(0.5, 0.6), fill(0.6, 1, true)],
+        [mark(1), mark(0.75), mark(0.6, null, false)],
+        view()
+      ),
       hooks(onStop)
     )
     const legs = legsOf(timeline)
@@ -243,7 +310,7 @@ describe('sweepTrack', () => {
   test('chimes a stop only once its leg lands, after the mark there pops', () => {
     const target = mark(0.4)
     const onStop = vi.fn(() => expect(pops()).toEqual([target.el]))
-    const timeline = sweepTrack([fill(0, 0.5)], [target], hooks(onStop))
+    const timeline = sweepTrack(track([fill(0, 0.5)], [target], view()), hooks(onStop))
     const [leg] = legsOf(timeline)
 
     moveFront(leg, 0.3)
@@ -256,7 +323,7 @@ describe('sweepTrack', () => {
   test('pops each mark as the front passes it', () => {
     const near = mark(0.2)
     const far = mark(0.6)
-    const timeline = sweepTrack([fill(0, 0.8)], [near, far], hooks())
+    const timeline = sweepTrack(track([fill(0, 0.8)], [near, far], view()), hooks())
     const [to_near, to_far] = legsOf(timeline)
 
     moveFront(to_near)
@@ -271,7 +338,7 @@ describe('sweepTrack', () => {
 
   test('pops a mark only once', () => {
     const once = mark(0.2)
-    const timeline = sweepTrack([fill(0, 1)], [once], hooks())
+    const timeline = sweepTrack(track([fill(0, 1)], [once], view()), hooks())
 
     sweepAll(timeline)
 
@@ -280,7 +347,7 @@ describe('sweepTrack', () => {
 
   test('pops a mark the front never reaches once the sweep ends', () => {
     const beyond = mark(0.9, null, false)
-    const timeline = sweepTrack([fill(0, 0.5)], [beyond], hooks())
+    const timeline = sweepTrack(track([fill(0, 0.5)], [beyond], view()), hooks())
 
     for (const leg of legsOf(timeline)) moveFront(leg)
     expect(pops()).toEqual([])
@@ -291,7 +358,7 @@ describe('sweepTrack', () => {
 
   test('pops a mark fast from small with a strong overshoot, opaque almost at once, then hands it back to its rest', () => {
     const popped = mark(0.5)
-    const timeline = sweepTrack([], [popped], hooks())
+    const timeline = sweepTrack(track([], [popped], view()), hooks())
 
     popAll(timeline)
 
@@ -311,7 +378,7 @@ describe('sweepTrack', () => {
     const rung = mark(0.5)
     const score = mark(0.8, null, false)
     rung.blocker = score.el
-    const timeline = sweepTrack([fill(0, 0.8)], [rung, score], hooks())
+    const timeline = sweepTrack(track([fill(0, 0.8)], [rung, score], view()), hooks())
     const [to_rung, to_score] = legsOf(timeline)
 
     moveFront(to_rung)
@@ -324,7 +391,7 @@ describe('sweepTrack', () => {
   test('pops a mark with its label already hidden when it loses to one shown before it', () => {
     const target = mark(0.4)
     const rung = mark(0.5, target.el)
-    const timeline = sweepTrack([fill(0, 0.8)], [target, rung], hooks())
+    const timeline = sweepTrack(track([fill(0, 0.8)], [target, rung], view()), hooks())
 
     sweepAll(timeline)
 
@@ -333,9 +400,58 @@ describe('sweepTrack', () => {
     expect(fades()).toEqual([])
   })
 
+  test('holds the start window while the front climbs to the target', () => {
+    const windows = view({ span: 1.5, end: { from: 0.5, to: 1.5 } })
+    const timeline = sweepTrack(track([fill(0, 1.5)], [], windows), hooks())
+    const [leg] = legsOf(timeline)
+
+    moveFront(leg, 0.8)
+
+    expect(windowSets(windows.windowed).at(-1)).toEqual({ '--track-from': 0, '--track-to': 1 })
+  })
+
+  test('pans and zooms toward the fit as the front passes the target', () => {
+    const windows = view({ span: 1.5, end: { from: 0.5, to: 1.5 } })
+    const timeline = sweepTrack(track([fill(0, 1.5)], [], windows), hooks())
+    const [leg] = legsOf(timeline)
+
+    moveFront(leg, 1.25)
+
+    expect(windowSets(windows.windowed).at(-1)).toEqual({
+      '--track-from': 0.25,
+      '--track-to': 1.25
+    })
+  })
+
+  test('lands on the fit window once the front reaches the bar end', () => {
+    const windows = view({ span: 1.5, end: { from: 0.5, to: 1.5 } })
+    const timeline = sweepTrack(track([fill(0, 1.5)], [], windows), hooks())
+    const [leg] = legsOf(timeline)
+
+    moveFront(leg)
+
+    expect(windowSets(windows.windowed).at(-1)).toEqual({ '--track-from': 0.5, '--track-to': 1.5 })
+  })
+
+  test('eases the window with the vocabulary out curve', () => {
+    sweepTrack(track([fill(0, 1)], [], view()), hooks())
+
+    expect(gsapMock.parseEase).toHaveBeenCalledWith('out')
+  })
+
+  test('keeps the window still for a bar that ends at the target', () => {
+    const windows = view()
+    const timeline = sweepTrack(track([fill(0, 0.8)], [], windows), hooks())
+    const [leg] = legsOf(timeline)
+
+    moveFront(leg, 0.4)
+
+    expect(windowSets(windows.windowed).at(-1)).toEqual({ '--track-from': 0, '--track-to': 1 })
+  })
+
   test('lands once the last pop and fade have played out', () => {
     const sweep_hooks = hooks()
-    const timeline = sweepTrack([], [], sweep_hooks)
+    const timeline = sweepTrack(track([], [], view()), sweep_hooks)
 
     expect(timeline.state.calls.at(-1)).toBe(sweep_hooks.onLand)
     expect(timeline.state.positions.at(-1)).toBe('+=0.25')

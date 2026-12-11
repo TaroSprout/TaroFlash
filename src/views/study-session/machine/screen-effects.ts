@@ -20,6 +20,7 @@ export type BankPlay = {
   from: ScoreShown
   to: ScoreShown
   firings: readonly PayoutFiring[]
+  crosses_target: boolean
 }
 
 export type ScorePlay = SweepPlay | BankPlay

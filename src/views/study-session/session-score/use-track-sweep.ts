@@ -6,16 +6,18 @@ import {
   sweepTrack,
   type SweepFill,
   type SweepHooks,
-  type SweepMark
+  type SweepMark,
+  type SweepView
 } from '@/utils/animations/score-track'
 import { settled } from '@/utils/motion/interrupt'
 
 type TrackSweepTargets = {
   fills: () => SweepFill[]
   marks: () => SweepMark[]
+  view: () => SweepView
 }
 
-export function useTrackSweep({ fills, marks }: TrackSweepTargets) {
+export function useTrackSweep({ fills, marks, view }: TrackSweepTargets) {
   let hidden = false
   let running: gsap.core.Timeline | undefined
   const is_playing = ref(false)
@@ -25,17 +27,21 @@ export function useTrackSweep({ fills, marks }: TrackSweepTargets) {
   function hide() {
     const fill_els = fills().map((fill) => fill.el)
     const mark_els = markEls()
+    const hidden_view = view()
 
     hidden = true
     is_playing.value = true
-    hideTrack(fill_els, mark_els)
+    hideTrack(fill_els, mark_els, hidden_view)
   }
 
   function sweep(onStop?: SweepHooks['onStop']): Promise<void> {
     const sweep_fills = fills()
     const sweep_marks = marks()
+    const sweep_view = view()
 
-    running = sweepTrack(sweep_fills, sweep_marks, { onLand: land, onStop })
+    const track = { fills: sweep_fills, marks: sweep_marks, view: sweep_view }
+
+    running = sweepTrack(track, { onLand: land, onStop })
     hidden = false
     is_playing.value = true
 
@@ -52,11 +58,12 @@ export function useTrackSweep({ fills, marks }: TrackSweepTargets) {
   function land() {
     const sweep_fills = fills()
     const sweep_marks = marks()
+    const sweep_view = view()
 
     running = undefined
     hidden = false
     is_playing.value = false
-    placeTrack(sweep_fills, sweep_marks)
+    placeTrack({ fills: sweep_fills, marks: sweep_marks, view: sweep_view })
   }
 
   function markEls(): HTMLElement[] {

@@ -2,7 +2,7 @@ import type { Grade } from 'ts-fsrs'
 import type { ReviewPlay, SwipeSignals } from '@type/study-session'
 import type { HandKey, PlayAct } from '@shared/powerups'
 import type { RoundLoadout } from '@shared/round'
-import { positionAfter, type NavStep, type SessionPosition } from './session-position'
+import { positionAfter, positionOn, type NavStep, type SessionPosition } from './session-position'
 import { isStage } from './study-stage'
 import { navStepFor, type NavIntent } from './session-navigation'
 import { holdReleased, isGradable, type Handoff, type StageStep } from './session-handoff'
@@ -114,9 +114,12 @@ function scoreStep({ session, ui }: StudyState, input: ScoreInput): InputStep {
   const stage = bankReleased(ui, session, input)
   const { handoff } = stage.state
   const score = scoreAfter(ui.score, input, { session, handoff })
+  const hold = { handoff, score: score.state }
+  const banked = input.type === 'score-banked'
+  const position = banked ? positionOn(ui.position, { session }, hold) : ui.position
   const effects = [...stage.effects, ...score.effects]
 
-  return stepped(ui, { handoff, score: score.state }, effects)
+  return stepped(ui, { handoff, score: score.state, position }, effects)
 }
 
 function bankReleased(ui: StudyUi, session: StudySession, input: ScoreInput): StageStep {

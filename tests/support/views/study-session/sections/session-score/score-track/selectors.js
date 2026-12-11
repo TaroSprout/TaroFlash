@@ -1,4 +1,15 @@
 export const SCORE_TRACK = {
   block: 'score-track',
-  elements: ['bar', 'fill', 'stripes', 'mark', 'label']
+  elements: [
+    'frame',
+    'bar',
+    'rail',
+    'fill',
+    'stripes',
+    'marks',
+    'mark',
+    'label',
+    'label-text',
+    'label-icon'
+  ]
 }

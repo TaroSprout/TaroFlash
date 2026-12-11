@@ -4,6 +4,7 @@ import {
   centreLineOf,
   centredIndexOf,
   currentIndexOf,
+  liftAt,
   roundPathOf,
   scaleAt
 } from '@/views/study-session/session-round/round-path'
@@ -68,6 +69,25 @@ describe('scaleAt', () => {
     [3, SIDE_SCALE]
   ])('clamps distance %d', (distance, scale) => {
     expect(scaleAt(distance)).toBeCloseTo(scale)
+  })
+})
+
+describe('liftAt', () => {
+  test.each([
+    [0, 1],
+    [0.25, 0.5],
+    [0.5, 0],
+    [1, 0]
+  ])('at distance %d', (distance, lift) => {
+    expect(liftAt(distance)).toBeCloseTo(lift)
+  })
+
+  test('eases out of the centre rather than dropping linearly', () => {
+    expect(liftAt(0.1)).toBeGreaterThan(0.8)
+  })
+
+  test('treats a distance either side of the centre alike', () => {
+    expect(liftAt(-0.2)).toBeCloseTo(liftAt(0.2))
   })
 })
 
