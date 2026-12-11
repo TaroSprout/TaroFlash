@@ -51,6 +51,7 @@ export type SessionFacet = {
   session_loadout: readonly SlottedKey[]
   round_target: number | null
   run_climb: RunClimb
+  run_loaded: boolean
   arrival_preview: ArrivalPreview | null
   pending_choice: PendingChoiceView | null
   hand_charges: HandCharges
@@ -127,6 +128,7 @@ export function sessionViewOf(session: StudySession): SessionFacet {
     active_card: cards.find((card) => card.id === active_id),
     decks,
     run_climb,
+    run_loaded: session.status === 'live',
     can_start: lifecycle === 'cover',
     loading: session.status === 'loading',
     pending_choice: pendingChoiceViewOf(session),

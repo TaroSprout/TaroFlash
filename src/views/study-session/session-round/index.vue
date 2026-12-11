@@ -16,7 +16,7 @@ const MOBILE_CARD_ROOM =
   '[--round-peek:--spacing(4)] [--round-card-room:calc((50cqw_+_var(--dialog-inset-start)_-_var(--round-gap)_-_var(--round-peek))/(1_-_var(--round-side-scale)/2))]'
 
 const { view, chrome } = useStudySessionContext()
-const { loading } = view
+const { run_loaded } = view
 const { screen } = chrome
 const motion = useMotionStore()
 const viewport = useDialogCardViewport()
@@ -51,7 +51,7 @@ function onPathEnter(el: Element, done: () => void) {
     >
       <Transition appear :css="false" @enter="onPathEnter" @leave="path_swap.onLeave">
         <round-path-layer
-          v-if="!loading"
+          v-if="run_loaded"
           v-show="!dealt"
           ref="path_layer"
           class="[grid-area:1/1]"
