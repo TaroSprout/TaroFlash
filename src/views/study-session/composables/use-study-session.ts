@@ -10,8 +10,8 @@ import type { MoveTargetPrompt, SessionPrompts } from '../session-prompts'
 import { uiFacetOf, sessionViewOf, type StudyView } from '../session-view'
 import { createStudySession } from '../session-engine'
 import type { SessionPorts, StudyPorts } from '../session-ports'
-import type { ScoreInput } from '../session-types'
-import type { BankPlay, ScorePlay, SweepPlay } from '../session-effects'
+import type { ScoreInput } from '../machine-types'
+import type { BankPlay, ScorePlay, SweepPlay } from '../screen-effects'
 import type { StudyInput } from '../session-inputs'
 
 export type ActiveCardHandle = {

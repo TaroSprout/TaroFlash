@@ -1,5 +1,5 @@
 import { handPositionAfter, type HandStep } from './hand-position'
-import type { SliceInput } from './session-effects'
+import type { SliceInput } from './step'
 import { activeCardOf, lifecycleOf, type SessionState } from './session-progress'
 import { isRestoring } from './session-boot'
 import { IDLE, type Handoff } from './session-handoff'

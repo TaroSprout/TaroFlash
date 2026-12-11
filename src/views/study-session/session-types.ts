@@ -3,7 +3,7 @@ import type { HandKey, PlayAct } from '@shared/powerups'
 import type { RoundLoadout, RoundState } from '@shared/round'
 import type { CardReviewResult, ReviewPlay, RunClimb } from '@type/study-session'
 import type { SNAPSHOT_VERSION } from '@/composables/study-session'
-import type { AwardFact, SessionFact } from './session-facts'
+import type { SessionFact } from './session-facts'
 import type { RolledSides, SaveStatus, SessionEffect, SessionRecord } from './session-record-types'
 
 export type ScheduledGrade = {
@@ -47,7 +47,7 @@ export type StudySession =
     }
   | { status: 'released' }
 
-type DomainSettlement =
+export type DomainSettlement =
   | { type: 'opened'; deck_ids: number[]; stored: unknown }
   | {
       type: 'bootstrap-loaded'
@@ -79,27 +79,7 @@ export type SessionRequest =
 
 export type SessionEvent = DomainSettlement | SessionRequest
 
-export type PromptAnswer =
-  | { type: 'delete-confirmed'; card_ids: number[] }
-  | { type: 'cards-moved'; card_ids: number[]; deck_id: number }
-
-export type LoadoutSettled = { type: 'loadout-settled' }
-
-export type PayoutInput = { type: 'payout-dealt' }
-
-export type ScoreInput = { type: 'score-swept' } | { type: 'score-banked' }
-
-export type SessionSettlement = DomainSettlement | PromptAnswer | LoadoutSettled
-
-export type AwardEffect = AwardFact & { session_id: string }
-
-export type BankEffect = Extract<AwardEffect, { kind: 'bank-score' }>
-
-export type SpendEffect = Extract<AwardEffect, { kind: 'spend' }>
-
 export type RoundEffect = Extract<SessionEffect, { kind: 'record-round' }>
-
-export type LoadoutWaitEffect = { kind: 'await-loadout' }
 
 export type BootEffect =
   | { kind: 'fetch-bootstrap'; attempt: number; deck_ids: number[] }

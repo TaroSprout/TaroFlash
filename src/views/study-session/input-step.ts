@@ -1,5 +1,5 @@
-import { NO_EFFECTS } from './session-effects'
-import type { RunnerEffect } from './session-runner'
+import { NO_EFFECTS } from './step'
+import type { RunnerEffect } from './machine-types'
 import type { StudyUi } from './session-state'
 import type { SessionEvent } from './session-types'
 

@@ -1,6 +1,7 @@
 import { activeCardOf, cardsOf, type StudyCard } from './session-progress'
-import { NO_EFFECTS } from './session-effects'
-import type { PromptAnswer, SessionRequest, StudySession } from './session-types'
+import { NO_EFFECTS } from './step'
+import type { PromptAnswer } from './machine-types'
+import type { SessionRequest, StudySession } from './session-types'
 
 export type PromptIntent = { kind: 'delete-cards' } | { kind: 'move-cards' }
 

@@ -10,7 +10,7 @@ import { faceSideOf, flipStep, startStep, startingSideOf } from './card-flip'
 import { playFlipped, playHidden, playOf, playShown } from './card-play'
 import { animationDoneStep, isAnimationDone, type AnimationDone } from './session-animation-inputs'
 import { requesting, stepped, type InputStep } from './input-step'
-import { NO_EFFECTS } from './session-effects'
+import { NO_EFFECTS } from './step'
 import { editFaceStep, type EditFaceIntent } from './card-edit'
 import { answerRequests, isPromptAnswer, promptStep, type PromptIntent } from './session-prompts'
 import { scheduleGrade } from './session-grading'
@@ -20,14 +20,8 @@ import { hasPendingChoice } from './session-powerups'
 import { isPayoutInput, payoutAfter } from './payout-beat'
 import { isScoreInput, scoreAfter } from './score-beat'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
-import type {
-  LoadoutWaitEffect,
-  PayoutInput,
-  ScoreInput,
-  SessionRequest,
-  SessionSettlement,
-  StudySession
-} from './session-types'
+import type { LoadoutWaitEffect, PayoutInput, ScoreInput, SessionSettlement } from './machine-types'
+import type { SessionRequest, StudySession } from './session-types'
 
 export type SessionIntent =
   | { kind: 'start' }

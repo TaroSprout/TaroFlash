@@ -4,7 +4,8 @@ import { activeCardOf, decksOf, isEnding, lifecycleOf, recordOf } from './sessio
 import type { FaceSide } from './session-record-types'
 import { droppedOnServe } from './session-facts'
 import type { StudySession } from './session-types'
-import { NO_EFFECTS, type SliceInput, type SfxEffect, type Step } from './session-effects'
+import type { SfxEffect } from './screen-effects'
+import { NO_EFFECTS, type SliceInput, type Step } from './step'
 
 export type Flip = { card_id: number; side: FaceSide }
 

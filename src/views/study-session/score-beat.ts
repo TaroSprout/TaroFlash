@@ -1,19 +1,15 @@
 import type { PayoutFiring } from '@shared/powerups'
 import { sessionScore } from '@shared/rewards'
 import { roundScore } from '@shared/round'
-import {
-  NO_EFFECTS,
-  type ScoreEffect,
-  type ScoreShown,
-  type SliceInput,
-  type Step
-} from './session-effects'
+import type { ScoreEffect, ScoreShown } from './screen-effects'
+import { NO_EFFECTS, type SliceInput, type Step } from './step'
 import type { SessionFact } from './session-facts'
 import { IDLE, type Handoff } from './session-handoff'
 import { arrivalPreviewOf } from './session-powerups'
 import { activeId, recordOf } from './session-progress'
 import type { SessionRecord } from './session-record-types'
-import type { ScoreInput, StudySession } from './session-types'
+import type { ScoreInput } from './machine-types'
+import type { StudySession } from './session-types'
 
 export type ScoreArrival = { card_id: number; beat: 'arriving' | 'sweep' | 'swept' }
 

@@ -2,23 +2,17 @@ import { isAwardFact } from './session-facts'
 import { draftQueue, indexDecks } from './deck-index'
 import { answerOf, type PromptEffect } from './session-prompts'
 import { createSessionLifecycle } from './runner-lifecycle'
-import type { FlingEffect, ScoreEffect, SfxEffect } from './session-effects'
 import type {
   AwardEffect,
-  LoadoutWaitEffect,
+  InteractionEffect,
   PromptAnswer,
-  RoundEffect,
-  SessionSettlement,
-  StudyEffect
-} from './session-types'
+  RunnerEffect,
+  RunnerReport,
+  SessionSettlement
+} from './machine-types'
+import type { RoundEffect, StudyEffect } from './session-types'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SessionBootstrap, SessionPorts, StudyPorts } from './session-ports'
-
-type InteractionEffect = FlingEffect | SfxEffect | ScoreEffect | PromptEffect
-
-export type RunnerEffect = StudyEffect | AwardEffect | InteractionEffect | LoadoutWaitEffect
-
-export type RunnerReport = SessionSettlement
 
 export type SessionRunner = {
   run: (effects: readonly RunnerEffect[]) => void

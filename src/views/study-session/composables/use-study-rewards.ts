@@ -10,7 +10,7 @@ import type { RoundLoadout } from '@shared/round'
 import { usePaperclipStore } from '@/stores/paperclips'
 import { useInventoryStore } from '@/stores/inventory'
 import { useRewardStore } from '@/stores/rewards'
-import type { BankEffect, SpendEffect } from '../session-types'
+import type { BankEffect, SpendEffect } from '../machine-types'
 import type { SessionPorts } from '../session-ports'
 
 export function useStudyRewardsPort(): SessionPorts['rewards'] {

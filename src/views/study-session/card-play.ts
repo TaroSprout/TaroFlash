@@ -1,5 +1,5 @@
 import type { ReviewPlay } from '@type/study-session'
-import type { SliceInput } from './session-effects'
+import type { SliceInput } from './step'
 import type { SessionFact } from './session-facts'
 import type { Handoff } from './session-handoff'
 

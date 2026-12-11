@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { useMotionStore } from '@/stores/motion'
 import { handBack } from '@/utils/motion/interrupt'
-import type { BankPlay, ScoreShown } from '../session-effects'
+import type { BankPlay, ScoreShown } from '../screen-effects'
 import type { ScoreMotion } from './score-motion'
 import { useStudySessionContext } from './study-session-context'
 import { completionOf, type ScoreHeaderHandle } from './use-study-session'

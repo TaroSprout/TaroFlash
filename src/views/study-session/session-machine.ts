@@ -9,10 +9,11 @@ import { isAwardFact, type SessionFact } from './session-facts'
 import { recordOf } from './session-progress'
 import { reduceAll } from './study-session'
 import { inputStep, type StudyEvent } from './session-inputs'
-import type { ScoreEffect, SliceInput, SfxEffect, Step } from './session-effects'
-import type { RunnerEffect } from './session-runner'
+import type { ScoreEffect, SfxEffect } from './screen-effects'
+import type { SliceInput, Step } from './step'
+import type { AwardEffect, RunnerEffect } from './machine-types'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
-import type { AwardEffect, SessionTransition, StudySession } from './session-types'
+import type { SessionTransition, StudySession } from './session-types'
 
 export type StudyStep = Step<StudyState, RunnerEffect>
 

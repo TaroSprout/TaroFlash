@@ -1,5 +1,5 @@
 import type { SessionPorts } from './session-ports'
-import type { SessionSettlement } from './session-types'
+import type { SessionSettlement } from './machine-types'
 
 export type SessionLifecycle = {
   hold: (ms: number) => void

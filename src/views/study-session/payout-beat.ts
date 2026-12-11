@@ -1,7 +1,7 @@
-import type { SliceInput } from './session-effects'
+import type { SliceInput } from './step'
 import { lifecycleOf } from './session-progress'
 import type { SessionPosition } from './session-position'
-import type { PayoutInput } from './session-types'
+import type { PayoutInput } from './machine-types'
 
 export type PayoutBeat = 'deal' | 'rest'
 

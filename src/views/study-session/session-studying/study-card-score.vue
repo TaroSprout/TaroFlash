@@ -6,7 +6,7 @@ import { currentLocale } from '@/i18n'
 import { formatCount } from '@/utils/number'
 import { cardScoreEnter, cardScoreLeave } from '@/utils/animations/card-score'
 import { motionTransition } from '@/utils/motion/transition'
-import type { ScoreShown } from '../session-effects'
+import type { ScoreShown } from '../screen-effects'
 
 type StudyCardScoreProps = {
   shown: ScoreShown
