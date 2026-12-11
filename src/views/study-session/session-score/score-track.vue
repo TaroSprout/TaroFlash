@@ -42,8 +42,11 @@ const PERCENT = 100
 const TONE_CLASSES: Record<TrackFill['tone'], string> = {
   base: 'bg-(--color-accent-text)',
   bonus: 'bg-(--color-accent-text)/55',
-  gap: 'bgx-diagonal-stripes bgx-size-2 bgx-opacity-40 bgx-color-(--color-raised-pattern)'
+  gap: ''
 }
+
+const GAP_STRIPES =
+  'block size-full bgx-diagonal-stripes bgx-size-2 bgx-opacity-40 bgx-color-(--color-raised-pattern)'
 
 const EASED_CLASSES = 'transition-[width] duration-200 ease-out motion-reduce:transition-none'
 
@@ -118,7 +121,9 @@ function fillLayersOf(track_fills: readonly TrackFill[], track_max: number): Fil
   return track_fills.map((fill, order) => {
     const from = reached
 
-    reached = Math.min(reached + Math.max(fill.value, 0), track_max)
+    const value = Math.max(fill.value, 0)
+
+    reached = Math.min(reached + value, track_max)
 
     return { ...fill, order, from: shareOf(from, track_max), reach: shareOf(reached, track_max) }
   })
@@ -226,7 +231,9 @@ function markLeft(mark: TrackMark): string {
           class="absolute inset-y-0 left-0 rounded-1"
           :class="[TONE_CLASSES[layer.tone], { [EASED_CLASSES]: eased }]"
           :style="fillStyle(layer)"
-        ></div>
+        >
+          <span v-if="layer.tone === 'gap'" :class="GAP_STRIPES"></span>
+        </div>
       </div>
 
       <div
