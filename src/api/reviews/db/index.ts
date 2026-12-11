@@ -2,7 +2,11 @@ import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
 import { FRESH_RUN } from '@/utils/run/defaults'
 import type { ReviewLog } from 'ts-fsrs'
-import type { ReviewPlay, RoundResult, Run, SwipeSignals } from '@type/study-session'
+import type { ReviewPlay, RoundResult, Run, RunRound, SwipeSignals } from '@type/study-session'
+
+type RunRow = Pick<Run, 'stage' | 'tier'>
+
+type RoundRow = { round_stage: number; round_score: number; round_target: number }
 
 export type RecordRoundVars = { session_id: string; round: RoundResult }
 
@@ -123,6 +127,17 @@ export async function recordRound({ session_id, round }: RecordRoundVars): Promi
 }
 
 export async function fetchRun(): Promise<Run> {
+  const run = await fetchRunRow()
+
+  if (!run) return FRESH_RUN
+  if (run.stage === 1) return { ...run, rounds: [] }
+
+  const rounds = await fetchRunRounds(run.stage - 1)
+
+  return { ...run, rounds }
+}
+
+async function fetchRunRow(): Promise<RunRow | null> {
   const { data, error } = await supabase.from('runs').select('stage, tier').maybeSingle()
 
   if (error) {
@@ -130,7 +145,35 @@ export async function fetchRun(): Promise<Run> {
     throw new Error(error.message)
   }
 
-  return data ?? FRESH_RUN
+  return data
+}
+
+async function fetchRunRounds(limit: number): Promise<RunRound[]> {
+  const { data, error } = await supabase
+    .from('study_sessions')
+    .select('round_stage, round_score, round_target, round_cleared')
+    .not('round_stage', 'is', null)
+    .order('created_at', { ascending: false })
+    .limit(limit)
+
+  if (error) {
+    logger.error(error.message)
+    throw new Error(error.message)
+  }
+
+  return runRoundsOf(data ?? [])
+}
+
+function runRoundsOf(rows: readonly RoundRow[]): RunRound[] {
+  const start = rows.findIndex((row) => row.round_stage === 1)
+  const run_rows = start === -1 ? rows : rows.slice(0, start + 1)
+  const rounds = run_rows.map(runRoundOf)
+
+  return rounds.sort((left, right) => left.stage - right.stage)
+}
+
+function runRoundOf({ round_stage, round_score, round_target }: RoundRow): RunRound {
+  return { stage: round_stage, score: round_score, target: round_target }
 }
 
 export async function resetDeckReviews(deck_id: number): Promise<void> {

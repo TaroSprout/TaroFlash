@@ -17,7 +17,11 @@ export type CardReviewResult = {
 
 export type { RoundResult } from '@shared/round'
 
-export type Run = { stage: number; tier: number }
+export type RunRound = { stage: number; score: number; target: number }
+
+export type Run = { stage: number; tier: number; rounds: readonly RunRound[] }
+
+export type RunClimb = Pick<Run, 'stage' | 'rounds'>
 
 export type SwipeSignals = {
   crossed_fail: boolean | null
