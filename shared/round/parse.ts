@@ -7,11 +7,12 @@ export function parseRound(value: unknown): RoundState | undefined {
 
   const score = parsedScore(value.score)
   const dealt = parsedDealt(value.dealt)
-  const { answers, target, tier, boss } = value
+  const { answers, target, tier, boss, crossed_on } = value
 
   if (!score || !dealt || !isFiniteNumber(target)) return undefined
   if (!isCount(tier, 0) || typeof boss !== 'boolean') return undefined
   if (!Array.isArray(answers) || !answers.every(isRoundAnswer)) return undefined
+  if (!isCrossedOn(crossed_on)) return undefined
 
   return {
     score,
@@ -20,7 +21,8 @@ export function parseRound(value: unknown): RoundState | undefined {
     dealt,
     target,
     tier,
-    boss
+    boss,
+    crossed_on
   }
 }
 
@@ -93,6 +95,10 @@ function dealtCardOf({
     lapsed: lapsed === true,
     hard: hard === true
   }
+}
+
+function isCrossedOn(value: unknown): value is number | null {
+  return value === null || Number.isInteger(value)
 }
 
 function isOptionalFlag(value: unknown): boolean {
