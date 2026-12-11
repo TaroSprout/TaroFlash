@@ -48,6 +48,19 @@ export function indexDecks(decks: readonly SessionDeck[]): DeckIndex {
   return index
 }
 
+export function coverPathsOf(
+  cards: readonly Pick<Card, 'deck_id'>[],
+  decks: readonly Pick<SessionDeck, 'id' | 'cover_config'>[]
+): string[] {
+  const entries = decks.map((deck) => [deck.id, deck.cover_config?.image_path] as const)
+  const by_deck = new Map(entries)
+  const paths = cards.flatMap((card) =>
+    card.deck_id === undefined ? [] : (by_deck.get(card.deck_id) ?? [])
+  )
+
+  return [...new Set(paths)]
+}
+
 export function draftQueue(
   cards: Card[],
   top_up: Card[],

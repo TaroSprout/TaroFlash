@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { draftQueue, indexDecks } from '@/views/study-session/deck-index'
+import { coverPathsOf, draftQueue, indexDecks } from '@/views/study-session/deck-index'
 import { HAND_SIZE } from '@/utils/review-pacing/defaults'
 
 function makeDeck(overrides = {}) {
@@ -158,6 +158,25 @@ describe('covers', () => {
 
   test('is empty for an empty deck list', () => {
     expect(indexDecks([]).covers).toEqual([])
+  })
+})
+
+describe('coverPathsOf', () => {
+  test("lists each dealt card's deck image cover once, in deal order", () => {
+    const decks = [
+      { id: 1, cover_config: { image_path: 'a.png' } },
+      { id: 2, cover_config: { image_path: 'b.png' } }
+    ]
+    const cards = [{ deck_id: 2 }, { deck_id: 1 }, { deck_id: 2 }]
+
+    expect(coverPathsOf(cards, decks)).toEqual(['b.png', 'a.png'])
+  })
+
+  test('skips cards with no deck, an unknown deck, or a deck cover without an image', () => {
+    const decks = [{ id: 1, cover_config: { palette: 'green' } }, { id: 2 }]
+    const cards = [{}, { deck_id: 99 }, { deck_id: 1 }, { deck_id: 2 }]
+
+    expect(coverPathsOf(cards, decks)).toEqual([])
   })
 })
 

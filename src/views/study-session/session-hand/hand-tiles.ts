@@ -131,12 +131,6 @@ export function readingOrderOf(index: number, count: number): number {
   return row * cols + col
 }
 
-export function handCoverImagesOf(tiles: readonly HandTile[]): string[] {
-  const paths = tiles.map((tile) => tile.cover?.image_path).filter((path): path is string => !!path)
-
-  return [...new Set(paths)]
-}
-
 function jitterOf(card_id: number, { salt, reach }: { salt: number; reach: number }): number {
   const hash = fmix32(card_id ^ salt)
   const unit = hash / HASH_MAX

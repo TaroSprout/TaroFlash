@@ -1,12 +1,11 @@
 import { createEmptyCard } from 'ts-fsrs'
 import { FRESH_CLIMB } from '@/utils/run/defaults'
 import { backfillRound, dealRound, isDealt, type DealtCard } from '@shared/round'
-import { indexDecks } from './deck-index'
+import { coverPathsOf, indexDecks } from './deck-index'
 import { forecastOf } from './session-grading'
 import { restore, seed, start } from './session-record'
 import { restoreInputOf } from './session-snapshot'
 import { parseSnapshot } from './session-snapshot-parse'
-import { handCoverImagesOf, handTilesOf } from './session-hand/hand-tiles'
 import type { RunClimb } from '@type/study-session'
 import type { RestoreInput, Transition } from './session-record-types'
 import type {
@@ -185,8 +184,7 @@ function warmCovers(
   decks: readonly SessionDeck[]
 ): BootEffect {
   const dealt = queue.flatMap((id) => cards.get(id) ?? [])
-  const tiles = handTilesOf(dealt, decks)
-  const paths = handCoverImagesOf(tiles)
+  const paths = coverPathsOf(dealt, decks)
 
   return { kind: 'warm-covers', paths }
 }
