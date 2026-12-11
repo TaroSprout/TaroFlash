@@ -3,7 +3,7 @@ import { grade, saveConfirmed, saveFailed } from './session-grading'
 import { playPowerUp } from './session-powerups'
 import { recordOf } from './session-progress'
 import { snapshotOf } from './session-snapshot'
-import { load, open, release, retry, type LiveSeed } from './session-boot'
+import { load, nextRound, open, release, retry, type LiveSeed } from './session-boot'
 import type { SessionRecord, SessionStep, Transition } from './session-record-types'
 import type { SessionEvent, SessionTransition, StudyEffect, StudySession } from './session-types'
 
@@ -53,7 +53,7 @@ function routeAfter(done: SessionTransition, event: SessionEvent): SessionTransi
 
 function route(state: StudySession, event: SessionEvent): SessionTransition {
   if (state.status === 'released') return unchanged(state)
-  if (event.type === 'exited') return release()
+  if (event.type === 'next-round') return nextRound(state)
   if (event.type === 'left') return leave(state)
   if (event.type === 'opened') return open(state, event.deck_ids, event.stored)
   if (event.type === 'retried') return retry(state)

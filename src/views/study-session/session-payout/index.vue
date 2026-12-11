@@ -32,7 +32,7 @@ type SessionPayoutProps = {
 const { score, target, bonuses, drops, beat } = defineProps<SessionPayoutProps>()
 
 const emit = defineEmits<{
-  (e: 'close'): void
+  (e: 'cash-out'): void
   (e: 'dealt'): void
 }>()
 
@@ -46,9 +46,8 @@ const loot = useTemplateRef('loot')
 const footer = useTemplateRef('footer')
 
 const { is_cashing, cashOut } = usePayoutFlow({
-  cash: () => Promise.resolve(),
   cancel: () => cancel(),
-  onFinished: () => emit('close')
+  onFinished: () => emit('cash-out')
 })
 
 let mounted = false

@@ -112,7 +112,7 @@ function onPaneEnterStart() {
           :drops="round_loot"
           :beat="payout_beat"
           @dealt="dispatch({ type: 'payout-dealt' })"
-          @close="intend({ kind: 'exit' })"
+          @cash-out="intend({ kind: 'cash-out' })"
         />
       </dialog-card-pager>
     </div>

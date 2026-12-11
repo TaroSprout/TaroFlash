@@ -17,7 +17,6 @@ export type NavIntent =
   | { kind: 'back' }
   | { kind: 'dismiss' }
   | { kind: 'leave' }
-  | { kind: 'exit' }
   | { kind: 'toggle-pouch' }
 
 type PositionIntent = Extract<NavIntent, { kind: 'stop-edit' | 'back' | 'dismiss' }>
@@ -37,8 +36,6 @@ const POSITION_STEPS: Record<PositionIntent['kind'], StepFrom> = {
 
 const LEAVE: NavStep = { leave: true }
 
-const EXIT: NavStep = { exit: true }
-
 const DEAL: NavStep = { hand: true }
 
 export function navStepFor(
@@ -48,7 +45,6 @@ export function navStepFor(
   intent: NavIntent
 ): NavStep | null {
   if (intent.kind === 'leave') return LEAVE
-  if (intent.kind === 'exit') return EXIT
   if (intent.kind === 'deal') return idle ? DEAL : null
   if (intent.kind === 'edit') return idle ? activeStepOf(session, position, editFrom) : null
   if (intent.kind === 'toggle-pouch')

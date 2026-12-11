@@ -1,5 +1,11 @@
 import type { StudyBonus } from '@shared/rewards'
-import { roundBonuses, roundClips, type RoundEnding } from '@shared/round'
+import {
+  finishRound,
+  roundBonuses,
+  roundClips,
+  type RoundEnding,
+  type RoundResult
+} from '@shared/round'
 import { activeId } from './session-progress'
 import type { SessionRecord } from './session-record-types'
 
@@ -17,4 +23,10 @@ export function recordClips(record: SessionRecord): number {
   const ending = roundEndingOf(record)
 
   return roundClips(record.round, ending)
+}
+
+export function finishedRoundOf(record: SessionRecord): RoundResult {
+  const ending = roundEndingOf(record)
+
+  return finishRound(record.round, ending).result
 }

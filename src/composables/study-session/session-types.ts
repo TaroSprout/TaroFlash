@@ -71,7 +71,7 @@ export type SessionRequest =
   | { type: 'started'; powerups: RoundLoadout }
   | { type: 'graded'; scheduled: ScheduledGrade }
   | { type: 'left' }
-  | { type: 'exited' }
+  | { type: 'next-round' }
   | { type: 'card-save-requested'; card_id: number; values: Partial<Card> }
   | { type: 'delete-requested'; card_ids: number[] }
   | { type: 'card-removed'; card_id: number }

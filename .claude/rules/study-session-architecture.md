@@ -40,6 +40,8 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - Decide stop vs. release on leave in `reduce` (`left`), never at the call site.
 - **Show the payout for every session that reaches `summary`, even one that banks no clips** —
   never release it in `reduce` or skip it with a Vue check on `session_clips`.
+- **Start the next round from the payout with the `cash-out` intent, which requests `next-round`**
+  — the session goes back to `loading` in the same modal, never through an exit and a reopen.
 - Hold the card-save `saving` flag on the live `StudySession`, never in a ref or the persisted
   record.
 - **Fetch the bootstrap by awaiting the query's `refetch()` inside the `api` port**, never by
