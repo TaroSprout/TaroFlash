@@ -2,7 +2,6 @@ import { closeConfirmed, drop, holdExpired, start, stop } from './session-record
 import { grade, saveConfirmed, saveFailed } from './session-grading'
 import { playPowerUp } from './session-powerups'
 import { recordOf } from './session-progress'
-import { recordClips } from './session-bonuses'
 import { snapshotOf } from './session-snapshot'
 import { load, open, release, retry, type LiveSeed } from './session-boot'
 import type { SessionRecord, SessionStep, Transition } from './session-record-types'
@@ -68,9 +67,7 @@ function route(state: StudySession, event: SessionEvent): SessionTransition {
 
   if (!('live' in loaded)) return loaded
 
-  const live = liveSession(loaded)
-
-  return concluded(state, live)
+  return liveSession(loaded)
 }
 
 function isRecordEvent(event: SessionEvent): event is RecordEvent {
@@ -107,21 +104,7 @@ function stepLive(state: StudySession, step: SessionStep): SessionTransition {
 
   if (transition.record === state.record) return { state, effects, facts }
 
-  const next = { state: { ...state, record: transition.record }, effects, facts }
-
-  return concluded(state, next)
-}
-
-function concluded(before: StudySession, transition: SessionTransition): SessionTransition {
-  const record = recordOf(transition.state)
-
-  if (record?.phase !== 'summary' || recordOf(before)?.phase === 'summary') return transition
-  if (recordClips(record) > 0) return transition
-
-  const released = release()
-  const effects = [...transition.effects, ...released.effects]
-
-  return { state: released.state, effects, facts: transition.facts }
+  return { state: { ...state, record: transition.record }, effects, facts }
 }
 
 function persisted(before: StudySession, next: SessionTransition): SessionTransition {

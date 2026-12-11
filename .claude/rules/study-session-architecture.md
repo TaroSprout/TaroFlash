@@ -38,8 +38,8 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - **End a session only through a record transition** — `stop`, or the finish its own transitions
   reach — never by writing `phase` from outside one.
 - Decide stop vs. release on leave in `reduce` (`left`), never at the call site.
-- **Skip the payout for a session that banks no clips by releasing in `reduce` when the record
-  reaches `summary`** — never by a Vue check on `session_clips`.
+- **Show the payout for every session that reaches `summary`, even one that banks no clips** —
+  never release it in `reduce` or skip it with a Vue check on `session_clips`.
 - Hold the card-save `saving` flag on the live `StudySession`, never in a ref or the persisted
   record.
 - **Fetch the bootstrap by awaiting the query's `refetch()` inside the `api` port**, never by

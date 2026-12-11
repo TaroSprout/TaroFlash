@@ -200,7 +200,7 @@ describe('a finish that banks no clips', () => {
     return effects.map((effect) => effect.kind)
   }
 
-  test('releases once the last save settles, ending the record before it exits', () => {
+  test('shows the payout once the last save settles, never exiting', () => {
     const flying = graded(idle(live({ queue: [1] })), Rating.Again, CTX).state
     const { state, effects } = step(
       flying,
@@ -209,19 +209,18 @@ describe('a finish that banks no clips', () => {
     )
     const kinds = kindsOf(effects)
 
-    expect(state.session.status).toBe('released')
+    expect(state.session.record.phase).toBe('summary')
     expect(kinds).toContain('flush')
-    expect(kinds.indexOf('flush')).toBeLessThan(kinds.indexOf('clear-snapshot'))
-    expect(kinds.slice(-2)).toEqual(['clear-snapshot', 'exit'])
-    expect(kinds).not.toContain('persist')
+    expect(kinds).not.toContain('exit')
+    expect(kinds.at(-1)).toBe('persist')
   })
 
-  test('a leave releases straight away, never opening the payout', () => {
+  test('a leave opens the payout', () => {
     const reviewed = live({ entries: [studyEntry(1)] })
     const { state, effects } = intend(studyState(reviewed), { kind: 'leave' })
 
-    expect(state.session.status).toBe('released')
-    expect(kindsOf(effects).slice(-2)).toEqual(['clear-snapshot', 'exit'])
+    expect(state.ui.position).toEqual({ phase: 'summary' })
+    expect(kindsOf(effects)).not.toContain('exit')
   })
 })
 
@@ -297,7 +296,7 @@ describe('session rewards', () => {
 
     const { state, effects } = intend(studyState(session), { kind: 'leave' }, CTX)
 
-    expect(state.session.status).toBe('released')
+    expect(state.session.record.phase).toBe('summary')
     expect(effectsOf(effects, 'bank-score')).toEqual([])
     expect(effects).toContainEqual({
       kind: 'spend',

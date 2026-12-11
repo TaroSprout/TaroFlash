@@ -305,14 +305,13 @@ describe('a refresh-resume', () => {
     expect(sessionOf(engine).status).toBe('live')
   })
 
-  test('resuming a completed snapshot that banks no clips clears it and exits', async () => {
+  test('resuming a completed snapshot that banks no clips lands on its payout', async () => {
     const { engine, ports } = await openedEngine({
       stored: snapshot({ queue: [], completed: true })
     })
 
-    expect(sessionOf(engine).status).toBe('released')
-    expect(ports.storage.clear).toHaveBeenCalled()
-    expect(ports.host.exit).toHaveBeenCalledOnce()
+    expect(sessionOf(engine).record.phase).toBe('summary')
+    expect(ports.host.exit).not.toHaveBeenCalled()
   })
 
   test('a failed card fetch lands on load-failed', async () => {

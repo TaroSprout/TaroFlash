@@ -104,12 +104,12 @@ describe('step / starting position', () => {
     expect(state.ui.position).toEqual(PAYOUT)
   })
 
-  test('a leave that banks no clips skips the summary and releases', () => {
+  test('a leave that banks no clips still opens the payout', () => {
     const unbanked = live('studying', { entries: [entry(1)] })
     const { state, effects } = intend(studyState(unbanked), { kind: 'leave' })
 
-    expect(state.session.status).toBe('released')
-    expect(effects).toContainEqual(EXIT)
+    expect(state.ui.position).toEqual(PAYOUT)
+    expect(effects).not.toContainEqual(EXIT)
   })
 
   test('a session change inside the summary keeps the payout', () => {
