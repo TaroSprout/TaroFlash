@@ -3,7 +3,6 @@ import type { RunClimb } from '@type/study-session'
 import type { HandCharges, SlottedKey } from '@shared/powerups'
 import type { StudyBonus } from '@shared/rewards'
 import {
-  handLeftOf,
   overdueIdsOf,
   roundBonuses,
   roundClips,
@@ -11,7 +10,6 @@ import {
   roundScore,
   targetOf,
   type ArrivalPreview,
-  type HandLeft,
   type RoundScore
 } from '@shared/round'
 import { FRESH_CLIMB } from '@/utils/run/defaults'
@@ -29,11 +27,13 @@ import {
   activeId,
   cardsOf,
   decksOf,
+  handLeftOf,
   lifecycleOf,
   nextId,
   recordOf,
   type StudyCard,
   type FaceSide,
+  type HandLeft,
   type SessionRecord,
   type StudySession
 } from '@/composables/study-session'
@@ -165,7 +165,7 @@ function recordFacetOf(record: SessionRecord | null): RecordFacet {
     arrival_preview: arrivalPreviewOf(record),
     hand_charges: chargesLeftOf(record),
     overdue_ids: overdueIdsOf(record.round),
-    hand_left: handLeftOf(record.round)
+    hand_left: handLeftOf(record)
   }
 }
 
