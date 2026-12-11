@@ -1,4 +1,4 @@
-import PayoutFooterComponent from '@/components/rewards/session-payout/payout-footer.vue'
+import PayoutFooterComponent from '@/views/study-session/session-payout/payout-footer.vue'
 import { Section } from '@tests/support/vtu/section'
 import { Paperclips } from '@tests/support/components/ui-kit/paperclips/paperclips.js'
 import { PAYOUT_FOOTER } from './selectors.js'
@@ -9,14 +9,6 @@ export class PayoutFooter extends Section {
 
   get footer() {
     return this.el('footer')
-  }
-
-  get balance() {
-    return this.el('balance')
-  }
-
-  get balance_after() {
-    return this.el('balance-after')
   }
 
   get cash_out() {
@@ -33,13 +25,5 @@ export class PayoutFooter extends Section {
 
   get cash_out_chip_amount() {
     return new Paperclips(() => this.cash_out_chip).amount
-  }
-
-  get balance_paperclips() {
-    return new Paperclips(() => this.balance, { rootless: true })
-  }
-
-  get balance_after_paperclips() {
-    return new Paperclips(() => this.balance_after, { rootless: true })
   }
 }

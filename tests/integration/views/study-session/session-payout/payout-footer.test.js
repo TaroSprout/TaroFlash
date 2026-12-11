@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { PayoutFooter } from '@tests/support/components/rewards/session-payout/payout-footer/payout-footer.js'
+import { PayoutFooter } from '@tests/support/views/study-session/sections/session-payout/payout-footer/payout-footer.js'
 import { hideFooter } from '@/utils/animations/payout-awards'
 
 vi.mock('@/utils/animations/payout-awards', () => ({
@@ -13,8 +13,7 @@ vi.mock('vue-i18n', async (importOriginal) => {
 
 const FOOTER_PROPS = {
   is_dealt: true,
-  total_earned: 5,
-  balance: { before: 45, after: 50 }
+  total_earned: 5
 }
 
 function mountFooter(props = {}) {
@@ -41,50 +40,6 @@ describe('payout-footer', () => {
     await footer.cash_out.trigger('click')
 
     expect(footer.emitted('cash-out')).toHaveLength(1)
-  })
-
-  test('the balance line shows the before balance with the icon, and the after balance without one', () => {
-    const footer = mountFooter({ balance: { before: 45, after: 50 } })
-
-    const balance = footer.balance_paperclips
-    expect(balance.icons).toHaveLength(1)
-    expect(balance.amount.text()).toBe('45')
-
-    const after = footer.balance_after
-    expect(after.text()).toBe('50')
-    expect(footer.balance_after_paperclips.icon.exists()).toBe(false)
-  })
-
-  test('the after balance groups thousands like the before balance', () => {
-    const footer = mountFooter({ balance: { before: 97723, after: 97727 } })
-
-    const after = footer.balance_after
-    expect(after.text()).toBe('97,727')
-  })
-})
-
-describe('payout-footer balance line', () => {
-  test('shows the balance line once the balance is known', () => {
-    const footer = mountFooter()
-
-    expect(footer.balance.exists()).toBe(true)
-  })
-
-  test('hides only the balance line while the balance is unknown', () => {
-    const footer = mountFooter({ balance: null })
-
-    expect(footer.balance.exists()).toBe(false)
-    expect(footer.cash_out.exists()).toBe(true)
-    expect(footer.cash_out_amount.text()).toBe('5')
-  })
-
-  test('shows the balance line once a late balance arrives', async () => {
-    const footer = mountFooter({ balance: null })
-
-    await footer.setProps({ balance: { before: 45, after: 50 } })
-
-    expect(footer.balance_paperclips.amount.text()).toBe('45')
-    expect(footer.balance_after.text()).toBe('50')
   })
 })
 
