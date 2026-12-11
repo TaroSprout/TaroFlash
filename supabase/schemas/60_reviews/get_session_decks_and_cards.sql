@@ -68,32 +68,51 @@ CREATE FUNCTION public.get_session_decks_and_cards(p_deck_ids bigint[]) RETURNS 
     ) AS cards,
 
     (
-      SELECT jsonb_agg(t.card_json ORDER BY t.ord) AS arr
+      SELECT jsonb_agg(
+        to_jsonb(cwi) || jsonb_build_object(
+          'review', to_jsonb(r),
+          'mods', COALESCE((
+            SELECT jsonb_agg(jsonb_build_object('key', m.key, 'temporary', m.temporary) ORDER BY m.key)
+            FROM public.card_mods m WHERE m.card_id = cwi.id
+          ), '[]'::jsonb),
+          'last_rating', (
+            SELECT l.rating FROM public.review_logs l
+            WHERE l.card_id = cwi.id
+            ORDER BY l.review DESC, l.id DESC LIMIT 1
+          )
+        )
+        ORDER BY pick.ord
+      ) AS arr
       FROM (
         SELECT
-          to_jsonb(cwi) || jsonb_build_object(
-            'review', to_jsonb(r),
-            'mods', COALESCE((
-              SELECT jsonb_agg(jsonb_build_object('key', m.key, 'temporary', m.temporary) ORDER BY m.key)
-              FROM public.card_mods m WHERE m.card_id = cwi.id
-            ), '[]'::jsonb),
-            'last_rating', (
-              SELECT l.rating FROM public.review_logs l
-              WHERE l.card_id = cwi.id
-              ORDER BY l.review DESC, l.id DESC LIMIT 1
+          banded.card_id,
+          row_number() OVER (ORDER BY banded.pick_key, banded.band) AS ord
+        FROM (
+          SELECT
+            ranked.card_id,
+            ranked.band,
+            (row_number() OVER (PARTITION BY ranked.band ORDER BY ranked.weakness) - 0.5)
+              / CASE ranked.band WHEN 2 THEN 0.4 ELSE 0.3 END AS pick_key
+          FROM (
+            SELECT
+              c.id AS card_id,
+              row_number() OVER w AS weakness,
+              ntile(3) OVER w AS band
+            FROM public.cards_with_images c
+            JOIN public.reviews rv ON rv.card_id = c.id
+            WHERE c.deck_id = ANY(p_deck_ids)
+              AND public.deck_lock_deadline(c.deck_id) IS NULL
+              AND rv.due > now()
+            WINDOW w AS (
+              ORDER BY public.elapsed_stability_ratio(rv.last_review, rv.stability) DESC NULLS FIRST, rv.due, c.rank
             )
-          ) AS card_json,
-          row_number() OVER (
-            ORDER BY public.elapsed_stability_ratio(r.last_review, r.stability) DESC NULLS FIRST, r.due, cwi.rank
-          ) AS ord
-        FROM public.cards_with_images cwi
-        JOIN public.reviews r ON r.card_id = cwi.id
-        WHERE cwi.deck_id = ANY(p_deck_ids)
-          AND public.deck_lock_deadline(cwi.deck_id) IS NULL
-          AND r.due > now()
-        ORDER BY public.elapsed_stability_ratio(r.last_review, r.stability) DESC NULLS FIRST, r.due, cwi.rank
+          ) AS ranked
+        ) AS banded
+        ORDER BY banded.pick_key, banded.band
         LIMIT 20
-      ) AS t
+      ) AS pick
+      JOIN public.cards_with_images cwi ON cwi.id = pick.card_id
+      JOIN public.reviews r ON r.card_id = cwi.id
     ) AS top_up;
 $$;
 
