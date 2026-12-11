@@ -21,7 +21,7 @@ function fakePorts(clock) {
         decks: DECKS,
         cards: [card(1), card(2)],
         top_up: [],
-        run: { stage: 1, tier: 0 }
+        run: { stage: 1, tier: 0, rounds: [] }
       }),
       fetchCards: vi.fn().mockResolvedValue([]),
       saveReview: vi.fn(() => new Promise(() => {})),

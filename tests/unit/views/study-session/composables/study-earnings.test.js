@@ -72,7 +72,12 @@ function storedPorts(stored) {
     api: {
       ...real.api,
       fetchBootstrap: () =>
-        Promise.resolve({ decks: [], cards: CARDS, top_up: [], run: { stage: 1, tier: 0 } }),
+        Promise.resolve({
+          decks: [],
+          cards: CARDS,
+          top_up: [],
+          run: { stage: 1, tier: 0, rounds: [] }
+        }),
       fetchCards: () => Promise.resolve(CARDS)
     },
     storage: { ...real.storage, read: () => stored },
