@@ -1,6 +1,6 @@
 import { gsap } from 'gsap'
 
-const ROW_STAGGER = 0.12
+const ROW_STAGGER = 0.2
 const ROW_TRAVEL = 16
 const ROW_DURATION = 0.5
 
