@@ -53,7 +53,12 @@ const track_label = computed(() => {
         aria-hidden="true"
         class="font-display text-base leading-none text-ink-muted"
       >
-        <ui-icon v-if="reached" data-testid="session-header-score__target-icon" src="award" />
+        <ui-icon
+          v-if="reached"
+          data-testid="session-header-score__target-icon"
+          src="award"
+          class="size-4"
+        />
         <template v-else>{{ target_label }}</template>
       </span>
     </div>
