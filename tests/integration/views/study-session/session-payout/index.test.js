@@ -4,6 +4,7 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { emitSfx } from '@/sfx/bus'
 import { hideFooter } from '@/utils/animations/payout-awards'
 import { revealAndCount } from '@/utils/animations/payout-footer'
+import { holdPayout } from '@/utils/animations/payout-holds'
 import { dealLoot, hideLoot, restLoot } from '@/utils/animations/payout-loot'
 import { dealRows, hideRows, restRows } from '@/utils/animations/payout-rows'
 import { hideTrack, placeTrack, sweepTrack } from '@/utils/animations/score-track'
@@ -26,6 +27,11 @@ vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
 }))
 
 vi.mock('@/utils/animations/payout-footer', () => ({ revealAndCount: vi.fn() }))
+
+vi.mock('@/utils/animations/payout-holds', async (importOriginal) => ({
+  ...(await importOriginal()),
+  holdPayout: vi.fn()
+}))
 
 vi.mock('@/utils/animations/payout-loot', () => ({
   dealLoot: vi.fn(),
@@ -97,6 +103,25 @@ function heldHandle(step) {
   return handle
 }
 
+function passedHold() {
+  const handle = heldHandle(holdPayout)
+  handle.resolveDone()
+  return handle
+}
+
+function holdHandles() {
+  return handles.filter((handle) => handle.step === holdPayout)
+}
+
+async function landHold(index) {
+  holdHandles()[index].resolveDone()
+  await flushPromises()
+}
+
+function heldHolds() {
+  vi.mocked(holdPayout).mockImplementation(() => heldHandle(holdPayout))
+}
+
 function handleOf(step) {
   return handles.find((handle) => handle.step === step)
 }
@@ -130,6 +155,7 @@ describe('SessionPayout (index.vue)', () => {
         .mockReset()
         .mockImplementation(() => heldHandle(step))
     }
+    vi.mocked(holdPayout).mockReset().mockImplementation(passedHold)
     for (const mock of [
       hideTrack,
       placeTrack,
@@ -307,6 +333,67 @@ describe('SessionPayout (index.vue)', () => {
       expect(dealRows).not.toHaveBeenCalled()
       expect(dealLoot).toHaveBeenCalledTimes(1)
       expect(wrapper.emitted('dealt')).toBeUndefined()
+    })
+  })
+
+  describe('holds', () => {
+    test('holds before the sweep, the rows, the loot and the footer, in that order', async () => {
+      heldHolds()
+      mountPayout()
+      await flushPromises()
+
+      expect(vi.mocked(holdPayout).mock.calls).toEqual([[0.3]])
+      expect(sweepTrack).not.toHaveBeenCalled()
+
+      await landHold(0)
+      expect(sweepTrack).toHaveBeenCalledTimes(1)
+
+      await land(sweepTrack)
+      expect(vi.mocked(holdPayout).mock.calls.at(-1)).toEqual([0.4])
+      expect(dealRows).not.toHaveBeenCalled()
+
+      await landHold(1)
+      await land(dealRows)
+      expect(vi.mocked(holdPayout).mock.calls.at(-1)).toEqual([0.35])
+      expect(dealLoot).not.toHaveBeenCalled()
+
+      await landHold(2)
+      await land(dealLoot)
+      expect(vi.mocked(holdPayout).mock.calls.at(-1)).toEqual([0.5])
+      expect(revealAndCount).not.toHaveBeenCalled()
+
+      await landHold(3)
+      expect(revealAndCount).toHaveBeenCalledTimes(1)
+    })
+
+    test('cashing out during a hold stops the sequence there', async () => {
+      heldHolds()
+      const wrapper = mountPayout()
+      await flushPromises()
+      await landHold(0)
+      await land(sweepTrack)
+
+      await wrapper.footer.cash_out.trigger('click')
+      await flushPromises()
+
+      expect(holdHandles()[1].kill).toHaveBeenCalled()
+      expect(dealRows).not.toHaveBeenCalled()
+      expect(wrapper.emitted('dealt')).toBeUndefined()
+      expect(wrapper.emitted('close')).toHaveLength(1)
+    })
+
+    test('unmounting during a hold stops the sequence there', async () => {
+      heldHolds()
+      const wrapper = mountPayout()
+      await flushPromises()
+      const emitted = () => wrapper.emitted()
+
+      wrapper.unmount()
+      await flushPromises()
+
+      expect(holdHandles()[0].kill).toHaveBeenCalled()
+      expect(sweepTrack).not.toHaveBeenCalled()
+      expect(emitted().dealt).toBeUndefined()
     })
   })
 
