@@ -1,4 +1,5 @@
 import type { ItemKey } from '@shared/items'
+import type { PowerUpKey } from '@shared/powerups'
 import {
   ladderRung,
   roundCleared,
@@ -44,8 +45,6 @@ const ROW_LABELS: Record<RewardKey, string> = {
   [roundCleared.key]: 'session-payout.award-row.round-cleared-label'
 }
 
-export const NO_LOOT: readonly PayoutLoot[] = []
-
 export function payoutResultOf(score: RoundScore | null, target: number | null): PayoutResult {
   const round = {
     points: score?.points ?? 0,
@@ -59,6 +58,14 @@ export function payoutResultOf(score: RoundScore | null, target: number | null):
 
 export function buildAwards(bonuses: readonly StudyBonus[]): PayoutAward[] {
   return bonuses.map(awardOf)
+}
+
+export function buildLoot(drops: readonly PowerUpKey[]): PayoutLoot[] {
+  const counts = new Map<PowerUpKey, number>()
+
+  for (const key of drops) counts.set(key, (counts.get(key) ?? 0) + 1)
+
+  return [...counts].map(([key, count]) => ({ key, count }))
 }
 
 export function rowLabelOf(key: RewardKey) {
