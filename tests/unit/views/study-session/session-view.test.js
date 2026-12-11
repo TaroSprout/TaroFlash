@@ -6,6 +6,7 @@ import { sessionViewOf, viewOf } from '@/views/study-session/machine/session-vie
 import { createStudySession } from '@/views/study-session/shell/session-engine'
 import { activeCardOf } from '@/composables/study-session/session-progress'
 import { snapshotOf } from '@/composables/study-session/session-snapshot'
+import { drop } from '@/composables/study-session/session-record'
 import { startPowerUps } from '@shared/powerups'
 import { POINTS_PER_PASS } from '@shared/rewards'
 import { answerRound } from '@shared/round'
@@ -131,6 +132,13 @@ describe('session reads', () => {
     const view = sessionViewOf(live({ queue: [1, 2, 3], served: [1] }))
 
     expect(view.hand_left).toEqual({ left: 2, size: 3 })
+  })
+
+  test('a card removed from the hand no longer counts toward what is left', () => {
+    const session = live({ queue: [1, 2, 3] })
+    const record = drop(session.record, 2).record
+
+    expect(sessionViewOf({ ...session, record }).hand_left).toEqual({ left: 2, size: 2 })
   })
 
   test('the session clips are the banked figure of the live score', () => {
