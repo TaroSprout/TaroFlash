@@ -1,13 +1,10 @@
 import { grantOp, spendOp, useLedgerStore, type LedgerOp } from '@/stores/ledger'
 import { useSessionStore } from '@/stores/session'
-import type { ItemDeclaration, ItemKey } from '@shared/items'
-import { POWER_UP_BY_KEY, type PowerUpKey } from '@shared/powerups'
+import type { PowerUpKey } from '@shared/powerups'
 
 type OwnedCount = (key: PowerUpKey) => number
 
-type RoomFor = (item: ItemDeclaration<ItemKey>) => number
-
-export function useCharges(ownedCountOf: OwnedCount, roomFor: RoomFor) {
+export function useCharges(ownedCountOf: OwnedCount) {
   const session = useSessionStore()
   const ledger = useLedgerStore()
 
@@ -16,25 +13,27 @@ export function useCharges(ownedCountOf: OwnedCount, roomFor: RoomFor) {
   }
 
   function spendOne(key: PowerUpKey, occasion: string): void {
+    const known = ledger.visible.owned !== undefined
+
+    if (known && ownedCountOf(key) <= 0) return
+
     const op = spendOp({ key, occasion })
 
-    enqueueOnce(op, () => ownedCountOf(key))
+    enqueueOnce(op)
   }
 
   function grantItem(key: PowerUpKey, occasion: string): void {
     const op = grantOp({ key, occasion })
-    const { item } = POWER_UP_BY_KEY[key]
 
-    enqueueOnce(op, () => roomFor(item))
+    enqueueOnce(op)
   }
 
-  function enqueueOnce(op: LedgerOp, headroom: () => number): void {
+  function enqueueOnce(op: LedgerOp): void {
     if (!session.user?.id) return
 
     const queued = ledger.ops.some(({ id }) => id === op.id)
-    const known = ledger.visible.owned !== undefined
 
-    if (queued || (known && headroom() <= 0)) return
+    if (queued) return
 
     ledger.enqueue(op)
   }
