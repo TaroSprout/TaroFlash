@@ -1,7 +1,6 @@
 export type {
   ArrivalPreview,
   DealtCard,
-  HandLeft,
   Payout,
   RoundAnswer,
   RoundDepth,
@@ -34,7 +33,6 @@ export { clearTierOf, roundBonuses, roundClips } from './bonuses.ts'
 
 export {
   canPlayRound,
-  handLeftOf,
   isDealt,
   overdueIdsOf,
   roundCharges,

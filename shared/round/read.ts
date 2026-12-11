@@ -8,7 +8,7 @@ import {
   type PlayContext,
   type SlottedKey
 } from '@shared/powerups'
-import type { HandLeft, RoundScore, RoundState } from './types.ts'
+import type { RoundScore, RoundState } from './types.ts'
 
 const NO_KEYS: readonly SlottedKey[] = []
 
@@ -45,10 +45,4 @@ export function overdueIdsOf(round: RoundState): number[] {
 
 export function isDealt(round: RoundState, card_id: number): boolean {
   return card_id in round.dealt
-}
-
-export function handLeftOf(round: RoundState): HandLeft {
-  const size = Object.keys(round.dealt).length
-
-  return { left: size - round.answers.length, size }
 }
