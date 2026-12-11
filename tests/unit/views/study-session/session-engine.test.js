@@ -35,7 +35,7 @@ function card(id, overrides = {}) {
 
 function snapshot({ score, target, dealt, powerups, ...overrides } = {}) {
   return {
-    version: 7,
+    version: 8,
     round: testRound({ score, target, dealt, powerups }),
     session_id: 'sess-1',
     deck_ids: [1],

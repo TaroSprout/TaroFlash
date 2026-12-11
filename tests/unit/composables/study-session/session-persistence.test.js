@@ -14,7 +14,7 @@ beforeEach(() => {
 
 function makeSnapshot(overrides = {}) {
   return {
-    version: 7,
+    version: 8,
     session_id: 'a1b2c3d4-0000-4000-8000-000000000000',
     deck_ids: [1],
     queue: [10, 11],
@@ -108,6 +108,13 @@ describe('readResumableDeckIds', () => {
     const score = { points: 20, fortune: 1, scored: [10] }
 
     writeStoredSnapshot(makeSnapshot({ version: 6, score, dealt: {}, target: 1 }))
+
+    expect(readResumableDeckIds()).toBeUndefined()
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+  })
+
+  test('clears a v7 snapshot whose payout was converted from points', () => {
+    writeStoredSnapshot(makeSnapshot({ version: 7, completed: true }))
 
     expect(readResumableDeckIds()).toBeUndefined()
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
