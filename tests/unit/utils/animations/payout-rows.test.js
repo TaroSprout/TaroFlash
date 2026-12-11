@@ -72,11 +72,11 @@ describe('dealRows', () => {
     const timeline = dealRows(els, vi.fn())
 
     expect(timeline.state.tweens.map((tween) => tween.target)).toEqual(els)
-    expect(timeline.state.tweens.map((tween) => tween.position)).toEqual([0, 0.2, 0.4])
+    expect(timeline.state.tweens.map((tween) => tween.position)).toEqual([0, 0.15, 0.3])
     expect(timeline.state.tweens[0].vars).toEqual({
       y: 0,
       opacity: 1,
-      duration: 0.5,
+      duration: 0.35,
       ease: 'spring'
     })
   })
@@ -88,7 +88,7 @@ describe('dealRows', () => {
 
     expect(timeline.state.calls.map((call) => [call.params, call.position])).toEqual([
       [[0], 0],
-      [[1], 0.2]
+      [[1], 0.15]
     ])
     expect(timeline.state.calls.every((call) => call.fn === onArrive)).toBe(true)
   })

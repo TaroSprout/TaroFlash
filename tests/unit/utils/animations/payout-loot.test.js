@@ -80,7 +80,7 @@ describe('dealLoot', () => {
 
     expect(timeline.state.to[0]).toEqual({
       target: heading,
-      vars: { opacity: 1, duration: 0.3, ease: 'out' }
+      vars: { opacity: 1, duration: 0.2, ease: 'out' }
     })
   })
 
@@ -94,8 +94,8 @@ describe('dealLoot', () => {
       [1, { count: 2, peek: 0, stage: 48 }]
     ])
     expect(timeline.state.added).toEqual([
-      { child: { dealt: 0, el: cards[0] }, position: 0.3 },
-      { child: { dealt: 1, el: cards[1] }, position: 0.3 }
+      { child: { dealt: 0, el: cards[0] }, position: 0.2 },
+      { child: { dealt: 1, el: cards[1] }, position: 0.2 }
     ])
   })
 
