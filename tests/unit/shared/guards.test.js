@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'vite-plus/test'
-import { isFiniteNumber, isNonEmptyString, isPlainObject, isString } from '@shared/guards.ts'
+import {
+  isCount,
+  isFiniteNumber,
+  isNonEmptyString,
+  isPlainObject,
+  isString
+} from '@shared/guards.ts'
 
 describe('isPlainObject', () => {
   test('accepts object literals', () => {
@@ -28,6 +34,20 @@ describe('isFiniteNumber', () => {
     expect(isFiniteNumber(-Infinity)).toBe(false)
     expect(isFiniteNumber('1')).toBe(false)
     expect(isFiniteNumber(null)).toBe(false)
+  })
+})
+
+describe('isCount', () => {
+  test('accepts an integer at or above the minimum', () => {
+    expect(isCount(0, 0)).toBe(true)
+    expect(isCount(3, 1)).toBe(true)
+  })
+
+  test('rejects a value below the minimum, a fraction, or a non-number', () => {
+    expect(isCount(0, 1)).toBe(false)
+    expect(isCount(1.5, 0)).toBe(false)
+    expect(isCount(Infinity, 0)).toBe(false)
+    expect(isCount('2', 0)).toBe(false)
   })
 })
 

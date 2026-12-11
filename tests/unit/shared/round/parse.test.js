@@ -11,7 +11,9 @@ const VALID = testRound({
   ],
   powerups: startPowerUps(['beginners_luck'], { draw_again: 1 }),
   dealt: { 1: DEALT_CARD, 2: { ...DEALT_CARD, foil: true } },
-  target: 30
+  target: 30,
+  tier: 2,
+  boss: true
 })
 
 function stored(round) {
@@ -50,6 +52,22 @@ describe('parseRound', () => {
     ['not finite', Infinity]
   ])('rejects a target %s', (_, target) => {
     expect(parseRound({ ...stored(VALID), target })).toBeUndefined()
+  })
+
+  test.each([
+    ['missing', undefined],
+    ['not a number', '2'],
+    ['fractional', 1.5],
+    ['negative', -1]
+  ])('rejects a tier %s', (_, tier) => {
+    expect(parseRound({ ...stored(VALID), tier })).toBeUndefined()
+  })
+
+  test.each([
+    ['missing', undefined],
+    ['not a boolean', 'true']
+  ])('rejects a boss flag %s', (_, boss) => {
+    expect(parseRound({ ...stored(VALID), boss })).toBeUndefined()
   })
 
   test.each([

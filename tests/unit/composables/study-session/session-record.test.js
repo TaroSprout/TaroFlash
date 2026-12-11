@@ -54,7 +54,8 @@ function passingEntries(count) {
   return Array.from({ length: count }, (_, index) => entry(index + 1))
 }
 
-const bank = (clips) => ({ kind: 'bank-score', clips })
+const cleared = (clips) => ({ kind: 'bank-score', key: 'study.round_cleared', clips })
+const ladder = (clips) => ({ kind: 'bank-score', key: 'study.score_ladder', clips })
 const served = (card_id) => ({ kind: 'card-served', card_id })
 const spend = (key) => ({ kind: 'spend', key, at: { kind: 'finish' } })
 
@@ -271,16 +272,22 @@ describe('stop', () => {
     expect(stopped.effects).toEqual([RECORD_ROUND, FLUSH, CLOSE])
   })
 
-  test('banks the ladder step the score reaches once on reaching the summary', () => {
+  test('banks the clear once on reaching the summary with the score on the target', () => {
     const stopped = stop(record('studying', [1, 2, 3, 4, 5, 6], passingEntries(5)))
 
-    expect(stopped.facts).toEqual([bank(10)])
+    expect(stopped.facts).toEqual([cleared(10)])
   })
 
-  test('banks a higher ladder step for a higher score', () => {
+  test('banks the clear, then the overshoot step, for a higher score', () => {
     const stopped = stop(record('studying', [1, 2, 3, 4, 5, 6, 7], passingEntries(6)))
 
-    expect(stopped.facts).toEqual([bank(12)])
+    expect(stopped.facts).toEqual([cleared(10), ladder(2)])
+  })
+
+  test('banks only the below-target step for a missed round', () => {
+    const stopped = stop(record('studying', [1, 2, 3, 4, 5], passingEntries(4)))
+
+    expect(stopped.facts).toEqual([ladder(6)])
   })
 
   test('banks nothing below the first ladder step', () => {
@@ -292,7 +299,7 @@ describe('stop', () => {
   test('holding for a pending save banks the score on entering the hold', () => {
     const entries = [...passingEntries(4), entry(5, 'pending')]
 
-    expect(stop(record('studying', [1, 2, 3, 4, 5, 6], entries)).facts).toEqual([bank(10)])
+    expect(stop(record('studying', [1, 2, 3, 4, 5, 6], entries)).facts).toEqual([cleared(10)])
   })
 
   test('with a save pending holds in the ending phase', () => {
@@ -333,13 +340,13 @@ describe('spending charges on reaching the summary', () => {
 
   test('banks the score and spends the fired power-ups side by side', () => {
     expect(stop(firedRecord('studying', [BEGINNERS_LUCK_ON_1], TARGET)).facts).toEqual([
-      bank(10),
+      cleared(10),
       spend('beginners_luck')
     ])
   })
 
   test('spends nothing when no power-up fired', () => {
-    expect(stop(firedRecord('studying', [], TARGET)).facts).toEqual([bank(10)])
+    expect(stop(firedRecord('studying', [], TARGET)).facts).toEqual([cleared(10)])
   })
 
   test('with both equipped, spends only the one that fired', () => {
@@ -477,7 +484,7 @@ describe('round', () => {
 
     const stopped = stop(from)
 
-    expect(stopped.facts).toEqual([bank(20)])
+    expect(stopped.facts).toEqual([cleared(10), ladder(10)])
     expect(roundOf(stopped)).toMatchObject({
       session_id: 's1',
       round: { target: 75, cleared: true }

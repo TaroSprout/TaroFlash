@@ -5,6 +5,12 @@ describe('payout / payoutLabelOf', () => {
   test('the session score reads its own card label', () => {
     expect(payoutLabelOf('study.score_ladder')).toBe('session-payout.session-score-card-label')
   })
+
+  test('the round clear reads the round cleared label', () => {
+    expect(payoutLabelOf('study.round_cleared')).toBe(
+      'session-payout.award-row.round-cleared-label'
+    )
+  })
 })
 
 describe('payout / dealSfx', () => {

@@ -62,6 +62,7 @@ const {
   cards_ref,
   session_score_ref,
   round_target_ref,
+  round_bonuses_ref,
   payout_beat_ref,
   mockBack,
   mockDismiss,
@@ -83,6 +84,7 @@ const {
   const cards_ref = ref([])
   const session_score_ref = ref(null)
   const round_target_ref = ref(null)
+  const round_bonuses_ref = ref([])
   const payout_beat_ref = ref('deal')
   const mockBack = vi.fn()
   const mockDismiss = vi.fn()
@@ -119,6 +121,7 @@ const {
         cards: cards_ref,
         payout_beat: payout_beat_ref,
         session_clips: ref(null),
+        round_bonuses: round_bonuses_ref,
         session_score: session_score_ref,
         score_beat: ref({ bank: 'still', shown: { points: 0, fortune: 1 }, arrival: null }),
         round_target: round_target_ref,
@@ -145,6 +148,7 @@ const {
     cards_ref,
     session_score_ref,
     round_target_ref,
+    round_bonuses_ref,
     payout_beat_ref,
     mockBack,
     mockDismiss,
@@ -188,7 +192,7 @@ const SessionStudyingStub = defineComponent({
 
 const SessionPayoutStub = defineComponent({
   name: 'SessionPayout',
-  props: ['score', 'target', 'beat'],
+  props: ['score', 'target', 'bonuses', 'beat'],
   emits: ['dealt', 'close'],
   setup(_props, { emit }) {
     return () =>
@@ -288,6 +292,7 @@ describe('StudySession (index.vue)', () => {
     cards_ref.value = []
     session_score_ref.value = null
     round_target_ref.value = null
+    round_bonuses_ref.value = []
     payout_beat_ref.value = 'deal'
     capturedControllerOptions.current = null
     captured_veto = undefined
@@ -415,10 +420,15 @@ describe('StudySession (index.vue)', () => {
     expect(SlotProbe.in(wrapper, 'session-studying-stub').exists).toBe(false)
   })
 
-  test('the session score, round target, and payout beat are forwarded to session-payout', async () => {
+  test('the session score, round target, round bonuses, and payout beat are forwarded to session-payout', async () => {
     const { wrapper } = makeWrapper()
+    const bonuses = [
+      { key: 'study.round_cleared', clips: 10 },
+      { key: 'study.score_ladder', clips: 2, reach: 1.1 }
+    ]
     session_score_ref.value = { points: 900, fortune: 1.5 }
     round_target_ref.value = 1000
+    round_bonuses_ref.value = bonuses
     payout_beat_ref.value = 'rest'
 
     await finishSession()
@@ -426,6 +436,7 @@ describe('StudySession (index.vue)', () => {
     expect(wrapper.payout_component.props()).toEqual({
       score: { points: 900, fortune: 1.5 },
       target: 1000,
+      bonuses,
       beat: 'rest'
     })
   })

@@ -242,8 +242,15 @@ describe('session-controller', () => {
       expect(context.view.session_clips.value).toBe(0)
     })
 
+    test('reads the round bonuses from the study view live', () => {
+      state.value = 'loading'
+      const { context } = makeController()
+
+      expect(context.view.round_bonuses.value).toEqual([])
+    })
+
     test('hands the study rewards port to the session ports', () => {
-      const earned = { kind: 'bank-score', clips: 1 }
+      const earned = { kind: 'bank-score', key: 'study.score_ladder', clips: 1 }
       makeController()
 
       capturedPortsDeps.current.rewards.award(earned)

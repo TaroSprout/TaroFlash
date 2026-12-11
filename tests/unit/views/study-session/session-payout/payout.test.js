@@ -5,13 +5,16 @@ import {
   payoutMarks,
   payoutResultOf,
   rowLabelOf,
-  totalEarned,
   trackEnd
 } from '@/views/study-session/session-payout/payout'
 
 function result(points, fortune = 1, target = 1000) {
-  return { points, fortune, target }
+  return { points, fortune, target, cleared: points * fortune >= target }
 }
+
+const CLEARED = { key: 'study.round_cleared', clips: 10 }
+
+const ladder = (clips, reach) => ({ key: 'study.score_ladder', clips, reach })
 
 describe('payout / payoutResultOf', () => {
   test('reads the round score and target', () => {
@@ -19,33 +22,39 @@ describe('payout / payoutResultOf', () => {
   })
 
   test('falls back to no points at the base fortune against no target', () => {
-    expect(payoutResultOf(null, null)).toEqual({ points: 0, fortune: 1, target: 0 })
+    expect(payoutResultOf(null, null)).toEqual({ points: 0, fortune: 1, target: 0, cleared: true })
+  })
+
+  test('marks a round short of its target as not cleared', () => {
+    expect(payoutResultOf({ points: 999, fortune: 1 }, 1000).cleared).toBe(false)
+    expect(payoutResultOf({ points: 1000, fortune: 1 }, 1000).cleared).toBe(true)
   })
 })
 
 describe('payout / buildAwards', () => {
-  test('returns no awards below the first rung', () => {
-    expect(buildAwards(result(200))).toEqual([])
+  test('returns no awards with no bonuses', () => {
+    expect(buildAwards([])).toEqual([])
   })
 
-  test('returns no awards without a target', () => {
-    expect(buildAwards(result(500, 1, 0))).toEqual([])
-  })
-
-  test('pays the reached rung as the one award, with its percent', () => {
-    expect(buildAwards(result(500))).toEqual([
+  test('pays a below-target step as the one award, with its percent', () => {
+    expect(buildAwards([ladder(4, 0.5)])).toEqual([
       { key: 'study.score_ladder', amount: 4, params: { percent: 50 } }
     ])
   })
 
-  test('scores points times fortune against the ladder', () => {
-    expect(buildAwards(result(1000, 1.5))).toEqual([
-      { key: 'study.score_ladder', amount: 20, params: { percent: 150 } }
+  test('pays the clear alone, with no params', () => {
+    expect(buildAwards([CLEARED])).toEqual([{ key: 'study.round_cleared', amount: 10, params: {} }])
+  })
+
+  test('lists one row per bonus, the clear first', () => {
+    expect(buildAwards([CLEARED, ladder(10, 1.5)])).toEqual([
+      { key: 'study.round_cleared', amount: 10, params: {} },
+      { key: 'study.score_ladder', amount: 10, params: { percent: 150 } }
     ])
   })
 
   test('rounds the rung percent to a whole number', () => {
-    const [award] = buildAwards(result(1100))
+    const [award] = buildAwards([ladder(2, 1.1)])
 
     expect(award.params.percent).toBe(110)
   })
@@ -55,15 +64,9 @@ describe('payout / rowLabelOf', () => {
   test('the score ladder reads its own row label', () => {
     expect(rowLabelOf('study.score_ladder')).toBe('session-payout.award-row.score-ladder-label')
   })
-})
 
-describe('payout / totalEarned', () => {
-  test('sums the award amounts', () => {
-    expect(totalEarned(buildAwards(result(1250)))).toBe(15)
-  })
-
-  test('is 0 with no awards', () => {
-    expect(totalEarned([])).toBe(0)
+  test('the round clear reads its own row label', () => {
+    expect(rowLabelOf('study.round_cleared')).toBe('session-payout.award-row.round-cleared-label')
   })
 })
 
@@ -74,6 +77,10 @@ describe('payout / trackEnd', () => {
 
   test('ends at the next rung when the score lands exactly on the target', () => {
     expect(trackEnd(result(1000))).toBe(1.1)
+  })
+
+  test('ends at the first overshoot rung short of it', () => {
+    expect(trackEnd(result(1050))).toBe(1.1)
   })
 
   test('ends at the next rung between rungs', () => {
@@ -112,7 +119,7 @@ describe('payout / payoutMarks', () => {
     expect(score).toEqual({ at: 0.9015, label: '901', rank: 0, is_milestone: false })
   })
 
-  test('skips the rung when it is the target itself', () => {
+  test('marks no rung on the target itself', () => {
     expect(payoutMarks(result(1000))).toEqual([
       { at: 1, label: '1,000', rank: 1, is_milestone: true },
       { at: 1, label: '1,000', rank: 0, is_milestone: false }

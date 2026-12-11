@@ -112,6 +112,7 @@ describe('session reads', () => {
 
     expect(view.session_score).toBeNull()
     expect(view.session_clips).toBeNull()
+    expect(view.round_bonuses).toEqual([])
   })
 
   test('the session score reads what the live record has earned', () => {
@@ -124,6 +125,15 @@ describe('session reads', () => {
     const view = sessionViewOf(live({ queue: [1, 2, 3, 4, 5, 6, 7], served: [1, 2, 3, 4, 5, 6] }))
 
     expect(view.session_clips).toBe(20)
+  })
+
+  test('the round bonuses list the clear, then the ladder step, of the live score', () => {
+    const view = sessionViewOf(live({ queue: [1, 2, 3, 4, 5, 6, 7], served: [1, 2, 3, 4, 5, 6] }))
+
+    expect(view.round_bonuses).toEqual([
+      { key: 'study.round_cleared', clips: 10 },
+      { key: 'study.score_ladder', clips: 10, reach: 1.5 }
+    ])
   })
 
   test('the study view carries the session reads', () => {
@@ -208,7 +218,7 @@ describe('through the real engine', () => {
     ]
     const engine = await opened(cards, {
       stored: {
-        version: 9,
+        version: 10,
         round: testRound(),
         session_id: 's1',
         deck_ids: [1],

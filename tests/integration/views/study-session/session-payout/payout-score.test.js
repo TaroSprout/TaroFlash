@@ -9,7 +9,9 @@ vi.mock('@/utils/animations/score-track', async (importOriginal) => ({
 }))
 
 function mountScore(result = {}, is_dealt = true) {
-  const props = { result: { points: 800, fortune: 1.5, target: 1000, ...result }, is_dealt }
+  const round = { points: 800, fortune: 1.5, target: 1000, ...result }
+  const cleared = round.points * round.fortune >= round.target
+  const props = { result: { ...round, cleared }, is_dealt }
 
   return PayoutScore.mount({ props })
 }

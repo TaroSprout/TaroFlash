@@ -40,7 +40,7 @@ describe('snapshotOf', () => {
     const live = record({ entries })
 
     expect(snapshotOf(live)).toEqual({
-      version: 9,
+      version: 10,
       session_id: 's1',
       deck_ids: [1, 2],
       queue: [1, 2, 3],
@@ -84,7 +84,7 @@ describe('restoreInputOf', () => {
 
   function snapshot({ score, answers, powerups, dealt, target, ...overrides } = {}) {
     return {
-      version: 9,
+      version: 10,
       round: testRound({ score, answers, powerups, dealt, target }),
       session_id: 's1',
       deck_ids: [2, 1],
@@ -223,7 +223,7 @@ describe('restoreInputOf', () => {
 describe('parseSnapshot', () => {
   function stored({ score, answers, powerups, dealt, target, ...overrides } = {}) {
     return {
-      version: 9,
+      version: 10,
       round: testRound({ score, answers, powerups, dealt, target }),
       session_id: 's1',
       deck_ids: [1],
@@ -631,7 +631,8 @@ describe('a mid-session restore', () => {
     expect(stopped.record.round.score.fortune).toBe(1.2)
     expect(stopped.record.round.score.points).toBe(4050)
     expect(stopped.facts).toEqual([
-      { kind: 'bank-score', clips: 20 },
+      { kind: 'bank-score', key: 'study.round_cleared', clips: 10 },
+      { kind: 'bank-score', key: 'study.score_ladder', clips: 10 },
       { kind: 'spend', key: 'beginners_luck', at: { kind: 'finish' } }
     ])
   })

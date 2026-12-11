@@ -56,7 +56,7 @@ const SESSION_ID = 'a1b2c3d4-0000-4000-8000-000000000000'
 
 const IDENTITY = { session_id: SESSION_ID, deck_ids: [1, 2] }
 
-const SNAPSHOT = { version: 9, ...IDENTITY, sides: {}, closed: false }
+const SNAPSHOT = { version: 10, ...IDENTITY, sides: {}, closed: false }
 
 const OTHER_DECK_ID = 2
 
@@ -952,17 +952,16 @@ describe('awards', () => {
     expect(award).not.toHaveBeenCalled()
   })
 
-  test('hands the banked session score to the award runner once the session ends', async () => {
+  test('hands each banked bonus to the award runner once the session ends', async () => {
     const { session, award } = await startedSession(cardIds(5, 1311))
 
     for (let index = 0; index < 5; index++) session.review(Rating.Good)
     await flushPromises()
 
-    expect(award).toHaveBeenCalledExactlyOnceWith({
-      kind: 'bank-score',
-      clips: 20,
-      session_id: 's1'
-    })
+    expect(award.mock.calls).toEqual([
+      [{ kind: 'bank-score', key: 'study.round_cleared', clips: 10, session_id: 's1' }],
+      [{ kind: 'bank-score', key: 'study.score_ladder', clips: 10, session_id: 's1' }]
+    ])
   })
 
   test('hands no award on a live end below one whole clip', async () => {

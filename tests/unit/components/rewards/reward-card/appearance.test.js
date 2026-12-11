@@ -6,6 +6,10 @@ describe('appearanceOf', () => {
     expect(appearanceOf('study.score_ladder')).toEqual({ palette: 'teal', finish: 'plain' })
   })
 
+  test('a round clear wears a plain green look', () => {
+    expect(appearanceOf('study.round_cleared')).toEqual({ palette: 'green', finish: 'plain' })
+  })
+
   test('REWARD_FINISHES lists only the finishes a reward wears', () => {
     expect(REWARD_FINISHES).toEqual(['plain'])
   })

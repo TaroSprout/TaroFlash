@@ -55,6 +55,10 @@ vi.mock('@/utils/animations/score-track', () => ({
 const PAYOUT_PROPS = {
   score: { points: 1000, fortune: 1.25 },
   target: 1000,
+  bonuses: [
+    { key: 'study.round_cleared', clips: 10 },
+    { key: 'study.score_ladder', clips: 5, reach: 1.25 }
+  ],
   beat: 'deal'
 }
 
@@ -188,16 +192,26 @@ describe('SessionPayout (index.vue)', () => {
     expect(wrapper.score.track.marks.map((mark) => mark.text())).toEqual(['1,000', '125%', '1,250'])
   })
 
-  test('shows one award row for the rung the score reached', () => {
+  test('shows the clear row first, then the row for the rung the score reached', () => {
     const wrapper = mountPayout({ beat: 'rest' })
 
-    expect(wrapper.rows.keys).toEqual(['study.score_ladder'])
-    expect(wrapper.rows.label_of(0).text()).toBe('Hit 125% of the Target')
-    expect(wrapper.rows.paperclips_of(0).amount.text()).toBe('15')
+    expect(wrapper.rows.keys).toEqual(['study.round_cleared', 'study.score_ladder'])
+    expect(wrapper.rows.label_of(0).text()).toBe('Round Cleared')
+    expect(wrapper.rows.paperclips_of(0).amount.text()).toBe('10')
+    expect(wrapper.rows.label_of(1).text()).toBe('Hit 125% of the Target')
+    expect(wrapper.rows.paperclips_of(1).amount.text()).toBe('5')
+  })
+
+  test('shows the clear row alone for a round cleared short of the first overshoot rung', () => {
+    const bonuses = [{ key: 'study.round_cleared', clips: 10 }]
+    const wrapper = mountPayout({ beat: 'rest', score: { points: 1050, fortune: 1 }, bonuses })
+
+    expect(wrapper.rows.keys).toEqual(['study.round_cleared'])
+    expect(wrapper.footer.cash_out_amount.text()).toBe('10')
   })
 
   test('shows no award row below the first rung', () => {
-    const wrapper = mountPayout({ beat: 'rest', score: { points: 100, fortune: 1 } })
+    const wrapper = mountPayout({ beat: 'rest', score: { points: 100, fortune: 1 }, bonuses: [] })
 
     expect(wrapper.rows.rows).toEqual([])
     expect(wrapper.footer.cash_out_amount.text()).toBe('0')
@@ -217,7 +231,7 @@ describe('SessionPayout (index.vue)', () => {
   })
 
   test('a missing score and target read as nothing earned', () => {
-    const wrapper = mountPayout({ beat: 'rest', score: null, target: null })
+    const wrapper = mountPayout({ beat: 'rest', score: null, target: null, bonuses: [] })
 
     expect(wrapper.score.tally.points.text()).toBe('0')
     expect(wrapper.rows.rows).toEqual([])
@@ -307,7 +321,7 @@ describe('SessionPayout (index.vue)', () => {
 
       footerHooks().onEnter()
 
-      expect(vi.mocked(emitSfx).mock.calls.map((call) => call[0])).toEqual(['payout.deal-2'])
+      expect(vi.mocked(emitSfx).mock.calls.map((call) => call[0])).toEqual(['payout.deal-3'])
     })
 
     test('the cash-out chip holds the settled total from the start', async () => {
@@ -320,7 +334,7 @@ describe('SessionPayout (index.vue)', () => {
     })
 
     test('with no rows the row step passes at once', async () => {
-      const wrapper = mountPayout({ score: { points: 100, fortune: 1 } })
+      const wrapper = mountPayout({ score: { points: 100, fortune: 1 }, bonuses: [] })
       await flushPromises()
       await land(sweepTrack)
 
