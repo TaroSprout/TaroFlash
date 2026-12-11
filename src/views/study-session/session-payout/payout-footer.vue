@@ -60,7 +60,9 @@ function cancel() {
   >
     <ui-button
       data-testid="session-payout__cash-out"
+      data-palette="purple"
       full-width
+      class="max-w-63"
       size="xl"
       :sfx="{ press: 'nav.page-forward' }"
       @press="emit('cash-out')"
