@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import RoundCardFront from './round-card-front.vue'
 import type { RoundLook, RoundWindow } from './round-look'
 
@@ -23,10 +22,6 @@ const { look, numeral, finished, stamping } = defineProps<RoundCardFaceProps>()
 const emit = defineEmits<{
   (e: 'stamped'): void
 }>()
-
-const check_shift = computed(() =>
-  look.window === 'porthole' ? '[--round-check-x:170.5]' : undefined
-)
 </script>
 
 <template>
@@ -37,7 +32,6 @@ const check_shift = computed(() =>
     :numeral="numeral"
     :finished="finished"
     :stamping="stamping"
-    :class="check_shift"
     @stamped="emit('stamped')"
     class="[--round-face:var(--color-card)] [--round-ink:var(--color-ink)] [--round-on-pill:var(--color-on-accent)] [--round-pill:var(--color-accent)] [--round-rule:var(--color-line)] [--round-sparkle:var(--color-line)]"
   >

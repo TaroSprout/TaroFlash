@@ -80,9 +80,9 @@ function onCheckEnter(el: Element, done: () => void) {
         v-if="finished"
         data-testid="round-card__check"
         data-palette="success"
-        class="absolute top-[calc(60*var(--round-px))] left-[calc(var(--round-check-x,184)*var(--round-px))] grid size-[calc(38*var(--round-px))] place-items-center rounded-full bg-(--color-accent) text-(--color-on-accent)"
+        class="absolute -top-[calc(14*var(--round-px))] -right-[calc(14*var(--round-px))] grid size-[calc(72*var(--round-px))] place-items-center rounded-full bg-(--color-accent) text-(--color-on-accent)"
       >
-        <ui-icon src="check" class="size-[calc(20*var(--round-px))]" />
+        <ui-icon src="check" class="size-[calc(40*var(--round-px))]" />
       </div>
     </Transition>
     <div
