@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
 import {
   buildAwards,
-  NO_LOOT,
+  buildLoot,
   payoutMarks,
   payoutResultOf,
   rowLabelOf,
@@ -146,8 +146,15 @@ describe('payout / payoutMarks', () => {
   })
 })
 
-describe('payout / constants', () => {
-  test('no loot is an empty list', () => {
-    expect(NO_LOOT).toEqual([])
+describe('buildLoot', () => {
+  test('is empty with no drops', () => {
+    expect(buildLoot([])).toEqual([])
+  })
+
+  test('collapses repeated drops into one item with a count, in first-drop order', () => {
+    expect(buildLoot(['grit', 'redemption', 'grit'])).toEqual([
+      { key: 'grit', count: 2 },
+      { key: 'redemption', count: 1 }
+    ])
   })
 })
