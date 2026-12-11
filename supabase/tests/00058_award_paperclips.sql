@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(22);
+SELECT plan(24);
 
 SELECT tests.create_user('58585858-5858-5858-5858-585858585801'::uuid, 'award_member_alice');
 SELECT tests.create_user('58585858-5858-5858-5858-585858585802'::uuid, 'award_member_bob');
@@ -137,6 +137,18 @@ SELECT is(
   public.award_paperclips('[{"key":"study.score_ladder","occasion":"session:58585858-0000-0000-0000-000000000001:ladder","amount":50}]'::jsonb),
   50::bigint,
   'another member banks the same occasion separately and sees only their own balance'
+);
+
+SELECT is(
+  public.award_paperclips('[{"key":"study.last_card","occasion":"session:58585858-0000-0000-0000-000000000001:last-card","amount":5}]'::jsonb),
+  55::bigint,
+  'a last-card bonus is banked beside the same session''s ladder rung'
+);
+
+SELECT is(
+  public.award_paperclips('[{"key":"study.synergy","occasion":"session:58585858-0000-0000-0000-000000000001:synergy","amount":4},{"key":"study.synergy","occasion":"session:58585858-0000-0000-0000-000000000001:synergy","amount":4}]'::jsonb),
+  59::bigint,
+  'a synergy bonus is banked once per session'
 );
 
 SET LOCAL role = 'postgres';
