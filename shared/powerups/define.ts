@@ -17,8 +17,9 @@ export type AnswerFacts = {
 
 export type ScoredAnswerFacts = AnswerFacts & {
   card_id: number
-  weight: number
-  difficulty_factor: number
+  recall: number
+  risk: number
+  hardness: number
 }
 
 export type Firing = { card_id: number; key: SlottedKey }

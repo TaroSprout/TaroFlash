@@ -1,6 +1,7 @@
 import { State, TypeConvert, type FSRS } from 'ts-fsrs'
+import { hardnessRating } from '@shared/rewards'
 import { clamp } from '@/utils/clamp'
-import { difficultyOf, recallChanceOf } from '@/composables/study-session'
+import { hardnessOf, recallChanceOf } from '@/composables/study-session'
 
 export type HandTile = {
   card_id: number
@@ -9,7 +10,7 @@ export type HandTile = {
 
 export type TileStats =
   | { kind: 'new' }
-  | { kind: 'known'; recall: number | null; difficulty: number | null; overdue: boolean }
+  | { kind: 'known'; recall: number | null; hardness: number; overdue: boolean }
 
 export type HandTileView = HandTile & {
   tilt: number
@@ -41,7 +42,6 @@ export const MAX_TILT_DEG = MIN_TILT_DEG + TILT_SPAN_DEG
 const UNIT_SCALE = 0x80000000
 const PERCENT = 100
 const RECALL_READOUT = { min: 0, max: PERCENT, scale: PERCENT }
-const DIFFICULTY_READOUT = { min: 1, max: 10, scale: 1 }
 const MIX_SHIFT_WIDE = 16
 const MIX_SHIFT_NARROW = 13
 const JITTER_X_PX = 4
@@ -98,12 +98,12 @@ export function tileStatsOf(card: Card, scheduler: FSRS, reading: TileReading): 
   if (!review || TypeConvert.state(review.state) === State.New) return { kind: 'new' }
 
   const recall = recallChanceOf(card, scheduler, reading.at)
-  const difficulty = difficultyOf(card)
+  const hardness = hardnessOf(card)
 
   return {
     kind: 'known',
     recall: readoutOf(recall, RECALL_READOUT),
-    difficulty: readoutOf(difficulty, DIFFICULTY_READOUT),
+    hardness: hardnessRating(hardness),
     overdue: reading.overdue_ids.includes(card.id)
   }
 }

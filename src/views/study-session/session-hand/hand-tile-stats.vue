@@ -16,7 +16,7 @@ const { t } = useI18n()
 
 const recall_label = computed(() => labelOf(stats.kind === 'known' ? stats.recall : null))
 
-const difficulty_label = computed(() => labelOf(stats.kind === 'known' ? stats.difficulty : null))
+const hardness_label = computed(() => labelOf(stats.kind === 'known' ? stats.hardness : null))
 
 function labelOf(value: number | null): string | undefined {
   if (value === null) return undefined
@@ -51,11 +51,11 @@ function labelOf(value: number | null): string | undefined {
       <div data-testid="hand-tile__torch" class="relative size-5">
         <ui-icon src="torch" class="size-full text-(--color-on-accent)" />
         <span
-          v-if="difficulty_label"
-          data-testid="hand-tile__difficulty"
+          v-if="hardness_label"
+          data-testid="hand-tile__hardness"
           class="absolute inset-[40%_0_5%_5%] flex items-center justify-center"
         >
-          {{ difficulty_label }}
+          {{ hardness_label }}
         </span>
       </div>
       <ui-icon

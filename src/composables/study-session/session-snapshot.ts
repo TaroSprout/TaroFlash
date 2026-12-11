@@ -5,7 +5,7 @@ import type { PersistedSession } from './session-types'
 
 export type PersistedEntry = ReviewEntry
 
-export const SNAPSHOT_VERSION = 8
+export const SNAPSHOT_VERSION = 9
 
 export function snapshotOf(record: SessionRecord): PersistedSession {
   return {
