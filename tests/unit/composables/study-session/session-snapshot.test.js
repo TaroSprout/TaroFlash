@@ -633,7 +633,8 @@ describe('a mid-session restore', () => {
     expect(stopped.facts).toEqual([
       { kind: 'bank-score', key: 'study.round_cleared', clips: 10 },
       { kind: 'bank-score', key: 'study.score_ladder', clips: 10 },
-      { kind: 'spend', key: 'beginners_luck', at: { kind: 'finish' } }
+      { kind: 'spend', key: 'beginners_luck', at: { kind: 'finish' } },
+      { kind: 'grant-loot', key: expect.any(String), index: 0 }
     ])
   })
 })
