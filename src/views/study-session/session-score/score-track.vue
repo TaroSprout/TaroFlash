@@ -1,20 +1,11 @@
 <script setup lang="ts">
-import {
-  computed,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  useTemplateRef,
-  type ComponentPublicInstance
-} from 'vue'
+import { computed, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { TARGET_REACH } from '@shared/rewards'
 import UiIcon from '@/components/ui-kit/icon.vue'
-import { observeElementSize, readElementSize } from '@/layout-context'
 import { formatCount } from '@/utils/number'
-import { labelBlockers } from './label-blockers'
-import { fitWindow, windowedAt } from './track-window'
 import { useTrackSweep } from './use-track-sweep'
+import { useTrackWindow } from './use-track-window'
 
 export type TrackFill = {
   value: number
@@ -52,8 +43,6 @@ const TONE_CLASSES: Record<TrackFill['tone'], string> = {
 const GAP_STRIPES =
   'block size-full bgx-diagonal-stripes bgx-size-2 bgx-opacity-40 bgx-color-(--color-raised-pattern)'
 
-const LABEL_GAP_PX = 6
-
 const EASED_CLASSES = 'transition-[width] duration-200 ease-out motion-reduce:transition-none'
 
 const { target, span = 1, fills, marks = [], eased = true } = defineProps<ScoreTrackProps>()
@@ -74,16 +63,18 @@ const fill_els: HTMLElement[] = []
 const mark_els: HTMLElement[] = []
 const label_els: HTMLElement[] = []
 
-const track_width = ref(0)
-const label_widths = ref<number[]>([])
+const { track_window, window_style, blockers } = useTrackWindow({
+  frame,
+  labels: label_els,
+  marks: () => marks,
+  span: () => span
+})
 
 const { hide, sweep, cancel, is_playing } = useTrackSweep({
   fills: sweepFills,
   marks: sweepMarks,
   view: sweepView
 })
-
-let unobserve: (() => void) | undefined
 
 const max = computed(() => target * span)
 
@@ -98,52 +89,11 @@ const ordered_layers = computed(() => fillLayersOf(fills, max.value))
 
 const layers = computed(() => [...ordered_layers.value].reverse())
 
-const track_window = computed(() => {
-  const window_marks = marks.map((mark, index) => ({
-    at: mark.at,
-    width: label_widths.value[index] ?? 0
-  }))
-
-  return fitWindow({
-    marks: window_marks,
-    track_px: track_width.value,
-    span,
-    target_at: TARGET_REACH,
-    gap_px: LABEL_GAP_PX
-  })
-})
-
-const window_style = computed(() => ({
-  '--track-from': track_window.value.from,
-  '--track-to': track_window.value.to,
-  '--track-span': span
-}))
-
-const blockers = computed(() => {
-  const boxes = marks.map((mark, index) => {
-    const center = windowedAt(mark.at, track_window.value) * track_width.value
-    const half = (label_widths.value[index] ?? 0) / 2
-
-    return { rank: mark.rank, left: center - half, right: center + half }
-  })
-
-  return labelBlockers(boxes)
-})
-
 const track_label = computed(() => {
   const target_label = formatCount(target)
 
   return t('study-session.score.target-track-label', { target: target_label })
 })
-
-onMounted(() => {
-  if (!frame.value || marks.length === 0) return
-
-  measure()
-  unobserve = observeElementSize(frame.value, measure)
-})
-
-onBeforeUnmount(() => unobserve?.())
 
 function fillLayersOf(track_fills: readonly TrackFill[], track_max: number): FillLayer[] {
   let reached = 0
@@ -211,13 +161,6 @@ function blockerElOf(index: number): HTMLElement | null {
   if (blocker === null || blocker === undefined) return null
 
   return mark_els[blocker] ?? null
-}
-
-function measure() {
-  if (!frame.value) return
-
-  track_width.value = readElementSize(frame.value).width
-  label_widths.value = label_els.map((el) => readElementSize(el).width)
 }
 
 function isLabelHidden(index: number): boolean {
