@@ -6,6 +6,7 @@ import {
   hardnessRating,
   isHardCard,
   ladderClips,
+  ladderRung,
   lapseRate,
   passPoints,
   passRisk,
@@ -114,6 +115,33 @@ describe('ladderClips', () => {
 
     expect(ladderClips({ score: 2000, target: 1000 })).toBe(20)
     expect(ladderClips({ score: 2000, target: 1000 })).not.toBe(total)
+  })
+})
+
+describe('ladderRung', () => {
+  test.each([
+    [249, undefined],
+    [250, 0.25],
+    [999, 0.75],
+    [1000, 1],
+    [1499, 1.25],
+    [1500, 1.5],
+    [3000, 1.5]
+  ])('a score of %d against a target of 1000 reaches the %s rung', (score, reach) => {
+    expect(ladderRung({ score, target: 1000 })?.reach).toBe(reach)
+  })
+
+  test('hands back the whole rung, clips included', () => {
+    expect(ladderRung({ score: 1100, target: 1000 })).toEqual({ reach: 1.1, clips: 12 })
+  })
+
+  test('reaches no rung with no target or no score', () => {
+    expect(ladderRung({ score: 500, target: 0 })).toBeUndefined()
+    expect(ladderRung({ score: 0, target: 1000 })).toBeUndefined()
+  })
+
+  test('a score a float error short of a rung still reaches it', () => {
+    expect(ladderRung({ score: 3.3, target: 3 })?.reach).toBe(1.1)
   })
 })
 

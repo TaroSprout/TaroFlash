@@ -19,6 +19,10 @@ export const SCORE_LADDER = [
   { reach: 1.5, clips: 20 }
 ] as const
 
+export type LadderRung = (typeof SCORE_LADDER)[number]
+
+type LadderResult = { score: number; target: number }
+
 export function scoreLadderOccasion(session_id: string): string {
   return occasion('session', session_id, 'ladder')
 }
@@ -35,10 +39,14 @@ export function sessionPlayOccasion(
   return occasion('session', session_id, 'play', play_index, charge_index)
 }
 
-export function ladderClips({ score, target }: { score: number; target: number }): number {
-  if (target <= 0 || score <= 0) return 0
+export function ladderRung({ score, target }: LadderResult): LadderRung | undefined {
+  if (target <= 0 || score <= 0) return undefined
 
   const reached = SCORE_LADDER.filter((step) => score + ROUNDING_SLACK >= target * step.reach)
 
-  return reached.at(-1)?.clips ?? 0
+  return reached.at(-1)
+}
+
+export function ladderClips(result: LadderResult): number {
+  return ladderRung(result)?.clips ?? 0
 }
