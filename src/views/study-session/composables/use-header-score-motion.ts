@@ -91,5 +91,5 @@ export function useHeaderScoreMotion(targets: HeaderScoreTargets) {
     if (running) handBack(running.animation, running.targets)
   }
 
-  return { shown, target, score, reached }
+  return { shown, target, score, reached, sparks: celebration.sparks }
 }

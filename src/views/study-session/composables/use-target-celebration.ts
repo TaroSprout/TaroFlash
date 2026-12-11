@@ -1,4 +1,4 @@
-import { shallowRef } from 'vue'
+import { readonly, shallowRef } from 'vue'
 import type { gsap } from 'gsap'
 import { emitSfx } from '@/sfx/bus'
 import { burstTarget } from '@/utils/animations/score-target'
@@ -13,6 +13,7 @@ type CelebrationTargets = {
 export function useTargetCelebration(targets: CelebrationTargets, targetOf: () => number) {
   const burst = shallowRef<gsap.core.Animation | null>(null)
   const reach = shallowRef<(() => void) | null>(null)
+  const sparks = shallowRef(0)
 
   function celebrateOnReach(counted: Promise<void>, live: () => boolean): Promise<void> {
     const reaching = new Promise<void>((resolve) => (reach.value = resolve))
@@ -27,6 +28,7 @@ export function useTargetCelebration(targets: CelebrationTargets, targetOf: () =
     if (!live()) return Promise.resolve()
 
     emitSfx('session.target-reached')
+    sparks.value++
 
     const mark = targets.mark()
 
@@ -67,5 +69,5 @@ export function useTargetCelebration(targets: CelebrationTargets, targetOf: () =
     if (bursting) bursting.progress(1)
   }
 
-  return { celebrateOnReach, chime, onShift, isReached, halt }
+  return { sparks: readonly(sparks), celebrateOnReach, chime, onShift, isReached, halt }
 }

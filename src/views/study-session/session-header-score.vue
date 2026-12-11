@@ -2,6 +2,7 @@
 import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiIcon from '@/components/ui-kit/icon.vue'
+import UiBurst from '@/components/ui-kit/burst.vue'
 import ScoreTally from './session-score/score-tally.vue'
 import ScoreTrack, { type TrackFill } from './session-score/score-track.vue'
 import { formatCount } from '@/utils/number'
@@ -13,7 +14,7 @@ const tally = useTemplateRef<InstanceType<typeof ScoreTally>>('tally')
 const track = useTemplateRef<InstanceType<typeof ScoreTrack>>('track')
 const target_mark = useTemplateRef<HTMLElement>('target_mark')
 
-const { shown, target, score, reached } = useHeaderScoreMotion({
+const { shown, target, score, reached, sparks } = useHeaderScoreMotion({
   points: () => tally.value?.points_el,
   fortune: () => tally.value?.fortune_el,
   mark: () => target_mark.value ?? undefined,
@@ -48,18 +49,34 @@ const track_label = computed(() => {
         :label="track_label"
       />
       <span
-        ref="target_mark"
-        data-testid="session-header-score__target-label"
-        aria-hidden="true"
-        class="font-display text-base leading-none text-ink-muted"
+        data-testid="session-header-score__target-slot"
+        class="relative grid place-items-center"
       >
-        <ui-icon
-          v-if="reached"
-          data-testid="session-header-score__target-icon"
-          src="award"
-          class="size-4"
+        <span
+          ref="target_mark"
+          data-testid="session-header-score__target-label"
+          aria-hidden="true"
+          class="font-display text-base leading-none text-ink-muted"
+        >
+          <ui-icon
+            v-if="reached"
+            data-testid="session-header-score__target-icon"
+            src="award"
+            data-palette="purple"
+            class="size-4 text-(--color-accent-text)"
+          />
+          <template v-else>{{ target_label }}</template>
+        </span>
+        <ui-burst
+          v-if="sparks"
+          :key="sparks"
+          data-testid="session-header-score__burst"
+          aria-hidden="true"
+          data-palette="purple"
+          size="xs"
+          :width="3"
+          class="pointer-events-none top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
         />
-        <template v-else>{{ target_label }}</template>
       </span>
     </div>
   </div>
