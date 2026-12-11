@@ -510,6 +510,7 @@
   "study-session.score.fortune-raise-label": "+{amount}",
   "study-session.score.points-raise-label": "+{amount}",
   "study-session.score.target-track-label": "Score toward {target}",
+  "study-session.score.target-reached-label": "Target reached: {target}",
   "study-session.card-score.points-label": "+{amount}",
   "study-session.card-score.fortune-label": "+{amount}",
   "study-session.card-score.sr-label": "Worth {points} points and {fortune} fortune",
