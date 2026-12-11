@@ -8,6 +8,10 @@ export function hideRows(els: HTMLElement[]) {
   gsap.set(els, { opacity: 0, y: ROW_TRAVEL })
 }
 
+export function restRows(els: HTMLElement[]) {
+  gsap.set(els, { clearProps: 'transform,opacity' })
+}
+
 export function dealRows(els: HTMLElement[], onArrive: (index: number) => void) {
   const timeline = gsap.timeline()
 
