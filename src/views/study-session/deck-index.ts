@@ -57,10 +57,19 @@ export function draftQueue(
 ): QueueDraft {
   const ordered = orderCards(cards, index, random)
   const pile = selectHand(ordered, now)
-  const hand = [...pile, ...top_up.slice(0, HAND_SIZE - pile.length)]
+  const hand = scatterTopUp(pile, top_up, random)
   const sides = rollSides(hand, index.startingSideFor, random)
 
   return { cards: hand, sides }
+}
+
+function scatterTopUp(pile: Card[], top_up: Card[], random: Random): Card[] {
+  const open_slots = top_up.slice(0, HAND_SIZE - pile.length)
+  const extra = fisherYates(open_slots, random)
+
+  if (!extra.length) return pile
+
+  return randomMerge([pile, extra], random)
 }
 
 function selectHand(cards: Card[], now: Date): Card[] {

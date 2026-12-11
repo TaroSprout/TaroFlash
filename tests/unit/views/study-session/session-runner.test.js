@@ -265,7 +265,7 @@ describe('createSessionRunner — bootstrap', () => {
     }
   }
 
-  test('the drafted queue appends the top-up after the pile', async () => {
+  test('the drafted queue deals the pile together with the top-up', async () => {
     const pile = [{ id: 1, deck_id: 1 }]
     const top_up = [
       { id: 7, deck_id: 1 },
@@ -280,7 +280,7 @@ describe('createSessionRunner — bootstrap', () => {
 
     const [loaded] = report.mock.calls[0]
     expect(loaded.type).toBe('bootstrap-loaded')
-    expect(loaded.draft.cards.map((card) => card.id)).toEqual([1, 7, 5])
+    expect(loaded.draft.cards.map((card) => card.id).sort()).toEqual([1, 5, 7])
   })
   test('the draft carries the run tier', async () => {
     const run = { stage: 4, tier: 1 }
