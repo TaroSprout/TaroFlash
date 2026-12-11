@@ -231,8 +231,8 @@ describe('payout-award-stack', () => {
     })
 
     test('the session score card shows the paid-out label in the plain teal look', () => {
-      const wrapper = mountStack({ awards: [{ key: 'study.session_score', amount: 2 }] })
-      const reward = wrapper.award_card_of('study.session_score')
+      const wrapper = mountStack({ awards: [{ key: 'study.score_ladder', amount: 2 }] })
+      const reward = wrapper.award_card_of('study.score_ladder')
 
       expect(reward.attributes('aria-label')).toBe('Paperclips Paid Out')
       expect(reward.attributes('data-palette')).toBe('teal')

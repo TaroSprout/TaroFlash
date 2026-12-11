@@ -39,7 +39,7 @@ describe('fetchOwnedItems', () => {
     await expect(fetchOwnedItems()).resolves.toEqual({})
   })
 
-  test.each([['unknown'], ['shop.redemption'], ['study.session_score']])(
+  test.each([['unknown'], ['shop.redemption'], ['study.score_ladder']])(
     'drops the unknown key %s',
     async (key) => {
       mocks.rpc.mockResolvedValueOnce({ data: { [key]: 3, redemption: 1 }, error: null })

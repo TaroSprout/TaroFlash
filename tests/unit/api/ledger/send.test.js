@@ -14,7 +14,7 @@ beforeEach(() => {
 
 describe('sendLedgerRun', () => {
   test('sends awards and patches the balance', async () => {
-    const awards = [{ key: 'study.session_score', occasion: 'session:s1', amount: 5 }]
+    const awards = [{ key: 'study.score_ladder', occasion: 'session:s1', amount: 5 }]
     mocks.rpc.mockResolvedValueOnce({ data: 12, error: null })
 
     await expect(sendLedgerRun({ kind: 'award', awards })).resolves.toEqual({ balance: 12 })

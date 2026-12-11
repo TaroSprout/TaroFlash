@@ -6,8 +6,8 @@ SELECT tests.create_user('61616161-6161-6161-6161-616161616101'::uuid, 'shop_mem
 SELECT tests.create_user('61616161-6161-6161-6161-616161616102'::uuid, 'shop_member_bob');
 
 INSERT INTO public.paperclip_ledger (member_id, amount, rule_key, occasion)
-VALUES ('61616161-6161-6161-6161-616161616101'::uuid, 10, 'study.session_score', 'session:6161aaaa-6161-6161-6161-616161616101:score'),
-       ('61616161-6161-6161-6161-616161616102'::uuid, 5, 'study.session_score', 'session:6161aaaa-6161-6161-6161-616161616101:score'),
+VALUES ('61616161-6161-6161-6161-616161616101'::uuid, 10, 'study.score_ladder', 'session:6161aaaa-6161-6161-6161-616161616101:ladder'),
+       ('61616161-6161-6161-6161-616161616102'::uuid, 5, 'study.score_ladder', 'session:6161aaaa-6161-6161-6161-616161616101:ladder'),
        ('61616161-6161-6161-6161-616161616102'::uuid, -2, 'shop.hot_hand', 'bob-purchase-1');
 
 INSERT INTO public.item_ledger (member_id, item_key, delta, occasion)
@@ -61,7 +61,7 @@ SELECT is(
 );
 
 SELECT is(
-  (public.buy_items('[{"key":"study.session_score","occasion":"x1","cost":1},{"key":"shop.redemption","occasion":"x2","cost":1},{"key":"","occasion":"x3","cost":1},{"key":"Redemption","occasion":"x4","cost":1}]'::jsonb) ->> 'balance')::bigint,
+  (public.buy_items('[{"key":"study.score_ladder","occasion":"x1","cost":1},{"key":"shop.redemption","occasion":"x2","cost":1},{"key":"","occasion":"x3","cost":1},{"key":"Redemption","occasion":"x4","cost":1}]'::jsonb) ->> 'balance')::bigint,
   6::bigint,
   'a key that is not a plain item key is skipped'
 );
@@ -222,7 +222,7 @@ SET LOCAL role = 'postgres';
 SELECT tests.create_user('61616161-6161-6161-6161-616161616103'::uuid, 'shop_member_carol');
 
 INSERT INTO public.paperclip_ledger (member_id, amount, rule_key, occasion)
-VALUES ('61616161-6161-6161-6161-616161616103'::uuid, 60, 'study.session_score', 'session:6161cccc-6161-6161-6161-616161616103:score');
+VALUES ('61616161-6161-6161-6161-616161616103'::uuid, 60, 'study.score_ladder', 'session:6161cccc-6161-6161-6161-616161616103:ladder');
 
 SELECT tests.set_claims('61616161-6161-6161-6161-616161616103'::uuid);
 SET LOCAL role = 'authenticated';

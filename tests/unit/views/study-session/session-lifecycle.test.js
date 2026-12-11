@@ -955,7 +955,7 @@ describe('awards', () => {
 
     expect(award).toHaveBeenCalledExactlyOnceWith({
       kind: 'bank-score',
-      clips: 7,
+      clips: 20,
       session_id: 's1'
     })
   })

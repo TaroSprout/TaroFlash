@@ -15,13 +15,13 @@ describe('payout / buildAwards', () => {
   test('returns the session clips as the one award', () => {
     const awards = buildAwards(3)
 
-    expect(awards.map((a) => [a.key, a.amount])).toEqual([['study.session_score', 3]])
+    expect(awards.map((a) => [a.key, a.amount])).toEqual([['study.score_ladder', 3]])
   })
 })
 
 describe('payout / payoutLabelOf', () => {
   test('the session score reads its own card label', () => {
-    expect(payoutLabelOf('study.session_score')).toBe('session-payout.session-score-card-label')
+    expect(payoutLabelOf('study.score_ladder')).toBe('session-payout.session-score-card-label')
   })
 })
 

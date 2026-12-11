@@ -20,7 +20,7 @@ vi.mock('@/stores/paperclips', () => ({ usePaperclipStore: () => paperclipStore 
 
 vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => inventoryStore }))
 
-import { sessionScore } from '@shared/rewards'
+import { scoreLadder } from '@shared/rewards'
 import {
   usePaperclipBalance,
   useRoundLoadout,
@@ -94,13 +94,13 @@ describe('useStudyRewardsPort', () => {
     test('banks the session score under the session score occasion', () => {
       rewards.award({ kind: 'bank-score', clips: 3, session_id: 's1' })
 
-      expect(award).toHaveBeenCalledExactlyOnceWith(sessionScore, 'session:s1:score', 3)
+      expect(award).toHaveBeenCalledExactlyOnceWith(scoreLadder, 'session:s1:ladder', 3)
     })
 
     test('reads the session id from the award effect', () => {
       rewards.award({ kind: 'bank-score', clips: 1, session_id: 's2' })
 
-      expect(award).toHaveBeenCalledWith(sessionScore, 'session:s2:score', 1)
+      expect(award).toHaveBeenCalledWith(scoreLadder, 'session:s2:ladder', 1)
     })
 
     test('exposes no finish step', () => {

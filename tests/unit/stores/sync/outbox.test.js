@@ -11,7 +11,7 @@ const {
   owns
 } = createOutbox('ledger', parseOp, webStorage)
 
-const award = awardOp({ key: 'study.session_score', occasion: 'session:s1', amount: 5 })
+const award = awardOp({ key: 'study.score_ladder', occasion: 'session:s1', amount: 5 })
 const buy = buyOp({ key: 'redemption', occasion: 'u1', cost: 4 })
 const spend = spendOp({ key: 'beginners_luck', occasion: 'session:s1:spend' })
 

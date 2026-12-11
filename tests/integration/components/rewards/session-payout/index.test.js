@@ -135,7 +135,7 @@ describe('SessionPayout (index.vue)', () => {
   test('shows the session score card and the cash-out button', () => {
     const wrapper = mountPayout()
 
-    expect(awardKeys(wrapper)).toEqual(['study.session_score'])
+    expect(awardKeys(wrapper)).toEqual(['study.score_ladder'])
     expect(wrapper.stack.award('base').exists()).toBe(false)
     expect(wrapper.footer.cash_out.exists()).toBe(true)
   })
@@ -154,7 +154,7 @@ describe('SessionPayout (index.vue)', () => {
   test('the session score card shows its label and count', () => {
     const wrapper = mountPayout({ clips: 3 })
 
-    expect(awardKeys(wrapper)).toEqual(['study.session_score'])
+    expect(awardKeys(wrapper)).toEqual(['study.score_ladder'])
     expect(wrapper.stack.award_card.attributes('aria-label')).toBe('Paperclips Paid Out')
     expect(wrapper.stack.award_amount.text()).toBe('3')
   })
@@ -162,7 +162,7 @@ describe('SessionPayout (index.vue)', () => {
   test('a null balance hides only the balance line, keeping the award and the cash-out', () => {
     const wrapper = mountPayout({ balance: null })
 
-    expect(awardKeys(wrapper)).toEqual(['study.session_score'])
+    expect(awardKeys(wrapper)).toEqual(['study.score_ladder'])
     expect(wrapper.footer.balance.exists()).toBe(false)
     expect(wrapper.footer.cash_out_amount.text()).toBe('5')
   })

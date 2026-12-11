@@ -631,7 +631,7 @@ describe('a mid-session restore', () => {
     expect(stopped.record.round.score.fortune).toBe(1.2)
     expect(stopped.record.round.score.points).toBe(4200)
     expect(stopped.facts).toEqual([
-      { kind: 'bank-score', clips: 84 },
+      { kind: 'bank-score', clips: 20 },
       { kind: 'spend', key: 'beginners_luck', at: { kind: 'finish' } }
     ])
   })
