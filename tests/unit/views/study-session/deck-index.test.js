@@ -276,13 +276,27 @@ describe('draftQueue — hand', () => {
     expect(ids(draft).filter((id) => id < 200)).toHaveLength(9)
   })
 
-  test('top-up fills only the empty slots, in server order', () => {
+  test('top-up fills only the empty slots, taking the server picks in order', () => {
     const cards = makeCards(1, [1, 2, 3, 4, 5])
     const top_up = [...makeCards(2, [203, 201]), ...makeCards(1, range(100, 20))]
 
-    const draft = draftQueue(cards, top_up, two_decks(), sequence())
+    const draft = draftQueue(cards, top_up, two_decks(), Math.random)
 
-    expect(ids(draft)).toEqual([1, 2, 3, 4, 5, 203, 201, ...range(100, 13)])
+    expect(sorted(draft)).toEqual([1, 2, 3, 4, 5, ...range(100, 13), 201, 203])
+  })
+
+  test('top-up cards are scattered through the pile, which keeps its own order', () => {
+    const cards = makeCards(1, [1, 2, 3, 4, 5])
+    const top_up = makeCards(2, [201, 202, 203])
+
+    const draft = draftQueue(
+      cards,
+      top_up,
+      two_decks(),
+      sequence(0.5, 0.5, 0.9, 0.1, 0.7, 0.3, 0.9)
+    )
+
+    expect(ids(draft)).toEqual([1, 2, 3, 4, 202, 201, 5, 203])
   })
 
   test('top-up is skipped when the pile already fills the hand', () => {
@@ -296,7 +310,7 @@ describe('draftQueue — hand', () => {
   test('top-up alone deals the hand when the pile is empty', () => {
     const draft = draftQueue([], makeCards(2, [202, 201]), two_decks(), sequence())
 
-    expect(ids(draft)).toEqual([202, 201])
+    expect(sorted(draft)).toEqual([201, 202])
   })
 
   test('top-up cards from a "random" deck get a side roll', () => {
@@ -304,7 +318,7 @@ describe('draftQueue — hand', () => {
       makeDeck({ id: 1, starting_side: 'front' }),
       makeDeck({ id: 2, starting_side: 'random' })
     ])
-    const roll = sequence(0.9)
+    const roll = sequence(0, 0.9)
 
     const draft = draftQueue(makeCards(1, [1]), makeCards(2, [201]), index, roll)
 
