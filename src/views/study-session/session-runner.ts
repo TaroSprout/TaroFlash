@@ -1,5 +1,10 @@
-import { isAwardFact } from './session-facts'
-import { draftQueue, indexDecks } from './deck-index'
+import {
+  isAwardFact,
+  draftQueue,
+  indexDecks,
+  type RoundEffect,
+  type StudyEffect
+} from '@/composables/study-session'
 import { answerOf, type PromptEffect } from './session-prompts'
 import { createSessionLifecycle } from './runner-lifecycle'
 import type {
@@ -10,7 +15,6 @@ import type {
   RunnerReport,
   SessionSettlement
 } from './machine-types'
-import type { RoundEffect, StudyEffect } from './session-types'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SessionBootstrap, SessionPorts, StudyPorts } from './session-ports'
 

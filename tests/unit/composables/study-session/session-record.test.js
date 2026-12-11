@@ -8,7 +8,7 @@ import {
   start,
   stop,
   SUMMARY_HOLD_MS
-} from '@/views/study-session/session-record'
+} from '@/composables/study-session/session-record'
 import { startPowerUps } from '@shared/powerups'
 import { answerRound, startScore } from '@shared/round'
 import { DEALT_CARD, liveSession, testRound } from '@tests/fixtures/study-session'

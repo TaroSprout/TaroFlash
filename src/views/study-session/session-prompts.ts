@@ -1,7 +1,12 @@
-import { activeCardOf, cardsOf, type StudyCard } from './session-progress'
+import {
+  activeCardOf,
+  cardsOf,
+  type StudyCard,
+  type SessionRequest,
+  type StudySession
+} from '@/composables/study-session'
 import { NO_EFFECTS } from './step'
 import type { PromptAnswer } from './machine-types'
-import type { SessionRequest, StudySession } from './session-types'
 
 export type PromptIntent = { kind: 'delete-cards' } | { kind: 'move-cards' }
 

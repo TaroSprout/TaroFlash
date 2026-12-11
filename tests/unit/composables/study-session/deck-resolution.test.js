@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { nextTick, ref } from 'vue'
 import { buildDeckResolution } from '@/views/study-session/deck-resolution'
-import { indexDecks } from '@/views/study-session/deck-index'
+import { indexDecks } from '@/composables/study-session/deck-index'
 
 function makeDeck(overrides = {}) {
   return {

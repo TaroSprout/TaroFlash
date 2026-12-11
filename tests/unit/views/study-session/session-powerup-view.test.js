@@ -5,8 +5,8 @@ import {
   pendingChoiceViewOf,
   playableOf
 } from '@/views/study-session/session-powerup-view'
-import { playPowerUp } from '@/views/study-session/session-powerups'
-import { activeId } from '@/views/study-session/session-progress'
+import { playPowerUp } from '@/composables/study-session/session-powerups'
+import { activeId } from '@/composables/study-session/session-progress'
 import { liveSession, studyEntry } from '@tests/fixtures/study-session'
 
 function handRecord({

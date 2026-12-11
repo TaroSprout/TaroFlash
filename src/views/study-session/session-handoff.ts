@@ -1,10 +1,15 @@
 import { startingSideOf } from './card-flip'
-import { activeCardOf, isEnding, lifecycleOf, type StudyCard } from './session-progress'
-import type { FaceSide } from './session-record-types'
-import type { StudySession } from './session-types'
+import {
+  activeCardOf,
+  isEnding,
+  lifecycleOf,
+  type StudyCard,
+  type FaceSide,
+  type StudySession,
+  type SessionFact
+} from '@/composables/study-session'
 import type { SfxEffect } from './screen-effects'
 import { NO_EFFECTS, type SliceInput, type Step } from './step'
-import type { SessionFact } from './session-facts'
 
 export type Handoff =
   | { phase: 'idle' }

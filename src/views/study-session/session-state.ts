@@ -2,12 +2,11 @@ import type { Grade } from 'ts-fsrs'
 import type { RoundLoadout } from '@shared/round'
 import type { Flip } from './card-flip'
 import { PLAY_START, type PlayClock } from './card-play'
-import { UNOPENED } from './session-boot'
+import { UNOPENED, type StudySession } from '@/composables/study-session'
 import { IDLE, type Handoff } from './session-handoff'
 import { PAYOUT_START, type PayoutBeat } from './payout-beat'
 import { SCORE_START, type ScoreBeat } from './score-beat'
 import { START_POSITION, type SessionPosition } from './session-position'
-import type { StudySession } from './session-types'
 
 export type StudyUi = {
   position: SessionPosition

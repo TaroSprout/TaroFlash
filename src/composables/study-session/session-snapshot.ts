@@ -1,5 +1,5 @@
 import { createEmptyCard } from 'ts-fsrs'
-import { SNAPSHOT_VERSION } from '@/composables/study-session'
+import { SNAPSHOT_VERSION } from './session-persistence'
 import { isServing } from './session-progress'
 import type { RestoreInput, ReviewEntry, SessionRecord } from './session-record-types'
 import type { PersistedSession } from './session-types'

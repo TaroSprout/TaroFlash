@@ -1,6 +1,6 @@
 import type { ReviewPlay } from '@type/study-session'
 import type { SliceInput } from './step'
-import type { SessionFact } from './session-facts'
+import type { SessionFact } from '@/composables/study-session'
 import type { Handoff } from './session-handoff'
 
 export type CardPlay = {

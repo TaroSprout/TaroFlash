@@ -1,7 +1,7 @@
 import { NO_EFFECTS } from './step'
 import type { RunnerEffect } from './machine-types'
 import type { StudyUi } from './session-state'
-import type { SessionEvent } from './session-types'
+import type { SessionEvent } from '@/composables/study-session'
 
 export type InputStep = {
   ui: StudyUi

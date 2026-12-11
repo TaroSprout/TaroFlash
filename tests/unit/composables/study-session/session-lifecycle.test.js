@@ -4,9 +4,14 @@ import { flushPromises } from '@vue/test-utils'
 import { computed, shallowRef } from 'vue'
 import { createEmptyCard, Rating, State } from 'ts-fsrs'
 import { INITIAL } from '@/views/study-session/session-state'
-import { snapshotOf } from '@/views/study-session/session-snapshot'
+import { snapshotOf } from '@/composables/study-session/session-snapshot'
 import { viewOf } from '@/views/study-session/session-view'
-import { isEnding, lifecycleOf, nextId, recordOf } from '@/views/study-session/session-progress'
+import {
+  isEnding,
+  lifecycleOf,
+  nextId,
+  recordOf
+} from '@/composables/study-session/session-progress'
 import { card } from '../../../fixtures/card'
 import { mountSession } from '@tests/helpers/session-harness'
 import { bankingScore, testRound } from '@tests/fixtures/study-session'

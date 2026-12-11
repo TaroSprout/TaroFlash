@@ -1,9 +1,13 @@
 import { handPositionAfter, type HandStep } from './hand-position'
 import type { SliceInput } from './step'
-import { activeCardOf, lifecycleOf, type SessionState } from './session-progress'
-import { isRestoring } from './session-boot'
+import {
+  activeCardOf,
+  lifecycleOf,
+  type SessionState,
+  isRestoring,
+  type StudySession
+} from '@/composables/study-session'
 import { IDLE, type Handoff } from './session-handoff'
-import type { StudySession } from './session-types'
 import { isBareStage, isStage } from './study-stage'
 
 export type StudyOverlay = { kind: 'edit'; card_id: number } | { kind: 'pouch'; card_id: number }

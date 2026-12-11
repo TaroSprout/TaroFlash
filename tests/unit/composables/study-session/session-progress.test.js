@@ -10,7 +10,7 @@ import {
   lifecycleOf,
   nextId,
   recordOf
-} from '@/views/study-session/session-progress'
+} from '@/composables/study-session/session-progress'
 
 function entry(card_id, save, { passed = true, difficulty = 1, prior = { difficulty: 0 } } = {}) {
   return { card_id, result: { card_id, passed }, review: { difficulty }, prior, save }

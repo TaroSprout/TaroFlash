@@ -3,13 +3,16 @@ import { sessionScore } from '@shared/rewards'
 import { roundScore } from '@shared/round'
 import type { ScoreEffect, ScoreShown } from './screen-effects'
 import { NO_EFFECTS, type SliceInput, type Step } from './step'
-import type { SessionFact } from './session-facts'
+import {
+  type SessionFact,
+  arrivalPreviewOf,
+  activeId,
+  recordOf,
+  type SessionRecord,
+  type StudySession
+} from '@/composables/study-session'
 import { IDLE, type Handoff } from './session-handoff'
-import { arrivalPreviewOf } from './session-powerups'
-import { activeId, recordOf } from './session-progress'
-import type { SessionRecord } from './session-record-types'
 import type { ScoreInput } from './machine-types'
-import type { StudySession } from './session-types'
 
 export type ScoreArrival = { card_id: number; beat: 'arriving' | 'sweep' | 'swept' }
 

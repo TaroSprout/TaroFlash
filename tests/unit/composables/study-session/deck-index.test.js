@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { coverPathsOf, draftQueue, indexDecks } from '@/views/study-session/deck-index'
+import { coverPathsOf, draftQueue, indexDecks } from '@/composables/study-session/deck-index'
 import { HAND_SIZE } from '@/utils/review-pacing/defaults'
 
 function makeDeck(overrides = {}) {

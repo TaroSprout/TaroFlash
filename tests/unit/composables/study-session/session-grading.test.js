@@ -9,8 +9,8 @@ import {
   saveConfirmed,
   saveFailed,
   scheduleGrade
-} from '@/views/study-session/session-grading'
-import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
+} from '@/composables/study-session/session-grading'
+import { SUMMARY_HOLD_MS } from '@/composables/study-session/session-record'
 import { startPowerUps } from '@shared/powerups'
 import { answerRound, historyOf } from '@shared/round'
 import { bankedClips, FOIL_POINTS_FACTOR, POINTS_PER_CLIP, POINTS_PER_PASS } from '@shared/rewards'

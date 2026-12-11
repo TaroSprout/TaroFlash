@@ -14,12 +14,12 @@ import {
 } from '@shared/powerups'
 import { bankedClips, FOIL_POINTS_FACTOR, POINTS_PER_CLIP, POINTS_PER_PASS } from '@shared/rewards'
 import { answerRound, historyOf, previewRound, startScore } from '@shared/round'
-import { playPowerUp } from '@/views/study-session/session-powerups'
-import { grade } from '@/views/study-session/session-grading'
-import { snapshotOf } from '@/views/study-session/session-snapshot'
-import { parseSnapshot } from '@/views/study-session/session-snapshot-parse'
-import { stop } from '@/views/study-session/session-record'
-import { activeId, laterIds } from '@/views/study-session/session-progress'
+import { playPowerUp } from '@/composables/study-session/session-powerups'
+import { grade } from '@/composables/study-session/session-grading'
+import { snapshotOf } from '@/composables/study-session/session-snapshot'
+import { parseSnapshot } from '@/composables/study-session/session-snapshot-parse'
+import { stop } from '@/composables/study-session/session-record'
+import { activeId, laterIds } from '@/composables/study-session/session-progress'
 import {
   DEALT_CARD,
   liveSession,

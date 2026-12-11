@@ -1,6 +1,6 @@
 import { State, TypeConvert, type FSRS } from 'ts-fsrs'
 import { clamp } from '@/utils/clamp'
-import { difficultyOf, recallChanceOf } from '../session-grading'
+import { difficultyOf, recallChanceOf } from '@/composables/study-session'
 
 export type HandTile = {
   card_id: number

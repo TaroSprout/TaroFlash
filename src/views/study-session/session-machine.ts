@@ -5,15 +5,19 @@ import { playOn } from './card-play'
 import { payoutOn } from './payout-beat'
 import { scoreOn } from './score-beat'
 import { cameFromOn } from './session-screen'
-import { isAwardFact, type SessionFact } from './session-facts'
-import { recordOf } from './session-progress'
-import { reduceAll } from './study-session'
+import {
+  isAwardFact,
+  type SessionFact,
+  recordOf,
+  reduceAll,
+  type SessionTransition,
+  type StudySession
+} from '@/composables/study-session'
 import { inputStep, type StudyEvent } from './session-inputs'
 import type { ScoreEffect, SfxEffect } from './screen-effects'
 import type { SliceInput, Step } from './step'
 import type { AwardEffect, RunnerEffect } from './machine-types'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
-import type { SessionTransition, StudySession } from './session-types'
 
 export type StudyStep = Step<StudyState, RunnerEffect>
 

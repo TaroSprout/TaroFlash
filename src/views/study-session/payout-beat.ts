@@ -1,5 +1,5 @@
 import type { SliceInput } from './step'
-import { lifecycleOf } from './session-progress'
+import { lifecycleOf } from '@/composables/study-session'
 import type { SessionPosition } from './session-position'
 import type { PayoutInput } from './machine-types'
 

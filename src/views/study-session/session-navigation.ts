@@ -7,9 +7,8 @@ import {
   type SessionPosition
 } from './session-position'
 import { pouchFrom } from './hand-position'
-import { activeCardOf } from './session-progress'
+import { activeCardOf, type StudySession } from '@/composables/study-session'
 import { isStage } from './study-stage'
-import type { StudySession } from './session-types'
 
 export type NavIntent =
   | { kind: 'deal' }

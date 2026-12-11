@@ -4,7 +4,7 @@ import { Rating } from 'ts-fsrs'
 import { step } from '@/views/study-session/session-machine'
 import { INITIAL } from '@/views/study-session/session-state'
 import { sessionViewOf, viewOf } from '@/views/study-session/session-view'
-import { UNOPENED } from '@/views/study-session/session-boot'
+import { UNOPENED } from '@/composables/study-session/session-boot'
 import {
   bankingScore,
   liveSession,

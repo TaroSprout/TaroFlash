@@ -1,7 +1,6 @@
-import type { AwardFact } from './session-facts'
+import type { AwardFact, DomainSettlement, StudyEffect } from '@/composables/study-session'
 import type { PromptEffect } from './session-prompts'
 import type { FlingEffect, ScoreEffect, SfxEffect } from './screen-effects'
-import type { DomainSettlement, StudyEffect } from './session-types'
 
 export type PromptAnswer =
   | { type: 'delete-confirmed'; card_ids: number[] }

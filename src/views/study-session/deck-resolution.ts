@@ -1,5 +1,5 @@
 import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
-import { indexDecks, type DeckIndex } from './deck-index'
+import { indexDecks, type DeckIndex } from '@/composables/study-session'
 
 export type DeckResolution = Pick<
   DeckIndex,

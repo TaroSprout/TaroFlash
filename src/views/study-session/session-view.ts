@@ -19,11 +19,8 @@ import {
   type HandPlayable,
   type PendingChoiceView
 } from './session-powerup-view'
-import { arrivalPreviewOf } from './session-powerups'
-import { isPouchOpen } from './session-chrome'
-import { editCardOf, type SessionPosition } from './session-position'
-import { isBareStage } from './study-stage'
 import {
+  arrivalPreviewOf,
   activeCardOf,
   activeId,
   cardsOf,
@@ -31,14 +28,18 @@ import {
   lifecycleOf,
   nextId,
   recordOf,
-  type StudyCard
-} from './session-progress'
+  type StudyCard,
+  type FaceSide,
+  type SessionRecord,
+  type StudySession
+} from '@/composables/study-session'
+import { isPouchOpen } from './session-chrome'
+import { editCardOf, type SessionPosition } from './session-position'
+import { isBareStage } from './study-stage'
 import type { Handoff } from './session-handoff'
 import type { PayoutBeat } from './payout-beat'
 import type { ScoreBeat } from './score-beat'
 import type { StudyState } from './session-state'
-import type { FaceSide, SessionRecord } from './session-record-types'
-import type { StudySession } from './session-types'
 
 export type SessionFacet = {
   cards: StudyCard[]

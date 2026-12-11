@@ -1,9 +1,9 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { Rating, State } from 'ts-fsrs'
-import { snapshotOf } from '@/views/study-session/session-snapshot'
-import { UNOPENED } from '@/views/study-session/session-boot'
-import { reduce } from '@/views/study-session/study-session'
-import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
+import { snapshotOf } from '@/composables/study-session/session-snapshot'
+import { UNOPENED } from '@/composables/study-session/session-boot'
+import { reduce } from '@/composables/study-session/study-session'
+import { SUMMARY_HOLD_MS } from '@/composables/study-session/session-record'
 import { roundTarget, startScore } from '@shared/round'
 import { DEALT_CARD, bankingScore, dealtFor, testRound } from '@tests/fixtures/study-session'
 

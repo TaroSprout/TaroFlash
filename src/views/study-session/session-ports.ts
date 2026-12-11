@@ -5,9 +5,8 @@ import type { SfxRole } from '@/sfx/roles'
 import type { Run } from '@type/study-session'
 import type { ScorePlay } from './screen-effects'
 import type { SessionPrompts } from './session-prompts'
-import type { SaveStatus } from './session-record-types'
+import type { SaveStatus, PersistedSession, RoundEffect } from '@/composables/study-session'
 import type { BankEffect, SpendEffect } from './machine-types'
-import type { PersistedSession, RoundEffect } from './session-types'
 
 export type SessionBootstrap = {
   decks: SessionDeck[]

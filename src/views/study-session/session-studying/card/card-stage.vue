@@ -13,7 +13,7 @@ import { useMotionStore } from '@/stores/motion'
 import { useCoverCarousel } from '@/views/study-session/composables/cover-carousel'
 import { useCardPreview } from '@/views/study-session/composables/card-preview'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
-import type { FaceSide } from '@/views/study-session/session-record-types'
+import type { FaceSide } from '@/composables/study-session'
 
 const emit = defineEmits<{
   (e: 'drag-start'): void

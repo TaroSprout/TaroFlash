@@ -1,12 +1,12 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { startPowerUps } from '@shared/powerups'
-import { restoreInputOf, snapshotOf } from '@/views/study-session/session-snapshot'
-import { parseSnapshot } from '@/views/study-session/session-snapshot-parse'
-import { grade } from '@/views/study-session/session-grading'
+import { restoreInputOf, snapshotOf } from '@/composables/study-session/session-snapshot'
+import { parseSnapshot } from '@/composables/study-session/session-snapshot-parse'
+import { grade } from '@/composables/study-session/session-grading'
 import { DEALT_CARD, scheduledGrade, testRound } from '@tests/fixtures/study-session'
-import { restore, start, stop } from '@/views/study-session/session-record'
-import { pendingChoiceOf } from '@/views/study-session/session-powerups'
-import { activeId } from '@/views/study-session/session-progress'
+import { restore, start, stop } from '@/composables/study-session/session-record'
+import { pendingChoiceOf } from '@/composables/study-session/session-powerups'
+import { activeId } from '@/composables/study-session/session-progress'
 
 const NOW = new Date('2026-01-01T00:00:00Z')
 

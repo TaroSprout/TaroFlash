@@ -1,9 +1,15 @@
-import { indexDecks } from './deck-index'
-import { hasPendingChoice } from './session-powerups'
-import { activeCardOf, decksOf, isEnding, lifecycleOf, recordOf } from './session-progress'
-import type { FaceSide } from './session-record-types'
-import { droppedOnServe } from './session-facts'
-import type { StudySession } from './session-types'
+import {
+  indexDecks,
+  hasPendingChoice,
+  activeCardOf,
+  decksOf,
+  isEnding,
+  lifecycleOf,
+  recordOf,
+  type FaceSide,
+  droppedOnServe,
+  type StudySession
+} from '@/composables/study-session'
 import type { SfxEffect } from './screen-effects'
 import { NO_EFFECTS, type SliceInput, type Step } from './step'
 

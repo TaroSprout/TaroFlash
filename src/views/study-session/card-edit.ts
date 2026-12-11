@@ -1,7 +1,6 @@
 import { editCardOf, type SessionPosition } from './session-position'
-import type { FaceSide } from './session-record-types'
+import type { FaceSide, SessionRequest } from '@/composables/study-session'
 import { NO_EFFECTS } from './step'
-import type { SessionRequest } from './session-types'
 
 export type EditFaceIntent = { kind: 'edit-face'; side: FaceSide; text: string }
 

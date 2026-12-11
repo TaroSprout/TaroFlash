@@ -1,5 +1,4 @@
-import type { SessionFact } from './session-facts'
-import type { StudySession } from './session-types'
+import type { SessionFact, StudySession } from '@/composables/study-session'
 
 export type SliceInput = {
   session: StudySession

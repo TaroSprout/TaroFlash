@@ -13,15 +13,18 @@ import { requesting, stepped, type InputStep } from './input-step'
 import { NO_EFFECTS } from './step'
 import { editFaceStep, type EditFaceIntent } from './card-edit'
 import { answerRequests, isPromptAnswer, promptStep, type PromptIntent } from './session-prompts'
-import { scheduleGrade } from './session-grading'
-import { indexDecks } from './deck-index'
-import { activeCardOf } from './session-progress'
-import { hasPendingChoice } from './session-powerups'
+import {
+  scheduleGrade,
+  indexDecks,
+  activeCardOf,
+  hasPendingChoice,
+  type SessionRequest,
+  type StudySession
+} from '@/composables/study-session'
 import { isPayoutInput, payoutAfter } from './payout-beat'
 import { isScoreInput, scoreAfter } from './score-beat'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
 import type { LoadoutWaitEffect, PayoutInput, ScoreInput, SessionSettlement } from './machine-types'
-import type { SessionRequest, StudySession } from './session-types'
 
 export type SessionIntent =
   | { kind: 'start' }

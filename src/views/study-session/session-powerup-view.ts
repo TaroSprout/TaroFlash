@@ -5,10 +5,13 @@ import {
   type PendingChoice
 } from '@shared/powerups'
 import { canPlayRound, roundCharges } from '@shared/round'
-import { recordOf } from './session-progress'
-import { pendingChoiceOf, playContextOf } from './session-powerups'
-import type { SessionRecord } from './session-record-types'
-import type { StudySession } from './session-types'
+import {
+  recordOf,
+  pendingChoiceOf,
+  playContextOf,
+  type SessionRecord,
+  type StudySession
+} from '@/composables/study-session'
 
 export type OfferedCard = {
   card_id: number
