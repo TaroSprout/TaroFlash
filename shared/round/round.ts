@@ -19,8 +19,10 @@ import type {
   Payout,
   RoundAnswer,
   RoundDepth,
+  RoundEnding,
   RoundLoadout,
   RoundResult,
+  RoundScore,
   RoundState
 } from './types.ts'
 
@@ -43,7 +45,16 @@ export function dealRound(
   const forecasts = Object.values(dealt)
   const target = roundTarget(forecasts, tier)
 
-  return { score: startScore(), answers: [], powerups: null, dealt, target, tier, boss }
+  return {
+    score: startScore(),
+    answers: [],
+    powerups: null,
+    dealt,
+    target,
+    tier,
+    boss,
+    crossed_on: null
+  }
 }
 
 export function backfillRound(
@@ -69,11 +80,13 @@ export function answerRound(round: RoundState, { card_id, passed }: RoundAnswer)
   const history = historyOf(round)
   const outcome = round.powerups ? answer(round.powerups, scored, history) : null
   const payout: Payout = { points, firings: outcome?.firings ?? [] }
+  const score = scoreCard(round.score, payout)
   const answered: RoundState = {
     ...round,
-    score: scoreCard(round.score, payout),
+    score,
     powerups: outcome?.state ?? round.powerups,
-    answers: [...round.answers, { card_id, passed }]
+    answers: [...round.answers, { card_id, passed }],
+    crossed_on: crossedOn(round, score, card_id)
   }
 
   return { round: answered, payout }
@@ -96,11 +109,11 @@ export function playRound(round: RoundState, act: PlayAct, ctx: PlayContext): Pl
   return { ...outcome, round: played }
 }
 
-export function finishRound(round: RoundState): FinishedRound {
+export function finishRound(round: RoundState, ending: RoundEnding): FinishedRound {
   const { target, score } = round
   const spends = round.powerups ? finish(round.powerups) : []
   const result = roundResult({ target, ...score })
-  const bonuses = roundBonuses(round)
+  const bonuses = roundBonuses(round, ending)
 
   return { spends, bonuses, result }
 }
@@ -111,6 +124,16 @@ export function historyOf(round: RoundState): ScoredAnswerFacts[] {
 
     return dealt ? [{ ...dealt, ...answered }] : []
   })
+}
+
+function crossedOn(round: RoundState, score: RoundScore, card_id: number): number | null {
+  if (round.crossed_on !== null) return round.crossed_on
+
+  const { target } = round
+  const before = roundResult({ target, ...round.score })
+  const after = roundResult({ target, ...score })
+
+  return !before.cleared && after.cleared ? card_id : null
 }
 
 function isAnswered(round: RoundState, card_id: number): boolean {

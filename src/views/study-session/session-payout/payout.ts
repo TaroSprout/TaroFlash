@@ -1,9 +1,11 @@
 import type { ItemKey } from '@shared/items'
 import {
   ladderRung,
+  lastCard,
   roundCleared,
   SCORE_LADDER,
   scoreLadder,
+  synergy,
   TARGET_REACH,
   type RewardKey,
   type StudyBonus
@@ -41,7 +43,9 @@ const MARK_RANKS = { score: 0, target: 1, rung: 2 } as const
 
 const ROW_LABELS: Record<RewardKey, string> = {
   [scoreLadder.key]: 'session-payout.award-row.score-ladder-label',
-  [roundCleared.key]: 'session-payout.award-row.round-cleared-label'
+  [roundCleared.key]: 'session-payout.award-row.round-cleared-label',
+  [lastCard.key]: 'session-payout.award-row.last-card-label',
+  [synergy.key]: 'session-payout.award-row.synergy-label'
 }
 
 export const NO_LOOT: readonly PayoutLoot[] = []
@@ -104,7 +108,7 @@ export function payoutMarks(result: PayoutResult): TrackMark[] {
 }
 
 function awardOf(bonus: StudyBonus): PayoutAward {
-  if (bonus.key === roundCleared.key) return { key: bonus.key, amount: bonus.clips, params: {} }
+  if (bonus.key !== scoreLadder.key) return { key: bonus.key, amount: bonus.clips, params: {} }
 
   const percent = percentOf(bonus.reach)
 

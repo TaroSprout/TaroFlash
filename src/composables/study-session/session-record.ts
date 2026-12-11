@@ -6,6 +6,7 @@ import {
   type RoundResult
 } from '@shared/round'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
+import { roundEndingOf } from './session-bonuses'
 import { spendFact, type SessionFact } from './session-facts'
 import type {
   RestoreInput,
@@ -122,7 +123,8 @@ function served(record: SessionRecord, facts: SessionFact[]): Transition {
 
 function finish(record: SessionRecord): Transition {
   const ending: SessionRecord = { ...record, phase: 'ending' }
-  const finished = finishRound(ending.round)
+  const round_ending = roundEndingOf(ending)
+  const finished = finishRound(ending.round, round_ending)
   const banked = bankFacts(finished)
   const round = roundEffects(ending, finished.result)
 
