@@ -71,8 +71,12 @@ function front(tween, ratio) {
   tween.callbacks.onUpdate()
 }
 
-function mark(at, blocker = null) {
-  return { el: el(), label: el(), at, blocker }
+function mark(at, blocker = null, is_milestone = true) {
+  return { el: el(), label: el(), at, blocker, is_milestone }
+}
+
+function hooks(onMilestone = vi.fn()) {
+  return { onLand: vi.fn(), onMilestone }
 }
 
 function pops() {
@@ -106,7 +110,7 @@ describe('hideTrack', () => {
     hideTrack(fills, marks)
 
     expect(gsapMock.set).toHaveBeenCalledWith(fills, { width: '0%' })
-    expect(gsapMock.set).toHaveBeenCalledWith(marks, { opacity: 0, scale: 0.4 })
+    expect(gsapMock.set).toHaveBeenCalledWith(marks, { opacity: 0, scale: 0.15 })
   })
 })
 
@@ -135,7 +139,7 @@ describe('sweepTrack', () => {
         { el: bonus, from: 0.4, to: 0.6 }
       ],
       [],
-      vi.fn()
+      hooks()
     )
 
     const [base_sweep, bonus_sweep] = timeline.state.added
@@ -154,7 +158,7 @@ describe('sweepTrack', () => {
         { el: el(), from: 0.4, to: 0.4 }
       ],
       [],
-      vi.fn()
+      hooks()
     )
 
     expect(timeline.state.added).toHaveLength(1)
@@ -163,7 +167,7 @@ describe('sweepTrack', () => {
   test('pops each mark as the fill front passes it', () => {
     const near = mark(0.2)
     const far = mark(0.6)
-    const timeline = sweepTrack([{ el: el(), from: 0, to: 0.8 }], [near, far], vi.fn())
+    const timeline = sweepTrack([{ el: el(), from: 0, to: 0.8 }], [near, far], hooks())
     const [sweep] = timeline.state.added
 
     front(sweep, 0.5)
@@ -175,7 +179,7 @@ describe('sweepTrack', () => {
 
   test('pops a mark only once', () => {
     const once = mark(0.2)
-    const timeline = sweepTrack([{ el: el(), from: 0, to: 1 }], [once], vi.fn())
+    const timeline = sweepTrack([{ el: el(), from: 0, to: 1 }], [once], hooks())
     const [sweep] = timeline.state.added
 
     front(sweep, 0.5)
@@ -186,7 +190,7 @@ describe('sweepTrack', () => {
 
   test('pops a mark the fill never reaches once the sweep ends', () => {
     const beyond = mark(0.9)
-    const timeline = sweepTrack([{ el: el(), from: 0, to: 0.5 }], [beyond], vi.fn())
+    const timeline = sweepTrack([{ el: el(), from: 0, to: 0.5 }], [beyond], hooks())
     const [sweep] = timeline.state.added
 
     front(sweep, 1)
@@ -196,25 +200,59 @@ describe('sweepTrack', () => {
     expect(pops()).toEqual([beyond.el])
   })
 
-  test('springs a mark into place and hands it back to its rest', () => {
-    const timeline = sweepTrack([], [mark(0.5)], vi.fn())
+  test('pops a mark from small with a strong overshoot, fading it in fast, then hands it back to its rest', () => {
+    const popped = mark(0.5)
+    const timeline = sweepTrack([], [popped], hooks())
 
     popAll(timeline)
 
-    const [pop] = gsapMock.tweens
+    const [fade_in, pop] = gsapMock.tweens
+    expect(fade_in.target).toBe(popped.el)
+    expect(fade_in.vars).toMatchObject({ opacity: 1, duration: 0.1 })
+    expect(pop.target).toBe(popped.el)
     expect(pop.vars).toMatchObject({
-      opacity: 1,
       scale: 1,
-      ease: 'spring',
+      ease: 'spring-strong',
       clearProps: 'transform,opacity'
     })
+  })
+
+  test('climbs the milestone sound one step per milestone, in the order the fill passes them', () => {
+    const onMilestone = vi.fn()
+    const target = mark(0.4)
+    const rung = mark(0.6)
+    const score = mark(0.7, null, false)
+    const timeline = sweepTrack(
+      [{ el: el(), from: 0, to: 0.7 }],
+      [target, rung, score],
+      hooks(onMilestone)
+    )
+    const [sweep] = timeline.state.added
+
+    front(sweep, 0.6)
+    expect(onMilestone.mock.calls).toEqual([[0]])
+
+    front(sweep, 1)
+    popAll(timeline)
+    expect(onMilestone.mock.calls).toEqual([[0], [1]])
+  })
+
+  test('plays the milestone sound on the pop of its own mark', () => {
+    const onMilestone = vi.fn(() => expect(pops()).toEqual([target.el]))
+    const target = mark(0.4)
+    const timeline = sweepTrack([{ el: el(), from: 0, to: 0.5 }], [target], hooks(onMilestone))
+    const [sweep] = timeline.state.added
+
+    front(sweep, 1)
+
+    expect(onMilestone).toHaveBeenCalledTimes(1)
   })
 
   test('fades a shown label out once the mark it loses to pops', () => {
     const rung = mark(0.5)
     const score = mark(0.8)
     rung.blocker = score.el
-    const timeline = sweepTrack([{ el: el(), from: 0, to: 0.8 }], [rung, score], vi.fn())
+    const timeline = sweepTrack([{ el: el(), from: 0, to: 0.8 }], [rung, score], hooks())
     const [sweep] = timeline.state.added
 
     front(sweep, 0.7)
@@ -227,7 +265,7 @@ describe('sweepTrack', () => {
   test('pops a mark with its label already hidden when it loses to one shown before it', () => {
     const target = mark(0.4)
     const rung = mark(0.5, target.el)
-    const timeline = sweepTrack([{ el: el(), from: 0, to: 0.8 }], [target, rung], vi.fn())
+    const timeline = sweepTrack([{ el: el(), from: 0, to: 0.8 }], [target, rung], hooks())
     const [sweep] = timeline.state.added
 
     front(sweep, 1)
@@ -238,10 +276,10 @@ describe('sweepTrack', () => {
   })
 
   test('lands once the last pop and fade have played out', () => {
-    const onLand = vi.fn()
-    const timeline = sweepTrack([], [], onLand)
+    const sweep_hooks = hooks()
+    const timeline = sweepTrack([], [], sweep_hooks)
 
-    expect(timeline.state.calls.at(-1)).toBe(onLand)
-    expect(timeline.state.positions.at(-1)).toBe('+=0.35')
+    expect(timeline.state.calls.at(-1)).toBe(sweep_hooks.onLand)
+    expect(timeline.state.positions.at(-1)).toBe('+=0.45')
   })
 })

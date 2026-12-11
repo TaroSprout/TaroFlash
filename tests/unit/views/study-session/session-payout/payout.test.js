@@ -100,37 +100,37 @@ describe('payout / trackEnd', () => {
 describe('payout / payoutMarks', () => {
   test('marks the target, the reached rung and the score', () => {
     expect(payoutMarks(result(1250))).toEqual([
-      { at: 1, label: '1,000', rank: 1 },
-      { at: 1.25, label: '125%', rank: 2 },
-      { at: 1.25, label: '1,250', rank: 0 }
+      { at: 1, label: '1,000', rank: 1, is_milestone: true },
+      { at: 1.25, label: '125%', rank: 2, is_milestone: true },
+      { at: 1.25, label: '1,250', rank: 0, is_milestone: false }
     ])
   })
 
   test('marks the score times the fortune, floored', () => {
     const score = payoutMarks(result(601, 1.5)).at(-1)
 
-    expect(score).toEqual({ at: 0.9015, label: '901', rank: 0 })
+    expect(score).toEqual({ at: 0.9015, label: '901', rank: 0, is_milestone: false })
   })
 
   test('skips the rung when it is the target itself', () => {
     expect(payoutMarks(result(1000))).toEqual([
-      { at: 1, label: '1,000', rank: 1 },
-      { at: 1, label: '1,000', rank: 0 }
+      { at: 1, label: '1,000', rank: 1, is_milestone: true },
+      { at: 1, label: '1,000', rank: 0, is_milestone: false }
     ])
   })
 
   test('skips the rung below the first one', () => {
     expect(payoutMarks(result(100))).toEqual([
-      { at: 1, label: '1,000', rank: 1 },
-      { at: 0.1, label: '100', rank: 0 }
+      { at: 1, label: '1,000', rank: 1, is_milestone: true },
+      { at: 0.1, label: '100', rank: 0, is_milestone: false }
     ])
   })
 
   test('marks a rung short of the target too', () => {
     expect(payoutMarks(result(750))).toEqual([
-      { at: 1, label: '1,000', rank: 1 },
-      { at: 0.75, label: '75%', rank: 2 },
-      { at: 0.75, label: '750', rank: 0 }
+      { at: 1, label: '1,000', rank: 1, is_milestone: true },
+      { at: 0.75, label: '75%', rank: 2, is_milestone: true },
+      { at: 0.75, label: '750', rank: 0, is_milestone: false }
     ])
   })
 

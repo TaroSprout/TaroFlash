@@ -57,8 +57,8 @@ describe('ScoreTrack', () => {
     const wrapper = mountTrack({
       span: 2,
       marks: [
-        { at: 1, label: '1,000', rank: 1 },
-        { at: 1.5, label: '150%', rank: 2 }
+        { at: 1, label: '1,000', rank: 1, is_milestone: true },
+        { at: 1.5, label: '150%', rank: 2, is_milestone: true }
       ]
     })
 
