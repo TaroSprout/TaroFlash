@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { awardOp, buyOp, parseOp, spendOp } from '@/stores/ledger/ops'
+import { awardOp, buyOp, parseOp, spendOp } from '@/stores/ledger/op-builders'
 import { webStorage } from '@/stores/sync/device-storage'
 import { createOutbox } from '@/stores/sync/outbox'
 import { clearDeviceStorage } from '@tests/helpers/device-storage'

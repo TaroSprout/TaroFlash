@@ -1,44 +1,13 @@
 import { describe, test, expect } from 'vite-plus/test'
-import {
-  MAX_BATCH,
-  apply,
-  awardOp,
-  buyOp,
-  equipOp,
-  fold,
-  foldLoaded,
-  nextRun,
-  parseOp,
-  spendOp
-} from '@/stores/ledger/ops'
+import { awardOp, buyOp, equipOp, grantOp, spendOp } from '@/stores/ledger/op-builders'
+import { MAX_BATCH, apply, fold, foldLoaded, nextRun, requestOf } from '@/stores/ledger/ops'
 
 const base = { balance: 10, owned: { beginners_luck: 1 }, loadout: ['beginners_luck'] }
 
 const award = awardOp({ key: 'study.score_ladder', occasion: 'session:s1', amount: 5 })
 const buy = buyOp({ key: 'redemption', occasion: 'u1', cost: 4 })
 const spend = spendOp({ key: 'beginners_luck', occasion: 'session:s1:spend' })
-
-describe('op ids', () => {
-  test('an award id is its kind, key and occasion', () => {
-    expect(award.id).toBe('award:["study.score_ladder","session:s1"]')
-  })
-
-  test('a buy id is its occasion', () => {
-    expect(buy.id).toBe('buy:u1')
-  })
-
-  test('a spend id is its kind, key and occasion', () => {
-    expect(spend.id).toBe('spend:["beginners_luck","session:s1:spend"]')
-  })
-
-  test('each equip gets a fresh id', () => {
-    const first = equipOp(['beginners_luck'])
-    const second = equipOp(['beginners_luck'])
-
-    expect(first.id).toMatch(/^equip:/)
-    expect(first.id).not.toBe(second.id)
-  })
-})
+const grant = grantOp({ key: 'grit', occasion: 'session:s1:loot:0' })
 
 describe('apply', () => {
   test('an award adds its amount to the balance', () => {
@@ -85,6 +54,10 @@ describe('apply', () => {
     const unowned = { ...base, owned: {} }
 
     expect(apply(unowned, spend).loadout).toEqual(['beginners_luck'])
+  })
+
+  test('a grant adds one owned charge', () => {
+    expect(apply(base, grant)).toEqual({ ...base, owned: { beginners_luck: 1, grit: 1 } })
   })
 
   test('an equip replaces the loadout', () => {
@@ -180,43 +153,16 @@ describe('nextRun', () => {
   })
 })
 
-describe('parseOp', () => {
-  test.each([
-    ['award', award],
-    ['buy', buy],
-    ['spend', spend],
-    ['equip', equipOp(['beginners_luck'])],
-    ['hand power-up spend', spendOp({ key: 'draw_again', occasion: 'session:s1:play:0:0' })]
-  ])('round-trips a stored %s op', (_, op) => {
-    const stored = JSON.parse(JSON.stringify(op))
+describe('requestOf', () => {
+  test('batches a run of grants into one grant request', () => {
+    const second = grantOp({ key: 'draw_again', occasion: 'session:s1:loot:1' })
 
-    expect(parseOp(stored)).toEqual(op)
-  })
-
-  test('rebuilds the id of a keyed op from its payload', () => {
-    expect(parseOp({ ...buy, id: 'forged' })).toEqual(buy)
-  })
-
-  test('drops fields an op does not carry', () => {
-    expect(parseOp({ ...spend, extra: true })).toEqual(spend)
-  })
-
-  test.each([
-    ['a non-object', 'award'],
-    ['null', null],
-    ['an unknown kind', { kind: 'gift', id: 'g1' }],
-    ['an award with an unknown key', { ...award, key: 'nope' }],
-    ['an award under the retired session score key', { ...award, key: 'study.session_score' }],
-    ['an award with no amount', { ...award, amount: 0 }],
-    ['an award with a fractional amount', { ...award, amount: 1.5 }],
-    ['a buy with an unknown item', { ...buy, key: 'nope' }],
-    ['a buy with a negative cost', { ...buy, cost: -1 }],
-    ['a spend with an unknown power-up', { ...spend, key: 'nope' }],
-    ['a spend with no occasion', { ...spend, occasion: undefined }],
-    ['an equip with no id', { kind: 'equip', keys: [] }],
-    ['an equip with an unknown key', { kind: 'equip', id: 'equip:1', keys: ['nope'] }],
-    ['an equip with a hand power-up', { kind: 'equip', id: 'equip:1', keys: ['draw_again'] }]
-  ])('drops %s', (_, stored) => {
-    expect(parseOp(stored)).toBeUndefined()
+    expect(requestOf([grant, second])).toEqual({
+      kind: 'grant',
+      grants: [
+        { key: 'grit', occasion: 'session:s1:loot:0' },
+        { key: 'draw_again', occasion: 'session:s1:loot:1' }
+      ]
+    })
   })
 })

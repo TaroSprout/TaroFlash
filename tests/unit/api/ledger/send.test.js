@@ -46,6 +46,14 @@ describe('sendLedgerRun', () => {
     expect(mocks.rpc).toHaveBeenCalledWith('spend_charges', { p_spends: spends })
   })
 
+  test('sends grants and patches the owned items', async () => {
+    const grants = [{ key: 'grit', occasion: 'session:s1:loot:0' }]
+    mocks.rpc.mockResolvedValueOnce({ data: { grit: 2 }, error: null })
+
+    await expect(sendLedgerRun({ kind: 'grant', grants })).resolves.toEqual({ owned: { grit: 2 } })
+    expect(mocks.rpc).toHaveBeenCalledWith('grant_items', { p_grants: grants })
+  })
+
   test('sends the loadout and patches it', async () => {
     mocks.rpc.mockResolvedValueOnce({ data: ['steady_hand'], error: null })
 
