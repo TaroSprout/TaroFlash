@@ -1,4 +1,5 @@
 import { STUDY_REWARDS } from './study.ts'
+export { sessionPlayOccasion, sessionSpendOccasion } from './session-spend.ts'
 
 export { defineReward, occasion, type Reward } from './define.ts'
 export { FOIL_POINTS_FACTOR } from './card-mods.ts'
@@ -20,13 +21,15 @@ export {
   type PassForecast
 } from './pass-points.ts'
 export {
+  lastCard,
+  lastCardOccasion,
   lootOccasion,
   roundCleared,
   roundClearedOccasion,
   scoreLadder,
   scoreLadderOccasion,
-  sessionPlayOccasion,
-  sessionSpendOccasion
+  synergy,
+  synergyOccasion
 } from './study.ts'
 export {
   bonusClips,
@@ -35,9 +38,13 @@ export {
   roundClearedClips,
   SCORE_LADDER,
   studyBonuses,
+  SYNERGY_STEPS,
+  synergyStep,
   TARGET_REACH,
   type LadderRung,
-  type StudyBonus
+  type RoundMoments,
+  type StudyBonus,
+  type SynergyStep
 } from './study-bonuses.ts'
 
 export const REWARDS = [...STUDY_REWARDS] as const

@@ -4,8 +4,6 @@ import type { HandCharges, PowerUpKey, SlottedKey } from '@shared/powerups'
 import type { StudyBonus } from '@shared/rewards'
 import {
   overdueIdsOf,
-  roundBonuses,
-  roundClips,
   roundLoadout,
   roundLoot,
   roundScore,
@@ -31,6 +29,8 @@ import {
   handLeftOf,
   lifecycleOf,
   nextId,
+  recordBonuses,
+  recordClips,
   recordOf,
   type StudyCard,
   type FaceSide,
@@ -164,8 +164,8 @@ function recordFacetOf(record: SessionRecord | null): RecordFacet {
 
   return {
     session_score: roundScore(record.round),
-    session_clips: roundClips(record.round),
-    round_bonuses: roundBonuses(record.round),
+    session_clips: recordClips(record),
+    round_bonuses: recordBonuses(record),
     round_loot: roundLoot(record.session_id, record.round),
     session_loadout: roundLoadout(record.round),
     round_target: targetOf(record.round),

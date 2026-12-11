@@ -40,7 +40,7 @@ describe('snapshotOf', () => {
     const live = record({ entries })
 
     expect(snapshotOf(live)).toEqual({
-      version: 10,
+      version: 11,
       session_id: 's1',
       deck_ids: [1, 2],
       queue: [1, 2, 3],
@@ -84,7 +84,7 @@ describe('restoreInputOf', () => {
 
   function snapshot({ score, answers, powerups, dealt, target, ...overrides } = {}) {
     return {
-      version: 10,
+      version: 11,
       round: testRound({ score, answers, powerups, dealt, target }),
       session_id: 's1',
       deck_ids: [2, 1],
@@ -223,7 +223,7 @@ describe('restoreInputOf', () => {
 describe('parseSnapshot', () => {
   function stored({ score, answers, powerups, dealt, target, ...overrides } = {}) {
     return {
-      version: 10,
+      version: 11,
       round: testRound({ score, answers, powerups, dealt, target }),
       session_id: 's1',
       deck_ids: [1],

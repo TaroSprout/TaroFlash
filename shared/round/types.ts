@@ -20,7 +20,10 @@ export type RoundState = {
   target: number
   tier: number
   boss: boolean
+  crossed_on: number | null
 }
+
+export type RoundEnding = { played_out: boolean }
 
 export type RoundDepth = Pick<RoundState, 'tier' | 'boss'>
 

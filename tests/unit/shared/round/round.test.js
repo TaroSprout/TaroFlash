@@ -24,8 +24,32 @@ const NEW_CARD = { ...DEALT_CARD, is_new: true }
 
 const CTX = { card_id: 1, pool: [2, 3] }
 
+const PLAYED_OUT = { played_out: true }
+
+const STOPPED = { played_out: false }
+
+const SLOTTED = ['beginners_luck', 'steady_hand', 'hot_hand', 'redemption', 'grit']
+
 function luckyRound(dealt = { 1: NEW_CARD, 2: DEALT_CARD }) {
   return testRound({ dealt, powerups: startPowerUps(['beginners_luck'], {}) })
+}
+
+function answeredRound(round, answers) {
+  return answers.reduce((next, given) => answerRound(next, given).round, round)
+}
+
+function firedRound(firings, played = []) {
+  const powerups = { ...startPowerUps([], {}), firings, played }
+
+  return testRound({ powerups, target: 100 })
+}
+
+function firingsOn(card_id, count) {
+  return SLOTTED.slice(0, count).map((key) => ({ card_id, key }))
+}
+
+function synergyOf(round) {
+  return roundBonuses(round, PLAYED_OUT).find((bonus) => bonus.key === 'study.synergy')
 }
 
 describe('dealRound', () => {
@@ -39,7 +63,8 @@ describe('dealRound', () => {
       dealt,
       target: roundTarget(Object.values(dealt), 2),
       tier: 2,
-      boss: true
+      boss: true,
+      crossed_on: null
     })
   })
 })
@@ -132,6 +157,33 @@ describe('answerRound', () => {
 
     expect(answered.answers).toEqual(answers)
   })
+
+  test('marks the pass that takes the score from below the target to it', () => {
+    const target = passPoints(DEALT_CARD) * 2
+    const round = testRound({ dealt: dealtFor([1, 2, 3]), target })
+    const once = answeredRound(round, [{ card_id: 1, passed: true }])
+    const twice = answeredRound(once, [{ card_id: 2, passed: true }])
+
+    expect(once.crossed_on).toBeNull()
+    expect(twice.crossed_on).toBe(2)
+  })
+
+  test('keeps the crossing card once a later pass lifts the score further', () => {
+    const target = passPoints(DEALT_CARD)
+    const round = testRound({ dealt: dealtFor([1, 2]), target })
+    const answered = answeredRound(round, [
+      { card_id: 1, passed: true },
+      { card_id: 2, passed: true }
+    ])
+
+    expect(answered.crossed_on).toBe(1)
+  })
+
+  test('marks no crossing on a round that starts at its target', () => {
+    const round = testRound({ dealt: dealtFor([1]), target: 0 })
+
+    expect(answeredRound(round, [{ card_id: 1, passed: true }]).crossed_on).toBeNull()
+  })
 })
 
 describe('previewRound', () => {
@@ -190,24 +242,24 @@ describe('finishRound', () => {
     const { score, target } = answered
     const result = roundResult({ target, ...score })
 
-    expect(finishRound(answered)).toEqual({
+    expect(finishRound(answered, PLAYED_OUT)).toEqual({
       spends: finish(answered.powerups),
-      bonuses: roundBonuses(answered),
+      bonuses: roundBonuses(answered, PLAYED_OUT),
       result
     })
-    expect(finishRound(answered).spends).toEqual([
+    expect(finishRound(answered, PLAYED_OUT).spends).toEqual([
       { key: 'beginners_luck', at: { kind: 'finish' } }
     ])
   })
 
   test('spends nothing on a round without power-ups', () => {
-    expect(finishRound(testRound()).spends).toEqual([])
+    expect(finishRound(testRound(), PLAYED_OUT).spends).toEqual([])
   })
 
   test('pays the clear, then the ladder step that points times fortune reaches', () => {
     const round = testRound({ score: { points: 300, fortune: 1.5 }, target: 400 })
 
-    expect(finishRound(round).bonuses).toEqual([
+    expect(finishRound(round, PLAYED_OUT).bonuses).toEqual([
       { key: 'study.round_cleared', clips: 10 },
       { key: 'study.score_ladder', clips: 2, reach: 1.1 }
     ])
@@ -229,7 +281,7 @@ describe('roundBonuses', () => {
   test('a cleared boss round at tier 0 pays thirteen for the clear', () => {
     const round = testRound({ score: { points: 100, fortune: 1 }, target: 100, boss: true })
 
-    expect(roundBonuses(round)).toEqual([{ key: 'study.round_cleared', clips: 13 }])
+    expect(roundBonuses(round, PLAYED_OUT)).toEqual([{ key: 'study.round_cleared', clips: 13 }])
   })
 
   test('a cleared boss round at tier 1 pays sixteen for the clear', () => {
@@ -240,13 +292,87 @@ describe('roundBonuses', () => {
       boss: true
     })
 
-    expect(roundBonuses(round)).toEqual([{ key: 'study.round_cleared', clips: 16 }])
+    expect(roundBonuses(round, PLAYED_OUT)).toEqual([{ key: 'study.round_cleared', clips: 16 }])
   })
 
   test('a missed round pays only its below-target step', () => {
     const round = testRound({ score: { points: 75, fortune: 1 }, target: 100, tier: 3 })
 
-    expect(roundBonuses(round)).toEqual([{ key: 'study.score_ladder', clips: 6, reach: 0.75 }])
+    expect(roundBonuses(round, PLAYED_OUT)).toEqual([
+      { key: 'study.score_ladder', clips: 6, reach: 0.75 }
+    ])
+  })
+
+  test('pays the last card when the round ends on the pass that crossed the target', () => {
+    const target = passPoints(DEALT_CARD) * 2
+    const round = testRound({ dealt: dealtFor([1, 2]), target })
+    const answered = answeredRound(round, [
+      { card_id: 1, passed: true },
+      { card_id: 2, passed: true }
+    ])
+
+    expect(roundBonuses(answered, PLAYED_OUT)).toEqual([
+      { key: 'study.round_cleared', clips: 10 },
+      { key: 'study.last_card', clips: 5 }
+    ])
+  })
+
+  test('skips the last card when the user stopped after the crossing pass', () => {
+    const target = passPoints(DEALT_CARD)
+    const round = testRound({ dealt: dealtFor([1, 2]), target })
+    const answered = answeredRound(round, [{ card_id: 1, passed: true }])
+    const keys = roundBonuses(answered, STOPPED).map((bonus) => bonus.key)
+
+    expect(keys).not.toContain('study.last_card')
+  })
+
+  test('skips the last card when another card follows the crossing pass', () => {
+    const target = passPoints(DEALT_CARD)
+    const round = testRound({ dealt: dealtFor([1, 2]), target })
+    const answered = answeredRound(round, [
+      { card_id: 1, passed: true },
+      { card_id: 2, passed: false }
+    ])
+    const keys = roundBonuses(answered, PLAYED_OUT).map((bonus) => bonus.key)
+
+    expect(keys).not.toContain('study.last_card')
+  })
+
+  test.each([
+    [2, 2],
+    [3, 4],
+    [4, 6],
+    [5, 6]
+  ])('a card with %d slotted power-ups fired pays %d for synergy', (count, clips) => {
+    const round = firedRound(firingsOn(1, count))
+
+    expect(synergyOf(round)).toEqual({ key: 'study.synergy', clips, count })
+  })
+
+  test('pays synergy for the best card alone', () => {
+    const round = firedRound([...firingsOn(1, 2), ...firingsOn(2, 3)])
+
+    expect(synergyOf(round)).toEqual({ key: 'study.synergy', clips: 4, count: 3 })
+  })
+
+  test('counts a power-up that fires twice on a card once', () => {
+    const firing = { card_id: 1, key: 'grit' }
+    const round = firedRound([firing, firing, { card_id: 1, key: 'redemption' }])
+
+    expect(synergyOf(round)).toEqual({ key: 'study.synergy', clips: 2, count: 2 })
+  })
+
+  test('never counts a hand play toward synergy', () => {
+    const played = [{ key: 'draw_again', card_id: 1, picked: 0 }]
+    const round = firedRound(firingsOn(1, 1), played)
+
+    expect(synergyOf(round)).toBeUndefined()
+  })
+
+  test('pays synergy on a round that missed its target', () => {
+    const round = firedRound(firingsOn(1, 2))
+
+    expect(roundBonuses(round, STOPPED)).toEqual([{ key: 'study.synergy', clips: 2, count: 2 }])
   })
 })
 
@@ -254,11 +380,11 @@ describe('roundClips', () => {
   test('sums every bonus the round pays', () => {
     const round = testRound({ score: { points: 150, fortune: 1 }, target: 100 })
 
-    expect(roundClips(round)).toBe(20)
+    expect(roundClips(round, PLAYED_OUT)).toBe(20)
   })
 
   test('pays nothing for an unanswered round', () => {
-    expect(roundClips(testRound({ target: 100 }))).toBe(0)
+    expect(roundClips(testRound({ target: 100 }), PLAYED_OUT)).toBe(0)
   })
 })
 

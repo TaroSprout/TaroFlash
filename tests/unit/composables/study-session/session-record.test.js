@@ -54,8 +54,11 @@ function passingEntries(count) {
   return Array.from({ length: count }, (_, index) => entry(index + 1))
 }
 
-const cleared = (clips) => ({ kind: 'bank-score', key: 'study.round_cleared', clips })
-const ladder = (clips) => ({ kind: 'bank-score', key: 'study.score_ladder', clips })
+const banked = (key) => (clips) => ({ kind: 'bank-score', key, clips })
+const cleared = banked('study.round_cleared')
+const ladder = banked('study.score_ladder')
+const lastCard = banked('study.last_card')
+const synergy = banked('study.synergy')
 const served = (card_id) => ({ kind: 'card-served', card_id })
 const spend = (key) => ({ kind: 'spend', key, at: { kind: 'finish' } })
 const looted = (key, index) => ({ kind: 'grant-loot', key, index })
@@ -290,6 +293,12 @@ describe('stop', () => {
     expect(stopped.facts).toEqual([cleared(10), ladder(2), LOOT])
   })
 
+  test('pays no last card when stopped right after the pass that crossed the target', () => {
+    const stopped = stop(record('studying', [1, 2, 3, 4, 5, 6], passingEntries(5)))
+
+    expect(stopped.facts).not.toContainEqual(lastCard(5))
+  })
+
   test('banks only the below-target step for a missed round', () => {
     const stopped = stop(record('studying', [1, 2, 3, 4, 5], passingEntries(4)))
 
@@ -366,6 +375,7 @@ describe('spending charges on reaching the summary', () => {
     const firings = [{ card_id: 1, key: 'steady_hand' }, BEGINNERS_LUCK_ON_1]
 
     expect(stop(firedRecord('studying', firings)).facts).toEqual([
+      synergy(2),
       spend('steady_hand'),
       spend('beginners_luck')
     ])
@@ -477,6 +487,18 @@ describe('drop', () => {
     expect(next.record.phase).toBe('summary')
     expect(next.effects).toEqual([RECORD_ROUND, FLUSH, CLOSE])
     expect(next.facts).toEqual([])
+  })
+
+  test('pays the last card when the dropped card was all that followed the crossing pass', () => {
+    const next = drop(record('studying', [1, 2, 3, 4, 5, 6], passingEntries(5)), 6)
+
+    expect(next.facts).toEqual([cleared(10), lastCard(5), LOOT])
+  })
+
+  test('pays no last card when another card was answered after the crossing pass', () => {
+    const next = drop(record('studying', [1, 2, 3, 4, 5, 6, 7], passingEntries(6)), 7)
+
+    expect(next.facts).toEqual([cleared(10), ladder(2), LOOT])
   })
 
   test('dropping the only card on the cover finishes the session', () => {

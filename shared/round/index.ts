@@ -4,6 +4,7 @@ export type {
   Payout,
   RoundAnswer,
   RoundDepth,
+  RoundEnding,
   RoundLoadout,
   RoundResult,
   RoundScore,

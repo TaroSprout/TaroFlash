@@ -1,20 +1,48 @@
 import { bonusClips, studyBonuses, type StudyBonus } from '@shared/rewards'
 import { roundResult } from './target.ts'
-import type { RoundState } from './types.ts'
+import type { RoundEnding, RoundState } from './types.ts'
 
 export function clearTierOf(round: RoundState): number {
   return round.boss ? round.tier + 1 : round.tier
 }
 
-export function roundBonuses(round: RoundState): StudyBonus[] {
+export function roundBonuses(round: RoundState, ending: RoundEnding): StudyBonus[] {
   const result = roundResult({ target: round.target, ...round.score })
-  const clear_tier = clearTierOf(round)
+  const moments = {
+    clear_tier: clearTierOf(round),
+    last_card: isLastCard(round, ending),
+    best_synergy: bestSynergyOf(round)
+  }
 
-  return studyBonuses(result, clear_tier)
+  return studyBonuses(result, moments)
 }
 
-export function roundClips(round: RoundState): number {
-  const bonuses = roundBonuses(round)
+export function roundClips(round: RoundState, ending: RoundEnding): number {
+  const bonuses = roundBonuses(round, ending)
 
   return bonusClips(bonuses)
+}
+
+function isLastCard(round: RoundState, { played_out }: RoundEnding): boolean {
+  const last = round.answers.at(-1)
+
+  if (!played_out || !last?.passed) return false
+
+  return round.crossed_on === last.card_id
+}
+
+function bestSynergyOf(round: RoundState): number {
+  const firings = round.powerups?.firings ?? []
+  const keys_by_card = new Map<number, Set<string>>()
+
+  for (const { card_id, key } of firings) {
+    const keys = keys_by_card.get(card_id) ?? new Set<string>()
+
+    keys.add(key)
+    keys_by_card.set(card_id, keys)
+  }
+
+  const counts = [...keys_by_card.values()].map((keys) => keys.size)
+
+  return Math.max(0, ...counts)
 }

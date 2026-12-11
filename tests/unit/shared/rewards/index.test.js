@@ -9,6 +9,8 @@ import {
   ladderClips,
   ladderRung,
   lapseRate,
+  lastCard,
+  lastCardOccasion,
   passPoints,
   passRisk,
   POINTS_PER_PASS,
@@ -23,10 +25,20 @@ import {
   sessionPlayOccasion,
   sessionSpendOccasion,
   studyBonuses,
+  synergy,
+  synergyOccasion,
+  synergyStep,
   TARGET_REACH
 } from '@shared/rewards'
 
 const resultOf = (score, target = 1000) => ({ score, target, cleared: score >= target })
+
+const momentsAt = (clear_tier, changes = {}) => ({
+  clear_tier,
+  last_card: false,
+  best_synergy: 0,
+  ...changes
+})
 
 describe('study rewards', () => {
   test('the score ladder starts a round at a base fortune of one', () => {
@@ -44,12 +56,16 @@ describe('study rewards', () => {
     })
   })
 
+  test('a last card pays a flat five clips', () => {
+    expect(lastCard).toEqual({ key: 'study.last_card', clips: 5 })
+  })
+
   test('the safest pass on the easiest card is worth 50 points', () => {
     expect(POINTS_PER_PASS).toBe(50)
   })
 
   test('REWARDS lists every study reward', () => {
-    expect(REWARDS).toEqual([scoreLadder, roundCleared])
+    expect(REWARDS).toEqual([scoreLadder, roundCleared, lastCard, synergy])
   })
 
   test('every reward has a unique key', () => {
@@ -69,6 +85,33 @@ describe('roundClearedOccasion', () => {
   test('names the session it pays the clear for, apart from its ladder payout', () => {
     expect(roundClearedOccasion('s1')).toBe('session:s1:cleared')
     expect(roundClearedOccasion('s1')).not.toBe(scoreLadderOccasion('s1'))
+  })
+})
+
+describe('lastCardOccasion', () => {
+  test('names the session it pays the last card for, apart from its clear', () => {
+    expect(lastCardOccasion('s1')).toBe('session:s1:last-card')
+    expect(lastCardOccasion('s1')).not.toBe(roundClearedOccasion('s1'))
+  })
+})
+
+describe('synergyOccasion', () => {
+  test('names the session it pays synergy for, apart from its last card', () => {
+    expect(synergyOccasion('s1')).toBe('session:s1:synergy')
+    expect(synergyOccasion('s1')).not.toBe(lastCardOccasion('s1'))
+  })
+})
+
+describe('synergyStep', () => {
+  test.each([
+    [0, undefined],
+    [1, undefined],
+    [2, 2],
+    [3, 4],
+    [4, 6],
+    [5, 6]
+  ])('a best card with %d power-ups fired steps to %s clips', (best, clips) => {
+    expect(synergyStep(best)?.clips).toBe(clips)
   })
 })
 
@@ -202,41 +245,68 @@ describe('studyBonuses', () => {
     [1500, 20],
     [750, 6]
   ])('a tier 0 round scoring %d of 1000 pays %d in all', (score, total) => {
-    const bonuses = studyBonuses(resultOf(score), 0)
+    const bonuses = studyBonuses(resultOf(score), momentsAt(0))
 
     expect(bonuses.reduce((sum, { clips }) => sum + clips, 0)).toBe(total)
   })
 
   test('a cleared round pays the clear first, then the overshoot step', () => {
-    expect(studyBonuses(resultOf(1100), 0)).toEqual([
+    expect(studyBonuses(resultOf(1100), momentsAt(0))).toEqual([
       { key: 'study.round_cleared', clips: 10 },
       { key: 'study.score_ladder', clips: 2, reach: 1.1 }
     ])
   })
 
   test('a round cleared short of the first overshoot step pays the clear alone', () => {
-    expect(studyBonuses(resultOf(1050), 0)).toEqual([{ key: 'study.round_cleared', clips: 10 }])
+    expect(studyBonuses(resultOf(1050), momentsAt(0))).toEqual([
+      { key: 'study.round_cleared', clips: 10 }
+    ])
   })
 
   test('a missed round pays only its below-target step', () => {
-    expect(studyBonuses(resultOf(750), 0)).toEqual([
+    expect(studyBonuses(resultOf(750), momentsAt(0))).toEqual([
       { key: 'study.score_ladder', clips: 6, reach: 0.75 }
     ])
   })
 
   test('the clear grows with the clear tier', () => {
-    expect(studyBonuses(resultOf(1000), 1)).toEqual([{ key: 'study.round_cleared', clips: 13 }])
-    expect(studyBonuses(resultOf(1000), 2)).toEqual([{ key: 'study.round_cleared', clips: 16 }])
+    expect(studyBonuses(resultOf(1000), momentsAt(1))).toEqual([
+      { key: 'study.round_cleared', clips: 13 }
+    ])
+    expect(studyBonuses(resultOf(1000), momentsAt(2))).toEqual([
+      { key: 'study.round_cleared', clips: 16 }
+    ])
   })
 
   test('a clear a float error short of the target is not a clear', () => {
-    expect(studyBonuses({ score: 999.9999999999, target: 1000, cleared: false }, 0)).toEqual([
-      { key: 'study.score_ladder', clips: 6, reach: 0.75 }
+    expect(
+      studyBonuses({ score: 999.9999999999, target: 1000, cleared: false }, momentsAt(0))
+    ).toEqual([{ key: 'study.score_ladder', clips: 6, reach: 0.75 }])
+  })
+
+  test('a cleared round pays its last card after the ladder', () => {
+    expect(studyBonuses(resultOf(1100), momentsAt(0, { last_card: true }))).toEqual([
+      { key: 'study.round_cleared', clips: 10 },
+      { key: 'study.score_ladder', clips: 2, reach: 1.1 },
+      { key: 'study.last_card', clips: 5 }
+    ])
+  })
+
+  test('a missed round never pays its last card', () => {
+    const bonuses = studyBonuses(resultOf(750), momentsAt(0, { last_card: true }))
+
+    expect(bonuses.map(({ key }) => key)).not.toContain('study.last_card')
+  })
+
+  test('synergy pays last, on a missed round too', () => {
+    expect(studyBonuses(resultOf(750), momentsAt(0, { best_synergy: 3 }))).toEqual([
+      { key: 'study.score_ladder', clips: 6, reach: 0.75 },
+      { key: 'study.synergy', clips: 4, count: 3 }
     ])
   })
 
   test('a round with no target pays nothing, even though it counts as cleared', () => {
-    expect(studyBonuses({ score: 0, target: 0, cleared: true }, 0)).toEqual([])
+    expect(studyBonuses({ score: 0, target: 0, cleared: true }, momentsAt(0))).toEqual([])
   })
 })
 

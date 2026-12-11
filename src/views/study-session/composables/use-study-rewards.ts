@@ -1,6 +1,8 @@
 import { computed, type ComputedRef } from 'vue'
 import { HAND_POWER_UPS, type HandCharges, type SlottedKey, type SpendAt } from '@shared/powerups'
 import {
+  lastCard,
+  lastCardOccasion,
   lootOccasion,
   roundCleared,
   roundClearedOccasion,
@@ -8,6 +10,8 @@ import {
   scoreLadderOccasion,
   sessionPlayOccasion,
   sessionSpendOccasion,
+  synergy,
+  synergyOccasion,
   type Reward,
   type StudyBonus
 } from '@shared/rewards'
@@ -26,7 +30,9 @@ type BonusPayout = {
 
 const BONUS_PAYOUTS: Record<BonusKey, BonusPayout> = {
   [scoreLadder.key]: { reward: scoreLadder, occasion: scoreLadderOccasion },
-  [roundCleared.key]: { reward: roundCleared, occasion: roundClearedOccasion }
+  [roundCleared.key]: { reward: roundCleared, occasion: roundClearedOccasion },
+  [lastCard.key]: { reward: lastCard, occasion: lastCardOccasion },
+  [synergy.key]: { reward: synergy, occasion: synergyOccasion }
 }
 
 export function useStudyRewardsPort(): SessionPorts['rewards'] {

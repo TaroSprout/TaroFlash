@@ -61,7 +61,7 @@ function entry(card_id, save = 'saved') {
 
 function snapshot({ score, target, dealt, powerups, ...overrides } = {}) {
   return {
-    version: 10,
+    version: 11,
     round: testRound({ score, target, dealt, powerups }),
     session_id: 'restored',
     deck_ids: [1],

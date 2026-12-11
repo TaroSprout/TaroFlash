@@ -53,6 +53,20 @@ describe('payout / buildAwards', () => {
     ])
   })
 
+  test('pays the last card and synergy with no params, after the ladder', () => {
+    const bonuses = [
+      CLEARED,
+      ladder(2, 1.1),
+      { key: 'study.last_card', clips: 5 },
+      { key: 'study.synergy', clips: 4, count: 3 }
+    ]
+
+    expect(buildAwards(bonuses).slice(2)).toEqual([
+      { key: 'study.last_card', amount: 5, params: {} },
+      { key: 'study.synergy', amount: 4, params: {} }
+    ])
+  })
+
   test('rounds the rung percent to a whole number', () => {
     const [award] = buildAwards([ladder(2, 1.1)])
 
@@ -67,6 +81,14 @@ describe('payout / rowLabelOf', () => {
 
   test('the round clear reads its own row label', () => {
     expect(rowLabelOf('study.round_cleared')).toBe('session-payout.award-row.round-cleared-label')
+  })
+
+  test('the last card reads its own row label', () => {
+    expect(rowLabelOf('study.last_card')).toBe('session-payout.award-row.last-card-label')
+  })
+
+  test('synergy reads its own row label', () => {
+    expect(rowLabelOf('study.synergy')).toBe('session-payout.award-row.synergy-label')
   })
 })
 

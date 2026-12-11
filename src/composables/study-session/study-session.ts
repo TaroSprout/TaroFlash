@@ -1,8 +1,8 @@
-import { roundClips } from '@shared/round'
 import { closeConfirmed, drop, holdExpired, start, stop } from './session-record'
 import { grade, saveConfirmed, saveFailed } from './session-grading'
 import { playPowerUp } from './session-powerups'
 import { recordOf } from './session-progress'
+import { recordClips } from './session-bonuses'
 import { snapshotOf } from './session-snapshot'
 import { load, open, release, retry, type LiveSeed } from './session-boot'
 import type { SessionRecord, SessionStep, Transition } from './session-record-types'
@@ -116,7 +116,7 @@ function concluded(before: StudySession, transition: SessionTransition): Session
   const record = recordOf(transition.state)
 
   if (record?.phase !== 'summary' || recordOf(before)?.phase === 'summary') return transition
-  if (roundClips(record.round) > 0) return transition
+  if (recordClips(record) > 0) return transition
 
   const released = release()
   const effects = [...transition.effects, ...released.effects]
