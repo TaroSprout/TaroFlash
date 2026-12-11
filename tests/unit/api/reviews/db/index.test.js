@@ -287,7 +287,7 @@ describe('fetchRun', () => {
     expect(mocks.fromMock).toHaveBeenCalledWith('runs')
   })
 
-  test("reads the run's finished rounds, newest first, capped at the rounds behind its stage", async () => {
+  test("reads the run's finished rounds, latest recorded first, capped at the rounds behind its stage", async () => {
     mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 3, tier: 0 }, error: null })
     rounds.data = [row(2, 250, 200), row(1, 120, 100)]
 
@@ -301,7 +301,11 @@ describe('fetchRun', () => {
     })
     expect(mocks.fromMock).toHaveBeenCalledWith('study_sessions')
     expect(chain.not).toHaveBeenCalledWith('round_stage', 'is', null)
-    expect(chain.order).toHaveBeenCalledWith('created_at', { ascending: false })
+    expect(chain.order).toHaveBeenNthCalledWith(1, 'round_recorded_at', {
+      ascending: false,
+      nullsFirst: false
+    })
+    expect(chain.order).toHaveBeenNthCalledWith(2, 'created_at', { ascending: false })
     expect(chain.limit).toHaveBeenCalledWith(2)
   })
 
