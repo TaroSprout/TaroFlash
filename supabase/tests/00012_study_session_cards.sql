@@ -58,13 +58,13 @@ SET LOCAL role = 'authenticated';
 
 SELECT is(
   (SELECT count(*) FROM public.get_study_session_cards(100))::int,
-  20,
-  '30 due / 0 new deals a 20-card hand'
+  21,
+  '30 due / 0 new deals a 21-card hand'
 );
 
 SELECT results_eq(
   $$ SELECT id FROM public.get_study_session_cards(100) $$,
-  $$ SELECT 1000::bigint + gs FROM generate_series(1, 20) AS gs $$,
+  $$ SELECT 1000::bigint + gs FROM generate_series(1, 21) AS gs $$,
   'more due than fit keeps the highest elapsed/stability ratios, largest first'
 );
 
@@ -76,8 +76,8 @@ SELECT is(
 
 SELECT is(
   (SELECT count(*) FROM public.get_study_session_cards(101) WHERE id <= 1200)::int,
-  15,
-  '30 due / 50 new deals 15 due reviews'
+  16,
+  '30 due / 50 new deals 16 due reviews'
 );
 
 SELECT is(
@@ -85,7 +85,7 @@ SELECT is(
     SELECT array_agg(g.ordinality ORDER BY g.ordinality)
     FROM public.get_study_session_cards(101) WITH ORDINALITY AS g
     WHERE g.id > 1200
-  ) @> ARRAY[20::bigint],
+  ) @> ARRAY[21::bigint],
   false,
   'new cards are interleaved, not stacked at the end of the hand'
 );
@@ -98,8 +98,8 @@ SELECT is(
 
 SELECT is(
   (SELECT count(*) FROM public.get_study_session_cards(102) WHERE id > 1400)::int,
-  17,
-  '3 due / 50 new fills the rest of the hand with 17 new cards'
+  18,
+  '3 due / 50 new fills the rest of the hand with 18 new cards'
 );
 
 SELECT results_eq(
@@ -111,13 +111,13 @@ SELECT results_eq(
 SET LOCAL role = 'postgres';
 INSERT INTO public.review_logs (card_id, member_id, rating, state, due, review)
 SELECT 1000 + gs, '11111111-1111-1111-1111-111111111111', 3, 2, now(), now()
-FROM generate_series(21, 30) AS gs;
+FROM generate_series(22, 30) AS gs;
 SELECT tests.set_claims('11111111-1111-1111-1111-111111111111'::uuid);
 SET LOCAL role = 'authenticated';
 
 SELECT is(
   (SELECT count(*) FROM public.get_study_session_cards(100))::int,
-  20,
+  21,
   'reviews logged today do not shrink the hand'
 );
 

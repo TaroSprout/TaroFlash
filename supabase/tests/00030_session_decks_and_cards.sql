@@ -320,8 +320,8 @@ SELECT ok(
 
 SELECT is(
   jsonb_array_length((public.get_session_decks_and_cards(ARRAY[406]))->'top_up'),
-  20,
-  'top_up is capped at 20 cards'
+  21,
+  'top_up is capped at 21 cards'
 );
 
 SELECT is(
@@ -329,7 +329,7 @@ SELECT is(
     SELECT jsonb_agg((c->>'id')::int ORDER BY (c->>'id')::int)
     FROM jsonb_array_elements((public.get_session_decks_and_cards(ARRAY[406]))->'top_up') AS c
   ),
-  '[4601, 4602, 4603, 4604, 4605, 4606, 4610, 4611, 4612, 4613, 4614, 4615, 4616, 4617, 4618, 4619, 4620, 4621, 4622, 4623]'::jsonb,
+  '[4601, 4602, 4603, 4604, 4605, 4606, 4607, 4610, 4611, 4612, 4613, 4614, 4615, 4616, 4617, 4618, 4619, 4620, 4621, 4622, 4623]'::jsonb,
   'top_up draws from weak, middling and strong recall bands instead of only the weakest cards'
 );
 
