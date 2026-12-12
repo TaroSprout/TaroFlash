@@ -1,24 +1,17 @@
 import type { SliceInput } from './step'
 import { lifecycleOf } from '@/composables/study-session'
 import type { SessionPosition } from './session-position'
-import type { PayoutInput } from './machine-types'
 
 export type PayoutBeat = 'deal' | 'rest'
 
 export const PAYOUT_START: PayoutBeat = 'deal'
 
-const PAYOUT_INPUTS: readonly string[] = ['payout-dealt'] satisfies readonly PayoutInput['type'][]
+export function payoutOn(
+  beat: PayoutBeat,
+  { session, event }: Pick<SliceInput, 'session' | 'event'>,
+  position: SessionPosition
+): PayoutBeat {
+  if (lifecycleOf(session) !== 'summary') return PAYOUT_START
 
-export function isPayoutInput<T extends { type: string }>(
-  event: T
-): event is Extract<T, PayoutInput> {
-  return PAYOUT_INPUTS.includes(event.type)
-}
-
-export function payoutOn(beat: PayoutBeat, { session }: Pick<SliceInput, 'session'>): PayoutBeat {
-  return lifecycleOf(session) === 'summary' ? beat : PAYOUT_START
-}
-
-export function payoutAfter(beat: PayoutBeat, position: SessionPosition): PayoutBeat {
-  return position.phase === 'summary' && beat === 'deal' ? 'rest' : beat
+  return event.type === 'payout-dealt' && position.phase === 'summary' ? 'rest' : beat
 }

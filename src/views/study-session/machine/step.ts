@@ -1,7 +1,9 @@
 import type { SessionFact, StudySession } from '@/composables/study-session'
+import type { StudyEvent } from './study-events'
 
 export type SliceInput = {
   session: StudySession
+  event: StudyEvent
   facts: readonly SessionFact[]
   at: Date
 }

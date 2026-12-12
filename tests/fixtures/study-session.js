@@ -103,8 +103,10 @@ export function liveSession({
   return { status: 'live', record, cards, decks, climb }
 }
 
+const OPENED = { type: 'opened', deck_ids: [1], stored: undefined }
+
 export function studyState(session, ui = {}, at = new Date('2026-03-01T12:00:00Z')) {
-  const input = { session, facts: [], at }
+  const input = { session, event: OPENED, facts: [], at }
   const { handoff = IDLE } = ui
   const score = scoreOn(SCORE_START, input, handoff).state
   const position = positionOn(START_POSITION, input, { handoff, score })

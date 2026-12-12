@@ -1,12 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { startScore } from '@shared/round'
 import { step } from '@/views/study-session/machine/session-machine'
-import {
-  isReturnInput,
-  returnAfter,
-  returnOn,
-  returnOf
-} from '@/views/study-session/machine/round-return'
+import { returnOn, returnOf } from '@/views/study-session/machine/round-return'
 import { viewOf } from '@/views/study-session/machine/session-view'
 import { bankingScore, liveSession, studyEntry, studyState } from '@tests/fixtures/study-session'
 
@@ -61,22 +56,6 @@ function beatOf(state) {
   return state.ui.round_return?.beat ?? null
 }
 
-describe('isReturnInput', () => {
-  test.each([
-    'round-path-entered',
-    'round-stamped',
-    'round-shaken',
-    'round-glided',
-    'round-revealed'
-  ])('accepts %s', (type) => {
-    expect(isReturnInput({ type })).toBe(true)
-  })
-
-  test('rejects other inputs', () => {
-    expect(isReturnInput({ type: 'payout-dealt' })).toBe(false)
-  })
-})
-
 describe('returnOf', () => {
   test('captures the pre-finish climb and the finished round from the summary', () => {
     expect(returnOf(summary())).toEqual({
@@ -97,9 +76,14 @@ describe('returnOf', () => {
 
 describe('returnOn', () => {
   const RETURNING = { ...returnOf(summary()), beat: 'stamped' }
+  const OTHER = { type: 'payout-dealt' }
 
   test('drops the return once the session is released', () => {
-    const { state } = returnOn(RETURNING, { session: { status: 'released' } }, ROUND_PAGE)
+    const { state } = returnOn(
+      RETURNING,
+      { session: { status: 'released' }, event: OTHER },
+      ROUND_PAGE
+    )
 
     expect(state).toBeNull()
   })
@@ -107,28 +91,29 @@ describe('returnOn', () => {
   test('drops the return once the position leaves the round page', () => {
     const studying = { phase: 'study', stage: 'studying', overlay: null }
 
-    expect(returnOn(RETURNING, { session: summary() }, studying).state).toBeNull()
+    expect(returnOn(RETURNING, { session: summary(), event: OTHER }, studying).state).toBeNull()
   })
 
   test('glides on once the next round is live', () => {
     const live = liveSession({ phase: 'cover', climb: NEXT_CLIMB })
 
-    expect(returnOn(RETURNING, { session: live }, ROUND_PAGE)).toEqual({
+    expect(returnOn(RETURNING, { session: live, event: OTHER }, ROUND_PAGE)).toEqual({
       state: { ...RETURNING, beat: 'gliding' },
       effects: [GLIDE]
     })
   })
-})
 
-describe('returnAfter', () => {
   test('ignores an input that does not match the beat', () => {
     const returning = returnOf(summary())
+    const input = { session: summary(), event: { type: 'round-glided' } }
 
-    expect(returnAfter(returning, { type: 'round-glided' }, summary()).state).toBe(returning)
+    expect(returnOn(returning, input, ROUND_PAGE).state).toBe(returning)
   })
 
   test('ignores every input outside a return', () => {
-    expect(returnAfter(null, { type: 'round-path-entered' }, summary()).state).toBeNull()
+    const input = { session: summary(), event: { type: 'round-path-entered' } }
+
+    expect(returnOn(null, input, ROUND_PAGE).state).toBeNull()
   })
 })
 

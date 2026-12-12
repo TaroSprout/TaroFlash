@@ -2,7 +2,7 @@ import { startPowerUps } from '@shared/powerups'
 import { describe, test, expect } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { step } from '@/views/study-session/machine/session-machine'
-import { SCORE_START, isBanking, isScoreInput } from '@/views/study-session/machine/score-beat'
+import { SCORE_START, isBanking } from '@/views/study-session/machine/score-beat'
 import { liveSession, studyState, withDealt, withRound } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
@@ -72,16 +72,6 @@ function scoreOf(state) {
 function arriving(card_id) {
   return { card_id, beat: 'arriving' }
 }
-
-describe('isScoreInput', () => {
-  test.each([SWEPT, BANKED])('accepts $type', (input) => {
-    expect(isScoreInput(input)).toBe(true)
-  })
-
-  test('rejects any other input', () => {
-    expect(isScoreInput({ type: 'payout-filled', award_count: 0 })).toBe(false)
-  })
-})
 
 describe('the score beat', () => {
   test('rests on the start score before the session starts', () => {

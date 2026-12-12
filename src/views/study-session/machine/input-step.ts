@@ -20,8 +20,12 @@ export function stepped(
   patch: Partial<StudyUi>,
   effects: readonly RunnerEffect[] = NO_EFFECTS
 ): InputStep {
+  return { ui: patched(ui, patch), requests: NO_REQUESTS, effects }
+}
+
+export function patched(ui: StudyUi, patch: Partial<StudyUi>): StudyUi {
   const keys = Object.keys(patch) as (keyof StudyUi)[]
   const same = keys.every((key) => patch[key] === ui[key])
 
-  return { ui: same ? ui : { ...ui, ...patch }, requests: NO_REQUESTS, effects }
+  return same ? ui : { ...ui, ...patch }
 }

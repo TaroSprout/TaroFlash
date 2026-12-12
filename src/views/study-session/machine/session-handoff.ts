@@ -24,7 +24,7 @@ export type StageStep = Step<Stage, SfxEffect>
 
 type Incoming = Extract<Handoff, { incoming_id: number }>
 
-type StageInput = Pick<SliceInput, 'session' | 'facts'>
+type StageInput = Pick<SliceInput, 'session' | 'event' | 'facts'>
 
 type Landing = { held: boolean }
 
@@ -42,7 +42,24 @@ export function isGradable(session: StudySession): boolean {
   return gradable && activeCardOf(session) !== undefined
 }
 
-export function flingLanded(stage: Stage, session: StudySession, { held }: Landing): StageStep {
+export function stageOn(
+  stage: Stage,
+  { session, event, facts }: StageInput,
+  landing: Landing
+): StageStep {
+  if (event.type === 'fling-landed') return flingLanded(stage, session, landing)
+  if (event.type === 'deal-in-done') return revealWaiting(stage, session, 'dealing-in')
+  if (event.type === 'flip-in-done') return flipInDone(stage)
+  if (event.type === 'score-banked') return revealWaiting(stage, session, 'held')
+
+  const started = startedOf(facts)
+
+  if (started !== null) return dealingIn(stage, session, started)
+
+  return reconciled(stage, session)
+}
+
+function flingLanded(stage: Stage, session: StudySession, { held }: Landing): StageStep {
   if (stage.handoff.phase !== 'flinging') return unchanged(stage)
 
   const incoming = activeCardOf(session)
@@ -55,23 +72,7 @@ export function flingLanded(stage: Stage, session: StudySession, { held }: Landi
   })
 }
 
-export function holdReleased(stage: Stage, session: StudySession): StageStep {
-  return revealWaiting(stage, session, 'held')
-}
-
-export function stageOn(stage: Stage, input: StageInput): StageStep {
-  const started = startedOf(input.facts)
-
-  if (started !== null) return dealingIn(stage, input.session, started)
-
-  return reconciled(stage, input.session)
-}
-
-export function dealInDone(stage: Stage, session: StudySession): StageStep {
-  return revealWaiting(stage, session, 'dealing-in')
-}
-
-export function flipInDone(stage: Stage): StageStep {
+function flipInDone(stage: Stage): StageStep {
   if (stage.handoff.phase !== 'flipping-in') return unchanged(stage)
 
   return withHandoff(stage, IDLE, NO_EFFECTS)

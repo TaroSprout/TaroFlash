@@ -9,6 +9,7 @@ import {
 import { screenNameOf } from './session-screen'
 import type { SessionPosition } from './session-position'
 import type { ReturnInput } from './machine-types'
+import type { StudyEvent } from './study-events'
 import { NO_EFFECTS, type SliceInput, type Step } from './step'
 import type { PathEffect, PathPlay } from './screen-effects'
 
@@ -35,30 +36,18 @@ export type ReturnStep = Step<RoundReturn, PathEffect>
 
 type BeatStep = { from: ReturnBeat; to: ReturnBeat | null }
 
-const BEAT_STEPS: Record<Exclude<ReturnInput['type'], 'round-path-entered'>, BeatStep> = {
+type BeatInput = Exclude<ReturnInput['type'], 'round-path-entered'>
+
+const BEAT_STEPS: Partial<Record<StudyEvent['type'], BeatStep>> = {
   'round-stamped': { from: 'stamping', to: 'stamped' },
   'round-shaken': { from: 'shaking', to: 'shaken' },
   'round-glided': { from: 'gliding', to: 'revealing' },
   'round-revealed': { from: 'revealing', to: null }
-}
+} satisfies Record<BeatInput, BeatStep>
 
 const PATH_PLAYS: Partial<Record<ReturnBeat, PathPlay>> = {
   gliding: 'glide',
   shaking: 'shake'
-}
-
-const RETURN_INPUTS: readonly string[] = [
-  'round-path-entered',
-  'round-stamped',
-  'round-shaken',
-  'round-glided',
-  'round-revealed'
-] satisfies readonly ReturnInput['type'][]
-
-export function isReturnInput<T extends { type: string }>(
-  event: T
-): event is Extract<T, ReturnInput> {
-  return RETURN_INPUTS.includes(event.type)
 }
 
 export function returnOf(session: StudySession): RoundReturn {
@@ -74,40 +63,28 @@ export function returnOf(session: StudySession): RoundReturn {
 
 export function returnOn(
   prev: RoundReturn,
-  { session }: Pick<SliceInput, 'session'>,
+  { session, event }: Pick<SliceInput, 'session' | 'event'>,
   position: SessionPosition
 ): ReturnStep {
   if (prev === null) return still(prev)
   if (session.status === 'released' || screenNameOf(position) !== 'round') return still(null)
 
-  const next = landed(prev, session)
-
-  return played(prev, next)
-}
-
-export function returnAfter(
-  prev: RoundReturn,
-  input: ReturnInput,
-  session: StudySession
-): ReturnStep {
-  if (prev === null) return still(prev)
-
-  const beat = beatAfter(prev, input.type)
+  const beat = beatOn(prev, event)
 
   if (beat === null) return still(null)
-  if (beat === prev.beat) return still(prev)
 
-  const next = landed({ ...prev, beat }, session)
+  const reached = beat === prev.beat ? prev : { ...prev, beat }
+  const next = landed(reached, session)
 
   return played(prev, next)
 }
 
-function beatAfter(returning: Returning, input: ReturnInput['type']): ReturnBeat | null {
-  if (input === 'round-path-entered') return enteredBeat(returning)
+function beatOn(returning: Returning, { type }: StudyEvent): ReturnBeat | null {
+  if (type === 'round-path-entered') return enteredBeat(returning)
 
-  const { from, to } = BEAT_STEPS[input]
+  const step = BEAT_STEPS[type]
 
-  return returning.beat === from ? to : returning.beat
+  return step?.from === returning.beat ? step.to : returning.beat
 }
 
 function enteredBeat({ beat, finished }: Returning): ReturnBeat {
