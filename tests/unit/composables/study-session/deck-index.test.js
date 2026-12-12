@@ -270,7 +270,7 @@ describe('draftQueue — hand', () => {
 
     const draft = draftQueue(cards, [], two_decks(), sequence(), NOW)
 
-    expect(sorted(draft)).toEqual([...range(100, 5), ...range(200, 15)])
+    expect(sorted(draft)).toEqual([...range(100, 5), ...range(200, 16)])
   })
 
   test('new cards backfill the hand when few reviews are due', () => {
@@ -278,13 +278,13 @@ describe('draftQueue — hand', () => {
 
     const draft = draftQueue(cards, [], two_decks(), sequence(), NOW)
 
-    expect(sorted(draft)).toEqual([...range(100, 17), ...range(200, 3)])
+    expect(sorted(draft)).toEqual([...range(100, 18), ...range(200, 3)])
   })
 
   test('the hand keeps the reviews with the lowest recall chance across decks', () => {
     const cards = [
       ...makeReviews(1, range(100, 10), 1),
-      ...makeReviews(2, range(200, 10), 30),
+      ...makeReviews(2, range(200, 11), 30),
       ...makeReviews(2, [300], 30, 0)
     ]
 
@@ -301,7 +301,7 @@ describe('draftQueue — hand', () => {
 
     const draft = draftQueue(cards, top_up, two_decks(), Math.random)
 
-    expect(sorted(draft)).toEqual([1, 2, 3, 4, 5, ...range(100, 13), 201, 203])
+    expect(sorted(draft)).toEqual([1, 2, 3, 4, 5, ...range(100, 14), 201, 203])
   })
 
   test('top-up cards are scattered through the pile, which keeps its own order', () => {

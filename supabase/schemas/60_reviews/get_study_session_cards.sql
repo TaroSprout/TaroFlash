@@ -30,8 +30,8 @@ BEGIN
   WHERE c.deck_id = p_deck_id
     AND r.due <= now();
 
-  v_review_take := LEAST(v_review_available, 20 - LEAST(v_new_available, 5));
-  v_new_take    := LEAST(v_new_available, 20 - v_review_take);
+  v_review_take := LEAST(v_review_available, 21 - LEAST(v_new_available, 5));
+  v_new_take    := LEAST(v_new_available, 21 - v_review_take);
 
   RETURN QUERY
   WITH new_queue AS (
