@@ -1,11 +1,12 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
-import { defineComponent, h, nextTick, reactive } from 'vue'
+import { computed, defineComponent, h, nextTick, reactive } from 'vue'
 import { SessionHeader } from '@tests/support/views/study-session/sections/session-header/session-header.js'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 import { PayoutScore } from '@tests/support/views/study-session/sections/session-payout/payout-score/payout-score.js'
 import { setupTestPinia } from '@tests/fixtures/pinia'
+import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 import { screenOf } from '@/views/study-session/machine/session-screen'
 import {
   intent,
@@ -105,7 +106,9 @@ function mountHeader({
   position = STUDYING,
   title = 'My Deck',
   session_score = null,
-  round_target = null
+  round_target = null,
+  attach_to = document.body,
+  header_stub = HeaderStub
 } = {}) {
   const screen = screenOf(position)
 
@@ -124,10 +127,11 @@ function mountHeader({
   })
 
   const wrapper = SessionHeader.mount({
-    attachTo: document.body,
+    attachTo: attach_to,
     global: {
+      provide: { [dialogCardViewportKey]: computed(() => 'mobile') },
       stubs: {
-        DialogCardHeader: HeaderStub,
+        DialogCardHeader: header_stub,
         SessionHeaderNavButton: NavButtonStub,
         SessionHeaderScore: ScoreStub,
         UiTooltip: TooltipStub,
@@ -233,6 +237,45 @@ describe('SessionHeader', () => {
       await vi.waitFor(() =>
         expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'toggle-pouch' }))
       )
+    })
+  })
+
+  describe('center width', () => {
+    const DESKTOP_CENTER = 440
+
+    function mountIn(width, position) {
+      const zone = document.createElement('div')
+      zone.style.width = `${width}px`
+      document.body.append(zone)
+
+      const wrapper = mountHeader({ attach_to: zone, header_stub: false, position })
+
+      return {
+        zone: zone.getBoundingClientRect(),
+        center: wrapper.center_swap.element.getBoundingClientRect()
+      }
+    }
+
+    afterEach(() => {
+      while (mounted.length > 0) mounted.pop().unmount()
+      document.body.replaceChildren()
+    })
+
+    test.each([
+      ['score', STUDYING],
+      ['payout score', PAYOUT]
+    ])('keeps the %s inside a narrow content zone', (_, position) => {
+      const { zone, center } = mountIn(320, position)
+
+      expect(center.width).toBeGreaterThan(0)
+      expect(center.left).toBeGreaterThanOrEqual(zone.left)
+      expect(center.right).toBeLessThanOrEqual(zone.right)
+    })
+
+    test('holds the score at its full width where there is room', () => {
+      const { center } = mountIn(900, STUDYING)
+
+      expect(center.width).toBe(DESKTOP_CENTER)
     })
   })
 
