@@ -138,6 +138,20 @@ describe('step / the last bank holds the payout', () => {
   })
 })
 
+describe('step / a failed last card with nothing to bank', () => {
+  test('the payout opens as the card lands when its save settled mid-fling', () => {
+    const studying = studyState(live('studying', { queue: [1] }))
+    const flying = intend(studying, { kind: 'grade', grade: Rating.Again }).state
+    const saved = send(flying, { type: 'save-settled', card_id: 1, outcome: 'saved' }).state
+    const { state } = send(saved, { type: 'fling-landed' })
+
+    expect(saved.session.record.phase).toBe('summary')
+    expect(saved.ui.score.bank).toBe('still')
+    expect(saved.ui.position).toEqual(study('studying'))
+    expect(state.ui.position).toEqual(PAYOUT)
+  })
+})
+
 describe('step / starting position', () => {
   test('an unopened session starts loading with no overlay', () => {
     expect(INITIAL.ui.position).toEqual(study('loading'))
