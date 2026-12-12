@@ -9,12 +9,12 @@ const PRESS_RECOVER = 0.45
 const STAMPED_HOLD = 0.6
 const LANDED_HOLD = 0.5
 const HIT_HOLD = 0.9
-const HIT_KICK = { x: -14, y: 6, rotation: 3, scale: 0.93, transformOrigin: '50% 50%' }
+const HIT_KICK = { x: -14, rotation: -6, transformOrigin: '50% 50%' }
 const HIT_KICK_DURATION = 0.07
 const HIT_WOBBLES = [
-  { x: 8, y: -2, rotation: -2, scale: 1 },
-  { x: -4, y: 0, rotation: 1 },
-  { x: 2, rotation: -0.5 },
+  { x: 8, rotation: 4 },
+  { x: -4, rotation: -2 },
+  { x: 2, rotation: 1 },
   { x: 0, rotation: 0 }
 ]
 const HIT_WOBBLE_DURATION = 0.11

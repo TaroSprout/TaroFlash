@@ -64,8 +64,6 @@ function onPathLeave(el: Element, done: () => void) {
 
   if (path.dataset.run !== 'missed') return path_swap.onLeave(el, done)
 
-  emitSfx('card.shuffle')
-
   const fall = roundPathFall(path, {
     instant: motion.prefers_reduced_motion,
     reach: clearanceFrom

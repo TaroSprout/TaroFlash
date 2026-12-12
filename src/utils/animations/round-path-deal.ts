@@ -3,8 +3,8 @@ import { DURATIONS, TRAVEL } from '@/utils/motion/vocabulary'
 
 export const FLY_AWAY_DURATION = 0.175
 export const RETURN_STRETCH = 1.5
-const FALL_DURATION = 0.48
-const FALL_STAGGER = 0.045
+const FALL_DURATION = 0.32
+const FALL_STAGGER = 0.03
 const AT_REST = { xPercent: 0, x: 0, yPercent: 0, y: 0 }
 const CLEAR_MARGIN = TRAVEL[24]
 
