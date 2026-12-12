@@ -519,7 +519,7 @@ describe('bootstrap-loaded', () => {
   test('fixes the round target at deal, counting a never-reviewed card at even recall', () => {
     const { state } = bootstrapped(opened(undefined).state, [card(1, { review: null })])
 
-    expect(state.record.round.target).toBeCloseTo(0.5 * NEW_CARD_POINTS)
+    expect(state.record.round.target).toBeCloseTo(0.8064 * 0.5 * NEW_CARD_POINTS)
   })
 
   test("freezes each dealt card's pass facts, the target summing the same facts", () => {
@@ -540,17 +540,26 @@ describe('bootstrap-loaded', () => {
       }
     })
     expect(state.record.round.target).toBeCloseTo(
-      roundTarget(Object.values(state.record.round.dealt), 0)
+      roundTarget(Object.values(state.record.round.dealt), CLIMB.stage)
     )
   })
 
-  test('scales the round target by the run tier', () => {
+  test("scales the round target by the run's stage", () => {
+    const cards = [card(1, { review: null })]
+    const climb = { stage: 6, rounds: [] }
+
+    const { state } = bootstrapped(opened(undefined).state, cards, { climb })
+
+    expect(state.record.round.target).toBeCloseTo(1.254528 * 0.5 * NEW_CARD_POINTS)
+  })
+
+  test('keeps the round target the same whatever the run tier', () => {
     const cards = [card(1, { review: null })]
     const draft = { session_id: 'fresh', cards, sides: {}, tier: 2 }
 
     const { state } = bootstrapped(opened(undefined).state, undefined, { draft })
 
-    expect(state.record.round.target).toBeCloseTo(0.5 * NEW_CARD_POINTS * 1.5625)
+    expect(state.record.round.target).toBeCloseTo(0.8064 * 0.5 * NEW_CARD_POINTS)
   })
 
   test('deals the round at the run tier, off a boss stage', () => {
@@ -685,10 +694,10 @@ describe('restore-loaded', () => {
     expect(state.cards.get(3).review.due).toEqual(top_up.review.due)
   })
 
-  test('keeps the snapshot target whatever the run tier', () => {
-    const draft = { session_id: 'fresh', cards: [card(1), card(2)], sides: {}, tier: 2 }
+  test("keeps the snapshot target whatever the run's stage", () => {
+    const climb = { stage: 6, rounds: [] }
     const stored = snapshot({ target: 7 })
-    const resuming = bootstrapped(opened(stored).state, undefined, { draft }).state
+    const resuming = bootstrapped(opened(stored).state, undefined, { climb }).state
 
     const { state } = restored(resuming)
 

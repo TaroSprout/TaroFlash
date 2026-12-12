@@ -819,7 +819,7 @@ describe('awards', () => {
       kind: 'record-round',
       session_id: SESSION_ID,
       round: {
-        target: expect.closeTo(12 * 0.5 * pass, 9),
+        target: expect.closeTo(0.72 * 12 * 0.5 * pass, 9),
         score: expect.closeTo(12 * pass, 9),
         cleared: true
       }

@@ -3,14 +3,17 @@ import { FOIL_POINTS_FACTOR, passPoints } from '@shared/rewards'
 import { isBossStage, roundResult, roundTarget } from '@shared/round'
 
 describe('roundTarget', () => {
-  test('sums each dealt card at its recall times its pass points', () => {
+  const HAND = [{ recall: 0.9, risk: 0.1, hardness: 0 }]
+  const EXPECTED_SCORE = 0.9 * passPoints(HAND[0])
+
+  test('sums each dealt card at its recall times its pass points, eased at stage 1', () => {
     const dealt = [
       { recall: 0.9, risk: 0.1, hardness: 0 },
       { recall: 0.5, risk: 0.3, hardness: 0.25 }
     ]
-    const expected = 0.9 * passPoints(dealt[0]) + 0.5 * passPoints(dealt[1])
+    const expected = 0.72 * (0.9 * passPoints(dealt[0]) + 0.5 * passPoints(dealt[1]))
 
-    expect(roundTarget(dealt, 0)).toBeCloseTo(expected, 12)
+    expect(roundTarget(dealt, 1)).toBeCloseTo(expected, 12)
   })
 
   test('counts an overdue or lapsed card the same as a plain one', () => {
@@ -24,25 +27,46 @@ describe('roundTarget', () => {
     }
     const flagged = { ...plain, overdue: true, lapsed: true }
 
-    expect(roundTarget([flagged], 0)).toBe(roundTarget([plain], 0))
+    expect(roundTarget([flagged], 1)).toBe(roundTarget([plain], 1))
   })
 
   test('counts a foil card at its recall times its foil pass points', () => {
     const plain = { recall: 0.9, risk: 0.1, hardness: 0, foil: false }
     const foil = { ...plain, foil: true }
 
-    expect(roundTarget([foil], 0)).toBeCloseTo(roundTarget([plain], 0) * FOIL_POINTS_FACTOR, 12)
-    expect(roundTarget([foil], 0)).toBeCloseTo(0.9 * passPoints(foil), 12)
+    expect(roundTarget([foil], 1)).toBeCloseTo(roundTarget([plain], 1) * FOIL_POINTS_FACTOR, 12)
+    expect(roundTarget([foil], 1)).toBeCloseTo(0.72 * 0.9 * passPoints(foil), 12)
   })
 
-  test.each([1, 2])('scales the baseline by 1.25 per tier at tier %i', (tier) => {
-    const dealt = [{ recall: 0.9, risk: 0.1, hardness: 0 }]
+  test.each([
+    [1, 0.72],
+    [2, 0.8064],
+    [3, 0.9504],
+    [4, 0.9504],
+    [5, 1.064448],
+    [6, 1.254528],
+    [7, 1.254528],
+    [8, 1.40507136],
+    [9, 1.65597696]
+  ])('at stage %i asks for %s times the expected score', (stage, factor) => {
+    expect(roundTarget(HAND, stage)).toBeCloseTo(EXPECTED_SCORE * factor, 12)
+  })
 
-    expect(roundTarget(dealt, tier)).toBeCloseTo(roundTarget(dealt, 0) * 1.25 ** tier, 12)
+  test.each([4, 7, 10, 19])('opens the group at stage %i level with the boss before', (stage) => {
+    expect(roundTarget(HAND, stage)).toBeCloseTo(roundTarget(HAND, stage - 1), 12)
+  })
+
+  test.each([1, 4, 10, 19])('rises every round within the group from stage %i', (stage) => {
+    const opener = roundTarget(HAND, stage)
+    const middle = roundTarget(HAND, stage + 1)
+    const boss = roundTarget(HAND, stage + 2)
+
+    expect(middle).toBeGreaterThan(opener)
+    expect(boss).toBeGreaterThan(middle)
   })
 
   test('an empty deal sets no target', () => {
-    expect(roundTarget([], 0)).toBe(0)
+    expect(roundTarget([], 1)).toBe(0)
   })
 })
 

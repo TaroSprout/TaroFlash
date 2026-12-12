@@ -53,19 +53,25 @@ function synergyOf(round) {
 }
 
 describe('dealRound', () => {
-  test('starts a fresh round over the dealt cards, targeted at the tier', () => {
+  test('starts a fresh round over the dealt cards, targeted at the stage', () => {
     const dealt = { 1: DEALT_CARD, 2: { ...DEALT_CARD, risk: 0.5 } }
 
-    expect(dealRound(dealt, { tier: 2, boss: true })).toEqual({
+    expect(dealRound(dealt, { stage: 6, tier: 1 })).toEqual({
       score: startScore(),
       answers: [],
       powerups: null,
       dealt,
-      target: roundTarget(Object.values(dealt), 2),
-      tier: 2,
+      target: roundTarget(Object.values(dealt), 6),
+      tier: 1,
       boss: true,
       crossed_on: null
     })
+  })
+
+  test('marks no boss on a stage between bosses', () => {
+    const round = dealRound({ 1: DEALT_CARD }, { stage: 5, tier: 1 })
+
+    expect(round).toMatchObject({ tier: 1, boss: false })
   })
 })
 
