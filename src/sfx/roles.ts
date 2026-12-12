@@ -71,7 +71,7 @@ export const ROLES = {
 
   'round.stamp': { sound: 'deal_woody_1' },
   'round.reveal': { sound: 'slide_up' },
-  'round.miss': { sound: 'etc_error_swipe' },
+  'round.miss': { sound: 'short_thin_clicky' },
 
   'offer.stow-flip': { sound: 'slide_up' },
   'offer.stow': { sound: 'transition_down' },
