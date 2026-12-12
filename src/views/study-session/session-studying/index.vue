@@ -21,7 +21,6 @@ const host = useTemplateRef<HTMLElement>('host')
 const label = useTemplateRef<InstanceType<typeof StudyCardScore>>('label')
 const loadout = useTemplateRef<InstanceType<typeof StudyLoadout>>('loadout')
 const held_card_id = ref<number | null>(null)
-const card_away = ref(pending_choice.value !== null)
 const pouch = usePouchAnchor(host)
 const offer_swap = motionTransition(
   (el) => studyOfferEnter(el, { instant: motion.prefers_reduced_motion, tick: tickTile }),
@@ -35,7 +34,7 @@ const { shown, visible } = useCardScoreMotion(
     cards: () => loadout.value?.cards() ?? [],
     floaters: () => loadout.value?.floaters() ?? []
   },
-  () => (card_away.value ? (active_card.value?.id ?? null) : held_card_id.value)
+  () => held_card_id.value
 )
 
 function tickTile() {
@@ -48,14 +47,6 @@ function hold() {
 
 function release() {
   held_card_id.value = null
-}
-
-function stowed() {
-  card_away.value = true
-}
-
-function returned() {
-  card_away.value = false
 }
 </script>
 
@@ -75,8 +66,6 @@ function returned() {
             @drag-start="hold"
             @drag-cancel="release"
             @drag-end="release"
-            @stowed="stowed"
-            @returned="returned"
           />
           <div
             v-if="pending_choice"

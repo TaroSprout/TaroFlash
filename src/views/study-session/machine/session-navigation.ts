@@ -11,6 +11,8 @@ import { activeCardOf, type StudySession } from '@/composables/study-session'
 import { isStage } from './study-stage'
 import type { NavIntent } from './study-events'
 
+export type NavReadiness = { card: boolean; pouch: boolean }
+
 type PositionIntent = Extract<NavIntent, { kind: 'stop-edit' | 'back' | 'dismiss' }>
 
 type StepFrom = (position: SessionPosition) => NavStep | null
@@ -33,14 +35,16 @@ const DEAL: NavStep = { hand: true }
 export function navStepFor(
   session: StudySession,
   position: SessionPosition,
-  idle: boolean,
+  ready: NavReadiness,
   intent: NavIntent
 ): NavStep | null {
   if (intent.kind === 'leave') return LEAVE
-  if (intent.kind === 'deal') return idle ? DEAL : null
-  if (intent.kind === 'edit') return idle ? activeStepOf(session, position, editFrom) : null
+  if (intent.kind === 'deal') return ready.card ? DEAL : null
+  if (intent.kind === 'edit') return ready.card ? activeStepOf(session, position, editFrom) : null
   if (intent.kind === 'toggle-pouch')
-    return idle || isStage(position, 'hand') ? activeStepOf(session, position, pouchFrom) : null
+    return ready.pouch || isStage(position, 'hand')
+      ? activeStepOf(session, position, pouchFrom)
+      : null
 
   return POSITION_STEPS[intent.kind](position)
 }

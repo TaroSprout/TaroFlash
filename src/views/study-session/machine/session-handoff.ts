@@ -1,6 +1,7 @@
 import { startingSideOf } from './card-flip'
 import {
   activeCardOf,
+  hasPendingChoice,
   isEnding,
   lifecycleOf,
   type StudyCard,
@@ -17,12 +18,17 @@ export type Handoff =
   | { phase: 'dealing-in'; incoming_id: number; side: FaceSide }
   | { phase: 'held'; incoming_id: number; side: FaceSide }
   | { phase: 'flipping-in'; incoming_id: number; side: FaceSide }
+  | { phase: 'stowed' }
+  | { phase: 'returning' }
+  | { phase: 'turning-up'; incoming_id: number; side: FaceSide }
 
 export type Stage = { handoff: Handoff }
 
 export type StageStep = Step<Stage, SfxEffect>
 
 type Incoming = Extract<Handoff, { incoming_id: number }>
+
+type Away = Extract<Handoff, { phase: 'stowed' | 'returning' | 'turning-up' }>
 
 type StageInput = Pick<SliceInput, 'session' | 'event' | 'facts'>
 
@@ -34,12 +40,28 @@ type Arrival = { incoming_id: number; phase: 'held' | 'flipping-in' }
 
 export const IDLE: Handoff = { phase: 'idle' }
 
+const STOWED: Handoff = { phase: 'stowed' }
+
+const RETURNING: Handoff = { phase: 'returning' }
+
+const AWAY_PHASES: ReadonlySet<Handoff['phase']> = new Set([
+  'stowed',
+  'returning',
+  'turning-up'
+] satisfies Away['phase'][])
+
+const RETURN_FLIP_SFX: SfxEffect = { kind: 'sfx', id: 'offer.return-flip' }
+
 const FLIP_IN_SFX: SfxEffect = { kind: 'sfx', id: 'nav.page-forward' }
 
 export function isGradable(session: StudySession): boolean {
   const gradable = lifecycleOf(session) === 'studying' && !isEnding(session)
 
   return gradable && activeCardOf(session) !== undefined
+}
+
+export function isCardAway(handoff: Handoff): handoff is Away {
+  return AWAY_PHASES.has(handoff.phase)
 }
 
 export function stageOn(
@@ -50,11 +72,12 @@ export function stageOn(
   if (event.type === 'fling-landed') return flingLanded(stage, session, landing)
   if (event.type === 'deal-in-done') return revealWaiting(stage, session, 'dealing-in')
   if (event.type === 'flip-in-done') return flipInDone(stage)
+  if (event.type === 'card-returned') return cardReturned(stage, session)
   if (event.type === 'score-banked') return revealWaiting(stage, session, 'held')
 
   const started = startedOf(facts)
 
-  if (started !== null) return dealingIn(stage, session, started)
+  if (started !== null && !hasPendingChoice(session)) return dealingIn(stage, session, started)
 
   return reconciled(stage, session)
 }
@@ -73,9 +96,23 @@ function flingLanded(stage: Stage, session: StudySession, { held }: Landing): St
 }
 
 function flipInDone(stage: Stage): StageStep {
-  if (stage.handoff.phase !== 'flipping-in') return unchanged(stage)
+  const { phase } = stage.handoff
+
+  if (phase !== 'flipping-in' && phase !== 'turning-up') return unchanged(stage)
 
   return withHandoff(stage, IDLE, NO_EFFECTS)
+}
+
+function cardReturned(stage: Stage, session: StudySession): StageStep {
+  if (stage.handoff.phase !== 'returning') return unchanged(stage)
+
+  const active = activeCardOf(session)
+
+  if (!isGradable(session) || !active) return withHandoff(stage, IDLE, NO_EFFECTS)
+
+  const turning = incomingHandoff('turning-up', session, active.id)
+
+  return withHandoff(stage, turning, [RETURN_FLIP_SFX])
 }
 
 function dealingIn(stage: Stage, session: StudySession, incoming_id: number): StageStep {
@@ -87,10 +124,30 @@ function dealingIn(stage: Stage, session: StudySession, incoming_id: number): St
 function reconciled(stage: Stage, session: StudySession): StageStep {
   const { handoff } = stage
 
-  if (handoff.phase === 'idle' || handoff.phase === 'flinging') return unchanged(stage)
+  if (handoff.phase === 'idle') return stowedOnChoice(stage, session)
+  if (handoff.phase === 'flinging') return unchanged(stage)
+  if (isCardAway(handoff)) return awayReconciled(stage, handoff, session)
   if (!isStudying(session)) return withHandoff(stage, IDLE, NO_EFFECTS)
   if (!isStillIncoming(session, handoff)) return withHandoff(stage, IDLE, NO_EFFECTS)
   if (handoff.phase === 'held' && isEnding(session)) return withHandoff(stage, IDLE, NO_EFFECTS)
+
+  return unchanged(stage)
+}
+
+function stowedOnChoice(stage: Stage, session: StudySession): StageStep {
+  if (!isGradable(session) || !hasPendingChoice(session)) return unchanged(stage)
+
+  return withHandoff(stage, STOWED, NO_EFFECTS)
+}
+
+function awayReconciled(stage: Stage, away: Away, session: StudySession): StageStep {
+  if (!isStudying(session) || !activeCardOf(session)) return withHandoff(stage, IDLE, NO_EFFECTS)
+  if (away.phase === 'stowed' && !hasPendingChoice(session)) {
+    return withHandoff(stage, RETURNING, NO_EFFECTS)
+  }
+  if (away.phase === 'turning-up' && !isStillIncoming(session, away)) {
+    return withHandoff(stage, IDLE, NO_EFFECTS)
+  }
 
   return unchanged(stage)
 }

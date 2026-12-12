@@ -39,7 +39,8 @@ export function playOn(
 }
 
 function playFlippedIn(clock: PlayClock, from: Handoff, at: Date): PlayClock {
-  if (from.phase !== 'flipping-in') return clock
+  if (from.phase !== 'flipping-in' && from.phase !== 'turning-up') return clock
+  if (clock.card !== null) return clock
 
   return playArmed(clock, from.incoming_id, at)
 }
@@ -94,7 +95,9 @@ export function playOf(clock: PlayClock, card_id: number, at: Date): PlayTiming 
 }
 
 function servedIdOf(facts: readonly SessionFact[]): number | null {
-  const served = facts.filter((fact) => fact.kind === 'card-served').at(-1)
+  const served = facts
+    .filter((fact) => fact.kind === 'card-served' || fact.kind === 'study-started')
+    .at(-1)
 
   return served?.card_id ?? null
 }

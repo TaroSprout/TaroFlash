@@ -41,7 +41,7 @@ import {
 import { isPouchOpen } from './session-chrome'
 import { editCardOf, type SessionPosition } from './session-position'
 import { isBareStage } from './study-stage'
-import type { Handoff } from './session-handoff'
+import { isCardAway, type Handoff } from './session-handoff'
 import type { PayoutBeat } from './payout-beat'
 import type { RoundReturn } from './round-return'
 import type { ScoreBeat } from './score-beat'
@@ -75,6 +75,7 @@ export type UiFacet = {
   pouch_open: boolean
   hand_playable: HandPlayable
   handing_off: boolean
+  card_away: boolean
   preview_card: StudyCard | undefined
   preview_side: CardSide
   display_side: CardSide
@@ -191,9 +192,10 @@ export function uiFacetOf(state: StudyState): UiFacet {
     pouch_open: isPouchOpen(position),
     hand_playable: handPlayableOf(state),
     handing_off,
-    preview_card: handoff.phase !== 'idle' ? activeCardOf(state.session) : nextCardOf(state),
+    card_away: isCardAway(handoff),
+    preview_card: previewCardOf(state),
     preview_side: handoff.phase === 'flipping-in' ? handoff.side : 'cover',
-    display_side: departing?.side ?? displaySideOf(state.session, state.ui.flip),
+    display_side: stageSideOf(state),
     primed: state.ui.primed,
     departing,
     payout_beat: state.ui.payout,
@@ -220,7 +222,22 @@ function departingOf(handoff: Handoff): Departing | null {
 }
 
 function isHandingOff(handoff: Handoff): boolean {
-  return handoff.phase !== 'idle' && handoff.phase !== 'flinging'
+  return handoff.phase !== 'idle' && handoff.phase !== 'flinging' && !isCardAway(handoff)
+}
+
+function stageSideOf({ session, ui }: StudyState): CardSide {
+  if (ui.handoff.phase === 'flinging') return ui.handoff.side
+  if (ui.handoff.phase === 'returning') return 'cover'
+
+  return displaySideOf(session, ui.flip)
+}
+
+function previewCardOf(state: StudyState): StudyCard | undefined {
+  const { handoff } = state.ui
+
+  if (handoff.phase === 'idle' || isCardAway(handoff)) return nextCardOf(state)
+
+  return activeCardOf(state.session)
 }
 
 function nextCardOf(state: StudyState): StudyCard | undefined {

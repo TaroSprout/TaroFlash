@@ -35,6 +35,7 @@ export type AnimationDone =
   | { type: 'fling-landed' }
   | { type: 'deal-in-done' }
   | { type: 'flip-in-done' }
+  | { type: 'card-returned' }
 
 export type VisibilityInput = { type: 'app-hidden' } | { type: 'app-shown' }
 

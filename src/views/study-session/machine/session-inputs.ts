@@ -4,8 +4,8 @@ import type { HandKey } from '@shared/powerups'
 import type { RoundLoadout } from '@shared/round'
 import { positionAfter, type NavStep, type SessionPosition } from './session-position'
 import { isStage } from './study-stage'
-import { navStepFor } from './session-navigation'
-import { isGradable, type Handoff } from './session-handoff'
+import { navStepFor, type NavReadiness } from './session-navigation'
+import { isCardAway, isGradable, type Handoff } from './session-handoff'
 import { faceSideOf, flipStep, startStep, startingSideOf } from './card-flip'
 import { playFlipped, playOf } from './card-play'
 import { requesting, stepped, type InputStep } from './input-step'
@@ -61,6 +61,7 @@ const COMPLETIONS: Record<CompletionInput['type'], true> = {
   'fling-landed': true,
   'deal-in-done': true,
   'flip-in-done': true,
+  'card-returned': true,
   'app-hidden': true,
   'app-shown': true,
   'payout-dealt': true,
@@ -109,10 +110,18 @@ function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext)
   if (intent.kind === 'cash-out') return cashOutStep(state)
   if (isCardIntent(intent)) return cardIntentStep(state, intent)
 
-  const idle = ui.handoff.phase === 'idle' && ui.round_return === null
-  const step = navStepFor(session, ui.position, idle, intent)
+  const ready = navReadinessOf(ui)
+  const step = navStepFor(session, ui.position, ready, intent)
 
   return navStep(state, step)
+}
+
+function navReadinessOf({ handoff, round_return }: StudyUi): NavReadiness {
+  if (round_return !== null) return { card: false, pouch: false }
+
+  const card = handoff.phase === 'idle'
+
+  return { card, pouch: card || isCardAway(handoff) }
 }
 
 function isCardIntent(intent: SessionIntent): intent is CardIntent {
@@ -147,7 +156,9 @@ function flipIntentStep({ session, ui }: StudyState, { at }: StudyContext): Inpu
 function isHeld({ session, ui }: StudyState, kind: SessionIntent['kind']): boolean {
   if (HELD_BY_CHOICE.has(kind) && hasPendingChoice(session)) return true
 
-  return HELD_BY_HANDOFF.has(kind) && ui.handoff.phase !== 'idle'
+  const { phase } = ui.handoff
+
+  return HELD_BY_HANDOFF.has(kind) && phase !== 'idle' && phase !== 'stowed'
 }
 
 function cancelsChoice({ session }: StudyState, kind: SessionIntent['kind']): boolean {

@@ -26,7 +26,7 @@ type StudyCardProps = {
 const { card, side, cover_override, departing = false } = defineProps<StudyCardProps>()
 
 const { view, decks: resolution, handles, dispatch } = useStudySessionContext()
-const { pending_choice } = view
+const { card_away } = view
 const { registerActiveCard, unregisterActiveCard } = handles
 
 const emit = defineEmits<{
@@ -52,6 +52,7 @@ const is_dragging = ref(false)
 const is_flipping = ref(false)
 let fling_answered = false
 let drag_started = false
+let drag_held = false
 
 const { register } = useGestures()
 const shortcuts = useShortcuts('study-card')
@@ -73,17 +74,17 @@ onMounted(() => {
   })
   el.addEventListener('mousedown', onCardMouseDown)
 
-  shortcuts.register({ combo: 'arrowright', when: offerClosed, handler: () => swipe(el, 1) })
-  shortcuts.register({ combo: 'arrowleft', when: offerClosed, handler: () => swipe(el, -1) })
-  shortcuts.register({ combo: 'space', when: offerClosed, handler: () => triggerCardFlip() })
+  shortcuts.register({ combo: 'arrowright', when: inPlace, handler: () => swipe(el, 1) })
+  shortcuts.register({ combo: 'arrowleft', when: inPlace, handler: () => swipe(el, -1) })
+  shortcuts.register({ combo: 'space', when: inPlace, handler: () => triggerCardFlip() })
 
   registerActiveCard(card_handle)
 })
 
 onUnmounted(() => unregisterActiveCard(card_handle))
 
-function offerClosed() {
-  return pending_choice.value === null
+function inPlace() {
+  return !card_away.value
 }
 
 function rate(grade: Grade) {
@@ -107,7 +108,7 @@ function requestGrade(el: HTMLElement, grade: Grade, swipe?: SwipeSignals) {
  * so spamming space mid-flip can't replay the flip sfx.
  */
 function triggerCardFlip() {
-  if (departing || is_flipping.value) return
+  if (departing || is_flipping.value || !inPlace()) return
 
   is_flipping.value = true
   if (side === 'cover') emit('started')
@@ -134,7 +135,9 @@ function onLanded() {
 }
 
 function startDrag(el: HTMLElement) {
-  if (departing || !offerClosed()) return
+  drag_held = !departing && inPlace()
+
+  if (!drag_held) return
 
   drag_started = false
   drag.begin()
@@ -143,7 +146,7 @@ function startDrag(el: HTMLElement) {
 
 /** Tracks the card position and tilt while the user is dragging. */
 function handleDrag(el: HTMLElement, dx: number, dy: number) {
-  if (departing || side === 'cover') return
+  if (!drag_held || departing || side === 'cover' || !inPlace()) return
 
   is_dragging.value = Math.abs(dx) > FLIP_THRESHOLD
   if (is_dragging.value) announceDragStart()
@@ -179,7 +182,7 @@ function endDrag(el: HTMLElement, released: DragResult) {
     return
   }
 
-  if (side === 'cover') return
+  if (!drag_held || side === 'cover') return
 
   const grade = drag.releasedGrade(dx)
 
