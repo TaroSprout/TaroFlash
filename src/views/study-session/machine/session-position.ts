@@ -7,8 +7,8 @@ import {
   isRestoring,
   type StudySession
 } from '@/composables/study-session'
-import { IDLE, type Handoff } from './session-handoff'
-import { SCORE_START, isBanking, type ScoreBeat } from './score-beat'
+import type { Handoff } from './session-handoff'
+import { isBanking, type ScoreBeat } from './score-beat'
 import { isBareStage, isStage } from './study-stage'
 
 export type StudyOverlay = { kind: 'edit'; card_id: number } | { kind: 'pouch'; card_id: number }
@@ -35,21 +35,31 @@ const SUMMARY_POSITION: SessionPosition = { phase: 'summary' }
 
 export const START_POSITION: SessionPosition = { phase: 'study', stage: 'loading', overlay: null }
 
-const UNHELD: PositionHold = { handoff: IDLE, score: SCORE_START }
-
 export function positionOn(
   position: SessionPosition,
   { session }: Pick<SliceInput, 'session'>,
-  hold: PositionHold = UNHELD
+  hold: PositionHold
 ): SessionPosition {
   if (isHeld(hold) && isStage(position, 'studying')) return position
 
+  const next = settledPosition(position, session)
+
+  return isSamePosition(position, next) ? position : next
+}
+
+function settledPosition(position: SessionPosition, session: StudySession): SessionPosition {
   const state = lifecycleOf(session)
 
-  if (state === 'summary') return summaryOn(position)
+  if (state === 'summary') return SUMMARY_POSITION
   if (state === 'loading' && isRestoring(session)) return studyPosition('resuming', null)
 
   return studyOn(position, session, state)
+}
+
+function isSamePosition(a: SessionPosition, b: SessionPosition): boolean {
+  if (a.phase === 'summary' || b.phase === 'summary') return a.phase === b.phase
+
+  return a.stage === b.stage && a.overlay === b.overlay
 }
 
 function isHeld({ handoff, score }: PositionHold): boolean {
@@ -90,10 +100,6 @@ function studyPosition(
   if (state === 'studying') return { phase: 'study', stage: state, overlay }
 
   return { phase: 'study', stage: state, overlay: null }
-}
-
-function summaryOn(position: SessionPosition): SessionPosition {
-  return position.phase === 'summary' ? position : SUMMARY_POSITION
 }
 
 function liveStudyOverlay(

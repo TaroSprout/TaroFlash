@@ -11,11 +11,16 @@ import { startPowerUps } from '@shared/powerups'
 import { POINTS_PER_PASS } from '@shared/rewards'
 import { answerRound, roundLoot } from '@shared/round'
 import {
+  DISMISS_OFFER,
+  PLAY_DRAW_AGAIN,
+  chooseOffered,
   liveSession,
+  offerRolled,
   studyEntry,
   studyState,
   testRound,
   withDealt,
+  withHand,
   withRound
 } from '@tests/fixtures/study-session'
 
@@ -66,6 +71,64 @@ describe('while the graded card is in flight', () => {
 
     expect(view.departing).toBeNull()
     expect(view.display_side).toBe('front')
+  })
+})
+
+describe('while the card steps aside for an offer', () => {
+  function stowed() {
+    const initial = studyState(withHand(live({ queue: [1, 2, 3, 4, 5] })), {}, ACTIVATED)
+    const played = send(initial, PLAY_DRAW_AGAIN, ACTIVATED)
+
+    return send(played, offerRolled(), ACTIVATED)
+  }
+
+  function returning(closing = DISMISS_OFFER) {
+    return send(stowed(), closing, ACTIVATED)
+  }
+
+  function turningUp(closing) {
+    return send(returning(closing), { type: 'card-returned' }, ACTIVATED)
+  }
+
+  function settled() {
+    return send(turningUp(), { type: 'flip-in-done' }, ACTIVATED)
+  }
+
+  test.each([
+    ['stowed', stowed, { card_away: true, display_side: 'cover' }],
+    ['returning', returning, { card_away: true, display_side: 'cover' }],
+    ['turning-up', turningUp, { card_away: true, display_side: 'front' }],
+    ['idle', settled, { card_away: false, display_side: 'front' }]
+  ])('a %s card stays on stage over the next one', (phase, stateOf, expected) => {
+    const state = stateOf()
+    const view = viewOf(state)
+
+    expect(state.ui.handoff.phase).toBe(phase)
+    expect(view).toMatchObject({ ...expected, handing_off: false, preview_side: 'cover' })
+    expect(view.active_card.id).toBe(1)
+    expect(view.preview_card.id).toBe(2)
+  })
+
+  test('a chosen card returns on its cover and turns to its face', () => {
+    const coming = viewOf(returning(chooseOffered(3)))
+    const turning = viewOf(turningUp(chooseOffered(3)))
+
+    expect(coming).toMatchObject({ active_card: { id: 3 }, display_side: 'cover' })
+    expect(turning).toMatchObject({ active_card: { id: 3 }, display_side: 'front' })
+    expect(coming.preview_card.id).toBe(2)
+    expect(turning.preview_card.id).toBe(2)
+  })
+
+  test('a card in flight is not away', () => {
+    const initial = studyState(live(), {}, ACTIVATED)
+    const flying = send(
+      initial,
+      { type: 'intent', intent: { kind: 'grade', grade: Rating.Good } },
+      ACTIVATED
+    )
+
+    expect(viewOf(initial).card_away).toBe(false)
+    expect(viewOf(flying).card_away).toBe(false)
   })
 })
 

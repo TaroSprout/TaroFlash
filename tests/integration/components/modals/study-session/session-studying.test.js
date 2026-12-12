@@ -17,7 +17,7 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub({ quie
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
 
-const GESTURES = ['drag-start', 'drag-cancel', 'drag-end', 'stowed', 'returned']
+const GESTURES = ['drag-start', 'drag-cancel', 'drag-end']
 
 const CardStageStub = defineComponent({
   name: 'CardStage',
@@ -54,7 +54,8 @@ function mountSessionStudying({ active_card = CARD, score_beat = swept() } = {})
       session_loadout: ['beginners_luck'],
       handing_off: false,
       departing: null,
-      pending_choice: null
+      pending_choice: null,
+      card_away: false
     },
     handles: {
       registerCardScore: vi.fn(),
@@ -120,19 +121,22 @@ describe('SessionStudying (index.vue)', () => {
     expect(wrapper.card_score.visible).toBe(true)
   })
 
-  test('hides the score once the card is stowed', async () => {
+  test('hides the score while the card is away', async () => {
     const wrapper = mountSessionStudying()
 
-    await gesture(wrapper, 'stowed')
+    view().card_away.value = true
+    await nextTick()
 
     expect(wrapper.card_score.visible).toBe(false)
   })
 
-  test('shows the score again once the stowed card has returned', async () => {
+  test('shows the score again once the card is back', async () => {
     const wrapper = mountSessionStudying()
 
-    await gesture(wrapper, 'stowed')
-    await gesture(wrapper, 'returned')
+    view().card_away.value = true
+    await nextTick()
+    view().card_away.value = false
+    await nextTick()
 
     expect(wrapper.card_score.visible).toBe(true)
   })

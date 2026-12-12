@@ -11,8 +11,7 @@ import {
   type SessionRecord,
   type StudySession
 } from '@/composables/study-session'
-import { IDLE, type Handoff } from './session-handoff'
-import type { ScoreInput } from './machine-types'
+import type { Handoff } from './session-handoff'
 
 export type ScoreArrival = { card_id: number; beat: 'arriving' | 'sweep' | 'swept' }
 
@@ -24,11 +23,9 @@ export type ScoreBeat = {
 
 export type ScoreStep = Step<ScoreBeat, ScoreEffect>
 
-type ScoreSlice = Pick<SliceInput, 'session' | 'facts'>
+type ScoreSlice = Pick<SliceInput, 'session' | 'event' | 'facts'>
 
 type Arrivals = { facts: readonly SessionFact[]; handoff: Handoff }
-
-type ScoreContext = { session: StudySession; handoff: Handoff }
 
 export const SCORE_START: ScoreBeat = {
   bank: 'still',
@@ -36,24 +33,32 @@ export const SCORE_START: ScoreBeat = {
   arrival: null
 }
 
-const SCORE_INPUTS: readonly string[] = [
-  'score-swept',
-  'score-banked'
-] satisfies readonly ScoreInput['type'][]
-
 const SCORING_PHASES: ReadonlySet<SessionRecord['phase']> = new Set(['studying', 'ending'])
 
-export function isScoreInput<T extends { type: string }>(
-  event: T
-): event is Extract<T, ScoreInput> {
-  return SCORE_INPUTS.includes(event.type)
+export function scoreOn(prev: ScoreBeat, input: ScoreSlice, handoff: Handoff): ScoreStep {
+  const completed = completedOn(prev, input)
+
+  if (completed === null) return recordedOn(prev, input, handoff)
+  if (handoff.phase !== 'idle') return completed
+
+  const waiting = waitingSweep(completed.state, input.session)
+
+  return chained(completed, waiting)
 }
 
-export function scoreOn(
-  prev: ScoreBeat,
-  { session, facts }: ScoreSlice,
-  handoff: Handoff = IDLE
-): ScoreStep {
+export function isBanking(beat: ScoreBeat): boolean {
+  return beat.bank !== 'still'
+}
+
+function completedOn(prev: ScoreBeat, { session, event }: ScoreSlice): ScoreStep | null {
+  if (event.type === 'score-swept') return sweptAfter(prev)
+  if (event.type === 'score-banked') return bankedAfter(prev, session)
+  if (event.type === 'flip-in-done') return still(prev)
+
+  return null
+}
+
+function recordedOn(prev: ScoreBeat, { session, facts }: ScoreSlice, handoff: Handoff): ScoreStep {
   const record = recordOf(session)
 
   if (!record) return rested(prev, record)
@@ -67,25 +72,7 @@ export function scoreOn(
   return chained(bank, arrival)
 }
 
-export function isBanking(beat: ScoreBeat): boolean {
-  return beat.bank !== 'still'
-}
-
-export function scoreAfter(
-  prev: ScoreBeat,
-  input: ScoreInput,
-  { session, handoff }: ScoreContext
-): ScoreStep {
-  const after = input.type === 'score-swept' ? sweptAfter(prev) : bankedAfter(prev, session)
-
-  if (handoff.phase !== 'idle') return after
-
-  const stranded = scoreSettled(after.state, session)
-
-  return chained(after, stranded)
-}
-
-export function scoreSettled(prev: ScoreBeat, session: StudySession): ScoreStep {
+function waitingSweep(prev: ScoreBeat, session: StudySession): ScoreStep {
   const { arrival } = prev
   const record = recordOf(session)
 

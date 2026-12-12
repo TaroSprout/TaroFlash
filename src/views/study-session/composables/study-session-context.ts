@@ -2,7 +2,7 @@ import { provide, type ComputedRef, type InjectionKey } from 'vue'
 import type { SlottedKey } from '@shared/powerups'
 import { injectRequired } from '@/composables/inject-required'
 import type { DeckResolution } from './deck-resolution'
-import type { StudyInput } from '../machine/session-inputs'
+import type { StudyInput } from '../machine/study-events'
 import type { useSessionChrome } from './session-page'
 import type { StudyHandles, StudyViewRefs } from './use-study-session'
 

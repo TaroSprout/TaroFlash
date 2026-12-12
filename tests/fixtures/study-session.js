@@ -1,8 +1,12 @@
 import { Rating } from 'ts-fsrs'
 import { startPowerUps } from '@shared/powerups'
 import { startScore } from '@shared/round'
+import { snapshotOf } from '@/composables/study-session/session-snapshot'
 import { START_POSITION, positionOn } from '@/views/study-session/machine/session-position'
+import { IDLE } from '@/views/study-session/machine/session-handoff'
+import { SCORE_START, scoreOn } from '@/views/study-session/machine/score-beat'
 import { INITIAL } from '@/views/study-session/machine/session-state'
+import { step } from '@/views/study-session/machine/session-machine'
 
 export const DEALT_CARD = {
   recall: 0.5,
@@ -101,13 +105,51 @@ export function liveSession({
   return { status: 'live', record, cards, decks, climb }
 }
 
-export function studyState(session, ui = {}, at = new Date('2026-03-01T12:00:00Z')) {
-  const input = { session, facts: [], at }
-  const position = positionOn(START_POSITION, input)
+const OPENED = { type: 'opened', deck_ids: [1], stored: undefined }
 
-  return { session, ui: { ...INITIAL.ui, position, ...ui } }
+export function studyState(session, ui = {}, at = new Date('2026-03-01T12:00:00Z')) {
+  const input = { session, event: OPENED, facts: [], at }
+  const { handoff = IDLE } = ui
+  const score = scoreOn(SCORE_START, input, handoff).state
+  const position = positionOn(START_POSITION, input, { handoff, score })
+
+  return { session, ui: { ...INITIAL.ui, position, score, ...ui } }
 }
 
 export function bankingScore() {
   return { ...startScore(), points: 1 }
+}
+
+export const PLAY_DRAW_AGAIN = intentInput({
+  kind: 'power-up',
+  act: { kind: 'play', key: 'draw_again' }
+})
+
+export const DISMISS_OFFER = intentInput({ kind: 'power-up', act: { kind: 'dismiss' } })
+
+export function chooseOffered(option) {
+  return intentInput({ kind: 'power-up', act: { kind: 'choose', option } })
+}
+
+export function offerRolled(card_id = 1) {
+  return { type: 'power-up-rolled', key: 'draw_again', card_id, rolls: [0, 0, 0] }
+}
+
+export function withHand(session, charges = { draw_again: 1 }) {
+  const powerups = startPowerUps([], charges)
+
+  return { ...session, record: withRound(session.record, { powerups }) }
+}
+
+export function restoredState({ record, cards, decks, climb }, ctx) {
+  const { at } = ctx
+  const stored = { ...snapshotOf(record), closed: false }
+  const draft = { session_id: 's2', cards: [], sides: {}, tier: 0 }
+  const events = [
+    { type: 'opened', deck_ids: record.deck_ids, stored },
+    { type: 'bootstrap-loaded', attempt: 1, decks, climb, draft, at },
+    { type: 'restore-loaded', attempt: 1, cards: [...cards.values()], at }
+  ]
+
+  return events.reduce((state, event) => step(state, event, ctx).state, INITIAL)
 }

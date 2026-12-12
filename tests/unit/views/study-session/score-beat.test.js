@@ -1,9 +1,19 @@
-import { startPowerUps } from '@shared/powerups'
 import { describe, test, expect } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { step } from '@/views/study-session/machine/session-machine'
-import { SCORE_START, isBanking, isScoreInput } from '@/views/study-session/machine/score-beat'
-import { liveSession, studyState, withDealt, withRound } from '@tests/fixtures/study-session'
+import { SCORE_START, isBanking } from '@/views/study-session/machine/score-beat'
+import {
+  DISMISS_OFFER,
+  PLAY_DRAW_AGAIN,
+  chooseOffered,
+  liveSession,
+  offerRolled,
+  restoredState,
+  studyState,
+  withDealt,
+  withHand,
+  withRound
+} from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
@@ -13,8 +23,6 @@ const DECKS = [{ id: 1, title: 'Deck', starting_side: 'front' }]
 
 const SWEPT = { type: 'score-swept' }
 const BANKED = { type: 'score-banked' }
-
-const HAND = startPowerUps([], { draw_again: 1 })
 
 function live({ phase = 'studying', queue = [1, 2, 3], target = 1 } = {}) {
   const session = liveSession({ phase, queue, decks: DECKS })
@@ -69,19 +77,16 @@ function scoreOf(state) {
   return { points, fortune }
 }
 
+function offered() {
+  const session = withHand(live({ queue: [1, 2, 3, 4, 5] }))
+  const played = send(studyState(session), PLAY_DRAW_AGAIN)
+
+  return send(played, offerRolled())
+}
+
 function arriving(card_id) {
   return { card_id, beat: 'arriving' }
 }
-
-describe('isScoreInput', () => {
-  test.each([SWEPT, BANKED])('accepts $type', (input) => {
-    expect(isScoreInput(input)).toBe(true)
-  })
-
-  test('rejects any other input', () => {
-    expect(isScoreInput({ type: 'payout-filled', award_count: 0 })).toBe(false)
-  })
-})
 
 describe('the score beat', () => {
   test('rests on the start score before the session starts', () => {
@@ -189,21 +194,45 @@ describe('the score beat', () => {
     expect(moved.ui.score.arrival).toEqual({ card_id: 1, beat: 'swept' })
   })
 
-  test('a swap pays no Fortune, so nothing banks while the card it served sweeps at once', () => {
-    const session = live({ queue: [1, 2, 3, 4, 5] })
-    const record = { ...session.record, round: { ...session.record.round, powerups: HAND } }
-    const studying = studyState({ ...session, record })
-    const played = intend(studying, { kind: 'power-up', act: { kind: 'play', key: 'draw_again' } })
-    const dealt = { type: 'power-up-rolled', key: 'draw_again', card_id: 1, rolls: [0, 0, 0] }
-    const offered = send(played, dealt)
-    const picked = intend(offered, { kind: 'power-up', act: { kind: 'choose', option: 3 } })
+  test('a swap pays no Fortune, so nothing banks while the card it served arrives', () => {
+    const before = offered()
+    const picked = send(before, chooseOffered(3))
 
     expect(picked.ui.score).toEqual({
       bank: 'still',
       shown: scoreOf(picked),
-      arrival: { card_id: 3, beat: 'sweep' }
+      arrival: arriving(3)
     })
-    expect(picked.ui.score.shown.fortune).toBe(studying.session.record.round.score.fortune)
+    expect(picked.ui.score.shown.fortune).toBe(before.session.record.round.score.fortune)
+  })
+
+  test('a swapped-in card sweeps only once it has turned face up', () => {
+    const picked = send(offered(), chooseOffered(3))
+    const turning = send(picked, { type: 'card-returned' })
+    const settled = flippedIn(turning)
+
+    expect(turning.ui.score.arrival).toEqual(arriving(3))
+    expect(settled.ui.score.arrival).toEqual({ card_id: 3, beat: 'sweep' })
+  })
+
+  test('a card back from a dismissed offer stays swept', () => {
+    const before = offered()
+    const dismissed = send(before, DISMISS_OFFER)
+    const settled = flippedIn(send(dismissed, { type: 'card-returned' }))
+
+    expect(before.ui.score.arrival).toEqual({ card_id: 1, beat: 'swept' })
+    expect(settled.ui.handoff.phase).toBe('idle')
+    expect(settled.ui.score).toEqual(before.ui.score)
+  })
+
+  test('a card restored behind an open offer sweeps once it has turned face up', () => {
+    const restored = restoredState(offered().session, CTX)
+    const dismissed = send(restored, DISMISS_OFFER)
+    const settled = flippedIn(send(dismissed, { type: 'card-returned' }))
+
+    expect(restored.ui.score.arrival).toEqual(arriving(1))
+    expect(dismissed.ui.score.arrival).toEqual(arriving(1))
+    expect(settled.ui.score.arrival).toEqual({ card_id: 1, beat: 'sweep' })
   })
 })
 
@@ -249,6 +278,22 @@ describe('the score plays', () => {
     ])
     expect(play.firings[0].fortune).toBeGreaterThan(0)
   })
+
+  test.each([
+    ['swapped-in', chooseOffered(3), [{ beat: 'sweep', card_id: 3 }]],
+    ['dismissed', DISMISS_OFFER, []]
+  ])(
+    'a %s card asks for only the sweep it still owes, on turning face up',
+    (_name, closing, sweeps) => {
+      const closed = stepped(offered(), closing)
+      const returned = stepped(closed.state, { type: 'card-returned' })
+      const settled = stepped(returned.state, { type: 'flip-in-done' })
+
+      expect(playsOf(closed)).toEqual([])
+      expect(playsOf(returned)).toEqual([])
+      expect(playsOf(settled)).toEqual(sweeps.map((sweep) => expect.objectContaining(sweep)))
+    }
+  )
 
   test('a pass asks the header to bank from the shown score to the record', () => {
     const flipped = intend(swept(), { kind: 'flip' })

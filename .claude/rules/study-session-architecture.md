@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-11T00:00:00Z
+lastUpdated: 2026-12-12T00:00:00Z
 paths:
   - 'src/views/study-session/**'
   - 'src/composables/study-session/**'
@@ -58,13 +58,14 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
   per dispatch.
 - **Declare a type the machine modules share in a types-only leaf** — the record and its effects in
   `session-record-types.ts`, the session, its events and effects in `session-types.ts`, the
-  settlements, award effects, and `RunnerEffect` in `machine/machine-types.ts` — never in a runtime
+  settlements, award effects, and `RunnerEffect` in `machine/machine-types.ts`, the intents,
+  completions, `StudyInput`, and `StudyEvent` in `machine/study-events.ts` — never in a runtime
   module a sibling imports back.
 - **Keep `session-types.ts` domain-only** — a type `reduce` never handles goes in
   `machine/machine-types.ts`.
 - **Put the step plumbing (`Step`, `SliceInput`, `NO_EFFECTS`) in `machine/step.ts` and the screen
   effects (fling, sfx, score) in `machine/screen-effects.ts`.**
-- **Dispatch from a component only a `StudyInput` (`session-inputs.ts`)**, never a
+- **Dispatch from a component only a `StudyInput` (`study-events.ts`)**, never a
   `SessionSettlement` or a `SessionRequest`.
 - **Report a `SessionSettlement` only from the runner or the shell's `open()`**, never from Vue.
 - **Produce a `SessionRequest` (`graded`, `started`, `left`, `card-save-requested`, …) only inside
@@ -73,11 +74,17 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
   (stage → flip → play → payout → score → position → return)** — a new slice joins that sequence,
   never a second pass; position settles after score because it holds on the settled score, and
   return after position because it reads the settled position.
+- **Run that whole sequence for every input**, never with an early return around `settleUi`.
 - **Turn an award fact into an `AwardEffect` only in `step`'s reward gate** — never in
   `reduceAll`, a record transition, or the runner.
 - Tell an award apart only through `isAwardFact` (`session-facts.ts`), never through a second list
   of award kinds.
-- **Branch on the event type only inside `inputStep`**, never in `step` after it returns.
+- **Interpret an intent only in `inputStep`, and handle a completion (`CompletionInput`) only in the
+  `…On` of the slice that owns it** — `step` never branches on the event type.
+- **Return a slice's previous state object for an event it doesn't own**, so a stray completion
+  leaves `StudyState` identical.
+- **Pass a gate that depends on another slice into `…On` as an argument from `settleUi`.**
+- **Call `positionOn` in production code only from `settleUi`.**
 - **Give each UI slice a module that exports its state type and its `…On(prev, SliceInput)` row**
   — `positionOn`, `stageOn`, `flipOn`, `previewOn`, `returnOn` — and never import
   `session-machine.ts` or `session-inputs.ts` from a slice.
@@ -98,8 +105,11 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - **Commit a domain transition at its intent, never on an animation's completion** — the handoff
   holds only the departing card's visual.
 - **End an animation-gated phase or a prompt by dispatching its completion** (`fling-landed`,
-  `flip-in-done`, `round-stamped`, `delete-confirmed`, `cards-moved`), never by awaiting a
-  promise or holding a resolver in `step`.
+  `flip-in-done`, `card-returned`, `round-stamped`, `delete-confirmed`, `cards-moved`), never by
+  awaiting a promise or holding a resolver in `step`.
+- **Read whether the card has stepped aside for a Draw Again offer from its handoff phase
+  (`stowed`, `returning`, `turning-up`), through `isCardAway` or the view's `card_away`**, never
+  from a ref or an emit in Vue.
 - **Write a card edit or delete only through a `SessionRequest` whose effect runs through the `api`
   port** — a move alone writes inside the move-target prompt, whose answer returns as `cards-moved`.
 - Persist only the record snapshot, at most once per `step`, through `reduceAll` — never `StudyUi`.

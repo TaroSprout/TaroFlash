@@ -167,6 +167,7 @@ function mount({
   hand_charges = { draw_again: 1 },
   hand_playable = { draw_again: true },
   pending_choice = null,
+  card_away = pending_choice !== null,
   arrival = null,
   size = DESKTOP_DIALOG,
   stage = CardStageStub
@@ -185,6 +186,7 @@ function mount({
       hand_charges,
       hand_playable,
       pending_choice,
+      card_away,
       overdue_ids: []
     },
     decks: { schedulerFor: () => SCHEDULER },
@@ -460,10 +462,10 @@ describe('SessionStudying offer', () => {
   })
 
   test.each([
-    ['shows', null, true],
-    ['hides', offerOf(4, 2, 3), false]
-  ])('%s the pending card score with offer %j', (_, pending_choice, visible) => {
-    const { card_score } = mount({ pending_choice, arrival: { card_id: 1, beat: 'swept' } })
+    ['shows', false, true],
+    ['hides', true, false]
+  ])('%s the pending card score with card_away=%s', (_, card_away, visible) => {
+    const { card_score } = mount({ card_away, arrival: { card_id: 1, beat: 'swept' } })
 
     expect(card_score.visible).toBe(visible)
   })

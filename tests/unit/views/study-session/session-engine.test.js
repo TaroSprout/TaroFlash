@@ -917,6 +917,11 @@ describe('a hand play', () => {
     intend(engine, { kind: 'power-up', act: { kind: 'choose', option: card_id } })
   }
 
+  function backInPlace(engine) {
+    engine.dispatch({ type: 'card-returned' })
+    engine.dispatch({ type: 'flip-in-done' })
+  }
+
   test('rolls an offer, and a pick pays for the play through the rewards port once', async () => {
     const { engine, ports } = await luckyEngine()
 
@@ -941,6 +946,7 @@ describe('a hand play', () => {
     const [picked] = recordOf(engine).round.powerups.pending.options
 
     intend(engine, { kind: 'power-up', act: { kind: 'choose', option: picked } })
+    backInPlace(engine)
     fling(engine)
 
     const [vars] = ports.api.saveReview.mock.calls.at(-1)
@@ -955,9 +961,31 @@ describe('a hand play', () => {
     })
   })
 
+  test("leaves the card's return out of the picked card's think time", async () => {
+    const { engine, ports } = await luckyEngine()
+    const clockAt = (ms) => ports.clock.now.mockReturnValue(new Date(NOW.getTime() + ms))
+    intend(engine, { kind: 'power-up', act: { kind: 'play', key: 'draw_again' } })
+    const [picked] = recordOf(engine).round.powerups.pending.options
+
+    clockAt(1000)
+    intend(engine, { kind: 'power-up', act: { kind: 'choose', option: picked } })
+    clockAt(1600)
+    engine.dispatch({ type: 'card-returned' })
+    clockAt(1900)
+    engine.dispatch({ type: 'flip-in-done' })
+    clockAt(2600)
+    fling(engine)
+
+    const [vars] = ports.api.saveReview.mock.calls.at(-1)
+
+    expect(vars.card_id).toBe(picked)
+    expect(vars.play).toMatchObject({ think_ms: 700 })
+  })
+
   test('charges raised mid-session allow no second play', async () => {
     const { engine, ports } = await luckyEngine()
     drawAgain(engine, 5)
+    backInPlace(engine)
     ports.rewards.powerUps.mockReturnValue({
       equipped: ['beginners_luck'],
       charges: { draw_again: 5 }

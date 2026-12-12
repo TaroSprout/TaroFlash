@@ -17,22 +17,35 @@ export type PlayTiming = Omit<ReviewPlay, 'swipe'>
 
 export type PlayFlip = { card_id: number; to_starting_side: boolean }
 
+type HandoffMove = { from: Handoff; to: Handoff }
+
 export const PLAY_START: PlayClock = { hidden: false, card: null }
 
 export function playOn(
   clock: PlayClock,
-  { facts, at }: Pick<SliceInput, 'facts' | 'at'>,
-  handoff: Handoff
+  { event, facts, at }: Pick<SliceInput, 'event' | 'facts' | 'at'>,
+  { from, to }: HandoffMove
 ): PlayClock {
+  if (event.type === 'app-hidden') return playHidden(clock, at)
+  if (event.type === 'app-shown') return playShown(clock, at)
+  if (event.type === 'flip-in-done') return playFlippedIn(clock, from, at)
+
   const served = servedIdOf(facts)
 
   if (served === null) return clock
-  if (handoff.phase !== 'idle') return { ...clock, card: null }
+  if (to.phase !== 'idle') return { ...clock, card: null }
 
   return playArmed(clock, served, at)
 }
 
-export function playArmed(clock: PlayClock, card_id: number, at: Date): PlayClock {
+function playFlippedIn(clock: PlayClock, from: Handoff, at: Date): PlayClock {
+  if (from.phase !== 'flipping-in' && from.phase !== 'turning-up') return clock
+  if (clock.card !== null) return clock
+
+  return playArmed(clock, from.incoming_id, at)
+}
+
+function playArmed(clock: PlayClock, card_id: number, at: Date): PlayClock {
   const resumed_at = clock.hidden ? null : at.getTime()
   const card: CardPlay = { card_id, active_ms: 0, resumed_at, revealed_ms: null, flip_backs: 0 }
 
@@ -49,7 +62,7 @@ export function playFlipped(clock: PlayClock, flip: PlayFlip, at: Date): PlayClo
   return { ...clock, card: { ...card, flip_backs: card.flip_backs + 1 } }
 }
 
-export function playHidden(clock: PlayClock, at: Date): PlayClock {
+function playHidden(clock: PlayClock, at: Date): PlayClock {
   if (clock.hidden) return clock
 
   const card = clock.card && {
@@ -61,7 +74,7 @@ export function playHidden(clock: PlayClock, at: Date): PlayClock {
   return { hidden: true, card }
 }
 
-export function playShown(clock: PlayClock, at: Date): PlayClock {
+function playShown(clock: PlayClock, at: Date): PlayClock {
   if (!clock.hidden) return clock
 
   const card = clock.card && { ...clock.card, resumed_at: at.getTime() }
@@ -82,7 +95,9 @@ export function playOf(clock: PlayClock, card_id: number, at: Date): PlayTiming 
 }
 
 function servedIdOf(facts: readonly SessionFact[]): number | null {
-  const served = facts.filter((fact) => fact.kind === 'card-served').at(-1)
+  const served = facts
+    .filter((fact) => fact.kind === 'card-served' || fact.kind === 'study-started')
+    .at(-1)
 
   return served?.card_id ?? null
 }

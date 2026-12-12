@@ -1,7 +1,7 @@
 import { step } from '../machine/session-machine'
 import { INITIAL, type StudyContext, type StudyState } from '../machine/session-state'
 import { createSessionRunner } from './session-runner'
-import type { StudyEvent } from '../machine/session-inputs'
+import type { StudyEvent } from '../machine/study-events'
 import type { StudyPorts } from './session-ports'
 
 export type StudyListener = (state: StudyState) => void

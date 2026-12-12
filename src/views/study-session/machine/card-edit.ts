@@ -1,8 +1,7 @@
 import { editCardOf, type SessionPosition } from './session-position'
 import type { FaceSide, SessionRequest } from '@/composables/study-session'
 import { NO_EFFECTS } from './step'
-
-export type EditFaceIntent = { kind: 'edit-face'; side: FaceSide; text: string }
+import type { EditFaceIntent } from './study-events'
 
 export function faceValues(side: FaceSide, text: string): Partial<Card> {
   return { [`${side}_text`]: text }

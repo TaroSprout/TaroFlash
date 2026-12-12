@@ -1,18 +1,16 @@
 import type { Grade } from 'ts-fsrs'
-import type { ReviewPlay, SwipeSignals } from '@type/study-session'
-import type { HandKey, PlayAct } from '@shared/powerups'
+import type { ReviewPlay } from '@type/study-session'
+import type { HandKey } from '@shared/powerups'
 import type { RoundLoadout } from '@shared/round'
-import { positionAfter, positionOn, type NavStep, type SessionPosition } from './session-position'
+import { positionAfter, type NavStep, type SessionPosition } from './session-position'
 import { isStage } from './study-stage'
-import { navStepFor, type NavIntent } from './session-navigation'
-import { holdReleased, isGradable, type Handoff, type StageStep } from './session-handoff'
+import { navStepFor, type NavReadiness } from './session-navigation'
+import { isCardAway, isGradable, type Handoff } from './session-handoff'
 import { faceSideOf, flipStep, startStep, startingSideOf } from './card-flip'
-import { playFlipped, playHidden, playOf, playShown } from './card-play'
-import { animationDoneStep, isAnimationDone, type AnimationDone } from './session-animation-inputs'
+import { playFlipped, playOf } from './card-play'
 import { requesting, stepped, type InputStep } from './input-step'
-import { NO_EFFECTS } from './step'
-import { editFaceStep, type EditFaceIntent } from './card-edit'
-import { answerRequests, isPromptAnswer, promptStep, type PromptIntent } from './session-prompts'
+import { editFaceStep } from './card-edit'
+import { answerRequests, isPromptAnswer, promptStep } from './session-prompts'
 import {
   scheduleGrade,
   indexDecks,
@@ -22,46 +20,20 @@ import {
   type SessionRequest,
   type StudySession
 } from '@/composables/study-session'
-import { isPayoutInput, payoutAfter } from './payout-beat'
-import { isReturnInput, returnAfter, returnOf } from './round-return'
-import { isScoreInput, scoreAfter } from './score-beat'
+import { returnOf } from './round-return'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
+import type { LoadoutWaitEffect } from './machine-types'
 import type {
-  LoadoutWaitEffect,
-  PayoutInput,
-  ReturnInput,
-  ScoreInput,
-  SessionSettlement
-} from './machine-types'
-
-export type SessionIntent =
-  | { kind: 'start' }
-  | { kind: 'flip' }
-  | GradeIntent
-  | NavIntent
-  | EditFaceIntent
-  | PromptIntent
-  | PowerUpIntent
-  | { kind: 'cash-out' }
+  CompletionInput,
+  EditFaceIntent,
+  GradeIntent,
+  PowerUpIntent,
+  PromptIntent,
+  SessionIntent,
+  StudyEvent
+} from './study-events'
 
 type CardIntent = EditFaceIntent | PromptIntent
-
-type VisibilityInput = { type: 'app-hidden' } | { type: 'app-shown' }
-
-type GradeIntent = { kind: 'grade'; grade: Grade; swipe?: SwipeSignals }
-
-type PowerUpIntent = { kind: 'power-up'; act: Exclude<PlayAct, { kind: 'rolled' }> }
-
-export type StudyInput =
-  | { type: 'intent'; intent: SessionIntent }
-  | AnimationDone
-  | { type: 'grade-primed'; grade: Grade | null }
-  | VisibilityInput
-  | PayoutInput
-  | ReturnInput
-  | ScoreInput
-
-export type StudyEvent = StudyInput | SessionSettlement
 
 type Answer = { grade: Grade; play: ReviewPlay | null }
 
@@ -85,10 +57,22 @@ const CARD_INTENTS: ReadonlySet<SessionIntent['kind']> = new Set([
   'move-cards'
 ] satisfies CardIntent['kind'][])
 
-const VISIBILITY: ReadonlySet<StudyEvent['type']> = new Set([
-  'app-hidden',
-  'app-shown'
-] satisfies VisibilityInput['type'][])
+const COMPLETIONS: Record<CompletionInput['type'], true> = {
+  'fling-landed': true,
+  'deal-in-done': true,
+  'flip-in-done': true,
+  'card-returned': true,
+  'app-hidden': true,
+  'app-shown': true,
+  'payout-dealt': true,
+  'round-path-entered': true,
+  'round-stamped': true,
+  'round-shaken': true,
+  'round-glided': true,
+  'round-revealed': true,
+  'score-swept': true,
+  'score-banked': true
+}
 
 const CHOICE_DISMISSED: SessionRequest = { type: 'power-up', act: { kind: 'dismiss' } }
 
@@ -100,13 +84,9 @@ export function inputStep(state: StudyState, event: StudyEvent, ctx: StudyContex
   const { session, ui } = state
 
   if (event.type === 'intent') return intentStep(state, event.intent, ctx)
-  if (isAnimationDone(event)) return animationDoneStep(state, event, ctx)
+  if (isCompletion(event)) return stepped(ui, {})
   if (event.type === 'grade-primed') return stepped(ui, { primed: event.grade })
-  if (isVisibilityInput(event)) return visibilityStep(ui, event, ctx)
   if (event.type === 'loadout-settled') return loadoutSettledStep(ui, ctx)
-  if (isPayoutInput(event)) return payoutStep(ui)
-  if (isReturnInput(event)) return returnStep(state, event)
-  if (isScoreInput(event)) return scoreStep(state, event)
   if (!isPromptAnswer(event)) return requesting(ui, [event])
 
   const requests = answerRequests(session, event)
@@ -114,46 +94,8 @@ export function inputStep(state: StudyState, event: StudyEvent, ctx: StudyContex
   return requesting(ui, requests)
 }
 
-function isVisibilityInput(event: StudyEvent): event is VisibilityInput {
-  return VISIBILITY.has(event.type)
-}
-
-function visibilityStep(ui: StudyUi, event: VisibilityInput, { at }: StudyContext): InputStep {
-  const play = event.type === 'app-hidden' ? playHidden(ui.play, at) : playShown(ui.play, at)
-
-  return stepped(ui, { play })
-}
-
-function payoutStep(ui: StudyUi): InputStep {
-  const payout = payoutAfter(ui.payout, ui.position)
-
-  return stepped(ui, { payout })
-}
-
-function returnStep({ session, ui }: StudyState, input: ReturnInput): InputStep {
-  const round_return = returnAfter(ui.round_return, input, session)
-
-  return stepped(ui, { round_return: round_return.state }, round_return.effects)
-}
-
-function scoreStep({ session, ui }: StudyState, input: ScoreInput): InputStep {
-  const stage = bankReleased(ui, session, input)
-  const { handoff } = stage.state
-  const score = scoreAfter(ui.score, input, { session, handoff })
-  const hold = { handoff, score: score.state }
-  const banked = input.type === 'score-banked'
-  const position = banked ? positionOn(ui.position, { session }, hold) : ui.position
-  const effects = [...stage.effects, ...score.effects]
-
-  return stepped(ui, { handoff, score: score.state, position }, effects)
-}
-
-function bankReleased(ui: StudyUi, session: StudySession, input: ScoreInput): StageStep {
-  const stage = { handoff: ui.handoff }
-
-  if (input.type !== 'score-banked') return { state: stage, effects: NO_EFFECTS }
-
-  return holdReleased(stage, session)
+function isCompletion(event: StudyEvent): event is CompletionInput {
+  return event.type in COMPLETIONS
 }
 
 function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext): InputStep {
@@ -168,10 +110,18 @@ function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext)
   if (intent.kind === 'cash-out') return cashOutStep(state)
   if (isCardIntent(intent)) return cardIntentStep(state, intent)
 
-  const idle = ui.handoff.phase === 'idle' && ui.round_return === null
-  const step = navStepFor(session, ui.position, idle, intent)
+  const ready = navReadinessOf(ui)
+  const step = navStepFor(session, ui.position, ready, intent)
 
   return navStep(state, step)
+}
+
+function navReadinessOf({ handoff, round_return }: StudyUi): NavReadiness {
+  if (round_return !== null) return { card: false, pouch: false }
+
+  const card = handoff.phase === 'idle'
+
+  return { card, pouch: card || isCardAway(handoff) }
 }
 
 function isCardIntent(intent: SessionIntent): intent is CardIntent {
@@ -206,7 +156,9 @@ function flipIntentStep({ session, ui }: StudyState, { at }: StudyContext): Inpu
 function isHeld({ session, ui }: StudyState, kind: SessionIntent['kind']): boolean {
   if (HELD_BY_CHOICE.has(kind) && hasPendingChoice(session)) return true
 
-  return HELD_BY_HANDOFF.has(kind) && ui.handoff.phase !== 'idle'
+  const { phase } = ui.handoff
+
+  return HELD_BY_HANDOFF.has(kind) && phase !== 'idle' && phase !== 'stowed'
 }
 
 function cancelsChoice({ session }: StudyState, kind: SessionIntent['kind']): boolean {

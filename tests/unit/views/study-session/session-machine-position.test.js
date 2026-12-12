@@ -57,31 +57,33 @@ function intend(state, intent) {
 }
 
 describe('positionOn', () => {
+  const FREE = { handoff: IDLE, score: SCORE_START }
+
   test('entering the summary opens the payout and drops any study overlay', () => {
-    expect(positionOn(study('studying', EDIT_1), { session: SUMMARY })).toEqual(PAYOUT)
+    expect(positionOn(study('studying', EDIT_1), { session: SUMMARY }, FREE)).toEqual(PAYOUT)
   })
 
   test.each([
     ['loading', study('loading')],
     ['bare studying', study('studying')]
   ])('the first summary arrival opens the payout from %s', (_name, at) => {
-    expect(positionOn(at, { session: SUMMARY })).toEqual(PAYOUT)
+    expect(positionOn(at, { session: SUMMARY }, FREE)).toEqual(PAYOUT)
   })
 
   test('a change inside the summary keeps the payout', () => {
     const at = PAYOUT
 
-    expect(positionOn(at, { session: SUMMARY })).toBe(at)
+    expect(positionOn(at, { session: SUMMARY }, FREE)).toBe(at)
   })
 
   test('the editor stays open while its card is active', () => {
-    expect(positionOn(study('studying', EDIT_1), { session: STUDYING_1 })).toEqual(
+    expect(positionOn(study('studying', EDIT_1), { session: STUDYING_1 }, FREE)).toEqual(
       study('studying', EDIT_1)
     )
   })
 
   test('the editor closes once its card stops being the active one', () => {
-    expect(positionOn(study('studying', EDIT_1), { session: STUDYING_2 })).toEqual(
+    expect(positionOn(study('studying', EDIT_1), { session: STUDYING_2 }, FREE)).toEqual(
       study('studying')
     )
   })
@@ -90,7 +92,7 @@ describe('positionOn', () => {
     ['loading', LOADING],
     ['cover', COVER]
   ])('%s drops an edit overlay', (stage, session) => {
-    expect(positionOn(study('studying', EDIT_1), { session })).toEqual(study(stage))
+    expect(positionOn(study('studying', EDIT_1), { session }, FREE)).toEqual(study(stage))
   })
 
   test.each(['counting', 'firing'])(
@@ -104,9 +106,7 @@ describe('positionOn', () => {
   )
 
   test('a summary reached with the score still opens the payout', () => {
-    const hold = { handoff: IDLE, score: SCORE_START }
-
-    expect(positionOn(study('studying'), { session: SUMMARY }, hold)).toEqual(PAYOUT)
+    expect(positionOn(study('studying'), { session: SUMMARY }, FREE)).toEqual(PAYOUT)
   })
 })
 
@@ -135,6 +135,20 @@ describe('step / the last bank holds the payout', () => {
     const { state } = intend(lastPassLanded(), { kind: 'dismiss' })
 
     expect(state.session.status).toBe('released')
+  })
+})
+
+describe('step / a failed last card with nothing to bank', () => {
+  test('the payout opens as the card lands when its save settled mid-fling', () => {
+    const studying = studyState(live('studying', { queue: [1] }))
+    const flying = intend(studying, { kind: 'grade', grade: Rating.Again }).state
+    const saved = send(flying, { type: 'save-settled', card_id: 1, outcome: 'saved' }).state
+    const { state } = send(saved, { type: 'fling-landed' })
+
+    expect(saved.session.record.phase).toBe('summary')
+    expect(saved.ui.score.bank).toBe('still')
+    expect(saved.ui.position).toEqual(study('studying'))
+    expect(state.ui.position).toEqual(PAYOUT)
   })
 })
 

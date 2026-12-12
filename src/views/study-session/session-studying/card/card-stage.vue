@@ -2,7 +2,7 @@
 import Card from '@/components/card/index.vue'
 import StudyCard from './study-card.vue'
 import StudyCardEdit from './study-card-edit.vue'
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, onUnmounted } from 'vue'
 import type { gsap } from 'gsap'
 import { type Grade } from 'ts-fsrs'
 import { coverCardBeforeEnter, coverCardEnter } from '@/utils/animations/session-intro'
@@ -19,8 +19,6 @@ const emit = defineEmits<{
   (e: 'drag-start'): void
   (e: 'drag-cancel'): void
   (e: 'drag-end'): void
-  (e: 'stowed'): void
-  (e: 'returned'): void
 }>()
 
 const { view, dispatch, handles, decks: resolution } = useStudySessionContext()
@@ -33,13 +31,12 @@ const {
   departing,
   handing_off: handoff,
   preview_side: next_card_side,
-  pending_choice
+  pending_choice,
+  card_away
 } = view
 const { activeCardEl } = handles
 const motion = useMotionStore()
 
-const returning = ref(false)
-let awaiting_flip = false
 const stow = motionTransition(
   (el) => stageCardReturn(el, { instant: motion.prefers_reduced_motion, rise_cue: returnSound }),
   (el) =>
@@ -57,11 +54,9 @@ const { preview_style, onDragProgress } = useCardPreview({
 
 const { current_cover } = useCoverCarousel(
   () => resolution.covers.value,
-  () => display_side.value === 'cover' && pending_choice.value === null,
+  () => display_side.value === 'cover' && pending_choice.value === null && !card_away.value,
   () => activeCardEl()
 )
-
-const stage_side = computed<CardSide>(() => (returning.value ? 'cover' : display_side.value))
 
 const stage_card = computed(() => departing.value?.card ?? active_card.value)
 
@@ -76,7 +71,6 @@ const card_view = computed<'loading' | 'edit' | 'read'>(() => {
 })
 
 function onStowEnter(el: Element, done: () => void) {
-  returning.value = true
   stow.onEnter(el, () => {
     done()
     onReturned()
@@ -84,19 +78,7 @@ function onStowEnter(el: Element, done: () => void) {
 }
 
 function onReturned() {
-  returning.value = false
-
-  if (display_side.value === 'cover') return emit('returned')
-
-  awaiting_flip = true
-  void emitSfx('offer.return-flip')
-}
-
-function onFlippedBack() {
-  if (!awaiting_flip) return
-
-  awaiting_flip = false
-  emit('returned')
+  dispatch({ type: 'card-returned' })
 }
 
 function stowFlipSound() {
@@ -111,17 +93,6 @@ function returnSound() {
   void emitSfx('offer.return')
 }
 
-function onStowLeave(el: Element, done: () => void) {
-  emit('stowed')
-  stow.onLeave(el, done)
-}
-
-function onStowEnterCancelled() {
-  returning.value = false
-  awaiting_flip = false
-  emit('returned')
-}
-
 function flipCurrentCard() {
   dispatch({ type: 'intent', intent: { kind: 'flip' } })
 }
@@ -134,7 +105,7 @@ function onDragRating(grade: Grade | null) {
   dispatch({ type: 'grade-primed', grade })
 }
 
-function onNextCardFlipped() {
+function onFlippedIn() {
   dispatch({ type: 'flip-in-done' })
 }
 
@@ -142,11 +113,11 @@ function onNextCardFlipped() {
 let cover_tween: gsap.core.Tween | undefined
 
 function onCardBeforeEnter(el: Element) {
-  if (display_side.value === 'cover') coverCardBeforeEnter(el as HTMLElement)
+  if (display_side.value === 'cover' && !card_away.value) coverCardBeforeEnter(el as HTMLElement)
 }
 
 function onCardEnter(el: Element, done: () => void) {
-  if (display_side.value !== 'cover') return done()
+  if (display_side.value !== 'cover' || card_away.value) return done()
 
   cover_tween = coverCardEnter(el as HTMLElement, done)
 }
@@ -184,7 +155,7 @@ onUnmounted(() => cover_tween?.kill())
           v-bind="preview_card"
           :cover_config="preview_appearance.cover_config"
           :card_attributes="preview_appearance.card_attributes"
-          @flip-complete="onNextCardFlipped"
+          @flip-complete="onFlippedIn"
         />
       </div>
     </div>
@@ -192,8 +163,8 @@ onUnmounted(() => cover_tween?.kill())
     <Transition
       :css="false"
       @enter="onStowEnter"
-      @enter-cancelled="onStowEnterCancelled"
-      @leave="onStowLeave"
+      @enter-cancelled="onReturned"
+      @leave="stow.onLeave"
     >
       <div v-show="pending_choice === null" data-testid="study-card__stow">
         <transition
@@ -210,7 +181,7 @@ onUnmounted(() => cover_tween?.kill())
             :key="stage_card.id"
             :card="stage_card"
             :departing="departing !== null"
-            :side="stage_side"
+            :side="display_side"
             :cover_override="current_cover"
             @side-changed="flipCurrentCard"
             @drag-progress="onDragProgress"
@@ -218,7 +189,7 @@ onUnmounted(() => cover_tween?.kill())
             @drag-start="emit('drag-start')"
             @drag-cancel="emit('drag-cancel')"
             @drag-end="emit('drag-end')"
-            @flip-in-complete="onFlippedBack"
+            @flip-in-complete="onFlippedIn"
           />
         </transition>
       </div>

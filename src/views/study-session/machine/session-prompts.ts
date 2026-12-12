@@ -6,18 +6,8 @@ import {
   type StudySession
 } from '@/composables/study-session'
 import { NO_EFFECTS } from './step'
-import type { PromptAnswer } from './machine-types'
-
-export type PromptIntent = { kind: 'delete-cards' } | { kind: 'move-cards' }
-
-export type MoveTargetPrompt = {
-  kind: 'pick-move-target'
-  cards: StudyCard[]
-  source_deck_ids: number[]
-  current_deck_id: number | undefined
-}
-
-export type PromptEffect = { kind: 'confirm-delete'; card_ids: number[] } | MoveTargetPrompt
+import type { MoveTargetPrompt, PromptAnswer, PromptEffect } from './machine-types'
+import type { PromptIntent } from './study-events'
 
 export type SessionPrompts = {
   confirmDelete: (count: number) => Promise<boolean>
