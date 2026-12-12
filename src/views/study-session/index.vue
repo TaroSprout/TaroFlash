@@ -88,7 +88,10 @@ function intend(intent: SessionIntent) {
       </Transition>
     </template>
 
-    <div data-testid="study-session__payout-stage" class="pointer-events-none relative">
+    <div
+      data-testid="study-session__payout-stage"
+      class="pointer-events-none relative row-end-[-1]"
+    >
       <Transition :css="false" @enter="payout_swap.onEnter" @leave="payout_swap.onLeave">
         <session-payout
           v-if="screen.pane === 'payout'"
