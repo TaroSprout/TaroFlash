@@ -125,7 +125,7 @@ function past(clip: HTMLElement, reach: Reach, edge: keyof Clearance) {
   return (_index: number, stop: HTMLElement) => {
     const from = gsap.getProperty(stop, axis)
     const clearance = reach(clip, stop)
-    const distance = clearance[edge] + CLEAR_MARGIN
+    const distance = Math.max(clearance[edge], 0) + CLEAR_MARGIN
 
     return Number(from) + sign * distance
   }
