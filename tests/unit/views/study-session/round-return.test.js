@@ -184,6 +184,15 @@ describe('the return from a cleared round', () => {
     expect(beatOf(revealing)).toBe('revealing')
     expect(report(revealing, 'round-revealed').state.ui.round_return).toBeNull()
   })
+  test('a next round that adds no round to the run ends the return after the stamp', () => {
+    const live = loaded(cashedOut().state, CLIMB).state
+    const entered = report(live, 'round-path-entered').state
+
+    const { state, effects } = report(entered, 'round-stamped')
+
+    expect(state.ui.round_return).toBeNull()
+    expect(effects).not.toContainEqual(GLIDE)
+  })
 })
 
 describe('the return from a missed round', () => {
