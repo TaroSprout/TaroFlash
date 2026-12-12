@@ -57,7 +57,10 @@ onMounted(() => handles.registerRoundPath(path_handle))
 onBeforeUnmount(() => handles.unregisterRoundPath(path_handle))
 
 function settled(index: number) {
-  if (return_beat.value === 'gliding' && index === next_index.value) report('round-glided')
+  if (return_beat.value !== 'gliding') return
+  if (index !== next_index.value) return centre(next_index.value)
+
+  report('round-glided')
 }
 
 function play(path_play: PathPlay) {
