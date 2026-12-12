@@ -3,12 +3,18 @@ import type { SessionScreen } from './machine/session-screen'
 
 export type SessionMove = { from: SessionScreen | null; to: SessionScreen }
 
-export function dealsIn({ from, to }: SessionMove): boolean {
-  return from?.name === 'hand' && to.name === 'studying'
+type ScreenName = SessionScreen['name']
+
+export function dealsIn(move: SessionMove): boolean {
+  return movesBetween(move, 'hand', 'studying')
 }
 
-export function cashesOut({ from, to }: SessionMove): boolean {
-  return from?.name === 'payout' && to.name === 'round'
+export function cashesOut(move: SessionMove): boolean {
+  return movesBetween(move, 'payout', 'round')
+}
+
+function movesBetween({ from, to }: SessionMove, leaving: ScreenName, arriving: ScreenName) {
+  return from?.name === leaving && to.name === arriving
 }
 
 export function headerFades(move: SessionMove): boolean {
