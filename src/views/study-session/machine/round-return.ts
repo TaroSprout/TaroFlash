@@ -118,10 +118,16 @@ function enteredBeat({ beat, finished }: Returning): ReturnBeat {
 
 function landed(next: Returning, session: StudySession): RoundReturn {
   if (lifecycleOf(session) !== 'cover') return next
-  if (next.beat === 'stamped') return { ...next, beat: 'gliding' }
   if (next.beat === 'shaken') return null
+  if (next.beat !== 'stamped') return next
 
-  return next
+  return climbedPast(next, session) ? { ...next, beat: 'gliding' } : null
+}
+
+function climbedPast({ climb }: Returning, session: StudySession): boolean {
+  if (session.status !== 'live') return false
+
+  return session.climb.rounds.length === climb.rounds.length + 1
 }
 
 function played(prev: Returning, next: RoundReturn): ReturnStep {
