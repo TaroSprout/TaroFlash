@@ -1,11 +1,12 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
-import { defineComponent, h, nextTick, reactive } from 'vue'
+import { computed, defineComponent, h, nextTick, reactive } from 'vue'
 import { SessionHeader } from '@tests/support/views/study-session/sections/session-header/session-header.js'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 import { PayoutScore } from '@tests/support/views/study-session/sections/session-payout/payout-score/payout-score.js'
 import { setupTestPinia } from '@tests/fixtures/pinia'
+import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 import { screenOf } from '@/views/study-session/machine/session-screen'
 import {
   intent,
@@ -82,7 +83,12 @@ const RESUMING = study('resuming')
 const COVER = study('cover')
 const HAND = study('hand')
 const PAYOUT = { phase: 'summary' }
-const PAYOUT_SCORE_HANDLES = { registerPayoutScore: vi.fn(), unregisterPayoutScore: vi.fn() }
+const SCORE_HANDLES = {
+  registerPayoutScore: vi.fn(),
+  unregisterPayoutScore: vi.fn(),
+  registerScoreHeader: vi.fn(),
+  unregisterScoreHeader: vi.fn()
+}
 
 const mounted = []
 
@@ -105,7 +111,10 @@ function mountHeader({
   position = STUDYING,
   title = 'My Deck',
   session_score = null,
-  round_target = null
+  round_target = null,
+  attach_to = document.body,
+  header_stub = HeaderStub,
+  score_stub = ScoreStub
 } = {}) {
   const screen = screenOf(position)
 
@@ -117,19 +126,21 @@ function mountHeader({
       pending_choice,
       session_score,
       round_target,
-      payout_beat: 'rest'
+      payout_beat: 'rest',
+      score_beat: { bank: 'still', shown: { points: 900, fortune: 1.5 }, arrival: null }
     },
     chrome: { title, screen, chrome_move: { from: null, to: screen } },
-    handles: PAYOUT_SCORE_HANDLES
+    handles: SCORE_HANDLES
   })
 
   const wrapper = SessionHeader.mount({
-    attachTo: document.body,
+    attachTo: attach_to,
     global: {
+      provide: { [dialogCardViewportKey]: computed(() => 'mobile') },
       stubs: {
-        DialogCardHeader: HeaderStub,
+        DialogCardHeader: header_stub,
         SessionHeaderNavButton: NavButtonStub,
-        SessionHeaderScore: ScoreStub,
+        SessionHeaderScore: score_stub,
         UiTooltip: TooltipStub,
         transition: false
       }
@@ -236,6 +247,64 @@ describe('SessionHeader', () => {
     })
   })
 
+  describe('center width', () => {
+    const DESKTOP_CENTER = 440
+
+    function mountIn(width, position) {
+      const zone = document.createElement('div')
+      zone.style.width = `${width}px`
+      document.body.append(zone)
+
+      const wrapper = mountHeader({ attach_to: zone, header_stub: false, position })
+
+      return {
+        zone: zone.getBoundingClientRect(),
+        center: wrapper.center_swap.element.getBoundingClientRect()
+      }
+    }
+
+    afterEach(() => {
+      while (mounted.length > 0) mounted.pop().unmount()
+      document.body.replaceChildren()
+    })
+
+    test.each([
+      ['score', STUDYING],
+      ['payout score', PAYOUT]
+    ])('keeps the %s inside a narrow content zone', (_, position) => {
+      const { zone, center } = mountIn(320, position)
+
+      expect(center.width).toBeGreaterThan(0)
+      expect(center.left).toBeGreaterThanOrEqual(zone.left)
+      expect(center.right).toBeLessThanOrEqual(zone.right)
+    })
+
+    test('holds the score at its full width where there is room', () => {
+      const { center } = mountIn(900, STUDYING)
+
+      expect(center.width).toBe(DESKTOP_CENTER)
+    })
+  })
+
+  test('keeps the same gap between the score and its bar from studying to payout', () => {
+    const gaps = [STUDYING, PAYOUT].map((position) => {
+      const wrapper = mountHeader({
+        position,
+        header_stub: false,
+        score_stub: false,
+        session_score: { points: 900, fortune: 1.5 },
+        round_target: 1000
+      })
+      const points = SlotProbe.in(wrapper.center_swap, 'score-tally').root.element
+      const bar = SlotProbe.in(wrapper.center_swap, 'score-track__bar').root.element
+
+      return bar.getBoundingClientRect().top - points.getBoundingClientRect().bottom
+    })
+
+    expect(gaps[0]).toBeGreaterThan(0)
+    expect(gaps[1]).toBe(gaps[0])
+  })
+
   test('passes the title to the dialog card header', () => {
     const wrapper = mountHeader({ position: RESUMING, title: 'Spanish' })
     expect(wrapper.header.title.text()).toBe('Spanish')
@@ -276,17 +345,17 @@ describe('SessionHeader', () => {
     })
 
     test('hands the payout its score to sweep while it is shown', () => {
-      PAYOUT_SCORE_HANDLES.registerPayoutScore.mockClear()
-      PAYOUT_SCORE_HANDLES.unregisterPayoutScore.mockClear()
+      SCORE_HANDLES.registerPayoutScore.mockClear()
+      SCORE_HANDLES.unregisterPayoutScore.mockClear()
       const wrapper = mountHeader({ position: PAYOUT })
 
-      const [handle] = PAYOUT_SCORE_HANDLES.registerPayoutScore.mock.calls[0]
+      const [handle] = SCORE_HANDLES.registerPayoutScore.mock.calls[0]
       expect(handle).toEqual({ sweep: expect.any(Function), cancel: expect.any(Function) })
 
       wrapper.wrapper.unmount()
       mounted.pop()
 
-      expect(PAYOUT_SCORE_HANDLES.unregisterPayoutScore).toHaveBeenCalledWith(handle)
+      expect(SCORE_HANDLES.unregisterPayoutScore).toHaveBeenCalledWith(handle)
     })
 
     test('closes from the payout', () => {

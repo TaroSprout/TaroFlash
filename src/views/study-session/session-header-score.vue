@@ -33,13 +33,13 @@ const track_label = computed(() => {
 </script>
 
 <template>
-  <div data-testid="session-header-score" class="-mb-4 flex w-full flex-col items-center gap-1.5">
+  <div data-testid="session-header-score" class="-mb-3 flex w-full flex-col items-center gap-2.5">
     <score-tally ref="tally" :points="shown.points" :fortune="shown.fortune" />
 
     <div
       v-if="target > 0"
       data-testid="session-header-score__target"
-      class="flex w-full items-center gap-1.5"
+      class="flex h-2 w-full items-center gap-1.5"
     >
       <score-track
         ref="track"

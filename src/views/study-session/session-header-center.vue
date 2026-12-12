@@ -22,7 +22,7 @@ const payout_dealt = computed(() => payout_beat.value === 'rest' || motion.prefe
 <template>
   <div
     data-testid="session-header__center-swap"
-    class="grid w-110 max-w-full min-w-0 justify-items-center"
+    class="grid min-w-0 grid-cols-[minmax(0,--spacing(110))] justify-items-center"
   >
     <Transition :css="false" @enter="swap.onEnter" @leave="swap.onLeave">
       <session-header-score v-if="center === 'score'" key="score" class="[grid-area:1/1]" />
