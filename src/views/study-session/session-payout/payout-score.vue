@@ -53,7 +53,7 @@ function cancel() {
 </script>
 
 <template>
-  <div data-testid="session-payout__score" class="flex flex-col items-center gap-4">
+  <div data-testid="session-payout__score" class="flex flex-col items-center gap-2.5">
     <score-tally :points="result.points" :fortune="result.fortune" />
     <score-track
       ref="track"
