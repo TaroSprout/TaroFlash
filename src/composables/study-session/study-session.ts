@@ -86,7 +86,7 @@ function recordStepOf(event: RecordEvent): SessionStep {
   if (event.type === 'card-removed') return (record) => drop(record, event.card_id)
   if (event.type === 'save-settled') return (record) => settleSave(record, event)
   if (event.type === 'hold-expired') return holdExpired
-  if (event.type === 'close-confirmed') return closeConfirmed
+  if (event.type === 'close-confirmed') return (record) => closeConfirmed(record, event.session_id)
   if (event.type === 'power-up') return (record) => playPowerUp(record, event.act)
 
   return (record) => rollPowerUp(record, event)

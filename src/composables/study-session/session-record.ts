@@ -68,8 +68,8 @@ export function stop(record: SessionRecord): Transition {
   return finish(record)
 }
 
-export function closeConfirmed(record: SessionRecord): Transition {
-  if (record.closed) return noChange(record)
+export function closeConfirmed(record: SessionRecord, session_id: string): Transition {
+  if (record.closed || record.session_id !== session_id) return noChange(record)
 
   return noChange({ ...record, closed: true })
 }
