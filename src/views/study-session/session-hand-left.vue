@@ -19,7 +19,7 @@ const drained = computed(() => (size > 0 ? 1 - left / size : 1))
   <div
     data-testid="session-hand-left"
     aria-hidden="true"
-    class="relative grid size-12 place-items-center text-ink"
+    class="relative grid size-10 place-items-center text-ink"
   >
     <svg class="absolute inset-0 size-full -rotate-90" viewBox="0 0 48 48">
       <circle

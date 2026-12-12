@@ -10,7 +10,8 @@ import { emitSfx } from '@/sfx/bus'
 import { flipEnter, flipLeave } from '@/utils/animations/flip'
 import { RETURN_STRETCH } from '@/utils/animations/round-path-deal'
 import { roundLookOf } from './round-look'
-import type { RoundStop, StopMotion } from './round-path'
+import type { RoundStop } from './round-path'
+import type { StopMotion } from './round-return-path'
 
 type RoundCardProps = {
   stop: RoundStop
@@ -41,6 +42,7 @@ function flips(): boolean {
 
 function onFaceLeave(el: Element, done: () => void) {
   if (motion === 'flip') emitSfx('round.reveal')
+
   if (!flips()) return done()
 
   const flip = flipLeave(el, 'y', done)

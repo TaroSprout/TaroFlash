@@ -214,11 +214,7 @@ describe('SessionPayout (index.vue)', () => {
 
     expect(scoreOf(wrapper).tally.points.text()).toBe('1,000')
     expect(scoreOf(wrapper).tally.fortune.text()).toBe('1.3')
-    expect(scoreOf(wrapper).track.marks.map((mark) => mark.text())).toEqual([
-      '1,000',
-      '125%',
-      '1,250'
-    ])
+    expect(scoreOf(wrapper).track.label_texts).toEqual(['1,000', '125%', '1,250'])
   })
 
   test('shows the clear row first, then the row for the rung the score reached', () => {
@@ -300,14 +296,14 @@ describe('SessionPayout (index.vue)', () => {
       mountPayout()
       await flushPromises()
 
-      const [fills, marks] = vi.mocked(sweepTrack).mock.calls[0]
+      const [{ fills, marks }] = vi.mocked(sweepTrack).mock.calls[0]
       expect(fills.map(({ from, to }) => [from, to])).toEqual([
-        [0, 1000 / 1500],
-        [1000 / 1500, 1250 / 1500],
-        [1250 / 1500, 1]
+        [0, 1],
+        [1, 1.25],
+        [1.25, 1.5]
       ])
       expect(fills.map(({ is_anchored }) => is_anchored)).toEqual([false, false, true])
-      expect(marks.map(({ at }) => at)).toEqual([1 / 1.5, 1.25 / 1.5, 1.25 / 1.5])
+      expect(marks.map(({ at }) => at)).toEqual([1, 1.25, 1.25])
       expect(dealRows).not.toHaveBeenCalled()
     })
 
@@ -388,7 +384,7 @@ describe('SessionPayout (index.vue)', () => {
       mountPayout()
       await flushPromises()
       await landHold(0)
-      const { onStop } = vi.mocked(sweepTrack).mock.calls[0][2]
+      const { onStop } = vi.mocked(sweepTrack).mock.calls[0][1]
       vi.mocked(emitSfx).mockClear()
 
       onStop(0)

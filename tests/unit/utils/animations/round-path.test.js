@@ -41,15 +41,14 @@ describe('stampRoundCheck', () => {
   test('presses the lifted card down on impact and springs it back', () => {
     const press = document.createElement('div')
     document.body.append(press)
-    gsap.set(press, { y: -36 })
 
     const stamp = stampRoundCheck(badge(), { press })
 
     expect(stamp.duration()).toBeCloseTo(0.5 + 0.3 + 0.08 + 0.45 + 0.6)
     stamp.seek(0.5 + 0.3 + 0.08)
-    expect(gsap.getProperty(press, 'y')).toBeGreaterThan(-36)
+    expect(gsap.getProperty(press, 'y')).toBeGreaterThan(0)
     stamp.progress(1)
-    expect(gsap.getProperty(press, 'y')).toBe(-36)
+    expect(press.style.transform).toBe('')
   })
 
   test('calls the impact cue as the check lands, not before', () => {

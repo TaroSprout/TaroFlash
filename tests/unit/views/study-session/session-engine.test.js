@@ -398,6 +398,7 @@ describe('cash out', () => {
   async function paidOut() {
     const made = await studyingEngine()
     grade(made.engine)
+    made.engine.dispatch({ type: 'score-banked' })
     await flushPromises()
     intend(made.engine, { kind: 'leave' })
     await flushPromises()
@@ -432,6 +433,7 @@ describe('cash out', () => {
     let record
     ports.api.recordRound.mockReturnValue(new Promise((resolve) => (record = resolve)))
     grade(engine)
+    engine.dispatch({ type: 'score-banked' })
     await flushPromises()
     intend(engine, { kind: 'leave' })
     await flushPromises()

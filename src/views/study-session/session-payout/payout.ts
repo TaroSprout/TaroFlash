@@ -92,13 +92,15 @@ export function payoutMarks(result: PayoutResult): TrackMark[] {
     at: TARGET_REACH,
     label: formatCount(result.target),
     rank: MARK_RANKS.target,
-    is_milestone: true
+    is_milestone: true,
+    icon: 'award'
   }
   const score_mark = {
     at: reachOf(result),
     label: scoreLabelOf(result),
     rank: MARK_RANKS.score,
-    is_milestone: false
+    is_milestone: false,
+    icon: 'star'
   }
   const rung = rungOf(result)
 

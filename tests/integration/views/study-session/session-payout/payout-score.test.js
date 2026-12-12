@@ -74,21 +74,32 @@ describe('PayoutScore', () => {
   test('marks the target, the rung reached and the score', () => {
     const wrapper = mountScore()
 
-    expect(wrapper.track.marks.map((mark) => mark.text())).toEqual(['1,000', '110%', '1,200'])
+    expect(wrapper.track.label_texts).toEqual(['1,000', '110%', '1,200'])
   })
 
   test('marks the score with the score number at its reach', () => {
     const wrapper = mountScore({ points: 801, fortune: 1.5 })
     const score = wrapper.track.marks.at(-1)
 
-    expect(score.text()).toBe('1,201')
-    expect(score.attributes('style')).toContain('left: 96.12%')
+    expect(wrapper.track.label_texts.at(-1)).toBe('1,201')
+    expect(score.attributes('style')).toContain('--mark-at: 1.2015')
+  })
+
+  test('badges the target with an award and the score with a star, the rung bare', () => {
+    const wrapper = mountScore()
+    const icons = wrapper.track.marks.map((mark) => {
+      const icon = wrapper.track.icon_of(mark)
+
+      return icon.exists() ? icon.attributes('alt') : null
+    })
+
+    expect(icons).toEqual(['award', null, 'star'])
   })
 
   test('marks no rung when the score lands on the target', () => {
     const wrapper = mountScore({ points: 1000, fortune: 1 })
 
-    expect(wrapper.track.marks.map((mark) => mark.text())).toEqual(['1,000', '1,000'])
+    expect(wrapper.track.label_texts).toEqual(['1,000', '1,000'])
   })
 
   test('hides a rung label that collides with the score label, keeping its tick', async () => {
@@ -123,7 +134,13 @@ describe('PayoutScore', () => {
 
     const fills = wrapper.track.fills.map((fill) => fill.element).reverse()
     const marks = wrapper.track.marks.map((mark) => mark.element)
-    expect(hideTrack).toHaveBeenCalledWith(fills, marks)
+    const windowed = [wrapper.track.rail.element, wrapper.track.el('marks').element]
+    expect(hideTrack).toHaveBeenCalledWith(fills, marks, {
+      windowed,
+      span: 1.25,
+      start: { from: 0, to: 1 },
+      end: { from: 0, to: 1.25 }
+    })
   })
 
   test('leaves the bar alone on mount once dealt', () => {

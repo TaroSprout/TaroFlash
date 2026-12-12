@@ -43,7 +43,8 @@ export function payoutCashOut(
   el: HTMLElement,
   { instant = false, reach, tick }: PayoutCashOutOptions
 ): gsap.core.Timeline {
-  const drops = Array.from(el.querySelectorAll<HTMLElement>(DROP))
+  const drop_list = el.querySelectorAll<HTMLElement>(DROP)
+  const drops = Array.from(drop_list)
   const fades = el.querySelectorAll<HTMLElement>(FADE)
   const unclips = el.querySelectorAll<HTMLElement>(UNCLIP)
   const duration = instant ? 0 : PAGE_DROP

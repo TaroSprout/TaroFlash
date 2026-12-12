@@ -8,6 +8,7 @@ import {
   type StudySession
 } from '@/composables/study-session'
 import { IDLE, type Handoff } from './session-handoff'
+import { SCORE_START, isBanking, type ScoreBeat } from './score-beat'
 import { isBareStage, isStage } from './study-stage'
 
 export type StudyOverlay = { kind: 'edit'; card_id: number } | { kind: 'pouch'; card_id: number }
@@ -26,18 +27,22 @@ export type SessionPosition =
 
 export type NavStep = { overlay: StudyOverlay | null } | HandStep | { leave: true }
 
+export type PositionHold = { handoff: Handoff; score: ScoreBeat }
+
 type PositionStep = Extract<NavStep, { overlay: StudyOverlay | null } | HandStep>
 
 const SUMMARY_POSITION: SessionPosition = { phase: 'summary' }
 
 export const START_POSITION: SessionPosition = { phase: 'study', stage: 'loading', overlay: null }
 
+const UNHELD: PositionHold = { handoff: IDLE, score: SCORE_START }
+
 export function positionOn(
   position: SessionPosition,
   { session }: Pick<SliceInput, 'session'>,
-  handoff: Handoff = IDLE
+  hold: PositionHold = UNHELD
 ): SessionPosition {
-  if (handoff.phase === 'flinging' && isStage(position, 'studying')) return position
+  if (isHeld(hold) && isStage(position, 'studying')) return position
 
   const state = lifecycleOf(session)
 
@@ -45,6 +50,10 @@ export function positionOn(
   if (state === 'loading' && isRestoring(session)) return studyPosition('resuming', null)
 
   return studyOn(position, session, state)
+}
+
+function isHeld({ handoff, score }: PositionHold): boolean {
+  return handoff.phase === 'flinging' || isBanking(score)
 }
 
 function studyOn(

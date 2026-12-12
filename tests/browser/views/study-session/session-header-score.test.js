@@ -144,6 +144,53 @@ describe('SessionHeaderScore', () => {
     expect(wrapper.fill.attributes('data-palette')).toBe('purple')
   })
 
+  test('shows the target number, not the award, below the target', () => {
+    const { wrapper } = mountScore({ score_beat: beat({ points: 1199, fortune: 1 }) })
+
+    expect(wrapper.target_label.text()).toBe('1,200')
+    expect(wrapper.target_icon.exists()).toBe(false)
+  })
+
+  test('swaps the target number for the award once the score reaches it', () => {
+    const { wrapper } = mountScore({ score_beat: beat({ points: 1000, fortune: 1.2 }) })
+
+    expect(wrapper.target_icon.exists()).toBe(true)
+    expect(wrapper.target_label.text()).not.toContain('1,200')
+    expect(wrapper.target_label.attributes('aria-hidden')).toBe('true')
+  })
+
+  test('gives the award a visible size once the target is reached', () => {
+    const { wrapper } = mountScore({ score_beat: beat({ points: 2000, fortune: 1 }) })
+    const { width, height } = wrapper.target_icon.element.getBoundingClientRect()
+
+    expect(width).toBeGreaterThan(0)
+    expect(height).toBeGreaterThan(0)
+  })
+
+  test('paints the award purple', () => {
+    const { wrapper } = mountScore({ score_beat: beat({ points: 2000, fortune: 1 }) })
+
+    expect(wrapper.target_icon.attributes('data-palette')).toBe('purple')
+  })
+
+  test('shows no burst on a score that was already past the target', () => {
+    const { wrapper } = mountScore({ score_beat: beat({ points: 2000, fortune: 1 }) })
+
+    expect(wrapper.burst.exists()).toBe(false)
+  })
+
+  test('keeps the bar purple once the target is reached', () => {
+    const { wrapper } = mountScore({ score_beat: beat({ points: 2000, fortune: 1 }) })
+
+    expect(wrapper.fill.attributes('data-palette')).toBe('purple')
+  })
+
+  test('labels the track as reached once the score reaches the target', () => {
+    const { wrapper } = mountScore({ score_beat: beat({ points: 1200, fortune: 1 }) })
+
+    expect(wrapper.track.attributes('aria-label')).toBe('Target reached: 1,200')
+  })
+
   test('shows no target track without a round target', () => {
     const { wrapper } = mountScore({ round_target: null })
 
@@ -156,7 +203,8 @@ describe('the score header handle', () => {
     beat: 'bank',
     from: { points: 0, fortune: 1 },
     to: { points: 3, fortune: 1.2 },
-    firings: []
+    firings: [],
+    crosses_target: false
   }
 
   test('registers on mount and unregisters on unmount', () => {
@@ -199,6 +247,73 @@ describe('the score header handle', () => {
     await flushPromises()
 
     expect(dispatched()).toEqual([{ type: 'score-banked' }])
+  })
+
+  describe('when the bank crosses the round target', () => {
+    const CROSSING = { ...BANK, to: { points: 10, fortune: 1 }, crosses_target: true }
+
+    function sounds() {
+      return emitSfx.mock.calls.map(([role]) => role)
+    }
+
+    test('chimes once as the count reaches the target, then reports done', async () => {
+      const { wrapper, header } = mountScore({ round_target: 5 })
+
+      header().play(CROSSING)
+      await vi.waitFor(() => expect(sounds()).toContain('session.target-reached'), {
+        timeout: 1500
+      })
+
+      expect(Number(wrapper.points.text())).toBeGreaterThanOrEqual(5)
+
+      await settle(2500)
+
+      expect(sounds().filter((role) => role === 'session.target-reached')).toHaveLength(1)
+      expect(dispatched()).toEqual([{ type: 'score-banked' }])
+    })
+
+    test('holds the completion until the celebration ends', async () => {
+      const { header } = mountScore({ round_target: 10 })
+
+      header().play(CROSSING)
+      await vi.waitFor(() => expect(sounds()).toContain('session.target-reached'), {
+        timeout: 1500
+      })
+
+      expect(dispatched()).toEqual([])
+
+      await settle(2500)
+    })
+
+    test('bursts on the award as the count reaches the target', async () => {
+      const { wrapper, header } = mountScore({ round_target: 5 })
+
+      header().play(CROSSING)
+      await vi.waitFor(() => expect(wrapper.burst.exists()).toBe(true), { timeout: 1500 })
+
+      expect(wrapper.burst.attributes('data-palette')).toBe('purple')
+
+      await settle(2500)
+    })
+
+    test('a bank that does not cross plays no chime', async () => {
+      const { header } = mountScore({ round_target: 5 })
+
+      header().play({ ...CROSSING, crosses_target: false })
+      await settle(2500)
+
+      expect(sounds()).not.toContain('session.target-reached')
+    })
+
+    test('under quiet motion still chimes and completes at once', () => {
+      motion.quiet = true
+      const { header } = mountScore({ round_target: 5 })
+
+      header().play(CROSSING)
+
+      expect(sounds()).toEqual(['session.target-reached'])
+      expect(dispatched()).toEqual([{ type: 'score-banked' }])
+    })
   })
 
   describe('when a fail pays a power-up', () => {

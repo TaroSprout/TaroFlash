@@ -80,6 +80,7 @@ export const ROLES = {
 
   'session.intro': { sound: 'music_plink_chordyes' },
   'session.complete': { sound: 'music_pizz_duo_hi' },
+  'session.target-reached': { sound: 'success_3' },
 
   'payout.deal-1': { sound: 'deal_woody_1', debounce: 0 },
   'payout.deal-2': { sound: 'deal_woody_2', debounce: 0 },

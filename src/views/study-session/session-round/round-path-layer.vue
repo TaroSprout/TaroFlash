@@ -3,29 +3,17 @@ import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import RoundCard from './round-card.vue'
 import RoundLine from './round-line.vue'
-import {
-  currentIndexOf,
-  returnIndexOf,
-  returnPathOf,
-  roundPathOf,
-  stopMotionOf
-} from './round-path'
+import { currentIndexOf, roundPathOf } from './round-path'
+import { returnIndexOf, returnPathOf, stopMotionOf } from './round-return-path'
 import { useRoundCarousel } from '../composables/round-carousel'
 import { useStudySessionContext } from '../composables/study-session-context'
 import { useMotionStore } from '@/stores/motion'
 import { emitSfx } from '@/sfx/bus'
 import { doneWhenSettled } from '@/utils/motion/interrupt'
+import { beforeRoundHit, hitRoundCard } from '@/utils/animations/round-path'
 import type { ReturnInput } from '../machine/machine-types'
 import type { PathPlay } from '../machine/screen-effects'
 import type { RoundPathHandle } from '../composables/use-study-session'
-import {
-  beforeRoundHit,
-  dropRoundCard,
-  hitRoundCard,
-  hideRoundLine,
-  liftRoundCard,
-  showRoundLine
-} from '@/utils/animations/round-path'
 
 defineExpose({ realign: () => realign() })
 
@@ -39,8 +27,6 @@ const line = useTemplateRef<HTMLElement>('line')
 const line_index = ref<number | null>(null)
 
 const path_handle: RoundPathHandle = { play }
-
-let lifted: HTMLElement | null = null
 
 const stops = computed(() => {
   const returning = round_return.value
@@ -60,34 +46,18 @@ const return_beat = computed(() => round_return.value?.beat ?? null)
 
 const { centre, centred, realign } = useRoundCarousel({
   scroller,
+  line,
   initial: current_index.value,
-  onMoveStart: unsettle,
-  onSettle: settle
+  onNearest: (index) => (line_index.value = index),
+  onSettle: settled
 })
 
 onMounted(() => handles.registerRoundPath(path_handle))
 
 onBeforeUnmount(() => handles.unregisterRoundPath(path_handle))
 
-function settle(index: number, card: HTMLElement) {
-  const lift = card.firstElementChild
-  const motion_options = { instant: motion.prefers_reduced_motion }
-
-  line_index.value = index
-  lifted = lift instanceof HTMLElement ? lift : null
-
-  if (lifted) liftRoundCard(lifted, motion_options)
-  if (line.value) showRoundLine(line.value, motion_options)
+function settled(index: number) {
   if (return_beat.value === 'gliding' && index === next_index.value) report('round-glided')
-}
-
-function unsettle() {
-  const motion_options = { instant: motion.prefers_reduced_motion }
-
-  if (lifted) dropRoundCard(lifted, motion_options)
-  if (line.value) hideRoundLine(line.value, motion_options)
-
-  lifted = null
 }
 
 function play(path_play: PathPlay) {
@@ -114,6 +84,7 @@ function shakeReturned() {
 
 function shakeLanded(card: HTMLElement) {
   emitSfx('round.miss')
+
   if (motion.prefers_reduced_motion) return report('round-shaken')
 
   const hit = hitRoundCard(card)

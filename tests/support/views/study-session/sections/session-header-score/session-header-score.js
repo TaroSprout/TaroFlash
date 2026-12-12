@@ -43,4 +43,12 @@ export class SessionHeaderScore extends Section {
   get target_label() {
     return this.el('target-label')
   }
+
+  get target_icon() {
+    return this.el('target-icon')
+  }
+
+  get burst() {
+    return this.el('burst')
+  }
 }

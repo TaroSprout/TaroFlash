@@ -132,7 +132,7 @@ describe('a grade through the real engine', () => {
 })
 
 describe('leaving mid-fling', () => {
-  test('holds the study page until the graded card lands, then opens the summary', async () => {
+  test('holds the study page until the graded card lands and its score banks, then opens the summary', async () => {
     const { engine } = await studying([card(1), card(2)])
     release(engine)
 
@@ -145,8 +145,12 @@ describe('leaving mid-fling', () => {
 
     engine.dispatch({ type: 'fling-landed' })
 
-    expect(engine.getState().ui.position).toEqual({ phase: 'summary' })
+    expect(engine.getState().ui.position).toMatchObject({ phase: 'study', stage: 'studying' })
     expect(phaseOf(engine)).toBe('idle')
+
+    engine.dispatch({ type: 'score-banked' })
+
+    expect(engine.getState().ui.position).toEqual({ phase: 'summary' })
   })
 
   test('the landing that follows the leave grades nothing more', async () => {

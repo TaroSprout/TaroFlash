@@ -6,6 +6,14 @@ export class ScoreTrack extends Section {
   static map = SCORE_TRACK
   static component = ScoreTrackComponent
 
+  get frame() {
+    return this.el('frame')
+  }
+
+  get rail() {
+    return this.el('rail')
+  }
+
   get bar() {
     return this.el('bar')
   }
@@ -28,6 +36,14 @@ export class ScoreTrack extends Section {
 
   get labels() {
     return this.all('label')
+  }
+
+  get label_texts() {
+    return this.all('label-text').map((text) => text.text())
+  }
+
+  icon_of(mark) {
+    return mark.find('[data-testid="score-track__label-icon"]')
   }
 
   fill_of(tone) {
