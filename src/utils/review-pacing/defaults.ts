@@ -5,7 +5,7 @@ export type RelearningStepsKey = '10m' | '1hr' | '1d' | '1m-10m'
 // hundred years, which is the scheduler's own idea of unlimited.
 export const FSRS_MAX_INTERVAL = 36500
 
-export const HAND_SIZE = 20
+export const HAND_SIZE = 21
 
 export const NEW_CARD_SLOTS = 5
 

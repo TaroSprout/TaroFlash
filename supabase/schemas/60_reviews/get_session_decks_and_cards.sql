@@ -109,7 +109,7 @@ CREATE FUNCTION public.get_session_decks_and_cards(p_deck_ids bigint[]) RETURNS 
           ) AS ranked
         ) AS banded
         ORDER BY banded.pick_key, banded.band
-        LIMIT 20
+        LIMIT 21
       ) AS pick
       JOIN public.cards_with_images cwi ON cwi.id = pick.card_id
       JOIN public.reviews r ON r.card_id = cwi.id
