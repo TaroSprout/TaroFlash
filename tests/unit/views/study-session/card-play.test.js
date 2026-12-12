@@ -1,5 +1,17 @@
 import { describe, test, expect } from 'vite-plus/test'
+import { step } from '@/views/study-session/machine/session-machine'
+import { INITIAL } from '@/views/study-session/machine/session-state'
 import { PLAY_START, playFlipped, playOf, playOn } from '@/views/study-session/machine/card-play'
+import {
+  DISMISS_OFFER,
+  PLAY_DRAW_AGAIN,
+  chooseOffered,
+  intentInput,
+  liveSession,
+  offerRolled,
+  restoredState,
+  studyState
+} from '@tests/fixtures/study-session'
 
 const T0 = new Date('2026-03-01T12:00:00.000Z')
 
@@ -149,5 +161,75 @@ describe('playOn', () => {
     const input = { event: OTHER, facts: [{ kind: 'score-moved' }], at: at(4000) }
 
     expect(playOn(clock, input, STILL)).toBe(clock)
+  })
+})
+
+describe('the clock across a Draw Again offer', () => {
+  const RETURNED = { type: 'card-returned' }
+  const FACE_UP = { type: 'flip-in-done' }
+
+  function ctxAt(ms) {
+    return { at: at(ms), powerups: { equipped: [], charges: { draw_again: 1 } } }
+  }
+
+  function sendAt(state, ms, event) {
+    return step(state, event, ctxAt(ms)).state
+  }
+
+  function offeredAt(ms) {
+    const cover = studyState(liveSession({ phase: 'cover', queue: [1, 2, 3, 4, 5] }))
+    const hand = sendAt(cover, 0, intentInput({ kind: 'deal' }))
+    const started = sendAt(hand, 0, intentInput({ kind: 'start' }))
+    const dealt = sendAt(started, 0, { type: 'deal-in-done' })
+    const studying = sendAt(dealt, 0, FACE_UP)
+    const played = sendAt(studying, ms, PLAY_DRAW_AGAIN)
+
+    return sendAt(played, ms, offerRolled())
+  }
+
+  test('a chosen card is timed from turning face up', () => {
+    const chosen = sendAt(offeredAt(1000), 2000, chooseOffered(3))
+    const turning = sendAt(chosen, 2600, RETURNED)
+    const settled = sendAt(turning, 2900, FACE_UP)
+
+    expect(chosen.ui.play.card).toBeNull()
+    expect(turning.ui.play.card).toBeNull()
+    expect(playOf(settled.ui.play, 3, at(3400))).toMatchObject({ think_ms: 500 })
+  })
+
+  test('a dismissed offer leaves the clock running through it', () => {
+    const open = offeredAt(1000)
+    const dismissed = sendAt(open, 2000, DISMISS_OFFER)
+    const turning = sendAt(dismissed, 2600, RETURNED)
+    const settled = sendAt(turning, 2900, FACE_UP)
+
+    expect(settled.ui.play).toBe(open.ui.play)
+    expect(playOf(settled.ui.play, 1, at(3400))).toMatchObject({ think_ms: 3400 })
+  })
+
+  test('a restored card behind an open offer is timed from turning face up', () => {
+    const restored = restoredState(offeredAt(0).session, ctxAt(0))
+    const dismissed = sendAt(restored, 2000, DISMISS_OFFER)
+    const turning = sendAt(dismissed, 2600, RETURNED)
+    const settled = sendAt(turning, 2900, FACE_UP)
+
+    expect(restored.ui.handoff.phase).toBe('stowed')
+    expect(restored.ui.play.card).toBeNull()
+    expect(turning.ui.play.card).toBeNull()
+    expect(playOf(settled.ui.play, 1, at(3400))).toMatchObject({ think_ms: 500 })
+  })
+
+  test('starting drops the clock armed on the round screen', () => {
+    const cards = [1, 2].map((id) => ({ id, deck_id: 1, review: null }))
+    const draft = { session_id: 's1', cards, sides: {}, tier: 0 }
+    const climb = { stage: 1, rounds: [] }
+    const loaded = { type: 'bootstrap-loaded', attempt: 1, decks: [], climb, draft, at: T0 }
+    const opened = sendAt(INITIAL, 0, { type: 'opened', deck_ids: [1], stored: undefined })
+    const cover = sendAt(opened, 0, loaded)
+    const hand = sendAt(cover, 0, intentInput({ kind: 'deal' }))
+    const started = sendAt(hand, 5000, intentInput({ kind: 'start' }))
+
+    expect(cover.ui.play.card).toMatchObject({ card_id: 1 })
+    expect(started.ui.play.card).toBeNull()
   })
 })

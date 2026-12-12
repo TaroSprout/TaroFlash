@@ -34,7 +34,7 @@ const { capturedShortcuts, capturedGates, mockShortcutRegister } = vi.hoisted(()
   return { capturedShortcuts, capturedGates, mockShortcutRegister }
 })
 
-const pending_choice = ref(null)
+const card_away = ref(false)
 
 vi.mock('@/composables/ui/gestures', () => ({
   useGestures: vi.fn(() => ({ register: mockRegister }))
@@ -91,7 +91,7 @@ function mountStudyCardWithDeckContext(decks, card_data, extra_props = {}) {
   const Wrapper = defineComponent({
     setup() {
       provideStudySessionContext({
-        view: { pending_choice },
+        view: { card_away },
         decks: buildDeckResolution(() => decks),
         handles: {
           registerActiveCard: mockRegisterActiveCard,
@@ -156,7 +156,7 @@ describe('StudyCard', () => {
     mockDispatch.mockImplementation(answerGradeWithFling)
     // Clear captured shortcut handlers between tests
     for (const key of Object.keys(capturedShortcuts)) delete capturedShortcuts[key]
-    pending_choice.value = null
+    card_away.value = false
   })
 
   afterEach(() => {
@@ -294,6 +294,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onEnd({ dx: 80, dy: 0 })
     await flushPromises()
 
@@ -310,6 +311,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onEnd({ dx: -80, dy: 0 })
     await flushPromises()
 
@@ -326,6 +328,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onMove({ dx: -80, dy: 0 })
     callbacks.onMove({ dx: 80, dy: 0 })
     callbacks.onEnd({ dx: 80, dy: 0 })
@@ -361,6 +364,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onMove({ dx: 60, dy: 0 })
     await flushPromises()
 
@@ -373,6 +377,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onMove({ dx: -60, dy: 0 })
     await flushPromises()
 
@@ -393,6 +398,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onMove({ dx: 30, dy: 0 })
     await flushPromises()
 
@@ -405,6 +411,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onMove({ dx: -30, dy: 0 })
     await flushPromises()
 
@@ -421,6 +428,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onEnd({ dx: 0, dy: 0 })
     await flushPromises()
 
@@ -432,6 +440,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onEnd({ dx: 0, dy: 0 })
     await flushPromises()
 
@@ -443,6 +452,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onEnd({ dx: 0, dy: 0 })
     await flushPromises()
 
@@ -461,6 +471,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onEnd({ dx: 0, dy: 0 })
     await flushPromises()
 
@@ -478,6 +489,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onEnd({ dx: 0, dy: 0 })
     await flushPromises()
 
@@ -494,6 +506,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onEnd({ dx: 0, dy: 0 })
     await flushPromises()
 
@@ -533,6 +546,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onEnd({ dx: 80, dy: 0 })
     await flushPromises()
 
@@ -544,6 +558,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onEnd({ dx: 80, dy: 0 })
     await flushPromises()
 
@@ -559,6 +574,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onEnd({ dx: 30, dy: 0 })
     await flushPromises()
 
@@ -572,6 +588,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { el, callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onEnd({ dx: -80, dy: 0 })
     await flushPromises()
 
@@ -585,6 +602,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { el, callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onMove({ dx: 80, dy: 0 })
     callbacks.onEnd({ dx: 80, dy: 0 })
     await flushPromises()
@@ -683,6 +701,7 @@ describe('StudyCard', () => {
     const { callbacks } = getCallbacks()
 
     // Cross into the pass zone
+    callbacks.onStart()
     callbacks.onMove({ dx: 60, dy: 0 })
     await flushPromises()
 
@@ -706,6 +725,7 @@ describe('StudyCard', () => {
 
     const { callbacks } = getCallbacks()
 
+    callbacks.onStart()
     callbacks.onMove({ dx: -60, dy: 0 })
     await flushPromises()
 
@@ -756,6 +776,7 @@ describe('StudyCard', () => {
     // The cover card carries its own rise-in entrance transform; capture it so
     // we assert the drag adds nothing, rather than expecting an empty transform.
     const before = el.style.transform
+    callbacks.onStart()
     callbacks.onMove({ dx: 80, dy: 0 })
     await flushPromises()
 
@@ -772,6 +793,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onMove({ dx: 75, dy: 0 })
     await flushPromises()
 
@@ -787,6 +809,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onMove({ dx: 400, dy: 0 })
     await flushPromises()
 
@@ -800,6 +823,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onMove({ dx: -75, dy: 0 })
     await flushPromises()
 
@@ -812,6 +836,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onMove({ dx: 40, dy: 0 })
     callbacks.onCancel()
     await flushPromises()
@@ -838,6 +863,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onMove({ dx: 20, dy: 0 })
     callbacks.onEnd({ dx: 20, dy: 0 })
     await flushPromises()
@@ -851,6 +877,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onEnd({ dx: 80, dy: 0 })
     await flushPromises()
 
@@ -865,6 +892,7 @@ describe('StudyCard', () => {
     const { el, callbacks } = getCallbacks()
 
     // Move to set some transform
+    callbacks.onStart()
     callbacks.onMove({ dx: 40, dy: 0 })
     await flushPromises()
 
@@ -886,6 +914,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onEnd({ dx: 0, dy: 0 })
     await flushPromises()
 
@@ -897,6 +926,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onEnd({ dx: 0, dy: 0 })
     await flushPromises()
 
@@ -909,6 +939,7 @@ describe('StudyCard', () => {
 
     const { callbacks } = getCallbacks()
     // First tap sets is_animating = true
+    callbacks.onStart()
     callbacks.onEnd({ dx: 0, dy: 0 })
     await flushPromises()
     expect(wrapper.emitted('side-changed')).toHaveLength(1)
@@ -925,6 +956,7 @@ describe('StudyCard', () => {
 
     const { callbacks } = getCallbacks()
     // First tap
+    callbacks.onStart()
     callbacks.onEnd({ dx: 0, dy: 0 })
     await flushPromises()
     expect(wrapper.emitted('side-changed')).toHaveLength(1)
@@ -945,6 +977,7 @@ describe('StudyCard', () => {
 
     const { callbacks } = getCallbacks()
     // Trigger first flip via tap (sets is_animating = true)
+    callbacks.onStart()
     callbacks.onEnd({ dx: 0, dy: 0 })
     await flushPromises()
     expect(wrapper.emitted('side-changed')).toHaveLength(1)
@@ -970,20 +1003,84 @@ describe('StudyCard', () => {
     expect(wrapper.emitted('side-changed')).toBeFalsy()
   })
 
-  test('an open Draw Again offer turns off the arrow and space shortcuts', async () => {
+  test('a card away for a Draw Again offer turns off the arrow and space shortcuts', async () => {
     mountStudyCard({ side: 'back' })
     await flushPromises()
     const combos = ['arrowright', 'arrowleft', 'space']
 
     expect(combos.map((combo) => capturedGates[combo]())).toEqual([true, true, true])
 
-    pending_choice.value = {
-      key: 'draw_again',
-      kind: 'trade-card',
-      cards: [{ card_id: 2, deck_id: 1 }]
-    }
+    card_away.value = true
 
     expect(combos.map((combo) => capturedGates[combo]())).toEqual([false, false, false])
+  })
+
+  test.each([
+    ['tap', ({ callbacks }) => [callbacks.onStart(), callbacks.onEnd({ dx: 0, dy: 0 })]],
+    ['space', () => capturedShortcuts['space']()]
+  ])('a %s while the card is away flips nothing and leaves it flippable', async (_, press) => {
+    const wrapper = mountStudyCard({ side: 'front' })
+    await flushPromises()
+    const gesture = getCallbacks()
+
+    card_away.value = true
+    press(gesture)
+
+    expect(wrapper.emitted('side-changed')).toBeFalsy()
+
+    card_away.value = false
+    press(gesture)
+
+    expect(wrapper.emitted('side-changed')).toHaveLength(1)
+  })
+
+  test('a cover-side tap while the card is away starts nothing', async () => {
+    const wrapper = mountStudyCard({ side: 'cover' })
+    await flushPromises()
+    const { callbacks } = getCallbacks()
+
+    card_away.value = true
+    callbacks.onStart()
+    callbacks.onEnd({ dx: 0, dy: 0 })
+
+    expect(wrapper.emitted('started')).toBeFalsy()
+  })
+
+  test('a press that starts while the card is away never drags or grades it', async () => {
+    const wrapper = mountStudyCard({ side: 'back' })
+    await flushPromises()
+    const { el, callbacks } = getCallbacks()
+
+    card_away.value = true
+    callbacks.onStart()
+    callbacks.onMove({ dx: 40, dy: 0 })
+    card_away.value = false
+    callbacks.onMove({ dx: 80, dy: 0 })
+    callbacks.onEnd({ dx: 80, dy: 0 })
+    await flushPromises()
+
+    expect(el.style.transform).toBe('')
+    expect(wrapper.emitted('drag-start')).toBeFalsy()
+    expect(wrapper.emitted('drag-progress')).toBeFalsy()
+    expect(wrapper.emitted('drag-rating')).toBeFalsy()
+    expect(gradeIntents()).toEqual([])
+  })
+
+  test('the press after one held back while the card was away drags and grades it', async () => {
+    const wrapper = mountStudyCard({ side: 'back' })
+    await flushPromises()
+    const { callbacks } = getCallbacks()
+
+    card_away.value = true
+    callbacks.onStart()
+    card_away.value = false
+    callbacks.onEnd({ dx: 80, dy: 0 })
+    callbacks.onStart()
+    callbacks.onMove({ dx: 80, dy: 0 })
+    callbacks.onEnd({ dx: 80, dy: 0 })
+
+    expect(wrapper.emitted('drag-start')).toHaveLength(1)
+    expect(gradeIntents()).toEqual([Rating.Good])
   })
 
   test('a departing card ignores every drag gesture, keeping its fling transform', async () => {
@@ -1062,6 +1159,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onMove({ dx: 100, dy: 0 })
     await flushPromises()
 
@@ -1075,6 +1173,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onMove({ dx: -100, dy: 0 })
     await flushPromises()
 
@@ -1089,6 +1188,7 @@ describe('StudyCard', () => {
 
     const { callbacks } = getCallbacks()
     // Enter right zone
+    callbacks.onStart()
     callbacks.onMove({ dx: 100, dy: 0 })
     await flushPromises()
     // Return to neutral
@@ -1104,6 +1204,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     const { callbacks } = getCallbacks()
+    callbacks.onStart()
     callbacks.onMove({ dx: 100, dy: 51 })
     await flushPromises()
 

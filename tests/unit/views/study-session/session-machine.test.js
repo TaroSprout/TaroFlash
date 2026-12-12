@@ -451,6 +451,12 @@ describe('a hand play', () => {
     return step(played, dealt, ctx).state
   }
 
+  function backInPlace(state) {
+    const turning = step(state, { type: 'card-returned' }, CTX).state
+
+    return step(turning, { type: 'flip-in-done' }, CTX).state
+  }
+
   test('asks for an offer on an unrevealed card', () => {
     const { effects } = intend(handState(), {
       kind: 'power-up',
@@ -491,9 +497,9 @@ describe('a hand play', () => {
     })
   })
 
-  test('cancelling the offer frees the flip again', () => {
+  test('cancelling the offer frees the flip again once the card is back in place', () => {
     const cancelled = intend(offered(), { kind: 'power-up', act: { kind: 'dismiss' } }).state
-    const { state } = intend(cancelled, { kind: 'flip' })
+    const { state } = intend(backInPlace(cancelled), { kind: 'flip' })
 
     expect(state.ui.flip).toEqual({ card_id: 1, side: 'back' })
   })
@@ -552,12 +558,15 @@ describe('a hand play', () => {
     expect(effectsOf(effects, 'sfx')).toEqual([])
   })
 
-  test('cancelling the offer turns the card back to its starting side', () => {
-    const { state } = intend(offered(), { kind: 'power-up', act: { kind: 'dismiss' } })
-    const view = viewOf(state)
+  test('cancelling the offer turns the card back to its starting side once it has returned', () => {
+    const cancelled = intend(offered(), { kind: 'power-up', act: { kind: 'dismiss' } }).state
+    const turning = step(cancelled, { type: 'card-returned' }, CTX).state
+    const view = viewOf(turning)
 
+    expect(viewOf(cancelled).display_side).toBe('cover')
     expect(view.display_side).toBe('front')
     expect(view.pending_choice).toBeNull()
+    expect(viewOf(backInPlace(cancelled)).display_side).toBe('front')
   })
 
   test('the dealt offer shows three later cards', () => {
@@ -600,7 +609,7 @@ describe('a hand play', () => {
 
   test('playing again on the same card shows the same offer', () => {
     const cancelled = intend(offered(), { kind: 'toggle-pouch' }).state
-    const { state, effects } = intend(cancelled, PLAY)
+    const { state, effects } = intend(backInPlace(cancelled), PLAY)
 
     expect(effectsOf(effects, 'roll-power-up')).toEqual([])
     expect(offeredIds(state)).toEqual([2, 3, 4])

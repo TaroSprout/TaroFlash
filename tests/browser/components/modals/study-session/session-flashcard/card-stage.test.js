@@ -1,5 +1,6 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, vi, afterEach, beforeEach } from 'vite-plus/test'
 import { defineComponent, h, nextTick, ref } from 'vue'
+import { gsap } from 'gsap'
 import { nextFrames } from '@tests/helpers/settle'
 import { CardStage } from '@tests/support/views/study-session/sections/card-stage/card-stage.js'
 import { slotStub } from '@tests/helpers/slot-stub'
@@ -34,8 +35,10 @@ vi.mock(
   () => import('@tests/helpers/study-session-context-mock')
 )
 
+const motion = vi.hoisted(() => ({ reduced: true }))
+
 vi.mock('@/stores/motion', () => ({
-  useMotionStore: () => motionStoreStub({ prefers_reduced_motion: true })
+  useMotionStore: () => motionStoreStub({ prefers_reduced_motion: motion.reduced })
 }))
 
 vi.mock('@/views/study-session/composables/card-preview', () => ({
@@ -139,6 +142,10 @@ const CardStub = defineComponent({
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+const OFFER = { key: 'draw_again', kind: 'trade-card', cards: [{ card_id: 2, deck_id: 1 }] }
+
+const mounted = []
+
 function makeCard(id = 1) {
   return { id, deck_id: 1, front: 'Q', back: 'A', state: 'unreviewed' }
 }
@@ -159,13 +166,14 @@ function mountCardStage(overrides = {}) {
       departing: overrides.departing ?? null,
       handing_off: overrides.handoff ?? false,
       preview_side: overrides.next_card_side ?? 'cover',
-      pending_choice: overrides.pending_choice ?? null
+      pending_choice: overrides.pending_choice ?? null,
+      card_away: overrides.card_away ?? Boolean(overrides.pending_choice)
     },
     handles: { activeCardEl: () => mock_active_card_el.value },
     decks: { appearanceFor: () => ({}), covers: ref(overrides.covers ?? []) }
   })
 
-  return CardStage.mount({
+  const wrapper = CardStage.mount({
     attachTo: document.body,
     global: {
       // Vue Test Utils stubs the built-in <transition> by default (no JS
@@ -179,6 +187,9 @@ function mountCardStage(overrides = {}) {
       }
     }
   })
+  mounted.push(wrapper)
+
+  return wrapper
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -193,6 +204,11 @@ describe('CardStage', () => {
     mockCycleCoverCard.mockClear()
     mockResetCoverCard.mockClear()
     emitSfx.mockClear()
+    motion.reduced = true
+  })
+
+  afterEach(() => {
+    while (mounted.length > 0) mounted.pop().unmount()
   })
 
   // ── card_view computed ────────────────────────────────────────
@@ -219,7 +235,7 @@ describe('CardStage', () => {
 
   test.each([
     [null, false],
-    [{ key: 'draw_again', kind: 'trade-card', cards: [{ card_id: 2, deck_id: 1 }] }, true]
+    [OFFER, true]
   ])('with offer %j the stage is inert: %s', (pending_choice, inert) => {
     const wrapper = mountCardStage({ active_card: makeCard(), pending_choice })
 
@@ -229,89 +245,117 @@ describe('CardStage', () => {
   test('stows the study card out of view while an offer is open', () => {
     const wrapper = mountCardStage({
       active_card: makeCard(),
-      pending_choice: { key: 'draw_again', kind: 'trade-card', cards: [{ card_id: 2, deck_id: 1 }] }
+      pending_choice: OFFER
     })
 
     expect(wrapper.study_card.exists()).toBe(true)
     expect(wrapper.stow.element.style.display).toBe('none')
   })
 
-  test('keeps the returning card on its cover until it has risen back, then turns it', async () => {
+  test('shows the study card on the side the session gives it, through the return', async () => {
     const wrapper = mountCardStage({
       active_card: makeCard(),
       display_side: 'cover',
-      pending_choice: { key: 'draw_again', kind: 'trade-card', cards: [{ card_id: 2, deck_id: 1 }] }
+      pending_choice: OFFER
     })
     const { view } = useStudySessionContext()
 
     view.pending_choice.value = null
+    await vi.waitFor(() => expect(mockDispatch).toHaveBeenCalledWith({ type: 'card-returned' }))
+
+    expect(wrapper.study_card.props('side')).toBe('cover')
+
     display_side.value = 'front'
     await nextTick()
 
-    expect(wrapper.study_card.props('side')).toBe('cover')
-    await vi.waitFor(() => expect(wrapper.study_card.props('side')).toBe('front'))
+    expect(wrapper.study_card.props('side')).toBe('front')
   })
 
-  test('reports the card stowed as soon as an offer sends it away', async () => {
-    const wrapper = mountCardStage({ active_card: makeCard() })
+  test('dispatches nothing as an offer sends the card away', async () => {
+    mountCardStage({ active_card: makeCard() })
     const { view } = useStudySessionContext()
 
-    view.pending_choice.value = {
-      key: 'draw_again',
-      kind: 'trade-card',
-      cards: [{ card_id: 2, deck_id: 1 }]
-    }
+    view.pending_choice.value = OFFER
     await nextTick()
+    await nextFrames()
 
-    expect(wrapper.emitted('stowed')).toHaveLength(1)
+    expect(mockDispatch).not.toHaveBeenCalled()
   })
 
   test('sounds the stow flip and the stow as the card stows', async () => {
     mountCardStage({ active_card: makeCard() })
     const { view } = useStudySessionContext()
 
-    view.pending_choice.value = {
-      key: 'draw_again',
-      kind: 'trade-card',
-      cards: [{ card_id: 2, deck_id: 1 }]
-    }
+    view.pending_choice.value = OFFER
     await nextTick()
 
     expect(emitSfx.mock.calls.map(([role]) => role)).toEqual(['offer.stow-flip', 'offer.stow'])
   })
 
-  test('sounds the return as the card rises back, then the return flip as it turns face-up', async () => {
-    const wrapper = mountCardStage({
-      active_card: makeCard(),
-      display_side: 'cover',
-      pending_choice: { key: 'draw_again', kind: 'trade-card', cards: [{ card_id: 2, deck_id: 1 }] }
-    })
+  test('sounds only the return as the card rises back, leaving its turn to the session', async () => {
+    mountCardStage({ active_card: makeCard(), display_side: 'cover', pending_choice: OFFER })
     const { view } = useStudySessionContext()
 
     view.pending_choice.value = null
+    await vi.waitFor(() => expect(mockDispatch).toHaveBeenCalledWith({ type: 'card-returned' }))
     display_side.value = 'front'
-    await vi.waitFor(() => expect(wrapper.study_card.props('side')).toBe('front'))
+    await nextTick()
 
-    expect(emitSfx.mock.calls.map(([role]) => role)).toEqual(['offer.return', 'offer.return-flip'])
+    expect(emitSfx.mock.calls.map(([role]) => role)).toEqual(['offer.return'])
   })
 
-  test('reports the card returned only once it has risen back and flipped face-up', async () => {
-    const wrapper = mountCardStage({
-      active_card: makeCard(),
-      display_side: 'cover',
-      pending_choice: { key: 'draw_again', kind: 'trade-card', cards: [{ card_id: 2, deck_id: 1 }] }
-    })
+  test('dispatches card-returned once, when the card has risen back', async () => {
+    mountCardStage({ active_card: makeCard(), display_side: 'cover', pending_choice: OFFER })
+    const { view } = useStudySessionContext()
+
+    expect(mockDispatch).not.toHaveBeenCalled()
+
+    view.pending_choice.value = null
+    await vi.waitFor(() => expect(mockDispatch).toHaveBeenCalled())
+    await nextFrames()
+
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'card-returned' })
+  })
+
+  test('holds card-returned until the return has played out', async () => {
+    motion.reduced = false
+    mountCardStage({ active_card: makeCard(), display_side: 'cover', pending_choice: OFFER })
+    const { view } = useStudySessionContext()
+
+    gsap.ticker.wake()
+    view.pending_choice.value = null
+    await nextTick()
+    await nextFrames()
+
+    expect(mockDispatch).not.toHaveBeenCalled()
+
+    await vi.waitFor(() => expect(mockDispatch).toHaveBeenCalled(), { timeout: 3000 })
+
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'card-returned' })
+  })
+
+  test('a return cut short dispatches card-returned', async () => {
+    motion.reduced = false
+    mountCardStage({ active_card: makeCard(), display_side: 'cover', pending_choice: OFFER })
     const { view } = useStudySessionContext()
 
     view.pending_choice.value = null
-    display_side.value = 'front'
-    await vi.waitFor(() => expect(wrapper.study_card.props('side')).toBe('front'))
+    await nextTick()
 
-    expect(wrapper.emitted('returned')).toBeUndefined()
+    expect(mockDispatch).not.toHaveBeenCalled()
+
+    view.pending_choice.value = OFFER
+    await nextTick()
+
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'card-returned' })
+  })
+
+  test("the study card's finished flip dispatches flip-in-done", async () => {
+    const wrapper = mountCardStage({ active_card: makeCard() })
 
     await SlotProbe.in(wrapper, 'study-card-stub__flip-in-complete').trigger('click')
 
-    expect(wrapper.emitted('returned')).toHaveLength(1)
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'flip-in-done' })
   })
 
   test('shows the stowed study card with no offer open', () => {
@@ -502,7 +546,21 @@ describe('CardStage', () => {
       active_card: makeCard(),
       active_card_el: el,
       covers: [{ id: 1 }, { id: 2 }],
-      pending_choice: { key: 'draw_again', kind: 'trade-card', cards: [{ card_id: 2, deck_id: 1 }] }
+      pending_choice: OFFER
+    })
+    await nextFrames()
+
+    expect(mockCycleCoverCard).not.toHaveBeenCalled()
+  })
+
+  test('the carousel holds while the card returns on its cover', async () => {
+    const el = document.createElement('div')
+    mountCardStage({
+      display_side: 'cover',
+      active_card: makeCard(),
+      active_card_el: el,
+      covers: [{ id: 1 }, { id: 2 }],
+      card_away: true
     })
     await nextFrames()
 
@@ -549,6 +607,23 @@ describe('CardStage', () => {
       display_side.value = 'front'
       await nextFrames()
 
+      expect(mockCoverCardBeforeEnter).not.toHaveBeenCalled()
+      expect(mockCoverCardEnter).not.toHaveBeenCalled()
+    })
+
+    test('skips the rise animation for a chosen card mounting on its cover while away', async () => {
+      const wrapper = mountCardStage({
+        active_card: makeCard(1),
+        display_side: 'cover',
+        pending_choice: OFFER
+      })
+      const { view } = useStudySessionContext()
+
+      view.pending_choice.value = null
+      active_card.value = makeCard(2)
+      await nextFrames()
+
+      expect(wrapper.study_card.props('card').id).toBe(2)
       expect(mockCoverCardBeforeEnter).not.toHaveBeenCalled()
       expect(mockCoverCardEnter).not.toHaveBeenCalled()
     })

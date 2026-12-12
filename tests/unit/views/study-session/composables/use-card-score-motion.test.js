@@ -83,7 +83,7 @@ function setup({
       active_card: CARD,
       handing_off: false,
       departing: null,
-      pending_choice: null
+      card_away: false
     },
     handles
   })
@@ -300,16 +300,16 @@ describe('the card score visibility', () => {
     expect(result.visible.value).toBe(false)
   })
 
-  test('hides while a Draw Again offer is open', () => {
+  test('hides while the card is away for a Draw Again offer', () => {
     const { result } = setup()
 
-    view().pending_choice.value = {
-      key: 'draw_again',
-      kind: 'trade-card',
-      cards: [{ card_id: 2, deck_id: 1 }]
-    }
+    view().card_away.value = true
 
     expect(result.visible.value).toBe(false)
+
+    view().card_away.value = false
+
+    expect(result.visible.value).toBe(true)
   })
 
   test('hides while a card departs', () => {
