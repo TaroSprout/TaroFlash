@@ -5,6 +5,7 @@ import { FSRS, generatorParameters } from 'ts-fsrs'
 import { SessionRound } from '@tests/support/views/study-session/sections/session-round/session-round.js'
 import {
   mockSessionContext,
+  sessionDispatch,
   useStudySessionContext
 } from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
@@ -63,7 +64,8 @@ function mount({
   decks = [],
   viewport = 'desktop',
   insets = { start: 0, end: 0 },
-  run_loaded = true
+  run_loaded = true,
+  round_return = null
 } = {}) {
   mockSessionContext({
     view: {
@@ -72,11 +74,13 @@ function mount({
       cards,
       decks,
       run_loaded,
+      round_return,
       pouch_open: false,
       overdue_ids: []
     },
-    chrome: { screen },
-    decks: { schedulerFor: () => SCHEDULER }
+    chrome: { screen, move: { from: null, to: screen } },
+    decks: { schedulerFor: () => SCHEDULER },
+    handles: { registerRoundPath: vi.fn(), unregisterRoundPath: vi.fn() }
   })
 
   const host = dialogContentHost(insets)
@@ -135,6 +139,33 @@ describe('SessionRound', () => {
     const wrapper = mount()
 
     expect(wrapper.stop_kinds).toEqual(['finished', 'finished', 'current', 'locked'])
+  })
+
+  test('scales a round card added after the path settles down to the side size', async () => {
+    const wrapper = mount()
+    const { run_climb } = useStudySessionContext().view
+
+    run_climb.value = { stage: 4, rounds: MID_RUN.rounds }
+    await vi.waitFor(() => {
+      const added = wrapper.stops.at(-1).element.style.getPropertyValue('--round-scale')
+      expect(Number(added)).toBeLessThan(1)
+    })
+  })
+
+  test('finishes the glide to the next round even when a tap scrolls the path elsewhere', async () => {
+    const gliding = {
+      climb: { stage: 2, rounds: MID_RUN.rounds.slice(0, 1) },
+      finished: { stage: 2, score: 1340, target: 1200, cleared: true },
+      beat: 'gliding'
+    }
+    const wrapper = mount({ round_return: gliding })
+    sessionDispatch.mockClear()
+    const [[handle]] = useStudySessionContext().handles.registerRoundPath.mock.calls
+
+    handle.play('glide')
+    await wrapper.stops[0].trigger('click')
+
+    await vi.waitFor(() => expect(sessionDispatch).toHaveBeenCalledWith({ type: 'round-glided' }))
   })
 
   test('shows no round cards until the run has loaded', () => {

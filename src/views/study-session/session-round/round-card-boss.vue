@@ -9,9 +9,14 @@ type RoundCardBossProps = {
   name: RoundName
   numeral: string
   finished: boolean
+  stamping: boolean
 }
 
-const { boss, name, numeral, finished } = defineProps<RoundCardBossProps>()
+const { boss, name, numeral, finished, stamping } = defineProps<RoundCardBossProps>()
+
+const emit = defineEmits<{
+  (e: 'stamped'): void
+}>()
 
 const { t } = useI18n()
 </script>
@@ -22,7 +27,9 @@ const { t } = useI18n()
     :name="name"
     :numeral="numeral"
     :finished="finished"
+    :stamping="stamping"
     class="round-card-boss"
+    @stamped="emit('stamped')"
   >
     <template #rules>
       <template v-if="boss === 'night-crown'">

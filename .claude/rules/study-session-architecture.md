@@ -38,8 +38,10 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - **End a session only through a record transition** — `stop`, or the finish its own transitions
   reach — never by writing `phase` from outside one.
 - Decide stop vs. release on leave in `reduce` (`left`), never at the call site.
-- **Skip the payout for a session that banks no clips by releasing in `reduce` when the record
-  reaches `summary`** — never by a Vue check on `session_clips`.
+- **Show the payout for every session that reaches `summary`, even one that banks no clips** —
+  never release it in `reduce` or skip it with a Vue check on `session_clips`.
+- **Start the next round from the payout with the `cash-out` intent, which requests `next-round`**
+  — the session goes back to `loading` in the same modal, never through an exit and a reopen.
 - Hold the card-save `saving` flag on the live `StudySession`, never in a ref or the persisted
   record.
 - **Fetch the bootstrap by awaiting the query's `refetch()` inside the `api` port**, never by
@@ -68,15 +70,16 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - **Produce a `SessionRequest` (`graded`, `started`, `left`, `card-save-requested`, …) only inside
   `inputStep`**, never by dispatching it.
 - **Keep `step`'s order fixed: `inputStep` → one `reduceAll` fold → reward gate → `settleUi`
-  (stage → flip → play → payout → score → position)** — a new slice joins that sequence, never a
-  second pass; position settles last because it holds on the settled score.
+  (stage → flip → play → payout → score → position → return)** — a new slice joins that sequence,
+  never a second pass; position settles after score because it holds on the settled score, and
+  return after position because it reads the settled position.
 - **Turn an award fact into an `AwardEffect` only in `step`'s reward gate** — never in
   `reduceAll`, a record transition, or the runner.
 - Tell an award apart only through `isAwardFact` (`session-facts.ts`), never through a second list
   of award kinds.
 - **Branch on the event type only inside `inputStep`**, never in `step` after it returns.
 - **Give each UI slice a module that exports its state type and its `…On(prev, SliceInput)` row**
-  — `positionOn`, `stageOn`, `flipOn`, `previewOn` — and never import
+  — `positionOn`, `stageOn`, `flipOn`, `previewOn`, `returnOn` — and never import
   `session-machine.ts` or `session-inputs.ts` from a slice.
 - **React in a slice to the event and the step's `SessionFact`s (`card-served`, award facts)**,
   never by diffing the session against a prior snapshot.
@@ -95,7 +98,7 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - **Commit a domain transition at its intent, never on an animation's completion** — the handoff
   holds only the departing card's visual.
 - **End an animation-gated phase or a prompt by dispatching its completion** (`fling-landed`,
-  `flip-in-done`, `delete-confirmed`, `cards-moved`), never by awaiting a
+  `flip-in-done`, `round-stamped`, `delete-confirmed`, `cards-moved`), never by awaiting a
   promise or holding a resolver in `step`.
 - **Write a card edit or delete only through a `SessionRequest` whose effect runs through the `api`
   port** — a move alone writes inside the move-target prompt, whose answer returns as `cards-moved`.

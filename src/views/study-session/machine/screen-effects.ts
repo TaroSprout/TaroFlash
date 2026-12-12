@@ -26,3 +26,7 @@ export type BankPlay = {
 export type ScorePlay = SweepPlay | BankPlay
 
 export type ScoreEffect = { kind: 'play-score'; play: ScorePlay }
+
+export type PathPlay = 'glide' | 'shake'
+
+export type PathEffect = { kind: 'play-round-path'; play: PathPlay }

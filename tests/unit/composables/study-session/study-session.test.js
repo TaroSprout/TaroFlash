@@ -120,15 +120,6 @@ function ended(state) {
   ]
 }
 
-function released(record) {
-  return [
-    { kind: 'flush', deck_ids: record.deck_ids },
-    { kind: 'close', session_id: record.session_id },
-    { kind: 'clear-snapshot' },
-    { kind: 'exit' }
-  ]
-}
-
 describe('started', () => {
   test('lifts the start onto the session, keeping its cards', () => {
     const before = live([1], undefined, 'cover')
@@ -214,13 +205,13 @@ describe('left', () => {
     expect(effects).toEqual([RECORD_ROUND, ...ended(state)])
   })
 
-  test('releases a studying session whose reviews bank no clips, after its flush and close', () => {
+  test('stops a studying session whose reviews bank no clips, showing its payout', () => {
     const before = graded('studying', startScore())
 
     const { state, effects } = reduce(before, { type: 'left' })
 
-    expect(state.status).toBe('released')
-    expect(effects).toEqual([RECORD_ROUND, ...released(before.record)])
+    expect(state.record.phase).toBe('summary')
+    expect(effects).toEqual([RECORD_ROUND, ...ended(state)])
   })
 
   test('stops a studying session whose only review failed to save', () => {
@@ -441,13 +432,13 @@ describe('card-removed', () => {
     expect(effects).toEqual(ended(state))
   })
 
-  test('removing the last card of a session that banks no clips releases it', () => {
+  test('removing the last card of a session that banks no clips shows its payout', () => {
     const before = live([1])
 
     const { state, effects } = reduce(before, { type: 'card-removed', card_id: 1 })
 
-    expect(state.status).toBe('released')
-    expect(effects).toEqual(released(before.record))
+    expect(state.record.phase).toBe('summary')
+    expect(effects).toEqual(ended(state))
   })
 
   test('removing a card outside the queue changes nothing', () => {
@@ -598,11 +589,11 @@ describe('bootstrap-loaded', () => {
     expect(state.record.sides).toEqual({ 1: 'back' })
   })
 
-  test('an empty seed banks no clips, so it flushes, closes, and releases', () => {
+  test('an empty seed lands on its payout after its flush and close', () => {
     const { state, effects } = bootstrapped(opened(undefined).state, [])
 
-    expect(state.status).toBe('released')
-    expect(effects).toEqual([NO_COVERS, ...released({ deck_ids: [1], session_id: 'fresh' })])
+    expect(state.record.phase).toBe('summary')
+    expect(effects).toEqual([NO_COVERS, ...ended(state)])
   })
 
   test('warms each dealt deck cover once, in deal order', () => {
@@ -639,13 +630,13 @@ describe('bootstrap-loaded', () => {
     expect(effects).toEqual([NO_COVERS, ...ended(state)])
   })
 
-  test('an empty completed snapshot that banks no clips releases at once', () => {
+  test('an empty completed snapshot that banks no clips restores to its payout', () => {
     const stored = snapshot({ queue: [], entries: [], completed: true })
 
     const { state, effects } = bootstrapped(opened(stored).state)
 
-    expect(state.status).toBe('released')
-    expect(effects).toEqual([NO_COVERS, ...released({ deck_ids: [1], session_id: 'restored' })])
+    expect(state.record.phase).toBe('summary')
+    expect(effects).toEqual([NO_COVERS, ...ended(state)])
   })
 
   test('drops a result from a stale attempt', () => {
@@ -757,14 +748,14 @@ describe('restore-loaded', () => {
     expect(effects.slice(-3)).toEqual(ended(state))
   })
 
-  test('releases a completed session that banks no clips, flushing and closing it first', () => {
+  test('restores a completed session that banks no clips to its payout', () => {
     const stored = snapshot({ entries: [entry(1), entry(2)], completed: true })
     const resuming = bootstrapped(opened(stored).state).state
 
     const { state, effects } = restored(resuming)
 
-    expect(state.status).toBe('released')
-    expect(effects.slice(-4)).toEqual(released({ deck_ids: [1], session_id: 'restored' }))
+    expect(state.record.phase).toBe('summary')
+    expect(effects.slice(-3)).toEqual(ended(state))
   })
 
   test('drops a result from a stale attempt', () => {
@@ -930,7 +921,7 @@ describe('hold-expired', () => {
     expect(effects[0]).toEqual({ kind: 'notify-save-failed', card_id: 1 })
   })
 
-  test('a hold expiring on a session that banks no clips releases it', () => {
+  test('a hold expiring on a session that banks no clips shows its payout', () => {
     const before = live([1])
     const ending = {
       ...before,
@@ -940,9 +931,9 @@ describe('hold-expired', () => {
     const { state, effects } = reduce(ending, { type: 'hold-expired' })
     const kinds = effects.map((effect) => effect.kind)
 
-    expect(state.status).toBe('released')
+    expect(state.record.phase).toBe('summary')
     expect(kinds[0]).toBe('notify-save-failed')
-    expect(kinds.slice(-2)).toEqual(['clear-snapshot', 'exit'])
+    expect(kinds).not.toContain('exit')
   })
 
   test('a hold that outlives the ending changes nothing', () => {
@@ -956,34 +947,81 @@ describe('hold-expired', () => {
 
 describe('close-confirmed', () => {
   test('marks the record closed', () => {
-    const { state, effects } = reduce(live([1], undefined, 'summary'), {
-      type: 'close-confirmed'
+    const before = live([1], undefined, 'summary')
+    const { state, effects } = reduce(before, {
+      type: 'close-confirmed',
+      session_id: before.record.session_id
     })
 
     expect(state.record.closed).toBe(true)
     expect(effects).toEqual([persistOf(state)])
   })
+
+  test('ignores a late close reply for an earlier round', () => {
+    const before = live([1], undefined, 'summary')
+
+    const { state } = reduce(before, { type: 'close-confirmed', session_id: 'earlier-round' })
+
+    expect(state.record.closed).toBe(before.record.closed)
+  })
 })
 
-describe('exited', () => {
-  test('releases a live session, clearing its snapshot, then exits', () => {
-    const { state, effects } = reduce(live([1]), { type: 'exited' })
+describe('next-round', () => {
+  const PRIOR_CLIMB = { stage: 1, rounds: [] }
 
-    expect(state).toEqual({ status: 'released' })
-    expect(effects).toEqual([{ kind: 'clear-snapshot' }, { kind: 'exit' }])
+  function summary() {
+    return { ...live([1], undefined, 'summary'), climb: PRIOR_CLIMB }
+  }
+
+  test('loads the next round of the same decks, clearing the summary snapshot', () => {
+    const { state, effects } = reduce(summary(), { type: 'next-round' })
+
+    expect(state).toEqual({
+      status: 'loading',
+      deck_ids: [1],
+      attempt: 1,
+      decks: DECKS,
+      climb: PRIOR_CLIMB
+    })
+    expect(effects).toEqual([{ kind: 'clear-snapshot' }, fetchBootstrapOf(state)])
   })
 
-  test('releases a session still loading', () => {
-    const { state } = reduce(opened(undefined).state, { type: 'exited' })
+  test('is ignored before the summary', () => {
+    const before = live([1])
 
-    expect(state).toEqual({ status: 'released' })
+    const { state, effects } = reduce(before, { type: 'next-round' })
+
+    expect(state).toBe(before)
+    expect(effects).toEqual([])
   })
 
+  test('is ignored while loading', () => {
+    const loading = opened(undefined).state
+
+    const { state } = reduce(loading, { type: 'next-round' })
+
+    expect(state).toBe(loading)
+  })
+
+  test('the bootstrap reply seeds a fresh live round on the new climb', () => {
+    const loading = reduce(summary(), { type: 'next-round' }).state
+
+    const { state } = bootstrapped(loading)
+
+    expect(state.status).toBe('live')
+    expect(state.record.session_id).toBe('fresh')
+    expect(state.record.phase).toBe('cover')
+    expect(state.climb).toBe(CLIMB)
+  })
+})
+
+describe('released', () => {
   test('a released session absorbs later results', () => {
-    const released = reduce(live([1]), { type: 'exited' }).state
+    const released = reduce(opened(undefined).state, { type: 'left' }).state
 
     const { state, effects } = reduce(released, { type: 'hold-expired' })
 
+    expect(released).toEqual({ status: 'released' })
     expect(state).toBe(released)
     expect(effects).toEqual([])
   })

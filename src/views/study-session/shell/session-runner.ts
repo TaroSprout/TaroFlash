@@ -27,6 +27,7 @@ const INTERACTION_KINDS: ReadonlySet<RunnerEffect['kind']> = new Set([
   'fling',
   'sfx',
   'play-score',
+  'play-round-path',
   'confirm-delete',
   'pick-move-target'
 ])
@@ -40,7 +41,8 @@ export function createSessionRunner(
   onReport: (event: RunnerReport) => void
 ): SessionRunner {
   const lifecycle = createSessionLifecycle(ports, report)
-  const loads = createSessionLoader(ports, report)
+  const rounds = createRoundRecorder(ports)
+  const loads = createSessionLoader(ports, rounds.afterRecorded, report)
   const writes = createCardWriter(ports, report)
   const interactions = createInteractions(ports, report)
   const save = reviewSaverOf(ports, report)
@@ -64,7 +66,7 @@ export function createSessionRunner(
     if (effect.kind === 'hold') return lifecycle.hold(effect.ms)
     if (effect.kind === 'flush') return ports.api.flushDeckReviews(effect.deck_ids)
     if (effect.kind === 'close') return lifecycle.close(effect.session_id)
-    if (effect.kind === 'record-round') return recordRound(ports, effect)
+    if (effect.kind === 'record-round') return rounds.record(effect)
     if (effect.kind === 'persist') return ports.storage.write(effect.snapshot)
     if (effect.kind === 'clear-snapshot') return ports.storage.clear()
     if (effect.kind === 'notify-load-failed') return ports.notices.loadFailed(lifecycle.retry)
@@ -99,8 +101,27 @@ function runRewardEffect(
   ports.rewards.award(effect)
 }
 
-function recordRound(ports: SessionPorts, effect: RoundEffect) {
-  ports.api.recordRound(effect).catch(() => undefined)
+function createRoundRecorder(ports: SessionPorts) {
+  let recording: Promise<void> | null = null
+
+  function record(effect: RoundEffect) {
+    const write = ports.api.recordRound(effect).catch(() => undefined)
+
+    recording = write
+    void write.then(() => settle(write))
+  }
+
+  function settle(write: Promise<void>) {
+    if (recording === write) recording = null
+  }
+
+  function afterRecorded(run: () => void) {
+    if (!recording) return run()
+
+    void recording.then(run)
+  }
+
+  return { record, afterRecorded }
 }
 
 function rollPowerUp(
@@ -126,6 +147,7 @@ function createInteractions(ports: StudyPorts, report: (answer: PromptAnswer) =>
     if (effect.kind === 'fling') return ports.card.fling(effect.grade)
     if (effect.kind === 'sfx') return ports.sfx(effect.id)
     if (effect.kind === 'play-score') return ports.score.play(effect.play)
+    if (effect.kind === 'play-round-path') return ports.path.play(effect.play)
 
     ask(effect)
   }
@@ -147,8 +169,16 @@ function reviewSaverOf(ports: SessionPorts, report: (event: SessionSettlement) =
   }
 }
 
-function createSessionLoader(ports: SessionPorts, report: (event: SessionSettlement) => void) {
-  function fetchBootstrap({ attempt, deck_ids }: EffectOf<'fetch-bootstrap'>) {
+function createSessionLoader(
+  ports: SessionPorts,
+  afterRecorded: (run: () => void) => void,
+  report: (event: SessionSettlement) => void
+) {
+  function fetchBootstrap(effect: EffectOf<'fetch-bootstrap'>) {
+    afterRecorded(() => startBootstrap(effect))
+  }
+
+  function startBootstrap({ attempt, deck_ids }: EffectOf<'fetch-bootstrap'>) {
     ports.api.fetchBootstrap(deck_ids).then(
       (bootstrap) => {
         const loaded = bootstrapLoaded(attempt, bootstrap)

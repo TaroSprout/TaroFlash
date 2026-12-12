@@ -7,9 +7,9 @@ import { DialogCardHeader } from '@/components/layout-kit/dialog-card'
 import { useStudySessionContext } from './composables/study-session-context'
 
 const { chrome } = useStudySessionContext()
-const { title, chrome_screen } = chrome
+const { title, screen } = chrome
 
-const header = computed(() => chrome_screen.value.header)
+const header = computed(() => screen.value.header)
 </script>
 
 <template>

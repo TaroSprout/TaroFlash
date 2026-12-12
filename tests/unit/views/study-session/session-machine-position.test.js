@@ -151,16 +151,18 @@ describe('step / starting position', () => {
     expect(state.ui.position).toEqual(PAYOUT)
   })
 
-  test('a leave that banks no clips skips the summary and releases', () => {
+  test('a leave that banks no clips still opens the payout', () => {
     const unbanked = live('studying', { entries: [entry(1)] })
     const { state, effects } = intend(studyState(unbanked), { kind: 'leave' })
 
-    expect(state.session.status).toBe('released')
-    expect(effects).toContainEqual(EXIT)
+    expect(state.ui.position).toEqual(PAYOUT)
+    expect(effects).not.toContainEqual(EXIT)
   })
 
   test('a session change inside the summary keeps the payout', () => {
-    const { state } = send(stateAt(SUMMARY, PAYOUT), { type: 'close-confirmed' })
+    const at_payout = stateAt(SUMMARY, PAYOUT)
+    const session_id = at_payout.session.record.session_id
+    const { state } = send(at_payout, { type: 'close-confirmed', session_id })
 
     expect(state.session.record.closed).toBe(true)
     expect(state.ui.position).toEqual(PAYOUT)
@@ -200,7 +202,7 @@ describe('step / resuming a stored session', () => {
   })
 })
 
-describe('step / leave and exit', () => {
+describe('step / leave and cash out', () => {
   test.each([
     ['loading', LOADING, study('loading')],
     ['cover', COVER, study('cover')],
@@ -220,6 +222,22 @@ describe('step / leave and exit', () => {
     const { state } = intend(stateAt(session, position), { kind: 'back' })
 
     expect(state.session.status).toBe('released')
+  })
+
+  test('cash out from the payout returns to the round page while the next round loads', () => {
+    const { state, effects } = intend(stateAt(SUMMARY, PAYOUT), { kind: 'cash-out' })
+
+    expect(state.session.status).toBe('loading')
+    expect(state.ui.position).toEqual(study('loading'))
+    expect(state.ui.came_from).toEqual(PAYOUT)
+    expect(effects).toContainEqual({ kind: 'clear-snapshot' })
+    expect(effects).not.toContainEqual(EXIT)
+  })
+
+  test('cash out outside the payout changes nothing', () => {
+    const start = stateAt(STUDYING_1, study('studying'))
+
+    expect(intend(start, { kind: 'cash-out' }).state).toBe(start)
   })
 
   test('a position step leaves the state with no effects', () => {

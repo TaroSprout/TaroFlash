@@ -20,8 +20,6 @@ const SETTLE_DURATION = 0.6
 const SETTLE_FADE = 0.3
 const DEAL_SETTLE_DURATION = 0.384
 const DEAL_SETTLE_FADE = 0.192
-const CASH_DROP = 0.2
-const CASH_STAGGER = 0.02
 const STACK_SHRINK = 0.06
 const OFFSTAGE_GAP = 40
 const STACK_RISE = 0.55
@@ -36,7 +34,6 @@ const FOOTER_HIDDEN = { y: 16, opacity: 0, visibility: 'hidden' }
 
 export const SETTLE_EASE = CustomEase.create('payout-award-settle', '0.2,0.9,0.25,1.05')
 const LIFT_EASE = CustomEase.create('payout-award-lift', '0.3,0.7,0.4,1')
-const DROP_EASE = CustomEase.create('payout-award-drop', '0.4,0,1,1')
 export const FADE_EASE = CustomEase.create('payout-award-fade', '0.25,0.1,0.25,1')
 
 export function stackScale(depth: number): number {
@@ -150,18 +147,6 @@ export function releaseAward(el: HTMLElement, pose: AwardPose) {
   if (pose.y !== 0 || pose.scale !== 1 || gsap.isTweening(el)) return
 
   gsap.set(el, { clearProps: 'transform' })
-}
-
-export function cashAward(index: number, depth: number, { count, peek, stage }: AwardStack): Play {
-  const rest_depth = restingDepth(index, count)
-  const offset = depth * CASH_STAGGER
-
-  return (el) => {
-    const y = rest_depth * peek + stage + OFFSTAGE_GAP
-    const to = { y, duration: CASH_DROP, delay: offset, ease: DROP_EASE }
-
-    return gsap.to(el, to)
-  }
 }
 
 export function lowerStack(el: HTMLElement) {

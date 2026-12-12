@@ -3,7 +3,7 @@ import type { RoundLoadout } from '@shared/round'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SfxRole } from '@/sfx/roles'
 import type { Run } from '@type/study-session'
-import type { ScorePlay } from '../machine/screen-effects'
+import type { PathPlay, ScorePlay } from '../machine/screen-effects'
 import type { SessionPrompts } from '../machine/session-prompts'
 import type { SaveStatus, PersistedSession, RoundEffect } from '@/composables/study-session'
 import type { BankEffect, GrantEffect, SpendEffect } from '../machine/machine-types'
@@ -48,6 +48,7 @@ export type SessionPorts = {
 export type StudyPorts = SessionPorts & {
   card: { fling(grade: Grade): void }
   score: { play(play: ScorePlay): void }
+  path: { play(play: PathPlay): void }
   sfx(id: SfxRole): void
   prompts: SessionPrompts
   covers: { warm(paths: readonly string[]): void }

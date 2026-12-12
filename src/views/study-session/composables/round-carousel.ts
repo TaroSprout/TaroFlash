@@ -18,6 +18,7 @@ export type RoundCarouselOptions = {
   line: Readonly<ShallowRef<HTMLElement | null>>
   initial: number
   onNearest: (index: number) => void
+  onSettle?: (index: number) => void
 }
 
 export type RoundCarousel = {
@@ -29,14 +30,14 @@ export type RoundCarousel = {
 type Nearest = { index: number; lift: number }
 
 export function useRoundCarousel(options: RoundCarouselOptions): RoundCarousel {
-  const { scroller, line, initial, onNearest } = options
+  const { scroller, line, initial, onNearest, onSettle } = options
 
   const motion = useMotionStore()
 
   const centred = ref(initial)
 
   const falloff = useRoundCardFalloff(scroller, line, onNearest)
-  const rest = useCarouselRest(scroller, centred, falloff.restyle)
+  const rest = useCarouselRest(scroller, centred, { onRest: falloff.restyle, onSettle })
 
   onMounted(() => {
     realign()
@@ -64,10 +65,15 @@ export function useRoundCarousel(options: RoundCarouselOptions): RoundCarousel {
   return { centred, centre, realign }
 }
 
+type CarouselRestHandlers = {
+  onRest: () => void
+  onSettle?: (index: number) => void
+}
+
 function useCarouselRest(
   scroller: Readonly<ShallowRef<HTMLElement | null>>,
   centred: Ref<number>,
-  onRest: () => void
+  { onRest, onSettle }: CarouselRestHandlers
 ) {
   const idle = useScrollRest(scroller, settle)
 
@@ -82,6 +88,7 @@ function useCarouselRest(
 
     onRest()
     centred.value = nearestCardOf(el, cards)
+    onSettle?.(centred.value)
   }
 
   return { expect: idle.expect, settle }
@@ -113,11 +120,22 @@ function useRoundCardFalloff(
   onNearest: (index: number) => void
 ) {
   let frame: number | undefined
+  let cards_change: MutationObserver | undefined
 
   useEventListener(scroller, 'scroll', scheduleRestyle, { listener: { passive: true } })
   useEventListener(window, 'resize', scheduleRestyle)
 
+  onMounted(() => {
+    const el = scroller.value
+
+    if (!el) return
+
+    cards_change = new MutationObserver(scheduleRestyle)
+    cards_change.observe(el, { childList: true })
+  })
+
   onBeforeUnmount(() => {
+    cards_change?.disconnect()
     if (frame !== undefined) cancelAnimationFrame(frame)
   })
 

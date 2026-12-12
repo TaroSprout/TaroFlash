@@ -24,6 +24,7 @@ export const SOUNDS = {
   slide_up: {},
   trash_crumple_short: {},
   select: { default_volume: 0.3 },
+  short_thin_clicky: {},
   toggle_off: { default_volume: 0.3 },
   toggle_on: { default_volume: 0.3 },
   transition_down: {},

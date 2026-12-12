@@ -1,6 +1,6 @@
 import type { AwardFact, DomainSettlement, StudyEffect } from '@/composables/study-session'
 import type { PromptEffect } from './session-prompts'
-import type { FlingEffect, ScoreEffect, SfxEffect } from './screen-effects'
+import type { FlingEffect, PathEffect, ScoreEffect, SfxEffect } from './screen-effects'
 
 export type PromptAnswer =
   | { type: 'delete-confirmed'; card_ids: number[] }
@@ -9,6 +9,13 @@ export type PromptAnswer =
 export type LoadoutSettled = { type: 'loadout-settled' }
 
 export type PayoutInput = { type: 'payout-dealt' }
+
+export type ReturnInput =
+  | { type: 'round-path-entered' }
+  | { type: 'round-stamped' }
+  | { type: 'round-shaken' }
+  | { type: 'round-glided' }
+  | { type: 'round-revealed' }
 
 export type ScoreInput = { type: 'score-swept' } | { type: 'score-banked' }
 
@@ -24,7 +31,7 @@ export type GrantEffect = Extract<AwardEffect, { kind: 'grant-loot' }>
 
 export type LoadoutWaitEffect = { kind: 'await-loadout' }
 
-export type InteractionEffect = FlingEffect | SfxEffect | ScoreEffect | PromptEffect
+export type InteractionEffect = FlingEffect | SfxEffect | ScoreEffect | PathEffect | PromptEffect
 
 export type RunnerEffect = StudyEffect | AwardEffect | InteractionEffect | LoadoutWaitEffect
 

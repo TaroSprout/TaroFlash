@@ -52,6 +52,11 @@ const { motions, by_kind, motion_store, builders } = vi.hoisted(() => {
   return { motions, by_kind, motion_store, builders }
 })
 
+vi.mock('@/utils/animations/payout-cash', async (importOriginal) => ({
+  ...(await importOriginal()),
+  cashAward: builders.cashAward
+}))
+
 vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
   ...(await importOriginal()),
   ...builders,

@@ -5,6 +5,7 @@ import { PLAY_START, type PlayClock } from './card-play'
 import { UNOPENED, type StudySession } from '@/composables/study-session'
 import { IDLE, type Handoff } from './session-handoff'
 import { PAYOUT_START, type PayoutBeat } from './payout-beat'
+import type { RoundReturn } from './round-return'
 import { SCORE_START, type ScoreBeat } from './score-beat'
 import { START_POSITION, type SessionPosition } from './session-position'
 
@@ -18,6 +19,7 @@ export type StudyUi = {
   score: ScoreBeat
   came_from: SessionPosition | null
   play: PlayClock
+  round_return: RoundReturn
 }
 
 export type StudyState = { session: StudySession; ui: StudyUi }
@@ -38,6 +40,7 @@ export const INITIAL: StudyState = {
     payout: PAYOUT_START,
     score: SCORE_START,
     came_from: null,
-    play: PLAY_START
+    play: PLAY_START,
+    round_return: null
   }
 }

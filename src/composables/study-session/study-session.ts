@@ -2,9 +2,8 @@ import { closeConfirmed, drop, holdExpired, start, stop } from './session-record
 import { grade, saveConfirmed, saveFailed } from './session-grading'
 import { playPowerUp } from './session-powerups'
 import { recordOf } from './session-progress'
-import { recordClips } from './session-bonuses'
 import { snapshotOf } from './session-snapshot'
-import { load, open, release, retry, type LiveSeed } from './session-boot'
+import { load, nextRound, open, release, retry, type LiveSeed } from './session-boot'
 import type { SessionRecord, SessionStep, Transition } from './session-record-types'
 import type { SessionEvent, SessionTransition, StudyEffect, StudySession } from './session-types'
 
@@ -54,7 +53,7 @@ function routeAfter(done: SessionTransition, event: SessionEvent): SessionTransi
 
 function route(state: StudySession, event: SessionEvent): SessionTransition {
   if (state.status === 'released') return unchanged(state)
-  if (event.type === 'exited') return release()
+  if (event.type === 'next-round') return nextRound(state)
   if (event.type === 'left') return leave(state)
   if (event.type === 'opened') return open(state, event.deck_ids, event.stored)
   if (event.type === 'retried') return retry(state)
@@ -68,9 +67,7 @@ function route(state: StudySession, event: SessionEvent): SessionTransition {
 
   if (!('live' in loaded)) return loaded
 
-  const live = liveSession(loaded)
-
-  return concluded(state, live)
+  return liveSession(loaded)
 }
 
 function isRecordEvent(event: SessionEvent): event is RecordEvent {
@@ -89,7 +86,7 @@ function recordStepOf(event: RecordEvent): SessionStep {
   if (event.type === 'card-removed') return (record) => drop(record, event.card_id)
   if (event.type === 'save-settled') return (record) => settleSave(record, event)
   if (event.type === 'hold-expired') return holdExpired
-  if (event.type === 'close-confirmed') return closeConfirmed
+  if (event.type === 'close-confirmed') return (record) => closeConfirmed(record, event.session_id)
   if (event.type === 'power-up') return (record) => playPowerUp(record, event.act)
 
   return (record) => rollPowerUp(record, event)
@@ -107,21 +104,7 @@ function stepLive(state: StudySession, step: SessionStep): SessionTransition {
 
   if (transition.record === state.record) return { state, effects, facts }
 
-  const next = { state: { ...state, record: transition.record }, effects, facts }
-
-  return concluded(state, next)
-}
-
-function concluded(before: StudySession, transition: SessionTransition): SessionTransition {
-  const record = recordOf(transition.state)
-
-  if (record?.phase !== 'summary' || recordOf(before)?.phase === 'summary') return transition
-  if (recordClips(record) > 0) return transition
-
-  const released = release()
-  const effects = [...transition.effects, ...released.effects]
-
-  return { state: released.state, effects, facts: transition.facts }
+  return { state: { ...state, record: transition.record }, effects, facts }
 }
 
 function persisted(before: StudySession, next: SessionTransition): SessionTransition {

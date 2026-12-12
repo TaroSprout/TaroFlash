@@ -271,13 +271,13 @@ describe('lifecycle', () => {
     expect(store.can_start.value).toBe(true)
   })
 
-  test('an empty seed banks no clips, so it releases and exits', async () => {
+  test('an empty seed lands on the payout without exiting', async () => {
     const { session, store } = makeSession()
 
     await session.seed([])
 
-    expect(store.status.value).toBe('released')
-    expect(session.exited()).toHaveBeenCalledOnce()
+    expect(store.state.value).toBe('summary')
+    expect(session.exited()).not.toHaveBeenCalled()
   })
 
   test('start moves the cover into studying', async () => {
@@ -310,18 +310,17 @@ describe('lifecycle', () => {
     expect(session.exited()).not.toHaveBeenCalled()
   })
 
-  test('a finish that banks no clips flushes, closes, releases, and exits', async () => {
+  test('a finish that banks no clips flushes, closes, and shows the payout', async () => {
     const { session, store, award } = await startedSession([1001, 1002])
 
     session.finishWithoutClips()
     await flushPromises()
 
-    expect(store.status.value).toBe('released')
-    expect(store.record.value).toBeNull()
+    expect(store.state.value).toBe('summary')
     expect(award).not.toHaveBeenCalled()
     expect(mockFlushDeckReviews).toHaveBeenCalled()
     expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
-    expect(session.exited()).toHaveBeenCalledOnce()
+    expect(session.exited()).not.toHaveBeenCalled()
   })
 
   test.each([
@@ -340,7 +339,7 @@ describe('lifecycle', () => {
     expect(store.state.value).toBe(expected)
   })
 
-  test('a restore of a completed session that banks no clips releases and exits', async () => {
+  test('a restore of a completed session that banks no clips shows the payout', async () => {
     const { session, store } = makeSession()
 
     await session.restore([makeCard({ id: 1, deck_id: 1 })], {
@@ -349,8 +348,8 @@ describe('lifecycle', () => {
       completed: true
     })
 
-    expect(store.status.value).toBe('released')
-    expect(session.exited()).toHaveBeenCalledOnce()
+    expect(store.state.value).toBe('summary')
+    expect(session.exited()).not.toHaveBeenCalled()
   })
 
   test('dispatching before any seed changes nothing', async () => {
@@ -666,13 +665,13 @@ describe('dropping', () => {
     expect(store.active_card.value?.id).toBe(702)
   })
 
-  test('dropping the last card of a session that banks no clips releases it', async () => {
+  test('dropping the last card of a session that banks no clips shows the payout', async () => {
     const { session, store } = makeSession()
     await session.seed([makeCard({ id: 703, deck_id: 1 })])
 
     session.drop(703)
 
-    expect(store.status.value).toBe('released')
+    expect(store.state.value).toBe('summary')
     expect(store.active_card.value).toBeUndefined()
   })
 })

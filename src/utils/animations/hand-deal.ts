@@ -20,7 +20,12 @@ export type DealStage = {
   returning: () => void
   seen: Sight
   reach: Reach
+  arrival?: () => Arrival
 }
+
+export type Arrival = { delay: number; stretch: number }
+
+const ON_CUE: Arrival = { delay: 0, stretch: 1 }
 
 type TileCues = {
   tick?: Tick
@@ -33,7 +38,10 @@ type DealOptions = TileCues & {
 
 type DealPlay = (el: HTMLElement, options: DealOptions) => gsap.core.Animation
 
-export function handDealSwaps(instant: Instant, { tick, returning, seen, reach }: DealStage) {
+export function handDealSwaps(
+  instant: Instant,
+  { tick, returning, seen, reach, arrival = () => ON_CUE }: DealStage
+) {
   let grid_leave: gsap.core.Animation | null = null
 
   function returnDelay(): number {
@@ -55,10 +63,11 @@ export function handDealSwaps(instant: Instant, { tick, returning, seen, reach }
   }
 
   function enterPath(el: HTMLElement, options: DealOptions): gsap.core.Animation {
-    const delay = returnDelay()
+    const { delay: held, stretch } = arrival()
+    const delay = returnDelay() + held
     const outside = grid_leave ? undefined : reach
 
-    return roundPathEnter(el, { ...options, delay, outside, onStart: returning })
+    return roundPathEnter(el, { ...options, delay, stretch, outside, onStart: returning })
   }
 
   const path_enter = playing(enterPath, instant)

@@ -69,6 +69,20 @@ export function open(state: StudySession, deck_ids: number[], stored: unknown): 
   return { state: { ...opened, pending_restore: snapshot }, effects: [fetch], facts: [] }
 }
 
+export function nextRound(state: StudySession): SessionTransition {
+  if (state.status !== 'live' || state.record.phase !== 'summary') return unchanged(state)
+
+  const loading: LoadingSession = {
+    status: 'loading',
+    deck_ids: state.record.deck_ids,
+    attempt: 1,
+    decks: state.decks,
+    climb: state.climb
+  }
+
+  return { state: loading, effects: [CLEAR_SNAPSHOT, fetchBootstrap(loading)], facts: [] }
+}
+
 export function isRestoring(session: StudySession): boolean {
   return session.status !== 'live' && session.status !== 'released' && !!session.pending_restore
 }

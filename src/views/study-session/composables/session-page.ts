@@ -30,17 +30,13 @@ export function useSessionChrome(
     return { from, to: screen.value }
   })
 
-  const chrome_screen = computed<SessionScreen>((held) =>
-    screen.value.chrome === 'hidden' && held !== undefined ? held : screen.value
-  )
-
-  const chrome_move = moveOf(chrome_screen)
+  const chrome_move = moveOf(screen)
 
   const title = computed(() => {
-    const key = chrome_screen.value.title_key
+    const key = screen.value.title_key
 
     return key ? t(key) : ''
   })
 
-  return { screen, move, chrome_screen, chrome_move, title }
+  return { screen, move, chrome_move, title }
 }

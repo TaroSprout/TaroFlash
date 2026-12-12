@@ -84,7 +84,7 @@ function announce(index: number) {
 
 <template>
   <section data-testid="session-payout__loot-section" class="flex flex-col gap-3">
-    <ui-divider ref="heading" dashed>
+    <ui-divider ref="heading" dashed data-payout-fade>
       <template #start>
         <h3
           data-testid="session-payout__loot-heading"
@@ -104,6 +104,7 @@ function announce(index: number) {
         :key="item.key"
         ref="cards"
         data-testid="session-payout__loot-item"
+        data-payout-drop
         :data-key="item.key"
         class="relative w-16"
       >

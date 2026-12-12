@@ -1,32 +1,103 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import RoundCard from './round-card.vue'
 import RoundLine from './round-line.vue'
 import { currentIndexOf, roundPathOf } from './round-path'
+import { returnIndexOf, returnPathOf, stopMotionOf } from './round-return-path'
 import { useRoundCarousel } from '../composables/round-carousel'
 import { useStudySessionContext } from '../composables/study-session-context'
+import { useMotionStore } from '@/stores/motion'
+import { emitSfx } from '@/sfx/bus'
+import { doneWhenSettled } from '@/utils/motion/interrupt'
+import { beforeRoundHit, hitRoundCard } from '@/utils/animations/round-path'
+import type { ReturnInput } from '../machine/machine-types'
+import type { PathPlay } from '../machine/screen-effects'
+import type { RoundPathHandle } from '../composables/use-study-session'
 
 defineExpose({ realign: () => realign() })
 
 const { t } = useI18n()
-const { view } = useStudySessionContext()
-const { round_target, run_climb } = view
+const { view, dispatch, handles } = useStudySessionContext()
+const { round_target, run_climb, round_return } = view
+const motion = useMotionStore()
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
 const line = useTemplateRef<HTMLElement>('line')
 const line_index = ref<number | null>(null)
 
-const stops = computed(() => roundPathOf(run_climb.value, round_target.value))
-const current_index = computed(() => currentIndexOf(stops.value))
+const path_handle: RoundPathHandle = { play }
+
+const stops = computed(() => {
+  const returning = round_return.value
+
+  if (!returning) return roundPathOf(run_climb.value, round_target.value)
+
+  return returnPathOf(returning, run_climb.value, round_target.value)
+})
+const current_index = computed(() => {
+  const returning = round_return.value
+
+  return returning ? returnIndexOf(returning) : currentIndexOf(stops.value)
+})
+const next_index = computed(() => current_index.value + 1)
 const line_stop = computed(() => stops.value[line_index.value ?? current_index.value])
+const return_beat = computed(() => round_return.value?.beat ?? null)
 
 const { centre, centred, realign } = useRoundCarousel({
   scroller,
   line,
   initial: current_index.value,
-  onNearest: (index) => (line_index.value = index)
+  onNearest: (index) => (line_index.value = index),
+  onSettle: settled
 })
+
+onMounted(() => handles.registerRoundPath(path_handle))
+
+onBeforeUnmount(() => handles.unregisterRoundPath(path_handle))
+
+function settled(index: number) {
+  if (return_beat.value !== 'gliding') return
+  if (index !== next_index.value) return centre(next_index.value)
+
+  report('round-glided')
+}
+
+function play(path_play: PathPlay) {
+  if (path_play === 'glide') return glide()
+
+  shakeReturned()
+}
+
+function glide() {
+  if (centred.value === next_index.value) return report('round-glided')
+
+  emitSfx('gesture.tick')
+  centre(next_index.value)
+}
+
+function shakeReturned() {
+  const stop = scroller.value?.children[current_index.value]
+  const card = stop?.querySelector<HTMLElement>('[data-deal-stop]')
+
+  if (!card) return report('round-shaken')
+
+  beforeRoundHit(() => shakeLanded(card))
+}
+
+function shakeLanded(card: HTMLElement) {
+  emitSfx('round.miss')
+
+  if (motion.prefers_reduced_motion) return report('round-shaken')
+
+  const hit = hitRoundCard(card)
+
+  doneWhenSettled(hit, () => report('round-shaken'))
+}
+
+function report(type: ReturnInput['type']) {
+  dispatch({ type })
+}
 </script>
 
 <template>
@@ -50,9 +121,14 @@ const { centre, centred, realign } = useRoundCarousel({
         class="w-(--round-card-w) shrink-0 cursor-pointer snap-center snap-always [scale:var(--round-scale,1)]"
         @click="centre(index)"
       >
-        <div data-testid="session-round__lift">
+        <div data-testid="session-round__lift" data-round-press>
           <div data-testid="session-round__fly" data-deal-stop>
-            <round-card :stop="stop" />
+            <round-card
+              :stop="stop"
+              :motion="stopMotionOf(round_return, index)"
+              @stamped="report('round-stamped')"
+              @revealed="report('round-revealed')"
+            />
           </div>
         </div>
       </button>

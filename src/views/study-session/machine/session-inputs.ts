@@ -18,13 +18,21 @@ import {
   indexDecks,
   activeCardOf,
   hasPendingChoice,
+  lifecycleOf,
   type SessionRequest,
   type StudySession
 } from '@/composables/study-session'
 import { isPayoutInput, payoutAfter } from './payout-beat'
+import { isReturnInput, returnAfter, returnOf } from './round-return'
 import { isScoreInput, scoreAfter } from './score-beat'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
-import type { LoadoutWaitEffect, PayoutInput, ScoreInput, SessionSettlement } from './machine-types'
+import type {
+  LoadoutWaitEffect,
+  PayoutInput,
+  ReturnInput,
+  ScoreInput,
+  SessionSettlement
+} from './machine-types'
 
 export type SessionIntent =
   | { kind: 'start' }
@@ -34,6 +42,9 @@ export type SessionIntent =
   | EditFaceIntent
   | PromptIntent
   | PowerUpIntent
+  | { kind: 'cash-out' }
+
+type CardIntent = EditFaceIntent | PromptIntent
 
 type VisibilityInput = { type: 'app-hidden' } | { type: 'app-shown' }
 
@@ -47,6 +58,7 @@ export type StudyInput =
   | { type: 'grade-primed'; grade: Grade | null }
   | VisibilityInput
   | PayoutInput
+  | ReturnInput
   | ScoreInput
 
 export type StudyEvent = StudyInput | SessionSettlement
@@ -67,6 +79,12 @@ const HELD_BY_HANDOFF: ReadonlySet<SessionIntent['kind']> = new Set([
   'move-cards'
 ])
 
+const CARD_INTENTS: ReadonlySet<SessionIntent['kind']> = new Set([
+  'edit-face',
+  'delete-cards',
+  'move-cards'
+] satisfies CardIntent['kind'][])
+
 const VISIBILITY: ReadonlySet<StudyEvent['type']> = new Set([
   'app-hidden',
   'app-shown'
@@ -75,7 +93,8 @@ const VISIBILITY: ReadonlySet<StudyEvent['type']> = new Set([
 const CHOICE_DISMISSED: SessionRequest = { type: 'power-up', act: { kind: 'dismiss' } }
 
 const LEFT: SessionRequest = { type: 'left' }
-const EXITED: SessionRequest = { type: 'exited' }
+
+const NEXT_ROUND: SessionRequest = { type: 'next-round' }
 
 export function inputStep(state: StudyState, event: StudyEvent, ctx: StudyContext): InputStep {
   const { session, ui } = state
@@ -86,6 +105,7 @@ export function inputStep(state: StudyState, event: StudyEvent, ctx: StudyContex
   if (isVisibilityInput(event)) return visibilityStep(ui, event, ctx)
   if (event.type === 'loadout-settled') return loadoutSettledStep(ui, ctx)
   if (isPayoutInput(event)) return payoutStep(ui)
+  if (isReturnInput(event)) return returnStep(state, event)
   if (isScoreInput(event)) return scoreStep(state, event)
   if (!isPromptAnswer(event)) return requesting(ui, [event])
 
@@ -108,6 +128,12 @@ function payoutStep(ui: StudyUi): InputStep {
   const payout = payoutAfter(ui.payout, ui.position)
 
   return stepped(ui, { payout })
+}
+
+function returnStep({ session, ui }: StudyState, input: ReturnInput): InputStep {
+  const round_return = returnAfter(ui.round_return, input, session)
+
+  return stepped(ui, { round_return: round_return.state }, round_return.effects)
 }
 
 function scoreStep({ session, ui }: StudyState, input: ScoreInput): InputStep {
@@ -139,21 +165,29 @@ function intentStep(state: StudyState, intent: SessionIntent, ctx: StudyContext)
   if (intent.kind === 'grade') return gradeIntentStep(state, intent, ctx)
   if (intent.kind === 'flip') return flipIntentStep(state, ctx)
   if (intent.kind === 'start') return startIntentStep(ui, ctx.powerups)
+  if (intent.kind === 'cash-out') return cashOutStep(state)
+  if (isCardIntent(intent)) return cardIntentStep(state, intent)
+
+  const idle = ui.handoff.phase === 'idle' && ui.round_return === null
+  const step = navStepFor(session, ui.position, idle, intent)
+
+  return navStep(state, step)
+}
+
+function isCardIntent(intent: SessionIntent): intent is CardIntent {
+  return CARD_INTENTS.has(intent.kind)
+}
+
+function cardIntentStep({ session, ui }: StudyState, intent: CardIntent): InputStep {
   if (intent.kind === 'edit-face') {
     const requests = editFaceStep(ui.position, intent)
 
     return requesting(ui, requests)
   }
-  if (intent.kind === 'delete-cards' || intent.kind === 'move-cards') {
-    const prompts = promptStep(session, intent)
 
-    return stepped(ui, {}, prompts)
-  }
+  const prompts = promptStep(session, intent)
 
-  const idle = ui.handoff.phase === 'idle'
-  const step = navStepFor(session, ui.position, idle, intent)
-
-  return navStep(state, step)
+  return stepped(ui, {}, prompts)
 }
 
 function flipIntentStep({ session, ui }: StudyState, { at }: StudyContext): InputStep {
@@ -249,8 +283,7 @@ function navStep(state: StudyState, step: NavStep | null): InputStep {
   const { ui } = state
 
   if (!step) return stepped(ui, {})
-  if ('leave' in step) return leavingStep(ui, LEFT)
-  if ('exit' in step) return leavingStep(ui, EXITED)
+  if ('leave' in step) return leavingStep(ui)
 
   const position = positionAfter(ui.position, step)
   const start_held = ui.start_held && isStage(position, 'hand')
@@ -258,10 +291,18 @@ function navStep(state: StudyState, step: NavStep | null): InputStep {
   return stepped(ui, { position, start_held })
 }
 
-function leavingStep(ui: StudyUi, request: SessionRequest): InputStep {
+function leavingStep(ui: StudyUi): InputStep {
   const released = stepped(ui, { start_held: false })
 
-  return { ...released, requests: [request] }
+  return { ...released, requests: [LEFT] }
+}
+
+function cashOutStep({ session, ui }: StudyState): InputStep {
+  if (ui.position.phase !== 'summary' || lifecycleOf(session) !== 'summary') return stepped(ui, {})
+
+  const round_return = returnOf(session)
+
+  return requesting({ ...ui, round_return }, [NEXT_ROUND])
 }
 
 function gradedRequests(

@@ -56,6 +56,6 @@ function towardSide(distance: number, side: number): number {
   return 1 - (1 - side) * clamped
 }
 
-function finishedStopOf({ stage, score, target }: RunRound): RoundStop {
+export function finishedStopOf({ stage, score, target }: RunRound): RoundStop {
   return { kind: 'finished', stage, score: Math.floor(score), target: Math.floor(target) }
 }

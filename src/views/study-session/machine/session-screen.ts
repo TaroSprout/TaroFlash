@@ -13,7 +13,7 @@ export type SessionPane = 'round' | 'studying' | 'payout'
 
 export type SessionHeader = {
   nav: 'close' | 'back' | 'stop'
-  center: 'score' | 'swap-title' | 'plain-title'
+  center: 'score' | 'payout-score' | 'swap-title' | 'plain-title'
   end: 'pouch' | 'none'
   group: 'deal' | null
 }
@@ -29,7 +29,6 @@ export type SessionScreen = {
   title_key: string | null
   enter_sfx: SfxRole
   full_width: boolean
-  chrome: 'shown' | 'hidden'
 }
 
 type TitleSpec = { key: string } | null
@@ -52,8 +51,7 @@ const STUDYING_ROW: ScreenRow = {
   toolbar: 'none',
   title: null,
   enter_sfx: 'ui.press',
-  full_width: true,
-  chrome: 'shown'
+  full_width: true
 }
 
 const SCREENS: Record<SessionScreenName, ScreenRow> = {
@@ -64,8 +62,7 @@ const SCREENS: Record<SessionScreenName, ScreenRow> = {
     toolbar: 'deal',
     title: { key: 'study-session.round.title' },
     enter_sfx: 'ui.press',
-    full_width: true,
-    chrome: 'shown'
+    full_width: true
   },
   resuming: {
     ...STUDYING_ROW,
@@ -79,20 +76,18 @@ const SCREENS: Record<SessionScreenName, ScreenRow> = {
     toolbar: 'begin',
     title: { key: 'study-session.hand.title' },
     enter_sfx: 'ui.press',
-    full_width: true,
-    chrome: 'shown'
+    full_width: true
   },
   studying: STUDYING_ROW,
   'studying-edit': { ...STUDYING_ROW, toolbar: 'flip-done' },
   payout: {
     pane: 'payout',
     scene: null,
-    header: { nav: 'close', center: 'plain-title', end: 'none', group: null },
+    header: { nav: 'close', center: 'payout-score', end: 'none', group: null },
     toolbar: 'none',
     title: null,
     enter_sfx: 'session.complete',
-    full_width: false,
-    chrome: 'hidden'
+    full_width: false
   }
 }
 

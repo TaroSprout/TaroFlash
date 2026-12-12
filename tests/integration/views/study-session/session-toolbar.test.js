@@ -22,10 +22,10 @@ const POSITIONS = {
   payout: { phase: 'summary' }
 }
 
-function mountToolbar(name, { loading = false, can_start = true } = {}) {
-  const chrome_screen = screenOf(POSITIONS[name])
+function mountToolbar(name, { loading = false, can_start = true, can_deal = can_start } = {}) {
+  const screen = screenOf(POSITIONS[name])
 
-  mockSessionContext({ view: { loading, can_start }, chrome: { chrome_screen } })
+  mockSessionContext({ view: { loading, can_start, can_deal }, chrome: { screen } })
   return SessionToolbar.mount({
     shallow: true,
     global: { renderStubDefaultSlot: true }
@@ -80,8 +80,8 @@ describe('session-toolbar', () => {
     expect(wrapper.begin.attributes('disabled')).toBe('true')
   })
 
-  test('deal hand button is disabled until the session can start', () => {
-    const wrapper = mountToolbar('deal', { can_start: false })
+  test('deal hand button is disabled until the session can deal', () => {
+    const wrapper = mountToolbar('deal', { can_start: true, can_deal: false })
     expect(wrapper.deal_hand.attributes('disabled')).toBe('true')
   })
 

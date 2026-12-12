@@ -99,13 +99,13 @@ describe('clearanceFrom', () => {
   test('measures how far an element must travel to leave each edge', () => {
     const card = boxed({ top: 200, left: 150, height: 200, width: 100 })
 
-    expect(clearanceFrom(clip, card)).toEqual({ up: 400, left: 250, right: 250 })
+    expect(clearanceFrom(clip, card)).toEqual({ up: 400, down: 400, left: 250, right: 250 })
   })
 
   test("measures in the element's own units when it is scaled", () => {
     const card = boxed({ top: 200, left: 150, height: 100, width: 50 })
     Object.defineProperty(card, 'offsetWidth', { value: 100 })
 
-    expect(clearanceFrom(clip, card)).toEqual({ up: 600, left: 400, right: 500 })
+    expect(clearanceFrom(clip, card)).toEqual({ up: 600, down: 800, left: 400, right: 500 })
   })
 })

@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import {
+  finishedRoundOf,
   recordBonuses,
   recordClips,
   roundEndingOf
@@ -51,5 +52,23 @@ describe('recordBonuses', () => {
 describe('recordClips', () => {
   test('sums the bonuses the record pays', () => {
     expect(recordClips(crossedOnLast([1], [1]))).toBe(10 + LAST_CARD.clips)
+  })
+})
+
+describe('finishedRoundOf', () => {
+  test('a record that crossed its target finishes cleared, with its score', () => {
+    const record = crossedOnLast([1], [1])
+
+    expect(finishedRoundOf(record)).toEqual({
+      target: TARGET,
+      score: record.round.score.points * record.round.score.fortune,
+      cleared: true
+    })
+  })
+
+  test('a record short of its target finishes uncleared', () => {
+    const record = crossedOnLast([1, 2], [])
+
+    expect(finishedRoundOf(record)).toMatchObject({ score: 0, cleared: false })
   })
 })

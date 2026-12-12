@@ -4,6 +4,7 @@ import { pathLayer, tweenOf } from '@tests/helpers/deal-stage'
 import {
   FLY_AWAY_DURATION,
   roundPathEnter,
+  roundPathFall,
   roundPathLeave
 } from '@/utils/animations/round-path-deal'
 
@@ -12,7 +13,7 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-const CLEARANCE = { up: 300, left: 120, right: 140 }
+const CLEARANCE = { up: 300, down: 260, left: 120, right: 140 }
 
 function reach() {
   return CLEARANCE
@@ -59,6 +60,15 @@ describe('roundPathLeave', () => {
     expect(gsap.getProperty(stops[2], 'y')).toBeLessThan(-50 - CLEARANCE.up)
   })
 
+  test('pushes a card already scrolled out past the left edge further out, never back in', () => {
+    const { layer, stops } = pathLayer()
+    const scrolled_out = () => ({ ...CLEARANCE, left: -900 })
+
+    roundPathLeave(layer, { reach: scrolled_out }).progress(1)
+
+    expect(gsap.getProperty(stops[0], 'x')).toBeLessThan(0)
+  })
+
   test('fades the line layer out', () => {
     const { layer, line } = pathLayer()
 
@@ -83,6 +93,14 @@ describe('roundPathEnter', () => {
     roundPathEnter(layer)
 
     expect(tweenOf(stops[2]).vars).toMatchObject({ duration: FLY_AWAY_DURATION, ease: 'out' })
+  })
+
+  test('stretches the slide in by the factor the caller asks for', () => {
+    const { layer, stops } = pathLayer()
+
+    roundPathEnter(layer, { stretch: 1.5 })
+
+    expect(tweenOf(stops[2]).vars.duration).toBeCloseTo(FLY_AWAY_DURATION * 1.5)
   })
 
   test('fires its start cue once the hold is over', () => {
@@ -132,5 +150,52 @@ describe('roundPathEnter', () => {
 
     expect(tweenOf(line).vars.startAt).toBeUndefined()
     expect(tweenOf(line).vars).toMatchObject({ opacity: 1 })
+  })
+})
+
+describe('roundPathFall', () => {
+  test('drops every card just past the bottom of the path', () => {
+    const { layer, stops } = pathLayer()
+
+    roundPathFall(layer, { reach }).progress(1)
+
+    for (const stop of stops) {
+      const y = gsap.getProperty(stop, 'y')
+      expect(y).toBeGreaterThan(CLEARANCE.down)
+      expect(y).toBeLessThan(CLEARANCE.down * 1.3)
+    }
+  })
+
+  test('leaves the cards where they sit sideways', () => {
+    const { layer, stops } = pathLayer()
+
+    roundPathFall(layer, { reach }).progress(1)
+
+    expect(gsap.getProperty(stops[0], 'x')).toBe(0)
+  })
+
+  test('fades the line layer out', () => {
+    const { layer, line } = pathLayer()
+
+    roundPathFall(layer, { reach })
+
+    expect(tweenOf(line).vars).toMatchObject({ opacity: 0 })
+  })
+
+  test('drops each card over 0.32s, 0.03s after the one before', () => {
+    const { layer, stops } = pathLayer()
+
+    const fall = roundPathFall(layer, { reach })
+
+    expect(tweenOf(stops[0]).vars).toMatchObject({ duration: 0.32, stagger: 0.03 })
+    expect(fall.duration()).toBeCloseTo(0.32 + 0.03 * (stops.length - 1))
+  })
+
+  test('plays instantly when asked', () => {
+    const { layer, stops } = pathLayer()
+
+    roundPathFall(layer, { instant: true, reach })
+
+    expect(tweenOf(stops[0]).vars.duration).toBe(0)
   })
 })

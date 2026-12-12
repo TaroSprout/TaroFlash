@@ -76,6 +76,7 @@ function announce(index: number) {
       ref="rows"
       as="li"
       data-testid="session-payout__award-row"
+      data-payout-drop
       :data-key="award.key"
     >
       <span data-testid="session-payout__award-label">{{

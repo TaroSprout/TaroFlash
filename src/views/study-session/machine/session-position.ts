@@ -25,7 +25,7 @@ export type SessionPosition =
   | { phase: 'study'; stage: 'studying'; overlay: StudyOverlay | null }
   | { phase: 'summary' }
 
-export type NavStep = { overlay: StudyOverlay | null } | HandStep | { leave: true } | { exit: true }
+export type NavStep = { overlay: StudyOverlay | null } | HandStep | { leave: true }
 
 export type PositionHold = { handoff: Handoff; score: ScoreBeat }
 

@@ -27,7 +27,7 @@ export function createSessionLifecycle(
   function close(session_id: string) {
     ports.api
       .closeSession(session_id)
-      .then(() => report({ type: 'close-confirmed' }))
+      .then(() => report({ type: 'close-confirmed', session_id }))
       .catch(() => undefined)
   }
 

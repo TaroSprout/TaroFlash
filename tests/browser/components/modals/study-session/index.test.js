@@ -10,6 +10,7 @@ import { motionStoreStub } from '@tests/fixtures/motion'
 import { nextFrames } from '@tests/helpers/settle'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { slotStub } from '@tests/helpers/slot-stub'
+import { PayoutScore } from '@tests/support/views/study-session/sections/session-payout/payout-score/payout-score.js'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 import { cameFromOn } from '@/views/study-session/machine/session-screen'
 
@@ -135,7 +136,14 @@ const {
         can_start: ref(true)
       },
       dispatch: mockDispatch,
-      handles: { registerScoreHeader: vi.fn(), unregisterScoreHeader: vi.fn() }
+      handles: {
+        registerScoreHeader: vi.fn(),
+        unregisterScoreHeader: vi.fn(),
+        registerPayoutScore: vi.fn(),
+        unregisterPayoutScore: vi.fn(),
+        sweepPayoutScore: vi.fn(() => Promise.resolve()),
+        cancelPayoutScore: vi.fn()
+      }
     }
   }
 
@@ -192,13 +200,13 @@ const SessionStudyingStub = defineComponent({
 
 const SessionPayoutStub = defineComponent({
   name: 'SessionPayout',
-  props: ['score', 'target', 'bonuses', 'beat'],
-  emits: ['dealt', 'close'],
+  props: ['bonuses', 'beat'],
+  emits: ['dealt', 'cash-out'],
   setup(_props, { emit }) {
     return () =>
       h('div', { 'data-testid': 'session-payout-stub' }, [
         h('button', { 'data-testid': 'payout-dealt-btn', onClick: () => emit('dealt') }),
-        h('button', { 'data-testid': 'payout-close-btn', onClick: () => emit('close') })
+        h('button', { 'data-testid': 'payout-cash-out-btn', onClick: () => emit('cash-out') })
       ])
   }
 })
@@ -328,13 +336,13 @@ describe('StudySession (index.vue)', () => {
       expect(wrapper.header_nav.back.exists()).toBe(false)
     })
 
-    test('keeps the pre-payout stop button while the payout hides the header', async () => {
+    test('swaps the stop button for close on the payout', async () => {
       const { wrapper } = makeWrapper()
 
       await finishSession()
 
-      expect(wrapper.header_nav.stop.exists()).toBe(true)
-      expect(wrapper.header_nav.close.exists()).toBe(false)
+      await vi.waitFor(() => expect(wrapper.header_nav.stop.exists()).toBe(false))
+      expect(wrapper.header_nav.close.exists()).toBe(true)
     })
   })
 
@@ -420,34 +428,30 @@ describe('StudySession (index.vue)', () => {
     expect(SlotProbe.in(wrapper, 'session-studying-stub').exists).toBe(false)
   })
 
-  test('the session score, round target, round bonuses, and payout beat are forwarded to session-payout', async () => {
+  test('the round bonuses and payout beat are forwarded to session-payout', async () => {
     const { wrapper } = makeWrapper()
     const bonuses = [
       { key: 'study.round_cleared', clips: 10 },
       { key: 'study.score_ladder', clips: 2, reach: 1.1 }
     ]
-    session_score_ref.value = { points: 900, fortune: 1.5 }
-    round_target_ref.value = 1000
     round_bonuses_ref.value = bonuses
     payout_beat_ref.value = 'rest'
 
     await finishSession()
 
-    expect(wrapper.payout_component.props()).toEqual({
-      score: { points: 900, fortune: 1.5 },
-      target: 1000,
-      bonuses,
-      beat: 'rest'
-    })
+    expect(wrapper.payout_component.props()).toEqual({ bonuses, beat: 'rest' })
   })
 
-  test('session-payout reads no score or target while the view has none', async () => {
+  test('the header tallies the session score against the round target on the payout', async () => {
     const { wrapper } = makeWrapper()
+    session_score_ref.value = { points: 900, fortune: 1.5 }
+    round_target_ref.value = 1000
+    payout_beat_ref.value = 'rest'
 
     await finishSession()
 
-    expect(wrapper.payout_component.props('score')).toBeNull()
-    expect(wrapper.payout_component.props('target')).toBeNull()
+    await vi.waitFor(() => expect(new PayoutScore(wrapper.header).tally.points.text()).toBe('900'))
+    expect(controllerMock.context.handles.registerPayoutScore).toHaveBeenCalled()
   })
 
   test('the payout dealt event dispatches payout-dealt', async () => {
@@ -459,14 +463,17 @@ describe('StudySession (index.vue)', () => {
     expect(controllerMock.context.dispatch).toHaveBeenCalledWith({ type: 'payout-dealt' })
   })
 
-  test('the payout close event exits the session', async () => {
+  test('the payout cash-out event intends a cash out without closing', async () => {
     const { wrapper, close } = makeWrapper()
     await finishSession()
 
-    await SlotProbe.in(wrapper, 'payout-close-btn').trigger('click')
+    await SlotProbe.in(wrapper, 'payout-cash-out-btn').trigger('click')
 
-    expect(mockExit).toHaveBeenCalledOnce()
-    expect(close).toHaveBeenCalledOnce()
+    expect(controllerMock.context.dispatch).toHaveBeenCalledWith({
+      type: 'intent',
+      intent: { kind: 'cash-out' }
+    })
+    expect(close).not.toHaveBeenCalled()
   })
 
   test.each(['loading', 'cover'])('the %s stage renders the round page, not studying', (stage) => {
@@ -506,18 +513,16 @@ describe('StudySession (index.vue)', () => {
     expect(mockEmitSfx).not.toHaveBeenCalledWith('session.complete')
   })
 
-  test('the first arrival at the payout is not instant and plays the jingle', async () => {
-    const { wrapper } = makeWrapper({ real_transition: true })
-    let instant_at_enter_start
-    mockEmitSfx.mockImplementation((name) => {
-      if (name === 'session.complete') {
-        instant_at_enter_start = wrapper.pagers.at(-1).props('instant')
-      }
-    })
+  test('the arrival at the payout plays the jingle as the payout pops in', async () => {
+    makeWrapper({ real_transition: true })
+    mockSessionPaneEnter.mockClear()
+
     await finishSession()
 
     await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('session.complete'))
-    expect(instant_at_enter_start).toBe(false)
+    expect(mockSessionPaneEnter).not.toHaveBeenCalledWith(
+      expect.objectContaining({ instant: true })
+    )
   })
 
   describe('payout stage', () => {
@@ -541,17 +546,27 @@ describe('StudySession (index.vue)', () => {
       expect(toolbar.attributes('inert')).toBeUndefined()
     })
 
-    test('the header and toolbar are hidden and inert during the payout', async () => {
+    test('the header stays shown and the toolbar hidden and inert during the payout', async () => {
       const { wrapper } = makeWrapper()
 
       await finishSession()
 
       const header = wrapper.header.root
       const toolbar = wrapper.toolbar
-      expect(header.isVisible()).toBe(false)
-      expect(header.attributes('inert')).toBeDefined()
+      expect(header.isVisible()).toBe(true)
+      expect(header.attributes('inert')).toBeUndefined()
       expect(toolbar.isVisible()).toBe(false)
       expect(toolbar.attributes('inert')).toBeDefined()
+    })
+
+    test('the header holds the payout score in place of the title', async () => {
+      const { wrapper } = makeWrapper()
+
+      await finishSession()
+
+      await vi.waitFor(() =>
+        expect(SlotProbe.in(wrapper, 'session-header__payout-score').exists).toBe(true)
+      )
     })
 
     test('the payout renders in its own stage, not in the outlet', async () => {
@@ -569,10 +584,10 @@ describe('StudySession (index.vue)', () => {
       expect(SlotProbe.in(wrapper.payout_stage, 'session-payout-stub').exists).toBe(false)
     })
 
-    test('the payout stage is the only pager; the outlet swaps panes itself', () => {
+    test('neither the payout stage nor the outlet uses a pager; each swaps itself', () => {
       const { wrapper } = makeWrapper()
 
-      expect(wrapper.pagers).toHaveLength(1)
+      expect(wrapper.pagers).toHaveLength(0)
       expect(SlotProbe.in(wrapper.outlet, 'session-studying-stub').exists).toBe(true)
     })
   })

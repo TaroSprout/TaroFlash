@@ -55,11 +55,14 @@ function cancel() {
   <div
     ref="footer"
     data-testid="session-payout__footer"
+    data-payout-fade
     class="mx-auto flex w-full max-w-95 flex-col items-center gap-3"
   >
     <ui-button
       data-testid="session-payout__cash-out"
+      data-palette="purple"
       full-width
+      class="max-w-63"
       size="xl"
       :sfx="{ press: 'nav.page-forward' }"
       @press="emit('cash-out')"

@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import UiIcon from '@/components/ui-kit/icon.vue'
+import { useMotionStore } from '@/stores/motion'
+import { emitSfx } from '@/sfx/bus'
+import { stampRoundCheck } from '@/utils/animations/round-path'
+import { doneWhenSettled } from '@/utils/motion/interrupt'
 import type { RoundName } from './round-look'
 
 type RoundCardFrontProps = {
   name: RoundName
   numeral: string
   finished: boolean
+  stamping?: boolean
 }
 
 const CORNERS = [
@@ -16,7 +21,11 @@ const CORNERS = [
   'right-[calc(34*var(--round-px))] bottom-[calc(34*var(--round-px))]'
 ]
 
-const { name, numeral, finished } = defineProps<RoundCardFrontProps>()
+const { name, numeral, finished, stamping = false } = defineProps<RoundCardFrontProps>()
+
+const emit = defineEmits<{
+  (e: 'stamped'): void
+}>()
 
 defineSlots<{
   rules?: () => unknown
@@ -24,6 +33,25 @@ defineSlots<{
 }>()
 
 const { t } = useI18n()
+const motion = useMotionStore()
+
+function onCheckEnter(el: Element, done: () => void) {
+  if (!stamping) return done()
+
+  const stamped = () => {
+    done()
+    emit('stamped')
+  }
+  const check = el as HTMLElement
+  const press = check.closest<HTMLElement>('[data-round-press]')
+  const stamp = stampRoundCheck(check, {
+    instant: motion.prefers_reduced_motion,
+    press,
+    onImpact: () => emitSfx('round.stamp')
+  })
+
+  doneWhenSettled(stamp, stamped)
+}
 </script>
 
 <template>
@@ -47,14 +75,16 @@ const { t } = useI18n()
       {{ numeral }}
     </span>
     <slot name="window"></slot>
-    <div
-      v-if="finished"
-      data-testid="round-card__check"
-      data-palette="success"
-      class="absolute top-[calc(60*var(--round-px))] left-[calc(var(--round-check-x,184)*var(--round-px))] grid size-[calc(38*var(--round-px))] place-items-center rounded-full bg-(--color-accent) text-(--color-on-accent)"
-    >
-      <ui-icon src="check" class="size-[calc(20*var(--round-px))]" />
-    </div>
+    <Transition :css="false" @enter="onCheckEnter">
+      <div
+        v-if="finished"
+        data-testid="round-card__check"
+        data-palette="success"
+        class="absolute -top-[calc(14*var(--round-px))] -right-[calc(14*var(--round-px))] grid size-[calc(72*var(--round-px))] place-items-center rounded-full bg-(--color-accent) text-(--color-on-accent)"
+      >
+        <ui-icon src="check" class="size-[calc(40*var(--round-px))]" />
+      </div>
+    </Transition>
     <div
       data-testid="round-card__name-row"
       class="absolute inset-x-0 top-[calc(228*var(--round-px))] flex justify-center"

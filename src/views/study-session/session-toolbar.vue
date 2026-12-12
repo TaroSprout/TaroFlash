@@ -8,13 +8,13 @@ import { useStudySessionContext } from './composables/study-session-context'
 import type { SessionIntent } from './machine/session-inputs'
 
 const { view, chrome, dispatch } = useStudySessionContext()
-const { loading, can_start } = view
-const { chrome_screen } = chrome
+const { loading, can_start, can_deal } = view
+const { screen } = chrome
 
 const { t } = useI18n()
 
-const toolbar = computed(() => chrome_screen.value.toolbar)
-const toolbar_key = computed(() => `${chrome_screen.value.pane}:${chrome_screen.value.toolbar}`)
+const toolbar = computed(() => screen.value.toolbar)
+const toolbar_key = computed(() => `${screen.value.pane}:${screen.value.toolbar}`)
 
 function intend(intent: SessionIntent) {
   dispatch({ type: 'intent', intent })
@@ -34,7 +34,7 @@ function intend(intent: SessionIntent) {
         full-width
         class="mx-auto max-w-63"
         :loading="loading"
-        :disabled="!can_start"
+        :disabled="!can_deal"
         :sfx="{ press: 'hand.deal' }"
         @press="intend({ kind: 'deal' })"
       >

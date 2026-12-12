@@ -30,7 +30,7 @@ export function inSight(root: Element, el: Element): boolean {
   return across && down
 }
 
-export type Clearance = { up: number; left: number; right: number }
+export type Clearance = { up: number; down: number; left: number; right: number }
 
 export function clearanceFrom(clip: Element, el: HTMLElement): Clearance {
   const bounds = clip.getBoundingClientRect()
@@ -39,6 +39,7 @@ export function clearanceFrom(clip: Element, el: HTMLElement): Clearance {
 
   return {
     up: (rect.bottom - bounds.top) / scale,
+    down: (bounds.bottom - rect.top) / scale,
     left: (rect.right - bounds.left) / scale,
     right: (bounds.right - rect.left) / scale
   }

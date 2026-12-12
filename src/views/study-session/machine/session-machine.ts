@@ -3,6 +3,7 @@ import { stageOn } from './session-handoff'
 import { flipOn } from './card-flip'
 import { playOn } from './card-play'
 import { payoutOn } from './payout-beat'
+import { returnOn } from './round-return'
 import { scoreOn } from './score-beat'
 import { cameFromOn } from './session-screen'
 import {
@@ -14,7 +15,7 @@ import {
   type StudySession
 } from '@/composables/study-session'
 import { inputStep, type StudyEvent } from './session-inputs'
-import type { ScoreEffect, SfxEffect } from './screen-effects'
+import type { PathEffect, ScoreEffect, SfxEffect } from './screen-effects'
 import type { SliceInput, Step } from './step'
 import type { AwardEffect, RunnerEffect } from './machine-types'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
@@ -55,7 +56,10 @@ function gateRewards(before: StudySession, reduced: SessionTransition): GatedRew
   return { facts, awards }
 }
 
-function settleUi(ui: StudyUi, input: SliceInput): Step<StudyUi, SfxEffect | ScoreEffect> {
+function settleUi(
+  ui: StudyUi,
+  input: SliceInput
+): Step<StudyUi, SfxEffect | ScoreEffect | PathEffect> {
   const { handoff } = ui
   const stage = stageOn({ handoff }, input)
   const flip = flipOn(ui.flip, input)
@@ -63,10 +67,20 @@ function settleUi(ui: StudyUi, input: SliceInput): Step<StudyUi, SfxEffect | Sco
   const payout = payoutOn(ui.payout, input)
   const score = scoreOn(ui.score, input, stage.state.handoff)
   const position = positionOn(ui.position, input, { handoff, score: score.state })
+  const round_return = returnOn(ui.round_return, input, position)
 
   return {
-    state: { ...ui, position, ...stage.state, flip, play, payout, score: score.state },
-    effects: [...stage.effects, ...score.effects]
+    state: {
+      ...ui,
+      position,
+      ...stage.state,
+      flip,
+      play,
+      payout,
+      round_return: round_return.state,
+      score: score.state
+    },
+    effects: [...stage.effects, ...score.effects, ...round_return.effects]
   }
 }
 

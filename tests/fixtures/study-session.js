@@ -83,6 +83,7 @@ export function liveSession({
   loadout = [],
   powerups = phase === 'cover' ? null : startPowerUps(loadout, {}),
   decks = [],
+  climb = { stage: 1, rounds: [] },
   deckOf = () => 1
 } = {}) {
   const cards = new Map(queue.map((id) => [id, { id, deck_id: deckOf(id) }]))
@@ -97,7 +98,7 @@ export function liveSession({
     round: testRound({ score, powerups, dealt })
   }
 
-  return { status: 'live', record, cards, decks }
+  return { status: 'live', record, cards, decks, climb }
 }
 
 export function studyState(session, ui = {}, at = new Date('2026-03-01T12:00:00Z')) {
