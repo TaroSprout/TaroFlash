@@ -27,6 +27,8 @@ export type RoundEnding = { played_out: boolean }
 
 export type RoundDepth = Pick<RoundState, 'tier' | 'boss'>
 
+export type RunDepth = { stage: number; tier: number }
+
 export type Payout = { points: number; firings: readonly PayoutFiring[] }
 
 export type ArrivalPreview = Payout & { card_id: number }

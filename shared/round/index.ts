@@ -8,12 +8,13 @@ export type {
   RoundLoadout,
   RoundResult,
   RoundScore,
-  RoundState
+  RoundState,
+  RunDepth
 } from './types.ts'
 
 export { scoreCard, startScore } from './score.ts'
 
-export { BOSS_EVERY, BOSS_TARGET_GROWTH, isBossStage, roundResult, roundTarget } from './target.ts'
+export { BOSS_EVERY, isBossStage, roundResult, roundTarget } from './target.ts'
 
 export {
   answerRound,
