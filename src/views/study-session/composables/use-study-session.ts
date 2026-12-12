@@ -14,6 +14,7 @@ import type { ScoreInput } from '../machine/machine-types'
 import type { BankPlay, PathPlay, ScorePlay, SweepPlay } from '../machine/screen-effects'
 import type { StudyInput } from '../machine/session-inputs'
 import { usePayoutScoreRelay, type PayoutScoreHandles } from './payout-score-relay'
+import { useHandleSlot } from './handle-slot'
 
 export type ActiveCardHandle = {
   fling: (grade: Grade) => void
@@ -144,45 +145,33 @@ function useVisibilityInputs(dispatch: (input: StudyInput) => void) {
 }
 
 function useActiveCardRelay() {
-  const active_card_handle = shallowRef<ActiveCardHandle | null>(null)
-
-  function registerActiveCard(handle: ActiveCardHandle) {
-    active_card_handle.value = handle
-  }
-
-  function unregisterActiveCard(handle: ActiveCardHandle) {
-    if (active_card_handle.value === handle) active_card_handle.value = null
-  }
+  const active_card = useHandleSlot<ActiveCardHandle>()
 
   function activeCardEl() {
-    return active_card_handle.value?.el()
+    return active_card.current.value?.el()
   }
 
   function fling(grade: Grade) {
-    active_card_handle.value?.fling(grade)
+    active_card.current.value?.fling(grade)
   }
 
-  const handles: ActiveCardHandles = { registerActiveCard, unregisterActiveCard, activeCardEl }
+  const handles: ActiveCardHandles = {
+    registerActiveCard: active_card.register,
+    unregisterActiveCard: active_card.unregister,
+    activeCardEl
+  }
 
   return { fling, handles }
 }
 
 function useLoadoutRelay(): LoadoutHandles {
-  const loadout = shallowRef<LoadoutHandle | null>(null)
-
-  function registerLoadout(handle: LoadoutHandle) {
-    loadout.value = handle
-  }
-
-  function unregisterLoadout(handle: LoadoutHandle) {
-    if (loadout.value === handle) loadout.value = null
-  }
+  const loadout = useHandleSlot<LoadoutHandle>()
 
   function fireLoadout(firings: readonly PayoutFiring[]): CardScoreSlot[] {
-    return loadout.value?.fire(firings) ?? []
+    return loadout.current.value?.fire(firings) ?? []
   }
 
-  return { registerLoadout, unregisterLoadout, fireLoadout }
+  return { registerLoadout: loadout.register, unregisterLoadout: loadout.unregister, fireLoadout }
 }
 
 function usePlayRelay<P>() {

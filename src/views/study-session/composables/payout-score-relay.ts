@@ -1,4 +1,4 @@
-import { shallowRef } from 'vue'
+import { useHandleSlot } from './handle-slot'
 
 export type PayoutScoreHandle = {
   sweep: () => Promise<void>
@@ -13,23 +13,20 @@ export type PayoutScoreHandles = {
 }
 
 export function usePayoutScoreRelay(): PayoutScoreHandles {
-  const score = shallowRef<PayoutScoreHandle | null>(null)
-
-  function registerPayoutScore(handle: PayoutScoreHandle) {
-    score.value = handle
-  }
-
-  function unregisterPayoutScore(handle: PayoutScoreHandle) {
-    if (score.value === handle) score.value = null
-  }
+  const score = useHandleSlot<PayoutScoreHandle>()
 
   function sweepPayoutScore(): Promise<void> {
-    return score.value?.sweep() ?? Promise.resolve()
+    return score.current.value?.sweep() ?? Promise.resolve()
   }
 
   function cancelPayoutScore() {
-    score.value?.cancel()
+    score.current.value?.cancel()
   }
 
-  return { registerPayoutScore, unregisterPayoutScore, sweepPayoutScore, cancelPayoutScore }
+  return {
+    registerPayoutScore: score.register,
+    unregisterPayoutScore: score.unregister,
+    sweepPayoutScore,
+    cancelPayoutScore
+  }
 }
