@@ -947,12 +947,22 @@ describe('hold-expired', () => {
 
 describe('close-confirmed', () => {
   test('marks the record closed', () => {
-    const { state, effects } = reduce(live([1], undefined, 'summary'), {
-      type: 'close-confirmed'
+    const before = live([1], undefined, 'summary')
+    const { state, effects } = reduce(before, {
+      type: 'close-confirmed',
+      session_id: before.record.session_id
     })
 
     expect(state.record.closed).toBe(true)
     expect(effects).toEqual([persistOf(state)])
+  })
+
+  test('ignores a late close reply for an earlier round', () => {
+    const before = live([1], undefined, 'summary')
+
+    const { state } = reduce(before, { type: 'close-confirmed', session_id: 'earlier-round' })
+
+    expect(state.record.closed).toBe(before.record.closed)
   })
 })
 

@@ -230,7 +230,8 @@ describe('restore', () => {
 
 describe('closeConfirmed', () => {
   test('marks the session closed', () => {
-    const closed = closeConfirmed(record('summary', [1]))
+    const from = record('summary', [1])
+    const closed = closeConfirmed(from, from.session_id)
 
     expect(closed).toEqual({
       record: { ...record('summary', [1]), closed: true },
@@ -242,7 +243,13 @@ describe('closeConfirmed', () => {
   test('is a no-op once closed', () => {
     const from = { ...record('summary', [1]), closed: true }
 
-    expect(closeConfirmed(from)).toEqual({ record: from, effects: [], facts: [] })
+    expect(closeConfirmed(from, from.session_id)).toEqual({ record: from, effects: [], facts: [] })
+  })
+
+  test('ignores a reply for another session', () => {
+    const from = record('summary', [1])
+
+    expect(closeConfirmed(from, 'earlier-round')).toEqual({ record: from, effects: [], facts: [] })
   })
 })
 

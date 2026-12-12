@@ -59,7 +59,7 @@ describe('createSessionLifecycle', () => {
     await flushPromises()
 
     expect(ports.api.closeSession).toHaveBeenCalledExactlyOnceWith('s1')
-    expect(report).toHaveBeenCalledExactlyOnceWith({ type: 'close-confirmed' })
+    expect(report).toHaveBeenCalledExactlyOnceWith({ type: 'close-confirmed', session_id: 's1' })
   })
 
   test('a failed close reports nothing', async () => {

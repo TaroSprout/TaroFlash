@@ -160,7 +160,9 @@ describe('step / starting position', () => {
   })
 
   test('a session change inside the summary keeps the payout', () => {
-    const { state } = send(stateAt(SUMMARY, PAYOUT), { type: 'close-confirmed' })
+    const at_payout = stateAt(SUMMARY, PAYOUT)
+    const session_id = at_payout.session.record.session_id
+    const { state } = send(at_payout, { type: 'close-confirmed', session_id })
 
     expect(state.session.record.closed).toBe(true)
     expect(state.ui.position).toEqual(PAYOUT)
