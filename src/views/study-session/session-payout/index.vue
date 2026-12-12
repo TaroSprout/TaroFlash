@@ -124,7 +124,7 @@ function cancel() {
     >
       <div
         data-testid="session-payout__column"
-        class="mx-auto flex w-full max-w-110 flex-col gap-6 px-(--dialog-px)"
+        class="mx-auto flex w-full max-w-110 flex-col gap-6 px-(--dialog-px) pt-6"
       >
         <payout-award-rows ref="rows" :awards="awards" :is_dealt="is_dealt" />
         <payout-loot ref="loot" :loot="loot_items" :is_dealt="is_dealt" />
