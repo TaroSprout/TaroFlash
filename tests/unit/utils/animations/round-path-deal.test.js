@@ -60,6 +60,15 @@ describe('roundPathLeave', () => {
     expect(gsap.getProperty(stops[2], 'y')).toBeLessThan(-50 - CLEARANCE.up)
   })
 
+  test('pushes a card already scrolled out past the left edge further out, never back in', () => {
+    const { layer, stops } = pathLayer()
+    const scrolled_out = () => ({ ...CLEARANCE, left: -900 })
+
+    roundPathLeave(layer, { reach: scrolled_out }).progress(1)
+
+    expect(gsap.getProperty(stops[0], 'x')).toBeLessThan(0)
+  })
+
   test('fades the line layer out', () => {
     const { layer, line } = pathLayer()
 
