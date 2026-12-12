@@ -2,6 +2,8 @@ import { Rating } from 'ts-fsrs'
 import { startPowerUps } from '@shared/powerups'
 import { startScore } from '@shared/round'
 import { START_POSITION, positionOn } from '@/views/study-session/machine/session-position'
+import { IDLE } from '@/views/study-session/machine/session-handoff'
+import { SCORE_START, scoreOn } from '@/views/study-session/machine/score-beat'
 import { INITIAL } from '@/views/study-session/machine/session-state'
 
 export const DEALT_CARD = {
@@ -103,9 +105,11 @@ export function liveSession({
 
 export function studyState(session, ui = {}, at = new Date('2026-03-01T12:00:00Z')) {
   const input = { session, facts: [], at }
-  const position = positionOn(START_POSITION, input)
+  const { handoff = IDLE } = ui
+  const score = scoreOn(SCORE_START, input, handoff).state
+  const position = positionOn(START_POSITION, input, { handoff, score })
 
-  return { session, ui: { ...INITIAL.ui, position, ...ui } }
+  return { session, ui: { ...INITIAL.ui, position, score, ...ui } }
 }
 
 export function bankingScore() {

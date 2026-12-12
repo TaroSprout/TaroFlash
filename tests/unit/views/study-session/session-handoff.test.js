@@ -320,7 +320,7 @@ describe('grade intent', () => {
   })
 
   test.each([
-    ['mid-handoff', () => stateAt(live(), { handoff: flippingIn() })],
+    ['mid-handoff', () => stateAt(live(), { handoff: flippingIn(1) })],
     ['mid-deal-in', () => started()],
     ['mid-fling', () => flung()],
     ['on the cover', () => stateAt(live('cover'))],
@@ -337,7 +337,7 @@ describe('gating card actions while a handoff runs', () => {
   test.each([
     ['flinging', () => flung()],
     ['dealing in', () => started()],
-    ['flipping in', () => stateAt(live(), { handoff: flippingIn() })]
+    ['flipping in', () => stateAt(live(), { handoff: flippingIn(1) })]
   ])('%s blocks edit, move, and delete', (_name, stateOf) => {
     const at = stateOf()
 
