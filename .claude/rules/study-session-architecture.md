@@ -105,8 +105,11 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - **Commit a domain transition at its intent, never on an animation's completion** — the handoff
   holds only the departing card's visual.
 - **End an animation-gated phase or a prompt by dispatching its completion** (`fling-landed`,
-  `flip-in-done`, `round-stamped`, `delete-confirmed`, `cards-moved`), never by awaiting a
-  promise or holding a resolver in `step`.
+  `flip-in-done`, `card-returned`, `round-stamped`, `delete-confirmed`, `cards-moved`), never by
+  awaiting a promise or holding a resolver in `step`.
+- **Read whether the card has stepped aside for a Draw Again offer from its handoff phase
+  (`stowed`, `returning`, `turning-up`), through `isCardAway` or the view's `card_away`**, never
+  from a ref or an emit in Vue.
 - **Write a card edit or delete only through a `SessionRequest` whose effect runs through the `api`
   port** — a move alone writes inside the move-target prompt, whose answer returns as `cards-moved`.
 - Persist only the record snapshot, at most once per `step`, through `reduceAll` — never `StudyUi`.
