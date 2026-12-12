@@ -82,13 +82,14 @@ describe('beforeRoundHit', () => {
 })
 
 describe('hitRoundCard', () => {
-  test('knocks the card back and squashes it about its centre on impact', () => {
+  test('knocks the card back and twists it about its centre without scaling it', () => {
     const el = badge()
 
     hitRoundCard(el).seek(0.07)
 
     expect(gsap.getProperty(el, 'x')).toBeLessThan(0)
-    expect(gsap.getProperty(el, 'scale')).toBeLessThan(1)
+    expect(gsap.getProperty(el, 'rotation')).toBeLessThan(0)
+    expect(gsap.getProperty(el, 'scale')).toBe(1)
     expect(el.style.transformOrigin).toBe('50% 50%')
   })
 

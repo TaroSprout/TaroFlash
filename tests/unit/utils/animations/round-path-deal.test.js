@@ -182,13 +182,13 @@ describe('roundPathFall', () => {
     expect(tweenOf(line).vars).toMatchObject({ opacity: 0 })
   })
 
-  test('drops each card over 0.48s, 0.045s after the one before', () => {
+  test('drops each card over 0.32s, 0.03s after the one before', () => {
     const { layer, stops } = pathLayer()
 
     const fall = roundPathFall(layer, { reach })
 
-    expect(tweenOf(stops[0]).vars).toMatchObject({ duration: 0.48, stagger: 0.045 })
-    expect(fall.duration()).toBeCloseTo(0.48 + 0.045 * (stops.length - 1))
+    expect(tweenOf(stops[0]).vars).toMatchObject({ duration: 0.32, stagger: 0.03 })
+    expect(fall.duration()).toBeCloseTo(0.32 + 0.03 * (stops.length - 1))
   })
 
   test('plays instantly when asked', () => {
