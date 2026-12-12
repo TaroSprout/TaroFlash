@@ -12,18 +12,18 @@ import {
 import { passPoints, type StudyBonus } from '@shared/rewards'
 import { roundBonuses } from './bonuses.ts'
 import { scoreCard, startScore } from './score.ts'
-import { roundResult, roundTarget } from './target.ts'
+import { isBossStage, roundResult, roundTarget } from './target.ts'
 import type {
   ArrivalPreview,
   DealtCard,
   Payout,
   RoundAnswer,
-  RoundDepth,
   RoundEnding,
   RoundLoadout,
   RoundResult,
   RoundScore,
-  RoundState
+  RoundState,
+  RunDepth
 } from './types.ts'
 
 export type AnsweredRound = { round: RoundState; payout: Payout }
@@ -40,10 +40,11 @@ export const NO_PAYOUT: Payout = { points: 0, firings: [] }
 
 export function dealRound(
   dealt: Readonly<Record<number, DealtCard>>,
-  { tier, boss }: RoundDepth
+  { stage, tier }: RunDepth
 ): RoundState {
   const forecasts = Object.values(dealt)
-  const target = roundTarget(forecasts, tier)
+  const target = roundTarget(forecasts, stage)
+  const boss = isBossStage(stage)
 
   return {
     score: startScore(),
