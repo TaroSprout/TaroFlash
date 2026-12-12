@@ -4,11 +4,7 @@ import { scoreSettled } from './score-beat'
 import { playArmed } from './card-play'
 import { stepped, type InputStep } from './input-step'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
-
-export type AnimationDone =
-  | { type: 'fling-landed' }
-  | { type: 'deal-in-done' }
-  | { type: 'flip-in-done' }
+import type { AnimationDone } from './study-events'
 
 const ANIMATION_DONE: ReadonlySet<string> = new Set([
   'fling-landed',

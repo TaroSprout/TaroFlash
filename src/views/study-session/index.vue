@@ -13,7 +13,7 @@ import { DialogCardToolbar } from '@/components/layout-kit/dialog-card'
 import { provideStudySessionController } from './composables/session-controller'
 import { useSessionPaneSwap } from './composables/session-pane-swap'
 import { useSessionPayoutSwap } from './composables/session-payout-swap'
-import type { SessionIntent } from './machine/session-inputs'
+import type { SessionIntent } from './machine/study-events'
 import { useLayerContext } from '@/overlay'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 

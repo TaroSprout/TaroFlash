@@ -5,12 +5,13 @@ import {
   type RoundEffect,
   type StudyEffect
 } from '@/composables/study-session'
-import { answerOf, type PromptEffect } from '../machine/session-prompts'
+import { answerOf } from '../machine/session-prompts'
 import { createSessionLifecycle } from './runner-lifecycle'
 import type {
   AwardEffect,
   InteractionEffect,
   PromptAnswer,
+  PromptEffect,
   RunnerEffect,
   RunnerReport,
   SessionSettlement

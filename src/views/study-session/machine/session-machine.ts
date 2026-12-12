@@ -14,11 +14,12 @@ import {
   type SessionTransition,
   type StudySession
 } from '@/composables/study-session'
-import { inputStep, type StudyEvent } from './session-inputs'
+import { inputStep } from './session-inputs'
 import type { PathEffect, ScoreEffect, SfxEffect } from './screen-effects'
 import type { SliceInput, Step } from './step'
 import type { AwardEffect, RunnerEffect } from './machine-types'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
+import type { StudyEvent } from './study-events'
 
 export type StudyStep = Step<StudyState, RunnerEffect>
 

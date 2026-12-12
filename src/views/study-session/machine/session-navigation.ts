@@ -9,15 +9,7 @@ import {
 import { pouchFrom } from './hand-position'
 import { activeCardOf, type StudySession } from '@/composables/study-session'
 import { isStage } from './study-stage'
-
-export type NavIntent =
-  | { kind: 'deal' }
-  | { kind: 'edit' }
-  | { kind: 'stop-edit' }
-  | { kind: 'back' }
-  | { kind: 'dismiss' }
-  | { kind: 'leave' }
-  | { kind: 'toggle-pouch' }
+import type { NavIntent } from './study-events'
 
 type PositionIntent = Extract<NavIntent, { kind: 'stop-edit' | 'back' | 'dismiss' }>
 

@@ -1,5 +1,9 @@
-import type { AwardFact, DomainSettlement, StudyEffect } from '@/composables/study-session'
-import type { PromptEffect } from './session-prompts'
+import type {
+  AwardFact,
+  DomainSettlement,
+  StudyCard,
+  StudyEffect
+} from '@/composables/study-session'
 import type { FlingEffect, PathEffect, ScoreEffect, SfxEffect } from './screen-effects'
 
 export type PromptAnswer =
@@ -30,6 +34,15 @@ export type SpendEffect = Extract<AwardEffect, { kind: 'spend' }>
 export type GrantEffect = Extract<AwardEffect, { kind: 'grant-loot' }>
 
 export type LoadoutWaitEffect = { kind: 'await-loadout' }
+
+export type MoveTargetPrompt = {
+  kind: 'pick-move-target'
+  cards: StudyCard[]
+  source_deck_ids: number[]
+  current_deck_id: number | undefined
+}
+
+export type PromptEffect = { kind: 'confirm-delete'; card_ids: number[] } | MoveTargetPrompt
 
 export type InteractionEffect = FlingEffect | SfxEffect | ScoreEffect | PathEffect | PromptEffect
 

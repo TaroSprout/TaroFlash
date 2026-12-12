@@ -1,18 +1,18 @@
 import type { Grade } from 'ts-fsrs'
-import type { ReviewPlay, SwipeSignals } from '@type/study-session'
-import type { HandKey, PlayAct } from '@shared/powerups'
+import type { ReviewPlay } from '@type/study-session'
+import type { HandKey } from '@shared/powerups'
 import type { RoundLoadout } from '@shared/round'
 import { positionAfter, positionOn, type NavStep, type SessionPosition } from './session-position'
 import { isStage } from './study-stage'
-import { navStepFor, type NavIntent } from './session-navigation'
+import { navStepFor } from './session-navigation'
 import { holdReleased, isGradable, type Handoff, type StageStep } from './session-handoff'
 import { faceSideOf, flipStep, startStep, startingSideOf } from './card-flip'
 import { playFlipped, playHidden, playOf, playShown } from './card-play'
-import { animationDoneStep, isAnimationDone, type AnimationDone } from './session-animation-inputs'
+import { animationDoneStep, isAnimationDone } from './session-animation-inputs'
 import { requesting, stepped, type InputStep } from './input-step'
 import { NO_EFFECTS } from './step'
-import { editFaceStep, type EditFaceIntent } from './card-edit'
-import { answerRequests, isPromptAnswer, promptStep, type PromptIntent } from './session-prompts'
+import { editFaceStep } from './card-edit'
+import { answerRequests, isPromptAnswer, promptStep } from './session-prompts'
 import {
   scheduleGrade,
   indexDecks,
@@ -26,42 +26,18 @@ import { isPayoutInput, payoutAfter } from './payout-beat'
 import { isReturnInput, returnAfter, returnOf } from './round-return'
 import { isScoreInput, scoreAfter } from './score-beat'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
+import type { LoadoutWaitEffect, ReturnInput, ScoreInput } from './machine-types'
 import type {
-  LoadoutWaitEffect,
-  PayoutInput,
-  ReturnInput,
-  ScoreInput,
-  SessionSettlement
-} from './machine-types'
-
-export type SessionIntent =
-  | { kind: 'start' }
-  | { kind: 'flip' }
-  | GradeIntent
-  | NavIntent
-  | EditFaceIntent
-  | PromptIntent
-  | PowerUpIntent
-  | { kind: 'cash-out' }
+  EditFaceIntent,
+  GradeIntent,
+  PowerUpIntent,
+  PromptIntent,
+  SessionIntent,
+  StudyEvent,
+  VisibilityInput
+} from './study-events'
 
 type CardIntent = EditFaceIntent | PromptIntent
-
-type VisibilityInput = { type: 'app-hidden' } | { type: 'app-shown' }
-
-type GradeIntent = { kind: 'grade'; grade: Grade; swipe?: SwipeSignals }
-
-type PowerUpIntent = { kind: 'power-up'; act: Exclude<PlayAct, { kind: 'rolled' }> }
-
-export type StudyInput =
-  | { type: 'intent'; intent: SessionIntent }
-  | AnimationDone
-  | { type: 'grade-primed'; grade: Grade | null }
-  | VisibilityInput
-  | PayoutInput
-  | ReturnInput
-  | ScoreInput
-
-export type StudyEvent = StudyInput | SessionSettlement
 
 type Answer = { grade: Grade; play: ReviewPlay | null }
 

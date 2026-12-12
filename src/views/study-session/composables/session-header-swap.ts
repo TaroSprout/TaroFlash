@@ -1,6 +1,6 @@
 import { useMotionStore } from '@/stores/motion'
 import { headerSwap } from '@/utils/animations/header-swap'
-import type { SessionIntent } from '../machine/session-inputs'
+import type { SessionIntent } from '../machine/study-events'
 import { headerFades } from '../session-screen-move'
 import { useStudySessionContext } from './study-session-context'
 
