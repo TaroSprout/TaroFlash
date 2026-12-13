@@ -260,6 +260,7 @@ describe('recordRound', () => {
 describe('fetchRun', () => {
   const rounds = { data: [], error: null }
   const chain = {}
+  const selectRun = vi.fn()
 
   beforeEach(() => {
     rounds.data = []
@@ -268,8 +269,9 @@ describe('fetchRun', () => {
     chain.not = vi.fn(() => chain)
     chain.order = vi.fn(() => chain)
     chain.limit = vi.fn(() => Promise.resolve(rounds))
+    selectRun.mockReset().mockReturnValue({ maybeSingle: mocks.maybeSingleMock })
     mocks.fromMock.mockReset().mockImplementation((table) => {
-      if (table === 'runs') return { select: () => ({ maybeSingle: mocks.maybeSingleMock }) }
+      if (table === 'runs') return { select: selectRun }
 
       return { select: () => chain }
     })
@@ -280,20 +282,31 @@ describe('fetchRun', () => {
   }
 
   test('reads a run at its first stage with no finished rounds and no rounds fetch', async () => {
-    mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 1, tier: 0 }, error: null })
+    mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 1, tier: 0, moons: [] }, error: null })
 
-    await expect(fetchRun()).resolves.toEqual({ stage: 1, tier: 0, rounds: [] })
+    await expect(fetchRun()).resolves.toEqual({ stage: 1, tier: 0, moons: [], rounds: [] })
     expect(mocks.fromMock).toHaveBeenCalledOnce()
     expect(mocks.fromMock).toHaveBeenCalledWith('runs')
   })
 
+  test('reads the moons the run holds, dropping a key it does not know', async () => {
+    const moons = ['eclipse', 'half_moon', 'eclipse']
+    mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 1, tier: 0, moons }, error: null })
+
+    const run = await fetchRun()
+
+    expect(selectRun).toHaveBeenCalledWith('stage, tier, moons')
+    expect(run.moons).toEqual(['eclipse', 'eclipse'])
+  })
+
   test("reads the run's finished rounds, latest recorded first, capped at the rounds behind its stage", async () => {
-    mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 3, tier: 0 }, error: null })
+    mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 3, tier: 0, moons: [] }, error: null })
     rounds.data = [row(2, 250, 200), row(1, 120, 100)]
 
     await expect(fetchRun()).resolves.toEqual({
       stage: 3,
       tier: 0,
+      moons: [],
       rounds: [
         { stage: 1, score: 120, target: 100 },
         { stage: 2, score: 250, target: 200 }
@@ -310,7 +323,7 @@ describe('fetchRun', () => {
   })
 
   test('cuts the rounds at the newest first-stage round', async () => {
-    mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 3, tier: 0 }, error: null })
+    mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 3, tier: 0, moons: [] }, error: null })
     rounds.data = [row(2), row(1), row(4), row(3)]
 
     const run = await fetchRun()
@@ -319,7 +332,7 @@ describe('fetchRun', () => {
   })
 
   test('sorts the rounds by stage whatever order they were recorded in', async () => {
-    mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 4, tier: 1 }, error: null })
+    mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 4, tier: 1, moons: [] }, error: null })
     rounds.data = [row(2), row(3), row(1)]
 
     const run = await fetchRun()
@@ -340,7 +353,7 @@ describe('fetchRun', () => {
   })
 
   test('rejects with the error message when the rounds read fails', async () => {
-    mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 2, tier: 0 }, error: null })
+    mocks.maybeSingleMock.mockResolvedValue({ data: { stage: 2, tier: 0, moons: [] }, error: null })
     rounds.data = null
     rounds.error = { message: 'no rounds' }
 

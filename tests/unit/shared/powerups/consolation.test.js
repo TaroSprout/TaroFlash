@@ -14,8 +14,9 @@ import { passPlay } from '@tests/fixtures/power-up-play'
 
 function failedPlay(facts = {}) {
   const { answer, history } = passPlay({ passed: false, ...facts })
+  const scored = { card_id: 1, risk: 0, hardness: 0, ...answer }
 
-  return { answer: { card_id: 1, risk: 0, hardness: 0, ...answer }, history }
+  return { answer: scored, history, points: POINTS_PER_PASS }
 }
 
 describe('consolation', () => {

@@ -20,10 +20,16 @@ export function passRisk(recall: number | undefined): number {
   return unitOf((RISK_RECALL_CEILING - chance) / span)
 }
 
-export function passPoints({ risk, hardness, foil }: PassForecast): number {
-  const factor = foil ? FOIL_POINTS_FACTOR : 1
+export function basePoints({ risk, hardness }: Pick<PassForecast, 'risk' | 'hardness'>): number {
+  return POINTS_PER_PASS * (1 + risk + hardness)
+}
 
-  return POINTS_PER_PASS * (1 + risk + hardness) * factor
+export function foilFactor({ foil }: Pick<PassForecast, 'foil'>): number {
+  return foil ? FOIL_POINTS_FACTOR : 1
+}
+
+export function passPoints(card: PassForecast): number {
+  return basePoints(card) * foilFactor(card)
 }
 
 function knownRecall(recall: number | undefined): number | undefined {

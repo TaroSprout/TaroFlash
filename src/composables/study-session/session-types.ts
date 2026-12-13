@@ -1,4 +1,5 @@
 import type { ReviewLog } from 'ts-fsrs'
+import type { MoonKey } from '@shared/moons'
 import type { HandKey, PlayAct } from '@shared/powerups'
 import type { RoundLoadout, RoundState } from '@shared/round'
 import type { CardReviewResult, ReviewPlay, RunClimb } from '@type/study-session'
@@ -15,7 +16,13 @@ export type ScheduledGrade = {
   play: ReviewPlay | null
 }
 
-export type QueueSeed = { session_id: string; cards: Card[]; sides: RolledSides; tier: number }
+export type QueueSeed = {
+  session_id: string
+  cards: Card[]
+  sides: RolledSides
+  tier: number
+  moons: readonly MoonKey[]
+}
 
 export type PersistedSession = Pick<
   SessionRecord,

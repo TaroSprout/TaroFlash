@@ -221,7 +221,7 @@ describe('the clock across a Draw Again offer', () => {
 
   test('starting drops the clock armed on the round screen', () => {
     const cards = [1, 2].map((id) => ({ id, deck_id: 1, review: null }))
-    const draft = { session_id: 's1', cards, sides: {}, tier: 0 }
+    const draft = { session_id: 's1', cards, sides: {}, tier: 0, moons: [] }
     const climb = { stage: 1, rounds: [] }
     const loaded = { type: 'bootstrap-loaded', attempt: 1, decks: [], climb, draft, at: T0 }
     const opened = sendAt(INITIAL, 0, { type: 'opened', deck_ids: [1], stored: undefined })

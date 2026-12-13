@@ -7,24 +7,25 @@ import {
   type PlayContext,
   type PlayOutcome,
   type ScoredAnswerFacts,
+  type ScoredAnswerPlay,
   type Spend
 } from '@shared/powerups'
-import { passPoints, type StudyBonus } from '@shared/rewards'
+import type { StudyBonus } from '@shared/rewards'
 import { roundBonuses } from './bonuses.ts'
 import { isRoundCleared } from './clear.ts'
-import { scoreCard, startScore } from './score.ts'
+import { cardPoints, scoreCard, startScore } from './score.ts'
 import { isBossStage, roundResult, roundTarget } from './target.ts'
 import type {
   ArrivalPreview,
   DealtCard,
+  DealtRun,
   Payout,
   RoundAnswer,
   RoundEnding,
   RoundLoadout,
   RoundResult,
   RoundScore,
-  RoundState,
-  RunDepth
+  RoundState
 } from './types.ts'
 
 export type AnsweredRound = { round: RoundState; payout: Payout }
@@ -41,7 +42,7 @@ export const NO_PAYOUT: Payout = { points: 0, firings: [] }
 
 export function dealRound(
   dealt: Readonly<Record<number, DealtCard>>,
-  { stage, tier }: RunDepth
+  { stage, tier, moons }: DealtRun
 ): RoundState {
   const forecasts = Object.values(dealt)
   const target = roundTarget(forecasts, stage)
@@ -55,6 +56,7 @@ export function dealRound(
     target,
     tier,
     boss,
+    moons: [...moons],
     crossed_on: null,
     ending: null
   }
@@ -79,10 +81,11 @@ export function answerRound(round: RoundState, { card_id, passed }: RoundAnswer)
   if (!dealt || isAnswered(round, card_id)) return { round, payout: NO_PAYOUT }
 
   const scored: ScoredAnswerFacts = { ...dealt, card_id, passed }
-  const points = passed ? passPoints(scored) : 0
+  const card_points = cardPoints(dealt, round.moons)
   const history = historyOf(round)
-  const outcome = round.powerups ? answer(round.powerups, scored, history) : null
-  const payout: Payout = { points, firings: outcome?.firings ?? [] }
+  const scored_play: ScoredAnswerPlay = { answer: scored, history, points: card_points }
+  const outcome = round.powerups ? answer(round.powerups, scored_play) : null
+  const payout: Payout = { points: passed ? card_points : 0, firings: outcome?.firings ?? [] }
   const score = scoreCard(round.score, payout)
   const answered: RoundState = {
     ...round,

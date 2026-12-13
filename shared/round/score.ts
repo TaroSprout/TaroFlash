@@ -1,9 +1,19 @@
+import { moonPercent, type MoonKey } from '@shared/moons'
 import { addFortune, type PayoutFiring } from '@shared/powerups'
-import { scoreLadder } from '@shared/rewards'
-import type { Payout, RoundScore } from './types.ts'
+import { basePoints, foilFactor, scoreLadder } from '@shared/rewards'
+import type { DealtCard, Payout, RoundScore } from './types.ts'
+
+const WHOLE_PERCENT = 100
 
 export function startScore(): RoundScore {
   return { points: 0, fortune: scoreLadder.base_fortune }
+}
+
+export function cardPoints(card: DealtCard, moons: readonly MoonKey[]): number {
+  const base = basePoints(card)
+  const raised = base + (base * moonPercent(card, moons)) / WHOLE_PERCENT
+
+  return raised * foilFactor(card)
 }
 
 export function scoreCard(score: RoundScore, payout: Payout): RoundScore {

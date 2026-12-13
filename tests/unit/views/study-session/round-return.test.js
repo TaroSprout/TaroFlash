@@ -36,7 +36,13 @@ function cashedOut(score) {
 }
 
 function loaded(state, climb = NEXT_CLIMB) {
-  const draft = { session_id: 'next', cards: [{ id: 9, deck_id: 1 }], sides: {}, tier: 0 }
+  const draft = {
+    session_id: 'next',
+    cards: [{ id: 9, deck_id: 1 }],
+    sides: {},
+    tier: 0,
+    moons: []
+  }
 
   return send(state, {
     type: 'bootstrap-loaded',

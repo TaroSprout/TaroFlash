@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(15);
+SELECT plan(20);
 
 SELECT tests.create_user('66666666-6666-6666-6666-666666666666'::uuid, 'owner_member_00066');
 SELECT tests.create_user('66666666-6666-6666-6666-666666666667'::uuid, 'other_member_00066');
@@ -21,6 +21,8 @@ SELECT is(
   row(2, 0)::text,
   'the first round creates the run, and clearing stage 1 climbs to stage 2'
 );
+
+SELECT is((SELECT moons FROM public.runs), '{}'::text[], 'a run starts with no moons');
 
 SELECT public.record_round('eeee0002-0000-0000-0000-000000000002'::uuid, 10, 12, true);
 
@@ -118,6 +120,54 @@ SELECT ok(NOT has_table_privilege('anon', 'public.runs', 'SELECT'), 'anon cannot
 SELECT ok(has_table_privilege('authenticated', 'public.runs', 'SELECT'), 'authenticated can read runs');
 SELECT ok(NOT has_table_privilege('authenticated', 'public.runs', 'INSERT'), 'authenticated cannot insert runs');
 SELECT ok(NOT has_table_privilege('authenticated', 'public.runs', 'UPDATE'), 'authenticated cannot update runs');
+
+UPDATE public.runs SET moons = ARRAY['eclipse', 'eclipse', 'crescent']
+WHERE member_id = '66666666-6666-6666-6666-666666666666';
+
+SELECT tests.set_claims('66666666-6666-6666-6666-666666666666'::uuid);
+SET LOCAL role = 'authenticated';
+
+SELECT public.record_round('eeee0006-0000-0000-0000-000000000006'::uuid, 10, 12, true);
+
+SELECT is(
+  (SELECT moons FROM public.runs),
+  ARRAY['eclipse', 'eclipse', 'crescent'],
+  'clearing a round keeps every moon, duplicates included'
+);
+
+SELECT public.record_round('eeee0007-0000-0000-0000-000000000007'::uuid, 10, 4, true);
+
+SELECT is(
+  (SELECT moons FROM public.runs),
+  ARRAY['eclipse', 'eclipse', 'crescent'],
+  'a round cleared with a score below its target keeps the moons'
+);
+
+SELECT public.record_round('eeee0008-0000-0000-0000-000000000008'::uuid, 10, 2, false);
+
+SELECT is(
+  (SELECT moons FROM public.runs),
+  '{}'::text[],
+  'failing a round empties the moons'
+);
+
+SET LOCAL role = 'postgres';
+
+UPDATE public.runs SET moons = ARRAY['blue_moon']
+WHERE member_id = '66666666-6666-6666-6666-666666666666';
+
+SELECT tests.set_claims('66666666-6666-6666-6666-666666666666'::uuid);
+SET LOCAL role = 'authenticated';
+
+SELECT public.record_round('eeee0008-0000-0000-0000-000000000008'::uuid, 10, 2, false);
+
+SELECT is(
+  (SELECT moons FROM public.runs),
+  ARRAY['blue_moon'],
+  'recording a failed session again leaves moons gained since'
+);
+
+SET LOCAL role = 'postgres';
 
 SELECT * FROM finish();
 ROLLBACK;

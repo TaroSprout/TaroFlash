@@ -129,7 +129,12 @@ function makeSession({ draft = (cards) => cards, loadout = [] } = {}) {
   }
 
   function bootstrapOf(cards) {
-    return Promise.resolve({ decks: [], cards, top_up: [], run: { stage: 1, tier: 0, rounds: [] } })
+    return Promise.resolve({
+      decks: [],
+      cards,
+      top_up: [],
+      run: { stage: 1, tier: 0, moons: [], rounds: [] }
+    })
   }
 
   async function seed(cards) {

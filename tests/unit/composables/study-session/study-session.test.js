@@ -4,6 +4,7 @@ import { snapshotOf } from '@/composables/study-session/session-snapshot'
 import { UNOPENED } from '@/composables/study-session/session-boot'
 import { reduce } from '@/composables/study-session/study-session'
 import { SUMMARY_HOLD_MS } from '@/composables/study-session/session-record'
+import { startPowerUps } from '@shared/powerups'
 import { passPoints } from '@shared/rewards'
 import { roundTarget, startScore } from '@shared/round'
 import { DEALT_CARD, bankingScore, dealtFor, testRound } from '@tests/fixtures/study-session'
@@ -59,10 +60,10 @@ function entry(card_id, save = 'saved') {
   return { card_id, result: { card_id, passed: true }, review: {}, prior: {}, save }
 }
 
-function snapshot({ score, target, dealt, powerups, ...overrides } = {}) {
+function snapshot({ score, target, dealt, powerups, moons, ...overrides } = {}) {
   return {
     version: 11,
-    round: testRound({ score, target, dealt, powerups }),
+    round: testRound({ score, target, dealt, powerups, moons }),
     session_id: 'restored',
     deck_ids: [1],
     queue: [1, 2],
@@ -81,7 +82,7 @@ function opened(stored, deck_ids = [1]) {
 const CLIMB = { stage: 2, rounds: [{ stage: 1, score: 120, target: 100 }] }
 
 function bootstrapped(state, cards = [card(1), card(2)], overrides = {}) {
-  const draft = { session_id: 'fresh', cards, sides: {}, tier: 0 }
+  const draft = { session_id: 'fresh', cards, sides: {}, tier: 0, moons: [] }
 
   return reduce(state, {
     type: 'bootstrap-loaded',
@@ -555,7 +556,7 @@ describe('bootstrap-loaded', () => {
 
   test('keeps the round target the same whatever the run tier', () => {
     const cards = [card(1, { review: null })]
-    const draft = { session_id: 'fresh', cards, sides: {}, tier: 2 }
+    const draft = { session_id: 'fresh', cards, sides: {}, tier: 2, moons: [] }
 
     const { state } = bootstrapped(opened(undefined).state, undefined, { draft })
 
@@ -563,11 +564,20 @@ describe('bootstrap-loaded', () => {
   })
 
   test('deals the round at the run tier, off a boss stage', () => {
-    const draft = { session_id: 'fresh', cards: [card(1)], sides: {}, tier: 2 }
+    const draft = { session_id: 'fresh', cards: [card(1)], sides: {}, tier: 2, moons: [] }
 
     const { state } = bootstrapped(opened(undefined).state, undefined, { draft })
 
     expect(state.record.round).toMatchObject({ tier: 2, boss: false })
+  })
+
+  test("deals the round with the draft's moons", () => {
+    const moons = ['eclipse', 'eclipse']
+    const draft = { session_id: 'fresh', cards: [card(1)], sides: {}, tier: 0, moons }
+
+    const { state } = bootstrapped(opened(undefined).state, undefined, { draft })
+
+    expect(state.record.round.moons).toEqual(moons)
   })
 
   test('marks a round dealt on a boss stage as a boss round', () => {
@@ -591,7 +601,13 @@ describe('bootstrap-loaded', () => {
   })
 
   test('seeds the starting sides the draft rolled', () => {
-    const draft = { session_id: 'fresh', cards: [card(1)], sides: { 1: 'back' }, tier: 0 }
+    const draft = {
+      session_id: 'fresh',
+      cards: [card(1)],
+      sides: { 1: 'back' },
+      tier: 0,
+      moons: []
+    }
 
     const { state } = bootstrapped(opened(undefined).state, undefined, { draft })
 
@@ -658,6 +674,23 @@ describe('bootstrap-loaded', () => {
 })
 
 describe('restore-loaded', () => {
+  test("keeps the round's moons and score when the run now holds others", () => {
+    const stored = snapshot({
+      score: bankingScore(),
+      dealt: dealtFor([1, 2]),
+      powerups: startPowerUps([], {}),
+      moons: ['crescent']
+    })
+    const draft = { session_id: 'fresh', cards: [], sides: {}, tier: 0, moons: ['eclipse'] }
+    const loaded = bootstrapped(opened(stored).state, undefined, { draft }).state
+
+    const { state } = restored(loaded)
+    const { state: graded } = reduce(state, { type: 'graded', scheduled: scheduledFor(2) })
+
+    expect(state.record.round.moons).toEqual(['crescent'])
+    expect(graded.record.round.score.points).toBe(1 + 60)
+  })
+
   test("carries the run's climb onto the restored session", () => {
     const resuming = bootstrapped(opened(snapshot()).state).state
 

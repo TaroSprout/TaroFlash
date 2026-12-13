@@ -7,7 +7,6 @@ import {
   NO_RAISE,
   raiseFortune
 } from '@shared/powerups'
-import { FOIL_POINTS_FACTOR, POINTS_PER_PASS } from '@shared/rewards'
 
 describe('definePowerUp', () => {
   test('returns the power-up it was given', () => {
@@ -56,9 +55,9 @@ describe('applyChange', () => {
       hardness: 0,
       foil: false
     },
-    history: [{ card_id: 0, passed: false, is_new: false, before_interval: 0 }]
+    history: [{ card_id: 0, passed: false, is_new: false, before_interval: 0 }],
+    points: 80
   }
-  const PASS_POINTS = 1.5 * POINTS_PER_PASS
 
   test('a raise-fortune change adds its amount to fortune', () => {
     expect(applyChange({ fortune: 1, points: 0 }, raiseFortune(0.1), PLAY)).toEqual({
@@ -83,38 +82,35 @@ describe('applyChange', () => {
     expect(applyChange({ fortune: 1.1, points: 0 }, byTarget, PLAY).fortune).toBe(1.4)
   })
 
-  test('an add-points change adds its share of the pass points, leaving fortune alone', () => {
+  test("an add-points change adds its share of the play's points, leaving fortune alone", () => {
     expect(applyChange(NO_RAISE, addPoints(0.2), PLAY)).toEqual({
       fortune: 0,
-      points: 0.2 * PASS_POINTS
+      points: 0.2 * PLAY.points
     })
   })
 
-  test('an add-points change prices a foil card at its foil pass points', () => {
-    const foil = { ...PLAY, answer: { ...PLAY.answer, foil: true } }
+  test('an add-points change takes the points as given, never re-pricing the card', () => {
+    const foil = { ...PLAY, answer: { ...PLAY.answer, foil: true, risk: 1 } }
 
-    expect(applyChange(NO_RAISE, addPoints(0.5), foil).points).toBeCloseTo(
-      0.5 * PASS_POINTS * FOIL_POINTS_FACTOR,
-      9
-    )
+    expect(applyChange(NO_RAISE, addPoints(0.5), foil).points).toBe(0.5 * PLAY.points)
   })
 
   test('an add-points change prices a failed card as if passed', () => {
     const failed = { ...PLAY, answer: { ...PLAY.answer, passed: false } }
 
-    expect(applyChange(NO_RAISE, addPoints(0.2), failed).points).toBe(0.2 * PASS_POINTS)
+    expect(applyChange(NO_RAISE, addPoints(0.2), failed).points).toBe(0.2 * PLAY.points)
   })
 
   test('works out a share from the play', () => {
     const byHistory = addPoints(({ history }) => history.length * 0.5)
 
-    expect(applyChange(NO_RAISE, byHistory, PLAY).points).toBe(0.5 * PASS_POINTS)
+    expect(applyChange(NO_RAISE, byHistory, PLAY).points).toBe(0.5 * PLAY.points)
   })
 
   test('adds onto the points already raised', () => {
     expect(applyChange({ fortune: 1, points: 10 }, addPoints(0.2), PLAY)).toEqual({
       fortune: 1,
-      points: 10 + 0.2 * PASS_POINTS
+      points: 10 + 0.2 * PLAY.points
     })
   })
 })

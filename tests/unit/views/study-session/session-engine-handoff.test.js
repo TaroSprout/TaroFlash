@@ -35,7 +35,7 @@ function fakePorts(cards, { save = () => Promise.resolve('saved') }) {
         decks: DECKS,
         cards,
         top_up: [],
-        run: { stage: 1, tier: 0, rounds: [] }
+        run: { stage: 1, tier: 0, moons: [], rounds: [] }
       }),
       fetchCards: vi.fn().mockResolvedValue([]),
       saveReview: vi.fn(save),

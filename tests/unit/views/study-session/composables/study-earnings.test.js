@@ -77,7 +77,7 @@ function storedPorts(stored) {
           decks: [],
           cards: CARDS,
           top_up: [],
-          run: { stage: 1, tier: 0, rounds: [] }
+          run: { stage: 1, tier: 0, moons: [], rounds: [] }
         }),
       fetchCards: () => Promise.resolve(CARDS)
     },

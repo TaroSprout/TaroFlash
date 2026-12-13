@@ -12,6 +12,8 @@ export {
   type LapseRecord
 } from './card-hardness.ts'
 export {
+  basePoints,
+  foilFactor,
   NEW_CARD_RISK_RECALL,
   NEW_CARD_ROUND_RECALL,
   passPoints,

@@ -3,7 +3,6 @@ import {
   NO_RAISE,
   type Firing,
   type PayoutFiring,
-  type ScoredAnswerFacts,
   type ScoredAnswerPlay,
   type SlottedPowerUp
 } from './define.ts'
@@ -65,12 +64,7 @@ export function startPowerUps(equipped: readonly SlottedKey[], charges: HandChar
   return { equipped, charges, played: [], firings: [], pending: null }
 }
 
-export function answer(
-  state: PowerUpState,
-  scored: ScoredAnswerFacts,
-  history: readonly ScoredAnswerFacts[]
-): AnswerOutcome {
-  const answerPlay: ScoredAnswerPlay = { answer: scored, history }
+export function answer(state: PowerUpState, answerPlay: ScoredAnswerPlay): AnswerOutcome {
   const start: Fired = { firings: state.firings, payout: [] }
   const fired = loadoutOf(state.equipped).reduce(
     (next, powerUp) => fire(next, powerUp, answerPlay),
