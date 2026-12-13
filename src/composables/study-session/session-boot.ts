@@ -132,7 +132,8 @@ function seedLive(state: LoadingSession, draft: QueueSeed, at: Date): LiveSeed {
   const queue = draft.cards.map((card) => card.id)
   const dealing = [...cards.values()]
   const dealt = dealtOf(state.decks, dealing, at)
-  const round = dealRound(dealt, { stage: state.climb.stage, tier: draft.tier })
+  const { tier, moons } = draft
+  const round = dealRound(dealt, { stage: state.climb.stage, tier, moons })
 
   const live = seed({
     session_id: draft.session_id,

@@ -57,7 +57,7 @@ describe('dealRound', () => {
   test('starts a fresh round over the dealt cards, targeted at the stage', () => {
     const dealt = { 1: DEALT_CARD, 2: { ...DEALT_CARD, risk: 0.5 } }
 
-    expect(dealRound(dealt, { stage: 6, tier: 1 })).toEqual({
+    expect(dealRound(dealt, { stage: 6, tier: 1, moons: [] })).toEqual({
       score: startScore(),
       answers: [],
       powerups: null,
@@ -65,13 +65,14 @@ describe('dealRound', () => {
       target: roundTarget(Object.values(dealt), 6),
       tier: 1,
       boss: true,
+      moons: [],
       crossed_on: null,
       ending: null
     })
   })
 
   test('marks no boss on a stage between bosses', () => {
-    const round = dealRound({ 1: DEALT_CARD }, { stage: 5, tier: 1 })
+    const round = dealRound({ 1: DEALT_CARD }, { stage: 5, tier: 1, moons: [] })
 
     expect(round).toMatchObject({ tier: 1, boss: false })
   })

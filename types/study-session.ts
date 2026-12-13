@@ -1,3 +1,5 @@
+import type { MoonKey } from '@shared/moons'
+
 /**
  * Per-card snapshot captured at the moment of review, before the card's FSRS
  * state is overwritten. This is the raw material the post-session summary
@@ -19,7 +21,12 @@ export type { RoundResult } from '@shared/round'
 
 export type RunRound = { stage: number; score: number; target: number }
 
-export type Run = { stage: number; tier: number; rounds: readonly RunRound[] }
+export type Run = {
+  stage: number
+  tier: number
+  moons: readonly MoonKey[]
+  rounds: readonly RunRound[]
+}
 
 export type RunClimb = Pick<Run, 'stage' | 'rounds'>
 

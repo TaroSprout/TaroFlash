@@ -79,7 +79,7 @@ beforeEach(() => {
   bootstrapRefetch.mockReset()
   runRefetch
     .mockReset()
-    .mockResolvedValue({ status: 'success', data: { stage: 1, tier: 0, rounds: [] } })
+    .mockResolvedValue({ status: 'success', data: { stage: 1, tier: 0, moons: [], rounds: [] } })
   cardsRefetch.mockReset()
   cardsByIdsQueryMock.mockReset()
   sessionBootstrapQueryMock.mockReset()
@@ -102,17 +102,17 @@ describe('api — loading', () => {
 
     expect(sessionBootstrapQueryMock.mock.calls[0][0]()).toEqual([1, 2])
     expect(bootstrapRefetch).toHaveBeenCalledOnce()
-    expect(bootstrap).toEqual({ ...data, run: { stage: 1, tier: 0, rounds: [] } })
+    expect(bootstrap).toEqual({ ...data, run: { stage: 1, tier: 0, moons: [], rounds: [] } })
   })
 
   test('fetchBootstrap resolves the refetched run', async () => {
     bootstrapRefetch.mockResolvedValueOnce({ status: 'success', data: undefined })
-    runRefetch.mockResolvedValueOnce({ status: 'success', data: { stage: 5, tier: 1 } })
+    runRefetch.mockResolvedValueOnce({ status: 'success', data: { stage: 5, tier: 1, moons: [] } })
     const { ports } = makePorts()
 
     const bootstrap = await ports.api.fetchBootstrap([1, 2])
 
-    expect(bootstrap.run).toEqual({ stage: 5, tier: 1 })
+    expect(bootstrap.run).toEqual({ stage: 5, tier: 1, moons: [] })
   })
 
   test('fetchBootstrap rejects when the run refetch fails', async () => {
@@ -133,7 +133,7 @@ describe('api — loading', () => {
       decks: [],
       cards: [],
       top_up: [],
-      run: { stage: 1, tier: 0, rounds: [] }
+      run: { stage: 1, tier: 0, moons: [], rounds: [] }
     })
   })
 

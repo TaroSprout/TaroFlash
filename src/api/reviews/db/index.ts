@@ -1,10 +1,11 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
 import { FRESH_RUN } from '@/utils/run/defaults'
+import { knownMoons } from '@shared/moons'
 import type { ReviewLog } from 'ts-fsrs'
 import type { ReviewPlay, RoundResult, Run, RunRound, SwipeSignals } from '@type/study-session'
 
-type RunRow = Pick<Run, 'stage' | 'tier'>
+type RunRow = Pick<Run, 'stage' | 'tier' | 'moons'>
 
 type RoundRow = { round_stage: number; round_score: number; round_target: number }
 
@@ -138,14 +139,14 @@ export async function fetchRun(): Promise<Run> {
 }
 
 async function fetchRunRow(): Promise<RunRow | null> {
-  const { data, error } = await supabase.from('runs').select('stage, tier').maybeSingle()
+  const { data, error } = await supabase.from('runs').select('stage, tier, moons').maybeSingle()
 
   if (error) {
     logger.error(error.message)
     throw new Error(error.message)
   }
 
-  return data
+  return data && { ...data, moons: knownMoons(data.moons) }
 }
 
 async function fetchRunRounds(limit: number): Promise<RunRound[]> {

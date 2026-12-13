@@ -81,7 +81,7 @@ function opened(stored, deck_ids = [1]) {
 const CLIMB = { stage: 2, rounds: [{ stage: 1, score: 120, target: 100 }] }
 
 function bootstrapped(state, cards = [card(1), card(2)], overrides = {}) {
-  const draft = { session_id: 'fresh', cards, sides: {}, tier: 0 }
+  const draft = { session_id: 'fresh', cards, sides: {}, tier: 0, moons: [] }
 
   return reduce(state, {
     type: 'bootstrap-loaded',
@@ -555,7 +555,7 @@ describe('bootstrap-loaded', () => {
 
   test('keeps the round target the same whatever the run tier', () => {
     const cards = [card(1, { review: null })]
-    const draft = { session_id: 'fresh', cards, sides: {}, tier: 2 }
+    const draft = { session_id: 'fresh', cards, sides: {}, tier: 2, moons: [] }
 
     const { state } = bootstrapped(opened(undefined).state, undefined, { draft })
 
@@ -563,7 +563,7 @@ describe('bootstrap-loaded', () => {
   })
 
   test('deals the round at the run tier, off a boss stage', () => {
-    const draft = { session_id: 'fresh', cards: [card(1)], sides: {}, tier: 2 }
+    const draft = { session_id: 'fresh', cards: [card(1)], sides: {}, tier: 2, moons: [] }
 
     const { state } = bootstrapped(opened(undefined).state, undefined, { draft })
 
@@ -591,7 +591,13 @@ describe('bootstrap-loaded', () => {
   })
 
   test('seeds the starting sides the draft rolled', () => {
-    const draft = { session_id: 'fresh', cards: [card(1)], sides: { 1: 'back' }, tier: 0 }
+    const draft = {
+      session_id: 'fresh',
+      cards: [card(1)],
+      sides: { 1: 'back' },
+      tier: 0,
+      moons: []
+    }
 
     const { state } = bootstrapped(opened(undefined).state, undefined, { draft })
 

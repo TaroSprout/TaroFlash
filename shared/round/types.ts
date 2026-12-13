@@ -1,3 +1,4 @@
+import type { MoonKey } from '@shared/moons'
 import type {
   HandCharges,
   PayoutFiring,
@@ -20,6 +21,7 @@ export type RoundState = {
   target: number
   tier: number
   boss: boolean
+  moons: readonly MoonKey[]
   crossed_on: number | null
   ending: RoundEnding | null
 }
@@ -29,6 +31,8 @@ export type RoundEnding = { played_out: boolean }
 export type RoundDepth = Pick<RoundState, 'tier' | 'boss'>
 
 export type RunDepth = { stage: number; tier: number }
+
+export type DealtRun = RunDepth & { moons: readonly MoonKey[] }
 
 export type Payout = { points: number; firings: readonly PayoutFiring[] }
 

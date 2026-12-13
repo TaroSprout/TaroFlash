@@ -37,10 +37,11 @@ export function testRound({
   target = 1,
   tier = 0,
   boss = false,
+  moons = [],
   crossed_on = null,
   ending = null
 } = {}) {
-  return { score, answers, powerups, dealt, target, tier, boss, crossed_on, ending }
+  return { score, answers, powerups, dealt, target, tier, boss, moons, crossed_on, ending }
 }
 
 export function withRound(record, changes) {
@@ -145,7 +146,7 @@ export function withHand(session, charges = { draw_again: 1 }) {
 export function restoredState({ record, cards, decks, climb }, ctx) {
   const { at } = ctx
   const stored = { ...snapshotOf(record), closed: false }
-  const draft = { session_id: 's2', cards: [], sides: {}, tier: 0 }
+  const draft = { session_id: 's2', cards: [], sides: {}, tier: 0, moons: [] }
   const events = [
     { type: 'opened', deck_ids: record.deck_ids, stored },
     { type: 'bootstrap-loaded', attempt: 1, decks, climb, draft, at },

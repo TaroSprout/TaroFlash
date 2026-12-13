@@ -199,7 +199,7 @@ function createSessionLoader(
     const queue = draftQueue(cards, top_up, index, () => ports.random.next(), at)
     const session_id = ports.random.uuid()
 
-    const draft = { session_id, ...queue, tier: run.tier }
+    const draft = { session_id, ...queue, tier: run.tier, moons: run.moons }
     const climb = { stage: run.stage, rounds: run.rounds }
 
     return { type: 'bootstrap-loaded', attempt, decks, climb, draft, at }

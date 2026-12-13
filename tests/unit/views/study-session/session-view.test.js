@@ -254,7 +254,7 @@ function failedEntry(card_id, prior, review) {
 
 function enginePorts(
   cards,
-  { save, stored, random = 0.25, loadout, run = { stage: 1, tier: 0, rounds: [] } } = {}
+  { save, stored, random = 0.25, loadout, run = { stage: 1, tier: 0, moons: [], rounds: [] } } = {}
 ) {
   return {
     api: {
@@ -394,6 +394,7 @@ describe('run climb', () => {
   const run = {
     stage: 3,
     tier: 0,
+    moons: [],
     rounds: [
       { stage: 1, score: 120, target: 100 },
       { stage: 2, score: 250, target: 200 }

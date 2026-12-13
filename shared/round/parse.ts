@@ -1,4 +1,5 @@
 import { isCount } from '@shared/guards'
+import { knownMoons } from '@shared/moons'
 import { parsePowerUps } from '@shared/powerups'
 import type {
   DealtCard,
@@ -28,6 +29,7 @@ export function parseRound(value: unknown): RoundState | undefined {
     powerups: parsePowerUps(value.powerups) ?? null,
     dealt,
     target,
+    moons: knownMoons(value.moons),
     ...standing
   }
 }

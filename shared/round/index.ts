@@ -1,6 +1,7 @@
 export type {
   ArrivalPreview,
   DealtCard,
+  DealtRun,
   Payout,
   RoundAnswer,
   RoundDepth,
@@ -12,7 +13,7 @@ export type {
   RunDepth
 } from './types.ts'
 
-export { scoreCard, startScore } from './score.ts'
+export { cardPoints, scoreCard, startScore } from './score.ts'
 
 export { BOSS_EVERY, isBossStage, roundResult, roundTarget } from './target.ts'
 

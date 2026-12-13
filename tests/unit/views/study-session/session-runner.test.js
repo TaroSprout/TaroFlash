@@ -276,7 +276,7 @@ describe('createSessionRunner — round', () => {
 })
 
 describe('createSessionRunner — bootstrap', () => {
-  const FRESH = { stage: 1, tier: 0, rounds: [] }
+  const FRESH = { stage: 1, tier: 0, moons: [], rounds: [] }
 
   const ROUND_RECORD = {
     kind: 'record-round',
@@ -303,7 +303,7 @@ describe('createSessionRunner — bootstrap', () => {
       decks: [],
       cards: pile,
       top_up,
-      run: { stage: 1, tier: 0, rounds: [] }
+      run: { stage: 1, tier: 0, moons: [], rounds: [] }
     })
     const report = vi.fn()
     const runner = createSessionRunner(ports, report)
@@ -346,7 +346,7 @@ describe('createSessionRunner — bootstrap', () => {
   })
 
   test('the draft carries the run tier', async () => {
-    const run = { stage: 4, tier: 1, rounds: [] }
+    const run = { stage: 4, tier: 1, moons: [], rounds: [] }
     const ports = bootstrapPorts({ decks: [], cards: [], top_up: [], run })
     const report = vi.fn()
     const runner = createSessionRunner(ports, report)
@@ -360,7 +360,7 @@ describe('createSessionRunner — bootstrap', () => {
 
   test("the load carries the run's stage and finished rounds as its climb", async () => {
     const rounds = [{ stage: 1, score: 120, target: 100 }]
-    const run = { stage: 2, tier: 0, rounds }
+    const run = { stage: 2, tier: 0, moons: [], rounds }
     const ports = bootstrapPorts({ decks: [], cards: [], top_up: [], run })
     const report = vi.fn()
     const runner = createSessionRunner(ports, report)
