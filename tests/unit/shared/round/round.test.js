@@ -258,6 +258,25 @@ describe('finishRound', () => {
     ])
   })
 
+  test('clears a clean sweep that falls short of the target', () => {
+    const target = passPoints(DEALT_CARD) * 3
+    const round = testRound({ dealt: dealtFor([1, 2]), target })
+    const answered = answeredRound(round, [
+      { card_id: 1, passed: true },
+      { card_id: 2, passed: true }
+    ])
+
+    expect(finishRound(answered, PLAYED_OUT).result.cleared).toBe(true)
+  })
+
+  test('misses a round stopped short of the target with every answer passed', () => {
+    const target = passPoints(DEALT_CARD) * 3
+    const round = testRound({ dealt: dealtFor([1, 2]), target })
+    const answered = answeredRound(round, [{ card_id: 1, passed: true }])
+
+    expect(finishRound(answered, STOPPED).result.cleared).toBe(false)
+  })
+
   test('spends nothing on a round without power-ups', () => {
     expect(finishRound(testRound(), PLAYED_OUT).spends).toEqual([])
   })
@@ -319,6 +338,7 @@ describe('roundBonuses', () => {
 
     expect(roundBonuses(answered, PLAYED_OUT)).toEqual([
       { key: 'study.round_cleared', clips: 10 },
+      { key: 'study.clean_sweep', clips: 10 },
       { key: 'study.last_card', clips: 5 }
     ])
   })

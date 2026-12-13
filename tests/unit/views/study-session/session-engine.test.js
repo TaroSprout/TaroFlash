@@ -792,6 +792,7 @@ describe('awards', () => {
     expect(recordOf(engine).phase).toBe('summary')
     expect(ports.rewards.award.mock.calls).toEqual([
       [expect.objectContaining({ kind: 'bank-score', key: 'study.round_cleared', clips: 10 })],
+      [expect.objectContaining({ kind: 'bank-score', key: 'study.clean_sweep', clips: 10 })],
       [expect.objectContaining({ kind: 'bank-score', key: 'study.score_ladder', clips: 10 })]
     ])
   })
@@ -894,6 +895,7 @@ describe('the loadout', () => {
     expect(recordOf(engine).round.score.fortune).toBeCloseTo(2.2)
     expect(ports.rewards.award.mock.calls).toEqual([
       [expect.objectContaining({ kind: 'bank-score', key: 'study.round_cleared', clips: 10 })],
+      [expect.objectContaining({ kind: 'bank-score', key: 'study.clean_sweep', clips: 10 })],
       [expect.objectContaining({ kind: 'bank-score', key: 'study.score_ladder', clips: 10 })]
     ])
   })
