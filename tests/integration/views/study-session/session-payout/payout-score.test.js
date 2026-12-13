@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { nextTick } from 'vue'
-import { outcomeOf } from '@/composables/study-session/session-outcome'
+import { outcomeOf } from '@/composables/study-session'
 import { payoutResultOf } from '@/views/study-session/session-payout/payout'
 import { testRound } from '@tests/fixtures/study-session'
 import { hideTrack } from '@/utils/animations/score-track'

@@ -7,7 +7,7 @@ import {
   rowLabelOf,
   trackEnd
 } from '@/views/study-session/session-payout/payout'
-import { outcomeOf } from '@/composables/study-session/session-outcome'
+import { outcomeOf } from '@/composables/study-session'
 import { testOutcome, testRound } from '@tests/fixtures/study-session'
 
 function result(points, fortune = 1, target = 1000) {
