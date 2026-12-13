@@ -33,7 +33,8 @@ export function roundLoot(
 
 function dropAt(session_id: string, index: number): PowerUpKey {
   const seed = lootOccasion(session_id, index)
-  const pick = Math.floor(unit(seed) * POWER_UPS.length)
+  const roll = unit(seed)
+  const pick = Math.floor(roll * POWER_UPS.length)
 
   return POWER_UPS[pick].item.key
 }
