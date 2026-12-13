@@ -1,8 +1,15 @@
 import { isCount } from '@shared/guards'
 import { parsePowerUps } from '@shared/powerups'
-import type { DealtCard, RoundAnswer, RoundDepth, RoundScore, RoundState } from './types.ts'
+import type {
+  DealtCard,
+  RoundAnswer,
+  RoundDepth,
+  RoundEnding,
+  RoundScore,
+  RoundState
+} from './types.ts'
 
-type RoundStanding = RoundDepth & Pick<RoundState, 'crossed_on'>
+type RoundStanding = RoundDepth & Pick<RoundState, 'crossed_on' | 'ending'>
 
 export function parseRound(value: unknown): RoundState | undefined {
   if (!isObject(value)) return undefined
@@ -27,11 +34,19 @@ export function parseRound(value: unknown): RoundState | undefined {
 
 function parsedStanding(value: Record<string, unknown>): RoundStanding | undefined {
   const { tier, boss, crossed_on } = value
+  const ending = parsedEnding(value.ending)
 
   if (!isCount(tier, 0) || typeof boss !== 'boolean') return undefined
-  if (!isCrossedOn(crossed_on)) return undefined
+  if (!isCrossedOn(crossed_on) || ending === undefined) return undefined
 
-  return { tier, boss, crossed_on }
+  return { tier, boss, crossed_on, ending }
+}
+
+function parsedEnding(ending: unknown): RoundEnding | null | undefined {
+  if (ending === undefined || ending === null) return null
+  if (!isObject(ending) || typeof ending.played_out !== 'boolean') return undefined
+
+  return { played_out: ending.played_out }
 }
 
 function parsedScore(score: unknown): RoundScore | undefined {

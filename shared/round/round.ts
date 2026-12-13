@@ -55,7 +55,8 @@ export function dealRound(
     target,
     tier,
     boss,
-    crossed_on: null
+    crossed_on: null,
+    ending: null
   }
 }
 
@@ -92,6 +93,10 @@ export function answerRound(round: RoundState, { card_id, passed }: RoundAnswer)
   }
 
   return { round: answered, payout }
+}
+
+export function endRound(round: RoundState, ending: RoundEnding): RoundState {
+  return { ...round, ending }
 }
 
 export function previewRound(round: RoundState, card_id: number): ArrivalPreview | null {

@@ -21,6 +21,7 @@ export type RoundState = {
   tier: number
   boss: boolean
   crossed_on: number | null
+  ending: RoundEnding | null
 }
 
 export type RoundEnding = { played_out: boolean }

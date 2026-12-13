@@ -1,4 +1,5 @@
 import {
+  endRound,
   equipRound,
   finishRound,
   type FinishedRound,
@@ -122,9 +123,10 @@ function served(record: SessionRecord, facts: SessionFact[]): Transition {
 }
 
 function finish(record: SessionRecord): Transition {
-  const ending: SessionRecord = { ...record, phase: 'ending' }
-  const round_ending = roundEndingOf(ending)
-  const finished = finishRound(ending.round, round_ending)
+  const round_ending = roundEndingOf(record)
+  const ended = endRound(record.round, round_ending)
+  const ending: SessionRecord = { ...record, phase: 'ending', round: ended }
+  const finished = finishRound(ended, round_ending)
   const banked = [...bankFacts(finished), ...lootFacts(ending)]
   const round = roundEffects(ending, finished.result)
 

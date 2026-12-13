@@ -20,6 +20,7 @@ export {
   answerRound,
   backfillRound,
   dealRound,
+  endRound,
   equipRound,
   finishRound,
   historyOf,

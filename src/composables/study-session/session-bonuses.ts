@@ -12,7 +12,7 @@ import { activeId } from './session-progress'
 import type { SessionRecord } from './session-record-types'
 
 export function roundEndingOf(record: SessionRecord): RoundEnding {
-  return { played_out: activeId(record) === null }
+  return record.round.ending ?? { played_out: activeId(record) === null }
 }
 
 export function recordBonuses(record: SessionRecord): StudyBonus[] {
