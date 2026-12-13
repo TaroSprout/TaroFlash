@@ -149,11 +149,16 @@ describe('restore', () => {
       effects: [FLUSH, CLOSE],
       facts: []
     },
-    'nothing left but not completed ends the session live': {
-      input: { queue: [1], entries: [entry(1)], completed: false },
+    'nothing left but not completed finishes the round live': {
+      input: {
+        queue: [1],
+        entries: [entry(1)],
+        round: roundFrom([entry(1)]),
+        completed: false
+      },
       phase: 'summary',
-      effects: [FLUSH, CLOSE],
-      facts: []
+      effects: [RECORD_ROUND, FLUSH, CLOSE],
+      facts: [cleared(10), sweep(10), LOOT]
     },
     'completed with no passes banks nothing': {
       input: { queue: [1], entries: [], completed: true },

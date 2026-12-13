@@ -41,7 +41,8 @@ export function restore({ entries, completed, ...seeded }: RestoreInput): Transi
     entries: entries.map(failIfPending)
   }
 
-  if (completed || activeId(record) === null) return enterSummary(record)
+  if (completed) return enterSummary(record)
+  if (activeId(record) === null) return finish(record)
 
   return served(record, [])
 }

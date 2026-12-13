@@ -801,6 +801,45 @@ describe('restore-loaded', () => {
     expect(effects.slice(-3)).toEqual(ended(state))
   })
 
+  describe('with every card left to answer gone', () => {
+    function resumedWithoutLast() {
+      const firings = [{ card_id: 1, key: 'beginners_luck' }]
+      const powerups = { ...startPowerUps(['beginners_luck'], {}), firings }
+      const score = { points: 100, fortune: 1 }
+      const dealt = dealtFor([1, 2])
+      const stored = snapshot({ score, target: 100, dealt, powerups })
+      const answers = [{ card_id: 1, passed: true }]
+      const answered = { ...stored, round: { ...stored.round, answers } }
+      const resuming = bootstrapped(opened(answered).state).state
+
+      return restored(resuming, [card(1)])
+    }
+
+    test('finishes the round played out, banking, spending, and granting loot', () => {
+      const { state, effects, facts } = resumedWithoutLast()
+      const kinds = facts.map((fact) => fact.kind)
+
+      expect(state.record.phase).toBe('summary')
+      expect(state.record.round.ending).toEqual({ played_out: true })
+      expect(facts).toContainEqual({ kind: 'bank-score', key: 'study.round_cleared', clips: 10 })
+      expect(kinds).toContain('spend')
+      expect(kinds).toContain('grant-loot')
+      expect(effects).toEqual([NO_COVERS, RECORD_ROUND, ...ended(state)])
+    })
+
+    test('banks nothing again when its payout is restored', () => {
+      const finished = resumedWithoutLast().state
+      const stored = snapshotOf(finished.record)
+      const resuming = bootstrapped(opened(stored).state).state
+
+      const { state, effects, facts } = restored(resuming, [card(1)])
+
+      expect(state.record.phase).toBe('summary')
+      expect(effects).toEqual([NO_COVERS, ...ended(state)])
+      expect(facts).toEqual([])
+    })
+  })
+
   test('drops a result from a stale attempt', () => {
     const resuming = bootstrapped(opened(snapshot()).state).state
 
