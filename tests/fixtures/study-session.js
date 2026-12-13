@@ -1,6 +1,6 @@
 import { Rating } from 'ts-fsrs'
 import { startPowerUps } from '@shared/powerups'
-import { startScore } from '@shared/round'
+import { startScore } from '@/composables/study-session/round-score'
 import { snapshotOf } from '@/composables/study-session/session-snapshot'
 import { START_POSITION, positionOn } from '@/views/study-session/machine/session-position'
 import { IDLE } from '@/views/study-session/machine/session-handoff'

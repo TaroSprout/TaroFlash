@@ -9,7 +9,8 @@ import { snapshotOf } from '@/composables/study-session/session-snapshot'
 import { drop } from '@/composables/study-session/session-record'
 import { startPowerUps } from '@shared/powerups'
 import { POINTS_PER_PASS } from '@shared/rewards'
-import { answerRound, roundLoot } from '@shared/round'
+import { answerRound } from '@/composables/study-session/round'
+import { roundLoot } from '@/composables/study-session/round-loot'
 import {
   DISMISS_OFFER,
   PLAY_DRAW_AGAIN,

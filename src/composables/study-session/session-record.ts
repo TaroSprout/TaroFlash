@@ -1,11 +1,6 @@
-import {
-  endRound,
-  equipRound,
-  finishRound,
-  type FinishedRound,
-  type RoundLoadout,
-  type RoundResult
-} from '@shared/round'
+import { endRound, equipRound, finishRound, type FinishedRound } from './round'
+import type { RoundLoadout } from './round-types'
+import type { RoundResult } from '@type/study-session'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
 import { recordLoot, roundEndingOf } from './session-bonuses'
 import { spendFact, type SessionFact } from './session-facts'

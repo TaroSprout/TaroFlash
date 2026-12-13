@@ -1,5 +1,4 @@
-import type { RoundResult } from '@shared/round'
-import type { RunClimb } from '@type/study-session'
+import type { RunClimb, RoundResult } from '@type/study-session'
 import {
   finishedRoundOf,
   lifecycleOf,

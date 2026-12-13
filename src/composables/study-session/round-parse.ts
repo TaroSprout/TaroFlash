@@ -8,7 +8,7 @@ import type {
   RoundEnding,
   RoundScore,
   RoundState
-} from './types.ts'
+} from './round-types'
 
 type RoundStanding = RoundDepth & Pick<RoundState, 'crossed_on' | 'ending'>
 

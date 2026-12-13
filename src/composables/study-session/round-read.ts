@@ -8,7 +8,7 @@ import {
   type PlayContext,
   type SlottedKey
 } from '@shared/powerups'
-import type { RoundScore, RoundState } from './types.ts'
+import type { RoundScore, RoundState } from './round-types'
 
 const NO_KEYS: readonly SlottedKey[] = []
 

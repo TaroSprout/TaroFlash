@@ -1,13 +1,10 @@
 import type { PowerUpKey } from '@shared/powerups'
 import type { StudyBonus } from '@shared/rewards'
-import {
-  finishRound,
-  roundBonuses,
-  roundClips,
-  roundLoot,
-  type RoundEnding,
-  type RoundResult
-} from '@shared/round'
+import { finishRound } from './round'
+import { roundBonuses, roundClips } from './round-bonuses'
+import { roundLoot } from './round-loot'
+import type { RoundEnding } from './round-types'
+import type { RoundResult } from '@type/study-session'
 import { activeId } from './session-progress'
 import type { SessionRecord } from './session-record-types'
 

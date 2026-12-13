@@ -10,7 +10,9 @@ import {
   SUMMARY_HOLD_MS
 } from '@/composables/study-session/session-record'
 import { startPowerUps } from '@shared/powerups'
-import { answerRound, roundLoot, startScore } from '@shared/round'
+import { answerRound } from '@/composables/study-session/round'
+import { roundLoot } from '@/composables/study-session/round-loot'
+import { startScore } from '@/composables/study-session/round-score'
 import { recordBonuses } from '@/composables/study-session/session-bonuses'
 import { DEALT_CARD, liveSession, testRound } from '@tests/fixtures/study-session'
 

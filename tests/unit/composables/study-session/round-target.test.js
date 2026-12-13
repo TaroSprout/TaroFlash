@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { FOIL_POINTS_FACTOR, passPoints } from '@shared/rewards'
-import { isBossStage, roundResult, roundTarget } from '@shared/round'
+import { isBossStage, roundResult, roundTarget } from '@/composables/study-session/round-target'
 
 describe('roundTarget', () => {
   const HAND = [{ recall: 0.9, risk: 0.1, hardness: 0 }]

@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { POWER_UPS } from '@shared/powerups'
-import { LOOT_DROPS, roundLoot } from '@shared/round'
+import { LOOT_DROPS, roundLoot } from '@/composables/study-session/round-loot'
 import { testRound } from '@tests/fixtures/study-session'
 
 const CLEARED = { points: 5, fortune: 1 }

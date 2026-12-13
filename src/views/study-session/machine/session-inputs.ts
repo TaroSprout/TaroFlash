@@ -1,7 +1,6 @@
 import type { Grade } from 'ts-fsrs'
 import type { ReviewPlay } from '@type/study-session'
 import type { HandKey } from '@shared/powerups'
-import type { RoundLoadout } from '@shared/round'
 import { positionAfter, type NavStep, type SessionPosition } from './session-position'
 import { isStage } from './study-stage'
 import { navStepFor, type NavReadiness } from './session-navigation'
@@ -18,7 +17,8 @@ import {
   hasPendingChoice,
   lifecycleOf,
   type SessionRequest,
-  type StudySession
+  type StudySession,
+  type RoundLoadout
 } from '@/composables/study-session'
 import { returnOf } from './round-return'
 import type { StudyContext, StudyState, StudyUi } from './session-state'

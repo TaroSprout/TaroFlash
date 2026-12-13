@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { startPowerUps } from '@shared/powerups'
-import { parseRound } from '@shared/round'
+import { parseRound } from '@/composables/study-session/round-parse'
 import { DEALT_CARD, testRound } from '@tests/fixtures/study-session'
 
 const VALID = testRound({

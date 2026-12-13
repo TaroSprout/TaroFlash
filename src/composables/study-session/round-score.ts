@@ -1,7 +1,7 @@
 import { moonPercent, type MoonKey } from '@shared/moons'
 import { addFortune, type PayoutFiring } from '@shared/powerups'
 import { basePoints, foilFactor, scoreLadder } from '@shared/rewards'
-import type { DealtCard, Payout, RoundScore } from './types.ts'
+import type { DealtCard, Payout, RoundScore } from './round-types'
 
 const WHOLE_PERCENT = 100
 

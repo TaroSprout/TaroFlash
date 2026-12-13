@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-12T00:00:00Z
+lastUpdated: 2026-12-13T00:00:00Z
 paths:
   - 'src/views/study-session/**'
   - 'src/composables/study-session/**'
@@ -23,6 +23,7 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - **Treat `src/composables/study-session/` as a non-Vue domain module, the one exception to
   [`composables`](./composables.md)' "reusable Vue primitive" meaning** — `no-restricted-imports`
   in `vite.config.ts` bans `vue`, `pinia`, `@pinia/colada`, and `@/components/*` there.
+- **Keep round rules in the domain's `round*.ts` files, never in `shared/`.**
 - **Never import `shell/` from `machine/`** — the machine declares the effects it returns in
   `machine/machine-types.ts`, and the runner consumes them.
 

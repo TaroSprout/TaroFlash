@@ -13,7 +13,9 @@ import {
   startPowerUps
 } from '@shared/powerups'
 import { FOIL_POINTS_FACTOR, POINTS_PER_PASS, studyBonuses } from '@shared/rewards'
-import { answerRound, historyOf, previewRound, roundResult, startScore } from '@shared/round'
+import { answerRound, historyOf, previewRound } from '@/composables/study-session/round'
+import { roundResult } from '@/composables/study-session/round-target'
+import { startScore } from '@/composables/study-session/round-score'
 import { playPowerUp } from '@/composables/study-session/session-powerups'
 import { grade } from '@/composables/study-session/session-grading'
 import { snapshotOf } from '@/composables/study-session/session-snapshot'

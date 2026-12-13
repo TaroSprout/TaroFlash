@@ -1,7 +1,7 @@
 import type { HandKey } from '@shared/powerups'
-import type { RoundResult, RoundState } from '@shared/round'
+import type { RoundState } from './round-types'
 import type { SaveReviewVars } from '@/api/reviews'
-import type { CardReviewResult } from '@type/study-session'
+import type { CardReviewResult, RoundResult } from '@type/study-session'
 import type { SessionFact } from './session-facts'
 
 export type SessionPhase = 'cover' | 'studying' | 'ending' | 'summary'

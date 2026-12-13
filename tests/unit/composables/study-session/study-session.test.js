@@ -6,7 +6,8 @@ import { reduce } from '@/composables/study-session/study-session'
 import { SUMMARY_HOLD_MS } from '@/composables/study-session/session-record'
 import { startPowerUps } from '@shared/powerups'
 import { passPoints } from '@shared/rewards'
-import { roundTarget, startScore } from '@shared/round'
+import { roundTarget } from '@/composables/study-session/round-target'
+import { startScore } from '@/composables/study-session/round-score'
 import { DEALT_CARD, bankingScore, dealtFor, testRound } from '@tests/fixtures/study-session'
 
 const AT = new Date('2026-03-01T12:00:00Z')

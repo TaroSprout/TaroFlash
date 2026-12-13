@@ -7,7 +7,7 @@ import {
   roundEndingOf
 } from '@/composables/study-session/session-bonuses'
 import { passPoints } from '@shared/rewards'
-import { answerRound } from '@shared/round'
+import { answerRound } from '@/composables/study-session/round'
 import { DEALT_CARD, dealtFor, testRound } from '@tests/fixtures/study-session'
 
 const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false }

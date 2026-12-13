@@ -12,7 +12,7 @@ import {
   type RewardKey,
   type StudyBonus
 } from '@shared/rewards'
-import { roundResult, type RoundScore } from '@shared/round'
+import { roundResult, type RoundScore } from '@/composables/study-session'
 import { currentLocale } from '@/i18n'
 import { formatCount } from '@/utils/number'
 import type { TrackMark } from '../session-score/score-track.vue'

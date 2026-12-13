@@ -2,14 +2,6 @@ import type { Grade } from 'ts-fsrs'
 import type { RunClimb } from '@type/study-session'
 import type { HandCharges, PowerUpKey, SlottedKey } from '@shared/powerups'
 import type { StudyBonus } from '@shared/rewards'
-import {
-  overdueIdsOf,
-  roundLoadout,
-  roundScore,
-  targetOf,
-  type ArrivalPreview,
-  type RoundScore
-} from '@shared/round'
 import { FRESH_CLIMB } from '@/utils/run/defaults'
 import { displaySideOf } from './card-flip'
 import {
@@ -36,7 +28,13 @@ import {
   type FaceSide,
   type HandLeft,
   type SessionRecord,
-  type StudySession
+  type StudySession,
+  overdueIdsOf,
+  roundLoadout,
+  roundScore,
+  targetOf,
+  type ArrivalPreview,
+  type RoundScore
 } from '@/composables/study-session'
 import { isPouchOpen } from './session-chrome'
 import { editCardOf, type SessionPosition } from './session-position'

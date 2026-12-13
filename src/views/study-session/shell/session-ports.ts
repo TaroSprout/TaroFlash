@@ -1,11 +1,15 @@
 import type { Grade } from 'ts-fsrs'
-import type { RoundLoadout } from '@shared/round'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SfxRole } from '@/sfx/roles'
 import type { Run } from '@type/study-session'
 import type { PathPlay, ScorePlay } from '../machine/screen-effects'
 import type { SessionPrompts } from '../machine/session-prompts'
-import type { SaveStatus, PersistedSession, RoundEffect } from '@/composables/study-session'
+import type {
+  SaveStatus,
+  PersistedSession,
+  RoundEffect,
+  RoundLoadout
+} from '@/composables/study-session'
 import type { BankEffect, GrantEffect, SpendEffect } from '../machine/machine-types'
 
 export type SessionBootstrap = {

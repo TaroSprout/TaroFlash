@@ -4,13 +4,14 @@ import {
   type HandKey,
   type PendingChoice
 } from '@shared/powerups'
-import { canPlayRound, roundCharges } from '@shared/round'
 import {
   recordOf,
   pendingChoiceOf,
   playContextOf,
   type SessionRecord,
-  type StudySession
+  type StudySession,
+  canPlayRound,
+  roundCharges
 } from '@/composables/study-session'
 
 export type OfferedCard = {

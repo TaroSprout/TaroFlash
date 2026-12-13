@@ -17,7 +17,7 @@ import {
   type Reward,
   type StudyBonus
 } from '@shared/rewards'
-import type { RoundLoadout } from '@shared/round'
+import type { RoundLoadout } from '@/composables/study-session'
 import { useInventoryStore } from '@/stores/inventory'
 import { useRewardStore } from '@/stores/rewards'
 import type { BankEffect, GrantEffect, SpendEffect } from '../machine/machine-types'

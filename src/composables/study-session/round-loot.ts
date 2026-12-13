@@ -1,7 +1,7 @@
 import { POWER_UPS, type PowerUpKey } from '@shared/powerups'
 import { lootOccasion } from '@shared/rewards'
-import { isRoundCleared } from './clear.ts'
-import type { RoundEnding, RoundState } from './types.ts'
+import { isRoundCleared } from './round-clear'
+import type { RoundEnding, RoundState } from './round-types'
 
 export const LOOT_DROPS = { round: 1, boss: 2 } as const
 
