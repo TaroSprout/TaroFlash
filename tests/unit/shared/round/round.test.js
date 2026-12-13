@@ -4,6 +4,7 @@ import { passPoints } from '@shared/rewards'
 import {
   answerRound,
   backfillRound,
+  cardPoints,
   clearTierOf,
   dealRound,
   endRound,
@@ -23,6 +24,10 @@ import { DEALT_CARD, dealtFor, testRound } from '@tests/fixtures/study-session'
 
 const NEW_CARD = { ...DEALT_CARD, is_new: true }
 
+const HARD_CARD = { ...DEALT_CARD, risk: 0.5, hardness: 0.5, hard: true }
+
+const FOIL_CARD = { ...DEALT_CARD, foil: true }
+
 const CTX = { card_id: 1, pool: [2, 3] }
 
 const PLAYED_OUT = { played_out: true }
@@ -33,6 +38,14 @@ const SLOTTED = ['beginners_luck', 'steady_hand', 'hot_hand', 'redemption', 'gri
 
 function luckyRound(dealt = { 1: NEW_CARD, 2: DEALT_CARD }) {
   return testRound({ dealt, powerups: startPowerUps(['beginners_luck'], {}) })
+}
+
+function moonRound(card, moons, equipped = []) {
+  return testRound({ dealt: { 1: card }, moons, powerups: startPowerUps(equipped, {}) })
+}
+
+function scoredPoints(round, passed = true) {
+  return answerRound(round, { card_id: 1, passed }).round.score.points
 }
 
 function answeredRound(round, answers) {
@@ -75,6 +88,23 @@ describe('dealRound', () => {
     const round = dealRound({ 1: DEALT_CARD }, { stage: 5, tier: 1, moons: [] })
 
     expect(round).toMatchObject({ tier: 1, boss: false })
+  })
+
+  test('sets the same target whatever moons the run holds', () => {
+    const dealt = { 1: HARD_CARD, 2: FOIL_CARD }
+    const plain = dealRound(dealt, { stage: 2, tier: 0, moons: [] })
+    const raised = dealRound(dealt, { stage: 2, tier: 0, moons: ['eclipse', 'crescent'] })
+
+    expect(raised.target).toBe(plain.target)
+  })
+
+  test('keeps the moons it was dealt when the list they came from changes', () => {
+    const moons = ['eclipse', 'eclipse']
+    const round = dealRound({ 1: HARD_CARD }, { stage: 1, tier: 0, moons })
+
+    moons.push('crescent')
+
+    expect(round.moons).toEqual(['eclipse', 'eclipse'])
   })
 })
 
@@ -196,7 +226,53 @@ describe('answerRound', () => {
   })
 })
 
+describe('cardPoints', () => {
+  test.each([
+    ['plain', DEALT_CARD],
+    ['hard', HARD_CARD],
+    ['foil', FOIL_CARD]
+  ])('prices a %s card at its pass points with no moons', (_, card) => {
+    expect(cardPoints(card, [])).toBe(passPoints(card))
+  })
+
+  test('raises by moons before foil multiplies', () => {
+    expect(cardPoints(FOIL_CARD, ['blue_moon'])).toBe(150)
+  })
+
+  test('adds eight crescents without losing a fraction', () => {
+    const moons = Array.from({ length: 8 }, () => 'crescent')
+
+    expect(cardPoints(DEALT_CARD, moons)).toBe(130)
+  })
+})
+
+describe('answerRound with moons', () => {
+  test('two eclipses triple a passed hard card', () => {
+    expect(scoredPoints(moonRound(HARD_CARD, ['eclipse', 'eclipse']))).toBe(300)
+  })
+
+  test('Long Shot pays its share of the raised points', () => {
+    expect(scoredPoints(moonRound(HARD_CARD, ['eclipse'], ['long_shot']))).toBe(300)
+  })
+
+  test('Consolation pays its share of the raised points on a fail', () => {
+    expect(scoredPoints(moonRound(HARD_CARD, ['eclipse'], ['consolation']), false)).toBe(40)
+  })
+
+  test('a fail alone pays nothing', () => {
+    expect(scoredPoints(moonRound(HARD_CARD, ['eclipse']), false)).toBe(0)
+  })
+})
+
 describe('previewRound', () => {
+  test('previews the raised points a pass then banks', () => {
+    const round = moonRound(HARD_CARD, ['eclipse', 'crescent'], ['long_shot'])
+    const { payout } = answerRound(round, { card_id: 1, passed: true })
+
+    expect(payout.points).toBe(220)
+    expect(previewRound(round, 1)).toEqual({ card_id: 1, ...payout })
+  })
+
   test('previews the payout a pass on the card would bring', () => {
     const round = luckyRound()
     const { payout } = answerRound(round, { card_id: 1, passed: true })

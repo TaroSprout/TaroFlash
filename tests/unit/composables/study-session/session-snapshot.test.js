@@ -313,6 +313,12 @@ describe('parseSnapshot', () => {
     expect(parseSnapshot(stored({ round }))).toBeUndefined()
   })
 
+  test('resumes a version 11 snapshot saved without moons with none', () => {
+    const { moons: _, ...round } = testRound()
+
+    expect(parseSnapshot(stored({ round })).round.moons).toEqual([])
+  })
+
   test('round-trips the answers in the order they were given', () => {
     const answers = [
       { card_id: 2, passed: false },

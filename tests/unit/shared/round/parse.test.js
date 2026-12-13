@@ -14,6 +14,7 @@ const VALID = testRound({
   target: 30,
   tier: 2,
   boss: true,
+  moons: ['eclipse', 'crescent', 'eclipse'],
   crossed_on: 1,
   ending: { played_out: true }
 })
@@ -91,6 +92,19 @@ describe('parseRound', () => {
     ['without a boolean', { played_out: 'yes' }]
   ])('rejects an ending %s', (_, ending) => {
     expect(parseRound({ ...stored(VALID), ending })).toBeUndefined()
+  })
+
+  test.each([
+    ['missing', undefined],
+    ['not a list', 'eclipse']
+  ])('reads moons %s as none', (_, moons) => {
+    expect(parseRound({ ...stored(VALID), moons }).moons).toEqual([])
+  })
+
+  test('drops a moon it does not know, keeping the rest', () => {
+    const moons = ['eclipse', 'half_moon', 'eclipse']
+
+    expect(parseRound({ ...stored(VALID), moons }).moons).toEqual(['eclipse', 'eclipse'])
   })
 
   test('accepts a round with no crossing card', () => {
