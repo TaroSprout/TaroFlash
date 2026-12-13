@@ -14,7 +14,8 @@ const VALID = testRound({
   target: 30,
   tier: 2,
   boss: true,
-  crossed_on: 1
+  crossed_on: 1,
+  ending: { played_out: true }
 })
 
 function stored(round) {
@@ -77,6 +78,19 @@ describe('parseRound', () => {
     ['not a number', '1']
   ])('rejects a crossing card %s', (_, crossed_on) => {
     expect(parseRound({ ...stored(VALID), crossed_on })).toBeUndefined()
+  })
+
+  test('reads a round saved before it held an ending as not yet ended', () => {
+    const { ending: _, ...legacy } = stored(VALID)
+
+    expect(parseRound(legacy).ending).toBeNull()
+  })
+
+  test.each([
+    ['not an object', 'played_out'],
+    ['without a boolean', { played_out: 'yes' }]
+  ])('rejects an ending %s', (_, ending) => {
+    expect(parseRound({ ...stored(VALID), ending })).toBeUndefined()
   })
 
   test('accepts a round with no crossing card', () => {

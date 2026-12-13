@@ -6,6 +6,7 @@ import {
   backfillRound,
   clearTierOf,
   dealRound,
+  endRound,
   equipRound,
   finishRound,
   historyOf,
@@ -64,7 +65,8 @@ describe('dealRound', () => {
       target: roundTarget(Object.values(dealt), 6),
       tier: 1,
       boss: true,
-      crossed_on: null
+      crossed_on: null,
+      ending: null
     })
   })
 
@@ -238,6 +240,12 @@ describe('playRound', () => {
     expect(played.round).not.toBe(round)
     expect(played.round.powerups.pending).not.toBeNull()
     expect(played.round.dealt).toBe(round.dealt)
+  })
+})
+
+describe('endRound', () => {
+  test('saves how the round ended', () => {
+    expect(endRound(testRound(), PLAYED_OUT).ending).toEqual(PLAYED_OUT)
   })
 })
 

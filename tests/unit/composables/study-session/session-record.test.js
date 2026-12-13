@@ -11,6 +11,7 @@ import {
 } from '@/composables/study-session/session-record'
 import { startPowerUps } from '@shared/powerups'
 import { answerRound, roundLoot, startScore } from '@shared/round'
+import { recordBonuses } from '@/composables/study-session/session-bonuses'
 import { DEALT_CARD, liveSession, testRound } from '@tests/fixtures/study-session'
 
 const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false }
@@ -525,6 +526,14 @@ describe('drop', () => {
       effects: [],
       facts: []
     })
+  })
+
+  test('dropping the last unserved card after a stop keeps the round stopped', () => {
+    const { record: stopped } = stop(record('studying', [1, 2], [entry(1)], { target: 1000 }))
+    const next = drop(stopped, 2)
+
+    expect(next.record.round.ending).toEqual({ played_out: false })
+    expect(recordBonuses(next.record)).not.toContainEqual({ key: 'study.clean_sweep', clips: 10 })
   })
 
   test('dropping the stopped-on card from the summary does not end it twice', () => {
