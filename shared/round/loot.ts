@@ -1,7 +1,7 @@
 import { POWER_UPS, type PowerUpKey } from '@shared/powerups'
 import { lootOccasion } from '@shared/rewards'
-import { roundResult } from './target.ts'
-import type { RoundState } from './types.ts'
+import { isRoundCleared } from './clear.ts'
+import type { RoundEnding, RoundState } from './types.ts'
 
 export const LOOT_DROPS = { round: 1, boss: 2 } as const
 
@@ -19,10 +19,12 @@ const MIX_SHIFTS = { first: 15, second: 7, last: 14 } as const
 
 const MIX_ODD = 61
 
-export function roundLoot(session_id: string, round: RoundState): PowerUpKey[] {
-  const { cleared } = roundResult({ target: round.target, ...round.score })
-
-  if (!cleared) return []
+export function roundLoot(
+  session_id: string,
+  round: RoundState,
+  ending: RoundEnding
+): PowerUpKey[] {
+  if (!isRoundCleared(round, ending)) return []
 
   const count = round.boss ? LOOT_DROPS.boss : LOOT_DROPS.round
 

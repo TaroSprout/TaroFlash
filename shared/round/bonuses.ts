@@ -1,4 +1,5 @@
 import { bonusClips, studyBonuses, type StudyBonus } from '@shared/rewards'
+import { isCleanSweep } from './clear.ts'
 import { roundResult } from './target.ts'
 import type { RoundEnding, RoundState } from './types.ts'
 
@@ -10,6 +11,7 @@ export function roundBonuses(round: RoundState, ending: RoundEnding): StudyBonus
   const result = roundResult({ target: round.target, ...round.score })
   const moments = {
     clear_tier: clearTierOf(round),
+    clean_sweep: isCleanSweep(round, ending),
     last_card: isLastCard(round, ending),
     best_synergy: bestSynergyOf(round)
   }
