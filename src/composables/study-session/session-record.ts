@@ -29,9 +29,7 @@ export function seed({ session_id, deck_ids, queue, sides, round }: SeedInput): 
     round
   }
 
-  if (activeId(record) !== null) return served(record, [])
-
-  return enterSummary(record)
+  return served(record, [])
 }
 
 export function restore({ entries, completed, ...seeded }: RestoreInput): Transition {

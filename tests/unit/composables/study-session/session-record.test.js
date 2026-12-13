@@ -97,14 +97,6 @@ describe('seed', () => {
 
     expect(seeded.record.sides).toEqual({ 2: 'back' })
   })
-
-  test('an empty queue lands on the summary and ends the session live', () => {
-    expect(seed({ ...SESSION, round: UNPLAYED, queue: [] })).toEqual({
-      record: record('summary', []),
-      effects: [FLUSH, CLOSE],
-      facts: []
-    })
-  })
 })
 
 describe('restore', () => {

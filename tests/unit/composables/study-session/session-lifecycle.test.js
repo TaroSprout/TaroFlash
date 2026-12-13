@@ -276,13 +276,13 @@ describe('lifecycle', () => {
     expect(store.can_start.value).toBe(true)
   })
 
-  test('an empty seed lands on the payout without exiting', async () => {
+  test('an empty seed releases the session and exits', async () => {
     const { session, store } = makeSession()
 
     await session.seed([])
 
-    expect(store.state.value).toBe('summary')
-    expect(session.exited()).not.toHaveBeenCalled()
+    expect(store.status.value).toBe('released')
+    expect(session.exited()).toHaveBeenCalledOnce()
   })
 
   test('start moves the cover into studying', async () => {
@@ -670,14 +670,28 @@ describe('dropping', () => {
     expect(store.active_card.value?.id).toBe(702)
   })
 
-  test('dropping the last card of a session that banks no clips shows the payout', async () => {
-    const { session, store } = makeSession()
-    await session.seed([makeCard({ id: 703, deck_id: 1 })])
+  test('dropping the last card of an answered session that banks no clips shows the payout', async () => {
+    const { session, store, award } = await startedSession([703, 704])
+    session.review(Rating.Again)
+    await flushPromises()
 
-    session.drop(703)
+    session.drop(704)
 
     expect(store.state.value).toBe('summary')
     expect(store.active_card.value).toBeUndefined()
+    expect(award).not.toHaveBeenCalled()
+    expect(session.exited()).not.toHaveBeenCalled()
+  })
+
+  test('dropping the last card before any answer exits without closing the session', async () => {
+    const { session, store } = makeSession()
+    await session.seed([makeCard({ id: 705, deck_id: 1 })])
+
+    session.drop(705)
+
+    expect(store.status.value).toBe('released')
+    expect(session.exited()).toHaveBeenCalledOnce()
+    expect(mockCloseSessionMutate).not.toHaveBeenCalled()
   })
 })
 
@@ -863,12 +877,12 @@ describe('closing the session', () => {
     expect(state_seen).toBe('summary')
   })
 
-  test('closes once when the seed is empty', async () => {
+  test('never closes a session whose seed is empty', async () => {
     const { session } = makeSession()
 
     await session.seed([])
 
-    expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
+    expect(mockCloseSessionMutate).not.toHaveBeenCalled()
   })
 
   test('a restore into a confirmed-closed session flushes the decks without closing', async () => {

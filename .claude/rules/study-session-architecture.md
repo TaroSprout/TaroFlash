@@ -40,7 +40,10 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
   reach — never by writing `phase` from outside one.
 - Decide stop vs. release on leave in `reduce` (`left`), never at the call site.
 - **Show the payout for every session that reaches `summary`, even one that banks no clips** —
-  never release it in `reduce` or skip it with a Vue check on `session_clips`.
+  never skip it with a Vue check on `session_clips`.
+- **Release a session left with no cards and no answers in `reduce`, before it reaches `summary`** —
+  at boot (a fresh hand, the next round, a resume) and when a removal takes the last card — with no
+  payout and no `close`, never in Vue or at the call site.
 - **Start the next round from the payout with the `cash-out` intent, which requests `next-round`**
   — the session goes back to `loading` in the same modal, never through an exit and a reopen.
 - Hold the card-save `saving` flag on the live `StudySession`, never in a ref or the persisted

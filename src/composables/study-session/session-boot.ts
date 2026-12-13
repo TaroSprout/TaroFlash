@@ -117,6 +117,7 @@ function bootstrapLoaded(
   const loaded: LoadingSession = { ...state, decks, climb }
   const snapshot = loaded.pending_restore
 
+  if (!snapshot && !draft.cards.length) return release()
   if (!snapshot) return seedLive(loaded, draft, at)
   if (!snapshot.queue.length) return restoreLoaded(loaded, [], at)
 
@@ -176,6 +177,9 @@ function restoreLoaded(state: LoadingSession, cards: Card[], at: Date): BootTran
 
   const content = contentOf(cards, at)
   const input = restoreInputOf(snapshot, content, at)
+
+  if (isEmptyHand(input)) return release()
+
   const undealt = undealtOf(input, content)
   const backfill = dealtOf(state.decks, undealt, at)
   const round = backfillRound(input.round, backfill)
@@ -183,6 +187,10 @@ function restoreLoaded(state: LoadingSession, cards: Card[], at: Date): BootTran
   const live = resume(restored)
 
   return liveSeedOf(live, content, state)
+}
+
+function isEmptyHand({ completed, entries, queue }: RestoreInput): boolean {
+  return !completed && !entries.length && !queue.length
 }
 
 function liveSeedOf(
