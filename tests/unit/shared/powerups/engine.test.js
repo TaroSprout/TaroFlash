@@ -10,7 +10,7 @@ import {
   play,
   startPowerUps
 } from '@shared/powerups'
-import { scoreLadder } from '@shared/rewards'
+import { POINTS_PER_PASS, scoreLadder } from '@shared/rewards'
 
 const PLAIN = { risk: 0, hardness: 0, is_new: false, before_interval: 0, target_retention: 0.9 }
 const NEW = { is_new: true }
@@ -21,10 +21,14 @@ function scored(card_id, passed = true, facts = {}) {
   return { ...PLAIN, card_id, passed, ...facts }
 }
 
+function playOf(answer, history) {
+  return { answer, history, points: POINTS_PER_PASS }
+}
+
 function answered(answers, equipped = []) {
   return answers.reduce(
     ({ state, payouts, history }, next) => {
-      const outcome = answer(state, next, history)
+      const outcome = answer(state, playOf(next, history))
 
       return {
         state: outcome.state,
@@ -143,16 +147,16 @@ describe('answer', () => {
   test('reads the history it is given, not one of its own', () => {
     const cold = startPowerUps(['hot_hand'], {})
 
-    expect(answer(cold, scored(9), run(5)).firings).toEqual([
+    expect(answer(cold, playOf(scored(9), run(5))).firings).toEqual([
       { key: 'hot_hand', fortune: 0.1, points: 0 }
     ])
-    expect(answer(cold, scored(9), []).firings).toEqual([])
+    expect(answer(cold, playOf(scored(9), [])).firings).toEqual([])
   })
 
   test('leaves the state it was given untouched, so a discarded result previews', () => {
     const before = answered(run(5), ['hot_hand']).state
     const kept = structuredClone(before)
-    const preview = answer(before, scored(9), run(5))
+    const preview = answer(before, playOf(scored(9), run(5)))
 
     expect(preview.firings).toEqual([{ key: 'hot_hand', fortune: 0.1, points: 0 }])
     expect(before).toEqual(kept)
@@ -221,7 +225,7 @@ describe('answer fortune folding', () => {
     ).state
 
     expect(traded.played).toEqual([{ key: 'draw_again', card_id: 6, picked: 7 }])
-    expect(answer(traded, scored(7), run(5)).firings).toEqual([
+    expect(answer(traded, playOf(scored(7), run(5))).firings).toEqual([
       { key: 'hot_hand', fortune: 0.1, points: 0 }
     ])
   })

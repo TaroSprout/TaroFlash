@@ -1,5 +1,4 @@
 import type { ItemDeclaration, ItemKey } from '@shared/items'
-import { passPoints } from '@shared/rewards'
 import type { SlottedKey } from './registry.ts'
 
 export type PowerUpPlay = 'slotted' | 'hand'
@@ -33,7 +32,7 @@ export type AnswerPlay = {
   history: readonly ScoredAnswerFacts[]
 }
 
-export type ScoredAnswerPlay = AnswerPlay & { answer: ScoredAnswerFacts }
+export type ScoredAnswerPlay = AnswerPlay & { answer: ScoredAnswerFacts; points: number }
 
 export type Amount = number | ((play: AnswerPlay) => number)
 
@@ -112,9 +111,8 @@ function raisedFortune(fortune: number, by: Amount, play: AnswerPlay): number {
 
 function pointsShare(share: Amount, play: ScoredAnswerPlay): number {
   const fraction = amountOf(share, play)
-  const base = passPoints(play.answer)
 
-  return fraction * base
+  return fraction * play.points
 }
 
 function amountOf(amount: Amount, play: AnswerPlay): number {

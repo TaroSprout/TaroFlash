@@ -145,11 +145,12 @@ describe('answerRound', () => {
   test('folds the power-up firings into the score and carries the fired state', () => {
     const round = luckyRound()
     const scored = { ...NEW_CARD, card_id: 1, passed: true }
-    const outcome = answer(round.powerups, scored, [])
+    const points = passPoints(NEW_CARD)
+    const outcome = answer(round.powerups, { answer: scored, history: [], points })
     const { round: answered, payout } = answerRound(round, { card_id: 1, passed: true })
 
     expect(outcome.firings).not.toEqual([])
-    expect(payout).toEqual({ points: passPoints(NEW_CARD), firings: outcome.firings })
+    expect(payout).toEqual({ points, firings: outcome.firings })
     expect(answered.score.fortune).toBeGreaterThan(startScore().fortune)
     expect(answered.powerups).toEqual(outcome.state)
   })

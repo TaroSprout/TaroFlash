@@ -12,10 +12,10 @@ import {
 import { FOIL_POINTS_FACTOR, POINTS_PER_PASS } from '@shared/rewards'
 import { passPlay } from '@tests/fixtures/power-up-play'
 
-function scoredPlay(facts = {}) {
+function scoredPlay(points, facts = {}) {
   const { answer, history } = passPlay(facts)
 
-  return { answer: { card_id: 1, risk: 0, hardness: 0, ...answer }, history }
+  return { answer: { card_id: 1, risk: 0, hardness: 0, ...answer }, history, points }
 }
 
 function raiseOf(play) {
@@ -49,15 +49,15 @@ describe('longShot', () => {
   })
 
   test('adds half the pass points and no Fortune', () => {
-    expect(raiseOf(scoredPlay({ hard: true }))).toEqual({
+    expect(raiseOf(scoredPlay(POINTS_PER_PASS, { hard: true }))).toEqual({
       fortune: 0,
       points: 0.5 * POINTS_PER_PASS
     })
   })
 
   test('stacks with foil to two and a quarter times a plain pass', () => {
-    const points = raiseOf(scoredPlay({ hard: true, foil: true })).points
     const foilPass = POINTS_PER_PASS * FOIL_POINTS_FACTOR
+    const { points } = raiseOf(scoredPlay(foilPass, { hard: true, foil: true }))
 
     expect(foilPass + points).toBeCloseTo(2.25 * POINTS_PER_PASS, 9)
   })

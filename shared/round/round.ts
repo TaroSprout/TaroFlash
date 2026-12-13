@@ -7,6 +7,7 @@ import {
   type PlayContext,
   type PlayOutcome,
   type ScoredAnswerFacts,
+  type ScoredAnswerPlay,
   type Spend
 } from '@shared/powerups'
 import { passPoints, type StudyBonus } from '@shared/rewards'
@@ -79,10 +80,11 @@ export function answerRound(round: RoundState, { card_id, passed }: RoundAnswer)
   if (!dealt || isAnswered(round, card_id)) return { round, payout: NO_PAYOUT }
 
   const scored: ScoredAnswerFacts = { ...dealt, card_id, passed }
-  const points = passed ? passPoints(scored) : 0
+  const card_points = passPoints(dealt)
   const history = historyOf(round)
-  const outcome = round.powerups ? answer(round.powerups, scored, history) : null
-  const payout: Payout = { points, firings: outcome?.firings ?? [] }
+  const scored_play: ScoredAnswerPlay = { answer: scored, history, points: card_points }
+  const outcome = round.powerups ? answer(round.powerups, scored_play) : null
+  const payout: Payout = { points: passed ? card_points : 0, firings: outcome?.firings ?? [] }
   const score = scoreCard(round.score, payout)
   const answered: RoundState = {
     ...round,
