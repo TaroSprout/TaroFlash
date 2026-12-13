@@ -1,4 +1,4 @@
-import { defineReward, occasion } from './define.ts'
+import { defineReward } from './define.ts'
 
 export const scoreLadder = defineReward({
   key: 'study.score_ladder',
@@ -11,6 +11,11 @@ export const roundCleared = defineReward({
   clips_per_tier: 3
 })
 
+export const cleanSweep = defineReward({
+  key: 'study.clean_sweep',
+  clips: 10
+})
+
 export const lastCard = defineReward({
   key: 'study.last_card',
   clips: 5
@@ -20,24 +25,4 @@ export const synergy = defineReward({
   key: 'study.synergy'
 })
 
-export const STUDY_REWARDS = [scoreLadder, roundCleared, lastCard, synergy] as const
-
-export function scoreLadderOccasion(session_id: string): string {
-  return occasion('session', session_id, 'ladder')
-}
-
-export function roundClearedOccasion(session_id: string): string {
-  return occasion('session', session_id, 'cleared')
-}
-
-export function lastCardOccasion(session_id: string): string {
-  return occasion('session', session_id, 'last-card')
-}
-
-export function synergyOccasion(session_id: string): string {
-  return occasion('session', session_id, 'synergy')
-}
-
-export function lootOccasion(session_id: string, index: number): string {
-  return occasion('session', session_id, 'loot', index)
-}
+export const STUDY_REWARDS = [scoreLadder, roundCleared, cleanSweep, lastCard, synergy] as const

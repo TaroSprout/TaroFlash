@@ -20,17 +20,15 @@ export {
   roundRecall,
   type PassForecast
 } from './pass-points.ts'
+export { cleanSweep, lastCard, roundCleared, scoreLadder, synergy } from './study.ts'
 export {
-  lastCard,
+  cleanSweepOccasion,
   lastCardOccasion,
   lootOccasion,
-  roundCleared,
   roundClearedOccasion,
-  scoreLadder,
   scoreLadderOccasion,
-  synergy,
   synergyOccasion
-} from './study.ts'
+} from './study-occasions.ts'
 export {
   bonusClips,
   ladderClips,
