@@ -14,7 +14,7 @@ import {
   previewRound
 } from '@/composables/study-session/round'
 import { cardPoints, startScore } from '@/composables/study-session/round-score'
-import { clearTierOf, roundBonuses, roundClips } from '@/composables/study-session/round-bonuses'
+import { clearTierOf, roundBonuses } from '@/composables/study-session/round-bonuses'
 import { roundResult, roundTarget } from '@/composables/study-session/round-target'
 import { DEALT_CARD, dealtFor, testRound } from '@tests/fixtures/study-session'
 
@@ -481,18 +481,6 @@ describe('roundBonuses', () => {
     const round = firedRound(firingsOn(1, 2))
 
     expect(roundBonuses(round, STOPPED)).toEqual([{ key: 'study.synergy', clips: 2, count: 2 }])
-  })
-})
-
-describe('roundClips', () => {
-  test('sums every bonus the round pays', () => {
-    const round = testRound({ score: { points: 150, fortune: 1 }, target: 100 })
-
-    expect(roundClips(round, PLAYED_OUT)).toBe(20)
-  })
-
-  test('pays nothing for an unanswered round', () => {
-    expect(roundClips(testRound({ target: 100 }), PLAYED_OUT)).toBe(0)
   })
 })
 

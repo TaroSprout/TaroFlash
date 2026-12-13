@@ -40,7 +40,9 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
   reach — never by writing `phase` from outside one.
 - Decide stop vs. release on leave in `reduce` (`left`), never at the call site.
 - **Show the payout for every session that reaches `summary`, even one that banks no clips** —
-  never skip it with a Vue check on `session_clips`.
+  never skip it with a Vue check on what the round paid.
+- **Read what a round paid only through `outcomeOf` or the view's `round_outcome`.**
+- **Set `round.ending` only in `finish` (`session-record.ts`).**
 - **Release a session left with no cards and no answers in `reduce`, before it reaches `summary`** —
   at boot (a fresh hand, the next round, a resume) and when a removal takes the last card — with no
   payout and no `close`, never in Vue or at the call site.

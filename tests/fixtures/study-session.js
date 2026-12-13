@@ -1,6 +1,7 @@
 import { Rating } from 'ts-fsrs'
 import { startPowerUps } from '@shared/powerups'
 import { startScore } from '@/composables/study-session/round-score'
+import { roundResult } from '@/composables/study-session/round-target'
 import { snapshotOf } from '@/composables/study-session/session-snapshot'
 import { START_POSITION, positionOn } from '@/views/study-session/machine/session-position'
 import { IDLE } from '@/views/study-session/machine/session-handoff'
@@ -42,6 +43,18 @@ export function testRound({
   ending = null
 } = {}) {
   return { score, answers, powerups, dealt, target, tier, boss, moons, crossed_on, ending }
+}
+
+export function testOutcome({
+  score = startScore(),
+  target = 1,
+  bonuses = [],
+  spends = [],
+  loot = []
+} = {}) {
+  const result = roundResult({ target, ...score })
+
+  return { result, reached_target: result.cleared, bonuses, spends, loot }
 }
 
 export function withRound(record, changes) {
@@ -94,6 +107,8 @@ export function liveSession({
 } = {}) {
   const cards = new Map(queue.map((id) => [id, { id, deck_id: deckOf(id) }]))
   const dealt = dealtFor(queue)
+  const played_out = queue.every((id) => entries.some((entry) => entry.card_id === id))
+  const ending = phase === 'ending' || phase === 'summary' ? { played_out } : null
   const record = {
     session_id: 's1',
     deck_ids: [1],
@@ -101,7 +116,7 @@ export function liveSession({
     phase,
     entries,
     sides,
-    round: testRound({ score, powerups, dealt })
+    round: testRound({ score, powerups, dealt, ending })
   }
 
   return { status: 'live', record, cards, decks, climb }

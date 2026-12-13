@@ -7,9 +7,15 @@ import {
   rowLabelOf,
   trackEnd
 } from '@/views/study-session/session-payout/payout'
+import { outcomeOf } from '@/composables/study-session/session-outcome'
+import { testOutcome, testRound } from '@tests/fixtures/study-session'
 
 function result(points, fortune = 1, target = 1000) {
-  return { points, fortune, target, cleared: points * fortune >= target }
+  const score = { points, fortune }
+  const round = testRound({ score, target, ending: { played_out: false } })
+  const outcome = outcomeOf({ session_id: 's1', round })
+
+  return payoutResultOf(outcome, score)
 }
 
 const CLEARED = { key: 'study.round_cleared', clips: 10 }
@@ -17,17 +23,40 @@ const CLEARED = { key: 'study.round_cleared', clips: 10 }
 const ladder = (clips, reach) => ({ key: 'study.score_ladder', clips, reach })
 
 describe('payout / payoutResultOf', () => {
-  test('reads the round score and target', () => {
-    expect(payoutResultOf({ points: 400, fortune: 1.5 }, 1000)).toEqual(result(400, 1.5))
+  test('reads the session score, and the outcome score, target and rung', () => {
+    const score = { points: 400, fortune: 1.5 }
+    const outcome = testOutcome({ score, target: 1000, bonuses: [ladder(4, 0.5)] })
+
+    expect(payoutResultOf(outcome, score)).toEqual({
+      points: 400,
+      fortune: 1.5,
+      score: 600,
+      target: 1000,
+      reached_target: false,
+      rung_reach: 0.5
+    })
+  })
+
+  test('reads no rung from an outcome that paid no ladder step', () => {
+    const outcome = testOutcome({ bonuses: [CLEARED] })
+
+    expect(payoutResultOf(outcome, null).rung_reach).toBeNull()
   })
 
   test('falls back to no points at the base fortune against no target', () => {
-    expect(payoutResultOf(null, null)).toEqual({ points: 0, fortune: 1, target: 0, cleared: true })
+    expect(payoutResultOf(null, null)).toEqual({
+      points: 0,
+      fortune: 1,
+      score: 0,
+      target: 0,
+      reached_target: false,
+      rung_reach: null
+    })
   })
 
-  test('marks a round short of its target as not cleared', () => {
-    expect(payoutResultOf({ points: 999, fortune: 1 }, 1000).cleared).toBe(false)
-    expect(payoutResultOf({ points: 1000, fortune: 1 }, 1000).cleared).toBe(true)
+  test('marks a round short of its target as not reaching it', () => {
+    expect(result(999).reached_target).toBe(false)
+    expect(result(1000).reached_target).toBe(true)
   })
 })
 

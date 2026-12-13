@@ -4,6 +4,7 @@ import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/tes
 import { computed, defineComponent, h, nextTick, reactive } from 'vue'
 import { SessionHeader } from '@tests/support/views/study-session/sections/session-header/session-header.js'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
+import { testOutcome } from '@tests/fixtures/study-session'
 import { PayoutScore } from '@tests/support/views/study-session/sections/session-payout/payout-score/payout-score.js'
 import { setupTestPinia } from '@tests/fixtures/pinia'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
@@ -112,6 +113,7 @@ function mountHeader({
   title = 'My Deck',
   session_score = null,
   round_target = null,
+  round_outcome = null,
   attach_to = document.body,
   header_stub = HeaderStub,
   score_stub = ScoreStub
@@ -126,6 +128,7 @@ function mountHeader({
       pending_choice,
       session_score,
       round_target,
+      round_outcome,
       payout_beat: 'rest',
       score_beat: { bank: 'still', shown: { points: 900, fortune: 1.5 }, arrival: null }
     },
@@ -287,13 +290,15 @@ describe('SessionHeader', () => {
   })
 
   test('keeps the same gap between the score and its bar from studying to payout', () => {
+    const session_score = { points: 900, fortune: 1.5 }
     const gaps = [STUDYING, PAYOUT].map((position) => {
       const wrapper = mountHeader({
         position,
         header_stub: false,
         score_stub: false,
-        session_score: { points: 900, fortune: 1.5 },
-        round_target: 1000
+        session_score,
+        round_target: 1000,
+        round_outcome: testOutcome({ score: session_score, target: 1000 })
       })
       const points = SlotProbe.in(wrapper.center_swap, 'score-tally').root.element
       const bar = SlotProbe.in(wrapper.center_swap, 'score-track__bar').root.element
@@ -336,7 +341,8 @@ describe('SessionHeader', () => {
   describe('payout', () => {
     test('tallies the payout score in place of the title', () => {
       const session_score = { points: 900, fortune: 1.5 }
-      const wrapper = mountHeader({ position: PAYOUT, session_score, round_target: 1000 })
+      const round_outcome = testOutcome({ score: session_score, target: 1000 })
+      const wrapper = mountHeader({ position: PAYOUT, session_score, round_outcome })
 
       const score = new PayoutScore(wrapper.header)
       expect(score.tally.points.text()).toBe('900')

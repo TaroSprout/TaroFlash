@@ -10,6 +10,7 @@ import { hideTrack, placeTrack, sweepTrack } from '@/utils/animations/score-trac
 import SessionPayoutComponent from '@/views/study-session/session-payout/index.vue'
 import SessionHeaderPayoutScore from '@/views/study-session/session-header-payout-score.vue'
 import { payoutResultOf } from '@/views/study-session/session-payout/payout'
+import { testOutcome } from '@tests/fixtures/study-session'
 import { usePayoutScoreRelay } from '@/views/study-session/composables/payout-score-relay'
 import { PayoutScore } from '@tests/support/views/study-session/sections/session-payout/payout-score/payout-score.js'
 import { SessionPayout } from '@tests/support/views/study-session/sections/session-payout/session-payout.js'
@@ -77,7 +78,8 @@ const Machine = defineComponent({
   setup(_props, { attrs }) {
     const { score, target, ...payout } = attrs
     const beat = ref(attrs.beat)
-    const result = payoutResultOf(score, target)
+    const outcome = score && testOutcome({ score, target, bonuses: attrs.bonuses })
+    const result = payoutResultOf(outcome, score)
     const is_dealt = attrs.beat === 'rest' || motion.reduced
 
     return () => [

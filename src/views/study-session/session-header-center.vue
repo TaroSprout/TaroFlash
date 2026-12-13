@@ -10,12 +10,12 @@ import { useSessionHeaderSwap } from './composables/session-header-swap'
 
 const { chrome, view } = useStudySessionContext()
 const { screen } = chrome
-const { session_score, round_target, payout_beat } = view
+const { session_score, round_outcome, payout_beat } = view
 const { swap } = useSessionHeaderSwap()
 const motion = useMotionStore()
 
 const center = computed(() => screen.value.header.center)
-const payout_result = computed(() => payoutResultOf(session_score.value, round_target.value))
+const payout_result = computed(() => payoutResultOf(round_outcome.value, session_score.value))
 const payout_dealt = computed(() => payout_beat.value === 'rest' || motion.prefers_reduced_motion)
 </script>
 

@@ -29,12 +29,15 @@ const { context } = provideStudySessionController({
   onClosed: close
 })
 const { view, dispatch } = context
-const { round_bonuses, round_loot, payout_beat, hand_left } = view
+const { round_outcome, payout_beat, hand_left } = view
 const { screen } = context.chrome
 const pane_swap = useSessionPaneSwap(context)
 const payout_swap = useSessionPayoutSwap(context)
 
 const studying_key = computed(() => (screen.value.name === 'resuming' ? 'resuming' : 'studying'))
+
+const payout_bonuses = computed(() => round_outcome.value?.bonuses ?? [])
+const payout_drops = computed(() => round_outcome.value?.loot ?? [])
 
 const hand_left_shown = computed(() => screen.value.pane === 'studying')
 const toolbar_hidden = computed(() => screen.value.toolbar === 'none')
@@ -97,8 +100,8 @@ function intend(intent: SessionIntent) {
           v-if="screen.pane === 'payout'"
           key="payout"
           class="pointer-events-auto absolute inset-0"
-          :bonuses="round_bonuses"
-          :drops="round_loot"
+          :bonuses="payout_bonuses"
+          :drops="payout_drops"
           :beat="payout_beat"
           @dealt="dispatch({ type: 'payout-dealt' })"
           @cash-out="intend({ kind: 'cash-out' })"

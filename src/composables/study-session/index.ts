@@ -13,7 +13,7 @@ export {
   type StudyCard
 } from './session-progress'
 export { handLeftOf, type HandLeft } from './session-hand-left'
-export { finishedRoundOf, recordBonuses, recordClips, recordLoot } from './session-bonuses'
+export { outcomeOf, type RoundOutcome } from './session-outcome'
 export { droppedOnServe, isAwardFact, type AwardFact, type SessionFact } from './session-facts'
 export {
   arrivalPreviewOf,

@@ -1,4 +1,4 @@
-import { bonusClips, studyBonuses, type StudyBonus } from '@shared/rewards'
+import { studyBonuses, type StudyBonus } from '@shared/rewards'
 import { isCleanSweep } from './round-clear'
 import { roundResult } from './round-target'
 import type { RoundEnding, RoundState } from './round-types'
@@ -17,12 +17,6 @@ export function roundBonuses(round: RoundState, ending: RoundEnding): StudyBonus
   }
 
   return studyBonuses(result, moments)
-}
-
-export function roundClips(round: RoundState, ending: RoundEnding): number {
-  const bonuses = roundBonuses(round, ending)
-
-  return bonusClips(bonuses)
 }
 
 function isLastCard(round: RoundState, { played_out }: RoundEnding): boolean {
