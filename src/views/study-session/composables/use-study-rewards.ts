@@ -1,6 +1,8 @@
 import { computed, type ComputedRef } from 'vue'
 import { HAND_POWER_UPS, type HandCharges, type SlottedKey, type SpendAt } from '@shared/powerups'
 import {
+  cleanSweep,
+  cleanSweepOccasion,
   lastCard,
   lastCardOccasion,
   lootOccasion,
@@ -31,6 +33,7 @@ type BonusPayout = {
 const BONUS_PAYOUTS: Record<BonusKey, BonusPayout> = {
   [scoreLadder.key]: { reward: scoreLadder, occasion: scoreLadderOccasion },
   [roundCleared.key]: { reward: roundCleared, occasion: roundClearedOccasion },
+  [cleanSweep.key]: { reward: cleanSweep, occasion: cleanSweepOccasion },
   [lastCard.key]: { reward: lastCard, occasion: lastCardOccasion },
   [synergy.key]: { reward: synergy, occasion: synergyOccasion }
 }

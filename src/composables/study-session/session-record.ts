@@ -1,13 +1,13 @@
 import {
+  endRound,
   equipRound,
   finishRound,
-  roundLoot,
   type FinishedRound,
   type RoundLoadout,
   type RoundResult
 } from '@shared/round'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
-import { roundEndingOf } from './session-bonuses'
+import { recordLoot, roundEndingOf } from './session-bonuses'
 import { spendFact, type SessionFact } from './session-facts'
 import type {
   RestoreInput,
@@ -123,9 +123,10 @@ function served(record: SessionRecord, facts: SessionFact[]): Transition {
 }
 
 function finish(record: SessionRecord): Transition {
-  const ending: SessionRecord = { ...record, phase: 'ending' }
-  const round_ending = roundEndingOf(ending)
-  const finished = finishRound(ending.round, round_ending)
+  const round_ending = roundEndingOf(record)
+  const ended = endRound(record.round, round_ending)
+  const ending: SessionRecord = { ...record, phase: 'ending', round: ended }
+  const finished = finishRound(ended, round_ending)
   const banked = [...bankFacts(finished), ...lootFacts(ending)]
   const round = roundEffects(ending, finished.result)
 
@@ -152,8 +153,8 @@ function bankFacts({ bonuses, spends }: FinishedRound): SessionFact[] {
   return [...banked, ...spends.map(spendFact)]
 }
 
-function lootFacts({ session_id, round }: SessionRecord): SessionFact[] {
-  const loot = roundLoot(session_id, round)
+function lootFacts(record: SessionRecord): SessionFact[] {
+  const loot = recordLoot(record)
 
   return loot.map((key, index): SessionFact => ({ kind: 'grant-loot', key, index }))
 }

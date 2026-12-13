@@ -1,8 +1,10 @@
+import type { PowerUpKey } from '@shared/powerups'
 import type { StudyBonus } from '@shared/rewards'
 import {
   finishRound,
   roundBonuses,
   roundClips,
+  roundLoot,
   type RoundEnding,
   type RoundResult
 } from '@shared/round'
@@ -10,7 +12,7 @@ import { activeId } from './session-progress'
 import type { SessionRecord } from './session-record-types'
 
 export function roundEndingOf(record: SessionRecord): RoundEnding {
-  return { played_out: activeId(record) === null }
+  return record.round.ending ?? { played_out: activeId(record) === null }
 }
 
 export function recordBonuses(record: SessionRecord): StudyBonus[] {
@@ -29,4 +31,10 @@ export function finishedRoundOf(record: SessionRecord): RoundResult {
   const ending = roundEndingOf(record)
 
   return finishRound(record.round, ending).result
+}
+
+export function recordLoot(record: SessionRecord): PowerUpKey[] {
+  const ending = roundEndingOf(record)
+
+  return roundLoot(record.session_id, record.round, ending)
 }

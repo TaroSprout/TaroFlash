@@ -11,6 +11,7 @@ import {
 } from '@/composables/study-session/session-record'
 import { startPowerUps } from '@shared/powerups'
 import { answerRound, roundLoot, startScore } from '@shared/round'
+import { recordBonuses } from '@/composables/study-session/session-bonuses'
 import { DEALT_CARD, liveSession, testRound } from '@tests/fixtures/study-session'
 
 const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false }
@@ -57,6 +58,7 @@ function passingEntries(count) {
 const banked = (key) => (clips) => ({ kind: 'bank-score', key, clips })
 const cleared = banked('study.round_cleared')
 const ladder = banked('study.score_ladder')
+const sweep = banked('study.clean_sweep')
 const lastCard = banked('study.last_card')
 const synergy = banked('study.synergy')
 const served = (card_id) => ({ kind: 'card-served', card_id })
@@ -64,8 +66,9 @@ const spend = (key) => ({ kind: 'spend', key, at: { kind: 'finish' } })
 const looted = (key, index) => ({ kind: 'grant-loot', key, index })
 
 const CLEARED_ROUND = testRound({ score: { points: 1, fortune: 1 }, target: 1 })
-const [DROP] = roundLoot('s1', CLEARED_ROUND)
-const [BOSS_DROP_0, BOSS_DROP_1] = roundLoot('s1', { ...CLEARED_ROUND, boss: true })
+const PLAYED_OUT = { played_out: true }
+const [DROP] = roundLoot('s1', CLEARED_ROUND, PLAYED_OUT)
+const [BOSS_DROP_0, BOSS_DROP_1] = roundLoot('s1', { ...CLEARED_ROUND, boss: true }, PLAYED_OUT)
 const LOOT = looted(DROP, 0)
 
 const BEGINNERS_LUCK_ON_1 = { card_id: 1, key: 'beginners_luck' }
@@ -493,19 +496,19 @@ describe('drop', () => {
 
     expect(next.record.phase).toBe('summary')
     expect(next.effects).toEqual([RECORD_ROUND, FLUSH, CLOSE])
-    expect(next.facts).toEqual([])
+    expect(next.facts).toEqual([cleared(10), sweep(10), LOOT])
   })
 
   test('pays the last card when the dropped card was all that followed the crossing pass', () => {
     const next = drop(record('studying', [1, 2, 3, 4, 5, 6], passingEntries(5)), 6)
 
-    expect(next.facts).toEqual([cleared(10), lastCard(5), LOOT])
+    expect(next.facts).toEqual([cleared(10), sweep(10), lastCard(5), LOOT])
   })
 
   test('pays no last card when another card was answered after the crossing pass', () => {
     const next = drop(record('studying', [1, 2, 3, 4, 5, 6, 7], passingEntries(6)), 7)
 
-    expect(next.facts).toEqual([cleared(10), ladder(2), LOOT])
+    expect(next.facts).toEqual([cleared(10), sweep(10), ladder(2), LOOT])
   })
 
   test('dropping the only card on the cover finishes the session', () => {
@@ -523,6 +526,14 @@ describe('drop', () => {
       effects: [],
       facts: []
     })
+  })
+
+  test('dropping the last unserved card after a stop keeps the round stopped', () => {
+    const { record: stopped } = stop(record('studying', [1, 2], [entry(1)], { target: 1000 }))
+    const next = drop(stopped, 2)
+
+    expect(next.record.round.ending).toEqual({ played_out: false })
+    expect(recordBonuses(next.record)).not.toContainEqual({ key: 'study.clean_sweep', clips: 10 })
   })
 
   test('dropping the stopped-on card from the summary does not end it twice', () => {

@@ -267,7 +267,7 @@ describe('session rewards', () => {
 
     expect(state.session.record.phase).toBe('ending')
     expect(persist.snapshot.completed).toBe(true)
-    expect(effectsOf(effects, 'bank-score')).toHaveLength(2)
+    expect(effectsOf(effects, 'bank-score')).toHaveLength(3)
     expect(kinds.indexOf('bank-score')).toBeLessThan(kinds.indexOf('persist'))
   })
 

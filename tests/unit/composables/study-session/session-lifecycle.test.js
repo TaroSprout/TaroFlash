@@ -960,6 +960,7 @@ describe('awards', () => {
 
     expect(award.mock.calls).toEqual([
       [{ kind: 'bank-score', key: 'study.round_cleared', clips: 10, session_id: 's1' }],
+      [{ kind: 'bank-score', key: 'study.clean_sweep', clips: 10, session_id: 's1' }],
       [{ kind: 'bank-score', key: 'study.score_ladder', clips: 10, session_id: 's1' }]
     ])
   })

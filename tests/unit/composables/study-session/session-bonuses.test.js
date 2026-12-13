@@ -3,6 +3,7 @@ import {
   finishedRoundOf,
   recordBonuses,
   recordClips,
+  recordLoot,
   roundEndingOf
 } from '@/composables/study-session/session-bonuses'
 import { passPoints } from '@shared/rewards'
@@ -12,6 +13,8 @@ import { DEALT_CARD, dealtFor, testRound } from '@tests/fixtures/study-session'
 const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false }
 
 const LAST_CARD = { key: 'study.last_card', clips: 5 }
+
+const CLEAN_SWEEP = { key: 'study.clean_sweep', clips: 10 }
 
 const TARGET = passPoints(DEALT_CARD)
 
@@ -49,9 +52,15 @@ describe('recordBonuses', () => {
   })
 })
 
+describe('recordLoot', () => {
+  test('drops loot for a played-out record', () => {
+    expect(recordLoot(crossedOnLast([1], [1]))).toHaveLength(1)
+  })
+})
+
 describe('recordClips', () => {
   test('sums the bonuses the record pays', () => {
-    expect(recordClips(crossedOnLast([1], [1]))).toBe(10 + LAST_CARD.clips)
+    expect(recordClips(crossedOnLast([1], [1]))).toBe(10 + CLEAN_SWEEP.clips + LAST_CARD.clips)
   })
 })
 

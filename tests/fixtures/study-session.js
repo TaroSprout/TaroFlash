@@ -37,9 +37,10 @@ export function testRound({
   target = 1,
   tier = 0,
   boss = false,
-  crossed_on = null
+  crossed_on = null,
+  ending = null
 } = {}) {
-  return { score, answers, powerups, dealt, target, tier, boss, crossed_on }
+  return { score, answers, powerups, dealt, target, tier, boss, crossed_on, ending }
 }
 
 export function withRound(record, changes) {

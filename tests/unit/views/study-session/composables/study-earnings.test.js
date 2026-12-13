@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
 import { shallowRef } from 'vue'
-import { roundCleared, scoreLadder } from '@shared/rewards'
+import { cleanSweep, roundCleared, scoreLadder } from '@shared/rewards'
 import { useStudyRewardsPort } from '@/views/study-session/composables/use-study-rewards'
 import { INITIAL } from '@/views/study-session/machine/session-state'
 import { snapshotOf } from '@/composables/study-session/session-snapshot'
@@ -147,9 +147,10 @@ describe('a first pass stays in the score', () => {
     const { presented } = await passThenRegradeAgain()
 
     expect(viewOf(presented.value).active_card).toBeUndefined()
-    expect(viewOf(presented.value).session_clips).toBe(20)
+    expect(viewOf(presented.value).session_clips).toBe(30)
     expect(rewardStore.award.mock.calls).toEqual([
       [roundCleared, 'session:s1:cleared', 10],
+      [cleanSweep, 'session:s1:clean-sweep', 10],
       [scoreLadder, 'session:s1:ladder', 10]
     ])
   })
@@ -162,7 +163,7 @@ describe('a first pass stays in the score', () => {
     const { presented, resume } = makeSession()
     await resume(snapshot)
 
-    expect(viewOf(presented.value).session_clips).toBe(20)
+    expect(viewOf(presented.value).session_clips).toBe(30)
     expect(rewardStore.award).not.toHaveBeenCalled()
   })
 })

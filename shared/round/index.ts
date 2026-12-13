@@ -20,6 +20,7 @@ export {
   answerRound,
   backfillRound,
   dealRound,
+  endRound,
   equipRound,
   finishRound,
   historyOf,
@@ -32,6 +33,8 @@ export {
 } from './round.ts'
 
 export { clearTierOf, roundBonuses, roundClips } from './bonuses.ts'
+
+export { isCleanSweep, isRoundCleared } from './clear.ts'
 
 export { LOOT_DROPS, roundLoot } from './loot.ts'
 

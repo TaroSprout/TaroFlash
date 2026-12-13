@@ -2,6 +2,8 @@ import { describe, test, expect } from 'vite-plus/test'
 import {
   bonusClips,
   cardHardness,
+  cleanSweep,
+  cleanSweepOccasion,
   FOIL_POINTS_FACTOR,
   HARD_CARD_RATING,
   hardnessRating,
@@ -35,6 +37,7 @@ const resultOf = (score, target = 1000) => ({ score, target, cleared: score >= t
 
 const momentsAt = (clear_tier, changes = {}) => ({
   clear_tier,
+  clean_sweep: false,
   last_card: false,
   best_synergy: 0,
   ...changes
@@ -56,6 +59,14 @@ describe('study rewards', () => {
     })
   })
 
+  test('a clean sweep pays a flat ten clips', () => {
+    expect(cleanSweep).toEqual({ key: 'study.clean_sweep', clips: 10 })
+  })
+
+  test('a clean sweep pays once per session', () => {
+    expect(cleanSweepOccasion('s1')).toBe('session:s1:clean-sweep')
+  })
+
   test('a last card pays a flat five clips', () => {
     expect(lastCard).toEqual({ key: 'study.last_card', clips: 5 })
   })
@@ -65,7 +76,7 @@ describe('study rewards', () => {
   })
 
   test('REWARDS lists every study reward', () => {
-    expect(REWARDS).toEqual([scoreLadder, roundCleared, lastCard, synergy])
+    expect(REWARDS).toEqual([scoreLadder, roundCleared, cleanSweep, lastCard, synergy])
   })
 
   test('every reward has a unique key', () => {
@@ -303,6 +314,39 @@ describe('studyBonuses', () => {
       { key: 'study.score_ladder', clips: 6, reach: 0.75 },
       { key: 'study.synergy', clips: 4, count: 3 }
     ])
+  })
+
+  test('a clean sweep short of the target pays the clear, the sweep, and its below-target step', () => {
+    expect(studyBonuses(resultOf(750), momentsAt(1, { clean_sweep: true }))).toEqual([
+      { key: 'study.round_cleared', clips: 13 },
+      { key: 'study.clean_sweep', clips: 10 },
+      { key: 'study.score_ladder', clips: 6, reach: 0.75 }
+    ])
+  })
+
+  test('a clean sweep past the target pays the sweep after the clear', () => {
+    expect(studyBonuses(resultOf(1100), momentsAt(0, { clean_sweep: true }))).toEqual([
+      { key: 'study.round_cleared', clips: 10 },
+      { key: 'study.clean_sweep', clips: 10 },
+      { key: 'study.score_ladder', clips: 2, reach: 1.1 }
+    ])
+  })
+
+  test('a clean sweep that crosses the target on its last card pays the last card too', () => {
+    const moments = momentsAt(0, { clean_sweep: true, last_card: true })
+
+    expect(studyBonuses(resultOf(1000), moments)).toEqual([
+      { key: 'study.round_cleared', clips: 10 },
+      { key: 'study.clean_sweep', clips: 10 },
+      { key: 'study.last_card', clips: 5 }
+    ])
+  })
+
+  test('a clean sweep short of the target never pays the last card', () => {
+    const moments = momentsAt(0, { clean_sweep: true, last_card: true })
+    const bonuses = studyBonuses(resultOf(750), moments)
+
+    expect(bonuses.map(({ key }) => key)).not.toContain('study.last_card')
   })
 
   test('a round with no target pays nothing, even though it counts as cleared', () => {

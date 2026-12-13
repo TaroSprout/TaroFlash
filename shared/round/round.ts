@@ -11,6 +11,7 @@ import {
 } from '@shared/powerups'
 import { passPoints, type StudyBonus } from '@shared/rewards'
 import { roundBonuses } from './bonuses.ts'
+import { isRoundCleared } from './clear.ts'
 import { scoreCard, startScore } from './score.ts'
 import { isBossStage, roundResult, roundTarget } from './target.ts'
 import type {
@@ -54,7 +55,8 @@ export function dealRound(
     target,
     tier,
     boss,
-    crossed_on: null
+    crossed_on: null,
+    ending: null
   }
 }
 
@@ -93,6 +95,10 @@ export function answerRound(round: RoundState, { card_id, passed }: RoundAnswer)
   return { round: answered, payout }
 }
 
+export function endRound(round: RoundState, ending: RoundEnding): RoundState {
+  return { ...round, ending }
+}
+
 export function previewRound(round: RoundState, card_id: number): ArrivalPreview | null {
   if (!round.dealt[card_id]) return null
 
@@ -113,7 +119,8 @@ export function playRound(round: RoundState, act: PlayAct, ctx: PlayContext): Pl
 export function finishRound(round: RoundState, ending: RoundEnding): FinishedRound {
   const { target, score } = round
   const spends = round.powerups ? finish(round.powerups) : []
-  const result = roundResult({ target, ...score })
+  const reached = roundResult({ target, ...score })
+  const result = { ...reached, cleared: isRoundCleared(round, ending) }
   const bonuses = roundBonuses(round, ending)
 
   return { spends, bonuses, result }

@@ -1,4 +1,4 @@
-import { lastCard, roundCleared, scoreLadder, synergy } from './study.ts'
+import { cleanSweep, lastCard, roundCleared, scoreLadder, synergy } from './study.ts'
 
 const ROUNDING_SLACK = 1e-9
 
@@ -25,11 +25,17 @@ export type SynergyStep = (typeof SYNERGY_STEPS)[number]
 
 export type StudyBonus =
   | { key: typeof roundCleared.key; clips: number }
+  | { key: typeof cleanSweep.key; clips: number }
   | { key: typeof scoreLadder.key; clips: number; reach: number }
   | { key: typeof lastCard.key; clips: number }
   | { key: typeof synergy.key; clips: number; count: number }
 
-export type RoundMoments = { clear_tier: number; last_card: boolean; best_synergy: number }
+export type RoundMoments = {
+  clear_tier: number
+  clean_sweep: boolean
+  last_card: boolean
+  best_synergy: number
+}
 
 type LadderResult = { score: number; target: number; cleared: boolean }
 
@@ -61,22 +67,26 @@ export function bonusClips(bonuses: readonly StudyBonus[]): number {
 }
 
 export function studyBonuses(result: LadderResult, moments: RoundMoments): StudyBonus[] {
-  const is_cleared = isCleared(result)
+  const reached = isCleared(result)
+  const is_cleared = reached || moments.clean_sweep
   const rung = ladderRung(result)
   const step = synergyStep(moments.best_synergy)
   const cleared: StudyBonus[] = is_cleared
     ? [{ key: roundCleared.key, clips: roundClearedClips(moments.clear_tier) }]
     : []
+  const swept: StudyBonus[] = moments.clean_sweep
+    ? [{ key: cleanSweep.key, clips: cleanSweep.clips }]
+    : []
   const ladder: StudyBonus[] = rung
     ? [{ key: scoreLadder.key, clips: rung.clips, reach: rung.reach }]
     : []
   const last: StudyBonus[] =
-    is_cleared && moments.last_card ? [{ key: lastCard.key, clips: lastCard.clips }] : []
+    reached && moments.last_card ? [{ key: lastCard.key, clips: lastCard.clips }] : []
   const synergized: StudyBonus[] = step
     ? [{ key: synergy.key, clips: step.clips, count: moments.best_synergy }]
     : []
 
-  return [...cleared, ...ladder, ...last, ...synergized]
+  return [...cleared, ...swept, ...ladder, ...last, ...synergized]
 }
 
 function isCleared({ cleared, target }: LadderResult): boolean {

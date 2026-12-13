@@ -1,6 +1,7 @@
 import type { ItemKey } from '@shared/items'
 import type { PowerUpKey } from '@shared/powerups'
 import {
+  cleanSweep,
   ladderRung,
   lastCard,
   roundCleared,
@@ -45,6 +46,7 @@ const MARK_RANKS = { score: 0, target: 1, rung: 2 } as const
 const ROW_LABELS: Record<RewardKey, string> = {
   [scoreLadder.key]: 'session-payout.award-row.score-ladder-label',
   [roundCleared.key]: 'session-payout.award-row.round-cleared-label',
+  [cleanSweep.key]: 'session-payout.award-row.clean-sweep-label',
   [lastCard.key]: 'session-payout.award-row.last-card-label',
   [synergy.key]: 'session-payout.award-row.synergy-label'
 }
