@@ -133,6 +133,7 @@ CREATE TABLE public.runs (
     stage integer DEFAULT 1 NOT NULL,
     tier integer DEFAULT 0 NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    moons text[] DEFAULT '{}'::text[] NOT NULL,
     CONSTRAINT runs_stage_check CHECK (stage >= 1),
     CONSTRAINT runs_tier_check CHECK (tier >= 0)
 );

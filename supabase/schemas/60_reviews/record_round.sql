@@ -44,6 +44,7 @@ BEGIN
   UPDATE public.runs
      SET stage = CASE WHEN p_cleared THEN stage + 1 ELSE 1 END,
          tier = CASE WHEN NOT p_cleared THEN 0 WHEN stage % 3 = 0 THEN tier + 1 ELSE tier END,
+         moons = CASE WHEN p_cleared THEN moons ELSE '{}'::text[] END,
          updated_at = now()
    WHERE member_id = v_uid;
 END;
