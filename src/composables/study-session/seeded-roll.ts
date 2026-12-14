@@ -13,7 +13,9 @@ const MIX_SHIFTS = { first: 15, second: 7, last: 14 } as const
 const MIX_ODD = 61
 
 export function seededIndex(seed: string, length: number): number {
-  return Math.floor(unit(seed) * length)
+  const roll = unit(seed)
+
+  return Math.floor(roll * length)
 }
 
 function unit(seed: string): number {
