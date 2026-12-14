@@ -1,17 +1,18 @@
-import type { PayoutFiring } from '@shared/powerups'
-import { scoreLadder } from '@shared/rewards'
-import type { ScoreEffect, ScoreShown } from './screen-effects'
+import type { ScoreEffect } from './screen-effects'
 import { NO_EFFECTS, type SliceInput, type Step } from './step'
 import {
+  type ScoredFact,
   type SessionFact,
   arrivalPreviewOf,
   activeId,
+  NO_PAYOUT,
   recordOf,
   type SessionRecord,
   type StudySession,
-  roundResult,
-  roundScore,
-  targetOf
+  type RoundStanding,
+  standingAt,
+  standingOf,
+  startScore
 } from '@/composables/study-session'
 import type { Handoff } from './session-handoff'
 
@@ -19,7 +20,7 @@ export type ScoreArrival = { card_id: number; beat: 'arriving' | 'sweep' | 'swep
 
 export type ScoreBeat = {
   bank: 'counting' | 'firing' | 'still'
-  shown: ScoreShown
+  shown: RoundStanding
   arrival: ScoreArrival | null
 }
 
@@ -29,9 +30,11 @@ type ScoreSlice = Pick<SliceInput, 'session' | 'event' | 'facts'>
 
 type Arrivals = { facts: readonly SessionFact[]; handoff: Handoff }
 
+const START_SCORE = startScore()
+
 export const SCORE_START: ScoreBeat = {
   bank: 'still',
-  shown: { points: 0, fortune: scoreLadder.base_fortune },
+  shown: standingAt(0, START_SCORE),
   arrival: null
 }
 
@@ -84,7 +87,10 @@ function waitingSweep(prev: ScoreBeat, session: StudySession): ScoreStep {
 }
 
 function bankOn(prev: ScoreBeat, record: SessionRecord, facts: readonly SessionFact[]): ScoreStep {
-  if (facts.some(isBankFact)) return banking(prev, record, facts)
+  const scored = scoredOf(facts)
+
+  if (scored) return banking(prev, scored)
+  if (facts.some(isStudyStart)) return synced(prev, record)
   if (record.phase === 'ending' && prev.bank === 'still') return synced(prev, record)
 
   return still(prev)
@@ -141,35 +147,24 @@ function bankedAfter(prev: ScoreBeat, session: StudySession): ScoreStep {
   return still({ ...prev, bank: 'still', shown })
 }
 
-function banking(prev: ScoreBeat, record: SessionRecord, facts: readonly SessionFact[]): ScoreStep {
-  const firings = failFiringsOf(facts)
-  const to = shownOf(record)
-  const bank = firings.length > 0 ? 'firing' : 'counting'
-  const crosses_target = crossesTarget(record, prev.shown, to)
+function banking(prev: ScoreBeat, { passed, payout, standing: to }: ScoredFact): ScoreStep {
+  const steps = passed ? [] : payout.steps
+  const bank = steps.length > 0 ? 'firing' : 'counting'
+  const crosses_target = !prev.shown.reached && to.reached
   const play: ScoreEffect = {
     kind: 'play-score',
-    play: { beat: 'bank', from: prev.shown, to, firings, crosses_target }
+    play: { beat: 'bank', from: prev.shown, to, steps, crosses_target }
   }
 
   return { state: { ...prev, bank }, effects: [play] }
 }
 
-function crossesTarget(record: SessionRecord, from: ScoreShown, to: ScoreShown): boolean {
-  const target = targetOf(record.round)
-
-  if (target <= 0) return false
-
-  return !roundResult({ target, ...from }).cleared && roundResult({ target, ...to }).cleared
-}
-
 function sweeping(prev: ScoreBeat, record: SessionRecord, card_id: number): ScoreStep {
   const preview = arrivalPreviewOf(record)
-  const arriving = preview?.card_id === card_id ? preview : null
-  const points = arriving?.points ?? 0
-  const firings = arriving?.firings ?? []
+  const { points, steps } = preview?.card_id === card_id ? preview : NO_PAYOUT
   const play: ScoreEffect = {
     kind: 'play-score',
-    play: { beat: 'sweep', card_id, points, firings }
+    play: { beat: 'sweep', card_id, points, steps }
   }
   const arrival: ScoreArrival = { card_id, beat: 'sweep' }
 
@@ -207,8 +202,8 @@ function still(state: ScoreBeat): ScoreStep {
   return { state, effects: NO_EFFECTS }
 }
 
-function isSameShown(a: ScoreShown, b: ScoreShown): boolean {
-  return a.points === b.points && a.fortune === b.fortune
+function isSameShown(a: RoundStanding, b: RoundStanding): boolean {
+  return a.points === b.points && a.fortune === b.fortune && a.target === b.target
 }
 
 function servedOf(facts: readonly SessionFact[]): number | null {
@@ -223,14 +218,16 @@ function isArrival(
   return fact.kind === 'card-served' || fact.kind === 'study-started'
 }
 
-function failFiringsOf(facts: readonly SessionFact[]): readonly PayoutFiring[] {
-  return facts.flatMap((fact) => (fact.kind === 'fail-fired' ? fact.firings : []))
+function isStudyStart(fact: SessionFact): boolean {
+  return fact.kind === 'study-started'
 }
 
-function isBankFact(fact: SessionFact): boolean {
-  return fact.kind === 'score-moved'
+function scoredOf(facts: readonly SessionFact[]): ScoredFact | null {
+  const scored = facts.filter((fact) => fact.kind === 'scored')
+
+  return scored.at(-1) ?? null
 }
 
-function shownOf({ round }: SessionRecord): ScoreShown {
-  return roundScore(round)
+function shownOf({ round }: SessionRecord): RoundStanding {
+  return standingOf(round)
 }

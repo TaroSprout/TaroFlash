@@ -10,6 +10,8 @@ import {
   offerRolled,
   restoredState,
   studyState,
+  testStanding,
+  testSteps,
   withDealt,
   withHand,
   withRound
@@ -20,6 +22,8 @@ const NOW = new Date('2026-03-01T12:00:00Z')
 const CTX = { at: NOW, powerups: { equipped: [], charges: {} } }
 
 const DECKS = [{ id: 1, title: 'Deck', starting_side: 'front' }]
+
+const FRESH = { ...SCORE_START, shown: testStanding({ target: 1 }) }
 
 const SWEPT = { type: 'score-swept' }
 const BANKED = { type: 'score-banked' }
@@ -72,9 +76,9 @@ function graded(state, grade = Rating.Good) {
 }
 
 function scoreOf(state) {
-  const { points, fortune } = state.session.record.round.score
+  const { score, target } = state.session.record.round
 
-  return { points, fortune }
+  return testStanding({ score, target })
 }
 
 function offered() {
@@ -89,28 +93,40 @@ function arriving(card_id) {
 }
 
 describe('the score beat', () => {
-  test('rests on the start score before the session starts', () => {
+  test('rests on the start score against the round target before the session starts', () => {
     const cover = studyState(live({ phase: 'cover' }))
 
-    expect(cover.ui.score).toEqual(SCORE_START)
+    expect(cover.ui.score).toEqual(FRESH)
   })
 
   test('holds the first card arriving while it deals in', () => {
     const dealing = started()
     const flipping = send(dealing, { type: 'deal-in-done' })
 
-    expect(dealing.ui.score).toEqual({ ...SCORE_START, arrival: arriving(1) })
+    expect(dealing.ui.score).toEqual({ ...FRESH, arrival: arriving(1) })
     expect(flipping.ui.score).toEqual(dealing.ui.score)
+  })
+
+  test('a restored round shows the score it had banked at once', () => {
+    const { session } = send(graded(swept()), BANKED)
+    const restored = restoredState(session, CTX)
+
+    expect(restored.session.record.round.score.points).toBeGreaterThan(0)
+    expect(restored.ui.score).toEqual({
+      bank: 'still',
+      shown: scoreOf(restored),
+      arrival: arriving(2)
+    })
   })
 
   test('sweeps the first card once it has flipped in', () => {
     const sweeping = dealtIn(started())
 
-    expect(sweeping.ui.score).toEqual({ ...SCORE_START, arrival: { card_id: 1, beat: 'sweep' } })
+    expect(sweeping.ui.score).toEqual({ ...FRESH, arrival: { card_id: 1, beat: 'sweep' } })
   })
 
   test('a finished sweep leaves the card swept', () => {
-    expect(swept().ui.score).toEqual({ ...SCORE_START, arrival: { card_id: 1, beat: 'swept' } })
+    expect(swept().ui.score).toEqual({ ...FRESH, arrival: { card_id: 1, beat: 'swept' } })
   })
 
   test('a stray completion leaves the beat alone', () => {
@@ -123,7 +139,7 @@ describe('the score beat', () => {
   test('a pass counts the bank, holding the shown score, while the next card arrives', () => {
     const banking = graded(swept())
 
-    expect(banking.ui.score).toEqual({ ...SCORE_START, bank: 'counting', arrival: arriving(2) })
+    expect(banking.ui.score).toEqual({ ...FRESH, bank: 'counting', arrival: arriving(2) })
   })
 
   test('a finished bank shows the record score and leaves the arrival to its own lane', () => {
@@ -155,13 +171,13 @@ describe('the score beat', () => {
   test('a fail with nothing to bank only holds the next card arriving', () => {
     const failed = graded(swept(), Rating.Again)
 
-    expect(failed.ui.score).toEqual({ ...SCORE_START, arrival: arriving(2) })
+    expect(failed.ui.score).toEqual({ ...FRESH, arrival: arriving(2) })
   })
 
   test('a fail on the last card rests', () => {
     const failed = graded(swept([1]), Rating.Again)
 
-    expect(failed.ui.score).toEqual(SCORE_START)
+    expect(failed.ui.score).toEqual(FRESH)
   })
 
   test('a pass on the last card banks, then rests on the record score', () => {
@@ -198,12 +214,8 @@ describe('the score beat', () => {
     const before = offered()
     const picked = send(before, chooseOffered(3))
 
-    expect(picked.ui.score).toEqual({
-      bank: 'still',
-      shown: scoreOf(picked),
-      arrival: arriving(3)
-    })
-    expect(picked.ui.score.shown.fortune).toBe(before.session.record.round.score.fortune)
+    expect(picked.ui.score).toEqual({ ...SCORE_START, arrival: arriving(3) })
+    expect(picked.session.record.round.score).toEqual(before.session.record.round.score)
   })
 
   test('a swapped-in card sweeps only once it has turned face up', () => {
@@ -258,11 +270,11 @@ describe('the score plays', () => {
     const flipping = send(started(), { type: 'deal-in-done' })
 
     expect(playsOf(stepped(flipping, { type: 'flip-in-done' }))).toEqual([
-      { beat: 'sweep', card_id: 1, points: expect.any(Number), firings: [] }
+      { beat: 'sweep', card_id: 1, points: expect.any(Number), steps: [] }
     ])
   })
 
-  test("a sweep carries the arriving card's points and firings in slot order", () => {
+  test("a sweep carries the arriving card's points and steps in slot order", () => {
     const session = live({ phase: 'cover' })
     const record = withDealt(session.record, 1, { is_new: true })
     const hand = intend(studyState({ ...session, record }), { kind: 'deal' })
@@ -273,10 +285,9 @@ describe('the score plays', () => {
     const [play] = playsOf(stepped(flipping, { type: 'flip-in-done' }))
 
     expect(play.points).toBeGreaterThan(0)
-    expect(play.firings).toEqual([
-      { key: 'beginners_luck', fortune: expect.any(Number), points: 0 }
-    ])
-    expect(play.firings[0].fortune).toBeGreaterThan(0)
+    expect(play.steps).toEqual(
+      testSteps([{ key: 'beginners_luck', fortune: 0.1, points: 0 }], play.points)
+    )
   })
 
   test.each([
@@ -305,9 +316,9 @@ describe('the score plays', () => {
     expect(playsOf(grading)).toEqual([
       {
         beat: 'bank',
-        from: SCORE_START.shown,
+        from: FRESH.shown,
         to: scoreOf(grading.state),
-        firings: [],
+        steps: [],
         crosses_target: true
       }
     ])
@@ -323,16 +334,36 @@ describe('the score plays', () => {
       intent: { kind: 'grade', grade: Rating.Again }
     })
 
+    const to = scoreOf(grading.state)
+
     expect(playsOf(grading)).toEqual([
       {
         beat: 'bank',
-        from: SCORE_START.shown,
-        to: scoreOf(grading.state),
-        firings: [{ key: 'consolation', fortune: 0, points: expect.any(Number) }],
+        from: FRESH.shown,
+        to,
+        steps: testSteps([{ key: 'consolation', fortune: 0, points: to.points }]),
         crosses_target: expect.any(Boolean)
       }
     ])
-    expect(scoreOf(grading.state).points).toBeGreaterThan(0)
+    expect(to.points).toBeGreaterThan(0)
+  })
+
+  test('a pass that fired its loadout in the sweep banks without firing it again', () => {
+    const ctx = { ...CTX, powerups: { equipped: ['beginners_luck'], charges: {} } }
+    const session = live({ phase: 'cover' })
+    const record = withDealt(session.record, 1, { is_new: true })
+    const hand = intend(studyState({ ...session, record }), { kind: 'deal' })
+    const starting = step(hand, { type: 'intent', intent: { kind: 'start' } }, ctx).state
+    const flipped = intend(send(dealtIn(starting), SWEPT), { kind: 'flip' })
+    const grading = stepped(flipped, {
+      type: 'intent',
+      intent: { kind: 'grade', grade: Rating.Good }
+    })
+    const [play] = playsOf(grading)
+
+    expect(play.to.fortune).toBe(1.1)
+    expect(play.steps).toEqual([])
+    expect(grading.state.ui.score.bank).toBe('counting')
   })
 
   test('a finished bank asks for nothing', () => {
@@ -349,7 +380,7 @@ describe('the score plays', () => {
 
     expect(playsOf(failing)).toEqual([])
     expect(playsOf(stepped(fallen, { type: 'flip-in-done' }))).toEqual([
-      { beat: 'sweep', card_id: 2, points: expect.any(Number), firings: [] }
+      { beat: 'sweep', card_id: 2, points: expect.any(Number), steps: [] }
     ])
   })
 
@@ -396,6 +427,26 @@ describe('the bank crossing the round target', () => {
     const banked = send(landed(graded(swept())), BANKED)
 
     expect(bankOf(send(banked, SWEPT)).crosses_target).toBe(false)
+  })
+
+  test('a second bank crosses while the first, already over the target, still counts', () => {
+    const counting = landed(graded(swept()))
+    const { points, fortune } = counting.session.record.round.score
+
+    expect(points * fortune).toBeGreaterThan(counting.session.record.round.target)
+    expect(counting.ui.score.bank).toBe('counting')
+    expect(bankOf(counting).crosses_target).toBe(true)
+  })
+
+  test('a restored round past its target banks from its own score, without crossing again', () => {
+    const { session } = send(graded(swept()), BANKED)
+    const restored = restoredState(session, CTX)
+    const settled = send(dealtIn(restored), SWEPT)
+    const bank = bankOf(settled)
+
+    expect(scoreOf(restored).reached).toBe(true)
+    expect(bank.crosses_target).toBe(false)
+    expect(bank.from).toEqual(scoreOf(restored))
   })
 
   test('a round with no target never crosses', () => {

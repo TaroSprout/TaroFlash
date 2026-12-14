@@ -4,7 +4,8 @@ import { dealSfx } from '@/components/rewards'
 import { useMotionScope } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 import { cardScoreSlots, sweepCardScore } from '@/utils/animations/card-score'
-import type { ScoreShown, SweepPlay } from '../machine/screen-effects'
+import type { RoundScore } from '@type/study-session'
+import type { SweepPlay } from '../machine/screen-effects'
 import type { ScoreMotion } from './score-motion'
 
 export type CardScoreTargets = {
@@ -20,9 +21,9 @@ type CardScoreSweepOptions = CardScoreTargets & {
 
 export function useCardScoreSweep(options: CardScoreSweepOptions) {
   const motions = useMotionScope()
-  const counting = shallowRef<ScoreShown | null>(null)
+  const counting = shallowRef<RoundScore | null>(null)
 
-  function sweep({ points, firings }: SweepPlay): ScoreMotion | null {
+  function sweep({ points, steps }: SweepPlay): ScoreMotion | null {
     const points_el = options.points()
     const fortune_el = options.fortune()
 
@@ -31,7 +32,7 @@ export function useCardScoreSweep(options: CardScoreSweepOptions) {
     const base = { points, fortune: 0 }
     const loadout = options.loadout()
     const slot_targets = { cards: options.cards(), floaters: options.floaters() }
-    const slots = cardScoreSlots(loadout, slot_targets, firings)
+    const slots = cardScoreSlots(loadout, slot_targets, steps)
     const label = { points: points_el, fortune: fortune_el }
     const hooks = {
       onPoints: tick,
@@ -58,7 +59,7 @@ export function useCardScoreSweep(options: CardScoreSweepOptions) {
     emitSfx(role)
   }
 
-  function shift(change: Partial<ScoreShown>) {
+  function shift(change: Partial<RoundScore>) {
     if (counting.value) counting.value = { ...counting.value, ...change }
   }
 

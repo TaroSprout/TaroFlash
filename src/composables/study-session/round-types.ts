@@ -1,15 +1,10 @@
 import type { MoonKey } from '@shared/moons'
-import type {
-  HandCharges,
-  PayoutFiring,
-  PowerUpState,
-  ScoredAnswerFacts,
-  SlottedKey
-} from '@shared/powerups'
+import type { HandCharges, PowerUpState, ScoredAnswerFacts, SlottedKey } from '@shared/powerups'
+import type { PayoutStep, RoundScore } from '@type/study-session'
 
 export type DealtCard = Omit<ScoredAnswerFacts, 'card_id' | 'passed'>
 
-export type RoundScore = { points: number; fortune: number }
+export type RoundStanding = RoundScore & { target: number; score: number; reached: boolean }
 
 export type RoundAnswer = { card_id: number; passed: boolean }
 
@@ -34,7 +29,11 @@ export type RunDepth = { stage: number; tier: number }
 
 export type DealtRun = RunDepth & { moons: readonly MoonKey[] }
 
-export type Payout = { points: number; firings: readonly PayoutFiring[] }
+export type Payout = {
+  points: number
+  steps: readonly PayoutStep[]
+  total: RoundScore
+}
 
 export type ArrivalPreview = Payout & { card_id: number }
 

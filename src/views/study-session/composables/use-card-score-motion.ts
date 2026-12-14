@@ -1,13 +1,13 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue'
+import { NO_PAYOUT } from '@/composables/study-session'
 import { useMotionStore } from '@/stores/motion'
 import { handBack, settled } from '@/utils/motion/interrupt'
-import type { ScoreShown, SweepPlay } from '../machine/screen-effects'
+import type { RoundScore } from '@type/study-session'
+import type { SweepPlay } from '../machine/screen-effects'
 import type { ScoreMotion } from './score-motion'
 import { useStudySessionContext } from './study-session-context'
 import { completionOf, type CardScoreHandle } from './use-study-session'
 import { useCardScoreSweep, type CardScoreTargets } from './use-card-score-sweep'
-
-const TENTHS = 10
 
 const SHOWN_BEATS: ReadonlySet<string> = new Set(['sweep', 'swept'])
 
@@ -27,17 +27,9 @@ export function useCardScoreMotion(targets: CardScoreTargets, held_card_id: () =
   const playing = shallowRef<ScoreMotion | null>(null)
   const card_score: CardScoreHandle = { play }
 
-  const settled_shown = computed<ScoreShown>(() => {
-    const preview = arrival_preview.value
-    const firings = preview?.firings ?? []
-    const raised = firings.reduce((sum, firing) => sum + firing.points, 0)
-    const points = (preview?.points ?? 0) + raised
-    const fortune = firings.reduce((sum, firing) => sum + firing.fortune, 0)
+  const settled_shown = computed<RoundScore>(() => arrival_preview.value?.total ?? NO_PAYOUT.total)
 
-    return { points, fortune: toTenths(fortune) }
-  })
-
-  const shown = computed<ScoreShown>(() => card_sweep.counting.value ?? settled_shown.value)
+  const shown = computed<RoundScore>(() => card_sweep.counting.value ?? settled_shown.value)
 
   const visible = computed(() => {
     const arrival = score_beat.value.arrival
@@ -89,8 +81,4 @@ export function useCardScoreMotion(targets: CardScoreTargets, held_card_id: () =
   }
 
   return { shown, visible }
-}
-
-function toTenths(value: number): number {
-  return Math.round(value * TENTHS) / TENTHS
 }

@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { flushPromises } from '@vue/test-utils'
+import { testSteps } from '@tests/fixtures/study-session'
 import { withSetup } from '@tests/helpers/mount-composable'
 import { useStudySession } from '@/views/study-session/composables/use-study-session'
 
@@ -213,7 +214,7 @@ describe('active card handle', () => {
 })
 
 describe('loadout handle', () => {
-  const FIRINGS = [{ key: 'consolation', fortune: 0, points: 2 }]
+  const STEPS = testSteps([{ key: 'consolation', fortune: 0, points: 2 }])
 
   test('fireLoadout hands the firings to the registered loadout and returns its slots', () => {
     const { study } = makeStudySession()
@@ -221,16 +222,16 @@ describe('loadout handle', () => {
     const handle = { fire: vi.fn(() => slots) }
     study.handles.registerLoadout(handle)
 
-    const fired = study.handles.fireLoadout(FIRINGS)
+    const fired = study.handles.fireLoadout(STEPS)
 
-    expect(handle.fire).toHaveBeenCalledExactlyOnceWith(FIRINGS)
+    expect(handle.fire).toHaveBeenCalledExactlyOnceWith(STEPS)
     expect(fired).toBe(slots)
   })
 
   test('with no loadout registered, fires no slots', () => {
     const { study } = makeStudySession()
 
-    expect(study.handles.fireLoadout(FIRINGS)).toEqual([])
+    expect(study.handles.fireLoadout(STEPS)).toEqual([])
   })
 
   test('unregistering a stale loadout leaves the newer one in place', () => {
@@ -241,7 +242,7 @@ describe('loadout handle', () => {
     study.handles.registerLoadout(new_handle)
 
     study.handles.unregisterLoadout(old_handle)
-    study.handles.fireLoadout(FIRINGS)
+    study.handles.fireLoadout(STEPS)
 
     expect(new_handle.fire).toHaveBeenCalledOnce()
     expect(old_handle.fire).not.toHaveBeenCalled()
@@ -253,7 +254,7 @@ describe('score header handle', () => {
     beat: 'bank',
     from: expect.any(Object),
     to: expect.any(Object),
-    firings: [],
+    steps: [],
     crosses_target: expect.any(Boolean)
   }
 
@@ -316,7 +317,7 @@ describe('score header handle', () => {
 })
 
 describe('card score handle', () => {
-  const SWEEP = { beat: 'sweep', card_id: 1, points: expect.any(Number), firings: [] }
+  const SWEEP = { beat: 'sweep', card_id: 1, points: expect.any(Number), steps: [] }
 
   function arrivalOf(engine) {
     return engine.getState().ui.score.arrival

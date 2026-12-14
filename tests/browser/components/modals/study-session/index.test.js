@@ -12,7 +12,7 @@ import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-
 import { slotStub } from '@tests/helpers/slot-stub'
 import { PayoutScore } from '@tests/support/views/study-session/sections/session-payout/payout-score/payout-score.js'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
-import { testOutcome } from '@tests/fixtures/study-session'
+import { testOutcome, testStanding } from '@tests/fixtures/study-session'
 import { cameFromOn } from '@/views/study-session/machine/session-screen'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
@@ -62,8 +62,7 @@ const {
   session_decks_ref,
   editing_ref,
   cards_ref,
-  session_score_ref,
-  round_target_ref,
+  standing_ref,
   round_outcome_ref,
   payout_beat_ref,
   mockBack,
@@ -84,8 +83,8 @@ const {
   const session_decks_ref = ref([{ id: 1, title: 'My Deck' }])
   const editing_ref = ref(false)
   const cards_ref = ref([])
-  const session_score_ref = ref(null)
-  const round_target_ref = ref(null)
+  const standing_ref = ref(null)
+  const FRESH_STANDING = { points: 0, fortune: 1, target: 0, score: 0, reached: false }
   const round_outcome_ref = ref(null)
   const payout_beat_ref = ref('deal')
   const mockBack = vi.fn()
@@ -123,9 +122,8 @@ const {
         cards: cards_ref,
         payout_beat: payout_beat_ref,
         round_outcome: round_outcome_ref,
-        session_score: session_score_ref,
-        score_beat: ref({ bank: 'still', shown: { points: 0, fortune: 1 }, arrival: null }),
-        round_target: round_target_ref,
+        standing: standing_ref,
+        score_beat: ref({ bank: 'still', shown: FRESH_STANDING, arrival: null }),
         arrival_preview: ref(null),
         session_loadout: ref([]),
         round_loadout: ref([]),
@@ -154,8 +152,7 @@ const {
     session_decks_ref,
     editing_ref,
     cards_ref,
-    session_score_ref,
-    round_target_ref,
+    standing_ref,
     round_outcome_ref,
     payout_beat_ref,
     mockBack,
@@ -298,8 +295,7 @@ describe('StudySession (index.vue)', () => {
     session_decks_ref.value = [{ id: 1, title: 'My Deck' }]
     editing_ref.value = false
     cards_ref.value = []
-    session_score_ref.value = null
-    round_target_ref.value = null
+    standing_ref.value = null
     round_outcome_ref.value = null
     payout_beat_ref.value = 'deal'
     capturedControllerOptions.current = null
@@ -445,8 +441,7 @@ describe('StudySession (index.vue)', () => {
   test('the header tallies the session score against the round target on the payout', async () => {
     const { wrapper } = makeWrapper()
     const score = { points: 900, fortune: 1.5 }
-    session_score_ref.value = score
-    round_target_ref.value = 1000
+    standing_ref.value = testStanding({ score, target: 1000 })
     round_outcome_ref.value = testOutcome({ score, target: 1000 })
     payout_beat_ref.value = 'rest'
 

@@ -19,6 +19,7 @@ import {
   offerRolled,
   studyEntry,
   studyState,
+  testPreview,
   testRound,
   withDealt,
   withHand,
@@ -181,14 +182,14 @@ describe('session reads', () => {
   test('the session score is absent before the session is live', () => {
     const view = sessionViewOf({ status: 'loading', deck_ids: [1], attempt: 1, decks: [] })
 
-    expect(view.session_score).toBeNull()
+    expect(view.standing).toBeNull()
     expect(view.round_outcome).toBeNull()
   })
 
   test('the session score reads what the live record has earned', () => {
     const view = sessionViewOf(live({ queue: [1, 2, 3, 4, 5, 6], served: [1, 2, 3, 4, 5] }))
 
-    expect(view.session_score).toEqual({ points: 5 * POINTS_PER_PASS, fortune: 1 })
+    expect(view.standing).toMatchObject({ points: 5 * POINTS_PER_PASS, fortune: 1 })
   })
 
   test('the hand left is absent before the session is live', () => {
@@ -393,9 +394,9 @@ describe('round target', () => {
     const engine = await opened([1, 2].map((id) => ({ id, deck_id: 1, review: null })))
     const { session } = engine.getState()
 
-    expect(sessionViewOf({ status: 'loading', decks: [] }).round_target).toBeNull()
-    expect(viewOf(engine.getState()).round_target).toEqual(expect.any(Number))
-    expect(viewOf(engine.getState()).round_target).toBe(session.record.round.target)
+    expect(sessionViewOf({ status: 'loading', decks: [] }).standing).toBeNull()
+    expect(viewOf(engine.getState()).standing.target).toEqual(expect.any(Number))
+    expect(viewOf(engine.getState()).standing.target).toBe(session.record.round.target)
   })
 })
 
@@ -446,11 +447,7 @@ describe('arrival preview', () => {
   }
 
   test("previews the active card's pass while studying", () => {
-    expect(viewOf(studying()).arrival_preview).toEqual({
-      card_id: 1,
-      points: POINTS_PER_PASS,
-      firings: []
-    })
+    expect(viewOf(studying()).arrival_preview).toEqual(testPreview(1, POINTS_PER_PASS))
   })
 
   test.each(['cover', 'summary'])('is absent on the %s', (phase) => {
@@ -481,7 +478,9 @@ describe('arrival preview', () => {
     const { score } = graded.session.record.round
 
     expect(score.points).toBeCloseTo(preview.points)
-    expect(preview.firings).toEqual([{ key: 'beginners_luck', fortune: 0.1, points: 0 }])
+    expect(preview.steps.map(({ firing }) => firing)).toEqual([
+      { key: 'beginners_luck', fortune: 0.1, points: 0 }
+    ])
     expect(score.fortune).toBeCloseTo(1 + 0.1)
   })
 
@@ -507,11 +506,7 @@ describe('arrival preview', () => {
     )
 
     expect(viewOf(state).arrival_preview.card_id).toBe(1)
-    expect(viewOf(swapped).arrival_preview).toEqual({
-      card_id: 3,
-      points: 1.25 * POINTS_PER_PASS,
-      firings: []
-    })
+    expect(viewOf(swapped).arrival_preview).toEqual(testPreview(3, 1.25 * POINTS_PER_PASS))
   })
 })
 

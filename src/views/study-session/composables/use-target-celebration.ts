@@ -1,16 +1,16 @@
 import { readonly, shallowRef } from 'vue'
 import type { gsap } from 'gsap'
+import type { RoundStanding } from '@/composables/study-session'
 import { emitSfx } from '@/sfx/bus'
 import { burstTarget } from '@/utils/animations/score-target'
 import { settled } from '@/utils/motion/interrupt'
-import type { ScoreShown } from '../machine/screen-effects'
 
 type CelebrationTargets = {
   mark: () => HTMLElement | undefined
   track: () => HTMLElement | undefined
 }
 
-export function useTargetCelebration(targets: CelebrationTargets, targetOf: () => number) {
+export function useTargetCelebration(targets: CelebrationTargets) {
   const burst = shallowRef<gsap.core.Animation | null>(null)
   const reach = shallowRef<(() => void) | null>(null)
   const sparks = shallowRef(0)
@@ -46,19 +46,13 @@ export function useTargetCelebration(targets: CelebrationTargets, targetOf: () =
     emitSfx('session.target-reached')
   }
 
-  function onShift(counting: ScoreShown) {
+  function onShift(counting: RoundStanding) {
     const resolve = reach.value
 
-    if (!resolve || !isReached(counting)) return
+    if (!resolve || !counting.reached) return
 
     reach.value = null
     resolve()
-  }
-
-  function isReached({ points, fortune }: ScoreShown): boolean {
-    const target = targetOf()
-
-    return target > 0 && points * fortune >= target
   }
 
   function halt() {
@@ -69,5 +63,5 @@ export function useTargetCelebration(targets: CelebrationTargets, targetOf: () =
     if (bursting) bursting.progress(1)
   }
 
-  return { sparks: readonly(sparks), celebrateOnReach, chime, onShift, isReached, halt }
+  return { sparks: readonly(sparks), celebrateOnReach, chime, onShift, halt }
 }

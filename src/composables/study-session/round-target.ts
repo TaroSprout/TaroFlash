@@ -1,5 +1,6 @@
 import { passPoints, type PassForecast } from '@shared/rewards'
-import type { RoundResult } from '@type/study-session'
+import type { RoundScore } from '@type/study-session'
+import type { RoundStanding } from './round-types'
 
 export const BOSS_EVERY = 3
 
@@ -8,12 +9,6 @@ const OPENING_FACTOR = 0.72
 const MIDDLE_RISE = 1.12
 
 const GROUP_GROWTH = 1.32
-
-type RoundInput = {
-  target: number
-  points: number
-  fortune: number
-}
 
 type DealtForecast = PassForecast & { recall: number }
 
@@ -27,10 +22,10 @@ export function isBossStage(stage: number): boolean {
   return stage % BOSS_EVERY === 0
 }
 
-export function roundResult({ target, points, fortune }: RoundInput): RoundResult {
+export function standingAt(target: number, { points, fortune }: RoundScore): RoundStanding {
   const score = points * fortune
 
-  return { target, score, cleared: score >= target }
+  return { points, fortune, target, score, reached: target > 0 && score >= target }
 }
 
 function stageFactor(stage: number): number {

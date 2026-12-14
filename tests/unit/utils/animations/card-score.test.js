@@ -15,14 +15,20 @@ import { BUMP_RISE } from '@/utils/animations/count-bump'
 
 const BASE = { points: 0, fortune: 0 }
 
-function slot(firing = 0, points = 0) {
+function slot(total = null) {
   return {
     card: document.createElement('div'),
     floater: document.createElement('span'),
-    fires: firing > 0 || points > 0,
-    firing,
-    points
+    total
   }
+}
+
+function fortuneSlot(fortune, points = 0) {
+  return slot({ points, fortune })
+}
+
+function pointsSlot(points) {
+  return slot({ points, fortune: 0 })
 }
 
 function label() {
@@ -70,7 +76,7 @@ describe('sweepCardScore', () => {
 
   test('bumps only a firing slot, leaving a quiet one still', () => {
     const quiet = slot()
-    const firing = slot(0.1)
+    const firing = fortuneSlot(0.1)
     const timeline = sweepCardScore({ slots: [quiet, firing], base: BASE }, label(), hooks())
 
     timeline.time(CARD_SCORE_FADE + 0.05)
@@ -86,7 +92,7 @@ describe('sweepCardScore', () => {
 
   test('fires each firing slot one rung up the ladder as it pops', () => {
     const counted = hooks()
-    const slots = [slot(0.1), slot(), slot(0.2)]
+    const slots = [fortuneSlot(0.1), slot(), fortuneSlot(0.3)]
     const timeline = sweepCardScore({ slots, base: BASE }, label(), counted)
 
     timeline.time(CARD_SCORE_FADE + 0.05)
@@ -104,7 +110,7 @@ describe('sweepCardScore', () => {
 
   test('counts the points up from zero before the sweep reaches a slot', () => {
     const counted = hooks()
-    const firing = slot(0.1)
+    const firing = fortuneSlot(0.1, 5)
     const base = { points: 5, fortune: 0 }
     const timeline = sweepCardScore({ slots: [firing], base }, label(), counted)
 
@@ -122,7 +128,7 @@ describe('sweepCardScore', () => {
   test('starts Fortune from its base', () => {
     const counted = hooks()
     const base = { points: 0, fortune: 0.3 }
-    const timeline = sweepCardScore({ slots: [slot(0.1)], base }, label(), counted)
+    const timeline = sweepCardScore({ slots: [fortuneSlot(0.4)], base }, label(), counted)
 
     timeline.progress(1)
 
@@ -130,7 +136,7 @@ describe('sweepCardScore', () => {
   })
 
   test('a firing slot drifts its floater and counts its Fortune onto the label', () => {
-    const firing = slot(0.2)
+    const firing = fortuneSlot(0.2)
     const counted = hooks()
     const timeline = sweepCardScore({ slots: [firing], base: BASE }, label(), counted)
 
@@ -147,7 +153,7 @@ describe('sweepCardScore', () => {
 
   test('keeps a floater hidden until its slot pops', () => {
     const quiet = slot()
-    const firing = slot(0.2)
+    const firing = fortuneSlot(0.2)
     const timeline = sweepCardScore({ slots: [quiet, firing], base: BASE }, label(), hooks())
     const peak = CARD_SCORE_FADE + SWEEP_STEP + BUMP_RISE
 
@@ -166,7 +172,7 @@ describe('sweepCardScore', () => {
 
   test('carries the running Fortune from one firing slot to the next', () => {
     const counted = hooks()
-    const slots = [slot(0.1), slot(), slot(0.2)]
+    const slots = [fortuneSlot(0.1), slot(), fortuneSlot(0.3)]
     const timeline = sweepCardScore({ slots, base: BASE }, label(), counted)
 
     timeline.progress(1)
@@ -175,8 +181,8 @@ describe('sweepCardScore', () => {
   })
 
   test('holds the next slot until the firing count is done', () => {
-    const firing = slot(0.3)
-    const next = slot(0.1)
+    const firing = fortuneSlot(0.3)
+    const next = fortuneSlot(0.4)
     const timeline = sweepCardScore({ slots: [firing, next], base: BASE }, label(), hooks())
 
     timeline.time(CARD_SCORE_FADE + SWEEP_STEP + 0.05)
@@ -187,7 +193,7 @@ describe('sweepCardScore', () => {
 
   test('pops a points firing and counts its points on from the base', () => {
     const counted = hooks()
-    const long_shot = slot(0, 3)
+    const long_shot = pointsSlot(5)
     const base = { points: 2, fortune: 0 }
     const timeline = sweepCardScore({ slots: [long_shot], base }, label(), counted)
 
@@ -216,7 +222,7 @@ describe('bankFiredScore', () => {
 
   test('starts the bank count as the last slot pop peaks', () => {
     const counted = hooks()
-    const consolation = slot(0, 3)
+    const consolation = pointsSlot(3)
     const timeline = bankFiredScore({ slots: [consolation], from: FROM, to: TO }, label(), counted)
 
     timeline.time(FIRED_BANK_LEAD + BUMP_RISE + 0.1)
@@ -226,7 +232,7 @@ describe('bankFiredScore', () => {
 
   test('pops each firing slot as the bank counts', () => {
     const counted = hooks()
-    const consolation = slot(0, 3)
+    const consolation = pointsSlot(3)
     const timeline = bankFiredScore(
       { slots: [slot(), consolation], from: FROM, to: TO },
       label(),
@@ -246,7 +252,7 @@ describe('bankFiredScore', () => {
 
   test('marks the end of the count before the floater finishes drifting', () => {
     const counted = hooks()
-    const consolation = slot(0, 3)
+    const consolation = pointsSlot(3)
     const timeline = bankFiredScore({ slots: [consolation], from: FROM, to: TO }, label(), counted)
     const at = timeline.labels[BANK_COUNTED]
 
@@ -258,7 +264,7 @@ describe('bankFiredScore', () => {
 
   test('holds a pause before the first firing slot pops', () => {
     const counted = hooks()
-    const consolation = slot(0, 3)
+    const consolation = pointsSlot(3)
     const timeline = bankFiredScore({ slots: [consolation], from: FROM, to: TO }, label(), counted)
 
     timeline.time(FIRED_BANK_LEAD - 0.05)
@@ -288,16 +294,17 @@ describe('bankFiredScore', () => {
 })
 
 describe('cardScoreSlots', () => {
-  test("pairs each loadout key with its slot's card and floater and its firing's raise", () => {
+  test("pairs each loadout key with its slot's card and floater and its step's total", () => {
     const cards = [document.createElement('div'), document.createElement('div')]
     const floaters = [document.createElement('span'), document.createElement('span')]
-    const firings = [{ key: 'long_shot', fortune: 0, points: 2.5 }]
+    const firing = { key: 'long_shot', fortune: 0, points: 2.5 }
+    const steps = [{ firing, total: { points: 12.5, fortune: 0 } }]
 
-    const slots = cardScoreSlots(['steady_hand', 'long_shot'], { cards, floaters }, firings)
+    const slots = cardScoreSlots(['steady_hand', 'long_shot'], { cards, floaters }, steps)
 
     expect(slots).toEqual([
-      { card: cards[0], floater: floaters[0], fires: false, firing: 0, points: 0 },
-      { card: cards[1], floater: floaters[1], fires: true, firing: 0, points: 2.5 }
+      { card: cards[0], floater: floaters[0], total: null },
+      { card: cards[1], floater: floaters[1], total: { points: 12.5, fortune: 0 } }
     ])
   })
 

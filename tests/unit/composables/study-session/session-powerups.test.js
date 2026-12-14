@@ -14,8 +14,8 @@ import {
 } from '@shared/powerups'
 import { FOIL_POINTS_FACTOR, POINTS_PER_PASS, studyBonuses } from '@shared/rewards'
 import { answerRound, historyOf, previewRound } from '@/composables/study-session/round'
-import { roundResult } from '@/composables/study-session/round-target'
-import { startScore } from '@/composables/study-session/round-score'
+import { standingAt } from '@/composables/study-session/round-target'
+import { NO_PAYOUT, payoutOf, startScore } from '@/composables/study-session/round-score'
 import { playPowerUp } from '@/composables/study-session/session-powerups'
 import { grade } from '@/composables/study-session/session-grading'
 import { snapshotOf } from '@/composables/study-session/session-snapshot'
@@ -71,6 +71,10 @@ function playedWith(score, next, loadout) {
 
 function scoredWith(score, next, loadout) {
   return playedWith(score, next, loadout).score
+}
+
+function firingsOf({ steps }) {
+  return steps.map(({ firing }) => firing)
 }
 
 function previewWith(score, arriving, loadout) {
@@ -195,7 +199,7 @@ describe('answerRound with Grit', () => {
     const from = scoreOf([answer(1, false, 0, HARD)], [grit])
     const preview = previewWith(from, { ...DEALT_CARD, card_id: 9 }, [grit])
 
-    expect(preview.firings).toEqual([{ key: 'grit', fortune: 0.1, points: 0 }])
+    expect(firingsOf(preview)).toEqual([{ key: 'grit', fortune: 0.1, points: 0 }])
   })
 })
 
@@ -212,7 +216,7 @@ describe('answerRound with Long Shot', () => {
     const { payout } = playedWith(startScore(), answer(1, true, 0.5, HARD), [longShot])
 
     expect(payout.points).toBeCloseTo(1.5 * POINTS_PER_PASS)
-    expect(payout.firings).toEqual([
+    expect(firingsOf(payout)).toEqual([
       { key: 'long_shot', fortune: 0, points: 0.75 * POINTS_PER_PASS }
     ])
   })
@@ -226,7 +230,7 @@ describe('answerRound with Long Shot', () => {
     const preview = previewWith(startScore(), card, [longShot])
 
     expect(preview.points).toBeCloseTo(1.5 * POINTS_PER_PASS)
-    expect(preview.firings).toEqual([
+    expect(firingsOf(preview)).toEqual([
       { key: 'long_shot', fortune: 0, points: 0.75 * POINTS_PER_PASS }
     ])
   })
@@ -246,7 +250,7 @@ describe('answerRound with Consolation', () => {
     const { payout } = playedWith(startScore(), answer(1, false, 0.5), [consolation])
 
     expect(payout.points).toBe(0)
-    expect(payout.firings).toEqual([
+    expect(firingsOf(payout)).toEqual([
       { key: 'consolation', fortune: 0, points: 0.3 * POINTS_PER_PASS }
     ])
   })
@@ -264,7 +268,7 @@ describe('answerRound with Consolation', () => {
   test('never shows on the arriving card', () => {
     const card = { ...DEALT_CARD, card_id: 9, risk: 0.5 }
 
-    expect(previewWith(startScore(), card, [consolation]).firings).toEqual([])
+    expect(previewWith(startScore(), card, [consolation]).steps).toEqual([])
   })
 })
 
@@ -526,7 +530,7 @@ describe('fortune folding', () => {
   }
 
   function folded(payouts) {
-    const deltas = payouts.flatMap(({ firings }) => firings.map(({ fortune }) => fortune))
+    const deltas = payouts.flatMap(firingsOf).map(({ fortune }) => fortune)
 
     return deltas.reduce(addFortune, startScore().fortune)
   }
@@ -548,7 +552,7 @@ describe('fortune folding', () => {
     const { score, payouts } = played(run(count), [hotHand])
 
     expect(score.fortune).toBe(fortune)
-    expect(payouts.at(-1).firings).toEqual(last)
+    expect(firingsOf(payouts.at(-1))).toEqual(last)
     expect(folded(payouts)).toBe(score.fortune)
   })
 
@@ -567,7 +571,7 @@ describe('fortune folding', () => {
     const { score, payouts } = played([pass], [steadyHand, redemption])
 
     expect(score.fortune).toBe(1.2)
-    expect(payouts[0].firings).toEqual([
+    expect(firingsOf(payouts[0])).toEqual([
       { key: 'steady_hand', fortune: 0.1, points: 0 },
       { key: 'redemption', fortune: 0.1, points: 0 }
     ])
@@ -579,7 +583,7 @@ describe('fortune folding', () => {
     const { score, payouts } = played([...run(10), pass], [hotHand, steadyHand, redemption])
 
     expect(score.fortune).toBe(1.9)
-    expect(payouts.at(-1).firings).toEqual([
+    expect(firingsOf(payouts.at(-1))).toEqual([
       { key: 'hot_hand', fortune: 0.2, points: 0 },
       { key: 'steady_hand', fortune: 0.1, points: 0 },
       { key: 'redemption', fortune: 0.1, points: 0 }
@@ -597,14 +601,13 @@ describe('answerRound payout', () => {
     const forward = playedWith(startScore(), pass, [steadyHand, beginnersLuck]).payout
     const reverse = playedWith(startScore(), pass, [beginnersLuck, steadyHand]).payout
 
-    expect(forward).toEqual({
-      points: 1.5 * POINTS_PER_PASS,
-      firings: [
+    expect(forward).toEqual(
+      payoutOf(1.5 * POINTS_PER_PASS, [
         { key: 'steady_hand', fortune: 0.1, points: 0 },
         { key: 'beginners_luck', fortune: 0.1, points: 0 }
-      ]
-    })
-    expect(reverse.firings.map(({ key }) => key)).toEqual(['beginners_luck', 'steady_hand'])
+      ])
+    )
+    expect(firingsOf(reverse).map(({ key }) => key)).toEqual(['beginners_luck', 'steady_hand'])
   })
 
   test('a fail pays out nothing', () => {
@@ -612,13 +615,13 @@ describe('answerRound payout', () => {
 
     const { payout } = playedWith(startScore(), fail, [beginnersLuck, steadyHand])
 
-    expect(payout).toEqual({ points: 0, firings: [] })
+    expect(payout).toEqual(NO_PAYOUT)
   })
 
   test('a card already scored pays out nothing', () => {
     const from = scoreOf([answer(1)])
 
-    expect(playedWith(from, answer(1), [beginnersLuck]).payout).toEqual({ points: 0, firings: [] })
+    expect(playedWith(from, answer(1), [beginnersLuck]).payout).toEqual(NO_PAYOUT)
   })
 })
 
@@ -634,12 +637,12 @@ describe('previewRound', () => {
 
     const preview = previewWith(from, card, loadout)
     const banked = scoredWith(from, { ...card, passed: true }, loadout)
-    const raised = preview.firings.reduce((sum, { fortune }) => sum + fortune, 0)
 
     expect(preview.card_id).toBe(2)
-    expect(from.points + preview.points).toBeCloseTo(banked.points)
-    expect(from.fortune + raised).toBeCloseTo(banked.fortune)
-    expect(preview.firings.map(({ key }) => key)).toEqual(
+    expect(from.points + preview.total.points).toBeCloseTo(banked.points)
+    expect(from.fortune + preview.total.fortune).toBeCloseTo(banked.fortune)
+    expect(preview.total).toEqual(preview.steps.at(-1).total)
+    expect(firingsOf(preview).map(({ key }) => key)).toEqual(
       banked.firings.slice(from.firings.length).map(({ key }) => key)
     )
   })
@@ -650,8 +653,8 @@ describe('previewRound', () => {
     const cold = previewWith(startScore(), arriving(9), [hotHand])
     const hot = previewWith(scoreOf(run, [hotHand]), arriving(9), [hotHand])
 
-    expect(cold.firings).toEqual([])
-    expect(hot.firings).toEqual([{ key: 'hot_hand', fortune: 0.1, points: 0 }])
+    expect(cold.steps).toEqual([])
+    expect(firingsOf(hot)).toEqual([{ key: 'hot_hand', fortune: 0.1, points: 0 }])
   })
 
   test.each([
@@ -660,14 +663,14 @@ describe('previewRound', () => {
   ])('shows one Redemption firing of a tenth for %s arriving card', (_, facts) => {
     const preview = previewWith(startScore(), arriving(9, facts), [redemption])
 
-    expect(preview.firings).toEqual([{ key: 'redemption', fortune: 0.1, points: 0 }])
+    expect(firingsOf(preview)).toEqual([{ key: 'redemption', fortune: 0.1, points: 0 }])
   })
 
   test.each([
     ['a plain', {}],
     ['a lapsed but not overdue', { lapsed: true }]
   ])('shows no Redemption firing for %s arriving card', (_, facts) => {
-    expect(previewWith(startScore(), arriving(9, facts), [redemption]).firings).toEqual([])
+    expect(previewWith(startScore(), arriving(9, facts), [redemption]).steps).toEqual([])
   })
 
   test('leaves the running score untouched', () => {
@@ -722,8 +725,8 @@ const LADDER_TARGET = 10 * POINTS_PER_PASS
 const NO_MOMENTS = { clear_tier: 0, last_card: false, best_synergy: 0 }
 
 function ladderOf(score) {
-  const result = roundResult({ target: LADDER_TARGET, ...score })
-  const bonuses = studyBonuses(result, NO_MOMENTS)
+  const { score: total, target, reached } = standingAt(LADDER_TARGET, score)
+  const bonuses = studyBonuses({ score: total, target, cleared: reached }, NO_MOMENTS)
 
   return bonuses.reduce((sum, { clips }) => sum + clips, 0)
 }

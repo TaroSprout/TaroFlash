@@ -19,7 +19,7 @@ defineExpose({ realign: () => realign() })
 
 const { t } = useI18n()
 const { view, dispatch, handles } = useStudySessionContext()
-const { round_target, run_climb, round_return } = view
+const { standing, run_climb, round_return } = view
 const motion = useMotionStore()
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
@@ -28,12 +28,14 @@ const line_index = ref<number | null>(null)
 
 const path_handle: RoundPathHandle = { play }
 
+const target = computed(() => standing.value?.target ?? null)
+
 const stops = computed(() => {
   const returning = round_return.value
 
-  if (!returning) return roundPathOf(run_climb.value, round_target.value)
+  if (!returning) return roundPathOf(run_climb.value, target.value)
 
-  return returnPathOf(returning, run_climb.value, round_target.value)
+  return returnPathOf(returning, run_climb.value, target.value)
 })
 const current_index = computed(() => {
   const returning = round_return.value

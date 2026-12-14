@@ -13,9 +13,10 @@ import {
 import type { StudyBonus } from '@shared/rewards'
 import { roundBonuses } from './round-bonuses'
 import { isRoundCleared } from './round-clear'
-import { cardPoints, scoreCard, startScore } from './round-score'
-import { isBossStage, roundResult, roundTarget } from './round-target'
-import type { RoundResult } from '@type/study-session'
+import { standingOf } from './round-read'
+import { cardPoints, NO_PAYOUT, payoutOf, scoreCard, startScore } from './round-score'
+import { isBossStage, roundTarget, standingAt } from './round-target'
+import type { RoundResult, RoundScore } from '@type/study-session'
 import type {
   ArrivalPreview,
   DealtCard,
@@ -24,7 +25,6 @@ import type {
   RoundAnswer,
   RoundEnding,
   RoundLoadout,
-  RoundScore,
   RoundState
 } from './round-types'
 
@@ -37,8 +37,6 @@ export type FinishedRound = {
   bonuses: readonly StudyBonus[]
   result: RoundResult
 }
-
-export const NO_PAYOUT: Payout = { points: 0, firings: [] }
 
 export function dealRound(
   dealt: Readonly<Record<number, DealtCard>>,
@@ -85,7 +83,8 @@ export function answerRound(round: RoundState, { card_id, passed }: RoundAnswer)
   const history = historyOf(round)
   const scored_play: ScoredAnswerPlay = { answer: scored, history, points: card_points }
   const outcome = round.powerups ? answer(round.powerups, scored_play) : null
-  const payout: Payout = { points: passed ? card_points : 0, firings: outcome?.firings ?? [] }
+  const own_points = passed ? card_points : 0
+  const payout = payoutOf(own_points, outcome?.firings ?? [])
   const score = scoreCard(round.score, payout)
   const answered: RoundState = {
     ...round,
@@ -120,10 +119,9 @@ export function playRound(round: RoundState, act: PlayAct, ctx: PlayContext): Pl
 }
 
 export function finishRound(round: RoundState, ending: RoundEnding): FinishedRound {
-  const { target, score } = round
+  const { target, score } = standingOf(round)
   const spends = round.powerups ? finish(round.powerups) : []
-  const reached = roundResult({ target, ...score })
-  const result = { ...reached, cleared: isRoundCleared(round, ending) }
+  const result = { target, score, cleared: isRoundCleared(round, ending) }
   const bonuses = roundBonuses(round, ending)
 
   return { spends, bonuses, result }
@@ -140,11 +138,10 @@ export function historyOf(round: RoundState): ScoredAnswerFacts[] {
 function crossedOn(round: RoundState, score: RoundScore, card_id: number): number | null {
   if (round.crossed_on !== null) return round.crossed_on
 
-  const { target } = round
-  const before = roundResult({ target, ...round.score })
-  const after = roundResult({ target, ...score })
+  const before = standingOf(round)
+  const after = standingAt(round.target, score)
 
-  return !before.cleared && after.cleared ? card_id : null
+  return !before.reached && after.reached ? card_id : null
 }
 
 function isAnswered(round: RoundState, card_id: number): boolean {

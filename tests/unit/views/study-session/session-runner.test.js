@@ -75,7 +75,7 @@ describe('createSessionRunner', () => {
       beat: 'bank',
       from: { points: 0, fortune: 1 },
       to: { points: 4, fortune: 1.1 },
-      firings: []
+      steps: []
     }
 
     runner.run([{ kind: 'play-score', play }])

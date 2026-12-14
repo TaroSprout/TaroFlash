@@ -29,10 +29,9 @@ import {
   type StudySession,
   overdueIdsOf,
   roundLoadout,
-  roundScore,
-  targetOf,
+  standingOf,
   type ArrivalPreview,
-  type RoundScore
+  type RoundStanding
 } from '@/composables/study-session'
 import { isPouchOpen } from './session-chrome'
 import { editCardOf, type SessionPosition } from './session-position'
@@ -49,10 +48,9 @@ export type SessionFacet = {
   decks: readonly SessionDeck[]
   can_start: boolean
   loading: boolean
-  session_score: RoundScore | null
+  standing: RoundStanding | null
   round_outcome: RoundOutcome | null
   session_loadout: readonly SlottedKey[]
-  round_target: number | null
   run_climb: RunClimb
   run_loaded: boolean
   arrival_preview: ArrivalPreview | null
@@ -86,10 +84,9 @@ export type StudyView = SessionFacet & UiFacet
 
 type RecordFacet = Pick<
   SessionFacet,
-  | 'session_score'
+  | 'standing'
   | 'round_outcome'
   | 'session_loadout'
-  | 'round_target'
   | 'arrival_preview'
   | 'hand_charges'
   | 'overdue_ids'
@@ -105,10 +102,9 @@ const NO_IDS: readonly number[] = []
 const NO_KEYS: readonly SlottedKey[] = []
 
 const NO_RECORD: RecordFacet = {
-  session_score: null,
+  standing: null,
   round_outcome: null,
   session_loadout: NO_KEYS,
-  round_target: null,
   arrival_preview: null,
   hand_charges: NO_CHARGES,
   overdue_ids: NO_IDS,
@@ -153,10 +149,9 @@ function recordFacetOf(record: SessionRecord | null): RecordFacet {
   if (!record) return NO_RECORD
 
   return {
-    session_score: roundScore(record.round),
+    standing: standingOf(record.round),
     round_outcome: outcomeOf(record),
     session_loadout: roundLoadout(record.round),
-    round_target: targetOf(record.round),
     arrival_preview: arrivalPreviewOf(record),
     hand_charges: chargesLeftOf(record),
     overdue_ids: overdueIdsOf(record.round),

@@ -4,6 +4,7 @@ import { drop, stop } from '@/composables/study-session/session-record'
 import { startPowerUps } from '@shared/powerups'
 import { passPoints } from '@shared/rewards'
 import { answerRound } from '@/composables/study-session/round'
+import { standingOf } from '@/composables/study-session/round-read'
 import { roundLoot } from '@/composables/study-session/round-loot'
 import { DEALT_CARD, dealtFor, testRound, withRound } from '@tests/fixtures/study-session'
 
@@ -53,7 +54,6 @@ describe('outcomeOf', () => {
 
     expect(outcomeOf(record)).toEqual({
       result: { target: TARGET, score: points * fortune, cleared: true },
-      reached_target: true,
       bonuses: [CLEARED, CLEAN_SWEEP, LAST_CARD],
       spends: [],
       loot: roundLoot('s1', record.round, PLAYED_OUT)
@@ -70,7 +70,6 @@ describe('outcomeOf', () => {
   test('a round stopped short of its target is uncleared and drops no loot', () => {
     expect(outcomeOf(studied([1, 2], [], { ending: STOPPED }))).toEqual({
       result: { target: TARGET, score: 0, cleared: false },
-      reached_target: false,
       bonuses: [],
       spends: [],
       loot: []
@@ -78,10 +77,11 @@ describe('outcomeOf', () => {
   })
 
   test('a clean sweep short of the target clears the round without reaching it', () => {
-    const outcome = outcomeOf(studied([1], [1], { target: TARGET * 10, ending: PLAYED_OUT }))
+    const record = studied([1], [1], { target: TARGET * 10, ending: PLAYED_OUT })
+    const outcome = outcomeOf(record)
 
     expect(outcome.result.cleared).toBe(true)
-    expect(outcome.reached_target).toBe(false)
+    expect(standingOf(record.round).reached).toBe(false)
     expect(outcome.bonuses).toEqual([CLEARED, CLEAN_SWEEP])
     expect(outcome.loot).toHaveLength(1)
   })

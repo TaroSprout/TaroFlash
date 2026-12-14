@@ -1,7 +1,8 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue'
+import type { RoundStanding } from '@/composables/study-session'
 import { useMotionStore } from '@/stores/motion'
 import { handBack } from '@/utils/motion/interrupt'
-import type { BankPlay, ScoreShown } from '../machine/screen-effects'
+import type { BankPlay } from '../machine/screen-effects'
 import type { ScoreMotion } from './score-motion'
 import { useStudySessionContext } from './study-session-context'
 import { completionOf, type ScoreHeaderHandle } from './use-study-session'
@@ -17,20 +18,20 @@ type HeaderScoreTargets = {
 
 export function useHeaderScoreMotion(targets: HeaderScoreTargets) {
   const { view, dispatch, handles } = useStudySessionContext()
-  const { score_beat, round_target } = view
+  const { score_beat, standing } = view
   const motion = useMotionStore()
-  const celebration = useTargetCelebration(targets, () => round_target.value ?? 0)
+  const celebration = useTargetCelebration(targets)
   const score_bank = useScoreBank(targets, celebration.onShift)
   const playing = shallowRef<ScoreMotion | null>(null)
   const header: ScoreHeaderHandle = { play }
 
-  const shown = computed<ScoreShown>(() => score_bank.counting.value ?? score_beat.value.shown)
+  const shown = computed<RoundStanding>(() => score_bank.counting.value ?? score_beat.value.shown)
 
-  const target = computed(() => round_target.value ?? 0)
+  const target = computed(() => standing.value?.target ?? 0)
 
-  const score = computed(() => Math.floor(shown.value.points * shown.value.fortune))
+  const score = computed(() => Math.floor(shown.value.score))
 
-  const reached = computed(() => celebration.isReached(shown.value))
+  const reached = computed(() => shown.value.reached)
 
   onMounted(() => handles.registerScoreHeader(header))
 
@@ -48,8 +49,8 @@ export function useHeaderScoreMotion(targets: HeaderScoreTargets) {
     finishWhenCounted(started, bank_play)
   }
 
-  function bank(from: ScoreShown, { to, firings }: BankPlay): BankMotion | null {
-    const slots = handles.fireLoadout(firings)
+  function bank(from: RoundStanding, { to, steps }: BankPlay): BankMotion | null {
+    const slots = handles.fireLoadout(steps)
 
     return score_bank.bank({ from, to, slots })
   }

@@ -12,11 +12,13 @@ import {
 import { SUMMARY_HOLD_MS } from '@/composables/study-session/session-record'
 import { startPowerUps } from '@shared/powerups'
 import { answerRound, historyOf } from '@/composables/study-session/round'
+import { payoutOf } from '@/composables/study-session/round-score'
 import { FOIL_POINTS_FACTOR, passPoints, POINTS_PER_PASS } from '@shared/rewards'
 import {
   dealtFor,
   scheduledGrade as scheduled,
   testRound,
+  testStanding,
   withDealt
 } from '@tests/fixtures/study-session'
 import { reviewedCard } from '@tests/helpers/reviewed-card'
@@ -30,7 +32,11 @@ const CLOSE = { kind: 'close', session_id: 's1' }
 const HOLD = { kind: 'hold', ms: SUMMARY_HOLD_MS }
 
 const served = (card_id) => ({ kind: 'card-served', card_id })
-const SCORE_MOVED = { kind: 'score-moved' }
+const PASS = payoutOf(POINTS_PER_PASS, [])
+
+function scored({ round }, card_id, { passed = true, payout = PASS } = {}) {
+  return { kind: 'scored', card_id, passed, payout, standing: testStanding(round) }
+}
 
 function entry(card_id, save = 'saved', passed = true) {
   return { card_id, result: { card_id, passed }, review: { difficulty: 1 }, save }
@@ -545,7 +551,7 @@ describe('grade', () => {
       )
     )
     expect(next.effects).toEqual([saveOf(graded)])
-    expect(next.facts).toEqual([SCORE_MOVED, served(2)])
+    expect(next.facts).toEqual([scored(next.record, 1), served(2)])
   })
 
   test('saves the play of the answer alongside the review', () => {
@@ -593,7 +599,7 @@ describe('grade', () => {
     const next = grade(record('studying', [1, 2, 3, 4, 5, 6], passes), graded)
 
     expect(next.effects).toEqual([saveOf(graded)])
-    expect(next.facts).toEqual([SCORE_MOVED, served(6)])
+    expect(next.facts).toEqual([scored(next.record, 5), served(6)])
   })
 
   test('a fail that moves no score publishes only the card it serves next', () => {
@@ -765,21 +771,15 @@ describe('grade with a loadout', () => {
     expect(score.firings).toEqual([{ card_id: 1, key: 'consolation' }])
   })
 
-  test('Consolation publishes its firing on the failed card before the score moves', () => {
+  test('Consolation publishes its step on the failed card before the next is served', () => {
     const powerups = startPowerUps(['consolation'], {})
     const from = withRound(record('studying', [1, 2]), { score: BANKED, powerups })
 
     const next = grade(withDealt(from, 1), scheduled(1, { passed: false }))
 
-    expect(next.facts).toEqual([
-      {
-        kind: 'fail-fired',
-        card_id: 1,
-        firings: [{ key: 'consolation', fortune: 0, points: 0.2 * POINTS_PER_PASS }]
-      },
-      SCORE_MOVED,
-      served(2)
-    ])
+    const payout = payoutOf(0, [{ key: 'consolation', fortune: 0, points: 0.2 * POINTS_PER_PASS }])
+
+    expect(next.facts).toEqual([scored(next.record, 1, { passed: false, payout }), served(2)])
   })
 
   test('Consolation stays quiet on a pass', () => {
@@ -789,7 +789,7 @@ describe('grade with a loadout', () => {
     const next = grade(withDealt(from, 1), scheduled(1))
 
     expect(next.record.round.score.points).toBe(10000 + POINTS_PER_PASS)
-    expect(next.facts).toEqual([SCORE_MOVED, served(2)])
+    expect(next.facts).toEqual([scored(next.record, 1), served(2)])
   })
 
   test('an empty loadout keeps Fortune at 1 and scores the whole points', () => {
@@ -875,7 +875,7 @@ describe('a failed save', () => {
     const second = grade(failed.record, scheduled(2))
     const third = grade(second.record, scheduled(3))
 
-    expect(second.facts).toEqual([SCORE_MOVED, served(3)])
+    expect(second.facts).toEqual([scored(second.record, 2), served(3)])
     expect(third.facts).not.toContainEqual(served(1))
     expect(third.record.phase).not.toBe('studying')
   })

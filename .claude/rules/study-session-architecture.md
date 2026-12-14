@@ -99,6 +99,9 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - Never `watch` the lifecycle for the transition into `summary`.
 - Add a `SessionFact` kind only together with the slice that reads it.
 - Never return facts from `step` — they end inside it.
+- **Read points, score, target and reached from a `RoundStanding`, and a card's worth from its
+  `Payout`; build a mid-count frame with `standingAt`, never by multiplying points by Fortune outside
+  `round*.ts`.**
 - **Answer `flip` and `edit-face` by position inside `inputStep`**, never by branching in Vue.
 
 ## Effects and the shell

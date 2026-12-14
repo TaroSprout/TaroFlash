@@ -1,16 +1,24 @@
-import type { PayoutFiring, PowerUpKey, Spend, SpendAt } from '@shared/powerups'
+import type { PowerUpKey, Spend, SpendAt } from '@shared/powerups'
 import type { StudyBonus } from '@shared/rewards'
+import type { Payout, RoundStanding } from './round-types'
 
 export type AwardFact =
   | { kind: 'bank-score'; key: StudyBonus['key']; clips: number }
   | { kind: 'spend'; key: PowerUpKey; at: SpendAt }
   | { kind: 'grant-loot'; key: PowerUpKey; index: number }
 
+export type ScoredFact = {
+  kind: 'scored'
+  card_id: number
+  passed: boolean
+  payout: Payout
+  standing: RoundStanding
+}
+
 export type SessionFact =
   | { kind: 'card-served'; card_id: number }
   | { kind: 'study-started'; card_id: number }
-  | { kind: 'score-moved' }
-  | { kind: 'fail-fired'; card_id: number; firings: readonly PayoutFiring[] }
+  | ScoredFact
   | AwardFact
 
 const AWARD_KINDS: readonly string[] = [

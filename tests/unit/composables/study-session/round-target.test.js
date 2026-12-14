@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { FOIL_POINTS_FACTOR, passPoints } from '@shared/rewards'
-import { isBossStage, roundResult, roundTarget } from '@/composables/study-session/round-target'
+import { isBossStage, roundTarget, standingAt } from '@/composables/study-session/round-target'
 
 describe('roundTarget', () => {
   const HAND = [{ recall: 0.9, risk: 0.1, hardness: 0 }]
@@ -70,24 +70,31 @@ describe('roundTarget', () => {
   })
 })
 
-describe('roundResult', () => {
-  test('scores the points times Fortune', () => {
-    const result = roundResult({ target: 1, points: 10, fortune: 1.5 })
-
-    expect(result).toEqual({ target: 1, score: 15, cleared: true })
+describe('standingAt', () => {
+  test('scores the points times Fortune against the target', () => {
+    expect(standingAt(1, { points: 10, fortune: 1.5 })).toEqual({
+      points: 10,
+      fortune: 1.5,
+      target: 1,
+      score: 15,
+      reached: true
+    })
   })
 
   test.each([
+    [14.99, true],
     [15, true],
     [15.01, false]
-  ])('against a target of %s, clears: %s', (target, cleared) => {
-    expect(roundResult({ target, points: 10, fortune: 1.5 }).cleared).toBe(cleared)
+  ])('against a target of %s, reaches it: %s', (target, reached) => {
+    expect(standingAt(target, { points: 10, fortune: 1.5 }).reached).toBe(reached)
   })
 
-  test('a round with no points fails', () => {
-    const result = roundResult({ target: 5, points: 0, fortune: 1 })
+  test('a round with no points falls short', () => {
+    expect(standingAt(5, { points: 0, fortune: 1 })).toMatchObject({ score: 0, reached: false })
+  })
 
-    expect(result).toEqual({ target: 5, score: 0, cleared: false })
+  test('a round with no target never reaches it', () => {
+    expect(standingAt(0, { points: 10, fortune: 1.5 }).reached).toBe(false)
   })
 })
 

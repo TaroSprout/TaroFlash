@@ -20,8 +20,7 @@ const track = useTemplateRef<InstanceType<typeof ScoreTrack>>('track')
 const span = computed(() => trackEnd(result))
 
 const fills = computed<TrackFill[]>(() => {
-  const { points, fortune, target } = result
-  const score = points * fortune
+  const { points, score, target } = result
   const gap = target * span.value - score
   const scored: TrackFill[] = [
     { value: points, tone: 'base' },
