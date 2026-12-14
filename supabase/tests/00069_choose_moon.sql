@@ -121,9 +121,6 @@ SELECT public.record_round(tests.round_id(n), 10, 12, n <> 17) FROM generate_ser
 
 SET LOCAL role = 'postgres';
 
-UPDATE public.study_sessions SET round_recorded_at = now() - interval '1 hour'
-WHERE id = tests.round_id(16);
-
 SELECT is(
   (SELECT array_agg(round_stage ORDER BY id) FROM public.study_sessions
    WHERE id IN (tests.round_id(16), tests.round_id(20))),
