@@ -6,6 +6,7 @@ import { passPoints } from '@shared/rewards'
 import { answerRound } from '@/composables/study-session/round'
 import { standingOf } from '@/composables/study-session/round-read'
 import { roundLoot } from '@/composables/study-session/round-loot'
+import { roundMoonPack } from '@/composables/study-session/round-moon-pack'
 import { DEALT_CARD, dealtFor, testRound, withRound } from '@tests/fixtures/study-session'
 
 const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false }
@@ -56,8 +57,17 @@ describe('outcomeOf', () => {
       result: { target: TARGET, score: points * fortune, cleared: true },
       bonuses: [CLEARED, CLEAN_SWEEP, LAST_CARD],
       spends: [],
-      loot: roundLoot('s1', record.round, PLAYED_OUT)
+      loot: roundLoot('s1', record.round, PLAYED_OUT),
+      moon_pack: []
     })
+  })
+
+  test('a cleared boss round offers its moon pack', () => {
+    const record = withRound(studied([1], [1]), { boss: true, ending: PLAYED_OUT })
+    const { moon_pack } = outcomeOf(record)
+
+    expect(moon_pack).toHaveLength(3)
+    expect(moon_pack).toEqual(roundMoonPack('s1', record.round, PLAYED_OUT))
   })
 
   test('a stopped round pays no clean sweep or last card', () => {
@@ -72,7 +82,8 @@ describe('outcomeOf', () => {
       result: { target: TARGET, score: 0, cleared: false },
       bonuses: [],
       spends: [],
-      loot: []
+      loot: [],
+      moon_pack: []
     })
   })
 
