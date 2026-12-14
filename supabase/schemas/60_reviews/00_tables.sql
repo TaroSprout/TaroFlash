@@ -121,7 +121,8 @@ CREATE TABLE public.study_sessions (
     round_score double precision,
     round_cleared boolean,
     round_stage integer,
-    round_recorded_at timestamp with time zone
+    round_recorded_at timestamp with time zone,
+    chosen_moon text
 );
 
 

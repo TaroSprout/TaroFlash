@@ -42,6 +42,10 @@ export const MOONS = [newMoon, fullMoon, waningMoon, eclipse, blueMoon, crescent
 
 export type MoonKey = (typeof MOONS)[number]['key']
 
+export const AWARDABLE_MOONS = [newMoon, fullMoon, waningMoon, eclipse, crescent] as const
+
+export type AwardableMoonKey = (typeof AWARDABLE_MOONS)[number]['key']
+
 export const MOON_BY_KEY: Readonly<Record<MoonKey, Moon<MoonKey>>> = {
   [newMoon.key]: newMoon,
   [fullMoon.key]: fullMoon,

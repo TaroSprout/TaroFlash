@@ -2,7 +2,7 @@ import { lineOf, readRepoFile } from '../files.ts'
 import { importShared } from '../shared-modules.ts'
 import type { GuardCheck, Violation } from '../types.ts'
 
-const SCHEMA_DIR = 'supabase/schemas/85_rewards'
+const SCHEMA_DIR = 'supabase/schemas'
 
 type PowerUpsModule = {
   POWER_UPS: readonly { item: { key: string } }[]
@@ -16,6 +16,10 @@ type RewardsModule = {
 
 type ItemsModule = {
   ITEMS: readonly { key: string; max: number }[]
+}
+
+type MoonsModule = {
+  AWARDABLE_MOONS: readonly { key: string }[]
 }
 
 type CapListSpec = {
@@ -145,24 +149,25 @@ async function sites(): Promise<Site[]> {
     await importShared<PowerUpsModule>('powerups')
   const { REWARDS } = await importShared<RewardsModule>('rewards')
   const { ITEMS } = await importShared<ItemsModule>('items')
+  const { AWARDABLE_MOONS } = await importShared<MoonsModule>('moons')
 
   return [
     keyListSite(
-      'power_up_keys.sql',
+      '85_rewards/power_up_keys.sql',
       'power_up_keys() array',
       /ARRAY\[([^\]]*)\]/g,
       'POWER_UPS',
       POWER_UPS.map(({ item }) => item.key)
     ),
     keyListSite(
-      'slotted_power_up_keys.sql',
+      '85_rewards/slotted_power_up_keys.sql',
       'slotted_power_up_keys() array',
       /ARRAY\[([^\]]*)\]/g,
       'SLOTTED_POWER_UPS',
       SLOTTED_POWER_UPS.map(({ item }) => item.key)
     ),
     numberSite(
-      'set_loadout.sql',
+      '85_rewards/set_loadout.sql',
       'set_loadout length limit',
       /v_length <= (\d+)/g,
       2,
@@ -170,7 +175,7 @@ async function sites(): Promise<Site[]> {
       LOADOUT_SLOTS
     ),
     numberSite(
-      '00_tables.sql',
+      '85_rewards/00_tables.sql',
       'loadouts_keys_check limit',
       /loadouts_keys_check CHECK \(cardinality\(keys\) <= (\d+)\)/g,
       1,
@@ -178,28 +183,35 @@ async function sites(): Promise<Site[]> {
       LOADOUT_SLOTS
     ),
     keyListSite(
-      'award_paperclips.sql',
+      '85_rewards/award_paperclips.sql',
       'award_paperclips VALUES key list',
       /VALUES\s+((?:\('[^']+'\),?\s*)+)\)\s*AS r\(rule_key\)/g,
       'REWARDS',
       REWARDS.map(({ key }) => key)
     ),
     capListSite({
-      file: 'item_max.sql',
+      file: '85_rewards/item_max.sql',
       what: 'item_max() VALUES cap list',
       pattern: /VALUES\s+((?:\('[^']+',\s*\d+\),?\s*)+)\)\s*AS m\(item_key, cap\)/g,
       constant: 'ITEMS',
       items: ITEMS
-    })
+    }),
+    keyListSite(
+      '60_reviews/choose_moon.sql',
+      'choose_moon awardable moon array',
+      /ARRAY\[([^\]]*)\]/g,
+      'AWARDABLE_MOONS',
+      AWARDABLE_MOONS.map(({ key }) => key)
+    )
   ]
 }
 
 const check: GuardCheck = {
   id: 'server-key-lists',
   description:
-    'Power-up keys, slotted power-up keys, loadout size, reward keys, and item caps in the rewards SQL match shared/',
-  why: 'Power-up keys, slotted power-up keys, loadout size, reward keys, and item caps are declared once in shared/, and SQL that drifts from them silently drops keys or enforces the wrong limit.',
-  fix: "Change the SQL in supabase/schemas/85_rewards/ to match the shared constant, never the constant to match the SQL, then generate a migration with `supabase db diff -f <name>`; if the SQL was restructured, update this check's pattern rather than dropping the site.",
+    'Power-up keys, slotted power-up keys, loadout size, reward keys, item caps, and awardable moons in the rewards and reviews SQL match shared/',
+  why: 'Power-up keys, slotted power-up keys, loadout size, reward keys, item caps, and awardable moons are declared once in shared/, and SQL that drifts from them silently drops keys or enforces the wrong limit.',
+  fix: "Change the SQL in supabase/schemas/85_rewards/ or supabase/schemas/60_reviews/ to match the shared constant, never the constant to match the SQL, then generate a migration with `supabase db diff -f <name>`; if the SQL was restructured, update this check's pattern rather than dropping the site.",
   run: async () => (await sites()).flatMap(siteViolations)
 }
 
