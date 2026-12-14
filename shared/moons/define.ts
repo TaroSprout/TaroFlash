@@ -1,10 +1,6 @@
-export type MoonCard = {
-  is_new: boolean
-  before_interval: number
-  overdue: boolean
-  hard: boolean
-  foil: boolean
-}
+import type { TraitCard } from '@shared/card-traits'
+
+export type MoonCard = TraitCard & { foil: boolean }
 
 export type Moon<Key extends string = string> = {
   key: Key

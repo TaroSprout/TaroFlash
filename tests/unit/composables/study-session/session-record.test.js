@@ -353,10 +353,10 @@ describe('spending charges on reaching the summary', () => {
     expect(stop(firedRecord('studying', firings)).facts).toEqual([spend('beginners_luck')])
   })
 
-  test('spends nothing when the only new card was failed', () => {
+  test('spends nothing when the only learning card was failed', () => {
     const powerups = startPowerUps(['beginners_luck'], {})
     const from = record('studying', [1, 2], [], { powerups })
-    const dealt = { ...from.round.dealt, 1: { ...DEALT_CARD, is_new: true } }
+    const dealt = { ...from.round.dealt, 1: { ...DEALT_CARD, before_interval: 0 } }
     const { round } = answerRound({ ...from.round, dealt }, { card_id: 1, passed: false })
 
     expect(stop({ ...from, round }).facts).toEqual([])

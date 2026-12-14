@@ -23,7 +23,7 @@ import { clearTierOf, roundBonuses } from '@/composables/study-session/round-bon
 import { roundTarget } from '@/composables/study-session/round-target'
 import { DEALT_CARD, dealtFor, testRound } from '@tests/fixtures/study-session'
 
-const NEW_CARD = { ...DEALT_CARD, is_new: true }
+const LEARNING_CARD = { ...DEALT_CARD, before_interval: 0 }
 
 const HARD_CARD = { ...DEALT_CARD, risk: 0.5, hardness: 0.5, hard: true }
 
@@ -37,7 +37,7 @@ const STOPPED = { played_out: false }
 
 const SLOTTED = ['beginners_luck', 'steady_hand', 'hot_hand', 'redemption', 'grit']
 
-function luckyRound(dealt = { 1: NEW_CARD, 2: DEALT_CARD }) {
+function luckyRound(dealt = { 1: LEARNING_CARD, 2: DEALT_CARD }) {
   return testRound({ dealt, powerups: startPowerUps(['beginners_luck'], {}) })
 }
 
@@ -176,8 +176,8 @@ describe('answerRound', () => {
 
   test('folds the power-up firings into the score and carries the fired state', () => {
     const round = luckyRound()
-    const scored = { ...NEW_CARD, card_id: 1, passed: true }
-    const points = passPoints(NEW_CARD)
+    const scored = { ...LEARNING_CARD, card_id: 1, passed: true }
+    const points = passPoints(LEARNING_CARD)
     const outcome = answer(round.powerups, { answer: scored, history: [], points })
     const { round: answered, payout } = answerRound(round, { card_id: 1, passed: true })
 
@@ -538,14 +538,14 @@ describe('roundBonuses', () => {
 
 describe('historyOf', () => {
   test('lists each answer with its dealt facts in the order given', () => {
-    const dealt = { 1: DEALT_CARD, 2: NEW_CARD }
+    const dealt = { 1: DEALT_CARD, 2: LEARNING_CARD }
     const answers = [
       { card_id: 2, passed: true },
       { card_id: 1, passed: false }
     ]
 
     expect(historyOf(testRound({ dealt, answers }))).toEqual([
-      { ...NEW_CARD, card_id: 2, passed: true },
+      { ...LEARNING_CARD, card_id: 2, passed: true },
       { ...DEALT_CARD, card_id: 1, passed: false }
     ])
   })

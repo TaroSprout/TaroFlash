@@ -1,3 +1,4 @@
+import { isLearning } from '@shared/card-traits'
 import { beginnersLuckItem } from '@shared/items'
 import { definePowerUp, raiseFortune, SPENT_IF_FIRED } from './define.ts'
 
@@ -9,6 +10,6 @@ export const beginnersLuck = definePowerUp({
   item: beginnersLuckItem,
   play: 'slotted',
   cost: SPENT_IF_FIRED,
-  fires: ({ answer }) => answer.passed && answer.is_new,
+  fires: ({ answer }) => answer.passed && isLearning(answer),
   changes: [BEGINNERS_LUCK_RAISE]
 })

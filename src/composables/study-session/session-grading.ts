@@ -57,7 +57,6 @@ export function forecastOf(card: Card, scheduler: FSRS, now: Date): DealtCard {
     overdue: !is_new && isOverdue(card, now),
     lapsed: !is_new && isLapsed(card),
     hard: isHardCard(hardness),
-    is_new,
     before_interval: prior.scheduled_days ?? 0,
     target_retention: targetOf(scheduler)
   }

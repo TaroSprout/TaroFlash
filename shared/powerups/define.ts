@@ -5,7 +5,6 @@ export type PowerUpPlay = 'slotted' | 'hand'
 
 export type AnswerFacts = {
   passed: boolean
-  is_new: boolean
   before_interval: number
   target_retention: number
   foil: boolean

@@ -65,7 +65,7 @@ describe('power-ups', () => {
   })
 
   test('the points every power-up pays on a fail stay below a pass', () => {
-    const failed = pass({ passed: false, hard: true, is_new: true, overdue: true })
+    const failed = pass({ passed: false, hard: true, before_interval: 0, overdue: true })
     const firing = SLOTTED_POWER_UPS.filter((powerUp) => powerUp.fires(failed))
     const shares = firing.flatMap(({ changes }) =>
       changes.filter(({ kind }) => kind === 'add-points').map(({ share }) => share)
@@ -101,16 +101,20 @@ describe('power-ups', () => {
 })
 
 describe('beginnersLuck', () => {
-  test('fires on a new card', () => {
-    expect(beginnersLuck.fires(pass({ is_new: true }))).toBe(true)
+  test('fires on a never-studied card', () => {
+    expect(beginnersLuck.fires(pass({ before_interval: 0 }))).toBe(true)
   })
 
-  test('does not fire on a seen card', () => {
-    expect(beginnersLuck.fires(pass({ is_new: false }))).toBe(false)
+  test('fires at 13 days', () => {
+    expect(beginnersLuck.fires(pass({ before_interval: 13 }))).toBe(true)
   })
 
-  test('does not fire on a failed new card', () => {
-    expect(beginnersLuck.fires(pass({ passed: false, is_new: true }))).toBe(false)
+  test('does not fire at 14 days', () => {
+    expect(beginnersLuck.fires(pass({ before_interval: 14 }))).toBe(false)
+  })
+
+  test('does not fire on a failed learning card', () => {
+    expect(beginnersLuck.fires(pass({ passed: false, before_interval: 0 }))).toBe(false)
   })
 
   test('raises fortune by its payoff', () => {
@@ -131,7 +135,7 @@ describe('steadyHand', () => {
     expect(steadyHand.fires(pass({ before_interval: 90 }))).toBe(true)
   })
 
-  test('does not fire on a failed long-held card', () => {
+  test('does not fire on a failed mature card', () => {
     expect(steadyHand.fires(pass({ passed: false, before_interval: 90 }))).toBe(false)
   })
 

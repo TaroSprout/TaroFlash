@@ -1,10 +1,10 @@
-import { isHard, isMature, isOverdue } from '@shared/card-traits'
+import { isHard, isLearning, isMature, isOverdue } from '@shared/card-traits'
 import { defineMoon, type Moon, type MoonCard } from './define.ts'
 
 const newMoon = defineMoon({
   key: 'new_moon',
   raise_percent: 100,
-  matches: (card) => card.is_new
+  matches: isLearning
 })
 
 const fullMoon = defineMoon({

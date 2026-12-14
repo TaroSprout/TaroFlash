@@ -48,14 +48,13 @@ describe('applyChange', () => {
     answer: {
       card_id: 1,
       passed: true,
-      is_new: false,
-      before_interval: 0,
+      before_interval: 14,
       target_retention: 0.9,
       risk: 0.5,
       hardness: 0,
       foil: false
     },
-    history: [{ card_id: 0, passed: false, is_new: false, before_interval: 0 }],
+    history: [{ card_id: 0, passed: false, before_interval: 14 }],
     points: 80
   }
 

@@ -58,8 +58,8 @@ describe('redemption', () => {
     expect(redemption.fires(play())).toBe(false)
   })
 
-  test('does not fire on a new card the deal marked neither', () => {
-    expect(redemption.fires(play({ is_new: true }))).toBe(false)
+  test('does not fire on a learning card the deal marked neither', () => {
+    expect(redemption.fires(play({ before_interval: 0 }))).toBe(false)
   })
 
   test('raises fortune by its payoff', () => {

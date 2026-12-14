@@ -10,6 +10,7 @@ import {
   scheduleGrade
 } from '@/composables/study-session/session-grading'
 import { SUMMARY_HOLD_MS } from '@/composables/study-session/session-record'
+import { traitsOf } from '@shared/card-traits'
 import { startPowerUps } from '@shared/powerups'
 import { answerRound, historyOf } from '@/composables/study-session/round'
 import { payoutOf } from '@/composables/study-session/round-score'
@@ -266,7 +267,7 @@ describe('overdue and lapsed', () => {
   test('a new card is neither overdue nor lapsed', () => {
     const dealt = forecastOf({ id: 7, last_rating: Rating.Again }, SCHEDULER, DEAL)
 
-    expect(dealt).toMatchObject({ is_new: true, overdue: false, lapsed: false })
+    expect(dealt).toMatchObject({ before_interval: 0, overdue: false, lapsed: false })
   })
 
   test('a new card past its due day is not overdue', () => {
@@ -330,11 +331,10 @@ describe('recall and risk', () => {
 
   const curve = (days, stability = STABILITY) => SCHEDULER.forgetting_curve(days, stability)
 
-  test('forecasts a reviewed card as not new, held for its scheduled days', () => {
+  test('forecasts a reviewed card as held for its scheduled days', () => {
     const card = reviewedCard(NOW, { days: 4, scheduled_days: 12 })
 
     expect(forecastOf(card, SCHEDULER, NOW)).toMatchObject({
-      is_new: false,
       before_interval: 12,
       target_retention: SCHEDULER.parameters.request_retention
     })
@@ -343,9 +343,17 @@ describe('recall and risk', () => {
   test.each([
     ['a card with no review', { id: 7, deck_id: 1 }],
     ['a new card', { id: 7, deck_id: 1, review: createEmptyCard(NOW) }]
-  ])('forecasts %s as new, held for no days', (_, card) => {
-    expect(forecastOf(card, SCHEDULER, NOW)).toMatchObject({ is_new: true, before_interval: 0 })
+  ])('forecasts %s as held for no days', (_, card) => {
+    expect(forecastOf(card, SCHEDULER, NOW)).toMatchObject({ before_interval: 0 })
   })
+
+  test('deals an older card whose last fail shortened its interval as learning', () => {
+    const card = reviewedCard(NOW, { days: 3, reps: 20, lapses: 1, scheduled_days: 3 })
+    const dealt = forecastOf({ ...card, last_rating: Rating.Again }, SCHEDULER, NOW)
+
+    expect(traitsOf(dealt)).toContain('learning')
+  })
+
   const riskAt = (recall) => (0.95 - recall) / 0.65
   const recalling = (recall) => ({ ...UNSCHEDULED, forgetting_curve: () => recall })
 
@@ -688,8 +696,8 @@ describe('grade with a loadout', () => {
     return { ...next.round.score, firings: next.round.powerups.firings }
   }
 
-  test("Beginner's Luck on a new pass lifts Fortune to 1.1 and the scored total with it", () => {
-    const score = graded(['beginners_luck'], { is_new: true })
+  test("Beginner's Luck on a learning pass lifts Fortune to 1.1 and the scored total with it", () => {
+    const score = graded(['beginners_luck'], { before_interval: 13 })
 
     expect(score.fortune).toBe(1.1)
     expect(score.firings).toEqual([{ card_id: 1, key: 'beginners_luck' }])
@@ -704,21 +712,25 @@ describe('grade with a loadout', () => {
     expect(graded(['steady_hand'], { before_interval: 20 }).fortune).toBe(1)
   })
 
-  test('both equipped, a new long-held pass lifts Fortune to 1.2', () => {
-    const score = graded(['beginners_luck', 'steady_hand'], { is_new: true, before_interval: 21 })
+  test("Beginner's Luck does not fire on a pass held 14 days", () => {
+    expect(graded(['beginners_luck'], { before_interval: 14 }).fortune).toBe(1)
+  })
+
+  test('both equipped, an overdue learning pass lifts Fortune to 1.2', () => {
+    const score = graded(['beginners_luck', 'redemption'], { before_interval: 0, overdue: true })
 
     expect(score.fortune).toBe(1.2)
     expect(score.points * score.fortune).toBeCloseTo((10000 + POINTS_PER_PASS) * 1.2)
   })
 
-  test('a failed new card leaves Fortune alone', () => {
-    const score = graded(['beginners_luck'], { passed: false, is_new: true })
+  test('a failed learning card leaves Fortune alone', () => {
+    const score = graded(['beginners_luck'], { passed: false, before_interval: 0 })
 
     expect(score.fortune).toBe(1)
     expect(score.firings).toEqual([])
   })
 
-  test('a failed long-held card leaves Fortune alone', () => {
+  test('a failed mature card leaves Fortune alone', () => {
     const score = graded(['steady_hand'], { passed: false, before_interval: 90 })
 
     expect(score.fortune).toBe(1)
@@ -793,7 +805,7 @@ describe('grade with a loadout', () => {
   })
 
   test('an empty loadout keeps Fortune at 1 and scores the whole points', () => {
-    const score = graded([], { is_new: true, before_interval: 90 })
+    const score = graded([], { before_interval: 0, overdue: true })
 
     expect(score.fortune).toBe(1)
     expect(score.points).toBe(10000 + POINTS_PER_PASS)
