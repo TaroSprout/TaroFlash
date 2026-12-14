@@ -1,7 +1,8 @@
 import { createEmptyCard, Rating, State, TypeConvert, type FSRS, type Grade } from 'ts-fsrs'
 import { cardHardness, isHardCard, passRisk, roundRecall } from '@shared/rewards'
-import { answerRound } from './round'
-import type { DealtCard, Payout } from './round-types'
+import { answerRound, type AnsweredRound } from './round'
+import { standingOf } from './round-read'
+import type { DealtCard, RoundAnswer } from './round-types'
 import type { CardReviewResult, RoundScore } from '@type/study-session'
 import { activeId, entryOf, isServing } from './session-progress'
 import { advance, noChange, settleEnding } from './session-record'
@@ -12,13 +13,11 @@ import type {
   SessionRecord,
   Transition
 } from './session-record-types'
-import type { SessionFact } from './session-facts'
+import type { ScoredFact } from './session-facts'
 import type { ScheduledGrade } from './session-types'
 
 const DAY_MS = 86_400_000
 const FALLBACK_TARGET = 0.9
-
-const SCORE_MOVED: SessionFact = { kind: 'score-moved' }
 
 export function scheduleGrade(
   card: Card,
@@ -78,19 +77,18 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
     retrievability: scheduled.retrievability
   }
   const others = record.entries.filter((existing) => existing.card_id !== card_id)
-  const answered = { card_id, passed: scheduled.result.passed }
-  const { round, payout } = answerRound(record.round, answered)
-  const graded: SessionRecord = { ...record, entries: [...others, entry], round }
+  const given = { card_id, passed: scheduled.result.passed }
+  const answered = answerRound(record.round, given)
+  const graded: SessionRecord = { ...record, entries: [...others, entry], round: answered.round }
 
   const save = saveEffects(graded, scheduled)
   const advanced = advance(graded)
-  const fired = failFired(scheduled.result, payout)
-  const moved = scoreMoved(record.round.score, round.score) ? [SCORE_MOVED] : []
+  const scored = scoredFacts(record.round.score, answered, given)
 
   return {
     record: advanced.record,
     effects: [...save, ...advanced.effects],
-    facts: [...fired, ...moved, ...advanced.facts]
+    facts: [...scored, ...advanced.facts]
   }
 }
 
@@ -171,10 +169,16 @@ function canGrade(record: SessionRecord, card_id: number): boolean {
   return isServing(record) && activeId(record) === card_id
 }
 
-function failFired({ card_id, passed }: CardReviewResult, { steps }: Payout): SessionFact[] {
-  if (passed || steps.length === 0) return []
+function scoredFacts(
+  before: RoundScore,
+  { round, payout }: AnsweredRound,
+  { card_id, passed }: RoundAnswer
+): ScoredFact[] {
+  const fired_on_fail = !passed && payout.steps.length > 0
 
-  return [{ kind: 'fail-fired', card_id, steps }]
+  if (!fired_on_fail && !scoreMoved(before, round.score)) return []
+
+  return [{ kind: 'scored', card_id, passed, payout, standing: standingOf(round) }]
 }
 
 function scoreMoved(before: RoundScore, after: RoundScore): boolean {

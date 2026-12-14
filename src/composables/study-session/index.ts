@@ -14,7 +14,13 @@ export {
 } from './session-progress'
 export { handLeftOf, type HandLeft } from './session-hand-left'
 export { outcomeOf, type RoundOutcome } from './session-outcome'
-export { droppedOnServe, isAwardFact, type AwardFact, type SessionFact } from './session-facts'
+export {
+  droppedOnServe,
+  isAwardFact,
+  type AwardFact,
+  type ScoredFact,
+  type SessionFact
+} from './session-facts'
 export {
   arrivalPreviewOf,
   hasPendingChoice,

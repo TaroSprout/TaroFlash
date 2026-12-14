@@ -158,7 +158,11 @@ describe('playOn', () => {
   test('keeps the clock through other facts', () => {
     const clock = armed()
 
-    const input = { event: OTHER, facts: [{ kind: 'score-moved' }], at: at(4000) }
+    const input = {
+      event: OTHER,
+      facts: [{ kind: 'spend', key: 'grit', at: { kind: 'finish' } }],
+      at: at(4000)
+    }
 
     expect(playOn(clock, input, STILL)).toBe(clock)
   })

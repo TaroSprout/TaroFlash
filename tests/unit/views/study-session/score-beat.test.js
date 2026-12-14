@@ -336,6 +336,24 @@ describe('the score plays', () => {
     expect(to.points).toBeGreaterThan(0)
   })
 
+  test('a pass that fired its loadout in the sweep banks without firing it again', () => {
+    const ctx = { ...CTX, powerups: { equipped: ['beginners_luck'], charges: {} } }
+    const session = live({ phase: 'cover' })
+    const record = withDealt(session.record, 1, { is_new: true })
+    const hand = intend(studyState({ ...session, record }), { kind: 'deal' })
+    const starting = step(hand, { type: 'intent', intent: { kind: 'start' } }, ctx).state
+    const flipped = intend(send(dealtIn(starting), SWEPT), { kind: 'flip' })
+    const grading = stepped(flipped, {
+      type: 'intent',
+      intent: { kind: 'grade', grade: Rating.Good }
+    })
+    const [play] = playsOf(grading)
+
+    expect(play.to.fortune).toBe(1.1)
+    expect(play.steps).toEqual([])
+    expect(grading.state.ui.score.bank).toBe('counting')
+  })
+
   test('a finished bank asks for nothing', () => {
     expect(playsOf(stepped(graded(swept()), BANKED))).toEqual([])
   })

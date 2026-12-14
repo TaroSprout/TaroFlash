@@ -58,7 +58,7 @@ function answered(before, card_id = 1) {
 }
 
 const served = (card_id) => ({ kind: 'card-served', card_id })
-const SCORE_MOVED = { kind: 'score-moved' }
+const scored = (card_id) => expect.objectContaining({ kind: 'scored', card_id, passed: true })
 const RECORD_ROUND = expect.objectContaining({ kind: 'record-round' })
 
 const NO_COVERS = { kind: 'warm-covers', paths: [] }
@@ -181,7 +181,7 @@ describe('graded', () => {
   test('publishes the card it serves next', () => {
     const { facts } = reduce(live([1, 2]), { type: 'graded', scheduled: scheduledFor(1) })
 
-    expect(facts).toEqual([SCORE_MOVED, served(2)])
+    expect(facts).toEqual([scored(1), served(2)])
   })
 
   test('a grade banks nothing mid-session', () => {
@@ -199,7 +199,7 @@ describe('graded', () => {
     )
 
     expect(effects[0].kind).toBe('save')
-    expect(facts).toEqual([SCORE_MOVED, served(6)])
+    expect(facts).toEqual([scored(5), served(6)])
   })
 })
 

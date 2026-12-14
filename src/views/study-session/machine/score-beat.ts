@@ -1,7 +1,7 @@
-import type { PayoutStep } from '@type/study-session'
 import type { ScoreEffect } from './screen-effects'
 import { NO_EFFECTS, type SliceInput, type Step } from './step'
 import {
+  type ScoredFact,
   type SessionFact,
   arrivalPreviewOf,
   activeId,
@@ -87,7 +87,9 @@ function waitingSweep(prev: ScoreBeat, session: StudySession): ScoreStep {
 }
 
 function bankOn(prev: ScoreBeat, record: SessionRecord, facts: readonly SessionFact[]): ScoreStep {
-  if (facts.some(isBankFact)) return banking(prev, record, facts)
+  const scored = scoredOf(facts)
+
+  if (scored) return banking(prev, scored)
   if (record.phase === 'ending' && prev.bank === 'still') return synced(prev, record)
 
   return still(prev)
@@ -144,9 +146,8 @@ function bankedAfter(prev: ScoreBeat, session: StudySession): ScoreStep {
   return still({ ...prev, bank: 'still', shown })
 }
 
-function banking(prev: ScoreBeat, record: SessionRecord, facts: readonly SessionFact[]): ScoreStep {
-  const steps = failStepsOf(facts)
-  const to = shownOf(record)
+function banking(prev: ScoreBeat, { passed, payout, standing: to }: ScoredFact): ScoreStep {
+  const steps = passed ? [] : payout.steps
   const bank = steps.length > 0 ? 'firing' : 'counting'
   const crosses_target = !prev.shown.reached && to.reached
   const play: ScoreEffect = {
@@ -216,12 +217,10 @@ function isArrival(
   return fact.kind === 'card-served' || fact.kind === 'study-started'
 }
 
-function failStepsOf(facts: readonly SessionFact[]): readonly PayoutStep[] {
-  return facts.flatMap((fact) => (fact.kind === 'fail-fired' ? fact.steps : []))
-}
+function scoredOf(facts: readonly SessionFact[]): ScoredFact | null {
+  const scored = facts.filter((fact) => fact.kind === 'scored')
 
-function isBankFact(fact: SessionFact): boolean {
-  return fact.kind === 'score-moved'
+  return scored.at(-1) ?? null
 }
 
 function shownOf({ round }: SessionRecord): RoundStanding {
