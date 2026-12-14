@@ -398,6 +398,15 @@ describe('the bank crossing the round target', () => {
     expect(bankOf(send(banked, SWEPT)).crosses_target).toBe(false)
   })
 
+  test('a second bank crosses while the first, already over the target, still counts', () => {
+    const counting = landed(graded(swept()))
+    const { points, fortune } = counting.session.record.round.score
+
+    expect(points * fortune).toBeGreaterThan(counting.session.record.round.target)
+    expect(counting.ui.score.bank).toBe('counting')
+    expect(bankOf(counting).crosses_target).toBe(true)
+  })
+
   test('a round with no target never crosses', () => {
     expect(bankOf(swept([1, 2, 3], 0)).crosses_target).toBe(false)
   })

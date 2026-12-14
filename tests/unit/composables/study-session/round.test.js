@@ -13,7 +13,7 @@ import {
   playRound,
   previewRound
 } from '@/composables/study-session/round'
-import { cardPoints, startScore } from '@/composables/study-session/round-score'
+import { cardPoints, scoreCard, startScore } from '@/composables/study-session/round-score'
 import { clearTierOf, roundBonuses } from '@/composables/study-session/round-bonuses'
 import { roundResult, roundTarget } from '@/composables/study-session/round-target'
 import { DEALT_CARD, dealtFor, testRound } from '@tests/fixtures/study-session'
@@ -242,6 +242,23 @@ describe('cardPoints', () => {
   })
 })
 
+describe('scoreCard', () => {
+  test('sums the firings among themselves before they join the score', () => {
+    const score = { points: 33.3, fortune: 1 }
+    const payout = {
+      points: 62.3,
+      firings: [
+        { key: 'long_shot', fortune: 0, points: 12.6 },
+        { key: 'consolation', fortune: 0, points: 6.3 }
+      ]
+    }
+    const banked = score.points + payout.points + (12.6 + 6.3)
+
+    expect(scoreCard(score, payout).points).toBe(banked)
+    expect(banked).not.toBe(score.points + payout.points + 12.6 + 6.3)
+  })
+})
+
 describe('answerRound with moons', () => {
   test('two eclipses triple a passed hard card', () => {
     expect(scoredPoints(moonRound(HARD_CARD, ['eclipse', 'eclipse']))).toBe(300)
@@ -357,6 +374,14 @@ describe('finishRound', () => {
     const answered = answeredRound(round, [{ card_id: 1, passed: true }])
 
     expect(finishRound(answered, STOPPED).result.cleared).toBe(false)
+  })
+
+  test('clears a round with no target, paying no clear or ladder step', () => {
+    const round = testRound({ score: { points: 300, fortune: 1.5 }, target: 0 })
+    const { result, bonuses } = finishRound(round, STOPPED)
+
+    expect(result).toEqual({ target: 0, score: 450, cleared: true })
+    expect(bonuses).toEqual([])
   })
 
   test('spends nothing on a round without power-ups', () => {

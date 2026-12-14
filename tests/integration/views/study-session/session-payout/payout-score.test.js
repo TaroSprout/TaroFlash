@@ -74,6 +74,20 @@ describe('PayoutScore', () => {
     expect(wrapper.track.bar.attributes('aria-valuenow')).toBe('1200')
   })
 
+  test('tallies a session with no outcome, with its fills empty and nothing marked', () => {
+    const result = payoutResultOf(null, { points: 900, fortune: 1.5 })
+    const wrapper = PayoutScore.mount({ props: { result, is_dealt: true } })
+
+    expect(wrapper.tally.points.text()).toBe('900')
+    expect(wrapper.tally.fortune.text()).toBe('1.5')
+    expect(wrapper.track.marks).toHaveLength(0)
+    expect(wrapper.track.fill_of('base').attributes('style')).toContain('width: 0%')
+    expect(wrapper.track.fill_of('bonus').attributes('style')).toContain('width: 0%')
+    expect(wrapper.track.fill_of('gap')).toBeUndefined()
+    expect(wrapper.track.bar.attributes('aria-valuenow')).toBe('0')
+    expect(wrapper.track.bar.attributes('aria-valuemax')).toBe('0')
+  })
+
   test('marks the target, the rung reached and the score', () => {
     const wrapper = mountScore()
 
