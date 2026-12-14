@@ -52,6 +52,16 @@ describe('roundLoot', () => {
     expect(roundLoot('s1', round, PLAYED_OUT)).toEqual(roundLoot('s1', { ...round }, PLAYED_OUT))
   })
 
+  test.each([
+    ['s1', ['hot_hand', 'grit']],
+    ['s2', ['beginners_luck', 'hot_hand']],
+    ['s7', ['long_shot', 'steady_hand']]
+  ])('keeps the boss drops for session %s', (session_id, drops) => {
+    const round = testRound({ score: CLEARED, target: 1, boss: true })
+
+    expect(roundLoot(session_id, round, PLAYED_OUT)).toEqual(drops)
+  })
+
   test('spreads drops across every power-up over many sessions', () => {
     const round = testRound({ score: CLEARED, target: 1 })
     const dropped = Array.from(
