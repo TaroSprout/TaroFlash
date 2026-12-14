@@ -1,7 +1,7 @@
 import { Rating } from 'ts-fsrs'
 import { startPowerUps } from '@shared/powerups'
 import { startScore } from '@/composables/study-session/round-score'
-import { roundResult } from '@/composables/study-session'
+import { standingAt } from '@/composables/study-session'
 import { snapshotOf } from '@/composables/study-session/session-snapshot'
 import { START_POSITION, positionOn } from '@/views/study-session/machine/session-position'
 import { IDLE } from '@/views/study-session/machine/session-handoff'
@@ -45,6 +45,10 @@ export function testRound({
   return { score, answers, powerups, dealt, target, tier, boss, moons, crossed_on, ending }
 }
 
+export function testStanding({ score = startScore(), target = 1 } = {}) {
+  return standingAt(target, score)
+}
+
 export function testOutcome({
   score = startScore(),
   target = 1,
@@ -52,9 +56,10 @@ export function testOutcome({
   spends = [],
   loot = []
 } = {}) {
-  const result = roundResult({ target, ...score })
+  const { score: total, reached } = testStanding({ score, target })
+  const result = { target, score: total, cleared: reached }
 
-  return { result, reached_target: result.cleared, bonuses, spends, loot }
+  return { result, bonuses, spends, loot }
 }
 
 export function withRound(record, changes) {

@@ -181,14 +181,14 @@ describe('session reads', () => {
   test('the session score is absent before the session is live', () => {
     const view = sessionViewOf({ status: 'loading', deck_ids: [1], attempt: 1, decks: [] })
 
-    expect(view.session_score).toBeNull()
+    expect(view.standing).toBeNull()
     expect(view.round_outcome).toBeNull()
   })
 
   test('the session score reads what the live record has earned', () => {
     const view = sessionViewOf(live({ queue: [1, 2, 3, 4, 5, 6], served: [1, 2, 3, 4, 5] }))
 
-    expect(view.session_score).toEqual({ points: 5 * POINTS_PER_PASS, fortune: 1 })
+    expect(view.standing).toMatchObject({ points: 5 * POINTS_PER_PASS, fortune: 1 })
   })
 
   test('the hand left is absent before the session is live', () => {
@@ -393,9 +393,9 @@ describe('round target', () => {
     const engine = await opened([1, 2].map((id) => ({ id, deck_id: 1, review: null })))
     const { session } = engine.getState()
 
-    expect(sessionViewOf({ status: 'loading', decks: [] }).round_target).toBeNull()
-    expect(viewOf(engine.getState()).round_target).toEqual(expect.any(Number))
-    expect(viewOf(engine.getState()).round_target).toBe(session.record.round.target)
+    expect(sessionViewOf({ status: 'loading', decks: [] }).standing).toBeNull()
+    expect(viewOf(engine.getState()).standing.target).toEqual(expect.any(Number))
+    expect(viewOf(engine.getState()).standing.target).toBe(session.record.round.target)
   })
 })
 

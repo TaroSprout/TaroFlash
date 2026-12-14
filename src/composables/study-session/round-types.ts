@@ -6,10 +6,11 @@ import type {
   ScoredAnswerFacts,
   SlottedKey
 } from '@shared/powerups'
+import type { RoundScore } from '@type/study-session'
 
 export type DealtCard = Omit<ScoredAnswerFacts, 'card_id' | 'passed'>
 
-export type RoundScore = { points: number; fortune: number }
+export type RoundStanding = RoundScore & { target: number; score: number; reached: boolean }
 
 export type RoundAnswer = { card_id: number; passed: boolean }
 

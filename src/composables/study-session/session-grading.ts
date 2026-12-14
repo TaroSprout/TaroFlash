@@ -1,9 +1,8 @@
 import { createEmptyCard, Rating, State, TypeConvert, type FSRS, type Grade } from 'ts-fsrs'
 import { cardHardness, isHardCard, passRisk, roundRecall } from '@shared/rewards'
 import { answerRound } from './round'
-import { roundScore } from './round-read'
-import type { DealtCard, Payout, RoundScore } from './round-types'
-import type { CardReviewResult } from '@type/study-session'
+import type { DealtCard, Payout } from './round-types'
+import type { CardReviewResult, RoundScore } from '@type/study-session'
 import { activeId, entryOf, isServing } from './session-progress'
 import { advance, noChange, settleEnding } from './session-record'
 import type {
@@ -86,9 +85,7 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
   const save = saveEffects(graded, scheduled)
   const advanced = advance(graded)
   const fired = failFired(scheduled.result, payout)
-  const before = roundScore(record.round)
-  const after = roundScore(round)
-  const moved = scoreMoved(before, after) ? [SCORE_MOVED] : []
+  const moved = scoreMoved(record.round.score, round.score) ? [SCORE_MOVED] : []
 
   return {
     record: advanced.record,

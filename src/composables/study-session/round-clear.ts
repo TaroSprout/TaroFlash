@@ -1,4 +1,4 @@
-import { roundResult } from './round-target'
+import { standingOf } from './round-read'
 import type { RoundEnding, RoundState } from './round-types'
 
 export function isCleanSweep({ answers }: RoundState, { played_out }: RoundEnding): boolean {
@@ -6,7 +6,7 @@ export function isCleanSweep({ answers }: RoundState, { played_out }: RoundEndin
 }
 
 export function isRoundCleared(round: RoundState, ending: RoundEnding): boolean {
-  const { cleared } = roundResult({ target: round.target, ...round.score })
+  const { target, reached } = standingOf(round)
 
-  return cleared || isCleanSweep(round, ending)
+  return target <= 0 || reached || isCleanSweep(round, ending)
 }

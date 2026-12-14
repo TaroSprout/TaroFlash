@@ -22,16 +22,10 @@ export {
   playContextOf
 } from './session-powerups'
 export { hardnessOf, recallChanceOf, scheduleGrade } from './session-grading'
-export {
-  canPlayRound,
-  overdueIdsOf,
-  roundCharges,
-  roundLoadout,
-  roundScore,
-  targetOf
-} from './round-read'
-export { BOSS_EVERY, isBossStage, roundResult } from './round-target'
-export type { ArrivalPreview, RoundLoadout, RoundScore } from './round-types'
+export { canPlayRound, overdueIdsOf, roundCharges, roundLoadout, standingOf } from './round-read'
+export { startScore } from './round-score'
+export { BOSS_EVERY, isBossStage, standingAt } from './round-target'
+export type { ArrivalPreview, RoundLoadout, RoundStanding } from './round-types'
 export { draftQueue, indexDecks, type DeckIndex } from './deck-index'
 export {
   readStoredSnapshot,

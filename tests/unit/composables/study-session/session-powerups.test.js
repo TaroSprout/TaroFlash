@@ -14,7 +14,7 @@ import {
 } from '@shared/powerups'
 import { FOIL_POINTS_FACTOR, POINTS_PER_PASS, studyBonuses } from '@shared/rewards'
 import { answerRound, historyOf, previewRound } from '@/composables/study-session/round'
-import { roundResult } from '@/composables/study-session/round-target'
+import { standingAt } from '@/composables/study-session/round-target'
 import { startScore } from '@/composables/study-session/round-score'
 import { playPowerUp } from '@/composables/study-session/session-powerups'
 import { grade } from '@/composables/study-session/session-grading'
@@ -722,8 +722,8 @@ const LADDER_TARGET = 10 * POINTS_PER_PASS
 const NO_MOMENTS = { clear_tier: 0, last_card: false, best_synergy: 0 }
 
 function ladderOf(score) {
-  const result = roundResult({ target: LADDER_TARGET, ...score })
-  const bonuses = studyBonuses(result, NO_MOMENTS)
+  const { score: total, target, reached } = standingAt(LADDER_TARGET, score)
+  const bonuses = studyBonuses({ score: total, target, cleared: reached }, NO_MOMENTS)
 
   return bonuses.reduce((sum, { clips }) => sum + clips, 0)
 }

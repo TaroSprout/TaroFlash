@@ -7,6 +7,7 @@ import { sessionViewOf, viewOf } from '@/views/study-session/machine/session-vie
 import { UNOPENED } from '@/composables/study-session/session-boot'
 import {
   bankingScore,
+  testStanding,
   liveSession,
   studyEntry,
   studyState,
@@ -70,7 +71,7 @@ describe('INITIAL', () => {
       primed: null,
       start_held: false,
       payout: 'deal',
-      score: { bank: 'still', shown: { points: 0, fortune: 1 }, arrival: null },
+      score: { bank: 'still', shown: testStanding({ target: 0 }), arrival: null },
       came_from: null,
       play: { hidden: false, card: null },
       round_return: null

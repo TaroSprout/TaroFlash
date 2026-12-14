@@ -8,14 +8,16 @@ import {
   trackEnd
 } from '@/views/study-session/session-payout/payout'
 import { outcomeOf } from '@/composables/study-session'
-import { testOutcome, testRound } from '@tests/fixtures/study-session'
+import { testOutcome, testRound, testStanding } from '@tests/fixtures/study-session'
 
 function result(points, fortune = 1, target = 1000) {
   const score = { points, fortune }
   const round = testRound({ score, target, ending: { played_out: false } })
   const outcome = outcomeOf({ session_id: 's1', round })
 
-  return payoutResultOf(outcome, score)
+  const standing = testStanding({ score, target })
+
+  return payoutResultOf(outcome, standing)
 }
 
 const CLEARED = { key: 'study.round_cleared', clips: 10 }
@@ -23,16 +25,18 @@ const CLEARED = { key: 'study.round_cleared', clips: 10 }
 const ladder = (clips, reach) => ({ key: 'study.score_ladder', clips, reach })
 
 describe('payout / payoutResultOf', () => {
-  test('reads the session score, and the outcome score, target and rung', () => {
+  test('reads the round standing, and the rung the outcome paid', () => {
     const score = { points: 400, fortune: 1.5 }
     const outcome = testOutcome({ score, target: 1000, bonuses: [ladder(4, 0.5)] })
 
-    expect(payoutResultOf(outcome, score)).toEqual({
+    const standing = testStanding({ score, target: 1000 })
+
+    expect(payoutResultOf(outcome, standing)).toEqual({
       points: 400,
       fortune: 1.5,
       score: 600,
       target: 1000,
-      reached_target: false,
+      reached: false,
       rung_reach: 0.5
     })
   })
@@ -40,7 +44,7 @@ describe('payout / payoutResultOf', () => {
   test('reads no rung from an outcome that paid no ladder step', () => {
     const outcome = testOutcome({ bonuses: [CLEARED] })
 
-    expect(payoutResultOf(outcome, null).rung_reach).toBeNull()
+    expect(payoutResultOf(outcome, testStanding()).rung_reach).toBeNull()
   })
 
   test('falls back to no points at the base fortune against no target', () => {
@@ -49,14 +53,27 @@ describe('payout / payoutResultOf', () => {
       fortune: 1,
       score: 0,
       target: 0,
-      reached_target: false,
+      reached: false,
+      rung_reach: null
+    })
+  })
+
+  test('keeps the score against no target when a session has no outcome', () => {
+    const standing = testStanding({ score: { points: 900, fortune: 1.5 }, target: 1000 })
+
+    expect(payoutResultOf(null, standing)).toEqual({
+      points: 900,
+      fortune: 1.5,
+      score: 1350,
+      target: 0,
+      reached: false,
       rung_reach: null
     })
   })
 
   test('marks a round short of its target as not reaching it', () => {
-    expect(result(999).reached_target).toBe(false)
-    expect(result(1000).reached_target).toBe(true)
+    expect(result(999).reached).toBe(false)
+    expect(result(1000).reached).toBe(true)
   })
 })
 

@@ -8,20 +8,17 @@ import {
   type PlayContext,
   type SlottedKey
 } from '@shared/powerups'
-import type { RoundScore, RoundState } from './round-types'
+import { standingAt } from './round-target'
+import type { RoundStanding, RoundState } from './round-types'
 
 const NO_KEYS: readonly SlottedKey[] = []
 
-export function roundScore(round: RoundState): RoundScore {
-  return round.score
+export function standingOf({ target, score }: RoundState): RoundStanding {
+  return standingAt(target, score)
 }
 
 export function roundLoadout(round: RoundState): readonly SlottedKey[] {
   return round.powerups?.equipped ?? NO_KEYS
-}
-
-export function targetOf(round: RoundState): number {
-  return round.target
 }
 
 export function roundCharges(round: RoundState): HandCharges {

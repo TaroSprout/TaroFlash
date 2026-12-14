@@ -15,7 +15,7 @@ import {
 } from '@/composables/study-session/round'
 import { cardPoints, scoreCard, startScore } from '@/composables/study-session/round-score'
 import { clearTierOf, roundBonuses } from '@/composables/study-session/round-bonuses'
-import { roundResult, roundTarget } from '@/composables/study-session/round-target'
+import { roundTarget } from '@/composables/study-session/round-target'
 import { DEALT_CARD, dealtFor, testRound } from '@tests/fixtures/study-session'
 
 const NEW_CARD = { ...DEALT_CARD, is_new: true }
@@ -345,7 +345,7 @@ describe('finishRound', () => {
     const round = { ...luckyRound(), target: 1 }
     const { round: answered } = answerRound(round, { card_id: 1, passed: true })
     const { score, target } = answered
-    const result = roundResult({ target, ...score })
+    const result = { target, score: score.points * score.fortune, cleared: true }
 
     expect(finishRound(answered, PLAYED_OUT)).toEqual({
       spends: finish(answered.powerups),

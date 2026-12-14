@@ -1,26 +1,20 @@
 import { isCount } from '@shared/guards'
 import { knownMoons } from '@shared/moons'
 import { parsePowerUps } from '@shared/powerups'
-import type {
-  DealtCard,
-  RoundAnswer,
-  RoundDepth,
-  RoundEnding,
-  RoundScore,
-  RoundState
-} from './round-types'
+import type { RoundScore } from '@type/study-session'
+import type { DealtCard, RoundAnswer, RoundDepth, RoundEnding, RoundState } from './round-types'
 
-type RoundStanding = RoundDepth & Pick<RoundState, 'crossed_on' | 'ending'>
+type ParsedProgress = RoundDepth & Pick<RoundState, 'crossed_on' | 'ending'>
 
 export function parseRound(value: unknown): RoundState | undefined {
   if (!isObject(value)) return undefined
 
   const score = parsedScore(value.score)
   const dealt = parsedDealt(value.dealt)
-  const standing = parsedStanding(value)
+  const progress = parsedProgress(value)
   const { answers, target } = value
 
-  if (!score || !dealt || !standing || !isFiniteNumber(target)) return undefined
+  if (!score || !dealt || !progress || !isFiniteNumber(target)) return undefined
   if (!Array.isArray(answers) || !answers.every(isRoundAnswer)) return undefined
 
   return {
@@ -30,11 +24,11 @@ export function parseRound(value: unknown): RoundState | undefined {
     dealt,
     target,
     moons: knownMoons(value.moons),
-    ...standing
+    ...progress
   }
 }
 
-function parsedStanding(value: Record<string, unknown>): RoundStanding | undefined {
+function parsedProgress(value: Record<string, unknown>): ParsedProgress | undefined {
   const { tier, boss, crossed_on } = value
   const ending = parsedEnding(value.ending)
 

@@ -9,6 +9,7 @@ import {
   useStudySessionContext
 } from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { testStanding } from '@tests/fixtures/study-session'
 import { emitSfx } from '@/sfx/bus'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 import { screenOf } from '@/views/study-session/machine/session-screen'
@@ -58,7 +59,7 @@ const MID_RUN = {
 
 function mount({
   run_climb = MID_RUN,
-  round_target = 1234.9,
+  standing = testStanding({ target: 1234.9 }),
   screen = ROUND,
   cards = [],
   decks = [],
@@ -70,7 +71,7 @@ function mount({
   mockSessionContext({
     view: {
       run_climb,
-      round_target,
+      standing,
       cards,
       decks,
       run_loaded,
@@ -261,7 +262,7 @@ describe('SessionRound', () => {
   })
 
   test('shows no line content while the session has no target', async () => {
-    const wrapper = mount({ round_target: null })
+    const wrapper = mount({ standing: null })
 
     await vi.waitFor(() => expect(lineShown(wrapper)).toBe(true))
 

@@ -10,6 +10,7 @@ import {
   offerRolled,
   restoredState,
   studyState,
+  testStanding,
   withDealt,
   withHand,
   withRound
@@ -20,6 +21,8 @@ const NOW = new Date('2026-03-01T12:00:00Z')
 const CTX = { at: NOW, powerups: { equipped: [], charges: {} } }
 
 const DECKS = [{ id: 1, title: 'Deck', starting_side: 'front' }]
+
+const FRESH = { ...SCORE_START, shown: testStanding({ target: 1 }) }
 
 const SWEPT = { type: 'score-swept' }
 const BANKED = { type: 'score-banked' }
@@ -72,9 +75,9 @@ function graded(state, grade = Rating.Good) {
 }
 
 function scoreOf(state) {
-  const { points, fortune } = state.session.record.round.score
+  const { score, target } = state.session.record.round
 
-  return { points, fortune }
+  return testStanding({ score, target })
 }
 
 function offered() {
@@ -89,28 +92,28 @@ function arriving(card_id) {
 }
 
 describe('the score beat', () => {
-  test('rests on the start score before the session starts', () => {
+  test('rests on the start score against the round target before the session starts', () => {
     const cover = studyState(live({ phase: 'cover' }))
 
-    expect(cover.ui.score).toEqual(SCORE_START)
+    expect(cover.ui.score).toEqual(FRESH)
   })
 
   test('holds the first card arriving while it deals in', () => {
     const dealing = started()
     const flipping = send(dealing, { type: 'deal-in-done' })
 
-    expect(dealing.ui.score).toEqual({ ...SCORE_START, arrival: arriving(1) })
+    expect(dealing.ui.score).toEqual({ ...FRESH, arrival: arriving(1) })
     expect(flipping.ui.score).toEqual(dealing.ui.score)
   })
 
   test('sweeps the first card once it has flipped in', () => {
     const sweeping = dealtIn(started())
 
-    expect(sweeping.ui.score).toEqual({ ...SCORE_START, arrival: { card_id: 1, beat: 'sweep' } })
+    expect(sweeping.ui.score).toEqual({ ...FRESH, arrival: { card_id: 1, beat: 'sweep' } })
   })
 
   test('a finished sweep leaves the card swept', () => {
-    expect(swept().ui.score).toEqual({ ...SCORE_START, arrival: { card_id: 1, beat: 'swept' } })
+    expect(swept().ui.score).toEqual({ ...FRESH, arrival: { card_id: 1, beat: 'swept' } })
   })
 
   test('a stray completion leaves the beat alone', () => {
@@ -123,7 +126,7 @@ describe('the score beat', () => {
   test('a pass counts the bank, holding the shown score, while the next card arrives', () => {
     const banking = graded(swept())
 
-    expect(banking.ui.score).toEqual({ ...SCORE_START, bank: 'counting', arrival: arriving(2) })
+    expect(banking.ui.score).toEqual({ ...FRESH, bank: 'counting', arrival: arriving(2) })
   })
 
   test('a finished bank shows the record score and leaves the arrival to its own lane', () => {
@@ -155,13 +158,13 @@ describe('the score beat', () => {
   test('a fail with nothing to bank only holds the next card arriving', () => {
     const failed = graded(swept(), Rating.Again)
 
-    expect(failed.ui.score).toEqual({ ...SCORE_START, arrival: arriving(2) })
+    expect(failed.ui.score).toEqual({ ...FRESH, arrival: arriving(2) })
   })
 
   test('a fail on the last card rests', () => {
     const failed = graded(swept([1]), Rating.Again)
 
-    expect(failed.ui.score).toEqual(SCORE_START)
+    expect(failed.ui.score).toEqual(FRESH)
   })
 
   test('a pass on the last card banks, then rests on the record score', () => {
@@ -198,12 +201,8 @@ describe('the score beat', () => {
     const before = offered()
     const picked = send(before, chooseOffered(3))
 
-    expect(picked.ui.score).toEqual({
-      bank: 'still',
-      shown: scoreOf(picked),
-      arrival: arriving(3)
-    })
-    expect(picked.ui.score.shown.fortune).toBe(before.session.record.round.score.fortune)
+    expect(picked.ui.score).toEqual({ ...SCORE_START, arrival: arriving(3) })
+    expect(picked.session.record.round.score).toEqual(before.session.record.round.score)
   })
 
   test('a swapped-in card sweeps only once it has turned face up', () => {
@@ -305,7 +304,7 @@ describe('the score plays', () => {
     expect(playsOf(grading)).toEqual([
       {
         beat: 'bank',
-        from: SCORE_START.shown,
+        from: FRESH.shown,
         to: scoreOf(grading.state),
         firings: [],
         crosses_target: true
@@ -326,7 +325,7 @@ describe('the score plays', () => {
     expect(playsOf(grading)).toEqual([
       {
         beat: 'bank',
-        from: SCORE_START.shown,
+        from: FRESH.shown,
         to: scoreOf(grading.state),
         firings: [{ key: 'consolation', fortune: 0, points: expect.any(Number) }],
         crosses_target: expect.any(Boolean)

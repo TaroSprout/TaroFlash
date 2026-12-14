@@ -1,5 +1,6 @@
 import type { Grade } from 'ts-fsrs'
 import type { PayoutFiring } from '@shared/powerups'
+import type { RoundStanding } from '@/composables/study-session'
 import type { SfxRole } from '@/sfx/roles'
 
 export type FlingEffect = { kind: 'fling'; grade: Grade }
@@ -17,8 +18,8 @@ export type SweepPlay = {
 
 export type BankPlay = {
   beat: 'bank'
-  from: ScoreShown
-  to: ScoreShown
+  from: RoundStanding
+  to: RoundStanding
   firings: readonly PayoutFiring[]
   crosses_target: boolean
 }

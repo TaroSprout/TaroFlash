@@ -2,7 +2,7 @@ import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { nextTick } from 'vue'
 import { outcomeOf } from '@/composables/study-session'
 import { payoutResultOf } from '@/views/study-session/session-payout/payout'
-import { testRound } from '@tests/fixtures/study-session'
+import { testRound, testStanding } from '@tests/fixtures/study-session'
 import { hideTrack } from '@/utils/animations/score-track'
 import { PayoutScore } from '@tests/support/views/study-session/sections/session-payout/payout-score/payout-score.js'
 
@@ -14,7 +14,8 @@ vi.mock('@/utils/animations/score-track', async (importOriginal) => ({
 function mountScore(score = { points: 800, fortune: 1.5 }, is_dealt = true) {
   const round = testRound({ score, target: 1000, ending: { played_out: false } })
   const outcome = outcomeOf({ session_id: 's1', round })
-  const props = { result: payoutResultOf(outcome, score), is_dealt }
+  const standing = testStanding({ score, target: 1000 })
+  const props = { result: payoutResultOf(outcome, standing), is_dealt }
 
   return PayoutScore.mount({ props })
 }
@@ -75,7 +76,8 @@ describe('PayoutScore', () => {
   })
 
   test('tallies a session with no outcome, with its fills empty and nothing marked', () => {
-    const result = payoutResultOf(null, { points: 900, fortune: 1.5 })
+    const standing = testStanding({ score: { points: 900, fortune: 1.5 }, target: 1000 })
+    const result = payoutResultOf(null, standing)
     const wrapper = PayoutScore.mount({ props: { result, is_dealt: true } })
 
     expect(wrapper.tally.points.text()).toBe('900')

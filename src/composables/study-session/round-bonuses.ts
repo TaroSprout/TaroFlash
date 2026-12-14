@@ -1,6 +1,6 @@
 import { studyBonuses, type StudyBonus } from '@shared/rewards'
 import { isCleanSweep } from './round-clear'
-import { roundResult } from './round-target'
+import { standingOf } from './round-read'
 import type { RoundEnding, RoundState } from './round-types'
 
 export function clearTierOf(round: RoundState): number {
@@ -8,7 +8,7 @@ export function clearTierOf(round: RoundState): number {
 }
 
 export function roundBonuses(round: RoundState, ending: RoundEnding): StudyBonus[] {
-  const result = roundResult({ target: round.target, ...round.score })
+  const { score, target, reached } = standingOf(round)
   const moments = {
     clear_tier: clearTierOf(round),
     clean_sweep: isCleanSweep(round, ending),
@@ -16,7 +16,7 @@ export function roundBonuses(round: RoundState, ending: RoundEnding): StudyBonus
     best_synergy: bestSynergyOf(round)
   }
 
-  return studyBonuses(result, moments)
+  return studyBonuses({ score, target, cleared: reached }, moments)
 }
 
 function isLastCard(round: RoundState, { played_out }: RoundEnding): boolean {

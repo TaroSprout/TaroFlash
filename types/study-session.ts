@@ -17,6 +17,8 @@ export type CardReviewResult = {
   rating?: number
 }
 
+export type RoundScore = { points: number; fortune: number }
+
 export type RoundResult = { target: number; score: number; cleared: boolean }
 
 export type RunRound = { stage: number; score: number; target: number }

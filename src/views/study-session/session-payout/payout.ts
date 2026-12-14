@@ -11,21 +11,17 @@ import {
   type RewardKey,
   type StudyBonus
 } from '@shared/rewards'
-import type { RoundOutcome, RoundScore } from '@/composables/study-session'
+import {
+  standingAt,
+  startScore,
+  type RoundOutcome,
+  type RoundStanding
+} from '@/composables/study-session'
 import { currentLocale } from '@/i18n'
 import { formatCount } from '@/utils/number'
 import type { TrackMark } from '../session-score/score-track.vue'
 
-export type PayoutResult = {
-  points: number
-  fortune: number
-  score: number
-  target: number
-  reached_target: boolean
-  rung_reach: number | null
-}
-
-type PayoutStanding = Omit<PayoutResult, keyof RoundScore>
+export type PayoutResult = RoundStanding & { rung_reach: number | null }
 
 export type PayoutAward = {
   key: RewardKey
@@ -46,15 +42,6 @@ const PERCENT = 100
 
 const MARK_RANKS = { score: 0, target: 1, rung: 2 } as const
 
-const NO_SCORE: RoundScore = { points: 0, fortune: scoreLadder.base_fortune }
-
-const NO_STANDING: PayoutStanding = {
-  score: 0,
-  target: 0,
-  reached_target: false,
-  rung_reach: null
-}
-
 const ROW_LABELS: Record<RewardKey, string> = {
   [scoreLadder.key]: 'session-payout.award-row.score-ladder-label',
   [roundCleared.key]: 'session-payout.award-row.round-cleared-label',
@@ -65,12 +52,13 @@ const ROW_LABELS: Record<RewardKey, string> = {
 
 export function payoutResultOf(
   outcome: RoundOutcome | null,
-  session_score: RoundScore | null
+  standing: RoundStanding | null
 ): PayoutResult {
-  const { points, fortune } = session_score ?? NO_SCORE
-  const standing = outcome ? standingOf(outcome) : NO_STANDING
+  if (outcome && standing) return { ...standing, rung_reach: rungReachOf(outcome.bonuses) }
 
-  return { points, fortune, ...standing }
+  const score = standing ?? startScore()
+
+  return { ...standingAt(0, score), rung_reach: null }
 }
 
 export function buildAwards(bonuses: readonly StudyBonus[]): PayoutAward[] {
@@ -90,7 +78,7 @@ export function rowLabelOf(key: RewardKey) {
 }
 
 export function trackEnd(result: PayoutResult): number {
-  if (result.target <= 0 || !result.reached_target) return TARGET_REACH
+  if (result.target <= 0 || !result.reached) return TARGET_REACH
 
   const start = result.rung_reach ?? TARGET_REACH
   const next = SCORE_LADDER.find((step) => step.reach > start)
@@ -135,13 +123,6 @@ function awardOf(bonus: StudyBonus): PayoutAward {
   const percent = percentOf(bonus.reach)
 
   return { key: bonus.key, amount: bonus.clips, params: { percent } }
-}
-
-function standingOf({ result, reached_target, bonuses }: RoundOutcome): PayoutStanding {
-  const { score, target } = result
-  const rung_reach = rungReachOf(bonuses)
-
-  return { score, target, reached_target, rung_reach }
 }
 
 function rungReachOf(bonuses: readonly StudyBonus[]): number | null {
