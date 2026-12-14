@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
 import { shallowRef } from 'vue'
-import { cleanSweep, roundCleared, scoreLadder } from '@shared/rewards'
+import { bonusClips, cleanSweep, roundCleared, scoreLadder } from '@shared/rewards'
 import { useStudyRewardsPort } from '@/views/study-session/composables/use-study-rewards'
 import { INITIAL } from '@/views/study-session/machine/session-state'
 import { snapshotOf } from '@/composables/study-session/session-snapshot'
@@ -113,6 +113,10 @@ function makeSession() {
   return { presented, open, resume: open, send, review }
 }
 
+function clipsPaid({ presented }) {
+  return bonusClips(viewOf(presented.value).round_outcome.bonuses)
+}
+
 async function passThenRegradeAgain() {
   saveMock.mockResolvedValueOnce('failed')
   const session = makeSession()
@@ -144,10 +148,10 @@ afterEach(() => {
 
 describe('a first pass stays in the score', () => {
   test('a pass re-graded to Again still banks its clips once the session ends', async () => {
-    const { presented } = await passThenRegradeAgain()
+    const session = await passThenRegradeAgain()
 
-    expect(viewOf(presented.value).active_card).toBeUndefined()
-    expect(viewOf(presented.value).session_clips).toBe(30)
+    expect(viewOf(session.presented.value).active_card).toBeUndefined()
+    expect(clipsPaid(session)).toBe(30)
     expect(rewardStore.award.mock.calls).toEqual([
       [roundCleared, 'session:s1:cleared', 10],
       [cleanSweep, 'session:s1:clean-sweep', 10],
@@ -160,10 +164,10 @@ describe('a first pass stays in the score', () => {
     const snapshot = JSON.parse(JSON.stringify(snapshotOf(recordOf(live.presented.value.session))))
     rewardStore.award.mockClear()
 
-    const { presented, resume } = makeSession()
-    await resume(snapshot)
+    const session = makeSession()
+    await session.resume(snapshot)
 
-    expect(viewOf(presented.value).session_clips).toBe(30)
+    expect(clipsPaid(session)).toBe(30)
     expect(rewardStore.award).not.toHaveBeenCalled()
   })
 })

@@ -375,7 +375,11 @@ describe('grading', () => {
   })
 
   test('a grade with no active card changes nothing', async () => {
-    const { engine, ports } = await openedEngine({ cards: [] })
+    const { engine, ports } = await studyingEngine({ cards: [card(1)] })
+    ports.api.saveReview.mockReturnValue(new Promise(() => {}))
+    grade(engine)
+    ports.card.fling.mockClear()
+    ports.api.saveReview.mockClear()
     const before = engine.getState()
 
     intend(engine, { kind: 'grade', grade: Rating.Good })
@@ -426,6 +430,20 @@ describe('cash out', () => {
       overlay: null
     })
     expect(ports.host.exit).not.toHaveBeenCalled()
+  })
+
+  test('exits without closing the next session when the next hand is empty', async () => {
+    const { engine, ports } = await paidOut()
+    const run = { stage: 1, tier: 0, moons: [], rounds: [] }
+    ports.api.closeSession.mockClear()
+    ports.api.fetchBootstrap.mockResolvedValue({ decks: DECKS, cards: [], top_up: [], run })
+
+    intend(engine, { kind: 'cash-out' })
+    await flushPromises()
+
+    expect(sessionOf(engine).status).toBe('released')
+    expect(ports.host.exit).toHaveBeenCalledOnce()
+    expect(ports.api.closeSession).not.toHaveBeenCalled()
   })
 
   test('fetches the next round only after the round is recorded', async () => {

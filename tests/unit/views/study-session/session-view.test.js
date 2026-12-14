@@ -6,10 +6,11 @@ import { sessionViewOf, viewOf } from '@/views/study-session/machine/session-vie
 import { createStudySession } from '@/views/study-session/shell/session-engine'
 import { activeCardOf } from '@/composables/study-session/session-progress'
 import { snapshotOf } from '@/composables/study-session/session-snapshot'
-import { drop } from '@/composables/study-session/session-record'
+import { drop, stop } from '@/composables/study-session/session-record'
 import { startPowerUps } from '@shared/powerups'
 import { POINTS_PER_PASS } from '@shared/rewards'
-import { answerRound, roundLoot } from '@shared/round'
+import { answerRound } from '@/composables/study-session/round'
+import { roundLoot } from '@/composables/study-session/round-loot'
 import {
   DISMISS_OFFER,
   PLAY_DRAW_AGAIN,
@@ -42,6 +43,12 @@ function live({ queue = [1, 2], served = [] } = {}) {
   const cards = new Map(queue.map((id) => [id, { id, deck_id: 1, review: null }]))
 
   return { ...unplayed, record: { ...unplayed.record, round }, cards }
+}
+
+function finished(options) {
+  const session = live(options)
+
+  return { ...session, record: stop(session.record).record }
 }
 
 function send(state, event, at) {
@@ -175,9 +182,7 @@ describe('session reads', () => {
     const view = sessionViewOf({ status: 'loading', deck_ids: [1], attempt: 1, decks: [] })
 
     expect(view.session_score).toBeNull()
-    expect(view.session_clips).toBeNull()
-    expect(view.round_bonuses).toEqual([])
-    expect(view.round_loot).toEqual([])
+    expect(view.round_outcome).toBeNull()
   })
 
   test('the session score reads what the live record has earned', () => {
@@ -205,34 +210,38 @@ describe('session reads', () => {
     expect(sessionViewOf({ ...session, record }).hand_left).toEqual({ left: 2, size: 2 })
   })
 
-  test('the session clips are the banked figure of the live score', () => {
-    const view = sessionViewOf(live({ queue: [1, 2, 3, 4, 5, 6, 7], served: [1, 2, 3, 4, 5, 6] }))
+  test('the round outcome is absent while the round is still being studied', () => {
+    const view = sessionViewOf(live({ queue: [1, 2], served: [1] }))
 
-    expect(view.session_clips).toBe(20)
+    expect(view.round_outcome).toBeNull()
   })
 
-  test('the round bonuses list the clear, then the ladder step, of the live score', () => {
-    const view = sessionViewOf(live({ queue: [1, 2, 3, 4, 5, 6, 7], served: [1, 2, 3, 4, 5, 6] }))
+  test('the outcome bonuses list the clear, then the ladder step, of the finished score', () => {
+    const view = sessionViewOf(
+      finished({ queue: [1, 2, 3, 4, 5, 6, 7], served: [1, 2, 3, 4, 5, 6] })
+    )
 
-    expect(view.round_bonuses).toEqual([
+    expect(view.round_outcome.bonuses).toEqual([
       { key: 'study.round_cleared', clips: 10 },
       { key: 'study.score_ladder', clips: 10, reach: 1.5 }
     ])
   })
 
-  test('the round loot is the seeded roll of the live record', () => {
-    const session = live({ queue: [1, 2, 3, 4, 5, 6, 7], served: [1, 2, 3, 4, 5, 6] })
+  test('the outcome loot is the seeded roll of the finished record', () => {
+    const session = finished({ queue: [1, 2, 3, 4, 5, 6, 7], served: [1, 2, 3, 4, 5, 6] })
 
     const view = sessionViewOf(session)
 
-    expect(view.round_loot).toHaveLength(1)
-    expect(view.round_loot).toEqual(roundLoot(session.record.session_id, session.record.round))
+    const { session_id, round } = session.record
+
+    expect(view.round_outcome.loot).toHaveLength(1)
+    expect(view.round_outcome.loot).toEqual(roundLoot(session_id, round, round.ending))
   })
 
-  test('the round loot is empty for a round short of its target', () => {
-    const view = sessionViewOf(live({ queue: [1, 2, 3] }))
+  test('the outcome loot is empty for a round short of its target', () => {
+    const view = sessionViewOf(finished({ queue: [1, 2, 3] }))
 
-    expect(view.round_loot).toEqual([])
+    expect(view.round_outcome.loot).toEqual([])
   })
 
   test('the study view carries the session reads', () => {

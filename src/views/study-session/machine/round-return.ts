@@ -1,11 +1,5 @@
-import type { RoundResult } from '@shared/round'
-import type { RunClimb } from '@type/study-session'
-import {
-  finishedRoundOf,
-  lifecycleOf,
-  recordOf,
-  type StudySession
-} from '@/composables/study-session'
+import type { RunClimb, RoundResult } from '@type/study-session'
+import { lifecycleOf, outcomeOf, recordOf, type StudySession } from '@/composables/study-session'
 import { screenNameOf } from './session-screen'
 import type { SessionPosition } from './session-position'
 import type { ReturnInput } from './machine-types'
@@ -55,8 +49,11 @@ export function returnOf(session: StudySession): RoundReturn {
 
   if (!record || session.status !== 'live' || record.phase !== 'summary') return null
 
-  const result = finishedRoundOf(record)
-  const finished = { ...result, stage: session.climb.stage }
+  const outcome = outcomeOf(record)
+
+  if (!outcome) return null
+
+  const finished = { ...outcome.result, stage: session.climb.stage }
 
   return { climb: session.climb, finished, beat: 'arriving' }
 }

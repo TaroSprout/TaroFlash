@@ -41,7 +41,7 @@ function sessionFor(lifecycle, card) {
     queue,
     phase: lifecycle,
     entries,
-    round: testRound()
+    round: testRound({ ending: lifecycle === 'summary' ? { played_out: true } : null })
   }
   const session_cards = new Map(card ? [[card.id, card]] : [])
 
@@ -238,22 +238,15 @@ describe('session-controller', () => {
   })
 
   describe('study rewards', () => {
-    test('reads the session clips from the study view live', () => {
+    test('reads the round outcome from the study view live', () => {
       state.value = 'loading'
       const { context } = makeController()
 
-      expect(context.view.session_clips.value).toBeNull()
+      expect(context.view.round_outcome.value).toBeNull()
 
       setLifecycle('summary')
 
-      expect(context.view.session_clips.value).toBe(0)
-    })
-
-    test('reads the round bonuses from the study view live', () => {
-      state.value = 'loading'
-      const { context } = makeController()
-
-      expect(context.view.round_bonuses.value).toEqual([])
+      expect(context.view.round_outcome.value).toMatchObject({ bonuses: [], loot: [] })
     })
 
     test('hands the study rewards port to the session ports', () => {

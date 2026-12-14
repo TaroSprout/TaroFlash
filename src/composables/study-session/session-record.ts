@@ -1,13 +1,8 @@
-import {
-  endRound,
-  equipRound,
-  finishRound,
-  type FinishedRound,
-  type RoundLoadout,
-  type RoundResult
-} from '@shared/round'
+import { endRound, equipRound } from './round'
+import type { RoundEnding, RoundLoadout } from './round-types'
+import type { RoundResult } from '@type/study-session'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
-import { recordLoot, roundEndingOf } from './session-bonuses'
+import { settledOutcome, type RoundOutcome } from './session-outcome'
 import { spendFact, type SessionFact } from './session-facts'
 import type {
   RestoreInput,
@@ -34,9 +29,7 @@ export function seed({ session_id, deck_ids, queue, sides, round }: SeedInput): 
     round
   }
 
-  if (activeId(record) !== null) return served(record, [])
-
-  return enterSummary(record)
+  return served(record, [])
 }
 
 export function restore({ entries, completed, ...seeded }: RestoreInput): Transition {
@@ -46,7 +39,8 @@ export function restore({ entries, completed, ...seeded }: RestoreInput): Transi
     entries: entries.map(failIfPending)
   }
 
-  if (completed || activeId(record) === null) return enterSummary(record)
+  if (completed) return enterSummary(record)
+  if (activeId(record) === null) return finish(record)
 
   return served(record, [])
 }
@@ -126,15 +120,19 @@ function finish(record: SessionRecord): Transition {
   const round_ending = roundEndingOf(record)
   const ended = endRound(record.round, round_ending)
   const ending: SessionRecord = { ...record, phase: 'ending', round: ended }
-  const finished = finishRound(ended, round_ending)
-  const banked = [...bankFacts(finished), ...lootFacts(ending)]
-  const round = roundEffects(ending, finished.result)
+  const outcome = settledOutcome(ending, round_ending)
+  const banked = outcomeFacts(outcome)
+  const round = roundEffects(ending, outcome.result)
 
   if (hasPendingSaves(ending)) return { record: ending, effects: [...round, HOLD], facts: banked }
 
   const summary = enterSummary(ending)
 
   return { ...summary, effects: [...round, ...summary.effects], facts: banked }
+}
+
+function roundEndingOf(record: SessionRecord): RoundEnding {
+  return { played_out: activeId(record) === null }
 }
 
 function enterSummary(record: SessionRecord): Transition {
@@ -147,16 +145,12 @@ function enterSummary(record: SessionRecord): Transition {
   }
 }
 
-function bankFacts({ bonuses, spends }: FinishedRound): SessionFact[] {
+function outcomeFacts({ bonuses, spends, loot }: RoundOutcome): SessionFact[] {
   const banked = bonuses.map(({ key, clips }): SessionFact => ({ kind: 'bank-score', key, clips }))
+  const spent = spends.map(spendFact)
+  const looted = loot.map((key, index): SessionFact => ({ kind: 'grant-loot', key, index }))
 
-  return [...banked, ...spends.map(spendFact)]
-}
-
-function lootFacts(record: SessionRecord): SessionFact[] {
-  const loot = recordLoot(record)
-
-  return loot.map((key, index): SessionFact => ({ kind: 'grant-loot', key, index }))
+  return [...banked, ...spent, ...looted]
 }
 
 function roundEffects({ session_id, entries }: SessionRecord, round: RoundResult): SessionEffect[] {

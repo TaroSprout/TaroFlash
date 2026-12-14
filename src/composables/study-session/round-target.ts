@@ -1,5 +1,5 @@
 import { passPoints, type PassForecast } from '@shared/rewards'
-import type { RoundResult } from './types.ts'
+import type { RoundResult } from '@type/study-session'
 
 export const BOSS_EVERY = 3
 

@@ -10,8 +10,10 @@ import {
   SUMMARY_HOLD_MS
 } from '@/composables/study-session/session-record'
 import { startPowerUps } from '@shared/powerups'
-import { answerRound, roundLoot, startScore } from '@shared/round'
-import { recordBonuses } from '@/composables/study-session/session-bonuses'
+import { answerRound } from '@/composables/study-session/round'
+import { roundLoot } from '@/composables/study-session/round-loot'
+import { startScore } from '@/composables/study-session/round-score'
+import { outcomeOf } from '@/composables/study-session/session-outcome'
 import { DEALT_CARD, liveSession, testRound } from '@tests/fixtures/study-session'
 
 const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false }
@@ -95,14 +97,6 @@ describe('seed', () => {
 
     expect(seeded.record.sides).toEqual({ 2: 'back' })
   })
-
-  test('an empty queue lands on the summary and ends the session live', () => {
-    expect(seed({ ...SESSION, round: UNPLAYED, queue: [] })).toEqual({
-      record: record('summary', []),
-      effects: [FLUSH, CLOSE],
-      facts: []
-    })
-  })
 })
 
 describe('restore', () => {
@@ -147,11 +141,16 @@ describe('restore', () => {
       effects: [FLUSH, CLOSE],
       facts: []
     },
-    'nothing left but not completed ends the session live': {
-      input: { queue: [1], entries: [entry(1)], completed: false },
+    'nothing left but not completed finishes the round live': {
+      input: {
+        queue: [1],
+        entries: [entry(1)],
+        round: roundFrom([entry(1)]),
+        completed: false
+      },
       phase: 'summary',
-      effects: [FLUSH, CLOSE],
-      facts: []
+      effects: [RECORD_ROUND, FLUSH, CLOSE],
+      facts: [cleared(10), sweep(10), LOOT]
     },
     'completed with no passes banks nothing': {
       input: { queue: [1], entries: [], completed: true },
@@ -533,7 +532,10 @@ describe('drop', () => {
     const next = drop(stopped, 2)
 
     expect(next.record.round.ending).toEqual({ played_out: false })
-    expect(recordBonuses(next.record)).not.toContainEqual({ key: 'study.clean_sweep', clips: 10 })
+    expect(outcomeOf(next.record).bonuses).not.toContainEqual({
+      key: 'study.clean_sweep',
+      clips: 10
+    })
   })
 
   test('dropping the stopped-on card from the summary does not end it twice', () => {
@@ -568,6 +570,21 @@ describe('round', () => {
       round: { target: 75, cleared: true }
     })
     expect(roundOf(stopped).round.score).toBeCloseTo(150)
+  })
+
+  test('finishing pays and records exactly the outcome the record then reads', () => {
+    const from = record('studying', [1, 2, 3, 4, 5, 6], passingEntries(5))
+    const powerups = { ...startPowerUps(['beginners_luck'], {}), firings: [BEGINNERS_LUCK_ON_1] }
+    const finished = stop({ ...from, round: { ...from.round, powerups } })
+    const outcome = outcomeOf(finished.record)
+
+    expect(outcome.spends).toHaveLength(1)
+    expect(finished.facts).toEqual([
+      ...outcome.bonuses.map(({ key, clips }) => banked(key)(clips)),
+      ...outcome.spends.map(({ key }) => spend(key)),
+      ...outcome.loot.map((key, index) => looted(key, index))
+    ])
+    expect(roundOf(finished).round).toEqual(outcome.result)
   })
 
   test('a finish with nothing passed still records the round, failed', () => {

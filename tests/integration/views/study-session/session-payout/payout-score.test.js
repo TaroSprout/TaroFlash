@@ -1,5 +1,8 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { nextTick } from 'vue'
+import { outcomeOf } from '@/composables/study-session'
+import { payoutResultOf } from '@/views/study-session/session-payout/payout'
+import { testRound } from '@tests/fixtures/study-session'
 import { hideTrack } from '@/utils/animations/score-track'
 import { PayoutScore } from '@tests/support/views/study-session/sections/session-payout/payout-score/payout-score.js'
 
@@ -8,10 +11,10 @@ vi.mock('@/utils/animations/score-track', async (importOriginal) => ({
   hideTrack: vi.fn()
 }))
 
-function mountScore(result = {}, is_dealt = true) {
-  const round = { points: 800, fortune: 1.5, target: 1000, ...result }
-  const cleared = round.points * round.fortune >= round.target
-  const props = { result: { ...round, cleared }, is_dealt }
+function mountScore(score = { points: 800, fortune: 1.5 }, is_dealt = true) {
+  const round = testRound({ score, target: 1000, ending: { played_out: false } })
+  const outcome = outcomeOf({ session_id: 's1', round })
+  const props = { result: payoutResultOf(outcome, score), is_dealt }
 
   return PayoutScore.mount({ props })
 }
@@ -122,7 +125,7 @@ describe('PayoutScore', () => {
 
   test('leaves colliding labels shown while the deal is pending', async () => {
     labelsAt(100)
-    const wrapper = mountScore({}, false)
+    const wrapper = mountScore(undefined, false)
     await nextTick()
 
     for (const label of wrapper.track.labels) expect(label.classes()).not.toContain('opacity-0')
@@ -130,7 +133,7 @@ describe('PayoutScore', () => {
 
   test('hides the bar fills and marks on mount while the deal is pending', () => {
     vi.mocked(hideTrack).mockClear()
-    const wrapper = mountScore({}, false)
+    const wrapper = mountScore(undefined, false)
 
     const fills = wrapper.track.fills.map((fill) => fill.element).reverse()
     const marks = wrapper.track.marks.map((mark) => mark.element)

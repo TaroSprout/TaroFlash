@@ -1,7 +1,7 @@
 import { POWER_UPS, type PowerUpKey } from '@shared/powerups'
 import { lootOccasion } from '@shared/rewards'
-import { isRoundCleared } from './clear.ts'
-import type { RoundEnding, RoundState } from './types.ts'
+import { isRoundCleared } from './round-clear'
+import type { RoundEnding, RoundState } from './round-types'
 
 export const LOOT_DROPS = { round: 1, boss: 2 } as const
 
@@ -33,7 +33,8 @@ export function roundLoot(
 
 function dropAt(session_id: string, index: number): PowerUpKey {
   const seed = lootOccasion(session_id, index)
-  const pick = Math.floor(unit(seed) * POWER_UPS.length)
+  const roll = unit(seed)
+  const pick = Math.floor(roll * POWER_UPS.length)
 
   return POWER_UPS[pick].item.key
 }

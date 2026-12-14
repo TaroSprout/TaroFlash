@@ -1,7 +1,7 @@
 import type { ReviewLog } from 'ts-fsrs'
 import type { MoonKey } from '@shared/moons'
 import type { HandKey, PlayAct } from '@shared/powerups'
-import type { RoundLoadout, RoundState } from '@shared/round'
+import type { RoundLoadout, RoundState } from './round-types'
 import type { CardReviewResult, ReviewPlay, RunClimb } from '@type/study-session'
 import type { SNAPSHOT_VERSION } from './session-snapshot'
 import type { SessionFact } from './session-facts'

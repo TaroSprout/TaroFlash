@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { isCleanSweep, isRoundCleared } from '@shared/round'
+import { isCleanSweep, isRoundCleared } from '@/composables/study-session/round-clear'
 import { testRound } from '@tests/fixtures/study-session'
 
 const PLAYED_OUT = { played_out: true }

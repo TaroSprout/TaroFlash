@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { startScore } from '@shared/round'
+import { startScore } from '@/composables/study-session/round-score'
 import { step } from '@/views/study-session/machine/session-machine'
 import { returnOn, returnOf } from '@/views/study-session/machine/round-return'
 import { viewOf } from '@/views/study-session/machine/session-view'

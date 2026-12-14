@@ -1,11 +1,7 @@
 import type { PendingChoice, PlayAct, PlayContext } from '@shared/powerups'
-import {
-  playRound,
-  previewRound,
-  roundPending,
-  type ArrivalPreview,
-  type PlayedRound
-} from '@shared/round'
+import { playRound, previewRound, type PlayedRound } from './round'
+import { roundPending } from './round-read'
+import type { ArrivalPreview } from './round-types'
 import { spendFact, type SessionFact } from './session-facts'
 import type { SessionEffect, SessionRecord, Transition } from './session-record-types'
 import type { StudySession } from './session-types'

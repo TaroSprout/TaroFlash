@@ -1,7 +1,7 @@
 import { closeConfirmed, drop, holdExpired, start, stop } from './session-record'
 import { grade, saveConfirmed, saveFailed } from './session-grading'
 import { playPowerUp } from './session-powerups'
-import { recordOf } from './session-progress'
+import { isServing, recordOf } from './session-progress'
 import { snapshotOf } from './session-snapshot'
 import { load, nextRound, open, release, retry, type LiveSeed } from './session-boot'
 import type { SessionRecord, SessionStep, Transition } from './session-record-types'
@@ -22,7 +22,6 @@ type RecordEvent = Extract<SessionEvent, { type: (typeof RECORD_EVENTS)[number] 
 const RECORD_EVENTS = [
   'started',
   'graded',
-  'card-removed',
   'save-settled',
   'hold-expired',
   'close-confirmed',
@@ -57,6 +56,7 @@ function route(state: StudySession, event: SessionEvent): SessionTransition {
   if (event.type === 'left') return leave(state)
   if (event.type === 'opened') return open(state, event.deck_ids, event.stored)
   if (event.type === 'retried') return retry(state)
+  if (event.type === 'card-removed') return removeCard(state, event.card_id)
   if (isRecordEvent(event)) return stepRecord(state, event)
   if (event.type === 'card-save-requested') return requestSave(state, event.card_id, event.values)
   if (event.type === 'card-save-settled') return settleCardSave(state, event)
@@ -83,7 +83,6 @@ function stepRecord(state: StudySession, event: RecordEvent): SessionTransition 
 function recordStepOf(event: RecordEvent): SessionStep {
   if (event.type === 'started') return (record) => start(record, event.powerups)
   if (event.type === 'graded') return (record) => grade(record, event.scheduled)
-  if (event.type === 'card-removed') return (record) => drop(record, event.card_id)
   if (event.type === 'save-settled') return (record) => settleSave(record, event)
   if (event.type === 'hold-expired') return holdExpired
   if (event.type === 'close-confirmed') return (record) => closeConfirmed(record, event.session_id)
@@ -204,6 +203,20 @@ function dropCards(state: StudySession, card_ids: number[]): SessionTransition {
   const untouched = unchanged(state)
 
   return removals.reduce(routeAfter, untouched)
+}
+
+function removeCard(state: StudySession, card_id: number): SessionTransition {
+  const record = recordOf(state)
+
+  if (record && emptiesHand(record, card_id)) return release()
+
+  return stepLive(state, (live) => drop(live, card_id))
+}
+
+function emptiesHand(record: SessionRecord, card_id: number): boolean {
+  const is_unanswered = isServing(record) && record.entries.length === 0
+
+  return is_unanswered && record.queue.every((id) => id === card_id)
 }
 
 function unchanged(state: StudySession): SessionTransition {

@@ -1,4 +1,4 @@
-import { BOSS_EVERY, isBossStage } from '@shared/round'
+import { BOSS_EVERY, isBossStage } from '@/composables/study-session'
 
 export type RoundWindow = 'arch' | 'porthole' | 'leaf' | 'window'
 

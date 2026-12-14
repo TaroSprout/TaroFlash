@@ -1,6 +1,5 @@
 import type { PayoutFiring } from '@shared/powerups'
 import { scoreLadder } from '@shared/rewards'
-import { roundResult, roundScore, targetOf } from '@shared/round'
 import type { ScoreEffect, ScoreShown } from './screen-effects'
 import { NO_EFFECTS, type SliceInput, type Step } from './step'
 import {
@@ -9,7 +8,10 @@ import {
   activeId,
   recordOf,
   type SessionRecord,
-  type StudySession
+  type StudySession,
+  roundResult,
+  roundScore,
+  targetOf
 } from '@/composables/study-session'
 import type { Handoff } from './session-handoff'
 

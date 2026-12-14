@@ -1,12 +1,8 @@
 import { createEmptyCard, Rating, State, TypeConvert, type FSRS, type Grade } from 'ts-fsrs'
 import { cardHardness, isHardCard, passRisk, roundRecall } from '@shared/rewards'
-import {
-  answerRound,
-  roundScore,
-  type DealtCard,
-  type Payout,
-  type RoundScore
-} from '@shared/round'
+import { answerRound } from './round'
+import { roundScore } from './round-read'
+import type { DealtCard, Payout, RoundScore } from './round-types'
 import type { CardReviewResult } from '@type/study-session'
 import { activeId, entryOf, isServing } from './session-progress'
 import { advance, noChange, settleEnding } from './session-record'

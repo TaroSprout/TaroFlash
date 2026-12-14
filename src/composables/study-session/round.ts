@@ -11,10 +11,11 @@ import {
   type Spend
 } from '@shared/powerups'
 import type { StudyBonus } from '@shared/rewards'
-import { roundBonuses } from './bonuses.ts'
-import { isRoundCleared } from './clear.ts'
-import { cardPoints, scoreCard, startScore } from './score.ts'
-import { isBossStage, roundResult, roundTarget } from './target.ts'
+import { roundBonuses } from './round-bonuses'
+import { isRoundCleared } from './round-clear'
+import { cardPoints, scoreCard, startScore } from './round-score'
+import { isBossStage, roundResult, roundTarget } from './round-target'
+import type { RoundResult } from '@type/study-session'
 import type {
   ArrivalPreview,
   DealtCard,
@@ -23,10 +24,9 @@ import type {
   RoundAnswer,
   RoundEnding,
   RoundLoadout,
-  RoundResult,
   RoundScore,
   RoundState
-} from './types.ts'
+} from './round-types'
 
 export type AnsweredRound = { round: RoundState; payout: Payout }
 

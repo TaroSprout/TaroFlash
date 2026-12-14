@@ -11,7 +11,7 @@ import {
 } from '@/composables/study-session/session-grading'
 import { SUMMARY_HOLD_MS } from '@/composables/study-session/session-record'
 import { startPowerUps } from '@shared/powerups'
-import { answerRound, historyOf } from '@shared/round'
+import { answerRound, historyOf } from '@/composables/study-session/round'
 import { FOIL_POINTS_FACTOR, passPoints, POINTS_PER_PASS } from '@shared/rewards'
 import {
   dealtFor,

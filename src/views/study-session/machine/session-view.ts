@@ -1,15 +1,6 @@
 import type { Grade } from 'ts-fsrs'
 import type { RunClimb } from '@type/study-session'
-import type { HandCharges, PowerUpKey, SlottedKey } from '@shared/powerups'
-import type { StudyBonus } from '@shared/rewards'
-import {
-  overdueIdsOf,
-  roundLoadout,
-  roundScore,
-  targetOf,
-  type ArrivalPreview,
-  type RoundScore
-} from '@shared/round'
+import type { HandCharges, SlottedKey } from '@shared/powerups'
 import { FRESH_CLIMB } from '@/utils/run/defaults'
 import { displaySideOf } from './card-flip'
 import {
@@ -28,15 +19,20 @@ import {
   handLeftOf,
   lifecycleOf,
   nextId,
-  recordBonuses,
-  recordClips,
-  recordLoot,
+  outcomeOf,
   recordOf,
   type StudyCard,
   type FaceSide,
   type HandLeft,
+  type RoundOutcome,
   type SessionRecord,
-  type StudySession
+  type StudySession,
+  overdueIdsOf,
+  roundLoadout,
+  roundScore,
+  targetOf,
+  type ArrivalPreview,
+  type RoundScore
 } from '@/composables/study-session'
 import { isPouchOpen } from './session-chrome'
 import { editCardOf, type SessionPosition } from './session-position'
@@ -54,9 +50,7 @@ export type SessionFacet = {
   can_start: boolean
   loading: boolean
   session_score: RoundScore | null
-  session_clips: number | null
-  round_bonuses: readonly StudyBonus[]
-  round_loot: readonly PowerUpKey[]
+  round_outcome: RoundOutcome | null
   session_loadout: readonly SlottedKey[]
   round_target: number | null
   run_climb: RunClimb
@@ -93,9 +87,7 @@ export type StudyView = SessionFacet & UiFacet
 type RecordFacet = Pick<
   SessionFacet,
   | 'session_score'
-  | 'session_clips'
-  | 'round_bonuses'
-  | 'round_loot'
+  | 'round_outcome'
   | 'session_loadout'
   | 'round_target'
   | 'arrival_preview'
@@ -112,15 +104,9 @@ const NO_IDS: readonly number[] = []
 
 const NO_KEYS: readonly SlottedKey[] = []
 
-const NO_BONUSES: readonly StudyBonus[] = []
-
-const NO_LOOT: readonly PowerUpKey[] = []
-
 const NO_RECORD: RecordFacet = {
   session_score: null,
-  session_clips: null,
-  round_bonuses: NO_BONUSES,
-  round_loot: NO_LOOT,
+  round_outcome: null,
   session_loadout: NO_KEYS,
   round_target: null,
   arrival_preview: null,
@@ -168,9 +154,7 @@ function recordFacetOf(record: SessionRecord | null): RecordFacet {
 
   return {
     session_score: roundScore(record.round),
-    session_clips: recordClips(record),
-    round_bonuses: recordBonuses(record),
-    round_loot: recordLoot(record),
+    round_outcome: outcomeOf(record),
     session_loadout: roundLoadout(record.round),
     round_target: targetOf(record.round),
     arrival_preview: arrivalPreviewOf(record),

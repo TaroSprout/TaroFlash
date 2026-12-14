@@ -2,7 +2,6 @@ import type { ItemKey } from '@shared/items'
 import type { PowerUpKey } from '@shared/powerups'
 import {
   cleanSweep,
-  ladderRung,
   lastCard,
   roundCleared,
   SCORE_LADDER,
@@ -12,7 +11,7 @@ import {
   type RewardKey,
   type StudyBonus
 } from '@shared/rewards'
-import { roundResult, type RoundScore } from '@shared/round'
+import type { RoundOutcome, RoundScore } from '@/composables/study-session'
 import { currentLocale } from '@/i18n'
 import { formatCount } from '@/utils/number'
 import type { TrackMark } from '../session-score/score-track.vue'
@@ -20,9 +19,13 @@ import type { TrackMark } from '../session-score/score-track.vue'
 export type PayoutResult = {
   points: number
   fortune: number
+  score: number
   target: number
-  cleared: boolean
+  reached_target: boolean
+  rung_reach: number | null
 }
+
+type PayoutStanding = Omit<PayoutResult, keyof RoundScore>
 
 export type PayoutAward = {
   key: RewardKey
@@ -43,6 +46,15 @@ const PERCENT = 100
 
 const MARK_RANKS = { score: 0, target: 1, rung: 2 } as const
 
+const NO_SCORE: RoundScore = { points: 0, fortune: scoreLadder.base_fortune }
+
+const NO_STANDING: PayoutStanding = {
+  score: 0,
+  target: 0,
+  reached_target: false,
+  rung_reach: null
+}
+
 const ROW_LABELS: Record<RewardKey, string> = {
   [scoreLadder.key]: 'session-payout.award-row.score-ladder-label',
   [roundCleared.key]: 'session-payout.award-row.round-cleared-label',
@@ -51,15 +63,14 @@ const ROW_LABELS: Record<RewardKey, string> = {
   [synergy.key]: 'session-payout.award-row.synergy-label'
 }
 
-export function payoutResultOf(score: RoundScore | null, target: number | null): PayoutResult {
-  const round = {
-    points: score?.points ?? 0,
-    fortune: score?.fortune ?? scoreLadder.base_fortune,
-    target: target ?? 0
-  }
-  const { cleared } = roundResult(round)
+export function payoutResultOf(
+  outcome: RoundOutcome | null,
+  session_score: RoundScore | null
+): PayoutResult {
+  const { points, fortune } = session_score ?? NO_SCORE
+  const standing = outcome ? standingOf(outcome) : NO_STANDING
 
-  return { ...round, cleared }
+  return { points, fortune, ...standing }
 }
 
 export function buildAwards(bonuses: readonly StudyBonus[]): PayoutAward[] {
@@ -79,9 +90,9 @@ export function rowLabelOf(key: RewardKey) {
 }
 
 export function trackEnd(result: PayoutResult): number {
-  if (result.target <= 0 || !result.cleared) return TARGET_REACH
+  if (result.target <= 0 || !result.reached_target) return TARGET_REACH
 
-  const start = rungOf(result)?.reach ?? TARGET_REACH
+  const start = result.rung_reach ?? TARGET_REACH
   const next = SCORE_LADDER.find((step) => step.reach > start)
 
   return next?.reach ?? reachOf(result)
@@ -104,13 +115,13 @@ export function payoutMarks(result: PayoutResult): TrackMark[] {
     is_milestone: false,
     icon: 'star'
   }
-  const rung = rungOf(result)
+  const { rung_reach } = result
 
-  if (!rung) return [target_mark, score_mark]
+  if (rung_reach === null) return [target_mark, score_mark]
 
   const rung_mark = {
-    at: rung.reach,
-    label: formatPercent(rung.reach),
+    at: rung_reach,
+    label: formatPercent(rung_reach),
     rank: MARK_RANKS.rung,
     is_milestone: true
   }
@@ -126,22 +137,24 @@ function awardOf(bonus: StudyBonus): PayoutAward {
   return { key: bonus.key, amount: bonus.clips, params: { percent } }
 }
 
-function rungOf(result: PayoutResult) {
-  const score = scoreOf(result)
+function standingOf({ result, reached_target, bonuses }: RoundOutcome): PayoutStanding {
+  const { score, target } = result
+  const rung_reach = rungReachOf(bonuses)
 
-  return ladderRung({ score, target: result.target, cleared: result.cleared })
+  return { score, target, reached_target, rung_reach }
 }
 
-function scoreOf({ points, fortune }: PayoutResult): number {
-  return points * fortune
+function rungReachOf(bonuses: readonly StudyBonus[]): number | null {
+  const ladder = bonuses.find((bonus) => bonus.key === scoreLadder.key)
+
+  return ladder?.reach ?? null
 }
 
-function reachOf(result: PayoutResult): number {
-  return scoreOf(result) / result.target
+function reachOf({ score, target }: PayoutResult): number {
+  return score / target
 }
 
-function scoreLabelOf(result: PayoutResult): string {
-  const score = scoreOf(result)
+function scoreLabelOf({ score }: PayoutResult): string {
   const whole = Math.floor(score)
 
   return formatCount(whole)

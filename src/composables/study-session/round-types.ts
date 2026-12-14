@@ -42,9 +42,3 @@ export type RoundLoadout = {
   equipped: readonly SlottedKey[]
   charges: HandCharges
 }
-
-export type RoundResult = {
-  target: number
-  score: number
-  cleared: boolean
-}
