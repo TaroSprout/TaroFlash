@@ -496,7 +496,6 @@
   "study-session.hand.loadout-label": "Loadout",
   "study-session.hand.loadout-unequip-label": "Unequip {name}",
   "study-session.hand.loadout-empty-slot-label": "Empty slot",
-  "study-session.hand.tile-new-label": "New",
   "session-payout.session-score-card-label": "Paperclips Paid Out",
   "session-payout.award-card-button-label": "{name}, {count} paperclip | {name}, {count} paperclips",
   "session-payout.cash-out-button": "Cash Out",

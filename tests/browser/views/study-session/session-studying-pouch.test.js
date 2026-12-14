@@ -3,7 +3,6 @@ import '@/styles/main.css'
 import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
 import { defineComponent, h, nextTick } from 'vue'
 import { gsap } from 'gsap'
-import { FSRS, generatorParameters } from 'ts-fsrs'
 import { SessionStudying } from '@tests/support/views/study-session/sections/session-studying/session-studying.js'
 import {
   intent,
@@ -48,9 +47,15 @@ const RaisedCardStageStub = defineComponent({
   }
 })
 
-const SCHEDULER = new FSRS(generatorParameters())
 const NOW = new Date()
 const DECKS = [{ id: 1, cover_config: { palette: 'green' } }]
+const CARD_TRAITS = {
+  1: ['learning', 'hard', 'overdue'],
+  2: ['mature', 'hard'],
+  3: ['learning'],
+  4: ['mature', 'hard', 'overdue'],
+  5: ['overdue']
+}
 const ANSWER = 'the secret answer'
 
 const mounted = []
@@ -187,9 +192,8 @@ function mount({
       hand_playable,
       pending_choice,
       card_away,
-      overdue_ids: []
+      card_traits: CARD_TRAITS
     },
-    decks: { schedulerFor: () => SCHEDULER },
     handles: {
       registerCardScore: vi.fn(),
       unregisterCardScore: vi.fn(),
@@ -298,13 +302,13 @@ describe('SessionStudying offer', () => {
     [1, 5, 2],
     [3, 1, 4],
     [5, 4, 1]
-  ])('leaves every stat uncovered on offered cards %i, %i, %i', (...ids) => {
+  ])('leaves every trait stack uncovered on offered cards %i, %i, %i', (...ids) => {
     const { offer } = mount({ pending_choice: offerOf(...ids) })
     const uncovered = offer.cards.map((card, index) => {
-      const stats = offer.hand_tiles[index].stats.element.getBoundingClientRect()
+      const traits = offer.hand_tiles[index].traits.element.getBoundingClientRect()
       const top = document.elementFromPoint(
-        stats.left + stats.width / 2,
-        stats.top + stats.height / 2
+        traits.left + traits.width / 2,
+        traits.top + traits.height / 2
       )
 
       return card.element.contains(top)
@@ -324,14 +328,12 @@ describe('SessionStudying offer', () => {
     expect(nudges).toEqual(expected)
   })
 
-  test("shows each card's recall and hardness, never its answer or due date", () => {
+  test("shows each card's trait icons, never its answer or due date", () => {
     const { offer } = mount({ pending_choice: offerOf(2) })
     const [tile] = offer.hand_tiles
-    const recall = Math.round(SCHEDULER.forgetting_curve(4, 10) * 100)
     const due = CARDS[1].review.due
 
-    expect(tile.recall.text()).toBe(String(recall))
-    expect(tile.hardness.text()).toBe('4')
+    expect(tile.trait_icons).toEqual(['tree-2', 'torch'])
     expect(offer.root.text()).not.toContain(ANSWER)
     expect(offer.root.text()).not.toContain(String(due))
   })
@@ -454,11 +456,11 @@ describe('SessionStudying offer', () => {
     }
   )
 
-  test("shows the offered cards' stats larger than the hand tiles", () => {
+  test("shows the offered cards' trait icons larger than the hand tiles", () => {
     const { offer } = mount({ pending_choice: offerOf(2) })
     const [tile] = offer.hand_tiles
 
-    expect(getComputedStyle(tile.stats.element).zoom).toBe('1.4')
+    expect(getComputedStyle(tile.traits.element).zoom).toBe('1.4')
   })
 
   test.each([

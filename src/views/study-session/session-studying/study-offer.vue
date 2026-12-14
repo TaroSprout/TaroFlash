@@ -57,11 +57,10 @@ const CHOOSE_PLACEMENT = {
 }
 const KEPT_PRESS = '[data-offer-card], [data-offer-choose], [data-pouch-card]'
 
-const { view, dispatch, decks: resolution } = useStudySessionContext()
-const { cards, decks, overdue_ids } = view
+const { view, dispatch } = useStudySessionContext()
+const { cards, decks, card_traits } = view
 const { t } = useI18n()
 const motion = useMotionStore()
-const opened_at = new Date()
 const chosen_id = ref<number | null>(null)
 const stacked_by = ref<number | null>(null)
 const root = useTemplateRef<HTMLElement>('root')
@@ -77,11 +76,7 @@ useEventListener(document, 'pointerdown', onPress)
 
 const offered = computed<OfferCardView[]>(() => {
   const picked = offerCardsOf(offer, cards.value)
-  const views = handTileViewsOf(picked, decks.value, {
-    schedulerFor: resolution.schedulerFor,
-    at: opened_at,
-    overdue_ids: overdue_ids.value
-  })
+  const views = handTileViewsOf(picked, decks.value, card_traits.value)
   const middle = (views.length - 1) / 2
 
   return views.map((tile, index) => ({
@@ -228,7 +223,7 @@ function onPress(event: PointerEvent) {
     data-testid="study-offer"
     role="group"
     :aria-label="t('study-session.studying.offer-label')"
-    class="relative grid items-center justify-items-center [--hand-tile-stats-nudge:--spacing(2)] [--hand-tile-stats-zoom:1.4] [--offer-card-w:calc(var(--card-w-full)*0.8)]"
+    class="relative grid items-center justify-items-center [--hand-tile-traits-nudge:--spacing(2)] [--hand-tile-traits-zoom:1.4] [--offer-card-w:calc(var(--card-w-full)*0.8)]"
     :style="CHOOSE_PLACEMENT"
   >
     <div
@@ -257,7 +252,7 @@ function onPress(event: PointerEvent) {
             :cover="card.cover"
             :tilt="card.tilt"
             :order="card.order"
-            :stats="card.stats"
+            :traits="card.traits"
           />
         </ui-tappable>
       </div>

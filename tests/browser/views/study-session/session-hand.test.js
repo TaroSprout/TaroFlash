@@ -3,12 +3,10 @@ import '@/styles/main.css'
 import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
 import { computed, nextTick, reactive, ref, shallowRef } from 'vue'
 import { gsap } from 'gsap'
-import { FSRS, generatorParameters } from 'ts-fsrs'
 import { SessionHand } from '@tests/support/views/study-session/sections/session-hand/session-hand.js'
 import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { buildList } from '@tests/helpers/pluck'
-import { reviewedCard } from '@tests/helpers/reviewed-card'
 import { styledEl } from '@tests/helpers/styled-el'
 import { dialogCardLaneKey } from '@/components/layout-kit/dialog-card/dialog-card-lane.ts'
 import { measureLaneKeyOffset } from '@/layout-context'
@@ -72,8 +70,6 @@ function laneOf(end_keys) {
   return { active: computed(() => true), end_keys: shallowRef(end_keys) }
 }
 
-const SCHEDULER = new FSRS(generatorParameters())
-const NOW = new Date()
 const DECKS = [{ id: 1, cover_config: { palette: 'green' } }]
 const DESKTOP = { width: 600, height: 700, start: 0, end: 0 }
 const DUO = { width: 352, height: 560, start: 14, end: 92 }
@@ -87,18 +83,13 @@ function host({ width, height, start, end }) {
   return el
 }
 
-function newCard(id) {
+function handCard(id) {
   return { id, deck_id: 1 }
 }
 
-function knownCard(id) {
-  return reviewedCard(NOW, { id, lapses: 3, reps: 6 })
-}
-
-function mount({ pouch_open = ref(false), lane, cards = [], overdue_ids = [], frame } = {}) {
+function mount({ pouch_open = ref(false), lane, cards = [], card_traits = {}, frame } = {}) {
   mockSessionContext({
-    view: { cards, decks: DECKS, pouch_open, overdue_ids },
-    decks: { schedulerFor: () => SCHEDULER }
+    view: { cards, decks: DECKS, pouch_open, card_traits }
   })
 
   const provide = lane ? { [dialogCardLaneKey]: lane } : {}
@@ -126,7 +117,7 @@ function tileWidthOf(wrapper) {
 
 describe('SessionHand tile block', () => {
   test('fills each column top to bottom before starting the next', () => {
-    const wrapper = mount({ cards: buildList(9, newCard), frame: DESKTOP })
+    const wrapper = mount({ cards: buildList(9, handCard), frame: DESKTOP })
     const [first, second, third, fourth] = wrapper.tiles.map((tile) => tile.root.element)
 
     expect(second.offsetLeft).toBe(first.offsetLeft)
@@ -137,7 +128,7 @@ describe('SessionHand tile block', () => {
   })
 
   test('sizes three rows of tiles to the lane height', () => {
-    const wrapper = mount({ cards: buildList(9, newCard), frame: DESKTOP })
+    const wrapper = mount({ cards: buildList(9, handCard), frame: DESKTOP })
     const lane = rectOf(wrapper.lane)
     const expected = ((lane.height - 16) / 3) * (7 / 8)
 
@@ -145,13 +136,13 @@ describe('SessionHand tile block', () => {
   })
 
   test('caps the tiles so three columns fit the content width', () => {
-    const wrapper = mount({ cards: buildList(9, newCard), frame: { ...DESKTOP, width: 240 } })
+    const wrapper = mount({ cards: buildList(9, handCard), frame: { ...DESKTOP, width: 240 } })
 
     expect(tileWidthOf(wrapper)).toBeCloseTo((240 - 16) / 3, 0)
   })
 
   test('centres the first three columns in the content width on desktop', () => {
-    const wrapper = mount({ cards: buildList(20, newCard), frame: DESKTOP })
+    const wrapper = mount({ cards: buildList(20, handCard), frame: DESKTOP })
     const lane = rectOf(wrapper.lane)
     const block = 3 * tileWidthOf(wrapper) + 16
     const style = getComputedStyle(wrapper.scroller.element)
@@ -162,7 +153,7 @@ describe('SessionHand tile block', () => {
   })
 
   test('bleeds the lane under the dock and centres the block in the column on the Duo', () => {
-    const wrapper = mount({ cards: buildList(20, newCard), frame: DUO })
+    const wrapper = mount({ cards: buildList(20, handCard), frame: DUO })
     const lane = rectOf(wrapper.lane)
     const block = 3 * tileWidthOf(wrapper) + 16
     const side = (DUO.width - block) / 2
@@ -174,7 +165,7 @@ describe('SessionHand tile block', () => {
   })
 
   test('leaves equal space above and below the block', () => {
-    const wrapper = mount({ cards: buildList(9, newCard), frame: { ...DESKTOP, width: 240 } })
+    const wrapper = mount({ cards: buildList(9, handCard), frame: { ...DESKTOP, width: 240 } })
     const lane = rectOf(wrapper.lane)
     const grid = rectOf(wrapper.grid)
 
@@ -184,54 +175,57 @@ describe('SessionHand tile block', () => {
 })
 
 describe('SessionHand tiles', () => {
-  test("shows a reviewed card's recall and hardness", () => {
-    const wrapper = mount({ cards: [knownCard(1)], frame: DESKTOP })
-    const [tile] = wrapper.tiles
-    const recall = Math.round(SCHEDULER.forgetting_curve(4, 10) * 100)
+  test.each([
+    ['learning', 'star'],
+    ['mature', 'tree-2'],
+    ['hard', 'torch'],
+    ['overdue', 'stopwatch']
+  ])('marks a %s card with only the %s icon', (trait, icon) => {
+    const [tile] = mount({
+      cards: [handCard(1)],
+      card_traits: { 1: [trait] },
+      frame: DESKTOP
+    }).tiles
 
-    expect(tile.recall.text()).toBe(String(recall))
-    expect(tile.hardness.text()).toBe('4')
-    expect(tile.new_mark.exists()).toBe(false)
+    expect(tile.trait_icons).toEqual([icon])
   })
 
-  test('marks a card never reviewed as new', () => {
-    const wrapper = mount({ cards: [newCard(1)], frame: DESKTOP })
-    const [tile] = wrapper.tiles
+  test('stacks the icons of a card with several traits in trait order', () => {
+    const card_traits = { 1: ['learning', 'hard', 'overdue'] }
+    const [tile] = mount({ cards: [handCard(1)], card_traits, frame: DESKTOP }).tiles
 
-    expect(tile.new_mark.text()).toBe('New')
-    expect(tile.battery.exists()).toBe(false)
+    expect(tile.trait_icons).toEqual(['star', 'torch', 'stopwatch'])
   })
 
-  test('shows the stopwatch on a card dealt overdue', () => {
-    const [tile] = mount({ cards: [knownCard(1)], overdue_ids: [1], frame: DESKTOP }).tiles
+  test('shows each card its own traits', () => {
+    const card_traits = { 1: ['learning'], 2: ['mature', 'hard'] }
+    const { tiles } = mount({ cards: buildList(2, handCard), card_traits, frame: DESKTOP })
 
-    expect(tile.overdue.exists()).toBe(true)
+    expect(tiles.map((tile) => tile.trait_icons)).toEqual([['star'], ['tree-2', 'torch']])
   })
 
-  test('leaves the stopwatch off a card not dealt overdue', () => {
-    const [tile] = mount({ cards: [knownCard(1)], frame: DESKTOP }).tiles
+  test('renders no trait stack on a card with no traits', () => {
+    const [tile] = mount({ cards: [handCard(1)], card_traits: { 1: [] }, frame: DESKTOP }).tiles
 
-    expect(tile.overdue.exists()).toBe(false)
+    expect(tile.traits.exists()).toBe(false)
   })
 
-  test('shows the battery without a number when the recall cannot be read', () => {
-    const card = knownCard(1)
-    card.review.last_review = null
-    const [tile] = mount({ cards: [card], frame: DESKTOP }).tiles
+  test('shows no visible text with the icons', () => {
+    const card_traits = { 1: ['learning', 'hard', 'overdue'] }
+    const [tile] = mount({ cards: [handCard(1)], card_traits, frame: DESKTOP }).tiles
 
-    expect(tile.battery.exists()).toBe(true)
-    expect(tile.recall.exists()).toBe(false)
-    expect(tile.hardness.text()).toBe('4')
+    expect(tile.traits.element.innerText.trim()).toBe('')
   })
 
-  test('colours the stats from the deck cover palette', () => {
-    const wrapper = mount({ cards: [knownCard(1)], frame: DESKTOP })
+  test('colours the icons from the deck cover palette', () => {
+    const card_traits = { 1: ['learning'] }
+    const [tile] = mount({ cards: [handCard(1)], card_traits, frame: DESKTOP }).tiles
 
-    expect(wrapper.tiles[0].stats.attributes('data-palette')).toBe('green')
+    expect(tile.traits.attributes('data-palette')).toBe('green')
   })
 
   test('tilts each tile the same way after a remount', () => {
-    const cards = [knownCard(11), newCard(12)]
+    const cards = [handCard(11), handCard(12)]
     const tiltsOf = (wrapper) =>
       wrapper.tiles.map((tile) => getComputedStyle(tile.root.element).rotate)
 
@@ -244,7 +238,7 @@ describe('SessionHand tiles', () => {
   })
 
   test('hides the tiles from assistive tech', () => {
-    const wrapper = mount({ cards: buildList(3, newCard), frame: DESKTOP })
+    const wrapper = mount({ cards: buildList(3, handCard), frame: DESKTOP })
 
     expect(wrapper.tiles.every((tile) => tile.root.attributes('aria-hidden') === 'true')).toBe(true)
   })

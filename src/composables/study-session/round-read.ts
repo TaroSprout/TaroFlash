@@ -1,3 +1,4 @@
+import { traitsOf } from '@shared/card-traits'
 import {
   canPlay,
   chargesLeft,
@@ -9,7 +10,7 @@ import {
   type SlottedKey
 } from '@shared/powerups'
 import { standingAt } from './round-target'
-import type { RoundStanding, RoundState } from './round-types'
+import type { CardTraits, RoundStanding, RoundState } from './round-types'
 
 const NO_KEYS: readonly SlottedKey[] = []
 
@@ -33,11 +34,11 @@ export function canPlayRound(round: RoundState, key: HandKey, ctx: PlayContext):
   return round.powerups ? canPlay(round.powerups, key, ctx) : false
 }
 
-export function overdueIdsOf(round: RoundState): number[] {
+export function cardTraitsOf(round: RoundState): CardTraits {
   const dealt = Object.entries(round.dealt)
-  const overdue = dealt.filter(([, card]) => card.overdue)
+  const traits = dealt.map(([card_id, card]) => [card_id, traitsOf(card)] as const)
 
-  return overdue.map(([card_id]) => Number(card_id))
+  return Object.fromEntries(traits)
 }
 
 export function isDealt(round: RoundState, card_id: number): boolean {

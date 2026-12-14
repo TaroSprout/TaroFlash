@@ -1,15 +1,12 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { FSRS, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import {
   handTilesOf,
   handTileViewsOf,
   offerCardsOf,
   readingOrderOf,
-  tileStatsOf,
   tileTiltOf,
   tileJitterOf
 } from '@/views/study-session/session-hand/hand-tiles'
-import { reviewedCard } from '@tests/helpers/reviewed-card'
 
 const GREEN = { palette: 'green' }
 const PINK = { palette: 'pink' }
@@ -49,16 +46,6 @@ describe('handTilesOf', () => {
     expect(handTilesOf([], decks)).toEqual([])
   })
 })
-
-const NOW = new Date('2026-01-01T00:00:00Z')
-const READING = { at: NOW, overdue_ids: [] }
-const SCHEDULER = new FSRS(generatorParameters())
-
-function reviewed(options) {
-  return reviewedCard(NOW, options)
-}
-
-const recalling = (recall) => ({ forgetting_curve: () => recall })
 
 describe('tileJitterOf', () => {
   const ids = Array.from({ length: 200 }, (_, index) => index + 1)
@@ -119,91 +106,25 @@ describe('readingOrderOf', () => {
   })
 })
 
-describe('tileStatsOf', () => {
-  test.each([
-    ['a card with no review', { id: 7, deck_id: 1 }],
-    ['a new card', { id: 7, deck_id: 1, review: createEmptyCard(NOW) }]
-  ])('marks %s as new', (_, card) => {
-    expect(tileStatsOf(card, SCHEDULER, READING)).toEqual({ kind: 'new' })
-  })
-
-  test('reads a reviewed card as its recall percent and hardness rating', () => {
-    const expected = Math.round(SCHEDULER.forgetting_curve(4, 10) * 100)
-
-    expect(tileStatsOf(reviewed({ lapses: 3, reps: 6 }), SCHEDULER, READING)).toEqual({
-      kind: 'known',
-      recall: expected,
-      hardness: 4,
-      overdue: false
-    })
-  })
-
-  test('marks a reviewed card dealt overdue as overdue', () => {
-    const reading = { at: NOW, overdue_ids: [7] }
-
-    expect(tileStatsOf(reviewed(), SCHEDULER, reading).overdue).toBe(true)
-  })
-
-  test('leaves a reviewed card not dealt overdue without the mark', () => {
-    const reading = { at: NOW, overdue_ids: [8] }
-
-    expect(tileStatsOf(reviewed(), SCHEDULER, reading).overdue).toBe(false)
-  })
-
-  test('leaves the recall unset when the curve cannot be read', () => {
-    expect(tileStatsOf(reviewed({ last_review: null }), SCHEDULER, READING).recall).toBeNull()
-  })
-
-  test.each([
-    [1.2, 100],
-    [-0.3, 0],
-    [0.004, 0],
-    [0.995, 100]
-  ])('clamps and rounds a recall of %s to %s', (recall, percent) => {
-    expect(tileStatsOf(reviewed(), recalling(recall), READING).recall).toBe(percent)
-  })
-
-  test.each([
-    [0, 30, 1],
-    [1, 6, 2],
-    [2, 6, 3],
-    [3, 6, 4],
-    [8, 8, 5]
-  ])('rates a card with %d lapses over %d reviews at %d', (lapses, reps, shown) => {
-    expect(tileStatsOf(reviewed({ lapses, reps }), SCHEDULER, READING).hardness).toBe(shown)
-  })
-})
-
 describe('handTileViewsOf', () => {
-  test('dresses each tile with its tilt, reading order and stats', () => {
-    const cards = [
-      { id: 1, deck_id: 1 },
-      { ...reviewed(), id: 2, deck_id: 2 }
-    ]
+  const cards = [
+    { id: 1, deck_id: 1 },
+    { id: 2, deck_id: 2 }
+  ]
 
-    const views = handTileViewsOf(cards, decks, { schedulerFor: () => SCHEDULER, ...READING })
+  test('dresses each tile with its cover, tilt, reading order and traits', () => {
+    const views = handTileViewsOf(cards, decks, { 1: ['mature', 'hard'], 2: ['learning'] })
 
-    expect(views.map((view) => view.card_id)).toEqual([1, 2])
-    expect(views.map((view) => view.cover)).toEqual([GREEN, PINK])
-    expect(views.map((view) => view.tilt)).toEqual([tileTiltOf(1), tileTiltOf(2)])
-    expect(views.map((view) => view.order)).toEqual([0, 1])
-    expect(views[0].stats).toEqual({ kind: 'new' })
-    expect(views[1].stats.kind).toBe('known')
+    expect(views).toEqual([
+      { card_id: 1, cover: GREEN, tilt: tileTiltOf(1), order: 0, traits: ['mature', 'hard'] },
+      { card_id: 2, cover: PINK, tilt: tileTiltOf(2), order: 1, traits: ['learning'] }
+    ])
   })
 
-  test("reads each card's recall through its own deck's scheduler", () => {
-    const schedulers = { 1: recalling(0.2), 2: recalling(0.8) }
-    const cards = [
-      { ...reviewed(), id: 1, deck_id: 1 },
-      { ...reviewed(), id: 2, deck_id: 2 }
-    ]
+  test('gives a card that was not dealt no traits', () => {
+    const views = handTileViewsOf(cards, decks, { 1: ['overdue'] })
 
-    const views = handTileViewsOf(cards, decks, {
-      schedulerFor: (deck_id) => schedulers[deck_id],
-      ...READING
-    })
-
-    expect(views.map((view) => view.stats.recall)).toEqual([20, 80])
+    expect(views.map((view) => view.traits)).toEqual([['overdue'], []])
   })
 })
 
@@ -229,12 +150,7 @@ describe('offerCardsOf', () => {
 
   test('reads the offered tiles left to right', () => {
     const offered = offerCardsOf([{ card_id: 3 }, { card_id: 1 }], cards)
-    const reading = {
-      schedulerFor: () => new FSRS(generatorParameters()),
-      at: new Date(),
-      overdue_ids: []
-    }
 
-    expect(handTileViewsOf(offered, decks, reading).map((tile) => tile.order)).toEqual([0, 1])
+    expect(handTileViewsOf(offered, decks, {}).map((tile) => tile.order)).toEqual([0, 1])
   })
 })

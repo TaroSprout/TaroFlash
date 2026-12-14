@@ -1,30 +1,15 @@
-import { State, TypeConvert, type FSRS } from 'ts-fsrs'
-import { hardnessRating } from '@shared/rewards'
-import { clamp } from '@/utils/clamp'
-import { hardnessOf, recallChanceOf } from '@/composables/study-session'
+import type { CardTrait } from '@shared/card-traits'
+import type { CardTraits } from '@/composables/study-session'
 
 export type HandTile = {
   card_id: number
   cover?: DeckCover
 }
 
-export type TileStats =
-  | { kind: 'new' }
-  | { kind: 'known'; recall: number | null; hardness: number; overdue: boolean }
-
 export type HandTileView = HandTile & {
   tilt: number
   order: number
-  stats: TileStats
-}
-
-export type TileReading = {
-  at: Date
-  overdue_ids: readonly number[]
-}
-
-export type HandTileReading = TileReading & {
-  schedulerFor: (deck_id?: number) => FSRS
+  traits: readonly CardTrait[]
 }
 
 export type TileJitter = { x: number; y: number }
@@ -33,15 +18,11 @@ type TileCard = Pick<Card, 'id' | 'deck_id'>
 
 type TileDeck = Pick<SessionDeck, 'id' | 'cover_config'>
 
-type Readout = { min: number; max: number; scale: number }
-
 const HAND_ROWS = 3
 const MIN_TILT_DEG = 0.3
 const TILT_SPAN_DEG = 0.7
 export const MAX_TILT_DEG = MIN_TILT_DEG + TILT_SPAN_DEG
 const UNIT_SCALE = 0x80000000
-const PERCENT = 100
-const RECALL_READOUT = { min: 0, max: PERCENT, scale: PERCENT }
 const MIX_SHIFT_WIDE = 16
 const MIX_SHIFT_NARROW = 13
 const JITTER_X_PX = 4
@@ -51,6 +32,7 @@ const JITTER_Y_SALT = 0x7f4a7c15
 const HASH_MAX = 0xffffffff
 const MIX_FIRST = 0x85ebca6b
 const MIX_SECOND = 0xc2b2ae35
+const NO_TRAITS: readonly CardTrait[] = []
 
 export function handTilesOf(cards: readonly TileCard[], decks: readonly TileDeck[]): HandTile[] {
   const entries = decks.map((deck) => [deck.id, deck.cover_config] as const)
@@ -63,23 +45,18 @@ export function handTilesOf(cards: readonly TileCard[], decks: readonly TileDeck
 }
 
 export function handTileViewsOf(
-  cards: readonly Card[],
+  cards: readonly TileCard[],
   decks: readonly TileDeck[],
-  reading: HandTileReading
+  card_traits: CardTraits
 ): HandTileView[] {
   const tiles = handTilesOf(cards, decks)
 
-  return tiles.map((tile, index) => {
-    const card = cards[index]
-    const scheduler = reading.schedulerFor(card.deck_id)
-
-    return {
-      ...tile,
-      tilt: tileTiltOf(tile.card_id),
-      order: readingOrderOf(index, tiles.length),
-      stats: tileStatsOf(card, scheduler, reading)
-    }
-  })
+  return tiles.map((tile, index) => ({
+    ...tile,
+    tilt: tileTiltOf(tile.card_id),
+    order: readingOrderOf(index, tiles.length),
+    traits: card_traits[tile.card_id] ?? NO_TRAITS
+  }))
 }
 
 export function offerCardsOf<C extends Card>(
@@ -90,22 +67,6 @@ export function offerCardsOf<C extends Card>(
   const by_id = new Map(entries)
 
   return offer.flatMap(({ card_id }) => by_id.get(card_id) ?? [])
-}
-
-export function tileStatsOf(card: Card, scheduler: FSRS, reading: TileReading): TileStats {
-  const review = card.review
-
-  if (!review || TypeConvert.state(review.state) === State.New) return { kind: 'new' }
-
-  const recall = recallChanceOf(card, scheduler, reading.at)
-  const hardness = hardnessOf(card)
-
-  return {
-    kind: 'known',
-    recall: readoutOf(recall, RECALL_READOUT),
-    hardness: hardnessRating(hardness),
-    overdue: reading.overdue_ids.includes(card.id)
-  }
 }
 
 export function tileTiltOf(card_id: number): number {
@@ -148,12 +109,4 @@ function fmix32(seed: number): number {
   hash ^= hash >>> MIX_SHIFT_WIDE
 
   return hash >>> 0
-}
-
-function readoutOf(value: number | undefined, { min, max, scale }: Readout): number | null {
-  if (value === undefined) return null
-
-  const rounded = Math.round(value * scale)
-
-  return clamp(rounded, min, max)
 }

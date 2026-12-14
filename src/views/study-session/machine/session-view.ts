@@ -27,10 +27,11 @@ import {
   type RoundOutcome,
   type SessionRecord,
   type StudySession,
-  overdueIdsOf,
+  cardTraitsOf,
   roundLoadout,
   standingOf,
   type ArrivalPreview,
+  type CardTraits,
   type RoundStanding
 } from '@/composables/study-session'
 import { isPouchOpen } from './session-chrome'
@@ -56,7 +57,7 @@ export type SessionFacet = {
   arrival_preview: ArrivalPreview | null
   pending_choice: PendingChoiceView | null
   hand_charges: HandCharges
-  overdue_ids: readonly number[]
+  card_traits: CardTraits
   hand_left: HandLeft | null
 }
 
@@ -89,7 +90,7 @@ type RecordFacet = Pick<
   | 'session_loadout'
   | 'arrival_preview'
   | 'hand_charges'
-  | 'overdue_ids'
+  | 'card_traits'
   | 'hand_left'
 >
 
@@ -97,7 +98,7 @@ const NO_CHARGES: HandCharges = {}
 
 const NO_PLAYS: HandPlayable = {}
 
-const NO_IDS: readonly number[] = []
+const NO_TRAITS: CardTraits = {}
 
 const NO_KEYS: readonly SlottedKey[] = []
 
@@ -107,7 +108,7 @@ const NO_RECORD: RecordFacet = {
   session_loadout: NO_KEYS,
   arrival_preview: null,
   hand_charges: NO_CHARGES,
-  overdue_ids: NO_IDS,
+  card_traits: NO_TRAITS,
   hand_left: null
 }
 
@@ -154,7 +155,7 @@ function recordFacetOf(record: SessionRecord | null): RecordFacet {
     session_loadout: roundLoadout(record.round),
     arrival_preview: arrivalPreviewOf(record),
     hand_charges: chargesLeftOf(record),
-    overdue_ids: overdueIdsOf(record.round),
+    card_traits: cardTraitsOf(record.round),
     hand_left: handLeftOf(record)
   }
 }

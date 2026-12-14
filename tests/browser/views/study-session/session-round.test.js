@@ -1,7 +1,6 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
-import { FSRS, generatorParameters } from 'ts-fsrs'
 import { SessionRound } from '@tests/support/views/study-session/sections/session-round/session-round.js'
 import {
   mockSessionContext,
@@ -37,8 +36,6 @@ vi.mock('@/stores/inventory', () => ({
 
 const ROUND = screenOf({ phase: 'study', stage: 'cover', overlay: null })
 const HAND = screenOf({ phase: 'study', stage: 'hand', overlay: null })
-
-const SCHEDULER = new FSRS(generatorParameters())
 
 const mounted = []
 const hosts = []
@@ -77,10 +74,9 @@ function mount({
       run_loaded,
       round_return,
       pouch_open: false,
-      overdue_ids: []
+      card_traits: {}
     },
     chrome: { screen, move: { from: null, to: screen } },
-    decks: { schedulerFor: () => SCHEDULER },
     handles: { registerRoundPath: vi.fn(), unregisterRoundPath: vi.fn() }
   })
 
