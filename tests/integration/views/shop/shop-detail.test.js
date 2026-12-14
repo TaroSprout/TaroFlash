@@ -59,7 +59,7 @@ vi.mock('@/utils/animations/count-bump', () => ({
 const [REDEMPTION, HOT_HAND] = SHOP_CATALOG
 
 function mountDetail(item = REDEMPTION) {
-  return ShopDetail.mount({ props: { item } })
+  return ShopDetail.mount({ props: { item }, stubs: { UiIcon: true } })
 }
 
 enableAutoUnmount(afterEach)
@@ -156,11 +156,43 @@ describe('ShopDetail', () => {
     expect(detail.fortune_mark.attributes('data-palette')).toBe('purple')
   })
 
-  test('sets the words a description stresses in strong text', () => {
-    const detail = mountDetail(SHOP_CATALOG.find((item) => item.key === 'beginners_luck'))
+  test.each([
+    [
+      'beginners_luck',
+      'learning card',
+      'star',
+      'Raises Fortune by +0.1 each time you pass a learning card.'
+    ],
+    ['steady_hand', 'mature card', 'tree-2', 'Pass a mature card to add +0.1 Fortune.'],
+    [
+      'grit',
+      'tough card',
+      'torch',
+      'Your next pass raises Fortune by +0.1 for every tough card failed before it, up to 5.'
+    ],
+    ['long_shot', 'Tough cards', 'torch', 'Tough cards score 1.5× points when you pass them.'],
+    [
+      'redemption',
+      'overdue card',
+      'stopwatch',
+      'Raises Fortune by +0.1 each time you pass an overdue card.'
+    ]
+  ])('marks the card trait %s mentions with its icon', (key, label, icon, sentence) => {
+    const detail = mountDetail(SHOP_CATALOG.find((item) => item.key === key))
+    const [mark, ...others] = detail.trait_marks
 
-    expect(detail.strong.text()).toBe('new card')
-    expect(detail.description.text()).toBe('Raises Fortune by +0.1 each time you pass a new card.')
+    expect(others).toEqual([])
+    expect(mark.root.element.tagName).toBe('STRONG')
+    expect(mark.label.text()).toBe(label)
+    expect(mark.icon.props('src')).toBe(icon)
+    expect(mark.label.element.previousElementSibling).toBe(mark.icon.element)
+    expect(detail.description.text()).toBe(sentence)
+  })
+
+  test('marks no card trait when the description mentions none', () => {
+    const detail = mountDetail(HOT_HAND)
+
+    expect(detail.trait_marks).toEqual([])
   })
 
   test('shows how many of the item the member owns beside its name', () => {

@@ -1,6 +1,7 @@
 import ShopDetailComponent from '@/views/shop/shop-detail.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import { Section } from '@tests/support/vtu/section'
+import { IconLabel } from '@tests/support/components/ui-kit/icon-label/icon-label.js'
 import { PowerupCard } from '@tests/support/components/items/powerup-card/powerup-card.js'
 import { ShopBuyButton } from '../shop-buy-button/shop-buy-button.js'
 import { SHOP_DETAIL } from './selectors.js'
@@ -50,15 +51,15 @@ export class ShopDetail extends Section {
   }
 
   get fortune_label() {
-    return this.description.find('[data-testid="fortune-mark__label"]')
+    return new IconLabel(() => this.fortune_mark, { rootless: true }).label
   }
 
   get fortune_icon() {
     return this.fortune_mark.findComponent(UiIcon)
   }
 
-  get strong() {
-    return this.description.find('strong')
+  get trait_marks() {
+    return IconLabel.every(() => this.description)
   }
 
   get in_title() {
