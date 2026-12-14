@@ -107,6 +107,18 @@ describe('the score beat', () => {
     expect(flipping.ui.score).toEqual(dealing.ui.score)
   })
 
+  test('a restored round shows the score it had banked at once', () => {
+    const { session } = send(graded(swept()), BANKED)
+    const restored = restoredState(session, CTX)
+
+    expect(restored.session.record.round.score.points).toBeGreaterThan(0)
+    expect(restored.ui.score).toEqual({
+      bank: 'still',
+      shown: scoreOf(restored),
+      arrival: arriving(2)
+    })
+  })
+
   test('sweeps the first card once it has flipped in', () => {
     const sweeping = dealtIn(started())
 
@@ -424,6 +436,17 @@ describe('the bank crossing the round target', () => {
     expect(points * fortune).toBeGreaterThan(counting.session.record.round.target)
     expect(counting.ui.score.bank).toBe('counting')
     expect(bankOf(counting).crosses_target).toBe(true)
+  })
+
+  test('a restored round past its target banks from its own score, without crossing again', () => {
+    const { session } = send(graded(swept()), BANKED)
+    const restored = restoredState(session, CTX)
+    const settled = send(dealtIn(restored), SWEPT)
+    const bank = bankOf(settled)
+
+    expect(scoreOf(restored).reached).toBe(true)
+    expect(bank.crosses_target).toBe(false)
+    expect(bank.from).toEqual(scoreOf(restored))
   })
 
   test('a round with no target never crosses', () => {

@@ -90,6 +90,7 @@ function bankOn(prev: ScoreBeat, record: SessionRecord, facts: readonly SessionF
   const scored = scoredOf(facts)
 
   if (scored) return banking(prev, scored)
+  if (facts.some(isStudyStart)) return synced(prev, record)
   if (record.phase === 'ending' && prev.bank === 'still') return synced(prev, record)
 
   return still(prev)
@@ -215,6 +216,10 @@ function isArrival(
   fact: SessionFact
 ): fact is Extract<SessionFact, { kind: 'card-served' | 'study-started' }> {
   return fact.kind === 'card-served' || fact.kind === 'study-started'
+}
+
+function isStudyStart(fact: SessionFact): boolean {
+  return fact.kind === 'study-started'
 }
 
 function scoredOf(facts: readonly SessionFact[]): ScoredFact | null {
