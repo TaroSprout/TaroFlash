@@ -1,3 +1,4 @@
+import { isHard } from '@shared/card-traits'
 import { gritItem } from '@shared/items'
 import {
   definePowerUp,
@@ -14,7 +15,7 @@ export const GRIT_MAX_STACKS = 5
 function stacksOf(count: number, entry: ScoredAnswerFacts): number {
   if (entry.passed) return 0
 
-  return entry.hard ? count + 1 : count
+  return isHard(entry) ? count + 1 : count
 }
 
 export function gritStacks({ history }: AnswerPlay): number {

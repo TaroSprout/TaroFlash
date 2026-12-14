@@ -1,12 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
-import {
-  AWARDABLE_MOONS,
-  FULL_MOON_DAYS,
-  knownMoons,
-  MOON_BY_KEY,
-  moonPercent,
-  MOONS
-} from '@shared/moons'
+import { MATURE_DAYS } from '@shared/card-traits'
+import { AWARDABLE_MOONS, knownMoons, MOON_BY_KEY, moonPercent, MOONS } from '@shared/moons'
 
 const PLAIN = { is_new: false, before_interval: 0, overdue: false, hard: false, foil: false }
 
@@ -15,7 +9,7 @@ const EVERY_FACT = { is_new: true, before_interval: 90, overdue: true, hard: tru
 describe('moonPercent', () => {
   test.each([
     ['new_moon', { is_new: true }, { is_new: false }],
-    ['full_moon', { before_interval: FULL_MOON_DAYS }, { before_interval: FULL_MOON_DAYS - 1 }],
+    ['full_moon', { before_interval: MATURE_DAYS }, { before_interval: MATURE_DAYS - 1 }],
     ['waning_moon', { overdue: true }, { overdue: false }],
     ['eclipse', { hard: true }, { hard: false }],
     ['blue_moon', { foil: true }, { foil: false }]
@@ -25,7 +19,7 @@ describe('moonPercent', () => {
   })
 
   test('a full moon starts at 21 days', () => {
-    expect(FULL_MOON_DAYS).toBe(21)
+    expect(MATURE_DAYS).toBe(21)
   })
 
   test('a crescent raises every card a little', () => {
