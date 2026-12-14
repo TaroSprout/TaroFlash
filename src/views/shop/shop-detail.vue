@@ -97,7 +97,7 @@ function onCardLeave(el: Element, done: () => void) {
         <shop-item-description
           data-testid="shop-detail__description"
           :item
-          class="text-base leading-snug"
+          class="text-lg leading-snug"
         />
       </div>
     </div>
