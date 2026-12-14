@@ -62,12 +62,13 @@ export function testOutcome({
   target = 1,
   bonuses = [],
   spends = [],
-  loot = []
+  loot = [],
+  moon_pack = []
 } = {}) {
   const { score: total, reached } = testStanding({ score, target })
   const result = { target, score: total, cleared: reached }
 
-  return { result, bonuses, spends, loot }
+  return { result, bonuses, spends, loot, moon_pack }
 }
 
 export function withRound(record, changes) {

@@ -1,7 +1,7 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
 import { FRESH_RUN } from '@/utils/run/defaults'
-import { knownMoons } from '@shared/moons'
+import { knownMoons, type AwardableMoonKey } from '@shared/moons'
 import type { ReviewLog } from 'ts-fsrs'
 import type { ReviewPlay, RoundResult, Run, RunRound, SwipeSignals } from '@type/study-session'
 
@@ -10,6 +10,8 @@ type RunRow = Pick<Run, 'stage' | 'tier' | 'moons'>
 type RoundRow = { round_stage: number; round_score: number; round_target: number }
 
 export type RecordRoundVars = { session_id: string; round: RoundResult }
+
+export type ChooseMoonVars = { session_id: string; moon: AwardableMoonKey }
 
 export type SaveReviewVars = {
   card_id: number
@@ -120,6 +122,15 @@ export async function recordRound({ session_id, round }: RecordRoundVars): Promi
     p_score: round.score,
     p_cleared: round.cleared
   })
+
+  if (error) {
+    logger.error(error.message)
+    throw new Error(error.message)
+  }
+}
+
+export async function chooseMoon({ session_id, moon }: ChooseMoonVars): Promise<void> {
+  const { error } = await supabase.rpc('choose_moon', { p_session_id: session_id, p_moon: moon })
 
   if (error) {
     logger.error(error.message)

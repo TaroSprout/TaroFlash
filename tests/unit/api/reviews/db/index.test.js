@@ -17,7 +17,7 @@ vi.mock('@/supabase-client', () => ({
 
 vi.mock('@/utils/logger', () => ({ default: { error: vi.fn() } }))
 
-import { fetchRun, recordRound, saveReview, resetDeckReviews } from '@/api/reviews/db'
+import { chooseMoon, fetchRun, recordRound, saveReview, resetDeckReviews } from '@/api/reviews/db'
 import { FRESH_RUN } from '@/utils/run/defaults'
 
 // ── Setup ─────────────────────────────────────────────────────────────────────
@@ -254,6 +254,27 @@ describe('recordRound', () => {
     mocks.rpcMock.mockResolvedValue({ error: { message: 'denied' } })
 
     await expect(recordRound({ session_id: 'sess-1', round })).rejects.toThrow('denied')
+  })
+})
+
+describe('chooseMoon', () => {
+  const choice = { session_id: 'sess-1', moon: 'eclipse' }
+
+  test('saves the chosen moon against its session', async () => {
+    mocks.rpcMock.mockResolvedValue({ error: null })
+
+    await chooseMoon(choice)
+
+    expect(mocks.rpcMock).toHaveBeenCalledExactlyOnceWith('choose_moon', {
+      p_session_id: 'sess-1',
+      p_moon: 'eclipse'
+    })
+  })
+
+  test('rejects with the error message when the rpc fails', async () => {
+    mocks.rpcMock.mockResolvedValue({ error: { message: 'denied' } })
+
+    await expect(chooseMoon(choice)).rejects.toThrow('denied')
   })
 })
 

@@ -1,5 +1,12 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { FULL_MOON_DAYS, knownMoons, MOON_BY_KEY, moonPercent, MOONS } from '@shared/moons'
+import {
+  AWARDABLE_MOONS,
+  FULL_MOON_DAYS,
+  knownMoons,
+  MOON_BY_KEY,
+  moonPercent,
+  MOONS
+} from '@shared/moons'
 
 const PLAIN = { is_new: false, before_interval: 0, overdue: false, hard: false, foil: false }
 
@@ -51,6 +58,12 @@ describe('knownMoons', () => {
 
   test.each([undefined, null, 'eclipse', { 0: 'eclipse' }])('reads %s as no moons', (value) => {
     expect(knownMoons(value)).toEqual([])
+  })
+})
+
+describe('AWARDABLE_MOONS', () => {
+  test('holds every moon except the blue moon', () => {
+    expect(AWARDABLE_MOONS).toEqual(MOONS.filter(({ key }) => key !== 'blue_moon'))
   })
 })
 

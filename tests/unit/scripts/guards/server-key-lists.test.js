@@ -4,6 +4,7 @@ import { cleanupSandboxes, createSandbox, lines } from './sandbox.js'
 afterEach(cleanupSandboxes)
 
 const DIR = 'supabase/schemas/85_rewards'
+const CHOOSE_MOON = 'supabase/schemas/60_reviews/choose_moon.sql'
 
 const SHARED = {
   'shared/items/index.ts': lines(
@@ -23,7 +24,9 @@ const SHARED = {
   'shared/rewards/index.ts': lines(
     "import { STUDY_REWARDS } from '@shared/rewards/study.ts'",
     "export const REWARDS = [...STUDY_REWARDS, { key: 'study.streak' }]"
-  )
+  ),
+  'shared/moons/index.ts':
+    "export const AWARDABLE_MOONS = [{ key: 'new_moon' }, { key: 'eclipse' }]"
 }
 
 const sql = ({
@@ -32,7 +35,8 @@ const sql = ({
   limits = [3, 3],
   table = 3,
   rewards = "('study.session_score'), ('study.streak')",
-  caps = "('beginners_luck', 10), ('steady_hand', 5)"
+  caps = "('beginners_luck', 10), ('steady_hand', 5)",
+  moons = "'new_moon', 'eclipse'"
 } = {}) => ({
   [`${DIR}/power_up_keys.sql`]: `  SELECT ARRAY[${keys}]::text[];`,
   [`${DIR}/slotted_power_up_keys.sql`]: `  SELECT ARRAY[${slotted}]::text[];`,
@@ -43,7 +47,8 @@ const sql = ({
     `      VALUES ${rewards}`,
     '    ) AS r(rule_key) ON r.rule_key = a.rule_key'
   ),
-  [`${DIR}/item_max.sql`]: lines('    FROM (', `      VALUES ${caps}`, '    ) AS m(item_key, cap)')
+  [`${DIR}/item_max.sql`]: lines('    FROM (', `      VALUES ${caps}`, '    ) AS m(item_key, cap)'),
+  [CHOOSE_MOON]: `  IF p_moon <> ALL (ARRAY[${moons}]) THEN`
 })
 
 const check = (overrides) =>
@@ -126,6 +131,19 @@ describe('server-key-lists', () => {
     expect(check({ caps: "('beginners_luck', 10), ('steady_hand', 9)" })[0].message).toBe(
       'item_max() VALUES cap list is out of sync with ITEMS: steady_hand is 9, not 5'
     )
+  })
+
+  it.each([
+    ['a moon missing from', "'new_moon'", 'missing eclipse'],
+    ['an extra blue moon in', "'new_moon', 'eclipse', 'blue_moon'", 'extra blue_moon']
+  ])('flags %s choose_moon', (_case, moons, difference) => {
+    expect(check({ moons })).toEqual([
+      {
+        file: CHOOSE_MOON,
+        line: 1,
+        message: `choose_moon awardable moon array is out of sync with AWARDABLE_MOONS: ${difference}`
+      }
+    ])
   })
 
   it('flags a missing schema file as an unmatched site', () => {
