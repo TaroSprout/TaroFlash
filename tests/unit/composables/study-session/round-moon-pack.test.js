@@ -17,6 +17,12 @@ const KEYS = AWARDABLE_MOONS.map(({ key }) => key)
 
 const BOSS = testRound({ score: REACHED, boss: true })
 
+const SESSIONS = 2000
+
+const MANY_OFFERS = Array.from({ length: SESSIONS }, (_, i) =>
+  roundMoonPack(`s-${i}`, BOSS, PLAYED_OUT)
+).flat()
+
 describe('roundMoonPack', () => {
   test.each([
     ['reached its target', { score: REACHED }, PLAYED_OUT],
@@ -45,11 +51,14 @@ describe('roundMoonPack', () => {
     expect(roundMoonPack('s1', BOSS, PLAYED_OUT)).toEqual(again)
   })
 
-  test('offers every awardable moon and never Blue Moon over many sessions', () => {
-    const packs = Array.from({ length: 500 }, (_, i) => roundMoonPack(`s-${i}`, BOSS, PLAYED_OUT))
-    const offered = new Set(packs.flat())
+  test('never offers Blue Moon over many sessions', () => {
+    expect(MANY_OFFERS).not.toContain('blue_moon')
+  })
 
-    expect(offered).toEqual(new Set(KEYS))
-    expect(offered).not.toContain('blue_moon')
+  test.each(KEYS)('offers %s in about three packs out of five', (key) => {
+    const share = MANY_OFFERS.filter((offer) => offer === key).length / SESSIONS
+
+    expect(share).toBeGreaterThan(0.55)
+    expect(share).toBeLessThan(0.65)
   })
 })
