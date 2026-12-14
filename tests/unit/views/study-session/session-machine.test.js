@@ -713,15 +713,32 @@ describe('the screen it came from', () => {
   })
 })
 
-describe('overdue ids', () => {
-  test('lists the cards dealt overdue', () => {
+describe('card traits', () => {
+  test('lists the traits each card was dealt with', () => {
     const session = liveSession({ queue: [1, 2, 3] })
-    const record = withDealt(withDealt(session.record, 1, { overdue: true }), 3, { overdue: true })
+    const learning = withDealt(session.record, 1, { before_interval: 13, overdue: true })
+    const record = withDealt(learning, 3, { before_interval: 21, hard: true })
 
-    expect(sessionViewOf({ ...session, record }).overdue_ids).toEqual([1, 3])
+    expect(sessionViewOf({ ...session, record }).card_traits).toEqual({
+      1: ['learning', 'overdue'],
+      2: [],
+      3: ['mature', 'hard']
+    })
+  })
+
+  test('lists the same traits whatever is equipped', () => {
+    const bare = liveSession({ queue: [1] })
+    const equipped = liveSession({ queue: [1], loadout: ['steady_hand'] })
+    const traitsIn = (session) => {
+      const record = withDealt(session.record, 1, { before_interval: 13, hard: true })
+
+      return sessionViewOf({ ...session, record }).card_traits
+    }
+
+    expect(traitsIn(equipped)).toEqual(traitsIn(bare))
   })
 
   test('lists none before a session is live', () => {
-    expect(sessionViewOf(UNOPENED).overdue_ids).toEqual([])
+    expect(sessionViewOf(UNOPENED).card_traits).toEqual({})
   })
 })

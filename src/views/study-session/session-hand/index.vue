@@ -12,9 +12,8 @@ import { useHandSight } from '../composables/hand-sight'
 import { usePouchAnchor } from '../composables/pouch-anchor'
 import { useInventoryStore } from '@/stores/inventory'
 
-const { view, decks: resolution } = useStudySessionContext()
-const { cards, decks, pouch_open, overdue_ids } = view
-const opened_at = new Date()
+const { view } = useStudySessionContext()
+const { cards, decks, pouch_open, card_traits } = view
 const inventory = useInventoryStore()
 const { t } = useI18n()
 const hand = useTemplateRef<HTMLElement>('hand')
@@ -22,13 +21,7 @@ const scroller = useTemplateRef<HTMLElement>('scroller')
 const pouch = usePouchAnchor(hand)
 useHandSight(scroller)
 
-const tiles = computed(() =>
-  handTileViewsOf(cards.value, decks.value, {
-    schedulerFor: resolution.schedulerFor,
-    at: opened_at,
-    overdue_ids: overdue_ids.value
-  })
-)
+const tiles = computed(() => handTileViewsOf(cards.value, decks.value, card_traits.value))
 
 const pouch_cards = computed<PouchListCard[]>(() =>
   inventory.pouched.map((key) => {
@@ -75,7 +68,7 @@ function equip(key: ItemKey) {
               :cover="tile.cover"
               :tilt="tile.tilt"
               :order="tile.order"
-              :stats="tile.stats"
+              :traits="tile.traits"
             />
           </div>
         </div>

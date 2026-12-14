@@ -276,7 +276,7 @@ describe('the score plays', () => {
 
   test("a sweep carries the arriving card's points and steps in slot order", () => {
     const session = live({ phase: 'cover' })
-    const record = withDealt(session.record, 1, { is_new: true })
+    const record = withDealt(session.record, 1, { before_interval: 0 })
     const hand = intend(studyState({ ...session, record }), { kind: 'deal' })
     const ctx = { ...CTX, powerups: { equipped: ['beginners_luck'], charges: {} } }
     const starting = step(hand, { type: 'intent', intent: { kind: 'start' } }, ctx).state
@@ -351,7 +351,7 @@ describe('the score plays', () => {
   test('a pass that fired its loadout in the sweep banks without firing it again', () => {
     const ctx = { ...CTX, powerups: { equipped: ['beginners_luck'], charges: {} } }
     const session = live({ phase: 'cover' })
-    const record = withDealt(session.record, 1, { is_new: true })
+    const record = withDealt(session.record, 1, { before_interval: 0 })
     const hand = intend(studyState({ ...session, record }), { kind: 'deal' })
     const starting = step(hand, { type: 'intent', intent: { kind: 'start' } }, ctx).state
     const flipped = intend(send(dealtIn(starting), SWEPT), { kind: 'flip' })

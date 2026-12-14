@@ -53,7 +53,7 @@ export { parsePowerUps } from './parse.ts'
 
 export { hotHand, hotHandThreshold } from './hot-hand.ts'
 
-export { STEADY_HAND_DAYS, steadyHand } from './steady-hand.ts'
+export { steadyHand } from './steady-hand.ts'
 
 export { beginnersLuck } from './beginners-luck.ts'
 

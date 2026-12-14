@@ -1,3 +1,4 @@
+import { isOverdue } from '@shared/card-traits'
 import { redemptionItem } from '@shared/items'
 import { definePowerUp, raiseFortune, SPENT_IF_FIRED } from './define.ts'
 
@@ -9,6 +10,6 @@ export const redemption = definePowerUp({
   item: redemptionItem,
   play: 'slotted',
   cost: SPENT_IF_FIRED,
-  fires: ({ answer }) => answer.passed && answer.overdue,
+  fires: ({ answer }) => answer.passed && isOverdue(answer),
   changes: [REDEMPTION_RAISE]
 })

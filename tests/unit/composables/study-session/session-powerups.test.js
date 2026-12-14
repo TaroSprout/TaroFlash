@@ -31,7 +31,7 @@ import {
   withDealt
 } from '@tests/fixtures/study-session'
 
-const PLAIN = { hardness: 0, is_new: false, before_interval: 0, target_retention: 0.9 }
+const PLAIN = { hardness: 0, before_interval: 14, target_retention: 0.9 }
 
 function answer(card_id, passed = true, risk = 0, facts = {}) {
   return { ...PLAIN, card_id, passed, risk, ...facts }
@@ -97,8 +97,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const NEW = { is_new: true }
-const LONG_HELD = { before_interval: 30 }
+const LEARNING = { before_interval: 0 }
+const MATURE = { before_interval: 30 }
 const FOIL = { foil: true }
 const HARD = { hard: true }
 
@@ -171,8 +171,8 @@ describe('answerRound with foil', () => {
   })
 
   test("a slotted power-up's Fortune change is the same for a foil and a plain answer", () => {
-    const plain = scoreOf([answer(1, true, 0, NEW)], [beginnersLuck])
-    const foil = scoreOf([answer(1, true, 0, { ...NEW, ...FOIL })], [beginnersLuck])
+    const plain = scoreOf([answer(1, true, 0, LEARNING)], [beginnersLuck])
+    const foil = scoreOf([answer(1, true, 0, { ...LEARNING, ...FOIL })], [beginnersLuck])
 
     expect(foil.fortune).toBe(plain.fortune)
     expect(foil.firings).toEqual(plain.firings)
@@ -274,14 +274,14 @@ describe('answerRound with Consolation', () => {
 
 describe('answerRound with a loadout', () => {
   test('an empty loadout keeps the base fortune and fires nothing', () => {
-    const score = scoreOf([answer(1, true, 0, NEW)])
+    const score = scoreOf([answer(1, true, 0, LEARNING)])
 
     expect(score.fortune).toBe(1)
     expect(score.firings).toEqual([])
   })
 
   test('a slotted power-up whose condition a pass meets raises fortune by its payoff', () => {
-    const score = scoreOf([answer(1, true, 0, NEW)], [beginnersLuck])
+    const score = scoreOf([answer(1, true, 0, LEARNING)], [beginnersLuck])
 
     expect(score.fortune).toBe(1.1)
     expect(score.firings).toEqual([{ card_id: 1, key: 'beginners_luck' }])
@@ -294,15 +294,15 @@ describe('answerRound with a loadout', () => {
     expect(score.firings).toEqual([])
   })
 
-  test('a failed new card fires nothing', () => {
-    const score = scoreOf([answer(1, false, 0, NEW)], [beginnersLuck])
+  test('a failed learning card fires nothing', () => {
+    const score = scoreOf([answer(1, false, 0, LEARNING)], [beginnersLuck])
 
     expect(score.fortune).toBe(1)
     expect(score.firings).toEqual([])
   })
 
-  test('a failed long-held card fires nothing', () => {
-    const score = scoreOf([answer(1, false, 0, LONG_HELD)], [steadyHand])
+  test('a failed mature card fires nothing', () => {
+    const score = scoreOf([answer(1, false, 0, MATURE)], [steadyHand])
 
     expect(score.fortune).toBe(1)
     expect(score.firings).toEqual([])
@@ -317,28 +317,37 @@ describe('answerRound with a loadout', () => {
     expect(score.firings).toEqual([{ card_id: 1, key: 'beginners_luck' }])
   })
 
-  test('a fail then a pass of the same new card fires nothing', () => {
-    const score = scoreOf([answer(1, false, 0, NEW), answer(1, true, 0, NEW)], [beginnersLuck])
+  test('a fail then a pass of the same learning card fires nothing', () => {
+    const score = scoreOf(
+      [answer(1, false, 0, LEARNING), answer(1, true, 0, LEARNING)],
+      [beginnersLuck]
+    )
 
     expect(score.fortune).toBe(1)
     expect(score.firings).toEqual([])
   })
 
   test('a re-pass of a scored card pays no second boost', () => {
-    const score = scoreOf([answer(1, true, 0, NEW), answer(1, true, 0, NEW)], [beginnersLuck])
+    const score = scoreOf(
+      [answer(1, true, 0, LEARNING), answer(1, true, 0, LEARNING)],
+      [beginnersLuck]
+    )
 
     expect(score.fortune).toBe(1.1)
     expect(score.firings).toEqual([{ card_id: 1, key: 'beginners_luck' }])
   })
 
-  test('a fail after the pass of a new card pays no second boost', () => {
-    const score = scoreOf([answer(1, true, 0, NEW), answer(1, false, 0, NEW)], [beginnersLuck])
+  test('a fail after the pass of a learning card pays no second boost', () => {
+    const score = scoreOf(
+      [answer(1, true, 0, LEARNING), answer(1, false, 0, LEARNING)],
+      [beginnersLuck]
+    )
 
     expect(score.fortune).toBe(1.1)
   })
 
   test('a power-up firing on several cards records a firing per card', () => {
-    const answers = [1, 2, 3].map((id) => answer(id, true, 0, NEW))
+    const answers = [1, 2, 3].map((id) => answer(id, true, 0, LEARNING))
     const score = scoreOf(answers, [beginnersLuck])
 
     expect(score.fortune).toBe(1.3)
@@ -350,7 +359,7 @@ describe('answerRound with a loadout', () => {
   })
 
   test('both power-ups firing on different cards each pay and are both recorded', () => {
-    const answers = [answer(1, true, 0, NEW), answer(2, true, 0, LONG_HELD)]
+    const answers = [answer(1, true, 0, LEARNING), answer(2, true, 0, MATURE)]
     const score = scoreOf(answers, [beginnersLuck, steadyHand])
 
     expect(score.fortune).toBe(1.2)
@@ -360,8 +369,8 @@ describe('answerRound with a loadout', () => {
     ])
   })
 
-  test("Beginner's Luck raises 0.1 per new pass", () => {
-    const answers = [answer(1, true, 0, NEW), answer(2, true, 0, NEW)]
+  test("Beginner's Luck raises 0.1 per learning pass", () => {
+    const answers = [answer(1, true, 0, LEARNING), answer(2, true, 0, LEARNING)]
 
     expect(scoreOf(answers, [beginnersLuck]).fortune).toBe(1.2)
   })
@@ -374,27 +383,27 @@ describe('answerRound with a loadout', () => {
     expect(scoreOf([answer(1, true, 0, { before_interval: 20 })], [steadyHand]).fortune).toBe(1)
   })
 
-  test('both equipped, a new pass raises 0.1 once', () => {
-    const score = scoreOf([answer(1, true, 0, NEW)], [beginnersLuck, steadyHand])
+  test('both equipped, a learning pass raises 0.1 once', () => {
+    const score = scoreOf([answer(1, true, 0, LEARNING)], [beginnersLuck, steadyHand])
 
     expect(score.fortune).toBe(1.1)
     expect(score.firings).toEqual([{ card_id: 1, key: 'beginners_luck' }])
   })
 
-  test('both power-ups firing on one new long-held pass raise fortune to 1.2', () => {
+  test('both power-ups firing on one overdue learning pass raise fortune to 1.2', () => {
     const score = scoreOf(
-      [answer(1, true, 0, { ...NEW, ...LONG_HELD })],
-      [beginnersLuck, steadyHand]
+      [answer(1, true, 0, { ...LEARNING, overdue: true })],
+      [beginnersLuck, redemption]
     )
 
     expect(score.fortune).toBe(1.2)
-    expect(firedKeys(score)).toEqual(['beginners_luck', 'steady_hand'])
+    expect(firedKeys(score)).toEqual(['beginners_luck', 'redemption'])
   })
 })
 
 describe('answerRound history', () => {
   test('records every answer in order, fails included', () => {
-    const answers = [answer(1, false), answer(2), answer(3, false, 0, NEW)]
+    const answers = [answer(1, false), answer(2), answer(3, false, 0, LEARNING)]
 
     expect(scoreOf(answers).history).toEqual(answers)
   })
@@ -418,7 +427,7 @@ describe('answerRound history', () => {
 })
 
 describe('replaying a saved round', () => {
-  const LOADOUT = ['beginners_luck', 'steady_hand']
+  const LOADOUT = ['beginners_luck', 'steady_hand', 'redemption']
 
   function graded(record, card_id, { passed, ...facts }) {
     return grade(withDealt(record, card_id, facts), scheduledGrade(card_id, { passed })).record
@@ -436,14 +445,14 @@ describe('replaying a saved round', () => {
     const { record } = liveSession({ queue: [1, 2, 3, 4, 5, 6] })
     const powerups = startPowerUps(LOADOUT, { draw_again: 1 })
     const first = graded({ ...record, closed: false, round: { ...record.round, powerups } }, 1, {
-      is_new: true
+      before_interval: 0
     })
-    const second = graded(first, 2, { is_new: true, before_interval: 30 })
+    const second = graded(first, 2, { before_interval: 0, overdue: true })
     const swapped = picked(second, 5)
     const third = graded(swapped, 5, { before_interval: 30 })
-    const fourth = graded(third, 4, { passed: false, is_new: true })
+    const fourth = graded(third, 4, { passed: false, before_interval: 0 })
 
-    return graded(fourth, 3, { is_new: true })
+    return graded(fourth, 3, { before_interval: 0 })
   }
 
   function savedRound(record) {
@@ -480,9 +489,9 @@ describe('replaying a saved round', () => {
 
   test('rebuilds the live points and Fortune of a foil pass', () => {
     const { record } = liveSession({ queue: [1, 2, 3], loadout: LOADOUT })
-    const foiled = graded({ ...record, closed: false }, 1, { is_new: true, foil: true })
-    const plain = graded({ ...record, closed: false }, 1, { is_new: true })
-    const live = graded(foiled, 2, { is_new: true })
+    const foiled = graded({ ...record, closed: false }, 1, { before_interval: 0, foil: true })
+    const plain = graded({ ...record, closed: false }, 1, { before_interval: 0 })
+    const live = graded(foiled, 2, { before_interval: 0 })
     const saved = savedRound(live)
 
     expect(saved.dealt[1].foil).toBe(true)
@@ -567,7 +576,7 @@ describe('fortune folding', () => {
   })
 
   test('Steady Hand and Redemption on one answer each pay a tenth', () => {
-    const pass = answer(1, true, 0, { ...LONG_HELD, overdue: true })
+    const pass = answer(1, true, 0, { ...MATURE, overdue: true })
     const { score, payouts } = played([pass], [steadyHand, redemption])
 
     expect(score.fortune).toBe(1.2)
@@ -579,7 +588,7 @@ describe('fortune folding', () => {
   })
 
   test('Hot Hand, Steady Hand and Redemption on one answer fold to the tenth', () => {
-    const pass = answer(11, true, 0, { ...LONG_HELD, overdue: true, target_retention: 0.9 })
+    const pass = answer(11, true, 0, { ...MATURE, overdue: true, target_retention: 0.9 })
     const { score, payouts } = played([...run(10), pass], [hotHand, steadyHand, redemption])
 
     expect(score.fortune).toBe(1.9)
@@ -593,27 +602,27 @@ describe('fortune folding', () => {
 })
 
 describe('answerRound payout', () => {
-  const NEW_LONG_HELD = { ...NEW, ...LONG_HELD }
+  const OVERDUE_LEARNING = { ...LEARNING, overdue: true }
 
   test('pays out the pass points and each firing with its Fortune raise, in slot order', () => {
-    const pass = answer(1, true, 0.5, NEW_LONG_HELD)
+    const pass = answer(1, true, 0.5, OVERDUE_LEARNING)
 
-    const forward = playedWith(startScore(), pass, [steadyHand, beginnersLuck]).payout
-    const reverse = playedWith(startScore(), pass, [beginnersLuck, steadyHand]).payout
+    const forward = playedWith(startScore(), pass, [redemption, beginnersLuck]).payout
+    const reverse = playedWith(startScore(), pass, [beginnersLuck, redemption]).payout
 
     expect(forward).toEqual(
       payoutOf(1.5 * POINTS_PER_PASS, [
-        { key: 'steady_hand', fortune: 0.1, points: 0 },
+        { key: 'redemption', fortune: 0.1, points: 0 },
         { key: 'beginners_luck', fortune: 0.1, points: 0 }
       ])
     )
-    expect(firingsOf(reverse).map(({ key }) => key)).toEqual(['beginners_luck', 'steady_hand'])
+    expect(firingsOf(reverse).map(({ key }) => key)).toEqual(['beginners_luck', 'redemption'])
   })
 
   test('a fail pays out nothing', () => {
-    const fail = answer(1, false, 0, NEW_LONG_HELD)
+    const fail = answer(1, false, 0, OVERDUE_LEARNING)
 
-    const { payout } = playedWith(startScore(), fail, [beginnersLuck, steadyHand])
+    const { payout } = playedWith(startScore(), fail, [beginnersLuck, redemption])
 
     expect(payout).toEqual(NO_PAYOUT)
   })
@@ -631,9 +640,9 @@ describe('previewRound', () => {
   }
 
   test('previews exactly what a pass of the arriving card then banks', () => {
-    const loadout = [beginnersLuck, steadyHand]
-    const from = scoreOf([answer(1, true, 0, NEW)], loadout)
-    const card = arriving(2, { ...NEW, ...LONG_HELD, risk: 0.4 })
+    const loadout = [beginnersLuck, redemption]
+    const from = scoreOf([answer(1, true, 0, LEARNING)], loadout)
+    const card = arriving(2, { ...LEARNING, overdue: true, risk: 0.4 })
 
     const preview = previewWith(from, card, loadout)
     const banked = scoredWith(from, { ...card, passed: true }, loadout)
@@ -689,7 +698,7 @@ describe('firedKeys', () => {
   })
 
   test('lists a power-up that fired on several cards once', () => {
-    const answers = [1, 2, 3].map((id) => answer(id, true, 0, NEW))
+    const answers = [1, 2, 3].map((id) => answer(id, true, 0, LEARNING))
 
     expect(firedKeys(scoreOf(answers, [beginnersLuck]))).toEqual(['beginners_luck'])
   })
@@ -708,9 +717,9 @@ describe('firedKeys', () => {
 
   test('lists keys in the order they first fired', () => {
     const answers = [
-      answer(1, true, 0, LONG_HELD),
-      answer(2, true, 0, NEW),
-      answer(3, true, 0, LONG_HELD)
+      answer(1, true, 0, MATURE),
+      answer(2, true, 0, LEARNING),
+      answer(3, true, 0, MATURE)
     ]
 
     expect(firedKeys(scoreOf(answers, [beginnersLuck, steadyHand]))).toEqual([
@@ -751,7 +760,7 @@ describe('study bonuses over scored answers', () => {
 
 describe('study bonuses over a boosted score', () => {
   test('climbs against the raised fortune', () => {
-    const answers = Array.from({ length: 10 }, (_, i) => answer(i + 1, true, 0, NEW))
+    const answers = Array.from({ length: 10 }, (_, i) => answer(i + 1, true, 0, LEARNING))
 
     expect(ladderOf(scoreOf(answers, [beginnersLuck]))).toBe(20)
   })

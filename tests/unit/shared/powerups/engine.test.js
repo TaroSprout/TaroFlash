@@ -12,9 +12,9 @@ import {
 } from '@shared/powerups'
 import { POINTS_PER_PASS, scoreLadder } from '@shared/rewards'
 
-const PLAIN = { risk: 0, hardness: 0, is_new: false, before_interval: 0, target_retention: 0.9 }
-const NEW = { is_new: true }
-const LONG_HELD = { before_interval: 30 }
+const PLAIN = { risk: 0, hardness: 0, before_interval: 14, target_retention: 0.9 }
+const LEARNING = { before_interval: 0 }
+const MATURE = { before_interval: 30 }
 const ROLLS = [0, 0, 0]
 
 function scored(card_id, passed = true, facts = {}) {
@@ -94,14 +94,14 @@ describe('startPowerUps', () => {
 
 describe('answer', () => {
   test('an empty loadout fires nothing', () => {
-    const { state, payouts } = answered([scored(1, true, NEW)])
+    const { state, payouts } = answered([scored(1, true, LEARNING)])
 
     expect(payouts).toEqual([[]])
     expect(state.firings).toEqual([])
   })
 
   test('a slotted power-up whose condition a pass meets pays its tenth', () => {
-    const { state, payouts } = answered([scored(1, true, NEW)], ['beginners_luck'])
+    const { state, payouts } = answered([scored(1, true, LEARNING)], ['beginners_luck'])
 
     expect(payouts).toEqual([[{ key: 'beginners_luck', fortune: 0.1, points: 0 }]])
     expect(state.firings).toEqual([{ card_id: 1, key: 'beginners_luck' }])
@@ -111,12 +111,16 @@ describe('answer', () => {
     expect(answered([scored(1)], ['beginners_luck']).state.firings).toEqual([])
   })
 
-  test('a failed long-held card fires nothing', () => {
-    expect(answered([scored(1, false, LONG_HELD)], ['steady_hand']).state.firings).toEqual([])
+  test('a failed mature card fires nothing', () => {
+    expect(answered([scored(1, false, MATURE)], ['steady_hand']).state.firings).toEqual([])
   })
 
   test('the same card never fires the same power-up twice', () => {
-    const answers = [scored(1, false, NEW), scored(1, true, NEW), scored(1, true, NEW)]
+    const answers = [
+      scored(1, false, LEARNING),
+      scored(1, true, LEARNING),
+      scored(1, true, LEARNING)
+    ]
     const { state, payouts } = answered(answers, ['beginners_luck'])
 
     expect(state.firings).toEqual([{ card_id: 1, key: 'beginners_luck' }])
@@ -124,7 +128,7 @@ describe('answer', () => {
   })
 
   test('a power-up firing on several cards records a firing per card', () => {
-    const answers = [1, 2, 3].map((id) => scored(id, true, NEW))
+    const answers = [1, 2, 3].map((id) => scored(id, true, LEARNING))
     const { state, payouts } = answered(answers, ['beginners_luck'])
 
     expect(state.firings.map(({ card_id }) => card_id)).toEqual([1, 2, 3])
@@ -132,16 +136,16 @@ describe('answer', () => {
   })
 
   test('pays each firing in slot order', () => {
-    const pass = scored(1, true, { ...NEW, ...LONG_HELD })
+    const pass = scored(1, true, { ...LEARNING, overdue: true })
 
-    const forward = answered([pass], ['steady_hand', 'beginners_luck']).payouts[0]
-    const reverse = answered([pass], ['beginners_luck', 'steady_hand']).payouts[0]
+    const forward = answered([pass], ['redemption', 'beginners_luck']).payouts[0]
+    const reverse = answered([pass], ['beginners_luck', 'redemption']).payouts[0]
 
     expect(forward).toEqual([
-      { key: 'steady_hand', fortune: 0.1, points: 0 },
+      { key: 'redemption', fortune: 0.1, points: 0 },
       { key: 'beginners_luck', fortune: 0.1, points: 0 }
     ])
-    expect(reverse.map(({ key }) => key)).toEqual(['beginners_luck', 'steady_hand'])
+    expect(reverse.map(({ key }) => key)).toEqual(['beginners_luck', 'redemption'])
   })
 
   test('reads the history it is given, not one of its own', () => {
@@ -193,7 +197,7 @@ describe('answer fortune folding', () => {
   })
 
   test('Steady Hand and Redemption on one answer each pay a tenth', () => {
-    const pass = scored(1, true, { ...LONG_HELD, overdue: true })
+    const pass = scored(1, true, { ...MATURE, overdue: true })
     const { payouts } = answered([pass], ['steady_hand', 'redemption'])
 
     expect(payouts[0]).toEqual([
@@ -204,7 +208,7 @@ describe('answer fortune folding', () => {
   })
 
   test('Hot Hand, Steady Hand and Redemption on one answer fold to the tenth', () => {
-    const pass = scored(11, true, { ...LONG_HELD, overdue: true, target_retention: 0.9 })
+    const pass = scored(11, true, { ...MATURE, overdue: true, target_retention: 0.9 })
     const { payouts } = answered([...run(10), pass], ['hot_hand', 'steady_hand', 'redemption'])
 
     expect(payouts.at(-1)).toEqual([
@@ -237,7 +241,7 @@ describe('finish', () => {
   })
 
   test('spends each fired slotted power-up once, in the order it first fired', () => {
-    const answers = [scored(1, true, LONG_HELD), scored(2, true, NEW), scored(3, true, LONG_HELD)]
+    const answers = [scored(1, true, MATURE), scored(2, true, LEARNING), scored(3, true, MATURE)]
     const { state } = answered(answers, ['beginners_luck', 'steady_hand'])
 
     expect(finish(state)).toEqual([
@@ -247,7 +251,7 @@ describe('finish', () => {
   })
 
   test('leaves an equipped power-up that never fired unspent', () => {
-    const { state } = answered([scored(1, true, NEW)], ['beginners_luck', 'redemption'])
+    const { state } = answered([scored(1, true, LEARNING)], ['beginners_luck', 'redemption'])
 
     expect(finish(state)).toEqual([{ key: 'beginners_luck', at: { kind: 'finish' } }])
   })

@@ -1,8 +1,11 @@
+import type { CardTrait } from '@shared/card-traits'
 import type { MoonKey } from '@shared/moons'
 import type { HandCharges, PowerUpState, ScoredAnswerFacts, SlottedKey } from '@shared/powerups'
 import type { PayoutStep, RoundScore } from '@type/study-session'
 
 export type DealtCard = Omit<ScoredAnswerFacts, 'card_id' | 'passed'>
+
+export type CardTraits = Readonly<Record<number, readonly CardTrait[]>>
 
 export type RoundStanding = RoundScore & { target: number; score: number; reached: boolean }
 

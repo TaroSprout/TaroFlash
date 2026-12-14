@@ -2,7 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { hotHandItem } from '@shared/items'
 import { NO_RAISE, applyChange, hotHand, hotHandThreshold } from '@shared/powerups'
 
-const PLAIN = { is_new: false, before_interval: 0 }
+const PLAIN = { before_interval: 14 }
 
 function facts(passed, target_retention) {
   return { ...PLAIN, passed, target_retention }

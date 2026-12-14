@@ -1,31 +1,21 @@
 import { describe, test, expect } from 'vite-plus/test'
-import {
-  AWARDABLE_MOONS,
-  FULL_MOON_DAYS,
-  knownMoons,
-  MOON_BY_KEY,
-  moonPercent,
-  MOONS
-} from '@shared/moons'
+import { LEARNING_DAYS, MATURE_DAYS } from '@shared/card-traits'
+import { AWARDABLE_MOONS, knownMoons, MOON_BY_KEY, moonPercent, MOONS } from '@shared/moons'
 
-const PLAIN = { is_new: false, before_interval: 0, overdue: false, hard: false, foil: false }
+const PLAIN = { before_interval: 14, overdue: false, hard: false, foil: false }
 
-const EVERY_FACT = { is_new: true, before_interval: 90, overdue: true, hard: true, foil: true }
+const EVERY_FACT = { before_interval: 90, overdue: true, hard: true, foil: true }
 
 describe('moonPercent', () => {
   test.each([
-    ['new_moon', { is_new: true }, { is_new: false }],
-    ['full_moon', { before_interval: FULL_MOON_DAYS }, { before_interval: FULL_MOON_DAYS - 1 }],
+    ['new_moon', { before_interval: LEARNING_DAYS - 1 }, { before_interval: LEARNING_DAYS }],
+    ['full_moon', { before_interval: MATURE_DAYS }, { before_interval: MATURE_DAYS - 1 }],
     ['waning_moon', { overdue: true }, { overdue: false }],
     ['eclipse', { hard: true }, { hard: false }],
     ['blue_moon', { foil: true }, { foil: false }]
   ])('%s raises only the card it matches', (key, match, miss) => {
     expect(moonPercent({ ...PLAIN, ...match }, [key])).toBe(100)
     expect(moonPercent({ ...EVERY_FACT, ...miss }, [key])).toBe(0)
-  })
-
-  test('a full moon starts at 21 days', () => {
-    expect(FULL_MOON_DAYS).toBe(21)
   })
 
   test('a crescent raises every card a little', () => {

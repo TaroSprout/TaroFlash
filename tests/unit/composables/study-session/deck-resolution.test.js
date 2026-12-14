@@ -35,7 +35,6 @@ describe('buildDeckResolution', () => {
     const index = indexDecks(decks_ref.value)
 
     expect(resolution.appearanceFor(1)).toEqual(index.appearanceFor(1))
-    expect(resolution.schedulerFor(1)).toBe(index.schedulerFor(1))
     expect(resolution.startingSideFor(1)).toBe('back')
     expect(resolution.covers.value).toEqual([cover])
   })

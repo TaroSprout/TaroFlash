@@ -76,7 +76,7 @@ function parsedDealt(dealt: unknown): Record<number, DealtCard> | undefined {
 function isDealtCard(value: unknown): value is DealtCard {
   if (!isObject(value)) return false
 
-  const { recall, risk, hardness, before_interval, target_retention, is_new, foil } = value
+  const { recall, risk, hardness, before_interval, target_retention, foil } = value
   const shares = [recall, risk, hardness]
   const measures = [before_interval, target_retention]
   const flags = [value.overdue, value.lapsed, value.hard]
@@ -84,7 +84,6 @@ function isDealtCard(value: unknown): value is DealtCard {
   return (
     shares.every(isUnitNumber) &&
     measures.every(isFiniteNumber) &&
-    typeof is_new === 'boolean' &&
     typeof foil === 'boolean' &&
     flags.every(isOptionalFlag)
   )
@@ -96,7 +95,6 @@ function dealtCardOf({
   hardness,
   before_interval,
   target_retention,
-  is_new,
   foil,
   overdue,
   lapsed,
@@ -108,7 +106,6 @@ function dealtCardOf({
     hardness,
     before_interval,
     target_retention,
-    is_new,
     foil,
     overdue: overdue === true,
     lapsed: lapsed === true,

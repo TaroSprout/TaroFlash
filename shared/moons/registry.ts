@@ -1,29 +1,28 @@
+import { isHard, isLearning, isMature, isOverdue } from '@shared/card-traits'
 import { defineMoon, type Moon, type MoonCard } from './define.ts'
-
-export const FULL_MOON_DAYS = 21
 
 const newMoon = defineMoon({
   key: 'new_moon',
   raise_percent: 100,
-  matches: (card) => card.is_new
+  matches: isLearning
 })
 
 const fullMoon = defineMoon({
   key: 'full_moon',
   raise_percent: 100,
-  matches: (card) => card.before_interval >= FULL_MOON_DAYS
+  matches: isMature
 })
 
 const waningMoon = defineMoon({
   key: 'waning_moon',
   raise_percent: 100,
-  matches: (card) => card.overdue
+  matches: isOverdue
 })
 
 const eclipse = defineMoon({
   key: 'eclipse',
   raise_percent: 100,
-  matches: (card) => card.hard
+  matches: isHard
 })
 
 const blueMoon = defineMoon({

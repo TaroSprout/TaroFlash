@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import UiClippedChip from '@/components/ui-kit/clipped-chip.vue'
-import UiIcon from '@/components/ui-kit/icon.vue'
+import UiIconLabel from '@/components/ui-kit/icon-label.vue'
 
 type FortuneMarkProps = {
   variant?: 'pill' | 'ink'
@@ -14,22 +14,18 @@ defineSlots<{
 </script>
 
 <template>
-  <component
-    :is="variant === 'pill' ? UiClippedChip : 'span'"
+  <ui-icon-label
+    :as="variant === 'pill' ? UiClippedChip : 'span'"
+    icon-right="fortune"
     data-testid="fortune-mark"
     :data-variant="variant"
-    class="fortune-mark inline-flex items-center gap-[0.1em] align-middle leading-none data-[variant=pill]:px-2 data-[variant=pill]:py-1"
+    class="fortune-mark data-[variant=pill]:px-2 data-[variant=pill]:py-1"
   >
-    <span data-testid="fortune-mark__label"><slot /></span>
-    <ui-icon src="fortune" class="size-[0.75em]" />
-  </component>
+    <slot />
+  </ui-icon-label>
 </template>
 
 <style scoped>
-.fortune-mark {
-  font-family: var(--font-display);
-}
-
 .fortune-mark[data-variant='pill'] {
   --chip-bg: var(--color-ink);
   --chip-fg: var(--color-surface);

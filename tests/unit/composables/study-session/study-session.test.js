@@ -591,7 +591,6 @@ describe('bootstrap-loaded', () => {
         overdue: false,
         lapsed: false,
         hard: false,
-        is_new: true,
         before_interval: 0,
         target_retention: 0.9
       }
@@ -797,7 +796,7 @@ describe('restore-loaded', () => {
   })
 
   test('keeps the pass facts the snapshot froze at the deal', () => {
-    const frozen = { ...DEALT_CARD, risk: 0.8, is_new: true }
+    const frozen = { ...DEALT_CARD, risk: 0.8, before_interval: 0 }
     const stored = snapshot({ dealt: { 1: frozen, 2: frozen } })
     const resuming = bootstrapped(opened(stored).state).state
 
@@ -814,7 +813,7 @@ describe('restore-loaded', () => {
     const { state } = restored(resuming, [card(1), card(2, { review: null })])
 
     expect(state.record.round.dealt[1]).toEqual(frozen)
-    expect(state.record.round.dealt[2]).toMatchObject({ recall: 0.5, is_new: true })
+    expect(state.record.round.dealt[2]).toMatchObject({ recall: 0.5, before_interval: 0 })
   })
 
   test("warms the restored hand's deck covers in its stored order", () => {

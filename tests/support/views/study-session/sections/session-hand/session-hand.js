@@ -13,32 +13,12 @@ export class HandTile extends Section {
     return this.root.find('[data-testid="card-cover"]')
   }
 
-  get stats() {
-    return this.el('stats')
+  get traits() {
+    return this.el('traits')
   }
 
-  get battery() {
-    return this.el('battery')
-  }
-
-  get torch() {
-    return this.el('torch')
-  }
-
-  get recall() {
-    return this.el('recall')
-  }
-
-  get hardness() {
-    return this.el('hardness')
-  }
-
-  get new_mark() {
-    return this.el('new')
-  }
-
-  get overdue() {
-    return this.el('overdue')
+  get trait_icons() {
+    return this.all('trait').map((icon) => icon.attributes('alt'))
   }
 }
 

@@ -1,16 +1,16 @@
 <script setup lang="ts">
+import type { CardTrait } from '@shared/card-traits'
 import Card from '@/components/card/index.vue'
-import HandTileStats from './hand-tile-stats.vue'
-import type { TileStats } from './hand-tiles'
+import HandTileTraits from './hand-tile-traits.vue'
 
 type HandTileProps = {
   cover?: DeckCover
   tilt: number
   order: number
-  stats: TileStats
+  traits: readonly CardTrait[]
 }
 
-const { cover, tilt, order, stats } = defineProps<HandTileProps>()
+const { cover, tilt, order, traits } = defineProps<HandTileProps>()
 </script>
 
 <template>
@@ -22,6 +22,6 @@ const { cover, tilt, order, stats } = defineProps<HandTileProps>()
     :style="{ '--hand-tile-tilt': `${tilt}deg` }"
   >
     <card side="cover" :cover_config="cover" />
-    <hand-tile-stats :stats="stats" :cover="cover" />
+    <hand-tile-traits :traits="traits" :cover="cover" />
   </div>
 </template>

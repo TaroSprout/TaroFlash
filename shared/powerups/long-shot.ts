@@ -1,3 +1,4 @@
+import { isHard } from '@shared/card-traits'
 import { longShotItem } from '@shared/items'
 import { FOIL_POINTS_FACTOR } from '@shared/rewards'
 import { addPoints, definePowerUp, SPENT_IF_FIRED } from './define.ts'
@@ -10,6 +11,6 @@ export const longShot = definePowerUp({
   item: longShotItem,
   play: 'slotted',
   cost: SPENT_IF_FIRED,
-  fires: ({ answer }) => answer.passed && answer.hard,
+  fires: ({ answer }) => answer.passed && isHard(answer),
   changes: [LONG_SHOT_POINTS]
 })
