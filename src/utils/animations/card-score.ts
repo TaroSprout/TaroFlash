@@ -1,24 +1,17 @@
 import { gsap } from 'gsap'
-import type { PayoutFiring, SlottedKey } from '@shared/powerups'
+import type { SlottedKey } from '@shared/powerups'
+import type { PayoutStep, RoundScore } from '@type/study-session'
 import type { Play } from '@/utils/motion/transition'
 import { DURATIONS } from '@/utils/motion/vocabulary'
 import { wallSeconds } from '@/utils/motion/wall-clock'
 import { driftFloater } from './balance-spend'
 import { BUMP_RISE, bumpCount } from './count-bump'
-import {
-  bankScore,
-  countScore,
-  type BankHooks,
-  type BankTargets,
-  type ScoreValues
-} from './session-header-score'
+import { bankScore, countScore, type BankHooks, type BankTargets } from './session-header-score'
 
 export type CardScoreSlot = {
   card: HTMLElement
   floater: HTMLElement
-  fires: boolean
-  firing: number
-  points: number
+  total: RoundScore | null
 }
 
 export type CardScoreSlotTargets = {
@@ -28,13 +21,13 @@ export type CardScoreSlotTargets = {
 
 export type FiredBank = {
   slots: readonly CardScoreSlot[]
-  from: ScoreValues
-  to: ScoreValues
+  from: RoundScore
+  to: RoundScore
 }
 
 export type CardScoreSweep = {
   slots: readonly CardScoreSlot[]
-  base: ScoreValues
+  base: RoundScore
 }
 
 export type CardScoreHooks = BankHooks & {
@@ -48,8 +41,6 @@ export const SWEEP_STEP = 0.18
 export const FIRED_BANK_LEAD = 0.35
 
 export const BANK_COUNTED = 'counted'
-
-const TENTHS = 10
 
 export const cardScoreEnter: Play = (el) =>
   gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: CARD_SCORE_FADE, ease: 'out' })
@@ -72,20 +63,19 @@ export function sweepCardScore(
   cursor += count_up.duration()
 
   for (const slot of slots) {
-    if (!slot.fires) {
+    if (!slot.total) {
       cursor += SWEEP_STEP
       continue
     }
 
     const fire = fireSlot(slot, rung, hooks.onFire)
-    const to = raised(running, slot)
-    const count = bankScore({ from: running, to }, label, hooks)
+    const count = bankScore({ from: running, to: slot.total }, label, hooks)
     const counted = count.duration()
 
     timeline.add(fire, cursor)
     timeline.add(count, cursor)
     cursor += Math.max(SWEEP_STEP, counted)
-    running = to
+    running = slot.total
     rung++
   }
 
@@ -100,7 +90,7 @@ export function bankFiredScore(
   hooks: CardScoreHooks
 ): gsap.core.Timeline {
   const timeline = gsap.timeline()
-  const firing = slots.filter((slot) => slot.fires)
+  const firing = slots.filter((slot) => slot.total !== null)
   const count = bankScore({ from, to }, label, hooks)
   const lead = firing.length > 0 ? wallSeconds(FIRED_BANK_LEAD) : 0
   const last_pop = lead + Math.max(0, firing.length - 1) * SWEEP_STEP
@@ -121,24 +111,16 @@ export function bankFiredScore(
 export function cardScoreSlots(
   loadout: readonly SlottedKey[],
   { cards, floaters }: CardScoreSlotTargets,
-  firings: readonly PayoutFiring[]
+  steps: readonly PayoutStep[]
 ): CardScoreSlot[] {
   return loadout.flatMap((key, slot) => {
     const card = cards[slot]
     const floater = floaters[slot]
-    const fired = firings.find((firing) => firing.key === key)
+    const fired = steps.find((step) => step.firing.key === key)
 
     if (!card || !floater) return []
 
-    return [
-      {
-        card,
-        floater,
-        fires: fired !== undefined,
-        firing: fired?.fortune ?? 0,
-        points: fired?.points ?? 0
-      }
-    ]
+    return [{ card, floater, total: fired?.total ?? null }]
   })
 }
 
@@ -155,10 +137,4 @@ function fireSlot(
   timeline.add(drift, BUMP_RISE)
 
   return timeline
-}
-
-function raised({ points, fortune }: ScoreValues, slot: CardScoreSlot): ScoreValues {
-  const raised_fortune = Math.round((fortune + slot.firing) * TENTHS) / TENTHS
-
-  return { points: points + slot.points, fortune: raised_fortune }
 }

@@ -1,5 +1,6 @@
-import type { PayoutFiring, PowerUpKey, Spend, SpendAt } from '@shared/powerups'
+import type { PowerUpKey, Spend, SpendAt } from '@shared/powerups'
 import type { StudyBonus } from '@shared/rewards'
+import type { PayoutStep } from '@type/study-session'
 
 export type AwardFact =
   | { kind: 'bank-score'; key: StudyBonus['key']; clips: number }
@@ -10,7 +11,7 @@ export type SessionFact =
   | { kind: 'card-served'; card_id: number }
   | { kind: 'study-started'; card_id: number }
   | { kind: 'score-moved' }
-  | { kind: 'fail-fired'; card_id: number; firings: readonly PayoutFiring[] }
+  | { kind: 'fail-fired'; card_id: number; steps: readonly PayoutStep[] }
   | AwardFact
 
 const AWARD_KINDS: readonly string[] = [

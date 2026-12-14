@@ -5,7 +5,7 @@ import { flushPromises } from '@vue/test-utils'
 import { SessionHeaderScore } from '@tests/support/views/study-session/sections/session-header-score/session-header-score.js'
 import { mockSessionContext, sessionDispatch } from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
-import { testStanding } from '@tests/fixtures/study-session'
+import { testStanding, testSteps } from '@tests/fixtures/study-session'
 
 const { motion } = vi.hoisted(() => ({ motion: { quiet: false } }))
 
@@ -218,7 +218,7 @@ describe('the score header handle', () => {
       beat: 'bank',
       from: testStanding({ target }),
       to: testStanding({ score, target }),
-      firings: [],
+      steps: [],
       crosses_target: false
     }
   }
@@ -340,7 +340,8 @@ describe('the score header handle', () => {
 
   describe('when a fail pays a power-up', () => {
     const CONSOLATION = { key: 'consolation', fortune: 0, points: 2 }
-    const PAID = { ...bankTo({ points: 2, fortune: 1 }), firings: [CONSOLATION] }
+    const STEPS = testSteps([CONSOLATION])
+    const PAID = { ...bankTo({ points: 2, fortune: 1 }), steps: STEPS }
 
     function firedSlot() {
       const card = document.createElement('div')
@@ -348,15 +349,15 @@ describe('the score header handle', () => {
 
       document.body.append(card, floater)
 
-      return { card, floater, fires: true, firing: 0, points: 2 }
+      return { card, floater, total: { points: 2, fortune: 0 } }
     }
 
-    test("fires the loadout with the bank's firings", () => {
+    test("fires the loadout with the bank's steps", () => {
       const { handles, header } = mountScore()
 
       header().play(PAID)
 
-      expect(handles.fireLoadout).toHaveBeenCalledExactlyOnceWith([CONSOLATION])
+      expect(handles.fireLoadout).toHaveBeenCalledExactlyOnceWith(STEPS)
     })
 
     test('pops the paying slot and floats its points before the header counts them', async () => {

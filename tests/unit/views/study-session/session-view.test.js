@@ -19,6 +19,7 @@ import {
   offerRolled,
   studyEntry,
   studyState,
+  testPreview,
   testRound,
   withDealt,
   withHand,
@@ -446,11 +447,7 @@ describe('arrival preview', () => {
   }
 
   test("previews the active card's pass while studying", () => {
-    expect(viewOf(studying()).arrival_preview).toEqual({
-      card_id: 1,
-      points: POINTS_PER_PASS,
-      firings: []
-    })
+    expect(viewOf(studying()).arrival_preview).toEqual(testPreview(1, POINTS_PER_PASS))
   })
 
   test.each(['cover', 'summary'])('is absent on the %s', (phase) => {
@@ -481,7 +478,9 @@ describe('arrival preview', () => {
     const { score } = graded.session.record.round
 
     expect(score.points).toBeCloseTo(preview.points)
-    expect(preview.firings).toEqual([{ key: 'beginners_luck', fortune: 0.1, points: 0 }])
+    expect(preview.steps.map(({ firing }) => firing)).toEqual([
+      { key: 'beginners_luck', fortune: 0.1, points: 0 }
+    ])
     expect(score.fortune).toBeCloseTo(1 + 0.1)
   })
 
@@ -507,11 +506,7 @@ describe('arrival preview', () => {
     )
 
     expect(viewOf(state).arrival_preview.card_id).toBe(1)
-    expect(viewOf(swapped).arrival_preview).toEqual({
-      card_id: 3,
-      points: 1.25 * POINTS_PER_PASS,
-      firings: []
-    })
+    expect(viewOf(swapped).arrival_preview).toEqual(testPreview(3, 1.25 * POINTS_PER_PASS))
   })
 })
 

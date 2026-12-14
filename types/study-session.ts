@@ -1,4 +1,5 @@
 import type { MoonKey } from '@shared/moons'
+import type { PayoutFiring } from '@shared/powerups'
 
 /**
  * Per-card snapshot captured at the moment of review, before the card's FSRS
@@ -18,6 +19,8 @@ export type CardReviewResult = {
 }
 
 export type RoundScore = { points: number; fortune: number }
+
+export type PayoutStep = { firing: PayoutFiring; total: RoundScore }
 
 export type RoundResult = { target: number; score: number; cleared: boolean }
 

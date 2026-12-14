@@ -6,10 +6,10 @@ import { currentLocale } from '@/i18n'
 import { formatCount } from '@/utils/number'
 import { cardScoreEnter, cardScoreLeave } from '@/utils/animations/card-score'
 import { motionTransition } from '@/utils/motion/transition'
-import type { ScoreShown } from '../machine/screen-effects'
+import type { RoundScore } from '@type/study-session'
 
 type StudyCardScoreProps = {
-  shown: ScoreShown
+  shown: RoundScore
   visible: boolean
 }
 

@@ -11,6 +11,7 @@ import {
   restoredState,
   studyState,
   testStanding,
+  testSteps,
   withDealt,
   withHand,
   withRound
@@ -257,11 +258,11 @@ describe('the score plays', () => {
     const flipping = send(started(), { type: 'deal-in-done' })
 
     expect(playsOf(stepped(flipping, { type: 'flip-in-done' }))).toEqual([
-      { beat: 'sweep', card_id: 1, points: expect.any(Number), firings: [] }
+      { beat: 'sweep', card_id: 1, points: expect.any(Number), steps: [] }
     ])
   })
 
-  test("a sweep carries the arriving card's points and firings in slot order", () => {
+  test("a sweep carries the arriving card's points and steps in slot order", () => {
     const session = live({ phase: 'cover' })
     const record = withDealt(session.record, 1, { is_new: true })
     const hand = intend(studyState({ ...session, record }), { kind: 'deal' })
@@ -272,10 +273,9 @@ describe('the score plays', () => {
     const [play] = playsOf(stepped(flipping, { type: 'flip-in-done' }))
 
     expect(play.points).toBeGreaterThan(0)
-    expect(play.firings).toEqual([
-      { key: 'beginners_luck', fortune: expect.any(Number), points: 0 }
-    ])
-    expect(play.firings[0].fortune).toBeGreaterThan(0)
+    expect(play.steps).toEqual(
+      testSteps([{ key: 'beginners_luck', fortune: 0.1, points: 0 }], play.points)
+    )
   })
 
   test.each([
@@ -306,7 +306,7 @@ describe('the score plays', () => {
         beat: 'bank',
         from: FRESH.shown,
         to: scoreOf(grading.state),
-        firings: [],
+        steps: [],
         crosses_target: true
       }
     ])
@@ -322,16 +322,18 @@ describe('the score plays', () => {
       intent: { kind: 'grade', grade: Rating.Again }
     })
 
+    const to = scoreOf(grading.state)
+
     expect(playsOf(grading)).toEqual([
       {
         beat: 'bank',
         from: FRESH.shown,
-        to: scoreOf(grading.state),
-        firings: [{ key: 'consolation', fortune: 0, points: expect.any(Number) }],
+        to,
+        steps: testSteps([{ key: 'consolation', fortune: 0, points: to.points }]),
         crosses_target: expect.any(Boolean)
       }
     ])
-    expect(scoreOf(grading.state).points).toBeGreaterThan(0)
+    expect(to.points).toBeGreaterThan(0)
   })
 
   test('a finished bank asks for nothing', () => {
@@ -348,7 +350,7 @@ describe('the score plays', () => {
 
     expect(playsOf(failing)).toEqual([])
     expect(playsOf(stepped(fallen, { type: 'flip-in-done' }))).toEqual([
-      { beat: 'sweep', card_id: 2, points: expect.any(Number), firings: [] }
+      { beat: 'sweep', card_id: 2, points: expect.any(Number), steps: [] }
     ])
   })
 

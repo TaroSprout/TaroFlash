@@ -8,6 +8,7 @@ import {
   useStudySessionContext
 } from '@tests/helpers/study-session-context-mock'
 import { withSetup } from '@tests/helpers/mount-composable'
+import { testPreview } from '@tests/fixtures/study-session'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
 const { motion, sweeps, emitSfx } = vi.hoisted(() => ({
@@ -43,16 +44,12 @@ vi.mock('@/utils/animations/card-score', async (importOriginal) => {
 
 const CARD = { id: 7, deck_id: 1 }
 
-const PREVIEW = {
-  card_id: CARD.id,
-  points: 40,
-  firings: [
-    { key: 'steady_hand', fortune: 0.1, points: 0 },
-    { key: 'hot_hand', fortune: 0.2, points: 0 }
-  ]
-}
+const PREVIEW = testPreview(CARD.id, 40, [
+  { key: 'steady_hand', fortune: 0.1, points: 0 },
+  { key: 'hot_hand', fortune: 0.2, points: 0 }
+])
 
-const SWEEP = { beat: 'sweep', card_id: CARD.id, points: 40, firings: PREVIEW.firings }
+const SWEEP = { beat: 'sweep', card_id: CARD.id, points: 40, steps: PREVIEW.steps }
 
 const unmounts = []
 
@@ -165,36 +162,34 @@ describe('useCardScoreMotion', () => {
     expect(sweep.base).toEqual({ points: 40, fortune: 0 })
     expect(counted_on).toEqual(label)
     expect(sweep.slots).toEqual([
-      { card: cards[0], floater: floaters[0], fires: false, firing: 0, points: 0 },
-      { card: cards[1], floater: floaters[1], fires: true, firing: 0.1, points: 0 },
-      { card: cards[2], floater: floaters[2], fires: true, firing: 0.2, points: 0 }
+      { card: cards[0], floater: floaters[0], total: null },
+      { card: cards[1], floater: floaters[1], total: { points: 40, fortune: 0.1 } },
+      { card: cards[2], floater: floaters[2], total: { points: 40, fortune: 0.3 } }
     ])
   })
 
   test("fires a points firing's slot with its points, keeping the base points apart", () => {
-    const points_firing = { key: 'steady_hand', fortune: 0, points: 12 }
+    const { steps } = testPreview(CARD.id, 40, [{ key: 'steady_hand', fortune: 0, points: 12 }])
     const { card_score, cards, floaters } = setup()
 
-    card_score().play({ ...SWEEP, firings: [points_firing] })
+    card_score().play({ ...SWEEP, steps })
     const [{ sweep }] = sweeps
 
     expect(sweep.base).toEqual({ points: 40, fortune: 0 })
     expect(sweep.slots[1]).toEqual({
       card: cards[1],
       floater: floaters[1],
-      fires: true,
-      firing: 0,
-      points: 12
+      total: { points: 52, fortune: 0 }
     })
   })
 
   test("settles on the base points plus a points firing's raise", async () => {
-    const firings = [{ key: 'steady_hand', fortune: 0, points: 12 }]
-    const { card_score, result } = setup({
-      arrival_preview: { card_id: CARD.id, points: 40, firings }
-    })
+    const arrival_preview = testPreview(CARD.id, 40, [
+      { key: 'steady_hand', fortune: 0, points: 12 }
+    ])
+    const { card_score, result } = setup({ arrival_preview })
 
-    card_score().play({ ...SWEEP, firings })
+    card_score().play({ ...SWEEP, steps: arrival_preview.steps })
     sweeps[0].timeline.progress(1)
     await flushPromises()
 

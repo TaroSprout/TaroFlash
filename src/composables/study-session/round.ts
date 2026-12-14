@@ -14,7 +14,7 @@ import type { StudyBonus } from '@shared/rewards'
 import { roundBonuses } from './round-bonuses'
 import { isRoundCleared } from './round-clear'
 import { standingOf } from './round-read'
-import { cardPoints, scoreCard, startScore } from './round-score'
+import { cardPoints, NO_PAYOUT, payoutOf, scoreCard, startScore } from './round-score'
 import { isBossStage, roundTarget, standingAt } from './round-target'
 import type { RoundResult, RoundScore } from '@type/study-session'
 import type {
@@ -37,8 +37,6 @@ export type FinishedRound = {
   bonuses: readonly StudyBonus[]
   result: RoundResult
 }
-
-export const NO_PAYOUT: Payout = { points: 0, firings: [] }
 
 export function dealRound(
   dealt: Readonly<Record<number, DealtCard>>,
@@ -85,7 +83,8 @@ export function answerRound(round: RoundState, { card_id, passed }: RoundAnswer)
   const history = historyOf(round)
   const scored_play: ScoredAnswerPlay = { answer: scored, history, points: card_points }
   const outcome = round.powerups ? answer(round.powerups, scored_play) : null
-  const payout: Payout = { points: passed ? card_points : 0, firings: outcome?.firings ?? [] }
+  const own_points = passed ? card_points : 0
+  const payout = payoutOf(own_points, outcome?.firings ?? [])
   const score = scoreCard(round.score, payout)
   const answered: RoundState = {
     ...round,

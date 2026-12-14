@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { nextTick } from 'vue'
 import { presentationOf } from '@/components/items'
+import { testPreview, testSteps } from '@tests/fixtures/study-session'
 import { StudyLoadout } from '@tests/support/views/study-session/sections/study-loadout/study-loadout.js'
 import {
   mockSessionContext,
@@ -73,11 +74,7 @@ describe('StudyLoadout', () => {
   test("labels each slot's hidden floater with the Fortune it raises", () => {
     const wrapper = mountLoadout({
       session_loadout: ['beginners_luck', 'steady_hand'],
-      arrival_preview: {
-        card_id: 1,
-        points: 4,
-        firings: [{ key: 'steady_hand', fortune: 0.1, points: 0 }]
-      }
+      arrival_preview: testPreview(1, 4, [{ key: 'steady_hand', fortune: 0.1, points: 0 }])
     })
     const [quiet, firing] = wrapper.floaters
 
@@ -90,11 +87,7 @@ describe('StudyLoadout', () => {
   test("labels a points firing's floater with its whole points and no Fortune mark", () => {
     const wrapper = mountLoadout({
       session_loadout: ['long_shot'],
-      arrival_preview: {
-        card_id: 1,
-        points: 4,
-        firings: [{ key: 'long_shot', fortune: 0, points: 12.6 }]
-      }
+      arrival_preview: testPreview(1, 4, [{ key: 'long_shot', fortune: 0, points: 12.6 }])
     })
 
     expect(wrapper.floaters[0].text()).toBe('+12')
@@ -114,15 +107,12 @@ describe('StudyLoadout', () => {
 
   test("firing a fail's payout hands back its slots and labels the floater with its points", async () => {
     const wrapper = mountLoadout({ session_loadout: ['steady_hand', 'consolation'] })
-    const firings = [{ key: 'consolation', fortune: 0, points: 8 }]
+    const steps = testSteps([{ key: 'consolation', fortune: 0, points: 8 }])
 
-    const slots = loadoutHandle().fire(firings)
+    const slots = loadoutHandle().fire(steps)
     await nextTick()
 
-    expect(slots.map(({ fires, points }) => ({ fires, points }))).toEqual([
-      { fires: false, points: 0 },
-      { fires: true, points: 8 }
-    ])
+    expect(slots.map(({ total }) => total)).toEqual([null, { points: 8, fortune: 0 }])
     expect(slots[1].card).toBe(wrapper.cards[1].element)
     expect(slots[1].floater).toBe(wrapper.floaters[1].element)
     expect(wrapper.floaters[1].text()).toBe('+8')

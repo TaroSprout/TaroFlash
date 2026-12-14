@@ -171,10 +171,10 @@ function canGrade(record: SessionRecord, card_id: number): boolean {
   return isServing(record) && activeId(record) === card_id
 }
 
-function failFired({ card_id, passed }: CardReviewResult, { firings }: Payout): SessionFact[] {
-  if (passed || firings.length === 0) return []
+function failFired({ card_id, passed }: CardReviewResult, { steps }: Payout): SessionFact[] {
+  if (passed || steps.length === 0) return []
 
-  return [{ kind: 'fail-fired', card_id, firings }]
+  return [{ kind: 'fail-fired', card_id, steps }]
 }
 
 function scoreMoved(before: RoundScore, after: RoundScore): boolean {

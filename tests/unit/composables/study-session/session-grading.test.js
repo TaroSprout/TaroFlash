@@ -17,6 +17,7 @@ import {
   dealtFor,
   scheduledGrade as scheduled,
   testRound,
+  testSteps,
   withDealt
 } from '@tests/fixtures/study-session'
 import { reviewedCard } from '@tests/helpers/reviewed-card'
@@ -775,7 +776,7 @@ describe('grade with a loadout', () => {
       {
         kind: 'fail-fired',
         card_id: 1,
-        firings: [{ key: 'consolation', fortune: 0, points: 0.2 * POINTS_PER_PASS }]
+        steps: testSteps([{ key: 'consolation', fortune: 0, points: 0.2 * POINTS_PER_PASS }])
       },
       SCORE_MOVED,
       served(2)

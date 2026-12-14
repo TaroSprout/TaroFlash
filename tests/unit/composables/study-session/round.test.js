@@ -9,11 +9,16 @@ import {
   equipRound,
   finishRound,
   historyOf,
-  NO_PAYOUT,
   playRound,
   previewRound
 } from '@/composables/study-session/round'
-import { cardPoints, scoreCard, startScore } from '@/composables/study-session/round-score'
+import {
+  cardPoints,
+  NO_PAYOUT,
+  payoutOf,
+  scoreCard,
+  startScore
+} from '@/composables/study-session/round-score'
 import { clearTierOf, roundBonuses } from '@/composables/study-session/round-bonuses'
 import { roundTarget } from '@/composables/study-session/round-target'
 import { DEALT_CARD, dealtFor, testRound } from '@tests/fixtures/study-session'
@@ -156,7 +161,7 @@ describe('answerRound', () => {
     const { round: answered, payout } = answerRound(round, { card_id: 1, passed: true })
     const points = passPoints(DEALT_CARD)
 
-    expect(payout).toEqual({ points, firings: [] })
+    expect(payout).toEqual(payoutOf(points, []))
     expect(answered.score).toEqual({ ...startScore(), points })
   })
 
@@ -177,7 +182,7 @@ describe('answerRound', () => {
     const { round: answered, payout } = answerRound(round, { card_id: 1, passed: true })
 
     expect(outcome.firings).not.toEqual([])
-    expect(payout).toEqual({ points, firings: outcome.firings })
+    expect(payout).toEqual(payoutOf(points, outcome.firings))
     expect(answered.score.fortune).toBeGreaterThan(startScore().fortune)
     expect(answered.powerups).toEqual(outcome.state)
   })
@@ -242,20 +247,42 @@ describe('cardPoints', () => {
   })
 })
 
+describe('payoutOf', () => {
+  const FIRINGS = [
+    { key: 'steady_hand', fortune: 0.1, points: 0 },
+    { key: 'long_shot', fortune: 0, points: 12.5 },
+    { key: 'hot_hand', fortune: 0.2, points: 0 }
+  ]
+
+  test('carries the running total after each firing', () => {
+    expect(payoutOf(40, FIRINGS)).toEqual({
+      points: 40,
+      steps: [
+        { firing: FIRINGS[0], total: { points: 40, fortune: 0.1 } },
+        { firing: FIRINGS[1], total: { points: 52.5, fortune: 0.1 } },
+        { firing: FIRINGS[2], total: { points: 52.5, fortune: 0.3 } }
+      ],
+      total: { points: 52.5, fortune: 0.3 }
+    })
+  })
+
+  test('totals its own points when nothing fires', () => {
+    expect(payoutOf(40, [])).toEqual({ points: 40, steps: [], total: { points: 40, fortune: 0 } })
+  })
+})
+
 describe('scoreCard', () => {
   test('sums the firings among themselves before they join the score', () => {
     const score = { points: 33.3, fortune: 1 }
-    const payout = {
-      points: 62.3,
-      firings: [
-        { key: 'long_shot', fortune: 0, points: 12.6 },
-        { key: 'consolation', fortune: 0, points: 6.3 }
-      ]
-    }
+    const payout = payoutOf(62.3, [
+      { key: 'long_shot', fortune: 0, points: 12.6 },
+      { key: 'consolation', fortune: 0, points: 6.3 }
+    ])
     const banked = score.points + payout.points + (12.6 + 6.3)
 
     expect(scoreCard(score, payout).points).toBe(banked)
     expect(banked).not.toBe(score.points + payout.points + 12.6 + 6.3)
+    expect(banked).not.toBe(score.points + payout.total.points)
   })
 })
 

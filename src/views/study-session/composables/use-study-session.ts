@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, shallowRef, type ComputedRef } from 'vue'
 import type { Grade } from 'ts-fsrs'
-import type { PayoutFiring } from '@shared/powerups'
+import type { PayoutStep } from '@type/study-session'
 import { emitSfx } from '@/sfx/bus'
 import { createImageWarmer } from '@/utils/image-warmer'
 import type { CardScoreSlot } from '@/utils/animations/card-score'
@@ -54,12 +54,12 @@ export type CardScoreHandles = {
   unregisterCardScore: (handle: CardScoreHandle) => void
 }
 
-export type LoadoutHandle = { fire: (firings: readonly PayoutFiring[]) => CardScoreSlot[] }
+export type LoadoutHandle = { fire: (steps: readonly PayoutStep[]) => CardScoreSlot[] }
 
 export type LoadoutHandles = {
   registerLoadout: (handle: LoadoutHandle) => void
   unregisterLoadout: (handle: LoadoutHandle) => void
-  fireLoadout: (firings: readonly PayoutFiring[]) => CardScoreSlot[]
+  fireLoadout: (steps: readonly PayoutStep[]) => CardScoreSlot[]
 }
 
 export type StudyHandles = ActiveCardHandles &
@@ -167,8 +167,8 @@ function useActiveCardRelay() {
 function useLoadoutRelay(): LoadoutHandles {
   const loadout = useHandleSlot<LoadoutHandle>()
 
-  function fireLoadout(firings: readonly PayoutFiring[]): CardScoreSlot[] {
-    return loadout.current.value?.fire(firings) ?? []
+  function fireLoadout(steps: readonly PayoutStep[]): CardScoreSlot[] {
+    return loadout.current.value?.fire(steps) ?? []
   }
 
   return { registerLoadout: loadout.register, unregisterLoadout: loadout.unregister, fireLoadout }

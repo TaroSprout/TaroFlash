@@ -5,6 +5,7 @@ import {
   mockSessionContext,
   useStudySessionContext
 } from '@tests/helpers/study-session-context-mock'
+import { testPreview } from '@tests/fixtures/study-session'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe.js'
 
@@ -50,7 +51,7 @@ function mountSessionStudying({ active_card = CARD, score_beat = swept() } = {})
     view: {
       active_card,
       score_beat,
-      arrival_preview: { card_id: CARD.id, points: 40, firings: [] },
+      arrival_preview: testPreview(CARD.id, 40),
       session_loadout: ['beginners_luck'],
       handing_off: false,
       departing: null,

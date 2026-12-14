@@ -1,6 +1,6 @@
 import { Rating } from 'ts-fsrs'
 import { startPowerUps } from '@shared/powerups'
-import { startScore } from '@/composables/study-session/round-score'
+import { payoutOf, startScore } from '@/composables/study-session/round-score'
 import { standingAt } from '@/composables/study-session'
 import { snapshotOf } from '@/composables/study-session/session-snapshot'
 import { START_POSITION, positionOn } from '@/views/study-session/machine/session-position'
@@ -47,6 +47,14 @@ export function testRound({
 
 export function testStanding({ score = startScore(), target = 1 } = {}) {
   return standingAt(target, score)
+}
+
+export function testPreview(card_id, points, firings = []) {
+  return { card_id, ...payoutOf(points, firings) }
+}
+
+export function testSteps(firings, points = 0) {
+  return payoutOf(points, firings).steps
 }
 
 export function testOutcome({

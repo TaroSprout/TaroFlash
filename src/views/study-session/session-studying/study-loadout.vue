@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { PayoutFiring, SlottedKey } from '@shared/powerups'
+import type { PayoutStep } from '@type/study-session'
 import { FortuneMark, PowerupCard, presentationOf } from '@/components/items'
 import { currentLocale } from '@/i18n'
 import { cardScoreSlots } from '@/utils/animations/card-score'
@@ -23,7 +24,7 @@ const { t } = useI18n()
 
 const card_els = useTemplateRef<HTMLElement[]>('cards')
 const floater_els = useTemplateRef<HTMLElement[]>('floaters')
-const fail_firings = shallowRef<readonly PayoutFiring[]>([])
+const fail_steps = shallowRef<readonly PayoutStep[]>([])
 const loadout_handle: LoadoutHandle = { fire }
 
 const loadout = computed(() =>
@@ -41,19 +42,19 @@ onMounted(() => handles.registerLoadout(loadout_handle))
 
 onBeforeUnmount(() => handles.unregisterLoadout(loadout_handle))
 
-function fire(firings: readonly PayoutFiring[]) {
+function fire(steps: readonly PayoutStep[]) {
   const targets = { cards: bySlot(card_els.value), floaters: bySlot(floater_els.value) }
 
-  fail_firings.value = firings
+  fail_steps.value = steps
 
-  return cardScoreSlots(session_loadout.value, targets, firings)
+  return cardScoreSlots(session_loadout.value, targets, steps)
 }
 
 function raiseOf(key: SlottedKey): Raise {
-  const failed = fail_firings.value.find((fired) => fired.key === key)
-  const previewed = arrival_preview.value?.firings.find((fired) => fired.key === key)
+  const failed = fail_steps.value.find((step) => step.firing.key === key)
+  const previewed = arrival_preview.value?.steps.find((step) => step.firing.key === key)
 
-  return failed ?? previewed ?? { fortune: 0, points: 0 }
+  return failed?.firing ?? previewed?.firing ?? { fortune: 0, points: 0 }
 }
 
 function pointsLabel(points: number): string {

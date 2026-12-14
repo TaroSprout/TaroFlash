@@ -1,10 +1,11 @@
-import type { PayoutFiring } from '@shared/powerups'
+import type { PayoutStep } from '@type/study-session'
 import type { ScoreEffect } from './screen-effects'
 import { NO_EFFECTS, type SliceInput, type Step } from './step'
 import {
   type SessionFact,
   arrivalPreviewOf,
   activeId,
+  NO_PAYOUT,
   recordOf,
   type SessionRecord,
   type StudySession,
@@ -144,13 +145,13 @@ function bankedAfter(prev: ScoreBeat, session: StudySession): ScoreStep {
 }
 
 function banking(prev: ScoreBeat, record: SessionRecord, facts: readonly SessionFact[]): ScoreStep {
-  const firings = failFiringsOf(facts)
+  const steps = failStepsOf(facts)
   const to = shownOf(record)
-  const bank = firings.length > 0 ? 'firing' : 'counting'
+  const bank = steps.length > 0 ? 'firing' : 'counting'
   const crosses_target = !prev.shown.reached && to.reached
   const play: ScoreEffect = {
     kind: 'play-score',
-    play: { beat: 'bank', from: prev.shown, to, firings, crosses_target }
+    play: { beat: 'bank', from: prev.shown, to, steps, crosses_target }
   }
 
   return { state: { ...prev, bank }, effects: [play] }
@@ -158,12 +159,10 @@ function banking(prev: ScoreBeat, record: SessionRecord, facts: readonly Session
 
 function sweeping(prev: ScoreBeat, record: SessionRecord, card_id: number): ScoreStep {
   const preview = arrivalPreviewOf(record)
-  const arriving = preview?.card_id === card_id ? preview : null
-  const points = arriving?.points ?? 0
-  const firings = arriving?.firings ?? []
+  const { points, steps } = preview?.card_id === card_id ? preview : NO_PAYOUT
   const play: ScoreEffect = {
     kind: 'play-score',
-    play: { beat: 'sweep', card_id, points, firings }
+    play: { beat: 'sweep', card_id, points, steps }
   }
   const arrival: ScoreArrival = { card_id, beat: 'sweep' }
 
@@ -217,8 +216,8 @@ function isArrival(
   return fact.kind === 'card-served' || fact.kind === 'study-started'
 }
 
-function failFiringsOf(facts: readonly SessionFact[]): readonly PayoutFiring[] {
-  return facts.flatMap((fact) => (fact.kind === 'fail-fired' ? fact.firings : []))
+function failStepsOf(facts: readonly SessionFact[]): readonly PayoutStep[] {
+  return facts.flatMap((fact) => (fact.kind === 'fail-fired' ? fact.steps : []))
 }
 
 function isBankFact(fact: SessionFact): boolean {

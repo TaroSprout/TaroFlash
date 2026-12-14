@@ -49,8 +49,8 @@ export function useHeaderScoreMotion(targets: HeaderScoreTargets) {
     finishWhenCounted(started, bank_play)
   }
 
-  function bank(from: RoundStanding, { to, firings }: BankPlay): BankMotion | null {
-    const slots = handles.fireLoadout(firings)
+  function bank(from: RoundStanding, { to, steps }: BankPlay): BankMotion | null {
+    const slots = handles.fireLoadout(steps)
 
     return score_bank.bank({ from, to, slots })
   }

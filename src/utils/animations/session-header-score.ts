@@ -1,8 +1,7 @@
 import { gsap } from 'gsap'
 import { bumpCount } from './count-bump'
 import type { Play } from '@/utils/motion/transition'
-
-export type ScoreValues = { points: number; fortune: number }
+import type { RoundScore } from '@type/study-session'
 
 export type BankTargets = { points: HTMLElement; fortune: HTMLElement }
 
@@ -96,7 +95,7 @@ export function popFortune(
 }
 
 export function bankScore(
-  { from, to }: { from: ScoreValues; to: ScoreValues },
+  { from, to }: { from: RoundScore; to: RoundScore },
   targets: BankTargets,
   hooks: BankHooks
 ): gsap.core.Timeline {
