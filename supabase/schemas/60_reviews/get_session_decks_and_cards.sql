@@ -6,7 +6,7 @@ SET check_function_bodies = false;
 -- SECURITY INVOKER (the default): RLS on decks/cards/reviews runs as the caller,
 -- so a member only ever sees their own rows even if they pass a foreign deck id.
 CREATE FUNCTION public.get_session_decks_and_cards(p_deck_ids bigint[]) RETURNS jsonb
-    LANGUAGE sql STABLE
+    LANGUAGE sql
     AS $$
   SELECT jsonb_build_object(
     'decks', COALESCE(decks.arr, '[]'::jsonb),
@@ -91,21 +91,17 @@ CREATE FUNCTION public.get_session_decks_and_cards(p_deck_ids bigint[]) RETURNS 
           SELECT
             ranked.card_id,
             ranked.band,
-            (row_number() OVER (PARTITION BY ranked.band ORDER BY ranked.weakness) - 0.5)
+            (row_number() OVER (PARTITION BY ranked.band ORDER BY random()) - 0.5)
               / CASE ranked.band WHEN 2 THEN 0.4 ELSE 0.3 END AS pick_key
           FROM (
             SELECT
               c.id AS card_id,
-              row_number() OVER w AS weakness,
-              ntile(3) OVER w AS band
+              ntile(3) OVER (ORDER BY rv.stability NULLS FIRST, c.rank) AS band
             FROM public.cards c
             JOIN public.reviews rv ON rv.card_id = c.id
             WHERE c.deck_id = ANY(p_deck_ids)
               AND public.deck_lock_deadline(c.deck_id) IS NULL
               AND rv.due > now()
-            WINDOW w AS (
-              ORDER BY public.elapsed_stability_ratio(rv.last_review, rv.stability) DESC NULLS FIRST, rv.due, c.rank
-            )
           ) AS ranked
         ) AS banded
         ORDER BY banded.pick_key, banded.band
