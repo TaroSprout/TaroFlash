@@ -156,6 +156,20 @@
   --color-boss-wax-seal: var(--color-red-600);
   --color-boss-wax-ink: var(--color-purple-700);
 
+  --color-moon-sky: #2e2757;
+  --color-moon-halo: #3a3169;
+  --color-moon-cloud: #4d4284;
+  --color-moon-hill-far: #53478a;
+  --color-moon-hill-mid: #43386f;
+  --color-moon-hill-front: #352b5f;
+  --color-moon-unlit: #62569d;
+  --color-moon-void: #100c20;
+  --color-moon-glint: #a6e4ee;
+  --color-moon-dim-lit: #8a78b6;
+  --color-moon-dim-unlit: #4a3f82;
+  --color-moon-dim-new: #5a4e92;
+  --color-moon-dim-blue: #5f68aa;
+
   --color-glass: color-mix(in srgb, var(--color-white) 85%, transparent);
 
   /* The single fade every unavailable control wears. */
