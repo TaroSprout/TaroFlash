@@ -14,7 +14,7 @@
 
 BEGIN;
 
-SELECT plan(24);
+SELECT plan(25);
 
 -- ── Setup ─────────────────────────────────────────────────────────────────────
 
@@ -299,13 +299,13 @@ SELECT is(
 
 SELECT is(
   (
-    SELECT jsonb_agg((c->>'id')::int ORDER BY ord)
+    SELECT jsonb_agg((c->>'id')::int ORDER BY (c->>'id')::int)
     FROM jsonb_array_elements(
       (public.get_session_decks_and_cards(ARRAY[404, 405]))->'top_up'
-    ) WITH ORDINALITY AS t(c, ord)
+    ) AS c
   ),
-  '[4412, 4410, 4511, 4411, 4510]'::jsonb,
-  'top_up holds only not-yet-due cards, merged across decks and interleaved by recall band'
+  '[4410, 4411, 4412, 4510, 4511]'::jsonb,
+  'top_up holds only not-yet-due cards, merged across decks'
 );
 
 SELECT ok(
@@ -326,11 +326,27 @@ SELECT is(
 
 SELECT is(
   (
-    SELECT jsonb_agg((c->>'id')::int ORDER BY (c->>'id')::int)
+    SELECT jsonb_build_array(
+      count(*) FILTER (WHERE (c->>'id')::int BETWEEN 4601 AND 4609),
+      count(*) FILTER (WHERE (c->>'id')::int BETWEEN 4610 AND 4617),
+      count(*) FILTER (WHERE (c->>'id')::int BETWEEN 4618 AND 4625)
+    )
     FROM jsonb_array_elements((public.get_session_decks_and_cards(ARRAY[406]))->'top_up') AS c
   ),
-  '[4601, 4602, 4603, 4604, 4605, 4606, 4607, 4610, 4611, 4612, 4613, 4614, 4615, 4616, 4617, 4618, 4619, 4620, 4621, 4622, 4623]'::jsonb,
-  'top_up draws from weak, middling and strong recall bands instead of only the weakest cards'
+  '[7, 8, 6]'::jsonb,
+  'top_up takes a fixed share from the weak, middling and strong memory-strength bands'
+);
+
+SELECT is(
+  (
+    SELECT count(DISTINCT (c->>'id')::int)::int
+    FROM generate_series(1, 50) AS draw
+    CROSS JOIN LATERAL jsonb_array_elements(
+      (public.get_session_decks_and_cards(ARRAY[406 + 0 * draw]))->'top_up'
+    ) AS c
+  ),
+  25,
+  'top_up picks at random within each band, so every not-yet-due card can come up'
 );
 
 SELECT is(
