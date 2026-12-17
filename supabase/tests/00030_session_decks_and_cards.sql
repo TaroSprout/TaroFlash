@@ -80,10 +80,10 @@ INSERT INTO public.reviews (card_id, due, stability, difficulty, last_review) VA
 INSERT INTO public.decks (id, title, is_public) VALUES (406, 'Top-up overflow deck', false);
 INSERT INTO public.cards (id, deck_id, front_text, back_text, rank)
 SELECT 4600 + gs, 406, 'Later ' || gs, '', gs * 1000
-FROM generate_series(1, 25) AS gs;
+FROM generate_series(1, 24) AS gs;
 INSERT INTO public.reviews (card_id, due, stability, difficulty, last_review)
-SELECT 4600 + gs, now() + interval '1 day', gs::real, 5.0, current_date - 1
-FROM generate_series(1, 25) AS gs;
+SELECT 4600 + gs, now() + interval '1 day', gs::real, 5.0, current_date - gs * gs
+FROM generate_series(1, 24) AS gs;
 
 SET LOCAL role = 'postgres';
 INSERT INTO public.review_logs (card_id, member_id, rating, state, due, review) VALUES
@@ -327,9 +327,9 @@ SELECT is(
 SELECT is(
   (
     SELECT jsonb_build_array(
-      count(*) FILTER (WHERE (c->>'id')::int BETWEEN 4601 AND 4609),
-      count(*) FILTER (WHERE (c->>'id')::int BETWEEN 4610 AND 4617),
-      count(*) FILTER (WHERE (c->>'id')::int BETWEEN 4618 AND 4625)
+      count(*) FILTER (WHERE (c->>'id')::int BETWEEN 4601 AND 4608),
+      count(*) FILTER (WHERE (c->>'id')::int BETWEEN 4609 AND 4616),
+      count(*) FILTER (WHERE (c->>'id')::int BETWEEN 4617 AND 4624)
     )
     FROM jsonb_array_elements((public.get_session_decks_and_cards(ARRAY[406]))->'top_up') AS c
   ),
@@ -345,7 +345,7 @@ SELECT is(
       (public.get_session_decks_and_cards(ARRAY[406 + 0 * draw]))->'top_up'
     ) AS c
   ),
-  25,
+  24,
   'top_up picks at random within each band, so every not-yet-due card can come up'
 );
 
