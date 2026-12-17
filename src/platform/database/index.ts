@@ -1,12 +1,13 @@
 import { createDatabase } from './database'
-import type { Database } from './types'
+import type { Database, Upgrade } from './types'
+import { upgradeDatabase } from './upgrade'
 import { workerConnection } from './web-client'
 import DatabaseWorker from './worker.ts?worker'
 
-export type { Database, Executor, Row, SqlValue } from './types'
-export { DatabaseBusyError } from './errors'
+export type { Database, Executor, Row, SqlValue, Upgrade } from './types'
+export { DatabaseBusyError, DatabaseNewerThanAppError } from './errors'
 
-export async function openDatabase(name: string): Promise<Database> {
+async function startWorker(name: string) {
   const worker = new DatabaseWorker()
   const connection = workerConnection(worker, name)
 
@@ -17,5 +18,23 @@ export async function openDatabase(name: string): Promise<Database> {
     throw error
   }
 
-  return createDatabase(connection)
+  return connection
+}
+
+async function upgradeOrClose(db: Database, upgrades: Upgrade[]) {
+  try {
+    await upgradeDatabase(db, upgrades)
+  } catch (error) {
+    await db.close().catch(() => undefined)
+    throw error
+  }
+}
+
+export async function openDatabase(name: string, upgrades: Upgrade[]): Promise<Database> {
+  const connection = await startWorker(name)
+  const db = createDatabase(connection)
+
+  await upgradeOrClose(db, upgrades)
+
+  return db
 }

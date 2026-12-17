@@ -7,6 +7,11 @@ export interface Executor {
   query<T extends Row = Row>(sql: string, params?: SqlValue[]): Promise<T[]>
 }
 
+export interface Upgrade {
+  version: number
+  up(tx: Executor): Promise<void>
+}
+
 export interface Database extends Executor {
   transaction<T>(fn: (tx: Executor) => Promise<T>): Promise<T>
   close(): Promise<void>
