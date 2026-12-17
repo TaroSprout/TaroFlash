@@ -9,6 +9,16 @@ export class DatabaseBusyError extends Error {
   }
 }
 
+export class DatabaseNewerThanAppError extends Error {
+  constructor(
+    readonly stored_version: number,
+    readonly app_version: number
+  ) {
+    super(`Database version ${stored_version} is newer than this app's version ${app_version}`)
+    this.name = 'DatabaseNewerThanAppError'
+  }
+}
+
 export function toPayload(error: unknown): ErrorPayload {
   if (error instanceof Error) return { name: error.name, message: error.message }
 

@@ -1,17 +1,22 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { workerConnection } from '@/platform/database/web-client'
-import { DatabaseBusyError } from '@/platform/database'
+import { DatabaseBusyError, DatabaseNewerThanAppError } from '@/platform/database'
 
-const fake = vi.hoisted(() => ({ workers: [], fail_open: false }))
+const fake = vi.hoisted(() => ({ workers: [], fail_open: false, user_version: 0 }))
+
+const fakeReply = vi.hoisted(() => (request) => {
+  if (request.op === 'open' && fake.fail_open)
+    return { id: request.id, ok: false, error: { name: 'Error', message: 'no opfs' } }
+  if (request.op === 'all')
+    return { id: request.id, ok: true, rows: [{ user_version: fake.user_version }] }
+  return { id: request.id, ok: true }
+})
 
 vi.mock('@/platform/database/worker.ts?worker', () => ({
   default: class {
     constructor() {
       this.postMessage = vi.fn((request) => {
-        if (request.op !== 'open') return
-        const reply = fake.fail_open
-          ? { id: request.id, ok: false, error: { name: 'Error', message: 'no opfs' } }
-          : { id: request.id, ok: true }
+        const reply = fakeReply(request)
         queueMicrotask(() => this.onmessage({ data: reply }))
       })
       this.terminate = vi.fn()
@@ -35,6 +40,7 @@ function sentIds(worker) {
 afterEach(() => {
   fake.workers = []
   fake.fail_open = false
+  fake.user_version = 0
 })
 
 describe('reply matching', () => {
@@ -94,16 +100,24 @@ describe('openDatabase', () => {
     fake.fail_open = true
     const { openDatabase } = await import('@/platform/database')
 
-    await expect(openDatabase('notes')).rejects.toThrow('no opfs')
+    await expect(openDatabase('notes', [])).rejects.toThrow('no opfs')
     expect(fake.workers[0].terminate).toHaveBeenCalledTimes(1)
   })
 
   test('keeps the worker running when open succeeds', async () => {
     const { openDatabase } = await import('@/platform/database')
 
-    await openDatabase('notes')
+    await openDatabase('notes', [])
 
     expect(fake.workers[0].terminate).not.toHaveBeenCalled()
+  })
+
+  test('closes the worker when the upgrade fails', async () => {
+    fake.user_version = 3
+    const { openDatabase } = await import('@/platform/database')
+
+    await expect(openDatabase('notes', [])).rejects.toBeInstanceOf(DatabaseNewerThanAppError)
+    expect(fake.workers[0].terminate).toHaveBeenCalledTimes(1)
   })
 })
 
