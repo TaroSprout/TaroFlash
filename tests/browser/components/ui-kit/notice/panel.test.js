@@ -316,6 +316,12 @@ describe('NoticePanel', () => {
       expect(onDismiss).toHaveBeenCalledOnce()
     })
 
+    test('a non-closable panel does not register the drag handler', async () => {
+      coarseRef.value = true
+      await mountPanel(makeNotice({ closable: false }))
+      expect(mockRegister).not.toHaveBeenCalled()
+    })
+
     test('a drag below the threshold snaps back without dismissing', async () => {
       coarseRef.value = true
       const onDismiss = vi.fn()
