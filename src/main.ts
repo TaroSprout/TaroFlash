@@ -15,6 +15,7 @@ import { installExternalLinks } from '@/platform/links'
 import { createLayoutContext, openPaintGateAfterFirstRender, pickMeasurer } from '@/layout-context'
 import { installModals } from '@/overlay'
 import { finishEnginePlugin } from '@/components/ui-kit/finish-layer'
+import { deviceDatabasePlugin } from '@/composables/device-database'
 import { MODALS } from '@/modals'
 
 // The router's own scrollBehavior (savedPosition ?? {top: 0}) only runs on
@@ -45,8 +46,10 @@ createLayoutContext(measurer)
 
 const app = createApp(App)
 const pinia = createPinia()
+const device_database = deviceDatabasePlugin()
 
 app.use(pinia)
+app.use(device_database)
 
 const motion = useMotionStore(pinia)
 const finish_engine = finishEnginePlugin({
