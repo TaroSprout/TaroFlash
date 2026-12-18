@@ -240,3 +240,17 @@ describe('logged changes', () => {
     expect(result.logged).toBe(true)
   })
 })
+
+describe('member id', () => {
+  test('a write receives the change member id when it applies', async () => {
+    const seen = []
+    const recordMember = defineWrite('record_member', 1, async (tx, args, member_id) => {
+      seen.push(member_id)
+      return []
+    })
+
+    await changes.run(recordMember, change(null, 'member-b'))
+
+    expect(seen).toEqual(['member-b'])
+  })
+})
