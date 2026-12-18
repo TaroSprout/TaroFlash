@@ -1,29 +1,31 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { createDatabase } from '@/platform/database/database'
-import { DatabaseNewerThanAppError } from '@/platform/database/errors'
+import { DanglingForeignKeyError, DatabaseNewerThanAppError } from '@/platform/database/errors'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { nodeConnection, openNodeDatabase } from '@tests/helpers/node-database.js'
 
 let db
 
 function logStep(version) {
-  return {
-    version,
-    up: vi.fn(async (tx) => {
-      if (version === 1) await tx.exec('create table log (step integer)')
-      await tx.exec('insert into log values (?)', [version])
-    })
-  }
+  const insert = `insert into log values (${version})`
+  const statements = version === 1 ? ['create table log (step integer)', insert] : [insert]
+
+  return { version, statements }
 }
 
-function failingStep(version, error) {
-  return {
-    version,
-    up: vi.fn(async () => {
-      throw error
-    })
-  }
+function failingStep(version) {
+  return { version, statements: ['insert into missing values (1)'] }
 }
+
+const parentAndChild = {
+  version: 1,
+  statements: [
+    'create table decks (id integer primary key)',
+    'create table cards (id integer primary key, deck_id integer not null references decks (id))'
+  ]
+}
+
+const danglingChild = { version: 2, statements: ['insert into cards values (1, 99)'] }
 
 async function version(database) {
   const [row] = await database.query('PRAGMA user_version')
@@ -40,8 +42,13 @@ async function logSteps(database) {
   return rows.map((row) => row.step)
 }
 
-function recordingDatabase() {
-  const connection = nodeConnection()
+async function foreignKeysOn(database) {
+  const [row] = await database.query('PRAGMA foreign_keys')
+  return row.foreign_keys === 1
+}
+
+function recordingDatabase(options) {
+  const connection = nodeConnection(':memory:', options)
   const statements = []
   const database = createDatabase({
     ...connection,
@@ -68,6 +75,17 @@ describe('order', () => {
     expect(await logSteps(db)).toEqual([1, 2, 3])
     expect(await version(db)).toBe(3)
   })
+
+  test('every statement of a multi-statement upgrade runs', async () => {
+    const upgrade = {
+      version: 1,
+      statements: ['create table a (x); create table b (y)', 'create table c (z)']
+    }
+
+    await upgradeDatabase(db, [upgrade])
+
+    expect(await tableNames(db)).toEqual(['a', 'b', 'c'])
+  })
 })
 
 describe('up to date', () => {
@@ -86,9 +104,9 @@ describe('up to date', () => {
 
     await upgradeDatabase(database, scripts)
 
-    expect(scripts[0].up).toHaveBeenCalledTimes(1)
-    expect(scripts[1].up).toHaveBeenCalledTimes(1)
     expect(statements).not.toContain('BEGIN')
+    expect(statements.filter((sql) => sql.startsWith('insert'))).toEqual([])
+    expect(await logSteps(database)).toEqual([1, 2])
     expect(await version(database)).toBe(2)
     await database.close()
   })
@@ -96,18 +114,11 @@ describe('up to date', () => {
 
 describe('catch-up', () => {
   test('only scripts newer than the stored version run, in order', async () => {
-    const first = logStep(1)
-    const second = logStep(2)
-    await upgradeDatabase(db, [first, second])
+    const earlier = [logStep(1), logStep(2)]
+    await upgradeDatabase(db, earlier)
 
-    const third = logStep(3)
-    const fourth = logStep(4)
-    await upgradeDatabase(db, [first, second, third, fourth])
+    await upgradeDatabase(db, [...earlier, logStep(3), logStep(4)])
 
-    expect(first.up).toHaveBeenCalledTimes(1)
-    expect(second.up).toHaveBeenCalledTimes(1)
-    expect(third.up).toHaveBeenCalledTimes(1)
-    expect(fourth.up).toHaveBeenCalledTimes(1)
     expect(await logSteps(db)).toEqual([1, 2, 3, 4])
     expect(await version(db)).toBe(4)
   })
@@ -115,31 +126,18 @@ describe('catch-up', () => {
 
 describe('failure', () => {
   test('a failing script rolls back every change and rejects with its error', async () => {
-    const failure = new Error('script 2 broke')
+    const result = upgradeDatabase(db, [logStep(1), failingStep(2)])
 
-    const result = upgradeDatabase(db, [logStep(1), failingStep(2, failure)])
-
-    await expect(result).rejects.toBe(failure)
+    await expect(result).rejects.toThrow(/missing/)
     expect(await tableNames(db)).toEqual([])
     expect(await version(db)).toBe(0)
   })
 
   test('the next upgrade retries from the same version once the script is fixed', async () => {
-    let broken = true
-    const flaky = {
-      version: 2,
-      up: vi.fn(async (tx) => {
-        if (broken) throw new Error('not yet')
-        await tx.exec('insert into log values (2)')
-      })
-    }
-    const first = logStep(1)
-    await expect(upgradeDatabase(db, [first, flaky])).rejects.toThrow('not yet')
+    await expect(upgradeDatabase(db, [logStep(1), failingStep(2)])).rejects.toThrow(/missing/)
 
-    broken = false
-    await upgradeDatabase(db, [first, flaky])
+    await upgradeDatabase(db, [logStep(1), logStep(2)])
 
-    expect(first.up).toHaveBeenCalledTimes(2)
     expect(await logSteps(db)).toEqual([1, 2])
     expect(await version(db)).toBe(2)
   })
@@ -148,25 +146,93 @@ describe('failure', () => {
     const scripts = [logStep(1), logStep(2)]
     await upgradeDatabase(db, scripts)
 
-    const result = upgradeDatabase(db, [...scripts, logStep(3), failingStep(4, new Error('stop'))])
+    const result = upgradeDatabase(db, [...scripts, logStep(3), failingStep(4)])
 
-    await expect(result).rejects.toThrow('stop')
+    await expect(result).rejects.toThrow(/missing/)
     expect(await logSteps(db)).toEqual([1, 2])
     expect(await version(db)).toBe(2)
+  })
+})
+
+describe('dangling foreign keys', () => {
+  test('an upgrade leaving a dangling row changes nothing and rejects', async () => {
+    const result = upgradeDatabase(db, [parentAndChild, danglingChild])
+
+    await expect(result).rejects.toBeInstanceOf(DanglingForeignKeyError)
+    await expect(result).rejects.toMatchObject({
+      version: 2,
+      violations: [{ table: 'cards', parent: 'decks' }]
+    })
+    expect(await tableNames(db)).toEqual([])
+    expect(await version(db)).toBe(0)
+  })
+
+  test('the same pending upgrades run on the next call once fixed', async () => {
+    await upgradeDatabase(db, [parentAndChild])
+    await expect(upgradeDatabase(db, [parentAndChild, danglingChild])).rejects.toThrow()
+
+    const fixed = {
+      version: 2,
+      statements: ['insert into decks values (99)', ...danglingChild.statements]
+    }
+    await upgradeDatabase(db, [parentAndChild, fixed])
+
+    expect(await db.query('select id, deck_id from cards')).toEqual([{ id: 1, deck_id: 99 }])
+    expect(await version(db)).toBe(2)
+  })
+})
+
+describe('foreign keys after an upgrade', () => {
+  let off
+
+  beforeEach(() => {
+    off = openNodeDatabase(':memory:', { enableForeignKeyConstraints: false })
+  })
+
+  afterEach(async () => {
+    await off.close()
+  })
+
+  async function expectEnforced(database) {
+    expect(await foreignKeysOn(database)).toBe(true)
+    await expect(database.exec('insert into cards values (5, 404)')).rejects.toThrow(/FOREIGN KEY/)
+  }
+
+  test('a connection opened with them off enforces them after a successful upgrade', async () => {
+    expect(await foreignKeysOn(off)).toBe(false)
+
+    await upgradeDatabase(off, [parentAndChild])
+
+    await expectEnforced(off)
+  })
+
+  test('they are enforced after a dangling-row failure', async () => {
+    await upgradeDatabase(off, [parentAndChild])
+    await off.exec('PRAGMA foreign_keys = OFF')
+
+    await expect(upgradeDatabase(off, [parentAndChild, danglingChild])).rejects.toThrow()
+
+    await expectEnforced(off)
+  })
+
+  test('they are enforced after a reopen with nothing pending', async () => {
+    await upgradeDatabase(off, [parentAndChild])
+    await off.exec('PRAGMA foreign_keys = OFF')
+
+    await upgradeDatabase(off, [parentAndChild])
+
+    await expectEnforced(off)
   })
 })
 
 describe('newer database', () => {
   test('a database newer than the app refuses to upgrade and changes nothing', async () => {
     await db.exec('PRAGMA user_version = 5')
-    const scripts = [logStep(1), logStep(2)]
 
-    const result = upgradeDatabase(db, scripts)
+    const result = upgradeDatabase(db, [logStep(1), logStep(2)])
 
     await expect(result).rejects.toBeInstanceOf(DatabaseNewerThanAppError)
     await expect(result).rejects.toMatchObject({ stored_version: 5, app_version: 2 })
-    expect(scripts[0].up).not.toHaveBeenCalled()
-    expect(scripts[1].up).not.toHaveBeenCalled()
     expect(await tableNames(db)).toEqual([])
     expect(await version(db)).toBe(5)
   })
@@ -185,7 +251,6 @@ describe('script list', () => {
     await expect(upgradeDatabase(database, scripts)).rejects.toThrow(/Upgrade version/)
 
     expect(statements).toEqual([])
-    for (const script of scripts) expect(script.up).not.toHaveBeenCalled()
     await database.close()
   })
 })

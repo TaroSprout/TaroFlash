@@ -19,6 +19,20 @@ export class DatabaseNewerThanAppError extends Error {
   }
 }
 
+export type ForeignKeyViolation = { table: string; rowid: number | null; parent: string }
+
+export class DanglingForeignKeyError extends Error {
+  constructor(
+    readonly version: number,
+    readonly violations: ForeignKeyViolation[]
+  ) {
+    super(
+      `Upgrade to version ${version} left ${violations.length} row(s) pointing at missing parents`
+    )
+    this.name = 'DanglingForeignKeyError'
+  }
+}
+
 export function toPayload(error: unknown): ErrorPayload {
   if (error instanceof Error) return { name: error.name, message: error.message }
 

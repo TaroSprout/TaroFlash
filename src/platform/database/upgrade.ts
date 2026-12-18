@@ -1,4 +1,8 @@
-import { DatabaseNewerThanAppError } from './errors'
+import {
+  DanglingForeignKeyError,
+  DatabaseNewerThanAppError,
+  type ForeignKeyViolation
+} from './errors'
 import type { Database, Executor, Upgrade } from './types'
 
 type VersionRow = { user_version: number }
@@ -26,16 +30,20 @@ async function storedVersion(db: Database) {
 }
 
 function applyAll(pending: Upgrade[], latest: number) {
+  const statements = pending.flatMap((upgrade) => upgrade.statements)
+
   return async (tx: Executor) => {
-    for (const upgrade of pending) await upgrade.up(tx)
+    for (const statement of statements) await tx.exec(statement)
+
+    const dangling = await tx.query<ForeignKeyViolation>('PRAGMA foreign_key_check')
+
+    if (dangling.length > 0) throw new DanglingForeignKeyError(latest, dangling)
 
     await tx.exec(`PRAGMA user_version = ${latest}`)
   }
 }
 
-export async function upgradeDatabase(db: Database, upgrades: Upgrade[]) {
-  assertOrdered(upgrades)
-
+async function applyPending(db: Database, upgrades: Upgrade[]) {
   const stored = await storedVersion(db)
   const latest = upgrades.at(-1)?.version ?? 0
 
@@ -48,4 +56,16 @@ export async function upgradeDatabase(db: Database, upgrades: Upgrade[]) {
   const apply = applyAll(pending, latest)
 
   return db.transaction(apply)
+}
+
+export async function upgradeDatabase(db: Database, upgrades: Upgrade[]) {
+  assertOrdered(upgrades)
+
+  await db.exec('PRAGMA foreign_keys = OFF')
+
+  try {
+    await applyPending(db, upgrades)
+  } finally {
+    await db.exec('PRAGMA foreign_keys = ON')
+  }
 }

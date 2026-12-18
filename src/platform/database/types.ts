@@ -10,7 +10,7 @@ export interface Executor {
 
 export interface Upgrade {
   version: number
-  up(tx: Executor): Promise<void>
+  statements: readonly string[]
 }
 
 export interface Database extends Executor {
