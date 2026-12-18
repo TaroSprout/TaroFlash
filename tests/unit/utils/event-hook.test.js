@@ -1,6 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
-import { createEventHook } from '@/utils/event-hook'
+import { createEventHook, createIsolatedHook } from '@/utils/event-hook'
 
 describe('createEventHook', () => {
   test('runs handlers in registration order', () => {
@@ -148,5 +148,43 @@ describe('createEventHook', () => {
 
     expect(first).toHaveBeenCalledWith({ id: 1 })
     expect(second).toHaveBeenCalledWith({ id: 1 })
+  })
+})
+
+describe('createIsolatedHook', () => {
+  test('passes the payload to every handler', async () => {
+    const hook = createIsolatedHook()
+    const first = vi.fn()
+    const second = vi.fn()
+    hook.on(first)
+    hook.on(second)
+
+    await hook.emit('payload')
+
+    expect(first).toHaveBeenCalledWith('payload')
+    expect(second).toHaveBeenCalledWith('payload')
+  })
+
+  test('a handler that throws neither throws out of emit nor stops later handlers', async () => {
+    const hook = createIsolatedHook()
+    const later = vi.fn()
+    hook.on(() => {
+      throw new Error('handler failed')
+    })
+    hook.on(later)
+
+    await expect(hook.emit()).resolves.toBeUndefined()
+    expect(later).toHaveBeenCalledOnce()
+  })
+
+  test('an unsubscribed handler hears nothing', async () => {
+    const hook = createIsolatedHook()
+    const handler = vi.fn()
+    const off = hook.on(handler)
+
+    off()
+    await hook.emit()
+
+    expect(handler).not.toHaveBeenCalled()
   })
 })
