@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { openDatabase, DanglingForeignKeyError, DatabaseBusyError } from '@/platform/database'
 import { changeUpgrades } from '@/sync'
+import { readPragma } from '@tests/helpers/pragma.js'
 
 function uniqueName(label) {
   return `${label}-${crypto.randomUUID()}`
@@ -9,11 +10,6 @@ function uniqueName(label) {
 async function tableNames(db) {
   const rows = await db.query("select name from sqlite_master where type = 'table' order by name")
   return rows.map((row) => row.name)
-}
-
-async function version(db) {
-  const [row] = await db.query('PRAGMA user_version')
-  return row.user_version
 }
 
 const parentAndChild = {
@@ -57,11 +53,11 @@ describe('openDatabase in a real worker', () => {
 })
 
 describe('generated upgrades in a real worker', () => {
-  test('a new database gets the unsent log at version 1, and a reopen keeps it', async () => {
+  test('a new database gets the unsent log at the latest version, and a reopen keeps it', async () => {
     const name = uniqueName('unsent')
     const first = await openDatabase(name, changeUpgrades)
     const created = await tableNames(first)
-    const created_at = await version(first)
+    const created_at = await readPragma(first, 'user_version')
     await first.exec(
       "insert into unsent_changes (change_id, member_id, write_name, format, args) values ('c1', 'm', 'w', 1, '{}')"
     )
@@ -69,13 +65,13 @@ describe('generated upgrades in a real worker', () => {
 
     const second = await openDatabase(name, changeUpgrades)
     const rows = await second.query('select change_id from unsent_changes')
-    const reopened_at = await version(second)
+    const reopened_at = await readPragma(second, 'user_version')
     await second.close()
 
     expect(created).toContain('unsent_changes')
-    expect(created_at).toBe(1)
+    expect(created_at).toBe(changeUpgrades.length)
     expect(rows).toEqual([{ change_id: 'c1' }])
-    expect(reopened_at).toBe(1)
+    expect(reopened_at).toBe(changeUpgrades.length)
   })
 
   test('a multi-statement upgrade runs fully, enforces foreign keys, and a dangling one changes nothing', async () => {
@@ -84,7 +80,7 @@ describe('generated upgrades in a real worker', () => {
 
     const first = await openDatabase(name, [parentAndChild])
     const tables = await tableNames(first)
-    const [pragma] = await first.query('PRAGMA foreign_keys')
+    const foreign_keys = await readPragma(first, 'foreign_keys')
     const refused = first.exec('insert into cards values (1, 404)')
     await expect(refused).rejects.toThrow(/FOREIGN KEY/)
     await first.close()
@@ -94,11 +90,11 @@ describe('generated upgrades in a real worker', () => {
 
     const reopened = await openDatabase(name, [parentAndChild])
     const rows = await reopened.query('select * from cards')
-    const stored = await version(reopened)
+    const stored = await readPragma(reopened, 'user_version')
     await reopened.close()
 
     expect(tables).toEqual(['cards', 'decks'])
-    expect(pragma.foreign_keys).toBe(1)
+    expect(foreign_keys).toBe(1)
     expect(rows).toEqual([])
     expect(stored).toBe(1)
   })

@@ -1,6 +1,6 @@
 import { eq, inArray } from 'drizzle-orm'
 import { driverError, typedQueries, type Database } from '@/platform/database'
-import { unsentChanges } from './tables'
+import { unsentChanges } from './tables/unsent-changes'
 
 export type UnsentChange = {
   change_id: string

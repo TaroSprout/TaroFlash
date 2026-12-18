@@ -2,6 +2,7 @@ import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { createDatabase } from '@/platform/database/database'
 import { DanglingForeignKeyError, DatabaseNewerThanAppError } from '@/platform/database/errors'
 import { upgradeDatabase } from '@/platform/database/upgrade'
+import { readPragma } from '@tests/helpers/pragma.js'
 import { nodeConnection, openNodeDatabase } from '@tests/helpers/node-database.js'
 
 let db
@@ -27,11 +28,6 @@ const parentAndChild = {
 
 const danglingChild = { version: 2, statements: ['insert into cards values (1, 99)'] }
 
-async function version(database) {
-  const [row] = await database.query('PRAGMA user_version')
-  return row.user_version
-}
-
 async function tableNames(database) {
   const rows = await database.query("select name from sqlite_master where type = 'table'")
   return rows.map((row) => row.name)
@@ -40,11 +36,6 @@ async function tableNames(database) {
 async function logSteps(database) {
   const rows = await database.query('select step from log order by rowid')
   return rows.map((row) => row.step)
-}
-
-async function foreignKeysOn(database) {
-  const [row] = await database.query('PRAGMA foreign_keys')
-  return row.foreign_keys === 1
 }
 
 function recordingDatabase(options) {
@@ -73,7 +64,7 @@ describe('order', () => {
     await upgradeDatabase(db, [logStep(1), logStep(2), logStep(3)])
 
     expect(await logSteps(db)).toEqual([1, 2, 3])
-    expect(await version(db)).toBe(3)
+    expect(await readPragma(db, 'user_version')).toBe(3)
   })
 
   test('every statement of a multi-statement upgrade runs', async () => {
@@ -92,7 +83,7 @@ describe('up to date', () => {
   test('a fresh database with no scripts runs nothing and stays at version 0', async () => {
     await upgradeDatabase(db, [])
 
-    expect(await version(db)).toBe(0)
+    expect(await readPragma(db, 'user_version')).toBe(0)
     expect(await tableNames(db)).toEqual([])
   })
 
@@ -107,7 +98,7 @@ describe('up to date', () => {
     expect(statements).not.toContain('BEGIN')
     expect(statements.filter((sql) => sql.startsWith('insert'))).toEqual([])
     expect(await logSteps(database)).toEqual([1, 2])
-    expect(await version(database)).toBe(2)
+    expect(await readPragma(database, 'user_version')).toBe(2)
     await database.close()
   })
 })
@@ -120,7 +111,7 @@ describe('catch-up', () => {
     await upgradeDatabase(db, [...earlier, logStep(3), logStep(4)])
 
     expect(await logSteps(db)).toEqual([1, 2, 3, 4])
-    expect(await version(db)).toBe(4)
+    expect(await readPragma(db, 'user_version')).toBe(4)
   })
 })
 
@@ -130,7 +121,7 @@ describe('failure', () => {
 
     await expect(result).rejects.toThrow(/missing/)
     expect(await tableNames(db)).toEqual([])
-    expect(await version(db)).toBe(0)
+    expect(await readPragma(db, 'user_version')).toBe(0)
   })
 
   test('the next upgrade retries from the same version once the script is fixed', async () => {
@@ -139,7 +130,7 @@ describe('failure', () => {
     await upgradeDatabase(db, [logStep(1), logStep(2)])
 
     expect(await logSteps(db)).toEqual([1, 2])
-    expect(await version(db)).toBe(2)
+    expect(await readPragma(db, 'user_version')).toBe(2)
   })
 
   test('a failure partway through a catch-up keeps the earlier version', async () => {
@@ -150,7 +141,7 @@ describe('failure', () => {
 
     await expect(result).rejects.toThrow(/missing/)
     expect(await logSteps(db)).toEqual([1, 2])
-    expect(await version(db)).toBe(2)
+    expect(await readPragma(db, 'user_version')).toBe(2)
   })
 })
 
@@ -164,7 +155,7 @@ describe('dangling foreign keys', () => {
       violations: [{ table: 'cards', parent: 'decks' }]
     })
     expect(await tableNames(db)).toEqual([])
-    expect(await version(db)).toBe(0)
+    expect(await readPragma(db, 'user_version')).toBe(0)
   })
 
   test('the same pending upgrades run on the next call once fixed', async () => {
@@ -178,7 +169,7 @@ describe('dangling foreign keys', () => {
     await upgradeDatabase(db, [parentAndChild, fixed])
 
     expect(await db.query('select id, deck_id from cards')).toEqual([{ id: 1, deck_id: 99 }])
-    expect(await version(db)).toBe(2)
+    expect(await readPragma(db, 'user_version')).toBe(2)
   })
 })
 
@@ -194,12 +185,12 @@ describe('foreign keys after an upgrade', () => {
   })
 
   async function expectEnforced(database) {
-    expect(await foreignKeysOn(database)).toBe(true)
+    expect(await readPragma(database, 'foreign_keys')).toBe(1)
     await expect(database.exec('insert into cards values (5, 404)')).rejects.toThrow(/FOREIGN KEY/)
   }
 
   test('a connection opened with them off enforces them after a successful upgrade', async () => {
-    expect(await foreignKeysOn(off)).toBe(false)
+    expect(await readPragma(off, 'foreign_keys')).toBe(0)
 
     await upgradeDatabase(off, [parentAndChild])
 
@@ -234,7 +225,7 @@ describe('newer database', () => {
     await expect(result).rejects.toBeInstanceOf(DatabaseNewerThanAppError)
     await expect(result).rejects.toMatchObject({ stored_version: 5, app_version: 2 })
     expect(await tableNames(db)).toEqual([])
-    expect(await version(db)).toBe(5)
+    expect(await readPragma(db, 'user_version')).toBe(5)
   })
 })
 

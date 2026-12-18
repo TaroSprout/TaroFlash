@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { changeUpgrades, createChanges, defineWrite, newChangeId } from '@/sync'
+import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 
 let db
@@ -42,12 +43,11 @@ afterEach(async () => {
 })
 
 describe('schema', () => {
-  test('a new database gets the unsent log at version 1', async () => {
+  test('a new database gets the unsent log at the latest version', async () => {
     const tables = await db.query("select name from sqlite_master where type = 'table'")
-    const [version] = await db.query('PRAGMA user_version')
 
     expect(tables.map((row) => row.name)).toContain('unsent_changes')
-    expect(version.user_version).toBe(1)
+    expect(await readPragma(db, 'user_version')).toBe(changeUpgrades.length)
   })
 })
 
