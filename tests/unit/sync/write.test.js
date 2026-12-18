@@ -72,6 +72,19 @@ describe('applying a write', () => {
     ])
   })
 
+  test('a write with null args logs and reads back null', async () => {
+    const touchNothing = defineWrite('touch_nothing', 1, async () => [])
+    const made = change(null)
+
+    await changes.run(touchNothing, made)
+
+    const [entry] = await changes.readUnsent('member-a')
+    expect(entry.args).toBeNull()
+
+    const [row] = await db.query('select args from unsent_changes')
+    expect(row.args).toBe('null')
+  })
+
   test('a failed write leaves neither rows nor an entry and rethrows the error', async () => {
     await expect(changes.run(failingWrite, change({ body: 'lost' }))).rejects.toBe(write_error)
 

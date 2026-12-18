@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { driverError, typedQueries, type Database, type Executor } from '@/platform/database'
 import { unsentChanges } from './tables'
 
@@ -35,7 +35,9 @@ async function alreadyLogged(tx: Executor, change_id: string) {
 }
 
 function appendUnsent<Args>(tx: Executor, write: Write<Args>, change: Change<Args>) {
-  const { change_id, member_id, args } = change
+  const { change_id, member_id } = change
+  const encoded = JSON.stringify(change.args)
+  const args = sql`${encoded}`
 
   return typedQueries(tx)
     .insert(unsentChanges)
