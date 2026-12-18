@@ -9,7 +9,12 @@ function makeEditorContext(overrides = {}) {
   return {
     saving: ref(false),
     current: ref({ id: 1, client_id: 'c1' }),
-    image_edit: { has_image: ref(false), openPicker: vi.fn(), onRemove: vi.fn() },
+    image_edit: {
+      has_image: ref(false),
+      can_upload: ref(true),
+      openPicker: vi.fn(),
+      onRemove: vi.fn()
+    },
     moveCard: vi.fn(),
     deleteCard: vi.fn(),
     ...overrides
@@ -58,6 +63,15 @@ describe('EditorHeader', () => {
 
   test('omits image options entirely when there is no current card', () => {
     const context = makeEditorContext({ current: ref(undefined) })
+    const wrapper = mountHeader(context)
+    const values = wrapper.menu_dropdown.props('options').map((o) => o.value)
+    expect(values).not.toContain('image-add')
+    expect(values).not.toContain('image-remove')
+  })
+
+  test('omits image options on a card that is not saved yet', () => {
+    const context = makeEditorContext()
+    context.image_edit.can_upload.value = false
     const wrapper = mountHeader(context)
     const values = wrapper.menu_dropdown.props('options').map((o) => o.value)
     expect(values).not.toContain('image-add')

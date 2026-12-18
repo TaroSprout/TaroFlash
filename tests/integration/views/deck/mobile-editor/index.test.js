@@ -108,6 +108,7 @@ function mountHost() {
 beforeEach(() => {
   mockFaceImageUpload.mockReset().mockImplementation(() => ({
     has_image: ref(false),
+    can_upload: ref(false),
     openPicker: vi.fn(),
     onRemove: vi.fn(),
     reset: vi.fn()

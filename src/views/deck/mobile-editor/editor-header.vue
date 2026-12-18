@@ -11,7 +11,7 @@ const { t } = useI18n()
 const { saving, current, image_edit, moveCard, deleteCard } = inject(mobileCardEditorKey)!
 
 function imageOptions(): DropdownOption[] {
-  if (!current.value) return []
+  if (!current.value || !image_edit.can_upload.value) return []
   if (!image_edit.has_image.value) {
     return [
       { label: t('deck-view.mobile-editor.add-image'), value: 'image-add', icon: 'add-image' }
