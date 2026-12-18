@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { upgradeDatabase } from '@/platform/database/upgrade'
-import { changeUpgrades, createChanges, defineWrite, newChangeId } from '@/stores/sync/changes'
+import { changeUpgrades, createChanges, defineWrite, newChangeId } from '@/sync'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 
 let db
