@@ -22,6 +22,7 @@ paths:
 | `src/views/`          | Routed pages; `authenticated.vue` wraps the protected routes                                                                                    |
 | `src/styles/`         | Global CSS + TailwindCSS 4 config; `stations.css` holds the neutral roles, `palettes.gen.css` (generated) the accent roles                      |
 | `src/sfx/`            | Custom audio engine behind the `v-sfx` directive                                                                                                |
+| `src/sync/`           | Local-first sync over the device database: named writes, the unsent-change log, touched-table announcements — no Vue or Pinia                   |
 | `types/`              | Shared TypeScript types — outside `src/`                                                                                                        |
 
 - **Routing** — public routes (welcome, auth callback, legal) vs authenticated routes behind
