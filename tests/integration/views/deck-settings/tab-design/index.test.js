@@ -8,17 +8,13 @@ import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-prob
 
 const DeckPreviewStub = defineComponent({
   name: 'DeckDesignPreview',
-  // cover_editing typed Boolean so the template's shorthand `cover_editing`
-  // attribute (no explicit value) casts to `true` instead of the empty-string
-  // literal an untyped array-form prop would receive.
   props: {
     cover: null,
     card_attributes: null,
     side: null,
     front_text: null,
     back_text: null,
-    cover_editing: Boolean,
-    cover_image: null
+    image_edit: null
   },
   emits: ['update:side'],
   setup(props, { emit }) {
@@ -121,19 +117,11 @@ describe('TabDesign — inline preview visibility', () => {
     expect(editor.setActiveSide).toHaveBeenCalledWith('front')
   })
 
-  // ── cover_editing / cover_image wiring ─────────────────────────
-
-  test('always passes cover_editing=true to the inline preview', () => {
-    const { wrapper } = makeWrapper(makeEditor(), 'phone')
-    const preview = wrapper.preview
-    expect(preview.props('cover_editing')).toBe(true)
-  })
-
-  test('forwards editor.cover_image to the inline preview', () => {
+  test('forwards editor.cover_image to the inline preview as image_edit', () => {
     const editor = makeEditor()
     const { wrapper } = makeWrapper(editor, 'phone')
     const preview = wrapper.preview
-    expect(preview.props('cover_image')).toEqual(editor.cover_image)
+    expect(preview.props('image_edit')).toEqual(editor.cover_image)
   })
 })
 

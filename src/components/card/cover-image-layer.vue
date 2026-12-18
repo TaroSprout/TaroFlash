@@ -2,57 +2,56 @@
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import FaceOverlay from './face-overlay.vue'
-import { useEventListener } from '@/composables/ui'
-import type { CoverImage } from '@/composables/deck'
+import { useElementBinding, useEventListener } from '@/composables/ui'
+import type { CardImageEdit } from '@/composables/card'
 
 type CoverImageLayerProps = {
-  cover_image: CoverImage
+  edit: CardImageEdit
   /** Card root element — drag events are listened for across the whole cover face, not just this layer's own overlays. */
   root: HTMLElement | null
 }
 
-const { cover_image, root } = defineProps<CoverImageLayerProps>()
+const { edit, root } = defineProps<CoverImageLayerProps>()
 
 const { t } = useI18n()
 
-useEventListener(() => root, 'dragenter', cover_image.onDragEnter)
-useEventListener(() => root, 'dragleave', cover_image.onDragLeave)
-useEventListener(() => root, 'dragover', cover_image.onDragOver)
-useEventListener(() => root, 'drop', cover_image.onDrop)
+useEventListener(() => root, 'dragenter', edit.onDragEnter)
+useEventListener(() => root, 'dragleave', edit.onDragLeave)
+useEventListener(() => root, 'dragover', edit.onDragOver)
+useEventListener(() => root, 'drop', edit.onDrop)
+useElementBinding(() => root, bindRoot)
+
+function bindRoot(el: HTMLElement) {
+  edit.root.value = el
+
+  return () => (edit.root.value = null)
+}
 </script>
 
 <template>
   <input
-    :ref="cover_image.file_input"
+    :ref="edit.file_input"
     type="file"
-    :accept="cover_image.accept"
+    :accept="edit.accept"
     class="sr-only"
     @click.stop
-    @change="cover_image.onFileChange"
+    @change="edit.onFileChange"
   />
 
   <ui-button
-    v-if="
-      !cover_image.has_image.value &&
-      !cover_image.dragging.value &&
-      !cover_image.error_message.value
-    "
+    v-if="!edit.has_image.value && !edit.dragging.value && !edit.error_message.value"
     data-testid="cover-image-layer__add"
     icon-only
     icon-left="add-image"
     neutral
     size="xl"
     class="absolute! top-0 right-0 z-20"
-    @click.stop="cover_image.openPicker"
+    @click.stop="edit.openPicker"
   >
     {{ t('deck.settings-modal.cover.add-image') }}
   </ui-button>
 
-  <template
-    v-if="
-      cover_image.has_image.value && !cover_image.dragging.value && !cover_image.error_message.value
-    "
-  >
+  <template v-if="edit.has_image.value && !edit.dragging.value && !edit.error_message.value">
     <ui-button
       data-testid="cover-image-layer__replace"
       icon-only
@@ -60,7 +59,7 @@ useEventListener(() => root, 'drop', cover_image.onDrop)
       neutral
       size="xl"
       class="absolute! top-0 left-0 z-20"
-      @click.stop="cover_image.openPicker"
+      @click.stop="edit.openPicker"
     >
       {{ t('deck.settings-modal.cover.replace-image') }}
     </ui-button>
@@ -72,18 +71,18 @@ useEventListener(() => root, 'drop', cover_image.onDrop)
       data-palette="danger"
       size="xl"
       class="absolute! top-0 right-0 z-20"
-      @click.stop="cover_image.onRemove"
+      @click.stop="edit.onRemove"
     >
       {{ t('deck.settings-modal.cover.remove-image') }}
     </ui-button>
   </template>
 
   <face-overlay
-    v-if="cover_image.dragging.value || cover_image.error_message.value"
+    v-if="edit.dragging.value || edit.error_message.value"
     variant="full"
-    :error="cover_image.error_message.value"
+    :error="edit.error_message.value"
     :heading="t('deck.settings-modal.cover.drop-prompt')"
-    @browse="cover_image.openPicker"
-    @dismiss-error="cover_image.onDismissError"
+    @browse="edit.openPicker"
+    @dismiss-error="edit.onDismissError"
   />
 </template>

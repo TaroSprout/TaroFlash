@@ -7,7 +7,7 @@ import FaceImageLayer from './face-image-layer.vue'
 import CoverImageLayer from './cover-image-layer.vue'
 import ImageDropzone from './image-dropzone.vue'
 import UiCardFrame from '@/components/ui-kit/card-frame.vue'
-import type { CoverImage } from '@/composables/deck'
+import type { CardImageEdit } from '@/composables/card'
 import { type CardBase } from '@type/card'
 import { cardImageUrl } from '@/api/media'
 import { type SfxOptions } from '@/sfx/roles'
@@ -25,9 +25,7 @@ type CardProps = Partial<CardBase> & {
   shimmer?: boolean
   /** Edit mode only — mounts the image-edit layer (dropzone / picker / overlays) for the active face. */
   image_editing?: boolean
-  /** Cover side only — mounts the cover-image edit layer, driven by the settings design preview's `cover_image` staging interface. */
-  cover_editing?: boolean
-  cover_image?: CoverImage
+  image_edit?: CardImageEdit
   disabled?: boolean
 }
 
@@ -48,8 +46,7 @@ const {
   error = false,
   shimmer = false,
   image_editing = false,
-  cover_editing = false,
-  cover_image,
+  image_edit,
   disabled = false
 } = defineProps<CardProps>()
 
@@ -75,7 +72,6 @@ const back_image_url = computed(() => {
 const editing_images = computed(
   () => image_editing && mode === 'edit' && (side === 'front' || side === 'back')
 )
-const editing_cover = computed(() => cover_editing && !!cover_image && side === 'cover')
 const active_face = computed<'front' | 'back'>(() => (side === 'back' ? 'back' : 'front'))
 
 /** Persisted-card slice the image layer's upload seam needs; temp cards (id <= 0) keep the layer mounted but upload-gated. */
@@ -114,7 +110,9 @@ function onLeave(el: Element, done: () => void) {
     :data-error="error || undefined"
     :data-palette="error ? 'danger' : undefined"
     :data-active="image_layer?.active || undefined"
-    :data-dragging="image_layer?.dragging || cover_image?.dragging.value || undefined"
+    :data-dragging="
+      image_layer?.dragging || (side === 'cover' && image_edit?.dragging.value) || undefined
+    "
     :data-loading="image_layer?.pending || undefined"
     v-sfx="sfx ?? image_layer?.card_sfx"
   >
@@ -128,18 +126,14 @@ function onLeave(el: Element, done: () => void) {
       :disabled="disabled"
     />
 
-    <cover-image-layer
-      v-if="editing_cover && cover_image"
-      :cover_image="cover_image"
-      :root="root_el"
-    />
+    <cover-image-layer v-if="side === 'cover' && image_edit" :edit="image_edit" :root="root_el" />
 
     <slot></slot>
 
     <div v-if="shimmer" class="card-shimmer shimmer" aria-hidden="true" />
 
     <transition :css="false" mode="out-in" @enter="onEnter" @leave="onLeave">
-      <card-cover v-if="side === 'cover'" :cover="cover_config" :cover_image="cover_image" />
+      <card-cover v-if="side === 'cover'" :cover="cover_config" />
 
       <slot name="front" v-else-if="side === 'front'">
         <card-face

@@ -175,8 +175,7 @@ vi.mock('@/components/deck/pinned-preview.vue', async () => {
     default: defineComponent({
       name: 'DeckPinnedPreview',
       props: {
-        cover_editing: Boolean,
-        cover_image: { type: Object, default: undefined },
+        image_edit: { type: Object, default: undefined },
         hover_lift: Boolean
       },
       emits: ['update:side'],
@@ -579,26 +578,19 @@ describe('DeckSettings — between hook drives the chrome tuck/restore', () => {
 
 // ── pinned-preview cover-editing wiring ────────────────────────────────────────
 
-describe('DeckSettings — pinned-preview cover_editing / cover_image wiring', () => {
-  test('cover_editing is true while the design tab is displayed', async () => {
+describe('DeckSettings — pinned-preview image_edit wiring', () => {
+  test('forwards editor.cover_image as image_edit while the design tab is displayed', async () => {
     const { wrapper } = makeWrapper({ initial_page: 'design' })
     await nextTick()
     const preview = wrapper.pinned_preview
-    expect(preview.props('cover_editing')).toBe(true)
+    expect(preview.props('image_edit')).toEqual(mockEditor.editor.cover_image)
   })
 
-  test('cover_editing is false on a non-design tab', async () => {
+  test('passes no image_edit on a non-design tab', async () => {
     const { wrapper } = makeWrapper({ initial_page: 'review-pacing' })
     await nextTick()
     const preview = wrapper.pinned_preview
-    expect(preview.props('cover_editing')).toBe(false)
-  })
-
-  test('forwards editor.cover_image to the pinned preview', async () => {
-    const { wrapper } = makeWrapper()
-    await nextTick()
-    const preview = wrapper.pinned_preview
-    expect(preview.props('cover_image')).toEqual(mockEditor.editor.cover_image)
+    expect(preview.props('image_edit')).toBeUndefined()
   })
 
   // Deck-settings is the one call site that opts the pinned

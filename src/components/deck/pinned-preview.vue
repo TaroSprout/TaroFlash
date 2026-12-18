@@ -2,7 +2,7 @@
 import DeckDesignPreview from './deck-design-preview.vue'
 import Card from '@/components/card/index.vue'
 import UiPinnedCard from '@/components/ui-kit/pinned-card.vue'
-import type { CoverImage } from '@/composables/deck'
+import type { CardImageEdit } from '@/composables/card'
 
 type DeckPinnedPreviewProps = {
   cover: DeckCover
@@ -11,8 +11,7 @@ type DeckPinnedPreviewProps = {
   front_text?: string
   back_text?: string
   tucked?: boolean
-  cover_editing?: boolean
-  cover_image?: CoverImage
+  image_edit?: CardImageEdit
   hover_lift?: boolean
 }
 
@@ -41,8 +40,7 @@ const emit = defineEmits<{
       :side="side"
       :front_text="front_text"
       :back_text="back_text"
-      :cover_editing="cover_editing"
-      :cover_image="cover_image"
+      :image_edit="image_edit"
       @update:side="emit('update:side', $event)"
     />
   </ui-pinned-card>

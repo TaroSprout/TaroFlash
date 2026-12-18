@@ -17,8 +17,7 @@ const CardStub = defineComponent({
     'cover_config',
     'card_attributes',
     'face_classes',
-    'cover_editing',
-    'cover_image'
+    'image_edit'
   ],
   emits: ['click'],
   setup(props, { emit }) {
@@ -156,37 +155,22 @@ describe('DeckPreview (presentational)', () => {
   })
 })
 
-// ── cover_editing / cover_image pass-through ────────────────────────────────
-
-describe('DeckPreview — cover_editing / cover_image pass-through', () => {
-  test('forwards cover_editing to the card', () => {
+describe('DeckPreview — image_edit pass-through', () => {
+  test('forwards image_edit to the card', () => {
+    const image_edit = { has_image: { value: false } }
     const preview = DeckDesignPreview.mount({
       shallow: true,
-      props: { ...baseProps, cover_editing: true },
+      props: { ...baseProps, image_edit },
       stubs
     })
     const card = preview.card
-    expect(card.props('cover_editing')).toBe(true)
+    expect(card.props('image_edit')).toEqual(image_edit)
   })
 
-  test('forwards cover_image to the card', () => {
-    const cover_image = { has_image: { value: false } }
-    const preview = DeckDesignPreview.mount({
-      shallow: true,
-      props: { ...baseProps, cover_image },
-      stubs
-    })
-    const card = preview.card
-    // Props cross the browser-mode component boundary serialized, so identity
-    // doesn't survive — compare structurally instead.
-    expect(card.props('cover_image')).toEqual(cover_image)
-  })
-
-  test('cover_editing defaults to false (Boolean-prop casting) and cover_image to undefined when omitted', () => {
+  test('image_edit is undefined when omitted', () => {
     const preview = DeckDesignPreview.mount({ shallow: true, props: baseProps, stubs })
     const card = preview.card
-    expect(card.props('cover_editing')).toBe(false)
-    expect(card.props('cover_image')).toBeUndefined()
+    expect(card.props('image_edit')).toBeUndefined()
   })
 })
 

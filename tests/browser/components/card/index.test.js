@@ -306,15 +306,14 @@ describe('Card — edit-state attrs owned by the card root', () => {
 })
 
 describe('Card — cover-image edit layer', () => {
-  // The shared cover_image staging interface (from useCoverImage) — a minimal
-  // fake with just the pieces the card root + cover-image-layer read.
-  function makeCoverImage(overrides = {}) {
+  function makeImageEdit(overrides = {}) {
     return {
       has_image: { value: false },
       dragging: { value: false },
       error_message: { value: '' },
       accept: 'image/*',
       file_input: { value: null },
+      root: { value: null },
       onFileChange: vi.fn(),
       onDragEnter: vi.fn(),
       onDragLeave: vi.fn(),
@@ -327,66 +326,44 @@ describe('Card — cover-image edit layer', () => {
     }
   }
 
-  test('passes cover_image to card-cover', () => {
-    const cover_image = makeCoverImage()
-    const card = Card.mount({ ...options, props: { ...defaults, side: 'cover', cover_image } })
-    const coverStub = card.cover
-    expect(coverStub.props('cover_image')).toEqual(cover_image)
-  })
-
-  test('mounts cover-image-layer when cover_editing + cover_image are set on the cover side', () => {
+  test('mounts cover-image-layer when image_edit is set on the cover side', () => {
     const card = Card.mount({
       ...options,
-      props: { ...defaults, side: 'cover', cover_editing: true, cover_image: makeCoverImage() }
+      props: { ...defaults, side: 'cover', image_edit: makeImageEdit() }
     })
     expect(card.cover_image_layer.exists()).toBe(true)
   })
 
-  test('does not mount cover-image-layer when cover_editing is false', () => {
-    const card = Card.mount({
-      ...options,
-      props: { ...defaults, side: 'cover', cover_editing: false, cover_image: makeCoverImage() }
-    })
+  test('passes image_edit to cover-image-layer as edit', () => {
+    const image_edit = makeImageEdit()
+    const card = Card.mount({ ...options, props: { ...defaults, side: 'cover', image_edit } })
+    expect(card.cover_image_layer.props('edit')).toEqual(image_edit)
+  })
+
+  test('does not mount cover-image-layer when image_edit is not provided', () => {
+    const card = Card.mount({ ...options, props: { ...defaults, side: 'cover' } })
     expect(card.cover_image_layer.exists()).toBe(false)
   })
 
-  test('does not mount cover-image-layer when cover_image is not provided', () => {
-    const card = Card.mount({
-      ...options,
-      props: { ...defaults, side: 'cover', cover_editing: true }
-    })
-    expect(card.cover_image_layer.exists()).toBe(false)
-  })
-
-  test('does not mount cover-image-layer on the front/back side, even with cover_editing on', () => {
-    const card = Card.mount({
-      ...options,
-      props: { ...defaults, side: 'front', cover_editing: true, cover_image: makeCoverImage() }
-    })
-    expect(card.cover_image_layer.exists()).toBe(false)
-  })
-
-  test('sets data-dragging on the root from cover_image.dragging', () => {
+  test('sets data-dragging on the root from image_edit.dragging', () => {
     const card = Card.mount({
       ...options,
       props: {
         ...defaults,
         side: 'cover',
-        cover_editing: true,
-        cover_image: makeCoverImage({ dragging: { value: true } })
+        image_edit: makeImageEdit({ dragging: { value: true } })
       }
     })
     expect(card.root.attributes('data-dragging')).toBe('true')
   })
 
-  test('omits data-dragging when cover_image.dragging is false and no image layer is mounted', () => {
+  test('omits data-dragging when image_edit.dragging is false', () => {
     const card = Card.mount({
       ...options,
       props: {
         ...defaults,
         side: 'cover',
-        cover_editing: true,
-        cover_image: makeCoverImage({ dragging: { value: false } })
+        image_edit: makeImageEdit({ dragging: { value: false } })
       }
     })
     expect(card.root.attributes('data-dragging')).toBeUndefined()
