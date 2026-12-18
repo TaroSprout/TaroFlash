@@ -6,7 +6,7 @@ export function createTouchedHub() {
   const hook = createEventHook<readonly string[]>()
 
   function on(listener: TouchedListener): () => void {
-    return hook.on(listener)
+    return hook.on(async (tables) => listener(tables))
   }
 
   function announce(tables: readonly string[]) {
