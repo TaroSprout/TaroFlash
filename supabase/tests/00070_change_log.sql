@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(34);
+SELECT plan(36);
 
 SELECT tests.create_user('70707070-7070-7070-7070-707070707001'::uuid, 'change_log_alice');
 SELECT tests.create_user('70707070-7070-7070-7070-707070707002'::uuid, 'change_log_bob');
@@ -304,6 +304,13 @@ SELECT throws_ok(
   'a member cannot insert into the change log directly'
 );
 
+SELECT throws_ok(
+  $$ TRUNCATE public.change_log $$,
+  '42501',
+  NULL,
+  'a member cannot truncate the change log'
+);
+
 SET LOCAL role = 'postgres';
 
 SELECT throws_ok(
@@ -321,6 +328,14 @@ SELECT is(
    has_function_privilege('anon', 'public.changes_since(bigint, integer)', 'EXECUTE'))::text,
   '(t,t,f,f)',
   'authenticated can execute both change log functions and anon cannot'
+);
+
+SELECT is(
+  (has_table_privilege('authenticated', 'public.change_log', 'SELECT'),
+   has_table_privilege('authenticated', 'public.change_log', 'INSERT, UPDATE, DELETE, TRUNCATE'),
+   has_table_privilege('anon', 'public.change_log', 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE'))::text,
+  '(t,f,f)',
+  'authenticated can only read the change log and anon has no access'
 );
 
 SELECT * FROM finish();
