@@ -14,6 +14,7 @@ import logger from '@/utils/logger'
 import { useThemeStore } from '@/stores/theme'
 import { useMemberStore } from '@/stores/member'
 import { useQueryErrorNotice } from '@/composables/query-error-notice'
+import { useDeviceDatabaseNotice } from '@/composables/device-database-notice'
 import { useLedgerStore } from '@/stores/ledger'
 import { withMemberPreferencesDefaults } from '@/utils/member/preferences'
 
@@ -28,6 +29,7 @@ useQueryErrorNotice(() => member.error, 'member.load-error', {
   closable: false,
   actions: [{ label: 'notice.refresh-label', onClick: () => location.reload() }]
 })
+useDeviceDatabaseNotice()
 
 // `false` in a production build, so the dynamic import below is dead code Rollup drops from the bundle.
 const PerfOverlay = import.meta.env.DEV

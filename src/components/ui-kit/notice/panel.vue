@@ -25,7 +25,9 @@ const { t } = useI18n()
 const open = ref(false)
 const panel_ref = ref<HTMLElement | null>(null)
 
-useSwipeDismiss(panel_ref, { directions: ['up', 'down'], onDismiss: () => closePanel() })
+if (notice.closable) {
+  useSwipeDismiss(panel_ref, { directions: ['up', 'down'], onDismiss: () => closePanel() })
+}
 const { stop: stopAutoClose } = usePausableTimer(panel_ref, closePanel, {
   delay: notice.delay,
   persist: notice.persist

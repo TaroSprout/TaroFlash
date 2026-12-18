@@ -49,6 +49,10 @@ vi.mock('@/stores/ledger', () => ({
   useLedgerStore: () => ({})
 }))
 
+vi.mock('@/composables/device-database-notice', () => ({
+  useDeviceDatabaseNotice: vi.fn()
+}))
+
 vi.mock('@/sfx/player', () => ({
   default: { setup: mockSetup, setVolumeConfig: vi.fn() }
 }))
