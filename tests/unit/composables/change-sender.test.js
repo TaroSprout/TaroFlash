@@ -42,7 +42,7 @@ let logged_off
 
 function install(outcome) {
   const boot = () => Promise.resolve(outcome)
-  const plugins = [deviceDatabasePlugin(boot), changeSenderPlugin()]
+  const plugins = [deviceDatabasePlugin({ boot }), changeSenderPlugin()]
 
   return withSetup(() => {}, { plugins })
 }

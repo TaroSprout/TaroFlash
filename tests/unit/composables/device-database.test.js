@@ -9,7 +9,7 @@ vi.mock('@/utils/logger', () => ({ default: { error: loggerErrorMock } }))
 import { deviceDatabasePlugin, useDeviceDatabase } from '@/composables/device-database'
 
 function install(boot) {
-  const plugin = deviceDatabasePlugin(boot)
+  const plugin = deviceDatabasePlugin({ boot })
   const { result } = withSetup(useDeviceDatabase, { plugins: [plugin] })
 
   return result
