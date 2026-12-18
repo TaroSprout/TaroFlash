@@ -33,6 +33,7 @@ ALTER TABLE public.change_log ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "members can read their own changes" ON public.change_log FOR SELECT TO authenticated USING ((( SELECT public.active_member_id() AS active_member_id) = member_id));
 
 
-GRANT ALL ON TABLE public.change_log TO anon;
-GRANT ALL ON TABLE public.change_log TO authenticated;
+REVOKE ALL ON TABLE public.change_log FROM anon;
+REVOKE ALL ON TABLE public.change_log FROM authenticated;
+GRANT SELECT ON TABLE public.change_log TO authenticated;
 GRANT ALL ON TABLE public.change_log TO service_role;
