@@ -10,7 +10,11 @@ export type UnsentChange = {
   args: unknown
 }
 
-export function readUnsent(db: Database, member_id: string): Promise<UnsentChange[]> {
+export function readUnsent(
+  db: Database,
+  member_id: string,
+  limit?: number
+): Promise<UnsentChange[]> {
   const columns = {
     change_id: unsentChanges.change_id,
     member_id: unsentChanges.member_id,
@@ -21,12 +25,15 @@ export function readUnsent(db: Database, member_id: string): Promise<UnsentChang
 
   const belongs_to_member = eq(unsentChanges.member_id, member_id)
 
-  return typedQueries(db)
+  const in_order = typedQueries(db)
     .select(columns)
     .from(unsentChanges)
     .where(belongs_to_member)
     .orderBy(unsentChanges.position)
-    .catch(driverError)
+
+  if (limit === undefined) return in_order.catch(driverError)
+
+  return in_order.limit(limit).catch(driverError)
 }
 
 export async function removeSent(db: Database, change_ids: readonly string[]): Promise<void> {

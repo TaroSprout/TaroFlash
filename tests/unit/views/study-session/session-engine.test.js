@@ -6,6 +6,7 @@ import { createStudySession } from '@/views/study-session/shell/session-engine'
 import { SUMMARY_HOLD_MS } from '@/composables/study-session/session-record'
 import { activeId, isServing } from '@/composables/study-session/session-progress'
 import { bankingScore, studyEntry, testRound } from '@tests/fixtures/study-session'
+import { callsWith } from '@tests/helpers/spies'
 
 const { transitions } = vi.hoisted(() => ({ transitions: { heard: null } }))
 
@@ -1023,7 +1024,7 @@ describe('a hand play', () => {
 
 describe('a start before the inventory loads', () => {
   function introsOf(ports) {
-    return ports.sfx.mock.calls.filter(([id]) => id === 'session.intro')
+    return callsWith(ports.sfx, 'session.intro')
   }
 
   test('holds on the cover, then starts with the loadout once it loads', async () => {

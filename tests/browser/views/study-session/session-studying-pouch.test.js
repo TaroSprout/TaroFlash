@@ -12,6 +12,7 @@ import {
 } from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { reviewedCard } from '@tests/helpers/reviewed-card'
+import { callsWith } from '@tests/helpers/spies'
 import { styledEl } from '@tests/helpers/styled-el'
 import { tileJitterOf, tileTiltOf } from '@/views/study-session/session-hand/hand-tiles'
 
@@ -70,7 +71,7 @@ beforeEach(() => {
 })
 
 function shuffles() {
-  return sfx.emitSfx.mock.calls.filter(([role]) => role === 'card.shuffle').length
+  return callsWith(sfx.emitSfx, 'card.shuffle').length
 }
 
 afterEach(() => {

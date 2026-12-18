@@ -1,13 +1,9 @@
-import { createEventHook } from '@/utils/event-hook'
+import { createIsolatedHook } from '@/utils/event-hook'
 
 export type TouchedListener = (tables: readonly string[]) => void
 
 export function createTouchedHub() {
-  const hook = createEventHook<readonly string[]>()
-
-  function on(listener: TouchedListener): () => void {
-    return hook.on(async (tables) => listener(tables))
-  }
+  const hook = createIsolatedHook<readonly string[]>()
 
   function announce(tables: readonly string[]) {
     if (tables.length === 0) return
@@ -15,7 +11,7 @@ export function createTouchedHub() {
     void hook.emit(tables)
   }
 
-  return { on, announce }
+  return { on: hook.on, announce }
 }
 
 export type TouchedHub = ReturnType<typeof createTouchedHub>

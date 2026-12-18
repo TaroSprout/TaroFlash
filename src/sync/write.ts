@@ -8,7 +8,7 @@ export type Write<Args> = { name: string; format: number; apply: ApplyWrite<Args
 
 export type Change<Args> = { change_id: string; member_id: string; args: Args }
 
-export type WriteResult = { change_id: string; tables: readonly string[] }
+export type WriteResult = { change_id: string; tables: readonly string[]; logged: boolean }
 
 export function defineWrite<Args>(
   name: string,
@@ -47,15 +47,15 @@ function appendUnsent<Args>(tx: Executor, write: Write<Args>, change: Change<Arg
 
 function applyAndLog<Args>(write: Write<Args>, change: Change<Args>) {
   return async (tx: Executor): Promise<WriteResult> => {
-    const logged = await alreadyLogged(tx, change.change_id)
+    const seen = await alreadyLogged(tx, change.change_id)
 
-    if (logged) return { change_id: change.change_id, tables: [] }
+    if (seen) return { change_id: change.change_id, tables: [], logged: false }
 
     const touched = await write.apply(tx, change.args)
 
     await appendUnsent(tx, write, change)
 
-    return { change_id: change.change_id, tables: [...new Set(touched)] }
+    return { change_id: change.change_id, tables: [...new Set(touched)], logged: true }
   }
 }
 

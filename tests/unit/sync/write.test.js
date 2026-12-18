@@ -111,7 +111,7 @@ describe('applying a write', () => {
     await changes.run(addNote, made)
     const repeat = await changes.run(addNote, made)
 
-    expect(repeat).toEqual({ change_id: made.change_id, tables: [] })
+    expect(repeat).toEqual({ change_id: made.change_id, tables: [], logged: false })
     expect(await count('notes')).toBe(1)
     expect(await count('unsent_changes')).toBe(1)
   })
@@ -127,7 +127,7 @@ describe('touched tables', () => {
 
     const result = await changes.run(addNoteAndTag, made)
 
-    expect(result).toEqual({ change_id: made.change_id, tables: ['notes', 'tags'] })
+    expect(result).toEqual({ change_id: made.change_id, tables: ['notes', 'tags'], logged: true })
   })
 
   test('a listener hears a write once with every table it touched', async () => {
@@ -171,7 +171,8 @@ describe('touched tables', () => {
 
     await expect(changes.run(addNote, made)).resolves.toEqual({
       change_id: made.change_id,
-      tables: ['notes']
+      tables: ['notes'],
+      logged: true
     })
     expect(later).toHaveBeenCalledOnce()
   })
@@ -184,5 +185,58 @@ describe('touched tables', () => {
     await changes.run(addNote, change({ body: 'quiet' }))
 
     expect(listener).not.toHaveBeenCalled()
+  })
+})
+
+describe('logged changes', () => {
+  test('a new change is announced with its member id', async () => {
+    const listener = vi.fn()
+    changes.onLogged(listener)
+
+    await changes.run(addNote, change({ body: 'sent' }, 'member-b'))
+
+    expect(listener).toHaveBeenCalledOnce()
+    expect(listener).toHaveBeenCalledWith('member-b')
+  })
+
+  test('a repeated change id is not announced again', async () => {
+    const listener = vi.fn()
+    const made = change({ body: 'once' })
+    changes.onLogged(listener)
+
+    await changes.run(addNote, made)
+    await changes.run(addNote, made)
+
+    expect(listener).toHaveBeenCalledOnce()
+  })
+
+  test('a write that touches no tables is still announced', async () => {
+    const listener = vi.fn()
+    const touchNothing = defineWrite('touch_nothing', 1, async () => [])
+    changes.onLogged(listener)
+
+    const result = await changes.run(touchNothing, change(null))
+
+    expect(result.logged).toBe(true)
+    expect(listener).toHaveBeenCalledWith('member-a')
+  })
+
+  test('a failed write is not announced', async () => {
+    const listener = vi.fn()
+    changes.onLogged(listener)
+
+    await expect(changes.run(failingWrite, change({ body: 'lost' }))).rejects.toBe(write_error)
+
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  test('a throwing listener does not fail the write', async () => {
+    changes.onLogged(() => {
+      throw new Error('listener failed')
+    })
+
+    const result = await changes.run(addNote, change({ body: 'saved' }))
+
+    expect(result.logged).toBe(true)
   })
 })
