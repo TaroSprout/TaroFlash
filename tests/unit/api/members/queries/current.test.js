@@ -22,7 +22,11 @@ vi.mock('@/stores/session', () => ({
   })
 }))
 
-import { useCurrentMemberQuery } from '@/api/members/queries/current'
+import {
+  announceMemberLoaded,
+  memberLoaded,
+  useCurrentMemberQuery
+} from '@/api/members/queries/current'
 
 beforeEach(() => {
   useQuerySpy.mockClear()
@@ -78,5 +82,28 @@ describe('useCurrentMemberQuery', () => {
     const result = await query()
     expect(result).toBeNull()
     expect(fetchMemberByIdMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('announceMemberLoaded', () => {
+  test('a loaded member query is announced', () => {
+    const listener = vi.fn()
+    const off = memberLoaded.on(listener)
+
+    announceMemberLoaded({}, { key: ['member', 'user-1'] })
+    off()
+
+    expect(listener).toHaveBeenCalledOnce()
+  })
+
+  test('any other query is not announced', () => {
+    const listener = vi.fn()
+    const off = memberLoaded.on(listener)
+
+    announceMemberLoaded([], { key: ['member-search', 'taro'] })
+    announceMemberLoaded([], { key: ['decks'] })
+    off()
+
+    expect(listener).not.toHaveBeenCalled()
   })
 })
