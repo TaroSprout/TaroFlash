@@ -122,6 +122,17 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/copy-tbd-check.mjs
 
+      - name: Check device schema sync
+        if: ${{ !cancelled() }}
+        run: |
+          pnpm exec vp run db:generate
+          drift=$(git status --porcelain src/sync/sql)
+          if [ -n "$drift" ]; then
+            echo "::error::src/sync/tables.ts and src/sync/sql disagree — run 'vp run db:generate --name <name>' locally and commit the result. Drift:"
+            echo "$drift"
+            exit 1
+          fi
+
   test:
     needs: changes
     if: needs.changes.outputs.frontend == 'true' || github.event_name == 'push'

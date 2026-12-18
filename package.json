@@ -20,6 +20,7 @@
     "format": "vp fmt src/",
     "copy-tbd:check": "node scripts/copy-tbd-check.mjs",
     "guards": "node scripts/guards/run.ts",
+    "db:generate": "drizzle-kit generate",
     "build:email-templates": "node scripts/build-email-templates.mjs",
     "gen:palette-css": "node scripts/gen-palette-css.ts",
     "gen:motion-css": "node scripts/gen-motion-css.ts",
@@ -45,6 +46,7 @@
     "@stripe/stripe-js": "^9.2.0",
     "@supabase/supabase-js": "^2.103.3",
     "@tanstack/vue-virtual": "^3.13.24",
+    "drizzle-orm": "^0.45.4",
     "fractional-indexing": "^4.0.0",
     "gsap": "^3.15.0",
     "oxc-minify": "^0.125.0",
@@ -80,6 +82,7 @@
     "@vue/eslint-config-typescript": "^14.7.0",
     "@vue/test-utils": "^2.4.6",
     "@vue/tsconfig": "^0.7.0",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.4",
     "eslint-plugin-vue": "^10.8.0",
     "fake-indexeddb": "^6.2.9",
@@ -104,7 +107,8 @@
   "pnpm": {
     "overrides": {
       "vite": "npm:@voidzero-dev/vite-plus-core@latest",
-      "vitest": "npm:@voidzero-dev/vite-plus-test@latest"
+      "vitest": "npm:@voidzero-dev/vite-plus-test@latest",
+      "@esbuild-kit/core-utils>esbuild": "^0.25.0"
     }
   }
 }

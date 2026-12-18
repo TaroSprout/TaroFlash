@@ -5,7 +5,9 @@ import { workerConnection } from './web-client'
 import DatabaseWorker from './worker.ts?worker'
 
 export type { Database, Executor, Row, SqlValue, Upgrade } from './types'
-export { DatabaseBusyError, DatabaseNewerThanAppError } from './errors'
+export { DanglingForeignKeyError, DatabaseBusyError, DatabaseNewerThanAppError } from './errors'
+export { driverError, typedQueries, type TypedQueries } from './typed'
+export { upgradesFromFiles } from './upgrade-files'
 
 async function startWorker(name: string) {
   const worker = new DatabaseWorker()

@@ -46,12 +46,6 @@ function connected(): OpfsSAHPoolDatabase {
   return session.db
 }
 
-function all(sql: string, params: SqlValue[]): Row[] {
-  const rows = connected().exec({ sql, bind: params, rowMode: 'object', returnValue: 'resultRows' })
-
-  return rows as Row[]
-}
-
 function close() {
   if (!session) return
 
@@ -61,10 +55,13 @@ function close() {
   session = null
 }
 
-async function handle(request: Request): Promise<Row[] | undefined> {
+async function handle(request: Request): Promise<Row[] | SqlValue[][] | undefined> {
   if (request.op === 'open') await open(request.name)
   else if (request.op === 'run') connected().exec({ sql: request.sql, bind: request.params })
-  else if (request.op === 'all') return all(request.sql, request.params)
+  else if (request.op === 'all')
+    return connected().selectObjects(request.sql, request.params) as Row[]
+  else if (request.op === 'values')
+    return connected().selectArrays(request.sql, request.params) as SqlValue[][]
   else close()
 
   return undefined

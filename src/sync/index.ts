@@ -3,7 +3,7 @@ import { createTouchedHub } from './touched'
 import { readUnsent, removeSent } from './unsent'
 import { runWrite, type Change, type Write } from './write'
 
-export { changeUpgrades } from './schema'
+export { changeUpgrades } from './upgrades'
 export { defineWrite, newChangeId } from './write'
 export type { ApplyWrite, Change, Write, WriteResult } from './write'
 export type { UnsentChange } from './unsent'

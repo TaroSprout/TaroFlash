@@ -1,5 +1,5 @@
 import { fromPayload } from './errors'
-import type { Connection, Reply, RequestBody, Success } from './types'
+import type { Connection, Reply, RequestBody, Row, SqlValue, Success } from './types'
 
 type Pending = { resolve: (reply: Success) => void; reject: (error: Error) => void }
 
@@ -67,7 +67,11 @@ export function workerConnection(worker: Worker, name: string): WorkerConnection
     },
     all: async (sql, params) => {
       const reply = await send({ op: 'all', sql, params })
-      return reply.rows ?? []
+      return (reply.rows ?? []) as Row[]
+    },
+    values: async (sql, params) => {
+      const reply = await send({ op: 'values', sql, params })
+      return (reply.rows ?? []) as SqlValue[][]
     },
     close: () => {
       closing ??= shutDown()

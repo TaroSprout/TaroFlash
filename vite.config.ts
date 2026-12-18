@@ -43,7 +43,7 @@ export default defineConfig({
     printWidth: 100,
     trailingComma: 'none',
     sortPackageJson: false,
-    ignorePatterns: ['ios/**']
+    ignorePatterns: ['ios/**', 'src/sync/sql/**']
   },
   lint: {
     ignorePatterns: ['dist/**', 'supabase/*', '!supabase/functions'],
