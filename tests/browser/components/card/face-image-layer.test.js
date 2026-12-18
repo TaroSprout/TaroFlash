@@ -1,49 +1,15 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { defineComponent, h, nextTick, ref, shallowRef } from 'vue'
 
 // ── Hoisted mocks ────────────────────────────────────────────────────────────
-// vi.hoisted callbacks run before any import (including `vue`) has evaluated,
-// so the reactive `upload` state (needs the real `ref`) is built lazily inside
-// each vi.mock factory instead, and stashed on this plain container so tests
-// can reach it as `state.upload`.
 
-const { state, emitSfxMock, playButtonTapMock } = vi.hoisted(() => ({
+const { state, playButtonTapMock } = vi.hoisted(() => ({
   state: {},
-  emitSfxMock: vi.fn(),
   playButtonTapMock: vi.fn()
 }))
 
-vi.mock('@/composables/card', () => {
-  state.upload = {
-    accept: ref('image/png,image/jpeg'),
-    onFileChange: vi.fn(),
-    onDragEnter: vi.fn(),
-    onDragLeave: vi.fn(),
-    onDragOver: vi.fn(),
-    onDrop: vi.fn(),
-    dragging: ref(false),
-    file_error: ref(''),
-    hovered: ref(false),
-    active: ref(false),
-    covered: ref(false),
-    pending: ref(false),
-    has_image: ref(false),
-    image_path: ref(undefined),
-    can_upload: ref(true),
-    onRemove: vi.fn(),
-    openPicker: vi.fn(),
-    onDismissError: vi.fn(),
-    onPointerEnter: vi.fn(),
-    onPointerLeave: vi.fn()
-  }
-  return {
-    useFaceImageUpload: () => state.upload,
-    CARD_IMAGE_MAX_BYTES: 2 * 1024 * 1024
-  }
-})
 vi.mock('@/platform/media-query', () => ({ useMatchMedia: () => state.is_coarse }))
-vi.mock('@/api/media', () => ({ cardImageUrl: (p) => `https://cdn/${p}` }))
-vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock, emitHoverSfx: vi.fn() }))
+vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
 vi.mock('@/utils/animations/button-tap', () => ({
   BUTTON_TAP_DURATION: 0.1,
   BUTTON_TAP_PEAK: 'peak',
@@ -96,11 +62,39 @@ import { FaceImageLayer } from '@tests/support/components/card/face-image-layer/
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-function card(overrides = {}) {
-  return { id: 5, deck_id: 1, front_text: 'Q', back_text: 'A', ...overrides }
+function makeEdit() {
+  return {
+    accept: 'image/png,image/jpeg',
+    file_input: shallowRef(null),
+    root: shallowRef(null),
+    image_url: ref(undefined),
+    has_image: ref(false),
+    can_upload: ref(true),
+    hovered: ref(false),
+    dragging: ref(false),
+    pending: ref(false),
+    active: ref(false),
+    covered: ref(false),
+    error_message: ref(''),
+    onFileChange: vi.fn(),
+    onDragEnter: vi.fn(),
+    onDragLeave: vi.fn(),
+    onDragOver: vi.fn(),
+    onDrop: vi.fn(),
+    onPointerEnter: vi.fn(),
+    onPointerLeave: vi.fn(),
+    openPicker: vi.fn(),
+    onRemove: vi.fn(),
+    onDismissError: vi.fn()
+  }
 }
 
-const defaults = () => ({ card: card(), side: 'front', root: null })
+const defaults = () => ({
+  edit: state.upload,
+  dropzone_mode: 'corners',
+  region_dropzone: false,
+  root: null
+})
 
 const options = {
   shallow: true,
@@ -112,30 +106,10 @@ const options = {
   }
 }
 
-function resetUploadState() {
-  state.upload.dragging.value = false
-  state.upload.file_error.value = ''
-  state.upload.hovered.value = false
-  state.upload.active.value = false
-  state.upload.covered.value = false
-  state.upload.pending.value = false
-  state.upload.has_image.value = false
-  state.upload.image_path.value = undefined
-  state.upload.can_upload.value = true
-}
-
 beforeEach(() => {
-  resetUploadState()
+  state.upload = makeEdit()
   state.is_coarse = ref(false)
-  emitSfxMock.mockClear()
   playButtonTapMock.mockClear()
-  Object.values(state.upload).forEach((v) => {
-    if (typeof v === 'function' && 'mockClear' in v) v.mockClear()
-  })
-})
-
-afterEach(() => {
-  state.upload.dragging.value = false
 })
 
 // ── Tests ────────────────────────────────────────────────────────────────────
@@ -197,7 +171,7 @@ describe('FaceImageLayer — add button gating', () => {
 
 describe('FaceImageLayer — empty-face overlay', () => {
   test('renders the full FaceOverlay when a file error is present, even with no image', () => {
-    state.upload.file_error.value = 'invalid-type'
+    state.upload.error_message.value = 'Wrong type'
     const layer = FaceImageLayer.mount({ ...options, props: defaults() })
     const overlay = layer.overlay
     expect(overlay.exists()).toBe(true)
@@ -228,7 +202,7 @@ describe('FaceImageLayer — image dropzone (corners mode)', () => {
     state.upload.has_image.value = true
     const layer = FaceImageLayer.mount({
       ...options,
-      props: { ...defaults(), attributes: { image_layout: 'behind' } }
+      props: defaults()
     })
     const dropzone = layer.dropzone
     expect(dropzone.exists()).toBe(true)
@@ -239,7 +213,7 @@ describe('FaceImageLayer — image dropzone (corners mode)', () => {
     state.upload.has_image.value = true
     const layer = FaceImageLayer.mount({
       ...options,
-      props: { ...defaults(), attributes: { image_layout: 'behind' } }
+      props: defaults()
     })
     const dropzone = layer.dropzone
     expect(dropzone.props('remove_label')).toBe('Remove image')
@@ -250,7 +224,7 @@ describe('FaceImageLayer — image dropzone (corners mode)', () => {
     state.upload.has_image.value = true
     const layer = FaceImageLayer.mount({
       ...options,
-      props: { ...defaults(), attributes: { image_layout: 'above' } }
+      props: { ...defaults(), dropzone_mode: 'region', region_dropzone: true }
     })
     expect(layer.dropzone.exists()).toBe(false)
   })
@@ -259,115 +233,35 @@ describe('FaceImageLayer — image dropzone (corners mode)', () => {
     state.upload.has_image.value = true
     const layer = FaceImageLayer.mount({
       ...options,
-      props: { ...defaults(), attributes: { image_layout: 'behind' }, disabled: true }
+      props: { ...defaults(), disabled: true }
     })
     expect(layer.dropzone.exists()).toBe(false)
   })
 })
 
-describe('FaceImageLayer — defineExpose surface', () => {
-  test('exposes the upload/overlay controls the card and its host editors read', () => {
+describe('FaceImageLayer — hidden file input', () => {
+  test('forwards accept from edit.accept', () => {
     const layer = FaceImageLayer.mount({ ...options, props: defaults() })
-    for (const key of [
-      'active',
-      'dragging',
-      'pending',
-      'covered',
-      'region_dropzone',
-      'openPicker',
-      'onRemove',
-      'onDismissError',
-      'onRegionPointerEnter',
-      'onPointerLeave'
-    ]) {
-      expect(layer.wrapper.vm[key]).toBeDefined()
-    }
+    expect(layer.file_input.attributes('accept')).toBe('image/png,image/jpeg')
   })
 
-  test('image_url resolves from image_path via cardImageUrl', () => {
-    state.upload.image_path.value = 'cards/f.png'
-    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
-    expect(layer.wrapper.vm.image_url).toBe('https://cdn/cards/f.png')
-  })
-
-  test('image_url is undefined when there is no image_path', () => {
-    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
-    expect(layer.wrapper.vm.image_url).toBeUndefined()
-  })
-
-  test('region_dropzone is true for a non-behind layout with an image, not disabled', () => {
-    state.upload.has_image.value = true
-    const layer = FaceImageLayer.mount({
-      ...options,
-      props: { ...defaults(), attributes: { image_layout: 'above' } }
-    })
-    expect(layer.wrapper.vm.region_dropzone).toBe(true)
-  })
-
-  test('region_dropzone is false for a behind layout even with an image', () => {
-    state.upload.has_image.value = true
-    const layer = FaceImageLayer.mount({
-      ...options,
-      props: { ...defaults(), attributes: { image_layout: 'behind' } }
-    })
-    expect(layer.wrapper.vm.region_dropzone).toBe(false)
-  })
-
-  test('region_dropzone is false when disabled', () => {
-    state.upload.has_image.value = true
-    const layer = FaceImageLayer.mount({
-      ...options,
-      props: { ...defaults(), attributes: { image_layout: 'above' }, disabled: true }
-    })
-    expect(layer.wrapper.vm.region_dropzone).toBe(false)
-  })
-
-  test('card_sfx plays a hover chime for a corners (behind) image', () => {
-    state.upload.has_image.value = true
-    const layer = FaceImageLayer.mount({
-      ...options,
-      props: { ...defaults(), attributes: { image_layout: 'behind' } }
-    })
-    expect(layer.wrapper.vm.card_sfx).toEqual({ hover: 'ui.hover' })
-  })
-
-  test('card_sfx is undefined for a region (non-behind) image, so the region dropzone owns the hover chime', () => {
-    state.upload.has_image.value = true
-    const layer = FaceImageLayer.mount({
-      ...options,
-      props: { ...defaults(), attributes: { image_layout: 'above' } }
-    })
-    expect(layer.wrapper.vm.card_sfx).toBeUndefined()
-  })
-
-  test('error_message maps invalid-type to its i18n string', () => {
-    state.upload.file_error.value = 'invalid-type'
-    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
-    expect(layer.wrapper.vm.error_message.length).toBeGreaterThan(0)
-  })
-
-  test('error_message maps too-large to its i18n string with the size limit', () => {
-    state.upload.file_error.value = 'too-large'
-    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
-    expect(layer.wrapper.vm.error_message.length).toBeGreaterThan(0)
-  })
-
-  test('error_message is empty when there is no file_error', () => {
-    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
-    expect(layer.wrapper.vm.error_message).toBe('')
-  })
-
-  test('the hidden file input change event reaches onFileChange', async () => {
+  test('the change event reaches onFileChange', async () => {
     const layer = FaceImageLayer.mount({ ...options, props: defaults() })
     await layer.file_input.trigger('change')
     expect(state.upload.onFileChange).toHaveBeenCalled()
   })
+})
 
-  test('onRegionPointerEnter plays the hover chime and calls onPointerEnter', () => {
+describe('FaceImageLayer — add button hover', () => {
+  test('the add button is transparent until the face is hovered', () => {
     const layer = FaceImageLayer.mount({ ...options, props: defaults() })
-    layer.wrapper.vm.onRegionPointerEnter()
-    expect(emitSfxMock).toHaveBeenCalledWith('gesture.tick')
-    expect(state.upload.onPointerEnter).toHaveBeenCalled()
+    expect(layer.add.classes()).toContain('opacity-0')
+  })
+
+  test('the add button shows while the face is hovered', () => {
+    state.upload.hovered.value = true
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    expect(layer.add.classes()).toContain('opacity-100')
   })
 })
 
@@ -421,7 +315,7 @@ describe('FaceImageLayer — root listener wiring', () => {
 
     FaceImageLayer.mount({
       ...options,
-      props: { ...defaults(), root, attributes: { image_layout: 'above' } }
+      props: { ...defaults(), root, dropzone_mode: 'region', region_dropzone: true }
     })
     await nextTick()
 
@@ -438,7 +332,7 @@ describe('FaceImageLayer — root listener wiring', () => {
 
     FaceImageLayer.mount({
       ...options,
-      props: { ...defaults(), root, attributes: { image_layout: 'above' } }
+      props: { ...defaults(), root, dropzone_mode: 'region', region_dropzone: true }
     })
     await nextTick()
 
@@ -466,5 +360,26 @@ describe('FaceImageLayer — root listener wiring', () => {
 
     first_root.remove()
     second_root.remove()
+  })
+})
+
+describe('FaceImageLayer — root handle', () => {
+  test('writes the card root into edit.root', async () => {
+    const root = document.createElement('div')
+
+    FaceImageLayer.mount({ ...options, props: { ...defaults(), root } })
+    await nextTick()
+
+    expect(state.upload.root.value).toBe(root)
+  })
+
+  test('clears edit.root on unmount', async () => {
+    const root = document.createElement('div')
+
+    const layer = FaceImageLayer.mount({ ...options, props: { ...defaults(), root } })
+    await nextTick()
+    layer.unmount()
+
+    expect(state.upload.root.value).toBeNull()
   })
 })

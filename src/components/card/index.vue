@@ -11,6 +11,8 @@ import type { CardImageEdit } from '@/composables/card'
 import { type CardBase } from '@type/card'
 import { cardImageUrl } from '@/api/media'
 import { type SfxOptions } from '@/sfx/roles'
+import { emitSfx } from '@/sfx/bus'
+import { CARD_ATTRIBUTES_DEFAULTS } from '@/utils/deck/defaults'
 import { flipEnter, flipLeave } from '@/utils/animations/flip'
 
 type CardProps = Partial<CardBase> & {
@@ -23,8 +25,6 @@ type CardProps = Partial<CardBase> & {
   sfx?: SfxOptions
   error?: boolean
   shimmer?: boolean
-  /** Edit mode only — mounts the image-edit layer (dropzone / picker / overlays) for the active face. */
-  image_editing?: boolean
   image_edit?: CardImageEdit
   disabled?: boolean
 }
@@ -35,8 +35,6 @@ const emit = defineEmits<{
 }>()
 
 const {
-  id,
-  deck_id,
   side = 'front',
   mode = 'view',
   cover_config,
@@ -45,7 +43,6 @@ const {
   back_image_path,
   error = false,
   shimmer = false,
-  image_editing = false,
   image_edit,
   disabled = false
 } = defineProps<CardProps>()
@@ -53,7 +50,6 @@ const {
 const { t } = useI18n()
 
 const root = useTemplateRef<InstanceType<typeof UiCardFrame>>('root')
-const image_layer = useTemplateRef<InstanceType<typeof FaceImageLayer>>('image_layer')
 
 const root_el = computed(() => (root.value?.$el as HTMLElement | undefined) ?? null)
 
@@ -69,21 +65,27 @@ const back_image_url = computed(() => {
   return cardImageUrl(back_image_path)
 })
 
-const editing_images = computed(
-  () => image_editing && mode === 'edit' && (side === 'front' || side === 'back')
-)
+const face_edit = computed(() => (mode === 'edit' && side !== 'cover' ? image_edit : undefined))
 const active_face = computed<'front' | 'back'>(() => (side === 'back' ? 'back' : 'front'))
+const dropzone_mode = computed(() => {
+  const layout =
+    card_attributes?.[active_face.value]?.image_layout ?? CARD_ATTRIBUTES_DEFAULTS.image_layout
 
-/** Persisted-card slice the image layer's upload seam needs; temp cards (id <= 0) keep the layer mounted but upload-gated. */
-const upload_card = computed(() => ({ id: id ?? 0, deck_id, front_image_path, back_image_path }))
-
-/** Host editors (e.g. the mobile editor's menu) drive add/remove through this. */
-const image_controls = computed(() => {
-  const layer = image_layer.value
-  return layer ? { openPicker: layer.openPicker, onRemove: layer.onRemove } : null
+  return layout === 'behind' ? 'corners' : 'region'
 })
+const region_dropzone = computed(
+  () => !!face_edit.value?.has_image.value && !disabled && dropzone_mode.value === 'region'
+)
+const card_sfx = computed<SfxOptions | undefined>(() =>
+  face_edit.value?.has_image.value && dropzone_mode.value === 'corners'
+    ? { hover: 'ui.hover' }
+    : undefined
+)
 
-defineExpose({ image_controls })
+function onRegionPointerEnter() {
+  emitSfx('gesture.tick')
+  image_edit?.onPointerEnter()
+}
 
 function onEnter(el: Element, done: () => void) {
   flipEnter(el, 'y', () => {
@@ -109,19 +111,16 @@ function onLeave(el: Element, done: () => void) {
     :class="{ 'pointer-events-none': disabled }"
     :data-error="error || undefined"
     :data-palette="error ? 'danger' : undefined"
-    :data-active="image_layer?.active || undefined"
-    :data-dragging="
-      image_layer?.dragging || (side === 'cover' && image_edit?.dragging.value) || undefined
-    "
-    :data-loading="image_layer?.pending || undefined"
-    v-sfx="sfx ?? image_layer?.card_sfx"
+    :data-active="face_edit?.active.value || undefined"
+    :data-dragging="image_edit?.dragging.value || undefined"
+    :data-loading="face_edit?.pending.value || undefined"
+    v-sfx="sfx ?? card_sfx"
   >
     <face-image-layer
-      v-if="editing_images"
-      ref="image_layer"
-      :card="upload_card"
-      :side="active_face"
-      :attributes="card_attributes?.[active_face]"
+      v-if="face_edit"
+      :edit="face_edit"
+      :dropzone_mode="dropzone_mode"
+      :region_dropzone="region_dropzone"
       :root="root_el"
       :disabled="disabled"
     />
@@ -144,18 +143,18 @@ function onLeave(el: Element, done: () => void) {
           :mode="mode"
           :attributes="card_attributes?.front"
         >
-          <template v-if="image_layer?.region_dropzone" #image>
+          <template v-if="region_dropzone && image_edit" #image>
             <image-dropzone
               mode="region"
-              :image="image_layer.image_url"
-              :active="image_layer.active"
-              :error="image_layer.error_message"
+              :image="image_edit.image_url.value"
+              :active="image_edit.active.value"
+              :error="image_edit.error_message.value"
               :remove_label="t('card.image-editor.remove-image-button')"
-              @pointerenter="image_layer.onRegionPointerEnter"
-              @pointerleave="image_layer.onPointerLeave"
-              @browse="image_layer.openPicker"
-              @remove="image_layer.onRemove"
-              @dismiss-error="image_layer.onDismissError"
+              @pointerenter="onRegionPointerEnter"
+              @pointerleave="image_edit.onPointerLeave"
+              @browse="image_edit.openPicker"
+              @remove="image_edit.onRemove"
+              @dismiss-error="image_edit.onDismissError"
             />
           </template>
           <template v-else #image>
@@ -164,7 +163,7 @@ function onLeave(el: Element, done: () => void) {
           <template v-if="$slots.editor" #editor>
             <div
               data-testid="card__editor"
-              :inert="image_layer?.covered || undefined"
+              :inert="face_edit?.covered.value || undefined"
               class="h-full w-full"
             >
               <slot name="editor"></slot>
@@ -182,18 +181,18 @@ function onLeave(el: Element, done: () => void) {
           :mode="mode"
           :attributes="card_attributes?.back"
         >
-          <template v-if="image_layer?.region_dropzone" #image>
+          <template v-if="region_dropzone && image_edit" #image>
             <image-dropzone
               mode="region"
-              :image="image_layer.image_url"
-              :active="image_layer.active"
-              :error="image_layer.error_message"
+              :image="image_edit.image_url.value"
+              :active="image_edit.active.value"
+              :error="image_edit.error_message.value"
               :remove_label="t('card.image-editor.remove-image-button')"
-              @pointerenter="image_layer.onRegionPointerEnter"
-              @pointerleave="image_layer.onPointerLeave"
-              @browse="image_layer.openPicker"
-              @remove="image_layer.onRemove"
-              @dismiss-error="image_layer.onDismissError"
+              @pointerenter="onRegionPointerEnter"
+              @pointerleave="image_edit.onPointerLeave"
+              @browse="image_edit.openPicker"
+              @remove="image_edit.onRemove"
+              @dismiss-error="image_edit.onDismissError"
             />
           </template>
           <template v-else #image>
@@ -202,7 +201,7 @@ function onLeave(el: Element, done: () => void) {
           <template v-if="$slots.editor" #editor>
             <div
               data-testid="card__editor"
-              :inert="image_layer?.covered || undefined"
+              :inert="face_edit?.covered.value || undefined"
               class="h-full w-full"
             >
               <slot name="editor"></slot>

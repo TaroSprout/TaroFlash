@@ -1,9 +1,9 @@
 {
   "src/api/session.ts": 16,
+  "src/composables/study-session/session-progress.ts": 4,
+  "src/composables/study-session/session-record.ts": 1,
   "src/overlay/placement/resolve.ts": 1,
   "src/utils/animations/payout-awards.ts": 7,
   "src/views/admin/color-page/catalog.ts": 3,
-  "src/views/admin/color-page/state.ts": 1,
-  "src/composables/study-session/session-progress.ts": 4,
-  "src/composables/study-session/session-record.ts": 1
+  "src/views/admin/color-page/state.ts": 1
 }

@@ -56,7 +56,6 @@
   "src/views/deck/card-import/source-panel.vue": 1,
   "src/views/deck/composables/editor-breakpoint-sync.ts": 1,
   "src/views/deck/composables/virtual-list.ts": 1,
-  "src/views/deck/mobile-editor/editor-stage.vue": 1,
   "src/views/deck/mode-stack.vue": 1,
   "src/views/reader/composables/book-measure.ts": 3,
   "src/views/reader/composables/lesson-reader.ts": 4,

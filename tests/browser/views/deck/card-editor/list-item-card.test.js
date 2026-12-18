@@ -3,11 +3,6 @@ import { flushPromises } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 
-// FaceEditor stub — renders a real contenteditable div (so focusin/focusout
-// tests can dispatch events with e.target.isContentEditable === true) and
-// forwards attrs so `data-testid="front-input"` / `back-input` make it
-// through. Exposes `focus()` since the real component's exposed contract is
-// `{ uploader, focus }`, not the inner TextEditor directly.
 const FaceEditorStub = defineComponent({
   name: 'FaceEditor',
   inheritAttrs: false,
@@ -20,11 +15,11 @@ const FaceEditorStub = defineComponent({
     disabled: Boolean,
     error: Boolean,
     placeholder: String,
-    with_images: Boolean
+    image_edit: Object
   },
   emits: ['update'],
   setup(props, { attrs, expose }) {
-    expose({ focus: vi.fn(), uploader: null })
+    expose({ focus: vi.fn() })
     const editor_attrs = useAttrs()
     return () =>
       h('div', {
@@ -140,11 +135,13 @@ describe('ListItemCard', () => {
     expect(editors[1].props('disabled')).toBe(true)
   })
 
-  test('both faces enable with_images', () => {
-    const wrapper = mount({ card: { id: 42 } })
+  test('each face gets its own image_edit, bound to its side', () => {
+    const wrapper = mount({ card: { id: 42, front_image_path: 'f.png' } })
     const editors = wrapper.face_editors
-    expect(editors[0].props('with_images')).toBe(true)
-    expect(editors[1].props('with_images')).toBe(true)
+    const front = editors[0].props('image_edit')
+    const back = editors[1].props('image_edit')
+    expect(front.has_image.value).toBe(true)
+    expect(back.has_image.value).toBe(false)
   })
 
   // ── Auto-save wiring ──────────────────────────────────────────────────────

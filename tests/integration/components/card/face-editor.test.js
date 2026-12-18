@@ -3,17 +3,11 @@ import { defineComponent, h } from 'vue'
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
 
-// Card stub — renders the #editor named slot and exposes an image_controls
-// object (mirroring the real Card's defineExpose) so FaceEditor's own
-// `uploader` expose can be observed.
 const CardStub = defineComponent({
   name: 'Card',
   inheritAttrs: false,
-  props: ['side', 'mode', 'card_attributes', 'image_editing', 'disabled', 'error'],
-  setup(props, { slots, expose }) {
-    expose({
-      image_controls: props.image_editing ? { openPicker: vi.fn(), onRemove: vi.fn() } : null
-    })
+  props: ['side', 'mode', 'card_attributes', 'image_edit', 'disabled', 'error'],
+  setup(props, { slots }) {
     return () =>
       h(
         'div',
@@ -21,7 +15,7 @@ const CardStub = defineComponent({
           'data-testid': 'card-stub',
           'data-side': props.side,
           'data-mode': props.mode,
-          'data-image-editing': String(!!props.image_editing),
+          'data-image-edit': String(!!props.image_edit),
           'data-disabled': String(!!props.disabled),
           'data-error': String(!!props.error)
         },
@@ -70,6 +64,8 @@ function makeCard(overrides = {}) {
 
 const defaults = { side: 'front', placeholder: 'Type here...' }
 
+const image_edit = { has_image: { value: false } }
+
 const options = { shallow: true, stubs: { Card: CardStub, TextEditor: TextEditorStub } }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -78,7 +74,7 @@ describe('FaceEditor — Card forwarding, with and without images', () => {
   // The old no-images branch dropped `disabled`/`error` on the way to Card —
   // both configurations must forward both, every time.
 
-  test('forwards disabled=true to Card when with_images is false', () => {
+  test('forwards disabled=true to Card without image_edit', () => {
     const editor = FaceEditor.mount({
       ...options,
       props: { ...defaults, card: makeCard(), disabled: true }
@@ -86,7 +82,7 @@ describe('FaceEditor — Card forwarding, with and without images', () => {
     expect(SlotProbe.in(editor, 'card-stub').attr('data-disabled')).toBe('true')
   })
 
-  test('forwards error=true to Card when with_images is false', () => {
+  test('forwards error=true to Card without image_edit', () => {
     const editor = FaceEditor.mount({
       ...options,
       props: { ...defaults, card: makeCard(), error: true }
@@ -94,18 +90,18 @@ describe('FaceEditor — Card forwarding, with and without images', () => {
     expect(SlotProbe.in(editor, 'card-stub').attr('data-error')).toBe('true')
   })
 
-  test('forwards disabled=true to Card when with_images is true', () => {
+  test('forwards disabled=true to Card with image_edit', () => {
     const editor = FaceEditor.mount({
       ...options,
-      props: { ...defaults, card: makeCard(), with_images: true, disabled: true }
+      props: { ...defaults, card: makeCard(), image_edit, disabled: true }
     })
     expect(SlotProbe.in(editor, 'card-stub').attr('data-disabled')).toBe('true')
   })
 
-  test('forwards error=true to Card when with_images is true', () => {
+  test('forwards error=true to Card with image_edit', () => {
     const editor = FaceEditor.mount({
       ...options,
-      props: { ...defaults, card: makeCard(), with_images: true, error: true }
+      props: { ...defaults, card: makeCard(), image_edit, error: true }
     })
     expect(SlotProbe.in(editor, 'card-stub').attr('data-error')).toBe('true')
   })
@@ -118,25 +114,25 @@ describe('FaceEditor — Card forwarding, with and without images', () => {
     expect(SlotProbe.in(without_images, 'card-stub').attr('data-disabled')).toBe('false')
     expect(SlotProbe.in(without_images, 'card-stub').attr('data-error')).toBe('false')
 
-    const with_images = FaceEditor.mount({
+    const with_image_edit = FaceEditor.mount({
       ...options,
-      props: { ...defaults, card: makeCard(), with_images: true }
+      props: { ...defaults, card: makeCard(), image_edit }
     })
-    expect(SlotProbe.in(with_images, 'card-stub').attr('data-disabled')).toBe('false')
-    expect(SlotProbe.in(with_images, 'card-stub').attr('data-error')).toBe('false')
+    expect(SlotProbe.in(with_image_edit, 'card-stub').attr('data-disabled')).toBe('false')
+    expect(SlotProbe.in(with_image_edit, 'card-stub').attr('data-error')).toBe('false')
   })
 
-  test('forwards image_editing=with_images to Card', () => {
+  test('forwards image_edit to Card', () => {
     const editor = FaceEditor.mount({
       ...options,
-      props: { ...defaults, card: makeCard(), with_images: true }
+      props: { ...defaults, card: makeCard(), image_edit }
     })
-    expect(SlotProbe.in(editor, 'card-stub').attr('data-image-editing')).toBe('true')
+    expect(SlotProbe.in(editor, 'card-stub').attr('data-image-edit')).toBe('true')
   })
 
-  test('image_editing defaults to false when with_images is omitted', () => {
+  test('passes no image_edit to Card when omitted', () => {
     const editor = FaceEditor.mount({ ...options, props: { ...defaults, card: makeCard() } })
-    expect(SlotProbe.in(editor, 'card-stub').attr('data-image-editing')).toBe('false')
+    expect(SlotProbe.in(editor, 'card-stub').attr('data-image-edit')).toBe('false')
   })
 })
 
@@ -236,21 +232,6 @@ describe('FaceEditor — text/placeholder/side wiring', () => {
 })
 
 describe('FaceEditor — defineExpose surface', () => {
-  test('uploader surfaces the Card image_controls when images are enabled', () => {
-    const editor = FaceEditor.mount({
-      ...options,
-      props: { ...defaults, card: makeCard(), with_images: true }
-    })
-    expect(editor.wrapper.vm.uploader).not.toBeNull()
-    expect(typeof editor.wrapper.vm.uploader.openPicker).toBe('function')
-    expect(typeof editor.wrapper.vm.uploader.onRemove).toBe('function')
-  })
-
-  test('uploader is null when images are not enabled', () => {
-    const editor = FaceEditor.mount({ ...options, props: { ...defaults, card: makeCard() } })
-    expect(editor.wrapper.vm.uploader).toBeNull()
-  })
-
   test('exposes a focus function', () => {
     const editor = FaceEditor.mount({ ...options, props: { ...defaults, card: makeCard() } })
     expect(typeof editor.wrapper.vm.focus).toBe('function')

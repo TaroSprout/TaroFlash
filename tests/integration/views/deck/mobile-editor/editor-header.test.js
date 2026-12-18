@@ -8,8 +8,8 @@ import { MobileCardEditorHeader } from '@tests/support/views/deck/sections/mobil
 function makeEditorContext(overrides = {}) {
   return {
     saving: ref(false),
-    has_image: ref(false),
-    image_controls: ref(null),
+    current: ref({ id: 1, client_id: 'c1' }),
+    image_edit: { has_image: ref(false), openPicker: vi.fn(), onRemove: vi.fn() },
     moveCard: vi.fn(),
     deleteCard: vi.fn(),
     ...overrides
@@ -41,28 +41,23 @@ describe('EditorHeader', () => {
     expect(wrapper.saving.exists()).toBe(true)
   })
 
-  test('menu options include "add image" when there is no image and image_controls is registered', () => {
-    const context = makeEditorContext({
-      has_image: ref(false),
-      image_controls: ref({ openPicker: vi.fn(), onRemove: vi.fn() })
-    })
+  test('menu options include "add image" when the current face has no image', () => {
+    const context = makeEditorContext()
     const wrapper = mountHeader(context)
     const values = wrapper.menu_dropdown.props('options').map((o) => o.value)
     expect(values).toContain('image-add')
   })
 
-  test('menu options include "replace" and "remove" image when has_image is true', () => {
-    const context = makeEditorContext({
-      has_image: ref(true),
-      image_controls: ref({ openPicker: vi.fn(), onRemove: vi.fn() })
-    })
+  test('menu options include "replace" and "remove" image when the current face has an image', () => {
+    const context = makeEditorContext()
+    context.image_edit.has_image.value = true
     const wrapper = mountHeader(context)
     const values = wrapper.menu_dropdown.props('options').map((o) => o.value)
     expect(values).toEqual(expect.arrayContaining(['image-add', 'image-remove']))
   })
 
-  test('omits image options entirely when image_controls is null (no mounted image layer)', () => {
-    const context = makeEditorContext({ image_controls: ref(null) })
+  test('omits image options entirely when there is no current card', () => {
+    const context = makeEditorContext({ current: ref(undefined) })
     const wrapper = mountHeader(context)
     const values = wrapper.menu_dropdown.props('options').map((o) => o.value)
     expect(values).not.toContain('image-add')
@@ -75,26 +70,19 @@ describe('EditorHeader', () => {
     expect(values).toEqual(expect.arrayContaining(['move', 'delete']))
   })
 
-  test('selecting "image-add" calls image_controls.openPicker', async () => {
-    const openPicker = vi.fn()
-    const context = makeEditorContext({
-      has_image: ref(false),
-      image_controls: ref({ openPicker, onRemove: vi.fn() })
-    })
+  test('selecting "image-add" calls image_edit.openPicker', async () => {
+    const context = makeEditorContext()
     const wrapper = mountHeader(context)
     await wrapper.menu_dropdown.vm.$emit('select', { value: 'image-add' })
-    expect(openPicker).toHaveBeenCalled()
+    expect(context.image_edit.openPicker).toHaveBeenCalled()
   })
 
-  test('selecting "image-remove" calls image_controls.onRemove', async () => {
-    const onRemove = vi.fn()
-    const context = makeEditorContext({
-      has_image: ref(true),
-      image_controls: ref({ openPicker: vi.fn(), onRemove })
-    })
+  test('selecting "image-remove" calls image_edit.onRemove', async () => {
+    const context = makeEditorContext()
+    context.image_edit.has_image.value = true
     const wrapper = mountHeader(context)
     await wrapper.menu_dropdown.vm.$emit('select', { value: 'image-remove' })
-    expect(onRemove).toHaveBeenCalled()
+    expect(context.image_edit.onRemove).toHaveBeenCalled()
   })
 
   test('selecting "move" calls moveCard', async () => {

@@ -3,8 +3,6 @@
   "src/components/card-actions/move-cards-modal.vue": 2,
   "src/components/card/card-cover.vue": 1,
   "src/components/card/face-editor.vue": 1,
-  "src/components/card/face-image-layer.vue": 1,
-  "src/components/card/index.vue": 1,
   "src/components/card/text-editor.vue": 2,
   "src/components/layout-kit/app-window/index.vue": 2,
   "src/components/layout-kit/paged-window/index.vue": 4,

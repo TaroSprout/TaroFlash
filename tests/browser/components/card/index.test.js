@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { Card } from '@tests/support/components/card/card'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
@@ -46,52 +46,36 @@ const options = {
   stubs: { UiCardFrame: false, CardFace: CardFaceStub }
 }
 
-// FaceImageLayer stub — mirrors the real component's defineExpose surface so
-// the card's data-active/data-dragging/data-loading + image_controls wiring
-// (previously owned by the deleted image-uploader.vue wrapper) can be
-// asserted directly on the card root.
+const { emitSfxMock } = vi.hoisted(() => ({ emitSfxMock: vi.fn() }))
+vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock, emitHoverSfx: vi.fn() }))
+
 const FaceImageLayerStub = defineComponent({
   name: 'FaceImageLayer',
-  props: ['card', 'side', 'attributes', 'root', 'disabled'],
-  setup(_props, { expose }) {
-    expose({
-      active: true,
-      dragging: true,
-      pending: true,
-      covered: true,
-      region_dropzone: false,
-      openPicker: vi.fn(),
-      onRemove: vi.fn()
-    })
+  props: ['edit', 'dropzone_mode', 'region_dropzone', 'root', 'disabled'],
+  setup() {
     return () => h('div', { 'data-testid': 'face-image-layer-stub' })
   }
 })
 
-function makeRegionDropzoneStub() {
-  return defineComponent({
-    name: 'FaceImageLayer',
-    props: ['card', 'side', 'attributes', 'root', 'disabled'],
-    setup(_props, { expose }) {
-      expose({
-        active: true,
-        dragging: false,
-        pending: false,
-        covered: false,
-        region_dropzone: true,
-        image_url: 'https://cdn/cards/f.png',
-        error_message: '',
-        openPicker: vi.fn(),
-        onRemove: vi.fn(),
-        onDismissError: vi.fn(),
-        onRegionPointerEnter: vi.fn(),
-        onPointerLeave: vi.fn()
-      })
-      return () => h('div', { 'data-testid': 'face-image-layer-stub' })
-    }
-  })
+function makeFaceEdit(overrides = {}) {
+  return {
+    image_url: ref(undefined),
+    has_image: ref(false),
+    can_upload: ref(true),
+    hovered: ref(false),
+    dragging: ref(false),
+    pending: ref(false),
+    active: ref(false),
+    covered: ref(false),
+    error_message: ref(''),
+    onPointerEnter: vi.fn(),
+    onPointerLeave: vi.fn(),
+    openPicker: vi.fn(),
+    onRemove: vi.fn(),
+    onDismissError: vi.fn(),
+    ...overrides
+  }
 }
-
-const editable = { side: 'front', mode: 'edit', image_editing: true }
 
 const editable_options = {
   shallow: true,
@@ -266,20 +250,23 @@ describe('Card — flip delegates to flipEnter/flipLeave', () => {
 })
 
 describe('Card — edit-state attrs owned by the card root', () => {
-  // Previously set by the deleted image-uploader.vue wrapper; the card root
-  // itself now sources data-active/data-dragging/data-loading off the mounted
-  // FaceImageLayer's exposed state.
-
-  test('sets data-active/data-dragging/data-loading from the image layer', async () => {
-    const card = Card.mount({ ...editable_options, props: editable })
-    await card.wrapper.vm.$nextTick()
+  test('sets data-active/data-dragging/data-loading from image_edit', () => {
+    const image_edit = makeFaceEdit({
+      active: ref(true),
+      dragging: ref(true),
+      pending: ref(true)
+    })
+    const card = Card.mount({
+      ...editable_options,
+      props: { side: 'front', mode: 'edit', image_edit }
+    })
     const root = card.root
     expect(root.attributes('data-active')).toBe('true')
     expect(root.attributes('data-dragging')).toBe('true')
     expect(root.attributes('data-loading')).toBe('true')
   })
 
-  test('omits the edit-state attrs when the image layer is not mounted (view mode)', () => {
+  test('omits the edit-state attrs with no image_edit', () => {
     const card = Card.mount({ ...options, props: { ...defaults, side: 'front', mode: 'view' } })
     const root = card.root
     expect(root.attributes('data-active')).toBeUndefined()
@@ -287,21 +274,58 @@ describe('Card — edit-state attrs owned by the card root', () => {
     expect(root.attributes('data-loading')).toBeUndefined()
   })
 
-  test('mounts the image layer only in edit mode with image_editing on a front/back side', () => {
-    const not_editing = Card.mount({
-      ...options,
-      props: { ...defaults, side: 'front', mode: 'edit', image_editing: false }
+  test('mounts the face image layer in edit mode with image_edit on a front/back side', () => {
+    const card = Card.mount({
+      ...editable_options,
+      props: { side: 'back', mode: 'edit', image_edit: makeFaceEdit() }
     })
-    expect(SlotProbe.in(not_editing, 'face-image-layer-stub').exists).toBe(false)
+    expect(SlotProbe.in(card, 'face-image-layer-stub').exists).toBe(true)
+  })
 
-    const cover_side = Card.mount({
-      shallow: true,
-      props: { side: 'cover', mode: 'edit', image_editing: true },
-      global: {
-        stubs: { UiCardFrame: false, CardFace: CardFaceStub, FaceImageLayer: FaceImageLayerStub }
+  test('does not mount the face image layer without image_edit', () => {
+    const card = Card.mount({ ...editable_options, props: { side: 'front', mode: 'edit' } })
+    expect(SlotProbe.in(card, 'face-image-layer-stub').exists).toBe(false)
+  })
+
+  test('does not mount the face image layer in view mode', () => {
+    const card = Card.mount({
+      ...editable_options,
+      props: { side: 'front', mode: 'view', image_edit: makeFaceEdit() }
+    })
+    expect(SlotProbe.in(card, 'face-image-layer-stub').exists).toBe(false)
+  })
+
+  test('does not mount the face image layer on the cover side', () => {
+    const card = Card.mount({
+      ...editable_options,
+      props: { side: 'cover', mode: 'edit', image_edit: makeFaceEdit() }
+    })
+    expect(SlotProbe.in(card, 'face-image-layer-stub').exists).toBe(false)
+  })
+
+  test('passes corners mode to the layer for a behind layout', () => {
+    const card = Card.mount({
+      ...editable_options,
+      props: {
+        side: 'front',
+        mode: 'edit',
+        image_edit: makeFaceEdit({ has_image: ref(true) }),
+        card_attributes: { front: { image_layout: 'behind' }, back: {} }
       }
     })
-    expect(SlotProbe.in(cover_side, 'face-image-layer-stub').exists).toBe(false)
+    const layer = card.face_image_layer
+    expect(layer.props('dropzone_mode')).toBe('corners')
+    expect(layer.props('region_dropzone')).toBe(false)
+  })
+
+  test('passes region mode to the layer for the default (above) layout with an image', () => {
+    const card = Card.mount({
+      ...editable_options,
+      props: { side: 'front', mode: 'edit', image_edit: makeFaceEdit({ has_image: ref(true) }) }
+    })
+    const layer = card.face_image_layer
+    expect(layer.props('dropzone_mode')).toBe('region')
+    expect(layer.props('region_dropzone')).toBe(true)
   })
 })
 
@@ -382,20 +406,6 @@ describe('Card — disabled prop', () => {
   })
 })
 
-describe('Card — defineExpose image_controls', () => {
-  test('exposes openPicker/onRemove from the mounted image layer', () => {
-    const card = Card.mount({ ...editable_options, props: editable })
-    expect(card.wrapper.vm.image_controls).not.toBeNull()
-    expect(typeof card.wrapper.vm.image_controls.openPicker).toBe('function')
-    expect(typeof card.wrapper.vm.image_controls.onRemove).toBe('function')
-  })
-
-  test('image_controls is null when no image layer is mounted', () => {
-    const card = Card.mount({ ...options, props: { ...defaults, side: 'front', mode: 'view' } })
-    expect(card.wrapper.vm.image_controls).toBeNull()
-  })
-})
-
 describe('Card — #editor slot wrapper', () => {
   test('renders the card__editor wrapper when an #editor slot is provided', () => {
     const card = Card.mount({
@@ -414,43 +424,61 @@ describe('Card — #editor slot wrapper', () => {
 })
 
 describe('Card — region-dropzone image slot substitution', () => {
-  // When the mounted image layer reports region_dropzone, the card fills the
-  // face's #image slot with <image-dropzone> instead of the caller's #image
-  // slot / the face's default <img> — on both the front and back faces.
-
-  test('renders image-dropzone in the front face #image slot, passing the card remove_label', async () => {
-    const card = Card.mount({
-      shallow: true,
-      props: { side: 'front', mode: 'edit', image_editing: true },
-      global: {
-        stubs: {
-          UiCardFrame: false,
-          CardFace: CardFaceStub,
-          FaceImageLayer: makeRegionDropzoneStub()
-        }
+  function mountRegion(props = {}) {
+    return Card.mount({
+      ...editable_options,
+      props: {
+        side: 'front',
+        mode: 'edit',
+        image_edit: makeFaceEdit({
+          has_image: ref(true),
+          image_url: ref('https://cdn/cards/f.png')
+        }),
+        ...props
       }
     })
-    await card.wrapper.vm.$nextTick()
+  }
+
+  test('renders image-dropzone in the front face #image slot, passing the card remove_label', () => {
+    const card = mountRegion()
     const dropzone = card.image_dropzone
     expect(dropzone.exists()).toBe(true)
     expect(dropzone.props('remove_label')).toBe('Remove image')
+    expect(dropzone.props('image')).toBe('https://cdn/cards/f.png')
   })
 
-  test('renders image-dropzone in the back face #image slot, passing the card remove_label', async () => {
-    const card = Card.mount({
-      shallow: true,
-      props: { side: 'back', mode: 'edit', image_editing: true },
-      global: {
-        stubs: {
-          UiCardFrame: false,
-          CardFace: CardFaceStub,
-          FaceImageLayer: makeRegionDropzoneStub()
-        }
-      }
-    })
-    await card.wrapper.vm.$nextTick()
-    const dropzone = card.image_dropzone
-    expect(dropzone.exists()).toBe(true)
-    expect(dropzone.props('remove_label')).toBe('Remove image')
+  test('renders image-dropzone in the back face #image slot', () => {
+    const card = mountRegion({ side: 'back' })
+    expect(card.image_dropzone.exists()).toBe(true)
+  })
+
+  test('does not render the region dropzone when disabled', () => {
+    const card = mountRegion({ disabled: true })
+    expect(card.image_dropzone.exists()).toBe(false)
+  })
+
+  test('does not render the region dropzone for a behind layout', () => {
+    const card = mountRegion({ card_attributes: { front: { image_layout: 'behind' }, back: {} } })
+    expect(card.image_dropzone.exists()).toBe(false)
+  })
+
+  test('region pointerenter plays the hover chime and reaches onPointerEnter', async () => {
+    const card = mountRegion()
+
+    await card.image_dropzone.trigger('pointerenter')
+
+    expect(emitSfxMock).toHaveBeenCalledWith('gesture.tick')
+    expect(card.wrapper.props('image_edit').onPointerEnter).toHaveBeenCalled()
+  })
+
+  test('region browse/remove reach image_edit', async () => {
+    const card = mountRegion()
+    const image_edit = card.wrapper.props('image_edit')
+
+    card.image_dropzone.vm.$emit('browse')
+    card.image_dropzone.vm.$emit('remove')
+
+    expect(image_edit.openPicker).toHaveBeenCalled()
+    expect(image_edit.onRemove).toHaveBeenCalled()
   })
 })

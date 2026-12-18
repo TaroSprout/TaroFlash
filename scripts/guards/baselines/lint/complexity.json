@@ -7,6 +7,7 @@
   "src/api/decks/db/index.ts": 1,
   "src/composables/deck/editor.ts": 1,
   "src/composables/dock/resolve.ts": 1,
+  "src/composables/study-session/study-session.ts": 1,
   "src/composables/ui/staged-tap.ts": 1,
   "src/platform/auth.ts": 1,
   "src/stores/notice-store.ts": 1,
@@ -17,6 +18,5 @@
   "src/views/admin/color-page/use-color-tuner.ts": 1,
   "src/views/deck/composables/edit-menu.ts": 1,
   "src/views/deck/composables/list-controller.ts": 1,
-  "src/views/study-session/shell/session-runner.ts": 1,
-  "src/composables/study-session/study-session.ts": 1
+  "src/views/study-session/shell/session-runner.ts": 1
 }
