@@ -2,7 +2,7 @@ import { dirname, posix } from 'node:path'
 
 const MODULE_TOPS = new Set(['api', 'components', 'composables', 'stores', 'views'])
 
-const ROOT_MODULES = new Set(['overlay', 'layout-context'])
+const ROOT_MODULES = new Set(['overlay', 'layout-context', 'sync'])
 
 const KIT_FOLDERS = new Set(['components/ui-kit', 'components/layout-kit'])
 
