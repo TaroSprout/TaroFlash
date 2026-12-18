@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-03T00:00:00Z
+lastUpdated: 2026-12-17T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 paths:
   - '.claude/rules/task-board-schema.md'
@@ -54,6 +54,8 @@ Graveyard
   rationale.
   - **A checked item is approved; an unchecked one is proposed and waits on the user.**
   - **Only the user checks an item.**
+  - **`Decided` holds only what is not yet built.** When a build merges, each item its record
+    delivers is deleted — after folding it into `Shape` first, if `Shape` doesn't already state it.
 - **`Not specified`**: one question-shaped bullet per patch of in-scope fog, saying why it's still
   fog where you know.
   - **A settled patch's bullet is deleted** once it lands as a `Decided` item or a scoped build.
@@ -76,7 +78,9 @@ Graveyard
 - **Its fields are `Epic` (the scoped epic) and `Status` `In Progress`**; every other field stays
   unset.
 - **Its title is the scope's one-line build, in product terms.**
-- **Its body is the signed-off scope's `Done when` lines, as a bulleted list,** and nothing else.
+- **Its body is the signed-off scope's `Done when` lines, as a bulleted list, then a `### Delivers`
+  heading listing each checked `Decided` item the build delivers in full, verbatim,** and nothing
+  else. A build that delivers no whole item has no `Delivers` heading.
 - **Set `Status` to `Review` when the build's PR opens.**
 - **Set `Status` to `Done` when the build's PR merges.**
 - **Set `Finished Date` to the build's PR merge date.**
