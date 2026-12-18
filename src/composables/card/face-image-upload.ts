@@ -55,6 +55,7 @@ export function useFaceImageUpload({ card, side }: UseFaceImageUploadOptions): F
     dragging,
     error: file_error,
     clearError,
+    cancelDrag,
     accept,
     browse,
     onFileChange,
@@ -199,6 +200,7 @@ export function useFaceImageUpload({ card, side }: UseFaceImageUploadOptions): F
 
   function reset() {
     clearError()
+    cancelDrag()
     onPointerLeave()
   }
 

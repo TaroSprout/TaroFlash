@@ -69,6 +69,9 @@ vi.mock('@/composables/card/image-dropzone', () => ({
       clearError: vi.fn(() => {
         mockFileError.value = null
       }),
+      cancelDrag: vi.fn(() => {
+        mockDragging.value = false
+      }),
       accept: 'image/*',
       browse: vi.fn(),
       onFileChange: vi.fn(),
@@ -680,6 +683,18 @@ describe('useFaceImageUpload — reset', () => {
     expect(mockFileError.value).toBeNull()
     expect(result.hovered.value).toBe(false)
     expect(result.active.value).toBe(false)
+    unmount()
+  })
+
+  test('clears a drag still in progress so a reopened editor is not covered', () => {
+    const { result, unmount } = withUpload()
+    mockDragging.value = true
+    expect(result.covered.value).toBe(true)
+
+    result.reset()
+
+    expect(result.dragging.value).toBe(false)
+    expect(result.covered.value).toBe(false)
     unmount()
   })
 })

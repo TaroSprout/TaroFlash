@@ -62,6 +62,14 @@ describe('useImageDropzone', () => {
     expect(dz.dragging.value).toBe(false)
   })
 
+  test('cancelDrag clears dragging even after nested enters', () => {
+    const dz = setup()
+    dz.onDragEnter(dropEvent())
+    dz.onDragEnter(dropEvent())
+    dz.cancelDrag()
+    expect(dz.dragging.value).toBe(false)
+  })
+
   test('onDrop resets the counter so dragging clears even after nested enters', () => {
     const dz = setup()
     dz.onDragEnter(dropEvent())

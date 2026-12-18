@@ -52,6 +52,10 @@ export function useImageDropzone({
     error.value = null
   }
 
+  function cancelDrag() {
+    drag_counter.value = 0
+  }
+
   function browse() {
     fileInput.value?.click()
   }
@@ -127,6 +131,7 @@ export function useImageDropzone({
     dragging,
     error,
     clearError,
+    cancelDrag,
     browse,
     onFileChange,
     onDragEnter,
