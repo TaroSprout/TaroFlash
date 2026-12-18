@@ -1,6 +1,7 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { defineComponent, h, ref } from 'vue'
 import { Card } from '@tests/support/components/card/card'
+import { makeImageEdit } from '@tests/support/components/card/image-edit'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // Stub GSAP so transition hooks don't error in browser mode
@@ -56,26 +57,6 @@ const FaceImageLayerStub = defineComponent({
     return () => h('div', { 'data-testid': 'face-image-layer-stub' })
   }
 })
-
-function makeFaceEdit(overrides = {}) {
-  return {
-    image_url: ref(undefined),
-    has_image: ref(false),
-    can_upload: ref(true),
-    hovered: ref(false),
-    dragging: ref(false),
-    pending: ref(false),
-    active: ref(false),
-    covered: ref(false),
-    error_message: ref(''),
-    onPointerEnter: vi.fn(),
-    onPointerLeave: vi.fn(),
-    openPicker: vi.fn(),
-    onRemove: vi.fn(),
-    onDismissError: vi.fn(),
-    ...overrides
-  }
-}
 
 const editable_options = {
   shallow: true,
@@ -316,7 +297,7 @@ describe('Card — caller face overrides', () => {
 
 describe('Card — edit-state attrs owned by the card root', () => {
   test('sets data-active/data-dragging/data-loading from image_edit', () => {
-    const image_edit = makeFaceEdit({
+    const image_edit = makeImageEdit({
       active: ref(true),
       dragging: ref(true),
       pending: ref(true)
@@ -342,7 +323,7 @@ describe('Card — edit-state attrs owned by the card root', () => {
   test('mounts the face image layer in edit mode with image_edit on a front/back side', () => {
     const card = Card.mount({
       ...editable_options,
-      props: { side: 'back', mode: 'edit', image_edit: makeFaceEdit() }
+      props: { side: 'back', mode: 'edit', image_edit: makeImageEdit() }
     })
     expect(SlotProbe.in(card, 'face-image-layer-stub').exists).toBe(true)
   })
@@ -355,7 +336,7 @@ describe('Card — edit-state attrs owned by the card root', () => {
   test('does not mount the face image layer in view mode', () => {
     const card = Card.mount({
       ...editable_options,
-      props: { side: 'front', mode: 'view', image_edit: makeFaceEdit() }
+      props: { side: 'front', mode: 'view', image_edit: makeImageEdit() }
     })
     expect(SlotProbe.in(card, 'face-image-layer-stub').exists).toBe(false)
   })
@@ -363,7 +344,7 @@ describe('Card — edit-state attrs owned by the card root', () => {
   test('does not mount the face image layer on the cover side', () => {
     const card = Card.mount({
       ...editable_options,
-      props: { side: 'cover', mode: 'edit', image_edit: makeFaceEdit() }
+      props: { side: 'cover', mode: 'edit', image_edit: makeImageEdit() }
     })
     expect(SlotProbe.in(card, 'face-image-layer-stub').exists).toBe(false)
   })
@@ -374,7 +355,7 @@ describe('Card — edit-state attrs owned by the card root', () => {
       props: {
         side: 'front',
         mode: 'edit',
-        image_edit: makeFaceEdit({ has_image: ref(true) }),
+        image_edit: makeImageEdit({ has_image: ref(true) }),
         card_attributes: { front: { image_layout: 'behind' }, back: {} }
       }
     })
@@ -386,7 +367,7 @@ describe('Card — edit-state attrs owned by the card root', () => {
   test('passes region mode to the layer for the default (above) layout with an image', () => {
     const card = Card.mount({
       ...editable_options,
-      props: { side: 'front', mode: 'edit', image_edit: makeFaceEdit({ has_image: ref(true) }) }
+      props: { side: 'front', mode: 'edit', image_edit: makeImageEdit({ has_image: ref(true) }) }
     })
     const layer = card.face_image_layer
     expect(layer.props('dropzone_mode')).toBe('region')
@@ -395,26 +376,6 @@ describe('Card — edit-state attrs owned by the card root', () => {
 })
 
 describe('Card — cover-image edit layer', () => {
-  function makeImageEdit(overrides = {}) {
-    return {
-      has_image: { value: false },
-      dragging: { value: false },
-      error_message: { value: '' },
-      accept: 'image/*',
-      file_input: { value: null },
-      root: { value: null },
-      onFileChange: vi.fn(),
-      onDragEnter: vi.fn(),
-      onDragLeave: vi.fn(),
-      onDragOver: vi.fn(),
-      onDrop: vi.fn(),
-      openPicker: vi.fn(),
-      onRemove: vi.fn(),
-      onDismissError: vi.fn(),
-      ...overrides
-    }
-  }
-
   test('mounts cover-image-layer when image_edit is set on the cover side', () => {
     const card = Card.mount({
       ...options,
@@ -495,7 +456,7 @@ describe('Card — region-dropzone image slot substitution', () => {
       props: {
         side: 'front',
         mode: 'edit',
-        image_edit: makeFaceEdit({
+        image_edit: makeImageEdit({
           has_image: ref(true),
           image_url: ref('https://cdn/cards/f.png')
         }),

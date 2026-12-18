@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { defineComponent, h, nextTick, ref, shallowRef } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 
 // ── Hoisted mocks ────────────────────────────────────────────────────────────
 
@@ -59,35 +59,9 @@ const ImageDropzoneStub = defineComponent({
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { FaceImageLayer } from '@tests/support/components/card/face-image-layer/face-image-layer'
+import { makeImageEdit } from '@tests/support/components/card/image-edit'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-
-function makeEdit() {
-  return {
-    accept: 'image/png,image/jpeg',
-    file_input: shallowRef(null),
-    root: shallowRef(null),
-    image_url: ref(undefined),
-    has_image: ref(false),
-    can_upload: ref(true),
-    hovered: ref(false),
-    dragging: ref(false),
-    pending: ref(false),
-    active: ref(false),
-    covered: ref(false),
-    error_message: ref(''),
-    onFileChange: vi.fn(),
-    onDragEnter: vi.fn(),
-    onDragLeave: vi.fn(),
-    onDragOver: vi.fn(),
-    onDrop: vi.fn(),
-    onPointerEnter: vi.fn(),
-    onPointerLeave: vi.fn(),
-    openPicker: vi.fn(),
-    onRemove: vi.fn(),
-    onDismissError: vi.fn()
-  }
-}
 
 const defaults = () => ({
   edit: state.upload,
@@ -107,7 +81,7 @@ const options = {
 }
 
 beforeEach(() => {
-  state.upload = makeEdit()
+  state.upload = makeImageEdit()
   state.is_coarse = ref(false)
   playButtonTapMock.mockClear()
 })
@@ -242,7 +216,7 @@ describe('FaceImageLayer — image dropzone (corners mode)', () => {
 describe('FaceImageLayer — hidden file input', () => {
   test('forwards accept from edit.accept', () => {
     const layer = FaceImageLayer.mount({ ...options, props: defaults() })
-    expect(layer.file_input.attributes('accept')).toBe('image/png,image/jpeg')
+    expect(layer.file_input.attributes('accept')).toBe(state.upload.accept)
   })
 
   test('the change event reaches onFileChange', async () => {

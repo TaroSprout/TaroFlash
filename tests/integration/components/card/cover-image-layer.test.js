@@ -1,6 +1,7 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { defineComponent, h, nextTick, shallowRef } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import { CoverImageLayer } from '@tests/support/components/card/cover-image-layer/cover-image-layer'
+import { makeImageEdit } from '@tests/support/components/card/image-edit'
 import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // ── Stubs ────────────────────────────────────────────────────────────────────
@@ -69,28 +70,6 @@ const FaceOverlayStub = defineComponent({
 })
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-
-function makeImageEdit(overrides = {}) {
-  return {
-    accept: 'image/png,image/jpeg,image/webp,image/gif',
-    // A real shallowRef, not a plain { value } object — the component binds
-    // it with `:ref`, which Vue resolves as a proper Ref.
-    file_input: shallowRef(null),
-    root: shallowRef(null),
-    dragging: { value: false },
-    has_image: { value: false },
-    error_message: { value: '' },
-    onFileChange: vi.fn(),
-    onDragEnter: vi.fn(),
-    onDragLeave: vi.fn(),
-    onDragOver: vi.fn(),
-    onDrop: vi.fn(),
-    openPicker: vi.fn(),
-    onRemove: vi.fn(),
-    onDismissError: vi.fn(),
-    ...overrides
-  }
-}
 
 const defaults = () => ({ edit: makeImageEdit(), root: null })
 
