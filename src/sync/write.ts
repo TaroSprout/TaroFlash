@@ -2,7 +2,11 @@ import { eq, sql } from 'drizzle-orm'
 import { driverError, typedQueries, type Database, type Executor } from '@/platform/database'
 import { unsentChanges } from './tables/unsent-changes'
 
-export type ApplyWrite<Args> = (tx: Executor, args: Args) => Promise<readonly string[]>
+export type ApplyWrite<Args> = (
+  tx: Executor,
+  args: Args,
+  member_id: string
+) => Promise<readonly string[]>
 
 export type Write<Args> = { name: string; format: number; apply: ApplyWrite<Args> }
 
@@ -51,7 +55,7 @@ function applyAndLog<Args>(write: Write<Args>, change: Change<Args>) {
 
     if (seen) return { change_id: change.change_id, tables: [], logged: false }
 
-    const touched = await write.apply(tx, change.args)
+    const touched = await write.apply(tx, change.args, change.member_id)
 
     await appendUnsent(tx, write, change)
 
