@@ -9,6 +9,7 @@ vi.mock('@/api/changes', () => ({ sendChanges: sendChangesMock }))
 
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { changeUpgrades, createChanges, defineWrite, newChangeId, sendBatch } from '@/sync'
+import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
 
@@ -78,11 +79,6 @@ async function tableNames() {
   return rows.map((row) => row.name)
 }
 
-async function userVersion() {
-  const [row] = await db.query('PRAGMA user_version')
-  return row.user_version
-}
-
 async function columnInfo(table, column) {
   const rows = await db.query(`PRAGMA table_info(${table})`)
   return rows.find((row) => row.name === column)
@@ -121,7 +117,7 @@ describe('fresh database', () => {
 
     expect(names).toEqual(expect.arrayContaining(STUDY_TABLES))
     for (const table of STUDY_TABLES) expect(await count(table)).toBe(0)
-    expect(await userVersion()).toBe(changeUpgrades.length)
+    expect(await readPragma(db, 'user_version')).toBe(changeUpgrades.length)
   })
 
   test('deck and card ids are text primary keys', async () => {
@@ -168,7 +164,7 @@ describe('upgrading from version 1', () => {
     const changes = createChanges(db)
 
     expect(await unsentIds(changes)).toEqual([change_id])
-    expect(await userVersion()).toBe(2)
+    expect(await readPragma(db, 'user_version')).toBe(2)
     expect(await tableNames()).toEqual(expect.arrayContaining(STUDY_TABLES))
   })
 

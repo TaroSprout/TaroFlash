@@ -2,6 +2,7 @@ import { describe, test, expect, vi } from 'vite-plus/test'
 import { DatabaseBusyError, DatabaseNewerThanAppError } from '@/platform/database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { bootDeviceDatabase, changeUpgrades } from '@/sync'
+import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 
 async function openUpgraded(_name, upgrades) {
@@ -30,10 +31,9 @@ describe('bootDeviceDatabase', () => {
 
   test('a fresh database ends at the latest version with the unsent log', async () => {
     const { db } = await bootDeviceDatabase(openUpgraded)
-    const [version] = await db.query('PRAGMA user_version')
     const tables = await db.query("select name from sqlite_master where type = 'table'")
 
-    expect(version.user_version).toBe(changeUpgrades.length)
+    expect(await readPragma(db, 'user_version')).toBe(changeUpgrades.length)
     expect(tables.map((row) => row.name)).toContain('unsent_changes')
     await db.close()
   })
