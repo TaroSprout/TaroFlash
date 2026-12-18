@@ -10,6 +10,7 @@ const RANKS = {
   api: 3,
   'supabase-client': 3,
   sfx: 4,
+  sync: 4,
   stores: 5,
   'layout-context': 6,
   overlay: 7,
