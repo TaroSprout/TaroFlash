@@ -31,11 +31,11 @@ Write the agreed change up as `<proposal>` in the conversation's own terms, then
 ## From an epic
 
 1. **Close merged builds.** For each of the epic's build records in `Review`, find its PR with
-   `gh pr list --state merged --search "TARO-<ID> in:title"`; a merged one gets `Status` `Done` and
-   `Finished Date` set to its merge date, read back per
-   [`task-board-schema`](../../rules/task-board-schema.md). Then retire the `Decided` items its
-   record delivers, per [`epic-authoring`](../../rules/epic-authoring.md#tabs), and name each in
-   one line in your next report.
+   `gh pr list --state merged --search "TARO-<ID> in:title"`. For a merged one, first retire the
+   `Decided` items its record delivers, per [`epic-authoring`](../../rules/epic-authoring.md#tabs),
+   and read the epic back; only then set `Status` `Done` and `Finished Date` to its merge date, read
+   back per [`task-board-schema`](../../rules/task-board-schema.md), so a failed retire is retried
+   on the next run. Name each retired item in one line in your next report.
 2. **Scope.** Dispatch one subagent with `scope.md` verbatim, filling only `<epic-url>` and `<base>`
    — the build's base branch, resolved per [`plan-build`](../plan-build/core.md#where) — and never
    mention a later step to it. When it reports fog instead of a build, go to Settle. Otherwise
@@ -71,7 +71,9 @@ plan, build, sign-off, or feedback settles something, write it to the epic per
   - **`Decided` is append-only: a new item goes at the end of the list**, never between existing
     ones.
   - **Changing a decision deletes the old item and appends the new one** — never edit an item in
-    place.
+    place. When the old item is in this build's record's `Delivers`, swap it there too.
+  - **Before the build's PR opens, check the record's `Delivers` against what the build actually
+    delivers** and drop any item it no longer does in full.
   - **Before appending, read the whole list for items the new one conflicts with**, and delete each.
   - **A later item overrides an earlier one it conflicts with**, so a conflict missed on append is
     settled by order, not fog.
