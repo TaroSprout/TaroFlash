@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(33);
+SELECT plan(34);
 
 SELECT tests.create_user('70707070-7070-7070-7070-707070707001'::uuid, 'change_log_alice');
 SELECT tests.create_user('70707070-7070-7070-7070-707070707002'::uuid, 'change_log_bob');
@@ -98,6 +98,16 @@ SELECT throws_ok(
   '54000',
   NULL,
   'a batch of 501 changes raises'
+);
+
+SELECT throws_ok(
+  $$ SELECT public.append_changes(jsonb_build_array(
+       jsonb_build_object('change_id', gen_random_uuid(), 'write_name', 'cards.save', 'format', 1, 'args', '{}'::jsonb),
+       jsonb_build_object('change_id', gen_random_uuid(), 'write_name', 'cards.save', 'format', 1, 'args', to_jsonb(repeat('x', 70000)))
+     )) $$,
+  '54000',
+  NULL,
+  'a batch with a change over 64 KB raises'
 );
 
 SELECT is(
