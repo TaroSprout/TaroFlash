@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, shallowRef } from 'vue'
 import { createEventHook } from '@/utils/event-hook'
-import { createRetryTimer } from '@/utils/retry/backoff'
+import { createRetryPolicy } from '@/sync'
 import type { DeviceStorage } from './device-storage'
 import type { SyncDomain, SyncLane, SyncOp, SyncSent } from './domain'
 import { useQueue, useOutboxReads, type Queue } from './queue'
@@ -13,8 +13,6 @@ type Send<Op extends SyncOp, Reply> = SyncDomain<Op, unknown, Reply>['send']
 type Ready = () => Promise<unknown> | undefined
 
 export type LaneControls = Omit<ReturnType<typeof createLane<SyncOp, unknown, unknown>>, 'lane'>
-
-const RETRY_TRIGGERS = ['online', 'focus'] as const
 
 async function post<Op extends SyncOp, Reply>(
   send: Send<Op, Reply>,
@@ -45,32 +43,22 @@ function createWaiters() {
 }
 
 function useRetryPolicy(retry: () => void) {
-  const timer = createRetryTimer(retry)
+  const policy = createRetryPolicy(retry)
   const failed = shallowRef(false)
 
-  for (const trigger of RETRY_TRIGGERS) window.addEventListener(trigger, retryNow)
-
-  onScopeDispose(stopListening)
+  onScopeDispose(policy.stop)
 
   function fail(): void {
     failed.value = true
-    timer.schedule()
+    policy.fail()
   }
 
   function clear(): void {
     failed.value = false
-    timer.reset()
+    policy.clear()
   }
 
-  function retryNow(): void {
-    if (failed.value) retry()
-  }
-
-  function stopListening(): void {
-    for (const trigger of RETRY_TRIGGERS) window.removeEventListener(trigger, retryNow)
-  }
-
-  return { failed, fail, clear, cancel: timer.cancel }
+  return { failed, fail, clear, cancel: policy.cancel }
 }
 
 function useSendLoop<Op extends SyncOp>(queue: Queue<Op>, ready: Ready, deliver: Deliver<Op>) {
