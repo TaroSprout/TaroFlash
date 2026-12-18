@@ -10,6 +10,11 @@ export function nodeConnection(path = ':memory:') {
       db.prepare(sql).run(...params)
     },
     all: async (sql, params) => db.prepare(sql).all(...params),
+    values: async (sql, params) => {
+      const statement = db.prepare(sql)
+      statement.setReturnArrays(true)
+      return statement.all(...params)
+    },
     close: async () => db.close()
   }
 }

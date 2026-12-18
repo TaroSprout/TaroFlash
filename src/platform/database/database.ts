@@ -27,6 +27,10 @@ function transactionHandle(connection: Connection) {
     async query<T extends Row = Row>(sql: string, params: SqlValue[] = []) {
       guard()
       return connection.all(sql, params) as Promise<T[]>
+    },
+    async values(sql, params = []) {
+      guard()
+      return connection.values(sql, params)
     }
   }
 
@@ -68,6 +72,7 @@ export function createDatabase(connection: Connection): Database {
     exec: (sql, params = []) => enqueue(() => connection.run(sql, params)),
     query: <T extends Row = Row>(sql: string, params: SqlValue[] = []) =>
       enqueue(() => connection.all(sql, params) as Promise<T[]>),
+    values: (sql, params = []) => enqueue(() => connection.values(sql, params)),
     transaction: (fn) => enqueue(() => runTransaction(connection, fn)),
     close: () => enqueue(() => connection.close())
   }

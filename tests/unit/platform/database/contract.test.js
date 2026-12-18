@@ -27,6 +27,27 @@ describe('exec and query', () => {
   })
 })
 
+describe('values', () => {
+  test('rows read back as arrays and keep duplicate column names', async () => {
+    await db.exec("insert into notes (body) values ('first')")
+
+    const rows = await db.values(
+      'select a.id, b.id, a.body from notes a join notes b on a.id = b.id'
+    )
+
+    expect(rows).toEqual([[1, 1, 'first']])
+  })
+
+  test('a transaction handle reads arrays too', async () => {
+    const rows = await db.transaction(async (tx) => {
+      await tx.exec('insert into notes (body) values (?)', ['inside'])
+      return tx.values('select body from notes')
+    })
+
+    expect(rows).toEqual([['inside']])
+  })
+})
+
 describe('bound params', () => {
   test('string, number, null and blob values round-trip', async () => {
     await db.exec('create table bag (s text, n real, z, b blob)')

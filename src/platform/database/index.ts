@@ -6,6 +6,7 @@ import DatabaseWorker from './worker.ts?worker'
 
 export type { Database, Executor, Row, SqlValue, Upgrade } from './types'
 export { DatabaseBusyError, DatabaseNewerThanAppError } from './errors'
+export { typedQueries, type TypedQueries } from './typed'
 
 async function startWorker(name: string) {
   const worker = new DatabaseWorker()
