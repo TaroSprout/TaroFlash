@@ -247,6 +247,71 @@ describe('Card — flip delegates to flipEnter/flipLeave', () => {
     expect(flipLeaveMock).toHaveBeenCalledWith(expect.anything(), 'y', expect.any(Function))
     expect(card.emitted('flip-out-complete')).toBeTruthy()
   })
+
+  test('flips front to back, swapping one face for the other', async () => {
+    const card = Card.mount({
+      props: { side: 'front', front_text: 'Q', back_text: 'A' },
+      stubs: { transition: false }
+    })
+    flipEnterMock.mockClear()
+    flipLeaveMock.mockClear()
+
+    await card.setProps({ side: 'back' })
+    await vi.waitFor(() => expect(card.emitted('flip-complete')).toBeTruthy())
+
+    expect(flipLeaveMock).toHaveBeenCalledOnce()
+    expect(flipEnterMock).toHaveBeenCalledOnce()
+    expect(card.face.attributes('data-testid')).toBe('card-face__back')
+  })
+
+  test('flips back to front', async () => {
+    const card = Card.mount({ props: { side: 'back' }, stubs: { transition: false } })
+
+    await card.setProps({ side: 'front' })
+    await vi.waitFor(() => expect(card.emitted('flip-complete')).toBeTruthy())
+
+    expect(card.face.attributes('data-testid')).toBe('card-face__front')
+  })
+})
+
+describe('Card — caller face overrides', () => {
+  test('a #front override replaces the front face', () => {
+    const card = Card.mount({
+      ...options,
+      props: { side: 'front' },
+      slots: { front: '<div data-testid="front-override">f</div>' }
+    })
+    expect(SlotProbe.in(card, 'front-override').exists).toBe(true)
+    expect(card.face.exists()).toBe(false)
+  })
+
+  test('a #back override replaces the back face', () => {
+    const card = Card.mount({
+      ...options,
+      props: { side: 'back' },
+      slots: { back: '<div data-testid="back-override">b</div>' }
+    })
+    expect(SlotProbe.in(card, 'back-override').exists).toBe(true)
+    expect(card.face.exists()).toBe(false)
+  })
+
+  test('a #front override does not apply on the back side', () => {
+    const card = Card.mount({
+      ...options,
+      props: { side: 'back' },
+      slots: { front: '<div data-testid="front-override">f</div>' }
+    })
+    expect(SlotProbe.in(card, 'front-override').exists).toBe(false)
+    expect(card.face.exists()).toBe(true)
+  })
+
+  test('the active face gets its own side text', () => {
+    const card = Card.mount({
+      ...options,
+      props: { side: 'back', front_text: 'Q', back_text: 'A' }
+    })
+    expect(card.face.props('text')).toBe('A')
+  })
 })
 
 describe('Card — edit-state attrs owned by the card root', () => {

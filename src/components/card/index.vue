@@ -53,20 +53,15 @@ const root = useTemplateRef<InstanceType<typeof UiCardFrame>>('root')
 
 const root_el = computed(() => (root.value?.$el as HTMLElement | undefined) ?? null)
 
-const front_image_url = computed(() => {
-  if (!front_image_path) return undefined
-
-  return cardImageUrl(front_image_path)
-})
-
-const back_image_url = computed(() => {
-  if (!back_image_path) return undefined
-
-  return cardImageUrl(back_image_path)
-})
-
 const face_edit = computed(() => (mode === 'edit' && side !== 'cover' ? image_edit : undefined))
 const active_face = computed<'front' | 'back'>(() => (side === 'back' ? 'back' : 'front'))
+const face_image_url = computed(() => {
+  const path = active_face.value === 'front' ? front_image_path : back_image_path
+
+  if (!path) return undefined
+
+  return cardImageUrl(path)
+})
 const dropzone_mode = computed(() => {
   const layout =
     card_attributes?.[active_face.value]?.image_layout ?? CARD_ATTRIBUTES_DEFAULTS.image_layout
@@ -134,52 +129,14 @@ function onLeave(el: Element, done: () => void) {
     <transition :css="false" mode="out-in" @enter="onEnter" @leave="onLeave">
       <card-cover v-if="side === 'cover'" :cover="cover_config" />
 
-      <slot name="front" v-else-if="side === 'front'">
+      <slot v-else :key="active_face" :name="active_face">
         <card-face
-          data-testid="card-face__front"
+          :data-testid="active_face === 'front' ? 'card-face__front' : 'card-face__back'"
           :class="face_classes"
-          :image="front_image_url"
-          :text="front_text"
+          :image="face_image_url"
+          :text="active_face === 'front' ? front_text : back_text"
           :mode="mode"
-          :attributes="card_attributes?.front"
-        >
-          <template v-if="region_dropzone && image_edit" #image>
-            <image-dropzone
-              mode="region"
-              :image="image_edit.image_url.value"
-              :active="image_edit.active.value"
-              :error="image_edit.error_message.value"
-              :remove_label="t('card.image-editor.remove-image-button')"
-              @pointerenter="onRegionPointerEnter"
-              @pointerleave="image_edit.onPointerLeave"
-              @browse="image_edit.openPicker"
-              @remove="image_edit.onRemove"
-              @dismiss-error="image_edit.onDismissError"
-            />
-          </template>
-          <template v-else #image>
-            <slot name="image"></slot>
-          </template>
-          <template v-if="$slots.editor" #editor>
-            <div
-              data-testid="card__editor"
-              :inert="face_edit?.covered.value || undefined"
-              class="h-full w-full"
-            >
-              <slot name="editor"></slot>
-            </div>
-          </template>
-        </card-face>
-      </slot>
-
-      <slot name="back" v-else-if="side === 'back'">
-        <card-face
-          data-testid="card-face__back"
-          :class="face_classes"
-          :image="back_image_url"
-          :text="back_text"
-          :mode="mode"
-          :attributes="card_attributes?.back"
+          :attributes="card_attributes?.[active_face]"
         >
           <template v-if="region_dropzone && image_edit" #image>
             <image-dropzone
