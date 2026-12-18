@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm'
 import { driverError, typedQueries, type Database, type Executor } from '@/platform/database'
-import { unsentChanges } from './tables'
+import { unsentChanges } from './tables/unsent-changes'
 
 export type ApplyWrite<Args> = (tx: Executor, args: Args) => Promise<readonly string[]>
 
