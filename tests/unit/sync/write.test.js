@@ -24,6 +24,15 @@ const failingWrite = defineWrite('failing', 1, async (tx, args) => {
   throw write_error
 })
 
+const clashingWrite = defineWrite('clashing', 1, async (tx, args) => {
+  await tx.exec('insert into notes (body) values (?)', [args.body])
+  await tx.exec(
+    "insert into unsent_changes (change_id, member_id, write_name, format, args) values (?, 'other', 'other', 1, '{}')",
+    [args.change_id]
+  )
+  return ['notes']
+})
+
 function change(args, member_id = 'member-a') {
   return { change_id: newChangeId(), member_id, args }
 }
@@ -68,6 +77,19 @@ describe('applying a write', () => {
 
     expect(await count('notes')).toBe(0)
     expect(await count('unsent_changes')).toBe(0)
+  })
+
+  test('a failed log append undoes the applied rows and rethrows', async () => {
+    const listener = vi.fn()
+    const made = change({ body: 'unlogged' })
+    made.args.change_id = made.change_id
+    changes.onTouched(listener)
+
+    await expect(changes.run(clashingWrite, made)).rejects.toThrow(/UNIQUE/)
+
+    expect(await count('notes')).toBe(0)
+    expect(await count('unsent_changes')).toBe(0)
+    expect(listener).not.toHaveBeenCalled()
   })
 
   test('the same change id twice applies once and logs one entry', async () => {
@@ -123,6 +145,22 @@ describe('touched tables', () => {
     await changes.run(addNote, made)
 
     expect(listener).toHaveBeenCalledOnce()
+  })
+
+  test('a throwing listener neither fails the write nor silences later listeners', async () => {
+    const later = vi.fn()
+    changes.onTouched(() => {
+      throw new Error('listener failed')
+    })
+    changes.onTouched(later)
+
+    const made = change({ body: 'saved' })
+
+    await expect(changes.run(addNote, made)).resolves.toEqual({
+      change_id: made.change_id,
+      tables: ['notes']
+    })
+    expect(later).toHaveBeenCalledOnce()
   })
 
   test('an unsubscribed listener hears nothing', async () => {
