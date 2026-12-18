@@ -13,7 +13,15 @@ import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-prob
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
+const { mockEmitSfx, mockFaceImageUpload } = vi.hoisted(() => ({
+  mockEmitSfx: vi.fn(),
+  mockFaceImageUpload: vi.fn()
+}))
+
+vi.mock('@/composables/card', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useFaceImageUpload: mockFaceImageUpload
+}))
 
 vi.mock('@/layout-context', async (importOriginal) => {
   const { viewport } = await import('@tests/helpers/viewport')
@@ -98,6 +106,13 @@ function mountHost() {
 }
 
 beforeEach(() => {
+  mockFaceImageUpload.mockReset().mockImplementation(() => ({
+    has_image: ref(false),
+    can_upload: ref(false),
+    openPicker: vi.fn(),
+    onRemove: vi.fn(),
+    reset: vi.fn()
+  }))
   setActivePinia(createPinia())
   setViewport({ width: 414, height: 896 })
   mountOverlayLayers()
@@ -204,6 +219,7 @@ describe('mobile-editor/index (real overlay mechanism)', () => {
     await flushPromises()
 
     expect(editorEl().exists).toBe(false)
+    expect(editor.image_edit.reset).toHaveBeenCalledOnce()
 
     editor.open_at('cid-1')
     await flushPromises()
@@ -253,5 +269,15 @@ describe('mobile-editor/index (real overlay mechanism)', () => {
     await flushPromises()
 
     expect(editorEl().header.title.text()).toBe('1 / 2')
+  })
+
+  test('builds the face image edit state from the current card and side', () => {
+    const controller = makeController([makeCard({ client_id: 'cid-1' })])
+    const editor = useMobileCardEditor(controller)
+
+    const { card, side } = mockFaceImageUpload.mock.calls[0][0]
+
+    expect(card).toBe(editor.current)
+    expect(side).toBe(editor.side)
   })
 })

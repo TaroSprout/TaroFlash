@@ -1,7 +1,8 @@
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref } from 'vue'
 import { emitSfx } from '@/sfx/bus'
 import { dialogCardPlacement, useOverlay } from '@/overlay'
 import type { CardListController } from '@/views/deck/composables'
+import { useFaceImageUpload } from '@/composables/card'
 import { mobileCardEditorKey } from './mobile-card-editor-key'
 import MobileEditor from './index.vue'
 
@@ -10,10 +11,6 @@ export type MobileCardEditor = ReturnType<typeof useMobileCardEditor>
 export { mobileCardEditorKey }
 
 type CardSide = 'front' | 'back'
-
-// Add/remove image handlers for the active face, registered by the stage (which
-// owns the uploader) and consumed by the header menu.
-export type ImageControls = { openPicker: () => void; onRemove: () => void }
 
 /**
  * Drives the deck view's focused single-card editor — the mobile-only
@@ -31,20 +28,12 @@ export function useMobileCardEditor(controller: CardListController) {
   const cursor_client_id = ref<string | null>(null)
   const is_open = ref(false)
   const side = ref<CardSide>('front')
-  const image_controls = shallowRef<ImageControls | null>(null)
 
   const index = computed(() => cards.value.findIndex((c) => c.client_id === cursor_client_id.value))
   const current = computed(() => (index.value >= 0 ? cards.value[index.value] : undefined))
   const has_prev = computed(() => index.value > 0)
   const has_next = computed(() => index.value >= 0 && index.value < cards.value.length - 1)
-
-  const has_image = computed(() => {
-    const card = current.value
-
-    if (!card) return false
-
-    return side.value === 'front' ? !!card.front_image_path : !!card.back_image_path
-  })
+  const image_edit = useFaceImageUpload({ card: current, side })
 
   /** Open the editor focused on `client_id`, or the first card when omitted. */
   function open_at(client_id?: string) {
@@ -86,6 +75,7 @@ export function useMobileCardEditor(controller: CardListController) {
   function onClosed() {
     close_modal = null
     is_open.value = false
+    image_edit.reset()
     emitSfx('ui.press')
   }
 
@@ -159,8 +149,7 @@ export function useMobileCardEditor(controller: CardListController) {
     is_open,
     has_prev,
     has_next,
-    has_image,
-    image_controls,
+    image_edit,
     card_attributes: controller.card_attributes,
     saving: controller.saving,
     open_at,

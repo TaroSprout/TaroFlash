@@ -1,9 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { defineComponent, h, nextTick, ref, shallowRef } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 
-// FaceEditor stub — exposes `uploader` (mirroring the real component's
-// defineExpose contract) so editor-stage's image_controls publication can be
-// observed both when images are enabled and when there's no mounted layer.
 const FaceEditorStub = defineComponent({
   name: 'FaceEditor',
   inheritAttrs: false,
@@ -13,11 +10,10 @@ const FaceEditorStub = defineComponent({
     card_key: [String, Number],
     card_attributes: Object,
     placeholder: String,
-    with_images: Boolean
+    image_edit: Object
   },
   emits: ['update'],
-  setup(_props, { expose }) {
-    expose({ uploader: { openPicker: vi.fn(), onRemove: vi.fn() } })
+  setup() {
     return () => h('div', { 'data-testid': 'face-editor-stub' })
   }
 })
@@ -31,7 +27,7 @@ function makeEditor(overrides = {}) {
     side: ref('front'),
     card_attributes: { front: {}, back: {} },
     update: vi.fn(),
-    image_controls: shallowRef(null),
+    image_edit: { has_image: ref(false), openPicker: vi.fn(), onRemove: vi.fn() },
     ...overrides
   }
 }
@@ -55,11 +51,11 @@ describe('EditorStage', () => {
     expect(wrapper.stage.exists()).toBe(true)
   })
 
-  test('renders the FaceEditor with with_images enabled when there is a current card', () => {
-    const { wrapper } = mountStage()
+  test('renders the FaceEditor with the editor image_edit when there is a current card', () => {
+    const { wrapper, editor } = mountStage()
     const face = wrapper.face_editor
     expect(face.exists()).toBe(true)
-    expect(face.props('with_images')).toBe(true)
+    expect(face.props('image_edit')).toEqual(editor.image_edit)
   })
 
   test('does not render the FaceEditor when there is no current card', () => {
@@ -88,30 +84,5 @@ describe('EditorStage', () => {
     const { wrapper, editor } = mountStage()
     await wrapper.face_editor.vm.$emit('update', 'front', 'new text')
     expect(editor.update).toHaveBeenCalledWith('front', 'new text')
-  })
-
-  // ── image_controls publication ─────────────────────────────────
-  // The header menu's `image_controls` reads whatever this watchEffect
-  // publishes — surface both the enabled and the null (no image layer) case.
-
-  test('publishes openPicker/onRemove from the mounted FaceEditor uploader', async () => {
-    const { editor } = mountStage()
-    await nextTick()
-    expect(editor.image_controls.value).not.toBeNull()
-    expect(typeof editor.image_controls.value.openPicker).toBe('function')
-    expect(typeof editor.image_controls.value.onRemove).toBe('function')
-  })
-
-  test('image_controls is null once the FaceEditor unmounts (no current card)', async () => {
-    const editor = makeEditor()
-    const { wrapper } = mountStage(editor)
-    await nextTick()
-    expect(editor.image_controls.value).not.toBeNull()
-
-    editor.current.value = null
-    await nextTick()
-
-    expect(editor.image_controls.value).toBeNull()
-    wrapper.unmount()
   })
 })

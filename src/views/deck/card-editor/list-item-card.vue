@@ -7,6 +7,7 @@ import { emitSfx } from '@/sfx/bus'
 import { useWindowRefocusGuard } from '@/composables/ui'
 import { expandListItemIn } from '@/utils/animations/list-item'
 import { useNoticeStore } from '@/stores/notice-store'
+import { useFaceImageUpload } from '@/composables/card'
 
 type ListItemCardProps = {
   card: CardWithClientId
@@ -31,6 +32,8 @@ const { selection, updateCard, card_attributes, claimFocus, claimGrow } = inject
 const { is_selecting } = selection
 
 const { flagWindowBlur, consumeWindowRefocus } = useWindowRefocusGuard()
+const front_image_edit = useFaceImageUpload({ card: () => card, side: 'front' })
+const back_image_edit = useFaceImageUpload({ card: () => card, side: 'back' })
 
 // Claims its two one-shot signals on mount: focus (front editor) and grow-in
 // (height reveal). Both are gated so an ordinary scroll-mounted row fires
@@ -129,7 +132,7 @@ defineExpose({ focusEditor, hasFocusWithin })
       :data-id="card.id"
       :card="card"
       side="front"
-      with_images
+      :image_edit="front_image_edit"
       :card_attributes="card_attributes"
       :text="front_text"
       :card_key="card.client_id"
@@ -145,7 +148,7 @@ defineExpose({ focusEditor, hasFocusWithin })
       :data-id="card.id"
       :card="card"
       side="back"
-      with_images
+      :image_edit="back_image_edit"
       :card_attributes="card_attributes"
       :text="back_text"
       :card_key="card.client_id"

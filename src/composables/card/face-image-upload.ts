@@ -2,18 +2,22 @@ import {
   computed,
   onBeforeUnmount,
   ref,
+  shallowRef,
   toValue,
   watch,
-  type MaybeRefOrGetter,
-  type ShallowRef
+  type MaybeRefOrGetter
 } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useCardMutations } from './mutations'
 import { useCardImageGate } from './image-gate'
 import { useImageDropzone } from './image-dropzone'
+import type { CardImageEdit } from './image-edit'
+import { cardImageUrl } from '@/api/media'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useEventListener } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 import { collapseFaceImage, revealFaceImage } from '@/utils/animations/face-image'
+import { bytesToMbLabel } from '@/utils/file-size'
 
 // Well below the storage bucket's 10 MiB backstop — card images render small.
 export const CARD_IMAGE_MAX_BYTES = 2 * 1024 * 1024
@@ -22,23 +26,25 @@ export const CARD_IMAGE_MAX_BYTES = 2 * 1024 * 1024
 const SUPPRESS_HOVER_MS = 1000
 
 type UseFaceImageUploadOptions = {
-  card: MaybeRefOrGetter<Card>
+  card: MaybeRefOrGetter<Card | undefined>
   side: MaybeRefOrGetter<'front' | 'back'>
-  fileInput: Readonly<ShallowRef<HTMLInputElement | null>>
-  /** The uploader root element, used to dismiss a lingering error on outside click. */
-  rootEl: () => HTMLElement | undefined
 }
+
+type FaceImageEdit = CardImageEdit & { reset: () => void }
 
 /**
  * Drives one card face's image-upload interaction: drag/drop + file-picker
  * plumbing, the hover/drag/error overlay state, and the upload/remove actions.
  * Layout-agnostic — the consumer decides how to present `active`/`has_image`.
  */
-export function useFaceImageUpload({ card, side, fileInput, rootEl }: UseFaceImageUploadOptions) {
+export function useFaceImageUpload({ card, side }: UseFaceImageUploadOptions): FaceImageEdit {
+  const { t } = useI18n()
   const notice = useNoticeStore()
   const { guardCardImage } = useCardImageGate()
-  const mutations = useCardMutations(() => toValue(card).deck_id)
+  const mutations = useCardMutations(() => toValue(card)?.deck_id)
 
+  const file_input = shallowRef<HTMLInputElement | null>(null)
+  const root = shallowRef<HTMLElement | null>(null)
   const hovered = ref(false)
   const hover_suppressed = ref(false)
   const pending = ref(false)
@@ -49,6 +55,7 @@ export function useFaceImageUpload({ card, side, fileInput, rootEl }: UseFaceIma
     dragging,
     error: file_error,
     clearError,
+    cancelDrag,
     accept,
     browse,
     onFileChange,
@@ -58,25 +65,35 @@ export function useFaceImageUpload({ card, side, fileInput, rootEl }: UseFaceIma
     onDrop
   } = useImageDropzone({
     maxBytes: CARD_IMAGE_MAX_BYTES,
-    fileInput,
+    fileInput: file_input,
     onFile: uploadFile,
     onError: () => emitSfx('ui.rejected'),
     guard: guardCardImage,
     dragCue: () => can_upload.value
   })
 
-  const image_path = computed(() =>
-    toValue(side) === 'front' ? toValue(card).front_image_path : toValue(card).back_image_path
-  )
+  const image_path = computed(() => {
+    const face_card = toValue(card)
+
+    return toValue(side) === 'front' ? face_card?.front_image_path : face_card?.back_image_path
+  })
+  const image_url = computed(() => (image_path.value ? cardImageUrl(image_path.value) : undefined))
   const has_image = computed(() => !!image_path.value)
   // Temp cards (id <= 0) aren't persisted yet, and image RPCs need a real row.
-  const can_upload = computed(() => (toValue(card).id ?? 0) > 0)
+  const can_upload = computed(() => (toValue(card)?.id ?? 0) > 0)
   // Also true on an error, so the image stays in its hover state behind the error scrim.
   const active = computed(
     () => ((hovered.value || dragging.value) && !hover_suppressed.value) || !!file_error.value
   )
   // Blocks focus/typing behind a drag or error overlay the user can't see past.
   const covered = computed(() => dragging.value || !!file_error.value)
+  const error_message = computed(() => {
+    if (file_error.value === 'invalid-type') return t('card.image-editor.invalid-type-error')
+    if (file_error.value !== 'too-large') return ''
+
+    const max = bytesToMbLabel(CARD_IMAGE_MAX_BYTES)
+    return t('card.image-editor.too-large-error', { max })
+  })
   const outside_press_target = computed(() => (file_error.value ? document : null))
   useEventListener(outside_press_target, 'pointerdown', onDocumentPointerDown)
 
@@ -93,7 +110,7 @@ export function useFaceImageUpload({ card, side, fileInput, rootEl }: UseFaceIma
     pending.value = true
 
     try {
-      await mutations.setCardImage(toValue(card).id!, toValue(side), file)
+      await mutations.setCardImage(toValue(card)!.id!, toValue(side), file)
     } catch (err) {
       const cause = err instanceof Error ? err.cause : undefined
       notice.error(
@@ -112,7 +129,7 @@ export function useFaceImageUpload({ card, side, fileInput, rootEl }: UseFaceIma
 
   /** The currently rendered image element for this face, across layouts. */
   function faceImageEl() {
-    return rootEl()?.querySelector<HTMLElement>(
+    return root.value?.querySelector<HTMLElement>(
       '[data-testid="image-dropzone__image"], [data-testid="card-face__image"]'
     )
   }
@@ -128,6 +145,8 @@ export function useFaceImageUpload({ card, side, fileInput, rootEl }: UseFaceIma
    * deletion runs, and the trash sfx plays once the removal lands.
    */
   async function onRemove() {
+    if (!can_upload.value) return
+
     emitSfx('ui.press')
     clearError()
 
@@ -137,7 +156,7 @@ export function useFaceImageUpload({ card, side, fileInput, rootEl }: UseFaceIma
     pending.value = true
 
     try {
-      await mutations.deleteCardImage(toValue(card).id!, toValue(side))
+      await mutations.deleteCardImage(toValue(card)!.id!, toValue(side))
       emitSfx('card.delete')
     } catch {
       notice.error('toast.error.card-image-delete-failed')
@@ -179,10 +198,16 @@ export function useFaceImageUpload({ card, side, fileInput, rootEl }: UseFaceIma
     hover_suppressed.value = false
   }
 
+  function reset() {
+    clearError()
+    cancelDrag()
+    onPointerLeave()
+  }
+
   // Dismiss a lingering error when the user commits attention to another card.
   function onDocumentPointerDown(e: PointerEvent) {
-    const root = rootEl()
-    if (root && !root.contains(e.target as Node)) onDismissError()
+    const el = root.value
+    if (el && !el.contains(e.target as Node)) onDismissError()
   }
 
   // Post-flush so the freshly-mounted <img> is queryable; reveal follows the DOM, not the upload.
@@ -199,25 +224,27 @@ export function useFaceImageUpload({ card, side, fileInput, rootEl }: UseFaceIma
 
   return {
     accept,
+    file_input,
+    root,
+    image_url,
+    has_image,
+    can_upload,
+    hovered,
+    dragging,
+    pending,
+    active,
+    covered,
+    error_message,
     onFileChange,
     onDragEnter,
     onDragLeave,
     onDragOver,
     onDrop,
-    dragging,
-    file_error,
-    clearError,
-    hovered,
-    active,
-    covered,
-    pending,
-    has_image,
-    image_path,
-    can_upload,
-    onRemove,
-    openPicker,
-    onDismissError,
     onPointerEnter,
-    onPointerLeave
+    onPointerLeave,
+    openPicker,
+    onRemove,
+    onDismissError,
+    reset
   }
 }

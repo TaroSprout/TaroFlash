@@ -49,8 +49,7 @@ const aside_instance = useTemplateRef<ComponentPublicInstance>('aside_instance')
           :tucked="tucked"
           :front_text="editor.preview_front_text.value"
           :back_text="editor.preview_back_text.value"
-          :cover_editing="cover_editing"
-          :cover_image="editor.cover_image"
+          :image_edit="cover_editing ? editor.cover_image : undefined"
           hover_lift
           @update:side="emit('update:side', $event)"
         />

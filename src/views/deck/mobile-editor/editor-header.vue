@@ -8,11 +8,11 @@ import { mobileCardEditorKey } from './use-mobile-card-editor'
 
 const { t } = useI18n()
 
-const { saving, has_image, image_controls, moveCard, deleteCard } = inject(mobileCardEditorKey)!
+const { saving, current, image_edit, moveCard, deleteCard } = inject(mobileCardEditorKey)!
 
 function imageOptions(): DropdownOption[] {
-  if (!image_controls.value) return []
-  if (!has_image.value) {
+  if (!current.value || !image_edit.can_upload.value) return []
+  if (!image_edit.has_image.value) {
     return [
       { label: t('deck-view.mobile-editor.add-image'), value: 'image-add', icon: 'add-image' }
     ]
@@ -39,8 +39,8 @@ const menu_options = computed<DropdownOption[]>(() => {
 })
 
 function onMenuSelect(option: DropdownOption) {
-  if (option.value === 'image-add') image_controls.value?.openPicker()
-  else if (option.value === 'image-remove') image_controls.value?.onRemove()
+  if (option.value === 'image-add') image_edit.openPicker()
+  else if (option.value === 'image-remove') image_edit.onRemove()
   else if (option.value === 'move') moveCard()
   else if (option.value === 'delete') deleteCard()
 }

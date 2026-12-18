@@ -134,6 +134,45 @@ describe('useCoverImage — has_image', () => {
   })
 })
 
+describe('useCoverImage — CardImageEdit members', () => {
+  test('image_url mirrors cover.image_path', () => {
+    const cover = reactive({ image_path: 'https://cdn/x.png' })
+    const { cover_image, unmount } = withCoverImage(cover, ref(1))
+    expect(cover_image.image_url.value).toBe('https://cdn/x.png')
+    unmount()
+  })
+
+  test('can_upload is always true and pending always false', () => {
+    const { cover_image, unmount } = withCoverImage(reactive({}), ref(undefined))
+    expect(cover_image.can_upload.value).toBe(true)
+    expect(cover_image.pending.value).toBe(false)
+    unmount()
+  })
+
+  test('active and covered are false at rest', () => {
+    const { cover_image, unmount } = withCoverImage(reactive({}), ref(1))
+    expect(cover_image.active.value).toBe(false)
+    expect(cover_image.covered.value).toBe(false)
+    unmount()
+  })
+
+  test('active and covered turn true while a drag is over the cover', () => {
+    const { cover_image, unmount } = withCoverImage(reactive({}), ref(1))
+    cover_image.onDragEnter({ preventDefault: vi.fn() })
+    expect(cover_image.active.value).toBe(true)
+    expect(cover_image.covered.value).toBe(true)
+    unmount()
+  })
+
+  test('pointer enter/leave are no-ops', () => {
+    const { cover_image, unmount } = withCoverImage(reactive({}), ref(1))
+    cover_image.onPointerEnter()
+    cover_image.onPointerLeave()
+    expect(cover_image.hovered.value).toBe(false)
+    unmount()
+  })
+})
+
 // ── stageFile via onFile ──────────────────────────────────────────
 
 describe('useCoverImage — stageFile (via onFile)', () => {
@@ -226,7 +265,11 @@ describe('useCoverImage — onRemove', () => {
   test('awaits collapseFaceImage before clearing image_path when an <img> is mounted', async () => {
     const cover = reactive({ image_path: 'https://cdn/existing.png' })
     const { cover_image, unmount } = withCoverImage(cover, ref(1))
-    cover_image.image_el.value = document.createElement('img')
+    const root = document.createElement('div')
+    const img = document.createElement('img')
+    img.className = 'card-cover__image'
+    root.appendChild(img)
+    cover_image.root.value = root
 
     const remove_promise = cover_image.onRemove()
 
@@ -257,7 +300,7 @@ describe('useCoverImage — onRemove', () => {
   test('clears synchronously without throwing or calling collapseFaceImage when no <img> is mounted', () => {
     const cover = reactive({ image_path: 'https://cdn/existing.png' })
     const { cover_image, unmount } = withCoverImage(cover, ref(1))
-    expect(cover_image.image_el.value).toBeNull()
+    expect(cover_image.root.value).toBeNull()
 
     expect(() => cover_image.onRemove()).not.toThrow()
 
@@ -436,7 +479,7 @@ describe('useCoverImage — validation errors', () => {
     await cover_image.onDrop(dropEvent(big_file))
 
     expect(cover.image_path).toBeUndefined()
-    expect(cover_image.file_error.value).toBe('too-large')
+    expect(cover_image.covered.value).toBe(true)
     expect(cover_image.error_message.value).toContain('5 MB')
     unmount()
   })
@@ -449,7 +492,7 @@ describe('useCoverImage — validation errors', () => {
     await cover_image.onDrop(dropEvent(bad_file))
 
     expect(cover.image_path).toBeUndefined()
-    expect(cover_image.file_error.value).toBe('invalid-type')
+    expect(cover_image.covered.value).toBe(true)
     expect(cover_image.error_message.value).toBeTruthy()
     unmount()
   })

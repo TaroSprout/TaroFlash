@@ -69,6 +69,9 @@ vi.mock('@/composables/card/image-dropzone', () => ({
       clearError: vi.fn(() => {
         mockFileError.value = null
       }),
+      cancelDrag: vi.fn(() => {
+        mockDragging.value = false
+      }),
       accept: 'image/*',
       browse: vi.fn(),
       onFileChange: vi.fn(),
@@ -90,16 +93,14 @@ function makeCard(overrides = {}) {
 
 // Mount the composable inside a Vue app (needs i18n for toast strings).
 // Returns { result, cardRef, sideRef, onFile, unmount }.
-function withUpload({ card = makeCard(), side = 'front' } = {}) {
-  const cardRef = ref(card)
+function withUpload({ card = makeCard(), side = 'front', no_card = false } = {}) {
+  const cardRef = ref(no_card ? undefined : card)
   const sideRef = ref(side)
-  const fileInput = ref(null)
-  const rootEl = () => undefined
 
   let result
   const app = createApp({
     setup() {
-      result = useFaceImageUpload({ card: cardRef, side: sideRef, fileInput, rootEl })
+      result = useFaceImageUpload({ card: cardRef, side: sideRef })
       return () => null
     }
   })
@@ -242,22 +243,28 @@ describe('useFaceImageUpload — onRemove sfx timing', () => {
   })
 })
 
-describe('useFaceImageUpload — image_path / has_image computed', () => {
-  test('image_path reflects front_image_path when side=front', () => {
+describe('useFaceImageUpload — image_url / has_image computed', () => {
+  test('image_url resolves front_image_path when side=front', () => {
     const { result, unmount } = withUpload({
       card: makeCard({ front_image_path: 'img/front.jpg' }),
       side: 'front'
     })
-    expect(result.image_path.value).toBe('img/front.jpg')
+    expect(result.image_url.value).toContain('img/front.jpg')
     unmount()
   })
 
-  test('image_path reflects back_image_path when side=back', () => {
+  test('image_url resolves back_image_path when side=back', () => {
     const { result, unmount } = withUpload({
       card: makeCard({ back_image_path: 'img/back.jpg' }),
       side: 'back'
     })
-    expect(result.image_path.value).toBe('img/back.jpg')
+    expect(result.image_url.value).toContain('img/back.jpg')
+    unmount()
+  })
+
+  test('image_url is undefined when the face has no image', () => {
+    const { result, unmount } = withUpload()
+    expect(result.image_url.value).toBeUndefined()
     unmount()
   })
 
@@ -542,16 +549,16 @@ describe('useFaceImageUpload — dragCue wiring to useImageDropzone', () => {
 })
 
 describe('useFaceImageUpload — reactive side', () => {
-  test('image_path re-derives when side ref changes from front to back', async () => {
+  test('image_url re-derives when side ref changes from front to back', async () => {
     const card = makeCard({ front_image_path: 'img/front.jpg', back_image_path: 'img/back.jpg' })
     const { result, sideRef, unmount } = withUpload({ card, side: 'front' })
 
-    expect(result.image_path.value).toBe('img/front.jpg')
+    expect(result.image_url.value).toContain('img/front.jpg')
 
     sideRef.value = 'back'
     await nextTick()
 
-    expect(result.image_path.value).toBe('img/back.jpg')
+    expect(result.image_url.value).toContain('img/back.jpg')
     unmount()
   })
 
@@ -565,6 +572,129 @@ describe('useFaceImageUpload — reactive side', () => {
     await nextTick()
 
     expect(result.has_image.value).toBe(false)
+    unmount()
+  })
+})
+
+describe('useFaceImageUpload — undefined card', () => {
+  test('has_image and can_upload are false with no card', () => {
+    const { result, unmount } = withUpload({ no_card: true })
+    expect(result.has_image.value).toBe(false)
+    expect(result.can_upload.value).toBe(false)
+    expect(result.image_url.value).toBeUndefined()
+    unmount()
+  })
+
+  test('onRemove is a no-op with no card', async () => {
+    const { result, unmount } = withUpload({ no_card: true })
+
+    await result.onRemove()
+
+    expect(mockDeleteCardImage).not.toHaveBeenCalled()
+    unmount()
+  })
+
+  test('an uploaded file is dropped with no card', async () => {
+    const { onFile, unmount } = withUpload({ no_card: true })
+
+    await onFile(new File(['x'], 'img.png', { type: 'image/png' }))
+
+    expect(mockSetCardImage).not.toHaveBeenCalled()
+    unmount()
+  })
+})
+
+describe('useFaceImageUpload — error_message', () => {
+  test('is empty with no file error', () => {
+    const { result, unmount } = withUpload()
+    expect(result.error_message.value).toBe('')
+    unmount()
+  })
+
+  test('names the invalid type on an invalid-type error', async () => {
+    const { result, unmount } = withUpload()
+
+    mockFileError.value = 'invalid-type'
+    await nextTick()
+
+    expect(result.error_message.value).toBe(i18n.global.t('card.image-editor.invalid-type-error'))
+    unmount()
+  })
+
+  test('names the size cap on a too-large error', async () => {
+    const { result, unmount } = withUpload()
+
+    mockFileError.value = 'too-large'
+    await nextTick()
+
+    expect(result.error_message.value).toContain('2 MB')
+    unmount()
+  })
+})
+
+describe('useFaceImageUpload — root', () => {
+  test('owns its file_input and root handles, both empty at first', () => {
+    const { result, unmount } = withUpload()
+    expect(result.file_input.value).toBeNull()
+    expect(result.root.value).toBeNull()
+    unmount()
+  })
+
+  test('a pointerdown outside root dismisses a lingering error', async () => {
+    const { result, unmount } = withUpload()
+    const root = document.createElement('div')
+    document.body.appendChild(root)
+    result.root.value = root
+
+    mockFileError.value = 'too-large'
+    await nextTick()
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+
+    expect(mockFileError.value).toBeNull()
+    root.remove()
+    unmount()
+  })
+
+  test('a pointerdown inside root keeps the error', async () => {
+    const { result, unmount } = withUpload()
+    const root = document.createElement('div')
+    document.body.appendChild(root)
+    result.root.value = root
+
+    mockFileError.value = 'too-large'
+    await nextTick()
+    root.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+
+    expect(mockFileError.value).toBe('too-large')
+    root.remove()
+    unmount()
+  })
+})
+
+describe('useFaceImageUpload — reset', () => {
+  test('clears the error and hover state', async () => {
+    const { result, unmount } = withUpload()
+    result.onPointerEnter()
+    mockFileError.value = 'too-large'
+    await nextTick()
+
+    result.reset()
+
+    expect(mockFileError.value).toBeNull()
+    expect(result.hovered.value).toBe(false)
+    expect(result.active.value).toBe(false)
+    unmount()
+  })
+
+  test('clears a drag still in progress so a reopened editor is not covered', () => {
+    const { result, unmount } = withUpload()
+    mockDragging.value = true
+    expect(result.covered.value).toBe(true)
+
+    result.reset()
+
+    expect(result.dragging.value).toBe(false)
+    expect(result.covered.value).toBe(false)
     unmount()
   })
 })

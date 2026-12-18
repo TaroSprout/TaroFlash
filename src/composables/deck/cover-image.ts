@@ -1,6 +1,6 @@
-import { computed, onScopeDispose, shallowRef, toValue, type MaybeRefOrGetter } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, toValue, type MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useImageDropzone } from '@/composables/card'
+import { useImageDropzone, type CardImageEdit } from '@/composables/card'
 import { useUploadImageMutation, insertMedia, deleteDeckCoverImage } from '@/api/media'
 import { useMemberStore } from '@/stores/member'
 import { emitSfx } from '@/sfx/bus'
@@ -13,7 +13,10 @@ export const COVER_IMAGE_MAX_BYTES = 5 * 1024 * 1024
 
 const BUCKET = 'member-images'
 
-export type CoverImage = ReturnType<typeof useCoverImage>
+type CoverImageEdit = CardImageEdit & {
+  commit: () => Promise<void>
+  discardStaged: () => void
+}
 
 /**
  * Drives the deck-cover image picker for the settings design preview. Unlike the
@@ -27,12 +30,14 @@ export type CoverImage = ReturnType<typeof useCoverImage>
 export function useCoverImage(
   cover: MaybeRefOrGetter<DeckCover>,
   deckId: MaybeRefOrGetter<number | undefined>
-) {
+): CoverImageEdit {
   const { t } = useI18n()
   const upload_mutation = useUploadImageMutation()
 
   const file_input = shallowRef<HTMLInputElement | null>(null)
-  const image_el = shallowRef<HTMLImageElement | null>(null)
+  const root = shallowRef<HTMLElement | null>(null)
+  const pending = ref(false)
+  const hovered = ref(false)
   // The picked File, held out of the draft (which is serialized on save) until
   // Save uploads it. Its objectURL lives in cover_config.image_path meanwhile.
   const staged_file = shallowRef<File | null>(null)
@@ -56,7 +61,11 @@ export function useCoverImage(
     onError: () => emitSfx('ui.rejected')
   })
 
+  const image_url = computed(() => toValue(cover).image_path)
   const has_image = computed(() => !!toValue(cover).image_path)
+  const can_upload = computed(() => true)
+  const covered = computed(() => dragging.value || !!file_error.value)
+  const active = covered
 
   const error_message = computed(() => {
     if (file_error.value === 'invalid-type') {
@@ -91,7 +100,8 @@ export function useCoverImage(
     emitSfx('ui.press')
     clearError()
 
-    if (image_el.value) await collapseFaceImage(image_el.value)
+    const img = root.value?.querySelector<HTMLElement>('.card-cover__image')
+    if (img) await collapseFaceImage(img)
 
     revokeStaged()
     staged_file.value = null
@@ -163,6 +173,10 @@ export function useCoverImage(
     if (!has_image.value) await deleteDeckCoverImage(id)
   }
 
+  function onPointerEnter() {}
+
+  function onPointerLeave() {}
+
   function revokeStaged() {
     if (!staged_url) return
 
@@ -173,16 +187,23 @@ export function useCoverImage(
   return {
     accept,
     file_input,
-    image_el,
-    dragging,
-    file_error,
-    error_message,
+    root,
+    image_url,
     has_image,
+    can_upload,
+    hovered,
+    dragging,
+    pending,
+    active,
+    covered,
+    error_message,
     onFileChange,
     onDragEnter,
     onDragLeave,
     onDragOver,
     onDrop,
+    onPointerEnter,
+    onPointerLeave,
     openPicker,
     onRemove,
     onDismissError,

@@ -16,15 +16,7 @@ import { vSfx } from '@/sfx/directive'
 // Stub for DeckDesignPreview — captures props and can emit update:side.
 const DeckDesignPreviewStub = defineComponent({
   name: 'DeckDesignPreview',
-  props: [
-    'front_text',
-    'back_text',
-    'cover',
-    'card_attributes',
-    'side',
-    'cover_editing',
-    'cover_image'
-  ],
+  props: ['front_text', 'back_text', 'cover', 'card_attributes', 'side', 'image_edit'],
   emits: ['update:side'],
   setup(props, { emit }) {
     return () =>
@@ -149,22 +141,12 @@ describe('PinnedPreview — forwards tucked through to ui-pinned-card', () => {
   })
 })
 
-// ── cover_editing / cover_image pass-through ────────────────────────────────
-
-describe('PinnedPreview — cover_editing / cover_image pass-through', () => {
-  test('forwards cover_editing to DeckDesignPreview', () => {
-    const pinned = PinnedPreview.mount({ ...options, props: { ...baseProps, cover_editing: true } })
+describe('PinnedPreview — image_edit pass-through', () => {
+  test('forwards image_edit to DeckDesignPreview', () => {
+    const image_edit = { has_image: { value: false } }
+    const pinned = PinnedPreview.mount({ ...options, props: { ...baseProps, image_edit } })
     const preview = pinned.design_preview
-    expect(preview.props('cover_editing')).toBe(true)
-  })
-
-  test('forwards cover_image to DeckDesignPreview', () => {
-    const cover_image = { has_image: { value: false } }
-    const pinned = PinnedPreview.mount({ ...options, props: { ...baseProps, cover_image } })
-    const preview = pinned.design_preview
-    // Props cross the browser-mode component boundary serialized, so identity
-    // doesn't survive — compare structurally instead.
-    expect(preview.props('cover_image')).toEqual(cover_image)
+    expect(preview.props('image_edit')).toEqual(image_edit)
   })
 })
 

@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowRef } from 'vue'
 import { CardCover } from '@tests/support/components/card/card-cover/card-cover'
 
 const revealFaceImageMock = vi.fn()
@@ -231,29 +230,5 @@ describe('CardCover — decode resolves', () => {
     const el = card_cover.root
     expect(el.classes()).not.toContain('pattern-mask')
     expect(el.attributes('data-palette')).toBeUndefined()
-  })
-})
-
-describe('CardCover — cover_image ref wiring', () => {
-  // setImgEl feeds the rendered <img> into both useImageReveal's own img_el
-  // (already covered by the "decode resolves" suite above) and, when a
-  // cover_image staging interface is passed in, its image_el handle — the
-  // hook useCoverImage's onRemove uses to collapse the image before clearing it.
-
-  test('feeds the rendered <img> element into cover_image.image_el', () => {
-    const cover_image = { image_el: shallowRef(null) }
-    const card_cover = CardCover.mount({
-      shallow: true,
-      props: { cover: { image_path: 'https://cdn/cover.png' }, cover_image }
-    })
-
-    const img = card_cover.image
-    expect(cover_image.image_el.value).toBe(img.element)
-  })
-
-  test('tolerates cover_image being absent — most call sites do not pass it', () => {
-    expect(() =>
-      CardCover.mount({ shallow: true, props: { cover: { image_path: 'https://cdn/cover.png' } } })
-    ).not.toThrow()
   })
 })

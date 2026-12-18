@@ -2,6 +2,7 @@
 import { computed, useTemplateRef } from 'vue'
 import Card from '@/components/card/index.vue'
 import TextEditor from '@/components/card/text-editor.vue'
+import type { CardImageEdit } from '@/composables/card'
 
 type CardSide = 'front' | 'back'
 
@@ -17,7 +18,7 @@ type FaceEditorProps = {
   /** Editor remount key. Defaults to the card id; a host cycling through temp cards passes the client_id so a temp→real id promotion mid-typing doesn't drop the caret. */
   card_key?: string | number
   input_testid?: string
-  with_images?: boolean
+  image_edit?: CardImageEdit
   disabled?: boolean
   error?: boolean
 }
@@ -31,7 +32,7 @@ const {
   placeholder,
   card_key,
   input_testid = 'face-editor__input',
-  with_images = false,
+  image_edit,
   disabled = false,
   error = false
 } = defineProps<FaceEditorProps>()
@@ -40,7 +41,6 @@ const emit = defineEmits<{
   (e: 'update', side: CardSide, text: string): void
 }>()
 
-const card_ref = useTemplateRef('card')
 const editor_ref = useTemplateRef('editor')
 
 const face_text = computed(() => text ?? (side === 'front' ? card?.front_text : card?.back_text))
@@ -52,21 +52,18 @@ const resolved_card_attributes = computed<DeckCardAttributes>(
 /** Remounts the uncontrolled text-editor whenever card or side changes, since it only seeds `content` on mount. */
 const editor_key = computed(() => `${card_key ?? card?.id}-${side}`)
 
-/** Card's image-layer controls, for a host (the mobile editor's menu) to drive add/remove for the current face; null when there's no image layer. */
 defineExpose({
-  uploader: computed(() => card_ref.value?.image_controls ?? null),
   focus: () => editor_ref.value?.focus()
 })
 </script>
 
 <template>
   <card
-    ref="card"
     mode="edit"
     :side="side"
     v-bind="card"
     :card_attributes="resolved_card_attributes"
-    :image_editing="with_images"
+    :image_edit="image_edit"
     :disabled="disabled"
     :error="error"
   >
