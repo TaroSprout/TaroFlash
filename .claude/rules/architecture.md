@@ -22,8 +22,8 @@ paths:
 | `src/views/`          | Routed pages; `authenticated.vue` wraps the protected routes                                                                                                                 |
 | `src/styles/`         | Global CSS + TailwindCSS 4 config; `stations.css` holds the neutral roles, `palettes.gen.css` (generated) the accent roles                                                   |
 | `src/sfx/`            | Custom audio engine behind the `v-sfx` directive                                                                                                                             |
-| `src/data/`           | One folder per kind of device data, its Drizzle table in `table.ts`                                                                                                          |
-| `src/sync/`           | Local-first sync over the device database: its own unsent-change table in `tables/`, named writes, touched-table announcements — no Vue or Pinia and no kind of data by name |
+| `src/data/`           | One folder per kind of device data: its Drizzle table in `table.ts`, its sync writes in `writes.ts`                                                                          |
+| `src/sync/`           | Local-first sync: unsent-change table in `tables/`, named writes, write registry, row-write factory, UUIDv7 device ids, touched tables — no Vue, Pinia or kind of data named |
 | `types/`              | Shared TypeScript types — outside `src/`                                                                                                                                     |
 
 - **Routing** — public routes (welcome, auth callback, legal) vs authenticated routes behind
