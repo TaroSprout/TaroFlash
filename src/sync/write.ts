@@ -1,4 +1,6 @@
-import type { Database, Executor } from '@/platform/database'
+import { eq } from 'drizzle-orm'
+import { driverError, typedQueries, type Database, type Executor } from '@/platform/database'
+import { unsentChanges } from './tables'
 
 export type ApplyWrite<Args> = (tx: Executor, args: Args) => Promise<readonly string[]>
 
@@ -21,18 +23,24 @@ export function newChangeId(): string {
 }
 
 async function alreadyLogged(tx: Executor, change_id: string) {
-  const rows = await tx.query('select 1 from unsent_changes where change_id = ?', [change_id])
+  const same_change = eq(unsentChanges.change_id, change_id)
+
+  const rows = await typedQueries(tx)
+    .select({ found: unsentChanges.position })
+    .from(unsentChanges)
+    .where(same_change)
+    .catch(driverError)
 
   return rows.length > 0
 }
 
 function appendUnsent<Args>(tx: Executor, write: Write<Args>, change: Change<Args>) {
-  const args = JSON.stringify(change.args)
+  const { change_id, member_id, args } = change
 
-  return tx.exec(
-    'insert into unsent_changes (change_id, member_id, write_name, format, args) values (?, ?, ?, ?, ?)',
-    [change.change_id, change.member_id, write.name, write.format, args]
-  )
+  return typedQueries(tx)
+    .insert(unsentChanges)
+    .values({ change_id, member_id, write_name: write.name, format: write.format, args })
+    .catch(driverError)
 }
 
 function applyAndLog<Args>(write: Write<Args>, change: Change<Args>) {

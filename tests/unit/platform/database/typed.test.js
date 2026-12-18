@@ -1,7 +1,7 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { eq } from 'drizzle-orm'
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
-import { typedQueries } from '@/platform/database/typed'
+import { driverError, typedQueries } from '@/platform/database/typed'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 
 const decks = sqliteTable('decks', {
@@ -63,6 +63,17 @@ describe('outside a transaction', () => {
       .innerJoin(decks, eq(cards.deck_id, decks.id))
 
     expect(rows).toEqual([{ card_id: 3, deck_id: 7, front: 'hola' }])
+  })
+})
+
+describe('errors', () => {
+  test('a failing query rejects with the driver error once unwrapped', async () => {
+    const typed = typedQueries(db)
+    await typed.insert(decks).values({ id: 1, title: 'Spanish' })
+
+    const result = typed.insert(decks).values({ id: 1, title: 'again' }).catch(driverError)
+
+    await expect(result).rejects.toThrow(/^UNIQUE constraint failed: decks.id$/)
   })
 })
 

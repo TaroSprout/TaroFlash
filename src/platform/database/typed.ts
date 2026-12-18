@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from 'drizzle-orm'
 import { drizzle, type SqliteRemoteDatabase } from 'drizzle-orm/sqlite-proxy'
 import type { Executor } from './types'
 
@@ -15,4 +16,8 @@ export function typedQueries(executor: Executor): TypedQueries {
 
     return { rows: method === 'get' ? rows[0] : rows }
   })
+}
+
+export function driverError(error: unknown): never {
+  throw error instanceof DrizzleQueryError ? error.cause : error
 }
