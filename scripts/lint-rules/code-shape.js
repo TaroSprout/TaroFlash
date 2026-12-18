@@ -110,23 +110,42 @@ function* nestedCalls(node) {
   }
 }
 
+const TABLE_BUILDERS = new Set(['sqliteTable'])
+
+function isOneLineTableColumn(call, position, inner) {
+  const isTableBuilder = call.callee.type === 'Identifier' && TABLE_BUILDERS.has(call.callee.name)
+  if (!isTableBuilder || position !== 1) return false
+
+  const isColumnValue =
+    inner.parent?.type === 'Property' && inner.parent.parent === call.arguments[1]
+  return isColumnValue && inner.loc.start.line === inner.loc.end.line
+}
+
+function* reportableArgumentCalls(call, position) {
+  for (const inner of nestedCalls(call.arguments[position])) {
+    if (!isOneLineTableColumn(call, position, inner)) yield inner
+  }
+}
+
+function* reportableCalls(call) {
+  for (const position of call.arguments.keys()) yield* reportableArgumentCalls(call, position)
+}
+
 const noNestedCallArgument = {
   meta: {
     docs: {
       description:
-        'A call or `new` does not take another call or `new` as an argument, directly or as a value inside an object or array literal argument; name the inner result first.'
+        'A call or `new` does not take another call or `new` as an argument, directly or as a value inside an object or array literal argument; name the inner result first. The column object of a Drizzle table may hold one-line column calls.'
     }
   },
   create(context) {
     function check(node) {
-      for (const argument of node.arguments) {
-        for (const inner of nestedCalls(argument)) {
-          context.report({
-            node: inner,
-            message:
-              'Assign this nested call to a named local before passing it, so each step reads and debugs on its own line.'
-          })
-        }
+      for (const inner of reportableCalls(node)) {
+        context.report({
+          node: inner,
+          message:
+            'Assign this nested call to a named local before passing it, so each step reads and debugs on its own line.'
+        })
       }
     }
 
