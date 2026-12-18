@@ -4,10 +4,11 @@ import { ref, nextTick } from 'vue'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { mockEmitSfx, mockOpen, mockClose } = vi.hoisted(() => ({
+const { mockEmitSfx, mockOpen, mockClose, mockFaceUpload } = vi.hoisted(() => ({
   mockEmitSfx: vi.fn(),
   mockOpen: vi.fn(),
-  mockClose: vi.fn()
+  mockClose: vi.fn(),
+  mockFaceUpload: vi.fn()
 }))
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
@@ -15,6 +16,8 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
 vi.mock('@/overlay/open', () => ({
   useOverlay: () => ({ open: mockOpen })
 }))
+
+vi.mock('@/composables/card', () => ({ useFaceImageUpload: mockFaceUpload }))
 
 // ── Imports ───────────────────────────────────────────────────────────────────
 
@@ -67,6 +70,8 @@ beforeEach(() => {
   mockOpen.mockClear()
   mockClose.mockClear()
   mockOpen.mockReturnValue({ result: Promise.resolve(), close: mockClose })
+  mockFaceUpload.mockReset()
+  mockFaceUpload.mockReturnValue({ reset: vi.fn() })
 })
 
 describe('useMobileCardEditor — initial state', () => {
@@ -369,36 +374,30 @@ describe('useMobileCardEditor — update', () => {
   })
 })
 
-describe('useMobileCardEditor — has_image', () => {
-  test('has_image is true on front side when front_image_path is set', () => {
-    const card = makeCard({ client_id: 'cid-1', front_image_path: 'img/f.jpg' })
+describe('useMobileCardEditor — image_edit', () => {
+  test('drives the face upload from the current card and side', () => {
+    const card = makeCard({ client_id: 'cid-1' })
     const { editor } = makeEditor([card])
+    const { card: card_ref, side } = mockFaceUpload.mock.calls[0][0]
+
     editor.open_at('cid-1')
-    expect(editor.side.value).toBe('front')
-    expect(editor.has_image.value).toBe(true)
+    editor.flip()
+
+    expect(card_ref.value).toEqual(card)
+    expect(side.value).toBe('back')
   })
 
-  test('has_image is false on front side when front_image_path is null', () => {
-    const card = makeCard({ client_id: 'cid-1', front_image_path: null })
-    const { editor } = makeEditor([card])
-    editor.open_at('cid-1')
-    expect(editor.has_image.value).toBe(false)
+  test('exposes the face upload as image_edit', () => {
+    const { editor } = makeEditor([])
+    expect(editor.image_edit).toBe(mockFaceUpload.mock.results[0].value)
   })
 
-  test('has_image is true on back side when back_image_path is set', () => {
-    const card = makeCard({ client_id: 'cid-1', back_image_path: 'img/b.jpg' })
+  test('onClosed resets the image edit state', () => {
+    const card = makeCard({ client_id: 'cid-1' })
     const { editor } = makeEditor([card])
     editor.open_at('cid-1')
-    editor.flip() // side → back
-    expect(editor.has_image.value).toBe(true)
-  })
-
-  test('has_image is false on back side when back_image_path is null', () => {
-    const card = makeCard({ client_id: 'cid-1', back_image_path: null })
-    const { editor } = makeEditor([card])
-    editor.open_at('cid-1')
-    editor.flip() // side → back
-    expect(editor.has_image.value).toBe(false)
+    editor.onClosed()
+    expect(editor.image_edit.reset).toHaveBeenCalledOnce()
   })
 })
 
