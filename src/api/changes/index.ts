@@ -1,2 +1,8 @@
-export { pullChanges, type ChangeEntry, type ChangePage } from './pull'
-export { sendChanges, type OutgoingChange, type StoredChange } from './send'
+export {
+  pullChanges,
+  sendChanges,
+  type ChangeEntry,
+  type ChangePage,
+  type OutgoingChange,
+  type StoredChange
+} from './db'
