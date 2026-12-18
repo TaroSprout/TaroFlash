@@ -19,3 +19,7 @@ const buildModes = fakeOf({}, 'enter', 'leave', 'leaveSilently')
 export function fakeModes(mode) {
   return buildModes({ mode })
 }
+
+export function callsWith(mock, first_arg) {
+  return mock.mock.calls.filter(([arg]) => arg === first_arg)
+}

@@ -14,6 +14,7 @@ import {
   SEND_BATCH_LIMIT
 } from '@/sync'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
+import { sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
 
 let db
 let changes
@@ -37,15 +38,6 @@ async function recordMany(total) {
   const ids = []
   for (let index = 0; index < total; index++) ids.push(await record(`note-${index}`))
   return ids
-}
-
-async function unsentIds(member_id = 'member-a') {
-  const entries = await changes.readUnsent(member_id)
-  return entries.map((entry) => entry.change_id)
-}
-
-function sentIds(call = 0) {
-  return sendChangesMock.mock.calls[call][0].map((entry) => entry.change_id)
 }
 
 const current = () => true
@@ -80,7 +72,7 @@ describe('sendBatch', () => {
       { change_id: first, write_name: 'add_note', format: 1, args: { body: 'first' } },
       { change_id: second, write_name: 'add_note', format: 1, args: { body: 'second' } }
     ])
-    expect(await unsentIds()).toEqual([])
+    expect(await unsentIds(changes)).toEqual([])
   })
 
   test("sends only the given member's changes", async () => {
@@ -89,19 +81,19 @@ describe('sendBatch', () => {
 
     await sendBatch(changes, 'member-a', current)
 
-    expect(sentIds()).toEqual([mine])
-    expect(await unsentIds('member-b')).toEqual([theirs])
+    expect(sentIds(sendChangesMock)).toEqual([mine])
+    expect(await unsentIds(changes, 'member-b')).toEqual([theirs])
   })
 
   test('a full batch reports more, and the next call sends the rest', async () => {
     const ids = await recordMany(SEND_BATCH_LIMIT + 1)
 
     expect(await sendBatch(changes, 'member-a', current)).toBe('more')
-    expect(sentIds(0)).toEqual(ids.slice(0, SEND_BATCH_LIMIT))
+    expect(sentIds(sendChangesMock, 0)).toEqual(ids.slice(0, SEND_BATCH_LIMIT))
 
     expect(await sendBatch(changes, 'member-a', current)).toBe('drained')
-    expect(sentIds(1)).toEqual(ids.slice(SEND_BATCH_LIMIT))
-    expect(await unsentIds()).toEqual([])
+    expect(sentIds(sendChangesMock, 1)).toEqual(ids.slice(SEND_BATCH_LIMIT))
+    expect(await unsentIds(changes)).toEqual([])
   })
 
   test('clears only the ids the server returned', async () => {
@@ -111,7 +103,7 @@ describe('sendBatch', () => {
 
     await sendBatch(changes, 'member-a', current)
 
-    expect(await unsentIds()).toEqual([second])
+    expect(await unsentIds(changes)).toEqual([second])
   })
 
   test('a rejected send leaves every change unsent and rethrows', async () => {
@@ -121,7 +113,7 @@ describe('sendBatch', () => {
 
     await expect(sendBatch(changes, 'member-a', current)).rejects.toBe(failure)
 
-    expect(await unsentIds()).toEqual(ids)
+    expect(await unsentIds(changes)).toEqual(ids)
   })
 
   test('sends nothing once the member is no longer current', async () => {
@@ -130,7 +122,7 @@ describe('sendBatch', () => {
     expect(await sendBatch(changes, 'member-a', () => false)).toBe('empty')
 
     expect(sendChangesMock).not.toHaveBeenCalled()
-    expect(await unsentIds()).toEqual(ids)
+    expect(await unsentIds(changes)).toEqual(ids)
   })
 
   test('a reply that clears nothing throws', async () => {
@@ -139,6 +131,6 @@ describe('sendBatch', () => {
 
     await expect(sendBatch(changes, 'member-a', current)).rejects.toThrow()
 
-    expect(await unsentIds()).toEqual(ids)
+    expect(await unsentIds(changes)).toEqual(ids)
   })
 })

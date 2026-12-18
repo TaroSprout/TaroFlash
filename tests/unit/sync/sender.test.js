@@ -10,6 +10,8 @@ vi.mock('@/api/changes', () => ({ sendChanges: sendChangesMock }))
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { changeUpgrades, createChanges, createSender, defineWrite, newChangeId } from '@/sync'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
+import { callsWith } from '@tests/helpers/spies.js'
+import { sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
 
 let db
 let changes
@@ -59,19 +61,6 @@ async function recordMany(total, member_id = 'member-a') {
   return ids
 }
 
-async function unsentIds(member_id = 'member-a') {
-  const entries = await changes.readUnsent(member_id)
-  return entries.map((entry) => entry.change_id)
-}
-
-function sentIds(call) {
-  return sendChangesMock.mock.calls[call][0].map((entry) => entry.change_id)
-}
-
-function readsFor(member_id) {
-  return changes.readUnsent.mock.calls.filter(([read_member]) => read_member === member_id).length
-}
-
 function settle() {
   return new Promise((resolve) => setImmediate(resolve))
 }
@@ -111,7 +100,7 @@ describe('sending', () => {
     await settle()
 
     expect([...server_log.keys()]).toEqual([made])
-    expect(await unsentIds()).toEqual([])
+    expect(await unsentIds(changes)).toEqual([])
   })
 
   test('more than one batch of changes all arrive, in order', async () => {
@@ -123,7 +112,7 @@ describe('sending', () => {
 
     expect(sendChangesMock).toHaveBeenCalledTimes(3)
     expect([...server_log.keys()]).toEqual(ids)
-    expect(await unsentIds()).toEqual([])
+    expect(await unsentIds(changes)).toEqual([])
   })
 
   test('two kicks at once make one send, and a change logged mid-flight goes right after', async () => {
@@ -142,8 +131,8 @@ describe('sending', () => {
     await settle()
 
     expect(sendChangesMock).toHaveBeenCalledTimes(2)
-    expect(sentIds(0)).toEqual([first])
-    expect(sentIds(1)).toEqual([second])
+    expect(sentIds(sendChangesMock, 0)).toEqual([first])
+    expect(sentIds(sendChangesMock, 1)).toEqual([second])
   })
 
   test('with no member followed, kicks send nothing', async () => {
@@ -154,7 +143,7 @@ describe('sending', () => {
     await settle()
 
     expect(sendChangesMock).not.toHaveBeenCalled()
-    expect(await unsentIds()).toEqual(ids)
+    expect(await unsentIds(changes)).toEqual(ids)
   })
 })
 
@@ -175,11 +164,11 @@ describe('switching members', () => {
     await settle()
 
     expect(sendChangesMock).toHaveBeenCalledTimes(2)
-    expect(sentIds(0)).toEqual([a_first])
-    expect(sentIds(1)).toEqual(b_ids)
-    expect(readsFor('member-a')).toBe(1)
-    expect(await unsentIds('member-a')).toEqual([a_second])
-    expect(await unsentIds('member-b')).toEqual([])
+    expect(sentIds(sendChangesMock, 0)).toEqual([a_first])
+    expect(sentIds(sendChangesMock, 1)).toEqual(b_ids)
+    expect(callsWith(changes.readUnsent, 'member-a').length).toBe(1)
+    expect(await unsentIds(changes, 'member-a')).toEqual([a_second])
+    expect(await unsentIds(changes, 'member-b')).toEqual([])
   })
   test("a new member starts with a fresh backoff, not the last member's", async () => {
     sendChangesMock.mockRejectedValue(new Error('offline'))
@@ -199,7 +188,7 @@ describe('switching members', () => {
     await vi.advanceTimersByTimeAsync(2000)
     await settle()
     expect(sendChangesMock).toHaveBeenCalledTimes(4)
-    expect(sentIds(3)).toEqual(await unsentIds('member-b'))
+    expect(sentIds(sendChangesMock, 3)).toEqual(await unsentIds(changes, 'member-b'))
   })
 
   test('the same member coming back keeps their backoff', async () => {
@@ -263,7 +252,7 @@ describe('retrying', () => {
     await vi.advanceTimersByTimeAsync(8000)
     await settle()
     expect(sendChangesMock).toHaveBeenCalledTimes(4)
-    expect(await unsentIds()).toEqual([])
+    expect(await unsentIds(changes)).toEqual([])
 
     sendChangesMock.mockRejectedValue(new Error('offline'))
     await record('second')
@@ -293,7 +282,7 @@ describe('retrying', () => {
     target.dispatchEvent(new Event('focus'))
     await settle()
     expect(sendChangesMock).toHaveBeenCalledTimes(2)
-    expect(await unsentIds()).toEqual([])
+    expect(await unsentIds(changes)).toEqual([])
 
     target.dispatchEvent(new Event('online'))
     await settle()
@@ -310,14 +299,14 @@ describe('retrying', () => {
     follow('member-a')
     await settle()
     expect(server_log.size).toBe(1)
-    expect(await unsentIds()).toEqual([made])
+    expect(await unsentIds(changes)).toEqual([made])
 
     await vi.advanceTimersByTimeAsync(2000)
     await settle()
 
     expect(sendChangesMock).toHaveBeenCalledTimes(2)
     expect([...server_log.keys()]).toEqual([made])
-    expect(await unsentIds()).toEqual([])
+    expect(await unsentIds(changes)).toEqual([])
   })
 })
 
