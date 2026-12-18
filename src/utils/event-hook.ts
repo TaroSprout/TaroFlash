@@ -29,3 +29,13 @@ export function createEventHook<Payload = void>(): EventHook<Payload> {
 
   return { on, emit }
 }
+
+export function createIsolatedHook<Payload = void>(): EventHook<Payload> {
+  const hook = createEventHook<Payload>()
+
+  function on(handler: EventHandler<Payload>): () => void {
+    return hook.on(async (payload) => handler(payload))
+  }
+
+  return { on, emit: hook.emit }
+}

@@ -1,7 +1,7 @@
 export { bootDeviceDatabase, DEVICE_DATABASE_NAME } from './boot'
 export type { DeviceDatabaseOutcome, DeviceDatabaseStatus } from './boot'
 export { createChanges } from './changes'
-export type { Changes, LoggedListener } from './changes'
+export type { Changes } from './changes'
 export { changeUpgrades } from './upgrades'
 export { createRetryPolicy } from './retry-policy'
 export type { RetryPolicy, RetryTarget } from './retry-policy'
