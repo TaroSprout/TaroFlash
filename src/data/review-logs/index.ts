@@ -1,0 +1,1 @@
+export { reviewLogs } from './table'
