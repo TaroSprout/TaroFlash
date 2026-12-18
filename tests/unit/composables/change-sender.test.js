@@ -38,12 +38,13 @@ import { changeSenderPlugin } from '@/composables/change-sender'
 let sender
 let changes
 let logged_listener
+let logged_off
 
 function install(outcome) {
   const boot = () => Promise.resolve(outcome)
   const plugins = [deviceDatabasePlugin(boot), changeSenderPlugin()]
 
-  withSetup(() => {}, { plugins })
+  return withSetup(() => {}, { plugins })
 }
 
 function ready() {
@@ -62,7 +63,13 @@ async function installReady() {
 
 beforeEach(() => {
   sender = { kick: vi.fn(() => Promise.resolve()), stop: vi.fn() }
-  changes = { onLogged: vi.fn((listener) => (logged_listener = listener)) }
+  logged_off = vi.fn()
+  changes = {
+    onLogged: vi.fn((listener) => {
+      logged_listener = listener
+      return logged_off
+    })
+  }
   logged_listener = undefined
   createSenderMock.mockReset()
   createSenderMock.mockReturnValue(sender)
@@ -132,6 +139,29 @@ describe('changeSenderPlugin', () => {
     await memberLoaded.emit()
 
     expect(sender.kick).toHaveBeenCalledOnce()
+  })
+
+  test('unmounting the app stops the sender and drops its listeners', async () => {
+    const { unmount } = install(ready())
+    await flushPromises()
+    sender.kick.mockClear()
+
+    unmount()
+    await sessionEvents.signedIn.emit()
+    await memberLoaded.emit()
+
+    expect(sender.stop).toHaveBeenCalledOnce()
+    expect(logged_off).toHaveBeenCalledOnce()
+    expect(sender.kick).not.toHaveBeenCalled()
+  })
+
+  test('unmounting before the database is ready creates no sender', async () => {
+    const { unmount } = install(ready())
+
+    unmount()
+    await flushPromises()
+
+    expect(createSenderMock).not.toHaveBeenCalled()
   })
 
   test.each(['busy', 'newer', 'failed'])('a %s boot creates no sender', async (status) => {
