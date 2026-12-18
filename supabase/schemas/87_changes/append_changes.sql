@@ -40,6 +40,10 @@ BEGIN
        OR NOT (v_change.value ? 'args') THEN
       RAISE EXCEPTION 'Malformed change at index %', v_change.idx USING errcode = 'invalid_parameter_value';
     END IF;
+
+    IF octet_length((v_change.value -> 'args')::text) > 65536 THEN
+      RAISE EXCEPTION 'Change at index % is too large', v_change.idx USING errcode = 'program_limit_exceeded';
+    END IF;
   END LOOP;
 
   PERFORM pg_advisory_xact_lock(hashtext('change_log'), hashtext(v_member::text));
