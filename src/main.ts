@@ -16,6 +16,8 @@ import { createLayoutContext, openPaintGateAfterFirstRender, pickMeasurer } from
 import { installModals } from '@/overlay'
 import { finishEnginePlugin } from '@/components/ui-kit/finish-layer'
 import { deviceDatabasePlugin } from '@/composables/device-database'
+import { announceMemberLoaded } from '@/api/members'
+import { changeSenderPlugin } from '@/composables/change-sender'
 import { MODALS } from '@/modals'
 
 // The router's own scrollBehavior (savedPosition ?? {top: 0}) only runs on
@@ -47,6 +49,7 @@ createLayoutContext(measurer)
 const app = createApp(App)
 const pinia = createPinia()
 const device_database = deviceDatabasePlugin()
+const change_sender = changeSenderPlugin()
 
 app.use(pinia)
 app.use(device_database)
@@ -73,9 +76,13 @@ function handleAuthError(error: unknown) {
 }
 
 app.use(PiniaColada, {
-  plugins: [PiniaColadaQueryHooksPlugin({ onError: handleAuthError })],
+  plugins: [
+    PiniaColadaQueryHooksPlugin({ onError: handleAuthError, onSuccess: announceMemberLoaded })
+  ],
   mutationOptions: { onError: handleAuthError }
 })
+
+app.use(change_sender)
 
 function trackSignupCompleted() {
   const tracking = useTracking()
