@@ -42,12 +42,12 @@ afterEach(async () => {
 })
 
 describe('schema', () => {
-  test('a new database gets the unsent log at version 1', async () => {
+  test('a new database gets the unsent log at the latest version', async () => {
     const tables = await db.query("select name from sqlite_master where type = 'table'")
     const [version] = await db.query('PRAGMA user_version')
 
     expect(tables.map((row) => row.name)).toContain('unsent_changes')
-    expect(version.user_version).toBe(1)
+    expect(version.user_version).toBe(changeUpgrades.length)
   })
 })
 
