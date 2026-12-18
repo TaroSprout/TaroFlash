@@ -7,9 +7,10 @@ const { loggerErrorMock } = vi.hoisted(() => ({ loggerErrorMock: vi.fn() }))
 vi.mock('@/utils/logger', () => ({ default: { error: loggerErrorMock } }))
 
 import { deviceDatabasePlugin, useDeviceDatabase } from '@/composables/device-database'
+import { defineWrite } from '@/sync'
 
-function install(boot) {
-  const plugin = deviceDatabasePlugin({ boot })
+function install(boot, writes) {
+  const plugin = deviceDatabasePlugin({ boot, writes })
   const { result } = withSetup(useDeviceDatabase, { plugins: [plugin] })
 
   return result
@@ -63,5 +64,13 @@ describe('deviceDatabasePlugin', () => {
 
     expect(device_database.status.value).toBe('failed')
     expect(loggerErrorMock).toHaveBeenCalledWith(expect.any(String), error)
+  })
+
+  test('finds the writes it was given', () => {
+    const addNote = defineWrite('add_note', 1, async () => [])
+
+    const { writes } = install(() => new Promise(() => {}), [addNote])
+
+    expect(writes.find('add_note', 1)).toEqual({ status: 'found', write: addNote })
   })
 })
