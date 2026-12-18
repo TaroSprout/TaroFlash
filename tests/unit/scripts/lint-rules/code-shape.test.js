@@ -82,6 +82,29 @@ describe('code-shape/no-nested-call-argument', () => {
   })
 })
 
+describe('code-shape/no-nested-call-argument, Drizzle table columns', () => {
+  test('allows a one-line column call in a table column object', () => {
+    expect(lint(`sqliteTable('decks', { id: text().primaryKey() })`)).toEqual([])
+  })
+
+  test('flags a column call that spans lines', () => {
+    const source = `sqliteTable('decks', {\n  cover: text().default({\n    a: 1\n  })\n})`
+    expect(lint(source)).toHaveLength(1)
+  })
+
+  test('flags a call nested deeper than a column value', () => {
+    expect(lint(`sqliteTable('decks', { id: [text()] })`)).toHaveLength(1)
+  })
+
+  test('flags a call in a table argument other than the column object', () => {
+    expect(lint(`sqliteTable(name(), { id: text() })`)).toHaveLength(1)
+  })
+
+  test('flags a one-line object-value call outside a table builder', () => {
+    expect(lint(`otherTable('decks', { id: text().primaryKey() })`)).toHaveLength(1)
+  })
+})
+
 describe('code-shape/vue-script-order', () => {
   const vue = (source) => lint(source, 'src/components/card.vue')
 
