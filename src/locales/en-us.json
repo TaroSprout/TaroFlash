@@ -557,6 +557,8 @@
   "device-database.busy.message": "TaroFlash can only run in one tab at a time. Switch to the other tab, or close it and refresh this one.",
   "device-database.newer.heading": "This version of TaroFlash is out of date",
   "device-database.newer.message": "Your saved data comes from a newer version. Refresh to update.",
+  "change-sync.newer.heading": "This version of TaroFlash is out of date",
+  "change-sync.newer.message": "Your other devices are on a newer version. Refresh to update and keep syncing.",
   "dialog-card.close-label": "Close",
   "dialog-card.back-label": "Back",
   "lesson-collections.section.heading": "Audio Reader",

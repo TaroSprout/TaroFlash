@@ -3,13 +3,21 @@ import { useNoticeStore } from '@/stores/notice-store'
 import type { DeviceDatabaseStatus } from '@/sync'
 import { useDeviceDatabase } from './device-database'
 
-function blockingPanel(subMessage: Copy) {
+type NoticeStore = ReturnType<typeof useNoticeStore>
+
+export function blockingPanel(subMessage: Copy) {
   return {
     subMessage,
     variant: 'panel' as const,
     closable: false,
     actions: [{ label: 'notice.refresh-label' as const, onClick: () => location.reload() }]
   }
+}
+
+export function raiseSyncUpdateNotice(notice: NoticeStore): void {
+  const options = blockingPanel('change-sync.newer.message')
+
+  notice.error('change-sync.newer.heading', options)
 }
 
 export function useDeviceDatabaseNotice(): void {
