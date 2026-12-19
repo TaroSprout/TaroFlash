@@ -1,9 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
-const { sendChangesMock } = vi.hoisted(() => ({ sendChangesMock: vi.fn() }))
-
-vi.mock('@/api/changes', () => ({ sendChanges: sendChangesMock }))
-
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { changeUpgrades, createChanges, createWriteRegistry, sendBatch } from '@/sync'
 import { deviceWrites } from '@/data'
@@ -11,6 +7,8 @@ import { cardWrites, newCardChange } from '@/data/cards'
 import { deckWrites } from '@/data/decks'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
+
+const sendMock = vi.fn()
 
 const MEMBER = 'member-a'
 const OTHER = 'member-b'
@@ -305,11 +303,11 @@ describe('sending card writes', () => {
     const deck_id = await addDeck()
     const made = await newCardChange(db, MEMBER, { deck_id, after: null, before: null })
     await changes.run(create, made)
-    sendChangesMock.mockResolvedValue([{ change_id: made.change_id, seq: 2 }])
+    sendMock.mockResolvedValue([{ change_id: made.change_id, seq: 2 }])
 
-    await sendBatch(changes, MEMBER, () => true)
+    await sendBatch(changes, sendMock)(MEMBER, () => true)
 
-    expect(sendChangesMock.mock.calls[0][0]).toContainEqual({
+    expect(sendMock.mock.calls[0][0]).toContainEqual({
       change_id: made.change_id,
       write_name: 'create_card',
       format: 1,

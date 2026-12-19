@@ -1,12 +1,13 @@
 import logger from '@/utils/logger'
 import type { PullOutcome } from './pull'
 import { watchPullTriggers } from './pull-triggers'
-import { createMemberRunner, type CurrentMember, type KeepGoing } from './member-runner'
+import {
+  createMemberRunner,
+  type CurrentMember,
+  type KeepGoing,
+  type MemberStep
+} from './member-runner'
 import type { RetryTarget } from './retry-policy'
-
-export type PullSource = {
-  pull: (member_id: string, still_current: () => boolean) => Promise<PullOutcome>
-}
 
 export type PullerEnv = { target: RetryTarget; online: () => boolean }
 
@@ -24,7 +25,7 @@ function keepPulling(outcome: PullOutcome): KeepGoing {
 }
 
 export function createPuller(
-  source: PullSource,
+  step: MemberStep<PullOutcome>,
   current_member: CurrentMember,
   env: PullerEnv = browserEnv()
 ): Puller {
@@ -32,7 +33,7 @@ export function createPuller(
 
   const runner = createMemberRunner({
     current_member,
-    step: (member, still_current) => source.pull(member, still_current),
+    step,
     keep_going: keepPulling,
     succeed: haltIfOutdated,
     accepts: (member) => member !== halted_member,

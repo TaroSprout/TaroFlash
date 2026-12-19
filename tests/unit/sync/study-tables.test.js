@@ -3,15 +3,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
-const { sendChangesMock } = vi.hoisted(() => ({ sendChangesMock: vi.fn() }))
-
-vi.mock('@/api/changes', () => ({ sendChanges: sendChangesMock }))
-
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { changeUpgrades, createChanges, defineWrite, newChangeId, sendBatch } from '@/sync'
 import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
+
+const sendMock = vi.fn()
 
 const STUDY_TABLES = ['decks', 'cards', 'reviews', 'review_logs']
 
@@ -135,8 +133,8 @@ describe('upgrading from version 1', () => {
   let change_id
 
   beforeEach(async () => {
-    sendChangesMock.mockReset()
-    sendChangesMock.mockImplementation(echo)
+    sendMock.mockReset()
+    sendMock.mockImplementation(echo)
     dir = mkdtempSync(join(tmpdir(), 'study-tables-'))
     path = join(dir, 'device.db')
 
@@ -171,9 +169,9 @@ describe('upgrading from version 1', () => {
   test('upgraded unsent changes still send', async () => {
     const changes = createChanges(db, [addNote])
 
-    await sendBatch(changes, MEMBER, () => true)
+    await sendBatch(changes, sendMock)(MEMBER, () => true)
 
-    expect(sentIds(sendChangesMock)).toEqual([change_id])
+    expect(sentIds(sendMock)).toEqual([change_id])
     expect(await unsentIds(changes)).toEqual([])
   })
 })

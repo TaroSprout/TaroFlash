@@ -1,8 +1,4 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-
-const { pullChangesMock } = vi.hoisted(() => ({ pullChangesMock: vi.fn() }))
-
-vi.mock('@/api/changes', () => ({ pullChanges: pullChangesMock, sendChanges: vi.fn() }))
+import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { changeUpgrades, createChanges, createWriteRegistry, newChangeId } from '@/sync'
@@ -114,7 +110,6 @@ function pulled(seq, write_name, args) {
 }
 
 beforeEach(async () => {
-  pullChangesMock.mockReset()
   await openDevice()
 })
 
@@ -313,9 +308,8 @@ describe('replaying the log', () => {
       pulled(2, 'reset_deck_reviews', cleared.args),
       pulled(3, 'rate_card', later.args)
     ]
-    pullChangesMock.mockResolvedValueOnce({ entries, has_more: false })
 
-    await changes.pull(MEMBER, () => true)
+    await changes.applyPulledPage(MEMBER, entries)
 
     expect(await reviewRow(card_id)).toMatchObject({ last_review: T2, reps: 2 })
     const logs = await logRows()

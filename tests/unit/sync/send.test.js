@@ -1,9 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
-const { sendChangesMock } = vi.hoisted(() => ({ sendChangesMock: vi.fn() }))
-
-vi.mock('@/api/changes', () => ({ sendChanges: sendChangesMock }))
-
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import {
   changeUpgrades,
@@ -15,6 +11,8 @@ import {
 } from '@/sync'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
+
+const sendMock = vi.fn()
 
 let db
 let changes
@@ -43,8 +41,8 @@ async function recordMany(total) {
 const current = () => true
 
 beforeEach(async () => {
-  sendChangesMock.mockReset()
-  sendChangesMock.mockImplementation(echo)
+  sendMock.mockReset()
+  sendMock.mockImplementation(echo)
   db = openNodeDatabase()
   await upgradeDatabase(db, changeUpgrades)
   await db.exec('create table notes (body text)')
@@ -57,18 +55,18 @@ afterEach(async () => {
 
 describe('sendBatch', () => {
   test('an empty log sends nothing', async () => {
-    expect(await sendBatch(changes, 'member-a', current)).toBe('empty')
-    expect(sendChangesMock).not.toHaveBeenCalled()
+    expect(await sendBatch(changes, sendMock)('member-a', current)).toBe('empty')
+    expect(sendMock).not.toHaveBeenCalled()
   })
 
   test('sends in logged order without the member id and clears what was sent', async () => {
     const first = await record('first')
     const second = await record('second')
 
-    const outcome = await sendBatch(changes, 'member-a', current)
+    const outcome = await sendBatch(changes, sendMock)('member-a', current)
 
     expect(outcome).toBe('drained')
-    expect(sendChangesMock.mock.calls[0][0]).toEqual([
+    expect(sendMock.mock.calls[0][0]).toEqual([
       { change_id: first, write_name: 'add_note', format: 1, args: { body: 'first' } },
       { change_id: second, write_name: 'add_note', format: 1, args: { body: 'second' } }
     ])
@@ -79,29 +77,29 @@ describe('sendBatch', () => {
     const mine = await record('mine', 'member-a')
     const theirs = await record('theirs', 'member-b')
 
-    await sendBatch(changes, 'member-a', current)
+    await sendBatch(changes, sendMock)('member-a', current)
 
-    expect(sentIds(sendChangesMock)).toEqual([mine])
+    expect(sentIds(sendMock)).toEqual([mine])
     expect(await unsentIds(changes, 'member-b')).toEqual([theirs])
   })
 
   test('a full batch reports more, and the next call sends the rest', async () => {
     const ids = await recordMany(SEND_BATCH_LIMIT + 1)
 
-    expect(await sendBatch(changes, 'member-a', current)).toBe('more')
-    expect(sentIds(sendChangesMock, 0)).toEqual(ids.slice(0, SEND_BATCH_LIMIT))
+    expect(await sendBatch(changes, sendMock)('member-a', current)).toBe('more')
+    expect(sentIds(sendMock, 0)).toEqual(ids.slice(0, SEND_BATCH_LIMIT))
 
-    expect(await sendBatch(changes, 'member-a', current)).toBe('drained')
-    expect(sentIds(sendChangesMock, 1)).toEqual(ids.slice(SEND_BATCH_LIMIT))
+    expect(await sendBatch(changes, sendMock)('member-a', current)).toBe('drained')
+    expect(sentIds(sendMock, 1)).toEqual(ids.slice(SEND_BATCH_LIMIT))
     expect(await unsentIds(changes)).toEqual([])
   })
 
   test('clears only the ids the server returned', async () => {
     const first = await record('first')
     const second = await record('second')
-    sendChangesMock.mockResolvedValueOnce([{ change_id: first, seq: 1 }])
+    sendMock.mockResolvedValueOnce([{ change_id: first, seq: 1 }])
 
-    await sendBatch(changes, 'member-a', current)
+    await sendBatch(changes, sendMock)('member-a', current)
 
     expect(await unsentIds(changes)).toEqual([second])
   })
@@ -109,9 +107,9 @@ describe('sendBatch', () => {
   test('a rejected send leaves every change unsent and rethrows', async () => {
     const ids = await recordMany(2)
     const failure = new Error('offline')
-    sendChangesMock.mockRejectedValueOnce(failure)
+    sendMock.mockRejectedValueOnce(failure)
 
-    await expect(sendBatch(changes, 'member-a', current)).rejects.toBe(failure)
+    await expect(sendBatch(changes, sendMock)('member-a', current)).rejects.toBe(failure)
 
     expect(await unsentIds(changes)).toEqual(ids)
   })
@@ -119,17 +117,17 @@ describe('sendBatch', () => {
   test('sends nothing once the member is no longer current', async () => {
     const ids = await recordMany(2)
 
-    expect(await sendBatch(changes, 'member-a', () => false)).toBe('empty')
+    expect(await sendBatch(changes, sendMock)('member-a', () => false)).toBe('empty')
 
-    expect(sendChangesMock).not.toHaveBeenCalled()
+    expect(sendMock).not.toHaveBeenCalled()
     expect(await unsentIds(changes)).toEqual(ids)
   })
 
   test('a reply that clears nothing throws', async () => {
     const ids = await recordMany(1)
-    sendChangesMock.mockResolvedValueOnce([{ change_id: 'unknown', seq: 1 }])
+    sendMock.mockResolvedValueOnce([{ change_id: 'unknown', seq: 1 }])
 
-    await expect(sendBatch(changes, 'member-a', current)).rejects.toThrow()
+    await expect(sendBatch(changes, sendMock)('member-a', current)).rejects.toThrow()
 
     expect(await unsentIds(changes)).toEqual(ids)
   })

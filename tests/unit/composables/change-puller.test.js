@@ -2,8 +2,9 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { withSetup } from '@tests/helpers/mount-composable'
 
-const { createPullerMock, memberState } = vi.hoisted(() => ({
+const { createPullerMock, pullMemberMock, memberState } = vi.hoisted(() => ({
   createPullerMock: vi.fn(),
+  pullMemberMock: vi.fn(),
   memberState: {}
 }))
 
@@ -11,8 +12,11 @@ vi.mock('@/utils/logger', () => ({ default: { error: vi.fn() } }))
 
 vi.mock('@/sync', async (importOriginal) => ({
   ...(await importOriginal()),
-  createPuller: createPullerMock
+  createPuller: createPullerMock,
+  pullMember: pullMemberMock
 }))
+
+vi.mock('@/api/changes', () => ({ pullChanges: vi.fn() }))
 
 vi.mock('@/api/members', async () => {
   const { createEventHook } = await vi.importActual('@/utils/event-hook')
@@ -30,6 +34,7 @@ vi.mock('@/stores/member', () => {
   return { useMemberStore: () => member }
 })
 
+import { pullChanges } from '@/api/changes'
 import { memberLoaded } from '@/api/members'
 import { sessionEvents } from '@/stores/session'
 import { deviceDatabasePlugin } from '@/composables/device-database'
@@ -37,6 +42,7 @@ import { changePullerPlugin } from '@/composables/change-puller'
 
 let puller
 let changes
+const step = vi.fn()
 let sent_listener
 let sent_off
 
@@ -65,7 +71,6 @@ beforeEach(() => {
   puller = { kick: vi.fn(() => Promise.resolve()), stop: vi.fn() }
   sent_off = vi.fn()
   changes = {
-    pull: vi.fn(() => Promise.resolve({ status: 'caught_up', tables: [] })),
     onSent: vi.fn((listener) => {
       sent_listener = listener
       return sent_off
@@ -73,6 +78,8 @@ beforeEach(() => {
   }
   sent_listener = undefined
   createPullerMock.mockReset()
+  pullMemberMock.mockReset()
+  pullMemberMock.mockReturnValue(step)
   createPullerMock.mockReturnValue(puller)
   memberState.member.id = undefined
   memberState.member.plan = undefined
@@ -83,20 +90,9 @@ describe('changePullerPlugin', () => {
     install(ready())
     await flushPromises()
 
-    expect(createPullerMock).toHaveBeenCalledWith(
-      { pull: expect.any(Function) },
-      expect.any(Function)
-    )
+    expect(pullMemberMock).toHaveBeenCalledWith(changes, pullChanges)
+    expect(createPullerMock).toHaveBeenCalledWith(step, expect.any(Function))
     expect(puller.kick).toHaveBeenCalledOnce()
-  })
-
-  test("a pull reads the member's log", async () => {
-    await installReady()
-    const still_current = () => true
-
-    await createPullerMock.mock.calls[0][0].pull('member-a', still_current)
-
-    expect(changes.pull).toHaveBeenCalledWith('member-a', still_current)
   })
 
   test('a paid member is the current member', async () => {

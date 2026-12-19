@@ -2,9 +2,6 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { flushPromises } from '@vue/test-utils'
 import { withSetup } from '@tests/helpers/mount-composable'
 
-const { pullChangesMock } = vi.hoisted(() => ({ pullChangesMock: vi.fn() }))
-
-vi.mock('@/api/changes', () => ({ pullChanges: pullChangesMock, sendChanges: vi.fn() }))
 vi.mock('@/stores/member', async () => {
   const { reactive } = await import('vue')
   const store = reactive({ id: 'member-a' })
@@ -57,7 +54,6 @@ function pulledEntry(made) {
 
 beforeEach(async () => {
   memberState.id = MEMBER
-  pullChangesMock.mockReset()
   db = openNodeDatabase()
   await upgradeDatabase(db, changeUpgrades)
   changes = createChanges(db, deviceWrites)
@@ -103,8 +99,8 @@ describe('useDecks', () => {
     const { data } = mount(() => useDecks())
     await flushPromises()
     const made = await createChange(db, MEMBER, { title: 'Pulled' })
-    pullChangesMock.mockResolvedValueOnce({ entries: [pulledEntry(made)], has_more: false })
-    await changes.pull(MEMBER, () => true)
+
+    await changes.applyPulledPage(MEMBER, [pulledEntry(made)])
     await flushPromises()
 
     expect(titles(data.value)).toEqual(['Pulled'])

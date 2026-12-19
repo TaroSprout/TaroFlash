@@ -1,7 +1,8 @@
 import type { Database } from '@/platform/database'
 import { createIsolatedHook } from '@/utils/event-hook'
-import { pullMember } from './pull'
+import { applyPulledPage, readCursor } from './pulled-page'
 import { createWriteRegistry } from './registry'
+import type { PulledEntry } from './remote'
 import { createTouchedHub } from './touched'
 import { readUnsent, removeSent } from './unsent'
 import { runWrite, type Change, type Write } from './write'
@@ -34,6 +35,14 @@ export function createChanges(db: Database, writes: readonly Write<unknown>[]) {
     return result
   }
 
+  async function applyPulled(member_id: string, entries: readonly PulledEntry[]) {
+    const result = await applyPulledPage({ db, registry }, member_id, entries)
+
+    hub.announce(result.tables)
+
+    return result
+  }
+
   async function clearSent(change_ids: readonly string[]) {
     await removeSent(db, change_ids)
 
@@ -44,8 +53,8 @@ export function createChanges(db: Database, writes: readonly Write<unknown>[]) {
     run,
     readUnsent: (member_id: string, limit?: number) => readUnsent(db, member_id, limit),
     removeSent: clearSent,
-    pull: (member_id: string, still_current: () => boolean) =>
-      pullMember(db, member_id, { registry, onPageApplied: hub.announce, still_current }),
+    readCursor: (member_id: string) => readCursor(db, member_id),
+    applyPulledPage: applyPulled,
     onTouched: hub.on,
     onLogged: logged.on,
     onSent: sent.on

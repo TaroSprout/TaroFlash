@@ -2,9 +2,6 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { flushPromises } from '@vue/test-utils'
 import { withSetup } from '@tests/helpers/mount-composable'
 
-const { pullChangesMock } = vi.hoisted(() => ({ pullChangesMock: vi.fn() }))
-
-vi.mock('@/api/changes', () => ({ pullChanges: pullChangesMock, sendChanges: vi.fn() }))
 vi.mock('@/stores/member', async () => {
   const { reactive } = await import('vue')
   return { useMemberStore: () => reactive({ id: 'member-a' }) }
@@ -50,7 +47,6 @@ function ids(list) {
 }
 
 beforeEach(async () => {
-  pullChangesMock.mockReset()
   db = openNodeDatabase()
   await upgradeDatabase(db, changeUpgrades)
   changes = createChanges(db, deviceWrites)
@@ -121,8 +117,8 @@ describe('useDeckCards', () => {
       args: made.args,
       recorded_at: '2026-12-19T00:00:00Z'
     }
-    pullChangesMock.mockResolvedValueOnce({ entries: [entry], has_more: false })
-    await changes.pull(MEMBER, () => true)
+
+    await changes.applyPulledPage(MEMBER, [entry])
     await flushPromises()
 
     expect(ids(data.value)).toEqual([made.args.id])

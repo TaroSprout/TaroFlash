@@ -2,8 +2,9 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { withSetup } from '@tests/helpers/mount-composable'
 
-const { createSenderMock, memberState } = vi.hoisted(() => ({
+const { createSenderMock, sendBatchMock, memberState } = vi.hoisted(() => ({
   createSenderMock: vi.fn(),
+  sendBatchMock: vi.fn(),
   memberState: {}
 }))
 
@@ -11,8 +12,11 @@ vi.mock('@/utils/logger', () => ({ default: { error: vi.fn() } }))
 
 vi.mock('@/sync', async (importOriginal) => ({
   ...(await importOriginal()),
-  createSender: createSenderMock
+  createSender: createSenderMock,
+  sendBatch: sendBatchMock
 }))
+
+vi.mock('@/api/changes', () => ({ sendChanges: vi.fn() }))
 
 vi.mock('@/api/members', async () => {
   const { createEventHook } = await vi.importActual('@/utils/event-hook')
@@ -30,6 +34,7 @@ vi.mock('@/stores/member', () => {
   return { useMemberStore: () => member }
 })
 
+import { sendChanges } from '@/api/changes'
 import { memberLoaded } from '@/api/members'
 import { sessionEvents } from '@/stores/session'
 import { deviceDatabasePlugin } from '@/composables/device-database'
@@ -37,6 +42,7 @@ import { changeSenderPlugin } from '@/composables/change-sender'
 
 let sender
 let changes
+const step = vi.fn()
 let logged_listener
 let logged_off
 
@@ -72,6 +78,8 @@ beforeEach(() => {
   }
   logged_listener = undefined
   createSenderMock.mockReset()
+  sendBatchMock.mockReset()
+  sendBatchMock.mockReturnValue(step)
   createSenderMock.mockReturnValue(sender)
   memberState.member.id = undefined
   memberState.member.plan = undefined
@@ -82,7 +90,8 @@ describe('changeSenderPlugin', () => {
     install(ready())
     await flushPromises()
 
-    expect(createSenderMock).toHaveBeenCalledWith(changes, expect.any(Function))
+    expect(sendBatchMock).toHaveBeenCalledWith(changes, sendChanges)
+    expect(createSenderMock).toHaveBeenCalledWith(step, expect.any(Function))
     expect(sender.kick).toHaveBeenCalledOnce()
   })
 
