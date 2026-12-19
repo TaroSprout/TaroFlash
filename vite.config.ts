@@ -16,6 +16,7 @@ import {
   sharedRestrictedImports,
   sharedRewardsRestrictedImports,
   sharedRewardsRootRestrictedImports,
+  screenRestrictedImports,
   syncRestrictedImports,
   testRestrictedImports
 } from './scripts/lint-config/restricted-imports.ts'
@@ -171,6 +172,18 @@ export default defineConfig({
         files: ['shared/rewards/*.ts'],
         rules: {
           'no-restricted-imports': ['error', sharedRewardsRootRestrictedImports]
+        }
+      },
+      {
+        files: [
+          'src/views/**',
+          'src/components/**',
+          'src/stores/**',
+          'src/api/**',
+          'src/modals/**'
+        ],
+        rules: {
+          'no-restricted-imports': ['error', screenRestrictedImports]
         }
       },
       {

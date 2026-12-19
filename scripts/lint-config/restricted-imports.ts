@@ -53,6 +53,12 @@ const NO_SERVER_TRANSPORT_PATTERN = {
     'The sync layer never reaches the server transport, so it runs and tests without a network. Declare the call shape in src/sync/remote.ts and let the composable that starts sync pass the @/api function in.'
 }
 
+const NO_DEVICE_ENGINE_PATTERN = {
+  group: ['@/composables/device-engine'],
+  message:
+    'Screens never hold the device engine, so every write goes through a named call that logs it for sync. Use the write hooks from src/data/<kind> (useDeckWrites, useCardWrites, useReviewWrites) instead.'
+}
+
 export const rootRestrictedImports = {
   paths: RESTRICTED_IMPORT_PATHS,
   patterns: RESTRICTED_IMPORT_PATTERNS
@@ -88,10 +94,20 @@ export const sessionDomainRestrictedImports = {
 
 export const sessionMachineRestrictedImports = {
   paths: FRAMEWORK_FREE_PATHS,
-  patterns: [...RESTRICTED_IMPORT_PATTERNS, NO_COMPONENTS_PATTERN, NO_SHELL_PATTERN]
+  patterns: [
+    ...RESTRICTED_IMPORT_PATTERNS,
+    NO_COMPONENTS_PATTERN,
+    NO_SHELL_PATTERN,
+    NO_DEVICE_ENGINE_PATTERN
+  ]
 }
 
 export const syncRestrictedImports = {
   paths: RESTRICTED_IMPORT_PATHS,
   patterns: [...RESTRICTED_IMPORT_PATTERNS, NO_SERVER_TRANSPORT_PATTERN]
+}
+
+export const screenRestrictedImports = {
+  paths: RESTRICTED_IMPORT_PATHS,
+  patterns: [...RESTRICTED_IMPORT_PATTERNS, NO_DEVICE_ENGINE_PATTERN]
 }
