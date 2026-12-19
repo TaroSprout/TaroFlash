@@ -9,7 +9,7 @@ vi.mock('@/stores/member', async () => {
 
 import { deviceDatabasePlugin } from '@/composables/device-database'
 import { deviceWrites } from '@/data/device-writes'
-import { useDeckCards } from '@/data/cards'
+import { useDeckCards } from '@/composables/data'
 import { openDeviceEngine, seedCard, seedDeck } from '@tests/helpers/device-engine.js'
 
 const MEMBER = 'member-a'

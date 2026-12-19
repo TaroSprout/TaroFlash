@@ -1,6 +1,7 @@
 import { getTableName } from 'drizzle-orm'
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
 import { onScopeDispose, shallowRef } from 'vue'
+import type { Read } from '@/data/read'
 import { useDeviceDatabase } from '@/composables/device-database'
 import { useReadPort } from '@/composables/device-engine'
 import type { Executor } from '@/platform/database'
@@ -8,20 +9,11 @@ import { useMemberStore } from '@/stores/member'
 import type { DeviceDatabaseStatus, ReadPort } from '@/sync'
 import logger from '@/utils/logger'
 
-type Read<Args extends unknown[], Result> = {
-  tables: readonly SQLiteTable[]
-  run: (db: Executor, member_id: string, ...args: Args) => Promise<Result>
-}
-
 type BlockedStatus = Exclude<DeviceDatabaseStatus, 'opening' | 'ready'>
 
 type Source = { reads: ReadPort; member_id: string }
 
 export type LiveReadError = { reason: BlockedStatus } | { reason: 'query'; cause: unknown }
-
-export function defineRead<Args extends unknown[], Result>(read: Read<Args, Result>) {
-  return read
-}
 
 function tableNames(tables: readonly SQLiteTable[]) {
   const names = tables.map((table) => getTableName(table))
