@@ -1,8 +1,8 @@
-import type { App, Plugin } from 'vue'
+import type { Plugin } from 'vue'
 import { createSender, type Changes } from '@/sync'
 import { memberLoaded } from '@/api/members'
 import { sessionEvents } from '@/stores/session'
-import { useDeviceDatabase } from './device-database'
+import { startWhenDeviceReady } from './device-ready'
 import { usePaidMemberId } from './paid-member'
 
 function sendForPaidMember(changes: Changes): () => void {
@@ -24,27 +24,6 @@ function sendForPaidMember(changes: Changes): () => void {
   }
 }
 
-function startSending(app: App, changes: Changes): () => void {
-  return app.runWithContext(() => sendForPaidMember(changes))
-}
-
 export function changeSenderPlugin(): Plugin {
-  return {
-    install(app) {
-      const { changes, settled } = app.runWithContext(useDeviceDatabase)
-      let unmounted = false
-      let stopSending = () => {}
-
-      app.onUnmount(() => {
-        unmounted = true
-        stopSending()
-      })
-
-      void settled.then((status) => {
-        if (unmounted || status !== 'ready' || !changes.value) return
-
-        stopSending = startSending(app, changes.value)
-      })
-    }
-  }
+  return startWhenDeviceReady(sendForPaidMember)
 }
