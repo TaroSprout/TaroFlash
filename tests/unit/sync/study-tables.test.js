@@ -35,28 +35,26 @@ const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
 let db
 let logSeq = 0
 
-function insertDeck(id, member_id = MEMBER) {
-  return db.exec('insert into decks (id, member_id, created_at, rank) values (?, ?, ?, ?)', [
-    id,
-    member_id,
-    CREATED,
-    1
-  ])
-}
+function insertRow(table, row) {
+  const columns = Object.keys(row)
+  const slots = columns.map(() => '?').join(', ')
 
-function insertCard(id, deck_id, member_id = MEMBER) {
   return db.exec(
-    'insert into cards (id, deck_id, member_id, created_at, rank) values (?, ?, ?, ?, ?)',
-    [id, deck_id, member_id, CREATED, 'a0']
+    `insert into ${table} (${columns.join(', ')}) values (${slots})`,
+    Object.values(row)
   )
 }
 
+function insertDeck(id, member_id = MEMBER, fields = { rank: 'a0' }) {
+  return insertRow('decks', { id, member_id, created_at: CREATED, ...fields })
+}
+
+function insertCard(id, deck_id, member_id = MEMBER) {
+  return insertRow('cards', { id, deck_id, member_id, created_at: CREATED, rank: 'a0' })
+}
+
 function insertReview(card_id, member_id = MEMBER) {
-  return db.exec('insert into reviews (card_id, member_id, created_at) values (?, ?, ?)', [
-    card_id,
-    member_id,
-    CREATED
-  ])
+  return insertRow('reviews', { card_id, member_id, created_at: CREATED })
 }
 
 function insertLog(card_id, member_id = MEMBER, review = FIRST_REVIEW) {
@@ -78,9 +76,9 @@ function columnInfo(table, column) {
   return firstRow(db, 'select * from pragma_table_info(?) where name = ?', [table, column])
 }
 
-async function seedTwoDecks() {
-  await insertDeck(DECK_A)
-  await insertDeck(DECK_B)
+async function seedTwoDecks(addDeck = insertDeck) {
+  await addDeck(DECK_A)
+  await addDeck(DECK_B)
   await insertCard(CARD_A1, DECK_A)
   await insertCard(CARD_A2, DECK_A)
   await insertCard(CARD_B1, DECK_B)
@@ -167,6 +165,42 @@ describe('upgrading from version 1', () => {
 
     expect(sentIds(sendMock)).toEqual([change_id])
     expect(await unsentIds(changes)).toEqual([])
+  })
+})
+
+describe('upgrading from version 3', () => {
+  let dir
+
+  beforeEach(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'deck-text-rank-'))
+    const path = join(dir, 'device.db')
+
+    db = openNodeDatabase(path)
+    await upgradeDatabase(db, changeUpgrades().slice(0, 3))
+    await seedTwoDecks((id) => insertDeck(id, MEMBER, { rank: 1000, is_public: 1 }))
+    await db.close()
+
+    db = openNodeDatabase(path)
+    await upgradeDatabase(db, changeUpgrades())
+  })
+
+  afterEach(async () => {
+    await db.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  test('keeps every deck, card, review and log', async () => {
+    expect(await readPragma(db, 'user_version')).toBe(changeUpgrades().length)
+    expect(await count('decks')).toBe(2)
+    expect(await count('cards')).toBe(3)
+    expect(await count('reviews')).toBe(3)
+    expect(await count('review_logs')).toBe(3)
+    expect(await db.query('pragma foreign_key_check')).toEqual([])
+  })
+
+  test('deck ranks become text and the public flag is gone', async () => {
+    expect(await columnInfo('decks', 'rank')).toMatchObject({ type: 'TEXT', notnull: 1 })
+    expect(await columnInfo('decks', 'is_public')).toBeUndefined()
   })
 })
 

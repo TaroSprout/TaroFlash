@@ -1,10 +1,9 @@
 import { eq } from 'drizzle-orm'
 import type { Executor } from '@/platform/database'
 import { defineRowWrites } from '@/sync'
+import { rankBetween } from '../rank'
 import { topRank } from '../top-rank'
 import { decks } from './table'
-
-const RANK_STEP = 1000
 
 const DECK_EDITABLE = [
   'title',
@@ -21,9 +20,9 @@ async function nextRank(db: Executor, member_id: string) {
   const belongs_to_member = eq(decks.member_id, member_id)
   const source = { table: decks, column: decks.rank, where: belongs_to_member }
 
-  const top = (await topRank(db, source)) ?? 0
+  const prev = await topRank(db, source)
 
-  return top + RANK_STEP
+  return rankBetween({ prev, next: null })
 }
 
 const deckRows = defineRowWrites<typeof decks, DeckFields>({

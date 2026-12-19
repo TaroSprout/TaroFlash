@@ -11,6 +11,7 @@ vi.mock('@/stores/member', async () => {
 import { deviceDatabasePlugin } from '@/composables/device-database'
 import { deviceWrites } from '@/data/device-writes'
 import { useDeck, useDecks } from '@/composables/data'
+import { rankBetween } from '@/data/rank'
 import { memberState } from '@/stores/member'
 import { openDeviceEngine, seedDeck } from '@tests/helpers/device-engine.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
@@ -92,13 +93,30 @@ describe('useDecks', () => {
     const args = {
       id: '0193b3a0-0000-7000-8000-00000000000a',
       created_at: '2026-12-19T00:00:00.000Z',
-      fields: { title: 'Pulled', rank: 1000 }
+      fields: { title: 'Pulled', rank: rankBetween({ prev: null, next: null }) }
     }
 
     await engine.sync.applyPulledPage(MEMBER, [pulledEntry({ write_name: 'create_deck', args })])
     await flushPromises()
 
     expect(titles(data.value)).toEqual(['Pulled'])
+  })
+
+  test('lists decks created in a row in creation order, and a later pulled deck last', async () => {
+    for (const title of ['One', 'Two', 'Three', 'Four']) await addDeck({ title })
+    const { data } = mount(() => useDecks())
+    await flushPromises()
+    const top = data.value.at(-1).rank
+    const args = {
+      id: '0193b3a0-0000-7000-8000-00000000000b',
+      created_at: '2026-12-19T00:00:00.000Z',
+      fields: { title: 'Pulled', rank: rankBetween({ prev: top, next: null }) }
+    }
+
+    await engine.sync.applyPulledPage(MEMBER, [pulledEntry({ write_name: 'create_deck', args })])
+    await flushPromises()
+
+    expect(titles(data.value)).toEqual(['One', 'Two', 'Three', 'Four', 'Pulled'])
   })
 
   test('remounting for another member shows only that member decks', async () => {

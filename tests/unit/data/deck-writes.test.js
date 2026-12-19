@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 
 import { sendBatch } from '@/sync'
 import { deckWrites } from '@/data/decks'
+import { rankBetween } from '@/data/rank'
 import { loggedEntry, openDeviceEngine, replayEntries } from '@tests/helpers/device-engine.js'
 import { firstRow } from '@tests/helpers/query-rows.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
@@ -59,21 +60,23 @@ afterEach(async () => {
 })
 
 describe('creating a deck', () => {
-  test('inserts the member deck with its time and a rank 1000 above the member highest', async () => {
+  test('inserts the member deck with its time and a rank key after the member highest', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(CREATED))
 
     const made = await addDeck({ title: 'Spanish' })
 
-    expect(made.args).toMatchObject({ created_at: CREATED, fields: { rank: 1000 } })
+    const first_rank = rankBetween({ prev: null, next: null })
+    expect(made.args).toMatchObject({ created_at: CREATED, fields: { rank: first_rank } })
     const row = await deckRow(made.args.id)
-    expect(row).toMatchObject({ member_id: MEMBER, rank: 1000, title: 'Spanish' })
+    expect(row).toMatchObject({ member_id: MEMBER, rank: first_rank, title: 'Spanish' })
     expect(made.tables).toEqual(['decks'])
     expect(await unsentIds(engine.sync, MEMBER)).toEqual([made.change_id])
 
     await addDeck({}, OTHER)
     const second = await addDeck({})
-    expect(second.args.fields.rank).toBe(2000)
+    expect(second.args.fields.rank).toBe(rankBetween({ prev: first_rank, next: null }))
+    expect(second.args.fields.rank > first_rank).toBe(true)
   })
 
   test('two creates fired together get distinct ranks in call order', async () => {
@@ -84,25 +87,46 @@ describe('creating a deck', () => {
 
     const first_args = (await loggedEntry(engine, MEMBER, first.change_id)).args
     const second_args = (await loggedEntry(engine, MEMBER, second.change_id)).args
-    expect([first_args.fields.rank, second_args.fields.rank]).toEqual([1000, 2000])
+    const first_rank = rankBetween({ prev: null, next: null })
+    const second_rank = rankBetween({ prev: first_rank, next: null })
+    expect([first_args.fields.rank, second_args.fields.rank]).toEqual([first_rank, second_rank])
   })
 
   test('fields outside the editable set are dropped before they are logged', async () => {
     const made = await addDeck({ title: 'Mine', member_id: OTHER, is_public: true })
 
-    expect(made.args.fields).toEqual({ title: 'Mine', rank: 1000 })
-    expect(await deckRow(made.args.id)).toMatchObject({ member_id: MEMBER, is_public: 0 })
+    expect(made.args.fields).toEqual({
+      title: 'Mine',
+      rank: rankBetween({ prev: null, next: null })
+    })
+    const row = await deckRow(made.args.id)
+    expect(row).toMatchObject({ member_id: MEMBER })
+    expect(row).not.toHaveProperty('is_public')
+  })
+
+  test('decks created one after another list in creation order', async () => {
+    const made = []
+    for (const title of ['One', 'Two', 'Three', 'Four']) made.push(await addDeck({ title }))
+
+    const listed = await db.query('select id from decks where member_id = ? order by rank', [
+      MEMBER
+    ])
+
+    expect(listed.map(({ id }) => id)).toEqual(made.map(({ args }) => args.id))
   })
 
   test('an id that already exists is left as it was', async () => {
     const made = await addDeck({ title: 'First' })
-    const fields = { title: 'Second', rank: 1 }
+    const fields = { title: 'Second', rank: 'z0' }
     const again = { ...made.args, fields }
 
     const touched = await db.transaction((tx) => deckWrites.createDeck.apply(tx, again, MEMBER))
 
     expect(touched).toEqual([])
-    expect(await deckRow(made.args.id)).toMatchObject({ title: 'First', rank: 1000 })
+    expect(await deckRow(made.args.id)).toMatchObject({
+      title: 'First',
+      rank: made.args.fields.rank
+    })
   })
 })
 
@@ -111,13 +135,14 @@ describe('editing a deck', () => {
     const made = await addDeck({ title: 'Old', description: 'Kept' })
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(EDITED))
-    const fields = { title: 'New', is_public: true, member_id: OTHER, rank: 1 }
+    const fields = { title: 'New', is_public: true, member_id: OTHER, rank: 'z0' }
 
     const result = await writes.editDeck(MEMBER, { id: made.args.id, fields })
 
     const row = await deckRow(made.args.id)
     expect(row).toMatchObject({ title: 'New', description: 'Kept', updated_at: EDITED })
-    expect(row).toMatchObject({ is_public: 0, member_id: MEMBER, rank: 1000 })
+    expect(row).toMatchObject({ member_id: MEMBER, rank: made.args.fields.rank })
+    expect(row).not.toHaveProperty('is_public')
     expect(result.tables).toEqual(['decks'])
     expect(await unsentIds(engine.sync, MEMBER)).toEqual([made.change_id, result.change_id])
     expect((await loggedEntry(engine, MEMBER, result.change_id)).args).toEqual({
@@ -167,7 +192,7 @@ describe('member isolation', () => {
     await addDeck({ title: 'A2' })
     const theirs = await addDeck({ title: 'B1' }, OTHER)
 
-    expect(theirs.args.fields.rank).toBe(1000)
+    expect(theirs.args.fields.rank).toBe(rankBetween({ prev: null, next: null }))
     expect(await unsentIds(engine.sync, OTHER)).toEqual([theirs.change_id])
   })
 })

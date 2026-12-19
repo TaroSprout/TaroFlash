@@ -1,4 +1,4 @@
-import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 const defaultCover = { palette: 'blue', pattern: 'diagonal-stripes', icon: 'symbol-spades' }
 const cover_config = text({ mode: 'json' }).default(defaultCover)
@@ -12,13 +12,12 @@ export const decks = sqliteTable(
     updated_at: text(),
     title: text(),
     description: text(),
-    is_public: integer({ mode: 'boolean' }).notNull().default(false),
     has_image: integer({ mode: 'boolean' }).default(false),
     tags: text({ mode: 'json' }).$type<string[]>(),
     study_config: text({ mode: 'json' }),
     cover_config,
     card_attributes: text({ mode: 'json' }),
-    rank: real().notNull()
+    rank: text().notNull()
   },
   (table) => [index('decks_member').on(table.member_id)]
 )
