@@ -1,47 +1,25 @@
-import { computed, shallowRef, type InjectionKey, type Plugin, type ShallowRef } from 'vue'
-import type { Database } from '@/platform/database'
-import {
-  bootDeviceDatabase,
-  type Changes,
-  type DeviceDatabaseOutcome,
-  type DeviceDatabaseStatus,
-  type Write
-} from '@/sync'
+import { computed, shallowRef, type Plugin, type ShallowRef } from 'vue'
+import type { DeviceWrites } from '@/data/device-writes'
+import { bootDeviceDatabase, type DeviceDatabaseOutcome } from '@/sync'
 import logger from '@/utils/logger'
-import { injectRequired } from './inject-required'
+import { DEVICE_DATABASE, useDeviceDatabaseHandle, type DeviceDatabaseState } from './device-engine'
 
-type DeviceDatabaseState = {
-  status: DeviceDatabaseStatus
-  db: Database | null
-  changes: Changes | null
-}
-
-type BootDeviceDatabase = typeof bootDeviceDatabase
+type BootDeviceDatabase = (writes: DeviceWrites) => Promise<DeviceDatabaseOutcome<DeviceWrites>>
 
 type DeviceDatabaseOptions = {
-  writes?: readonly Write<unknown>[]
+  writes: DeviceWrites
   boot?: BootDeviceDatabase
 }
 
-type DeviceDatabaseHandle = {
-  state: ShallowRef<DeviceDatabaseState>
-  settled: Promise<DeviceDatabaseStatus>
-}
-
-const DEVICE_DATABASE: InjectionKey<DeviceDatabaseHandle> = Symbol('device-database')
-
-function settledState(outcome: DeviceDatabaseOutcome): DeviceDatabaseState {
+function settledState(outcome: DeviceDatabaseOutcome<DeviceWrites>): DeviceDatabaseState {
   if (outcome.status === 'ready') return outcome
 
-  return { status: outcome.status, db: null, changes: null }
+  return { status: outcome.status, engine: null }
 }
 
-async function settle(
-  state: ShallowRef<DeviceDatabaseState>,
-  boot: BootDeviceDatabase,
-  writes: readonly Write<unknown>[]
-) {
-  const outcome = await boot(writes)
+async function settle(state: ShallowRef<DeviceDatabaseState>, options: DeviceDatabaseOptions) {
+  const boot: BootDeviceDatabase = options.boot ?? bootDeviceDatabase
+  const outcome = await boot(options.writes)
 
   if (outcome.status === 'failed') logger.error('Device database failed to open', outcome.error)
 
@@ -50,13 +28,12 @@ async function settle(
   return outcome.status
 }
 
-export function deviceDatabasePlugin(options: DeviceDatabaseOptions = {}): Plugin {
-  const { writes: kind_writes = [], boot = bootDeviceDatabase } = options
-  const state = shallowRef<DeviceDatabaseState>({ status: 'opening', db: null, changes: null })
+export function deviceDatabasePlugin(options: DeviceDatabaseOptions): Plugin {
+  const state = shallowRef<DeviceDatabaseState>({ status: 'opening', engine: null })
 
   return {
     install(app) {
-      const settled = settle(state, boot, kind_writes)
+      const settled = settle(state, options)
 
       app.provide(DEVICE_DATABASE, { state, settled })
     }
@@ -64,14 +41,9 @@ export function deviceDatabasePlugin(options: DeviceDatabaseOptions = {}): Plugi
 }
 
 export function useDeviceDatabase() {
-  const { state, settled } = injectRequired(
-    DEVICE_DATABASE,
-    'useDeviceDatabase needs deviceDatabasePlugin'
-  )
+  const { state, settled } = useDeviceDatabaseHandle()
 
   const status = computed(() => state.value.status)
-  const db = computed(() => state.value.db)
-  const changes = computed(() => state.value.changes)
 
-  return { status, db, changes, settled }
+  return { status, settled }
 }

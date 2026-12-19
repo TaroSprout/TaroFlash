@@ -1,13 +1,13 @@
 import type { Plugin } from 'vue'
 import { pullChanges } from '@/api/changes'
-import { createPuller, pullMember, type Changes } from '@/sync'
+import { createPuller, pullMember, type SyncPort } from '@/sync'
 import { startWhenDeviceReady } from './device-ready'
 import { runForPaidMember } from './paid-member'
 
-function pullForPaidMember(changes: Changes): () => void {
-  const step = pullMember(changes, pullChanges)
+function pullForPaidMember(sync: SyncPort): () => void {
+  const step = pullMember(sync, pullChanges)
 
-  return runForPaidMember((current_member) => createPuller(step, current_member), changes.onSent)
+  return runForPaidMember((current_member) => createPuller(step, current_member), sync.onSent)
 }
 
 export function changePullerPlugin(): Plugin {
