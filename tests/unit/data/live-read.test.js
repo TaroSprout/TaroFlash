@@ -19,6 +19,7 @@ import { defineRead } from '@/data/read'
 import { memberState } from '@/stores/member'
 import { createTouchedHub } from '@/sync/touched'
 import { openDeviceEngine } from '@tests/helpers/device-engine.js'
+import { idleSync } from '@tests/helpers/fake-sync.js'
 
 const DB = { name: 'device' }
 
@@ -33,11 +34,14 @@ function deferred() {
 }
 
 function ready() {
-  return { status: 'ready', engine: { reads: { reader: DB, onTouched: hub.on } } }
+  return {
+    status: 'ready',
+    engine: { reads: { reader: DB, onTouched: hub.on }, startSync: vi.fn(() => vi.fn()) }
+  }
 }
 
 function mount(boot, ...args) {
-  const plugin = deviceDatabasePlugin({ writes: {}, boot })
+  const plugin = deviceDatabasePlugin({ writes: {}, sync: idleSync, boot })
   return withSetup(() => useThing(...args), { plugins: [plugin] })
 }
 
@@ -213,6 +217,7 @@ describe('against a real device engine', () => {
     const { db, engine } = await openDeviceEngine()
     const plugin = deviceDatabasePlugin({
       writes: {},
+      sync: idleSync,
       boot: () => Promise.resolve({ status: 'ready', engine })
     })
     const { result, unmount } = withSetup(() => useDecks(), { plugins: [plugin] })

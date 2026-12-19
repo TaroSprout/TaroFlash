@@ -14,14 +14,17 @@ import { DeviceDatabaseUnavailableError } from '@/composables/device-engine'
 import { deviceWrites } from '@/data/device-writes'
 import { NoMemberError, useCardWrites, useDeckWrites, useReviewWrites } from '@/composables/data'
 import { memberState } from '@/stores/member'
+import { readUnsent } from '@/sync/unsent'
 import { loggedEntry, openDeviceEngine } from '@tests/helpers/device-engine.js'
+import { idleSync } from '@tests/helpers/fake-sync.js'
 
 let db
 let engine
+let device
 let mounted
 
 function mountWith(boot) {
-  const plugin = deviceDatabasePlugin({ writes: deviceWrites, boot })
+  const plugin = deviceDatabasePlugin({ writes: deviceWrites, sync: idleSync, boot })
   const hooks = () => ({
     decks: useDeckWrites(),
     cards: useCardWrites(),
@@ -42,7 +45,8 @@ async function deckOwners() {
 
 beforeEach(async () => {
   memberState.id = 'member-a'
-  ;({ db, engine } = await openDeviceEngine())
+  device = await openDeviceEngine()
+  ;({ db, engine } = device)
 })
 
 afterEach(async () => {
@@ -105,9 +109,9 @@ describe('the kind write hooks', () => {
   test('deck, card and review calls each reach their write', async () => {
     const { decks, cards, reviews } = mountReady()
     const deck = await decks.createDeck({ title: 'Deck' })
-    const { args: deck_args } = await loggedEntry(engine, 'member-a', deck.change_id)
+    const { args: deck_args } = await loggedEntry(device, 'member-a', deck.change_id)
     const card = await cards.createCard({ deck_id: deck_args.id, after: null, before: null })
-    const { args: card_args } = await loggedEntry(engine, 'member-a', card.change_id)
+    const { args: card_args } = await loggedEntry(device, 'member-a', card.change_id)
     const due = new Date('2026-12-20T00:00:00.000Z')
 
     await decks.editDeck(deck_args.id, { title: 'Renamed' })
@@ -132,7 +136,7 @@ describe('the kind write hooks', () => {
     await cards.deleteCard(card_args.id)
     await decks.deleteDeck(deck_args.id)
 
-    const entries = await engine.sync.readUnsent('member-a')
+    const entries = await readUnsent(db, 'member-a')
     expect(entries.map((entry) => entry.write_name)).toEqual([
       'create_deck',
       'create_card',

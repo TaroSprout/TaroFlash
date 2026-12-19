@@ -1,7 +1,8 @@
+import { readUnsent } from '@/sync/unsent'
 import { pluck } from './pluck.js'
 
-export async function unsentIds(changes, member_id = 'member-a') {
-  const entries = await changes.readUnsent(member_id)
+export async function unsentIds(db, member_id = 'member-a') {
+  const entries = await readUnsent(db, member_id)
   return pluck(entries, 'change_id')
 }
 

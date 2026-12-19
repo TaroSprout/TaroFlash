@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { openDatabase, DanglingForeignKeyError, DatabaseBusyError } from '@/platform/database'
-import { changeUpgrades } from '@/sync'
+import { changeUpgrades } from '@/sync/upgrades'
 import { readPragma } from '@tests/helpers/pragma.js'
 
 function uniqueName(label) {

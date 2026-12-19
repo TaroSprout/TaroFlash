@@ -1,77 +1,128 @@
-import { describe, test, expect, vi } from 'vite-plus/test'
-import { syncPass } from '@/sync'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
-const CAUGHT_UP = { status: 'caught_up', tables: ['notes'] }
+import { upgradeDatabase } from '@/platform/database/upgrade'
+import { createDeviceEngine } from '@/sync/engine'
+import { SEND_BATCH_LIMIT } from '@/sync/send'
+import { changeUpgrades } from '@/sync/upgrades'
+import { openNodeDatabase } from '@tests/helpers/node-database.js'
+import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
+import { pulledEntry } from '@tests/helpers/pulled-entry.js'
+import { startFakeSync } from '@tests/helpers/fake-sync.js'
 
-function steps(...batches) {
-  const order = []
-  const send = vi.fn(async () => {
-    order.push('send')
-    return batches.shift() ?? 'empty'
-  })
-  const pull = vi.fn(async () => {
-    order.push('pull')
-    return CAUGHT_UP
-  })
-  return { send, pull, order }
+const sendMock = vi.fn()
+const pullMock = vi.fn()
+
+let db
+let engine
+let sync
+let current
+let order
+
+const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
+  await tx.exec('insert into notes (body) values (?)', [args.body])
+  return ['notes']
+})
+
+function echo(outgoing) {
+  order.push('send')
+  return Promise.resolve(outgoing.map(({ change_id }) => ({ change_id })))
 }
 
-describe('syncPass', () => {
-  test('sends every full batch, then pulls once', async () => {
-    const { send, pull, order } = steps('more', 'more', 'drained')
+function caughtUp() {
+  order.push('pull')
+  return Promise.resolve({ entries: [], has_more: false })
+}
 
-    const outcome = await syncPass(send, pull)('member-a', () => true)
+async function recordMany(total) {
+  for (let index = 0; index < total; index++) {
+    await engine.writes.addNote('member-a', { body: `note-${index}` })
+  }
+}
+
+function startSync() {
+  sync = startFakeSync(engine, { send: sendMock, pull: pullMock, member: () => current })
+}
+
+function runPass() {
+  current = 'member-a'
+  return sync.pass()
+}
+
+beforeEach(async () => {
+  order = []
+  current = null
+  sendMock.mockReset()
+  sendMock.mockImplementation(echo)
+  pullMock.mockReset()
+  pullMock.mockImplementation(caughtUp)
+  db = openNodeDatabase()
+  await upgradeDatabase(db, changeUpgrades())
+  await db.exec('create table notes (body text)')
+  engine = createDeviceEngine(db, { addNote })
+})
+
+afterEach(async () => {
+  sync.stop()
+  await db.close()
+})
+
+describe('a sync pass', () => {
+  test('sends every full batch, then pulls once', async () => {
+    await recordMany(SEND_BATCH_LIMIT * 2 + 1)
+    startSync()
+
+    await runPass()
 
     expect(order).toEqual(['send', 'send', 'send', 'pull'])
-    expect(pull).toHaveBeenCalledWith('member-a', expect.any(Function))
-    expect(outcome).toBe(CAUGHT_UP)
   })
 
   test('a member change after sending skips the pull', async () => {
-    const { send, pull } = steps('drained')
-    let current = true
-    send.mockImplementationOnce(async () => {
-      current = false
-      return 'drained'
+    await recordMany(1)
+    sendMock.mockImplementationOnce((outgoing) => {
+      current = null
+      return echo(outgoing)
     })
+    startSync()
 
-    const outcome = await syncPass(send, pull)('member-a', () => current)
+    await runPass()
 
-    expect(pull).not.toHaveBeenCalled()
-    expect(outcome).toEqual({ status: 'member_changed', tables: [] })
+    expect(sendMock).toHaveBeenCalledOnce()
+    expect(pullMock).not.toHaveBeenCalled()
   })
 
   test('a member change between batches stops sending', async () => {
-    const { send, pull } = steps()
-    let current = true
-    send.mockImplementationOnce(async () => {
-      current = false
-      return 'more'
+    await recordMany(SEND_BATCH_LIMIT + 1)
+    sendMock.mockImplementationOnce((outgoing) => {
+      current = null
+      return echo(outgoing)
     })
+    startSync()
 
-    await syncPass(send, pull)('member-a', () => current)
+    await runPass()
 
-    expect(send).toHaveBeenCalledOnce()
-    expect(pull).not.toHaveBeenCalled()
+    expect(sendMock).toHaveBeenCalledOnce()
+    expect(pullMock).not.toHaveBeenCalled()
   })
 
-  test('a failed send throws and skips the pull', async () => {
-    const { send, pull } = steps()
-    const failure = new Error('network')
-    send.mockRejectedValueOnce(failure)
+  test('a failed send skips the pull', async () => {
+    await recordMany(1)
+    sendMock.mockRejectedValueOnce(new Error('network'))
+    startSync()
 
-    await expect(syncPass(send, pull)('member-a', () => true)).rejects.toBe(failure)
+    await runPass()
 
-    expect(pull).not.toHaveBeenCalled()
+    expect(sendMock).toHaveBeenCalledOnce()
+    expect(pullMock).not.toHaveBeenCalled()
   })
 
-  test("the pull's outcome is the pass's outcome", async () => {
-    const { send, pull } = steps()
-    const halted = { status: 'needs_update', tables: ['notes'] }
-    pull.mockResolvedValueOnce(halted)
+  test("a pull that needs an update halts the member as the pass's outcome", async () => {
+    const newer = pulledEntry({ write_name: 'add_note', format: 2, args: { body: 'newer' } })
+    pullMock.mockResolvedValueOnce({ entries: [newer], has_more: false })
+    startSync()
 
-    const outcome = await syncPass(send, pull)('member-a', () => true)
+    await runPass()
 
-    expect(outcome).toBe(halted)
+    expect(sync.halts).toHaveBeenCalledOnce()
+    expect(sync.halts).toHaveBeenCalledWith('member-a')
   })
 })

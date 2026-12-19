@@ -1,5 +1,8 @@
 import { upgradeDatabase } from '@/platform/database/upgrade'
-import { changeUpgrades, createDeviceEngine, createWriteRegistry } from '@/sync'
+import { createDeviceEngine } from '@/sync/engine'
+import { createWriteRegistry } from '@/sync/registry'
+import { readUnsent } from '@/sync/unsent'
+import { changeUpgrades } from '@/sync/upgrades'
 import { deviceWrites } from '@/data/device-writes'
 import { openNodeDatabase } from './node-database.js'
 
@@ -9,18 +12,18 @@ export async function openDeviceEngine(path) {
   return { db, engine: createDeviceEngine(db, deviceWrites) }
 }
 
-export async function loggedEntry(engine, member_id, change_id) {
-  const entries = await engine.sync.readUnsent(member_id)
+export async function loggedEntry({ db }, member_id, change_id) {
+  const entries = await readUnsent(db, member_id)
   return entries.find((entry) => entry.change_id === change_id)
 }
 
-export async function loggedArgs(engine, member_id, result) {
-  const entry = await loggedEntry(engine, member_id, result.change_id)
+export async function loggedArgs(device, member_id, result) {
+  const entry = await loggedEntry(device, member_id, result.change_id)
   return entry.args
 }
 
-export async function createdId(engine, member_id, result) {
-  const args = await loggedArgs(engine, member_id, result)
+export async function createdId(device, member_id, result) {
+  const args = await loggedArgs(device, member_id, result)
   return args.id
 }
 
@@ -28,12 +31,12 @@ export function placeCard(engine, member_id, deck_id, place = {}) {
   return engine.writes.createCard(member_id, { deck_id, after: null, before: null, ...place })
 }
 
-export async function seedDeck(engine, member_id, fields = {}) {
-  return createdId(engine, member_id, await engine.writes.createDeck(member_id, fields))
+export async function seedDeck(device, member_id, fields = {}) {
+  return createdId(device, member_id, await device.engine.writes.createDeck(member_id, fields))
 }
 
-export async function seedCard(engine, member_id, deck_id, place = {}) {
-  return createdId(engine, member_id, await placeCard(engine, member_id, deck_id, place))
+export async function seedCard(device, member_id, deck_id, place = {}) {
+  return createdId(device, member_id, await placeCard(device.engine, member_id, deck_id, place))
 }
 
 export async function replayEntries(db, entries) {
