@@ -2,7 +2,7 @@ import { existsSync, statSync } from 'node:fs'
 import { posix, resolve } from 'node:path'
 import { lineOf, readRepoFile, REPO_ROOT, trackedFiles } from '../files.ts'
 import type { GuardCheck, Violation } from '../types.ts'
-import { resolveSpecifier } from '../../lint-rules/modules.js'
+import { isEntryFile, moduleOf, resolveSpecifier } from '../../lint-rules/modules.js'
 
 const REGISTRIES = ['src/router/index.ts', 'src/modals/index.ts']
 
@@ -91,15 +91,63 @@ function liveHooks(files: string[]): Map<string, Set<string>> {
   return hooks
 }
 
+function isBarrel(file: string): boolean {
+  const root = moduleOf(file)
+  return root !== null && posix.dirname(file) === root && isEntryFile(posix.basename(file))
+}
+
+function isPassThrough(file: string, statement: string, target: string | null): boolean {
+  if (!statement.startsWith('export') || !target || !isBarrel(file)) return false
+  return moduleOf(target) === moduleOf(file)
+}
+
+function passedThrough(barrel: string, hooks: Map<string, Set<string>>): string[] {
+  const text = readRepoFile(barrel)
+  const hookFile = (specifier: string) => moduleFile(resolveSpecifier(specifier, barrel))
+  const named = [...text.matchAll(BARREL_EXPORT)].flatMap(([statement, list, specifier]) => {
+    const target = hookFile(specifier)
+    const names = hooks.get(target ?? '')
+    if (!names || !isPassThrough(barrel, statement, target)) return []
+    return bindings(list).flatMap(({ imported, local }) => (names.has(imported) ? [local] : []))
+  })
+  const whole = [...text.matchAll(WHOLE_MODULE)].flatMap(([statement, specifier]) => {
+    const target = hookFile(specifier)
+    const names = hooks.get(target ?? '')
+    return names && isPassThrough(barrel, statement, target) ? [...names] : []
+  })
+  return [...named, ...whole]
+}
+
+function addBarrelHooks(barrels: string[], hooks: Map<string, Set<string>>): boolean {
+  let grew = false
+  for (const barrel of barrels) {
+    const known = hooks.get(barrel) ?? new Set<string>()
+    const fresh = passedThrough(barrel, hooks).filter((name) => !known.has(name))
+    if (!fresh.length) continue
+    hooks.set(barrel, new Set([...known, ...fresh]))
+    grew = true
+  }
+  return grew
+}
+
+function withBarrelHooks(files: string[], hooks: Map<string, Set<string>>) {
+  const barrels = files.filter((file) => file.endsWith('.ts') && isBarrel(file))
+  let grew = true
+  while (grew) grew = addBarrelHooks(barrels, hooks)
+  return hooks
+}
+
 function importViolations(file: string, hooks: Map<string, Set<string>>): Violation[] {
   const text = readRepoFile(file)
   const hookFile = (specifier: string) => moduleFile(resolveSpecifier(specifier, file))
   const named = [...text.matchAll(NAMED_LINK)].flatMap((match) => {
+    if (isPassThrough(file, match[0], hookFile(match[2]))) return []
     const names = hooks.get(hookFile(match[2]) ?? '')
     const found = bindings(match[1]).filter(({ imported }) => names?.has(imported))
     return found.map(({ imported }) => ({ index: match.index, what: imported }))
   })
   const namespaced = [...text.matchAll(WHOLE_MODULE)]
+    .filter((match) => !isPassThrough(file, match[0], hookFile(match[1])))
     .filter((match) => hooks.has(hookFile(match[1]) ?? ''))
     .map((match) => ({ index: match.index, what: `* from ${match[1]}` }))
 
@@ -112,7 +160,7 @@ function importViolations(file: string, hooks: Map<string, Set<string>>): Violat
 
 function run(): Violation[] {
   const files = trackedFiles('src/**/*.ts', 'src/**/*.vue')
-  const hooks = liveHooks(files)
+  const hooks = withBarrelHooks(files, liveHooks(files))
   const screens = REGISTRIES.flatMap(registryScreens)
   const unresolved = screens.flatMap((screen) =>
     'error' in screen ? [{ file: screen.registry, line: 1, message: screen.error }] : []
