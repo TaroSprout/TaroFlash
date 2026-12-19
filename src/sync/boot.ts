@@ -1,17 +1,12 @@
-import {
-  DatabaseBusyError,
-  DatabaseNewerThanAppError,
-  openDatabase,
-  type Database
-} from '@/platform/database'
-import { createChanges, type Changes } from './changes'
+import { DatabaseBusyError, DatabaseNewerThanAppError, openDatabase } from '@/platform/database'
+import { createDeviceEngine, type DeviceEngine } from './engine'
 import { changeUpgrades } from './upgrades'
-import type { Write } from './write'
+import type { WriteSet } from './write'
 
 export type DeviceDatabaseStatus = 'opening' | 'ready' | 'busy' | 'newer' | 'failed'
 
-export type DeviceDatabaseOutcome =
-  | { status: 'ready'; db: Database; changes: Changes }
+export type DeviceDatabaseOutcome<W extends WriteSet = WriteSet> =
+  | { status: 'ready'; engine: DeviceEngine<W> }
   | { status: 'busy' | 'newer' | 'failed'; error: unknown }
 
 type OpenDatabase = typeof openDatabase
@@ -25,15 +20,15 @@ function failureStatus(error: unknown) {
   return 'failed'
 }
 
-export async function bootDeviceDatabase(
-  writes: readonly Write<unknown>[],
+export async function bootDeviceDatabase<W extends WriteSet>(
+  writes: W,
   open: OpenDatabase = openDatabase
-): Promise<DeviceDatabaseOutcome> {
+): Promise<DeviceDatabaseOutcome<W>> {
   try {
     const db = await open(DEVICE_DATABASE_NAME, changeUpgrades)
-    const changes = createChanges(db, writes)
+    const engine = createDeviceEngine(db, writes)
 
-    return { status: 'ready', db, changes }
+    return { status: 'ready', engine }
   } catch (error) {
     return { status: failureStatus(error), error }
   }

@@ -1,4 +1,4 @@
-import type { Changes } from './changes'
+import type { SyncPort } from './engine'
 import type { MemberStep } from './member-runner'
 import type { OutgoingChange, RemoteSend } from './remote'
 import type { UnsentChange } from './unsent'
@@ -7,7 +7,7 @@ export const SEND_BATCH_LIMIT = 500
 
 export type BatchOutcome = 'empty' | 'drained' | 'more'
 
-export type BatchChanges = Pick<Changes, 'readUnsent' | 'removeSent'>
+export type BatchChanges = Pick<SyncPort, 'readUnsent' | 'removeSent'>
 
 function outgoing({ change_id, write_name, format, args }: UnsentChange): OutgoingChange {
   return { change_id, write_name, format, args }

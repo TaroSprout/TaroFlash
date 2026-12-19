@@ -1,4 +1,4 @@
-import type { Changes } from './changes'
+import type { SyncPort } from './engine'
 import type { MemberStep } from './member-runner'
 import type { AppliedPage } from './pulled-page'
 import type { PulledPage, RemotePull } from './remote'
@@ -9,7 +9,7 @@ type PullStatus = 'caught_up' | 'needs_update' | 'member_changed'
 
 export type PullOutcome = { status: PullStatus; tables: string[] }
 
-export type PullChanges = Pick<Changes, 'readCursor' | 'applyPulledPage'>
+export type PullChanges = Pick<SyncPort, 'readCursor' | 'applyPulledPage'>
 
 type PageResult = { tables: string[]; status: PullStatus | 'more' }
 
