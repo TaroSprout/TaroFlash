@@ -57,9 +57,11 @@ Write the agreed change up as `<proposal>` in the conversation's own terms, then
      record, no build.
 4. **Record.** On sign-off, ask the scope subagent for the build as one line in product terms and its
    product-observable `Done when` criteria, one pass/fail line each, and the checked `Decided`
-   items the build delivers in full, each verbatim, then create the build record per
+   items the build delivers in full, each verbatim, and what it leaves for later builds, one line
+   each with why it waits, then create the build record per
    [`epic-authoring`](../../rules/epic-authoring.md#build-records) and read it back.
-5. **Hand over** the signed-off scope as `<proposal>` and the record as `<record>`.
+5. **Hand over** the signed-off scope, with its leaves-for-later lines, as `<proposal>` and the
+   record as `<record>`.
 
 ## Keep the epic in sync
 

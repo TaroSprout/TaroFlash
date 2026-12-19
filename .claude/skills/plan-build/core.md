@@ -52,7 +52,9 @@ On sign-off of the build:
 
 - **Open the PR**: follow [`prepare-pr`](../prepare-pr/SKILL.md) on the build branch with
   `--no-watch`; when a `<record>` exists, add `--ticket <ID> --ticket-url <URL>` and
-  `--acceptance <path>` pointing at a file of the record's `Done when` lines.
+  `--acceptance <path>` pointing at a file of the record's `Done when` lines. When `<proposal>`
+  names work it leaves for later builds, add `--out-of-scope <path>` pointing at a file of those
+  lines, one per line with why each waits.
 - **Move the record**: set the `<record>`'s `Status` to `Review` and read it back
   (→ [`task-board-schema`](../../rules/task-board-schema.md)).
 - **Report** the PR link, then stop.
