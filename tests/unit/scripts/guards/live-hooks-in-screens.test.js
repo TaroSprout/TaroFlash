@@ -107,6 +107,75 @@ describe('live-hooks-in-screens', () => {
     ).toEqual([])
   })
 
+  describe('through a module barrel', () => {
+    const DATA = {
+      'src/composables/data/decks.ts': lines(
+        "import { live } from './live-read'",
+        'export const useDecks = live(deckList)'
+      ),
+      'src/composables/data/index.ts': "export { useDecks as useAllDecks } from './decks'"
+    }
+    const usesBarrel = lines(
+      '<script setup lang="ts">',
+      "import { useAllDecks } from '@/composables/data'",
+      '</script>'
+    )
+
+    it('lets the barrel pass its own hooks through and a screen root import them', () => {
+      expect(check({ ...DATA, 'src/views/dashboard/index.vue': usesBarrel })).toEqual([])
+    })
+
+    it('lets a barrel pass hooks through a wildcard re-export', () => {
+      const result = check({
+        ...DATA,
+        'src/composables/data/index.ts': "export * from './decks'",
+        'src/views/dashboard/index.vue': usesDecks('@/composables/data')
+      })
+
+      expect(result).toEqual([])
+    })
+
+    it('flags a non-screen import through the barrel, named or as a namespace', () => {
+      const result = check({
+        ...DATA,
+        'src/views/dashboard/deck-grid.vue': usesBarrel,
+        'src/views/dashboard/composables/all.ts': "import * as data from '@/composables/data'"
+      })
+
+      expect(where(result)).toEqual([
+        'src/views/dashboard/composables/all.ts:1',
+        'src/views/dashboard/deck-grid.vue:2'
+      ])
+    })
+
+    it('still flags a non-screen import straight from the defining file', () => {
+      const result = check({
+        ...DATA,
+        'src/views/dashboard/deck-grid.vue': usesDecks('@/composables/data/decks')
+      })
+
+      expect(where(result)).toEqual(['src/views/dashboard/deck-grid.vue:2'])
+    })
+
+    it('flags a barrel re-exporting hooks from another module', () => {
+      const result = check({
+        ...DATA,
+        'src/composables/data/index.ts': "export { useDecks } from '@/data/decks'"
+      })
+
+      expect(where(result)).toEqual(['src/composables/data/index.ts:1'])
+    })
+
+    it('flags a re-export from a file that is not the module barrel', () => {
+      const result = check({
+        ...DATA,
+        'src/composables/data/more.ts': "export { useDecks } from './decks'"
+      })
+
+      expect(where(result)).toEqual(['src/composables/data/more.ts:1'])
+    })
+  })
+
   it('reports a registry entry it cannot resolve to a component file', () => {
     const result = check({
       'src/modals/index.ts': "export const M = { x: { load: () => import('@/views/missing') } }"
