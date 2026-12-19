@@ -318,6 +318,26 @@ describe('pullMember', () => {
     await vi.waitFor(() => expect(listener).toHaveBeenCalledWith(['notes']))
   })
 
+  test('skips a stale page that lands after a newer pull', async () => {
+    let releaseOlder
+    const older = entry('add_note', { id: 'n1', body: 'old' })
+    const newer = entry('add_note', { id: 'n1', body: 'new' })
+    pullChangesMock.mockImplementationOnce(
+      () => new Promise((resolve) => (releaseOlder = () => resolve(page([older]))))
+    )
+    pullChangesMock.mockImplementationOnce(async () => page([older, newer]))
+
+    const older_pull = pull()
+    await vi.waitFor(() => expect(releaseOlder).toBeDefined())
+    await pull()
+    releaseOlder()
+    const outcome = await older_pull
+
+    expect(outcome).toEqual({ status: 'caught_up', tables: [] })
+    expect(await notes()).toEqual([{ id: 'n1', body: 'new' }])
+    expect(await cursor()).toBe(2)
+  })
+
   test('fetches nothing once the member is no longer current', async () => {
     const outcome = await pull(
       'member-a',
