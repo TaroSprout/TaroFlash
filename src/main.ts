@@ -18,6 +18,7 @@ import { finishEnginePlugin } from '@/components/ui-kit/finish-layer'
 import { deviceDatabasePlugin } from '@/composables/device-database'
 import { deviceWrites } from '@/data'
 import { announceMemberLoaded } from '@/api/members'
+import { changePullerPlugin } from '@/composables/change-puller'
 import { changeSenderPlugin } from '@/composables/change-sender'
 import { MODALS } from '@/modals'
 
@@ -51,6 +52,7 @@ const app = createApp(App)
 const pinia = createPinia()
 const device_database = deviceDatabasePlugin({ writes: deviceWrites })
 const change_sender = changeSenderPlugin()
+const change_puller = changePullerPlugin()
 
 app.use(pinia)
 app.use(device_database)
@@ -84,6 +86,7 @@ app.use(PiniaColada, {
 })
 
 app.use(change_sender)
+app.use(change_puller)
 
 function trackSignupCompleted() {
   const tracking = useTracking()
