@@ -89,6 +89,18 @@ describe('createRetryPolicy', () => {
     expect(retry).toHaveBeenCalledTimes(2)
   })
 
+  test('with no triggers, online and focus never retry', () => {
+    const quiet_retry = vi.fn()
+    const quiet = createRetryPolicy(quiet_retry, target, [])
+
+    quiet.fail()
+    target.dispatchEvent(new Event('online'))
+    target.dispatchEvent(new Event('focus'))
+    quiet.stop()
+
+    expect(quiet_retry).not.toHaveBeenCalled()
+  })
+
   test('reports whether the last outcome was a failure', () => {
     expect(policy.isFailed()).toBe(false)
 
