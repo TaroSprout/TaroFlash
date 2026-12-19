@@ -1,7 +1,14 @@
-import { and, eq, getTableColumns, gt, isNull, or, sql, type SQL } from 'drizzle-orm'
-import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
+import { getTableColumns, gt, isNull, or, sql, type SQL } from 'drizzle-orm'
 import { driverError, typedQueries, type Executor } from '@/platform/database'
-import { defineWrite, newChangeId, newDeviceId, type Change } from '@/sync'
+import {
+  defineWrite,
+  insertUnderParent,
+  newChangeId,
+  newDeviceId,
+  selectUnderParent,
+  type Change,
+  type OwnedParent
+} from '@/sync'
 import { cards } from '../cards'
 import { reviewLogs } from '../review-logs'
 import { reviews } from './table'
@@ -38,8 +45,6 @@ type ReviewState = Pick<typeof reviews.$inferInsert, (typeof STATE_COLUMNS)[numb
 
 type ReviewEntry = Pick<typeof reviewLogs.$inferInsert, (typeof ENTRY_COLUMNS)[number]>
 
-type RowFields = Record<string, unknown>
-
 export type RateCardArgs = {
   card_id: string
   log_id: string
@@ -57,25 +62,7 @@ export type RateCardInput = {
   log: Omit<ReviewEntry, 'due'> & { due: Date }
 }
 
-function ownCard(args: RateCardArgs, member_id: string) {
-  const same_card = eq(cards.id, args.card_id)
-  const same_member = eq(cards.member_id, member_id)
-
-  return and(same_card, same_member)
-}
-
-function asSelection(table: SQLiteTable, row: RowFields) {
-  const columns = getTableColumns(table)
-  const entries = Object.entries(columns)
-
-  const selected = entries.map(([key, column]) => {
-    const value = row[key] ?? column.default ?? null
-
-    return [key, sql`${sql.param(value, column)}`]
-  })
-
-  return Object.fromEntries(selected) as Record<string, SQL>
-}
+const CARD_PARENT: OwnedParent = { table: cards, key: 'card_id' }
 
 function fromExcluded(keys: readonly string[]) {
   const columns = getTableColumns(reviews)
@@ -117,41 +104,25 @@ function entryRow(args: RateCardArgs, member_id: string) {
 }
 
 function upsertState(tx: Executor, args: RateCardArgs, member_id: string) {
-  const queries = typedQueries(tx)
   const row = stateRow(args, member_id)
-  const selection = asSelection(reviews, row)
-  const own_card = ownCard(args, member_id)
+  const guarded = selectUnderParent(tx, { table: reviews, row, parent: CARD_PARENT })
   const set = fromExcluded([...STATE_COLUMNS, 'last_review'])
   const no_review_yet = isNull(reviews.last_review)
   const later_review = gt(sql`excluded.last_review`, reviews.last_review)
   const newer = or(no_review_yet, later_review)
 
-  const guarded = queries.select(selection).from(cards).where(own_card)
-  const guarded_sql = guarded.getSQL()
-
-  return queries
+  return typedQueries(tx)
     .insert(reviews)
-    .select(guarded_sql)
+    .select(guarded)
     .onConflictDoUpdate({ target: reviews.card_id, set, setWhere: newer })
     .returning({ card_id: reviews.card_id })
     .catch(driverError)
 }
 
 function appendEntry(tx: Executor, args: RateCardArgs, member_id: string) {
-  const queries = typedQueries(tx)
   const row = entryRow(args, member_id)
-  const selection = asSelection(reviewLogs, row)
-  const own_card = ownCard(args, member_id)
 
-  const guarded = queries.select(selection).from(cards).where(own_card)
-  const guarded_sql = guarded.getSQL()
-
-  return queries
-    .insert(reviewLogs)
-    .select(guarded_sql)
-    .onConflictDoNothing()
-    .returning({ id: reviewLogs.id })
-    .catch(driverError)
+  return insertUnderParent(tx, { table: reviewLogs, row, parent: CARD_PARENT })
 }
 
 export const rateCard = defineWrite<RateCardArgs>('rate_card', 1, async (tx, args, member_id) => {
