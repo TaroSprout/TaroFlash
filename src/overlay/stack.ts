@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, markRaw, onScopeDispose, reactive, type ComputedRef } from 'vue'
 import { sessionEvents } from '@/stores/session'
-import type { CloseReason, Layer, LayerInit } from './types'
+import type { CloseReason, Layer, LayerInit, LayerMount } from './types'
 
 type OverlayStore = {
   layers: Layer[]
@@ -58,6 +58,12 @@ function hostChain(
   return chain
 }
 
+function frozenMount(mount: LayerMount): LayerMount {
+  const props = Object.freeze({ ...mount.props })
+
+  return { ...mount, props: markRaw(props) }
+}
+
 function buildLayer(
   init: LayerInit,
   host: string | undefined,
@@ -68,7 +74,7 @@ function buildLayer(
     markEntered = resolve
   })
 
-  const mount = init.mount && { ...init.mount, props: markRaw(init.mount.props) }
+  const mount = init.mount && frozenMount(init.mount)
 
   return {
     ...init,

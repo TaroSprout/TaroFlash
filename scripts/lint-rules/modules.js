@@ -14,7 +14,7 @@ function repoRelative(filename) {
   return filename.slice(at + 1)
 }
 
-function resolveSpecifier(specifier, importerPath) {
+export function resolveSpecifier(specifier, importerPath) {
   if (specifier.startsWith('@/')) return posix.join('src', specifier.slice(2))
   if (specifier.startsWith('.')) return posix.join(dirname(importerPath), specifier)
   return null

@@ -91,7 +91,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <router-view />
+  <router-view :key="member.id" />
 
   <overlay-frame />
 

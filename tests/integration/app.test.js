@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
-import { reactive } from 'vue'
+import { defineComponent, getCurrentInstance, h, reactive } from 'vue'
 import App from '@/App.vue'
 import { useNoticeStore } from '@/stores/notice-store'
 
@@ -39,7 +39,12 @@ vi.mock('@/stores/session', () => ({
   })
 }))
 
-const mockMember = reactive({ preferences: {}, error: null, profile_missing: false })
+const mockMember = reactive({
+  id: 'member-a',
+  preferences: {},
+  error: null,
+  profile_missing: false
+})
 
 vi.mock('@/stores/member', () => ({
   useMemberStore: () => mockMember
@@ -67,12 +72,12 @@ vi.mock('@/components/dev', () => ({
 
 // ── Mount helper ──────────────────────────────────────────────────────────────
 
-function mountApp() {
+function mountApp(outlet = true) {
   return shallowMount(App, {
     global: {
       plugins: [createTestingPinia({ createSpy: vi.fn })],
       stubs: {
-        RouterView: true
+        RouterView: outlet
       }
     }
   })
@@ -82,6 +87,7 @@ function mountApp() {
 
 beforeEach(() => {
   mockMember.error = null
+  mockMember.id = 'member-a'
   mockMember.profile_missing = false
   mockForceLogout.mockReset()
 })
@@ -144,6 +150,37 @@ describe('App', () => {
       await flushPromises()
 
       expect(mockForceLogout).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+  })
+  describe('member remount', () => {
+    const OutletStub = defineComponent({
+      name: 'RouterView',
+      setup() {
+        const instance = String(getCurrentInstance().uid)
+        return () => h('div', instance)
+      }
+    })
+
+    test('a different signed-in member remounts everything under the router outlet', async () => {
+      const wrapper = mountApp(OutletStub)
+      const before = wrapper.text()
+
+      mockMember.id = 'member-b'
+      await flushPromises()
+
+      expect(wrapper.text()).not.toBe(before)
+      wrapper.unmount()
+    })
+
+    test('an unrelated member change keeps the outlet mounted', async () => {
+      const wrapper = mountApp(OutletStub)
+      const before = wrapper.text()
+
+      mockMember.preferences = { audio: {} }
+      await flushPromises()
+
+      expect(wrapper.text()).toBe(before)
       wrapper.unmount()
     })
   })

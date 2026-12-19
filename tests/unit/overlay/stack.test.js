@@ -382,3 +382,20 @@ describe('overlay stack session events', () => {
     expect(staleClose).not.toHaveBeenCalled()
   })
 })
+
+describe('overlay stack mount props', () => {
+  test('an open layer keeps the props it opened with, frozen against later changes', () => {
+    const props = { deck_id: 'deck-1' }
+    const layer = store.add(
+      makeModalInit('a', { mount: { component: {}, props, settle: vi.fn() } })
+    )
+
+    props.deck_id = 'deck-2'
+
+    expect(layer.mount.props).toEqual({ deck_id: 'deck-1' })
+    expect(Object.isFrozen(layer.mount.props)).toBe(true)
+    expect(() => {
+      layer.mount.props.deck_id = 'deck-3'
+    }).toThrow(TypeError)
+  })
+})
