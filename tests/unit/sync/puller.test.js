@@ -205,6 +205,19 @@ describe('offline', () => {
 
     expect(source.pull).toHaveBeenCalledOnce()
   })
+
+  test('a pull queued mid-pull does not start once the connection drops', async () => {
+    const release = deferredPull()
+
+    void puller.kick()
+    void puller.kick()
+    await settle()
+    is_online = false
+    release()
+    await settle()
+
+    expect(source.pull).toHaveBeenCalledOnce()
+  })
 })
 
 describe('stopping', () => {
