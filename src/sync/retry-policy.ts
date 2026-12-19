@@ -6,6 +6,8 @@ export type RetryPolicy = {
   fail: () => void
   clear: () => void
   cancel: () => void
+  follow: (member: string) => void
+  isFailed: () => boolean
   stop: () => void
 }
 
@@ -15,6 +17,7 @@ export function createRetryPolicy(retry: () => void, target: RetryTarget = windo
   const timer = createRetryTimer(retry)
 
   let failed = false
+  let last_member: string | null = null
 
   for (const trigger of RETRY_TRIGGERS) target.addEventListener(trigger, retryNow)
 
@@ -28,6 +31,17 @@ export function createRetryPolicy(retry: () => void, target: RetryTarget = windo
     timer.reset()
   }
 
+  function follow(member: string): void {
+    if (member !== last_member) clear()
+
+    last_member = member
+    timer.cancel()
+  }
+
+  function isFailed(): boolean {
+    return failed
+  }
+
   function retryNow(): void {
     if (failed) retry()
   }
@@ -38,5 +52,5 @@ export function createRetryPolicy(retry: () => void, target: RetryTarget = windo
     timer.cancel()
   }
 
-  return { fail, clear, cancel: timer.cancel, stop }
+  return { fail, clear, cancel: timer.cancel, follow, isFailed, stop }
 }

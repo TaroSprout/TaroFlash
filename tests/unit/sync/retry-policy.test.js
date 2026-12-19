@@ -89,6 +89,39 @@ describe('createRetryPolicy', () => {
     expect(retry).toHaveBeenCalledTimes(2)
   })
 
+  test('reports whether the last outcome was a failure', () => {
+    expect(policy.isFailed()).toBe(false)
+
+    policy.fail()
+    expect(policy.isFailed()).toBe(true)
+
+    policy.clear()
+    expect(policy.isFailed()).toBe(false)
+  })
+
+  test('following the same member keeps the failure but drops the pending retry', () => {
+    policy.follow('member-a')
+    policy.fail()
+    policy.follow('member-a')
+    vi.advanceTimersByTime(10_000)
+
+    expect(retry).not.toHaveBeenCalled()
+    expect(policy.isFailed()).toBe(true)
+  })
+
+  test('following a new member clears the failure and resets the delay to 2s', () => {
+    policy.follow('member-a')
+    policy.fail()
+    vi.runOnlyPendingTimers()
+    policy.fail()
+    policy.follow('member-b')
+    expect(policy.isFailed()).toBe(false)
+
+    policy.fail()
+    vi.advanceTimersByTime(2000)
+    expect(retry).toHaveBeenCalledTimes(2)
+  })
+
   test('stopping drops the listeners and the pending retry', () => {
     policy.fail()
     policy.stop()
