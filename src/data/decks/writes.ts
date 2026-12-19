@@ -1,6 +1,7 @@
-import { eq, max } from 'drizzle-orm'
-import { driverError, typedQueries, type Executor } from '@/platform/database'
+import { eq } from 'drizzle-orm'
+import type { Executor } from '@/platform/database'
 import { defineRowWrites } from '@/sync'
+import { topRank } from '../top-rank'
 import { decks } from './table'
 
 const RANK_STEP = 1000
@@ -18,15 +19,9 @@ export type DeckFields = Partial<Pick<typeof decks.$inferInsert, (typeof DECK_ED
 
 async function nextRank(db: Executor, member_id: string) {
   const belongs_to_member = eq(decks.member_id, member_id)
-  const top_rank = max(decks.rank)
+  const source = { table: decks, column: decks.rank, where: belongs_to_member }
 
-  const [row] = await typedQueries(db)
-    .select({ top: top_rank })
-    .from(decks)
-    .where(belongs_to_member)
-    .catch(driverError)
-
-  const top = row?.top ?? 0
+  const top = (await topRank(db, source)) ?? 0
 
   return top + RANK_STEP
 }

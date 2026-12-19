@@ -2,9 +2,6 @@ import { build, sequence } from 'mimicry-js'
 import { faker } from '@faker-js/faker'
 import { generateKeyBetween } from 'fractional-indexing'
 
-// Cards default to a valid, monotonically increasing fractional-indexing key —
-// the same base62 format the app mints client-side (@/utils/card/rank) — so
-// fixtures exercise rankBetween/resolveRankNeighbours the way real cards do.
 let last_fixture_rank = null
 function nextFixtureRank() {
   last_fixture_rank = generateKeyBetween(last_fixture_rank, null)

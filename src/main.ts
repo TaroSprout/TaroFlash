@@ -16,7 +16,7 @@ import { createLayoutContext, openPaintGateAfterFirstRender, pickMeasurer } from
 import { installModals } from '@/overlay'
 import { finishEnginePlugin } from '@/components/ui-kit/finish-layer'
 import { deviceDatabasePlugin } from '@/composables/device-database'
-import { deckWrites } from '@/data/decks'
+import { deviceWrites } from '@/data'
 import { announceMemberLoaded } from '@/api/members'
 import { changeSenderPlugin } from '@/composables/change-sender'
 import { MODALS } from '@/modals'
@@ -49,7 +49,7 @@ createLayoutContext(measurer)
 
 const app = createApp(App)
 const pinia = createPinia()
-const device_database = deviceDatabasePlugin({ writes: deckWrites.all })
+const device_database = deviceDatabasePlugin({ writes: deviceWrites })
 const change_sender = changeSenderPlugin()
 
 app.use(pinia)

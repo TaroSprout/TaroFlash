@@ -23,7 +23,7 @@ vi.mock('@/supabase-client', () => ({
 
 vi.mock('@/utils/logger', () => ({ default: { error: vi.fn() } }))
 
-vi.mock('@/utils/card/rank', () => ({ rankBetween: rankBetweenMock }))
+vi.mock('@/data/rank', () => ({ rankBetween: rankBetweenMock }))
 
 vi.mock('@/api/cards/db/tail-rank', () => ({ fetchDeckTailRank: tailRankMock }))
 

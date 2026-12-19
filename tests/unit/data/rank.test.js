@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { rankBetween, ranksBetween, resolveRankNeighbours } from '@/utils/card/rank'
+import { rankBetween, ranksBetween, resolveRankNeighbours } from '@/data/rank'
 
 describe('rankBetween', () => {
   test('mints the first key of an empty deck when both neighbours are null', () => {
