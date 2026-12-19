@@ -27,7 +27,7 @@ const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
 
 async function openChanges(path) {
   const database = openNodeDatabase(path)
-  await upgradeDatabase(database, changeUpgrades)
+  await upgradeDatabase(database, changeUpgrades())
   await database.exec('create table if not exists notes (body text)')
   return database
 }

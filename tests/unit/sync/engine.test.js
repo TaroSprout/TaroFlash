@@ -34,7 +34,7 @@ function pulled(seq, body) {
 
 beforeEach(async () => {
   db = openNodeDatabase()
-  await upgradeDatabase(db, changeUpgrades)
+  await upgradeDatabase(db, changeUpgrades())
   await db.exec('create table notes (body text)')
   await db.exec('create table tags (label text)')
   engine = createDeviceEngine(db, { addNote, addNoteAndTag, touchNothing, failing })
