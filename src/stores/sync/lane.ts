@@ -48,17 +48,17 @@ function useRetryPolicy(retry: () => void) {
 
   onScopeDispose(policy.stop)
 
-  function fail(): void {
-    failed.value = true
-    policy.fail()
+  function record(change: () => void): void {
+    change()
+    failed.value = policy.isFailed()
   }
 
-  function clear(): void {
-    failed.value = false
-    policy.clear()
+  return {
+    failed,
+    fail: () => record(policy.fail),
+    clear: () => record(policy.clear),
+    cancel: policy.cancel
   }
-
-  return { failed, fail, clear, cancel: policy.cancel }
 }
 
 function useSendLoop<Op extends SyncOp>(queue: Queue<Op>, ready: Ready, deliver: Deliver<Op>) {
