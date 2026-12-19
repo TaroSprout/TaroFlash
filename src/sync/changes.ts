@@ -9,6 +9,7 @@ import { runWrite, type Change, type Write } from './write'
 export function createChanges(db: Database) {
   const hub = createTouchedHub()
   const logged = createIsolatedHook<string>()
+  const sent = createIsolatedHook()
 
   async function run<Args>(write: Write<Args>, change: Change<Args>) {
     const result = await runWrite(db, write, change)
@@ -20,14 +21,21 @@ export function createChanges(db: Database) {
     return result
   }
 
+  async function clearSent(change_ids: readonly string[]) {
+    await removeSent(db, change_ids)
+
+    if (change_ids.length > 0) void sent.emit()
+  }
+
   return {
     run,
     readUnsent: (member_id: string, limit?: number) => readUnsent(db, member_id, limit),
-    removeSent: (change_ids: readonly string[]) => removeSent(db, change_ids),
+    removeSent: clearSent,
     pull: (member_id: string, registry: WriteRegistry, still_current: () => boolean) =>
       pullMember(db, member_id, { registry, onPageApplied: hub.announce, still_current }),
     onTouched: hub.on,
-    onLogged: logged.on
+    onLogged: logged.on,
+    onSent: sent.on
   }
 }
 
