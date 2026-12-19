@@ -2,13 +2,12 @@ import type { App, Plugin } from 'vue'
 import { createSender, type Changes } from '@/sync'
 import { memberLoaded } from '@/api/members'
 import { sessionEvents } from '@/stores/session'
-import { useMemberStore } from '@/stores/member'
 import { useDeviceDatabase } from './device-database'
+import { usePaidMemberId } from './paid-member'
 
 function sendForPaidMember(changes: Changes): () => void {
-  const member = useMemberStore()
-  const paid_member_id = () => (member.plan === 'paid' ? (member.id ?? null) : null)
-  const sender = createSender(changes, paid_member_id)
+  const paid_member_id = usePaidMemberId()
+  const sender = createSender(changes, () => paid_member_id.value)
   const kick = () => void sender.kick()
 
   const unsubscribes = [
