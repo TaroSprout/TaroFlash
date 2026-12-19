@@ -63,7 +63,7 @@ export type LayerOptions = {
 
 export type LayerMount = {
   component: Component
-  props: Record<string, unknown>
+  props: Readonly<Record<string, unknown>>
   settle: (outcome: unknown) => void
 }
 
