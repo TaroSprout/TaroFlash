@@ -4,26 +4,27 @@ const { warnMock } = vi.hoisted(() => ({ warnMock: vi.fn() }))
 
 vi.mock('@/utils/logger', () => ({ default: { warn: warnMock, error: vi.fn() } }))
 
-import { createPuller, PULL_INTERVAL_MS } from '@/sync'
+import { createPuller, pullMember, PULL_INTERVAL_MS } from '@/sync'
 import { firstArgs, holdOnce } from '@tests/helpers/spies.js'
 import { setDocumentVisibility } from '@tests/helpers/visibility.js'
 
-const CAUGHT_UP = { status: 'caught_up', tables: [] }
-const NEEDS_UPDATE = { status: 'needs_update', tables: [] }
+const CAUGHT_UP = { entries: [], has_more: false }
+const BLOCKED = { tables: [], blocked: true }
 const FIRST_BACKOFF_MS = 2_000
 
-let source
+let changes
+let pullMock
 let target
 let is_online
 let current
 let puller
 
 function deferredPull() {
-  return holdOnce(source.pull, () => CAUGHT_UP)
+  return holdOnce(pullMock, () => CAUGHT_UP)
 }
 
 function failNextPull() {
-  source.pull.mockRejectedValueOnce(new Error('network'))
+  pullMock.mockRejectedValueOnce(new Error('network'))
 }
 
 function settle() {
@@ -31,17 +32,24 @@ function settle() {
 }
 
 function pulledMembers() {
-  return firstArgs(source.pull)
+  return firstArgs(changes.readCursor)
 }
 
 beforeEach(() => {
   vi.useFakeTimers()
-  source = { pull: vi.fn(async () => CAUGHT_UP) }
+  changes = {
+    readCursor: vi.fn(async () => 0),
+    applyPulledPage: vi.fn(async () => ({ tables: [], blocked: false }))
+  }
+  pullMock = vi.fn(async () => CAUGHT_UP)
   target = new EventTarget()
   is_online = true
   current = 'member-a'
   warnMock.mockClear()
-  puller = createPuller(source, () => current, { target, online: () => is_online })
+  puller = createPuller(pullMember(changes, pullMock), () => current, {
+    target,
+    online: () => is_online
+  })
 })
 
 afterEach(() => {
@@ -51,16 +59,23 @@ afterEach(() => {
 })
 
 describe('pulling', () => {
-  test('a kick pulls the current member with a still-current check bound to them', async () => {
+  test('a kick pulls the current member and applies the page for them', async () => {
     await puller.kick()
 
     expect(pulledMembers()).toEqual(['member-a'])
+    expect(changes.applyPulledPage).toHaveBeenCalledWith('member-a', [])
+  })
 
-    const still_current = source.pull.mock.calls[0][1]
-    expect(still_current()).toBe(true)
+  test('a page fetched after the member changed is not applied for the old member', async () => {
+    pullMock.mockImplementationOnce(async () => {
+      current = 'member-b'
+      return CAUGHT_UP
+    })
 
-    current = 'member-b'
-    expect(still_current()).toBe(false)
+    await puller.kick()
+    await settle()
+
+    expect(firstArgs(changes.applyPulledPage)).toEqual(['member-b'])
   })
 
   test('with no member, a kick pulls nothing', async () => {
@@ -68,7 +83,7 @@ describe('pulling', () => {
 
     await puller.kick()
 
-    expect(source.pull).not.toHaveBeenCalled()
+    expect(pullMock).not.toHaveBeenCalled()
   })
 
   test('kicks during a pull merge into one more pull after it', async () => {
@@ -81,7 +96,7 @@ describe('pulling', () => {
     release()
     await settle()
 
-    expect(source.pull).toHaveBeenCalledTimes(2)
+    expect(pullMock).toHaveBeenCalledTimes(2)
   })
 
   test('a member change mid-pull pulls again for the new member', async () => {
@@ -103,10 +118,10 @@ describe('failing', () => {
 
     await puller.kick()
     await vi.advanceTimersByTimeAsync(FIRST_BACKOFF_MS - 1)
-    expect(source.pull).toHaveBeenCalledOnce()
+    expect(pullMock).toHaveBeenCalledOnce()
 
     await vi.advanceTimersByTimeAsync(1)
-    expect(source.pull).toHaveBeenCalledTimes(2)
+    expect(pullMock).toHaveBeenCalledTimes(2)
   })
 
   test.each(['focus', 'online'])('a failed pull retries on %s', async (trigger) => {
@@ -116,7 +131,7 @@ describe('failing', () => {
     target.dispatchEvent(new Event(trigger))
     await settle()
 
-    expect(source.pull).toHaveBeenCalledTimes(2)
+    expect(pullMock).toHaveBeenCalledTimes(2)
   })
 
   test('a pull that succeeds after a failure clears the backoff', async () => {
@@ -128,24 +143,24 @@ describe('failing', () => {
     await puller.kick()
     await vi.advanceTimersByTimeAsync(FIRST_BACKOFF_MS)
 
-    expect(source.pull).toHaveBeenCalledTimes(4)
+    expect(pullMock).toHaveBeenCalledTimes(4)
   })
 })
 
 describe('needing an update', () => {
   test('stops pulling that member and logs once', async () => {
-    source.pull.mockResolvedValueOnce(NEEDS_UPDATE)
+    changes.applyPulledPage.mockResolvedValueOnce(BLOCKED)
 
     await puller.kick()
     await puller.kick()
     await vi.advanceTimersByTimeAsync(PULL_INTERVAL_MS)
 
-    expect(source.pull).toHaveBeenCalledOnce()
+    expect(pullMock).toHaveBeenCalledOnce()
     expect(warnMock).toHaveBeenCalledOnce()
   })
 
   test('a different member still pulls', async () => {
-    source.pull.mockResolvedValueOnce(NEEDS_UPDATE)
+    changes.applyPulledPage.mockResolvedValueOnce(BLOCKED)
     await puller.kick()
 
     current = 'member-b'
@@ -160,24 +175,24 @@ describe('triggers', () => {
     await vi.advanceTimersByTimeAsync(PULL_INTERVAL_MS)
     await vi.advanceTimersByTimeAsync(PULL_INTERVAL_MS)
 
-    expect(source.pull).toHaveBeenCalledTimes(2)
+    expect(pullMock).toHaveBeenCalledTimes(2)
   })
 
   test('returning to the foreground pulls; going to the background does not', async () => {
     setDocumentVisibility('hidden')
     await settle()
-    expect(source.pull).not.toHaveBeenCalled()
+    expect(pullMock).not.toHaveBeenCalled()
 
     setDocumentVisibility('visible')
     await settle()
-    expect(source.pull).toHaveBeenCalledOnce()
+    expect(pullMock).toHaveBeenCalledOnce()
   })
 
   test('coming back online pulls straight away, even with no failure', async () => {
     target.dispatchEvent(new Event('online'))
     await settle()
 
-    expect(source.pull).toHaveBeenCalledOnce()
+    expect(pullMock).toHaveBeenCalledOnce()
   })
 })
 
@@ -189,11 +204,11 @@ describe('offline', () => {
     setDocumentVisibility('visible')
     await vi.advanceTimersByTimeAsync(PULL_INTERVAL_MS)
 
-    expect(source.pull).not.toHaveBeenCalled()
+    expect(pullMock).not.toHaveBeenCalled()
   })
 
   test('a pull that fails because the connection dropped enters no backoff', async () => {
-    source.pull.mockImplementationOnce(async () => {
+    pullMock.mockImplementationOnce(async () => {
       is_online = false
       throw new Error('network')
     })
@@ -203,7 +218,7 @@ describe('offline', () => {
     target.dispatchEvent(new Event('focus'))
     await vi.advanceTimersByTimeAsync(FIRST_BACKOFF_MS)
 
-    expect(source.pull).toHaveBeenCalledOnce()
+    expect(pullMock).toHaveBeenCalledOnce()
   })
 
   test('a pull queued mid-pull does not start once the connection drops', async () => {
@@ -216,7 +231,7 @@ describe('offline', () => {
     release()
     await settle()
 
-    expect(source.pull).toHaveBeenCalledOnce()
+    expect(pullMock).toHaveBeenCalledOnce()
   })
 })
 
@@ -231,7 +246,7 @@ describe('stopping', () => {
     target.dispatchEvent(new Event('online'))
     await settle()
 
-    expect(source.pull).not.toHaveBeenCalled()
+    expect(pullMock).not.toHaveBeenCalled()
     expect(remove).toHaveBeenCalledWith('online', expect.any(Function))
     expect(remove_visibility).toHaveBeenCalledWith('visibilitychange', expect.any(Function))
   })

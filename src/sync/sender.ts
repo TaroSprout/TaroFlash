@@ -1,6 +1,11 @@
-import { createMemberRunner, type CurrentMember, type KeepGoing } from './member-runner'
+import {
+  createMemberRunner,
+  type CurrentMember,
+  type KeepGoing,
+  type MemberStep
+} from './member-runner'
 import type { RetryTarget } from './retry-policy'
-import { sendBatch, type BatchChanges, type BatchOutcome } from './send'
+import type { BatchOutcome } from './send'
 
 export type Sender = {
   kick: () => Promise<void>
@@ -12,14 +17,14 @@ function keepSending(outcome: BatchOutcome): KeepGoing {
 }
 
 export function createSender(
-  changes: BatchChanges,
+  step: MemberStep<BatchOutcome>,
   current_member: CurrentMember,
   target?: RetryTarget
 ): Sender {
   const runner = createMemberRunner({
     current_member,
     target,
-    step: (member, still_current) => sendBatch(changes, member, still_current),
+    step,
     keep_going: keepSending
   })
 

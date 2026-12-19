@@ -3,15 +3,20 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
-const { sendChangesMock } = vi.hoisted(() => ({ sendChangesMock: vi.fn() }))
-
-vi.mock('@/api/changes', () => ({ sendChanges: sendChangesMock }))
-
 import { upgradeDatabase } from '@/platform/database/upgrade'
-import { changeUpgrades, createChanges, createSender, defineWrite, newChangeId } from '@/sync'
+import {
+  changeUpgrades,
+  createChanges,
+  createSender,
+  defineWrite,
+  newChangeId,
+  sendBatch
+} from '@/sync'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { callsWith, holdOnce } from '@tests/helpers/spies.js'
 import { sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
+
+const sendMock = vi.fn()
 
 let db
 let changes
@@ -40,7 +45,7 @@ function serverAppend(outgoing) {
 }
 
 function deferredSend() {
-  return holdOnce(sendChangesMock, serverAppend)
+  return holdOnce(sendMock, serverAppend)
 }
 
 async function record(body, member_id = 'member-a') {
@@ -65,7 +70,7 @@ function follow(member_id) {
 }
 
 function startSender(source = changes) {
-  sender = createSender(source, () => current, target)
+  sender = createSender(sendBatch(source, sendMock), () => current, target)
   source.onLogged(() => void sender.kick())
 }
 
@@ -73,11 +78,11 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   server_log = new Map()
   current = null
-  sendChangesMock.mockReset()
-  sendChangesMock.mockImplementation(async (outgoing) => serverAppend(outgoing))
+  sendMock.mockReset()
+  sendMock.mockImplementation(async (outgoing) => serverAppend(outgoing))
   target = new EventTarget()
   db = await openChanges()
-  changes = createChanges(db)
+  changes = createChanges(db, [addNote])
   startSender()
 })
 
@@ -104,7 +109,7 @@ describe('sending', () => {
     await sender.kick()
     await settle()
 
-    expect(sendChangesMock).toHaveBeenCalledTimes(3)
+    expect(sendMock).toHaveBeenCalledTimes(3)
     expect([...server_log.keys()]).toEqual(ids)
     expect(await unsentIds(changes)).toEqual([])
   })
@@ -118,15 +123,15 @@ describe('sending', () => {
     void sender.kick()
     await settle()
 
-    expect(sendChangesMock).toHaveBeenCalledOnce()
+    expect(sendMock).toHaveBeenCalledOnce()
 
     const second = await record('second')
     release()
     await settle()
 
-    expect(sendChangesMock).toHaveBeenCalledTimes(2)
-    expect(sentIds(sendChangesMock, 0)).toEqual([first])
-    expect(sentIds(sendChangesMock, 1)).toEqual([second])
+    expect(sendMock).toHaveBeenCalledTimes(2)
+    expect(sentIds(sendMock, 0)).toEqual([first])
+    expect(sentIds(sendMock, 1)).toEqual([second])
   })
 
   test('with no member followed, kicks send nothing', async () => {
@@ -136,7 +141,7 @@ describe('sending', () => {
     await sender.kick()
     await settle()
 
-    expect(sendChangesMock).not.toHaveBeenCalled()
+    expect(sendMock).not.toHaveBeenCalled()
     expect(await unsentIds(changes)).toEqual(ids)
   })
 })
@@ -157,15 +162,15 @@ describe('switching members', () => {
     release()
     await settle()
 
-    expect(sendChangesMock).toHaveBeenCalledTimes(2)
-    expect(sentIds(sendChangesMock, 0)).toEqual([a_first])
-    expect(sentIds(sendChangesMock, 1)).toEqual(b_ids)
+    expect(sendMock).toHaveBeenCalledTimes(2)
+    expect(sentIds(sendMock, 0)).toEqual([a_first])
+    expect(sentIds(sendMock, 1)).toEqual(b_ids)
     expect(callsWith(changes.readUnsent, 'member-a').length).toBe(1)
     expect(await unsentIds(changes, 'member-a')).toEqual([a_second])
     expect(await unsentIds(changes, 'member-b')).toEqual([])
   })
   test("a new member starts with a fresh backoff, not the last member's", async () => {
-    sendChangesMock.mockRejectedValue(new Error('offline'))
+    sendMock.mockRejectedValue(new Error('offline'))
     await record('a-first', 'member-a')
     await record('b-first', 'member-b')
 
@@ -173,39 +178,39 @@ describe('switching members', () => {
     await settle()
     await vi.advanceTimersByTimeAsync(2000)
     await settle()
-    expect(sendChangesMock).toHaveBeenCalledTimes(2)
+    expect(sendMock).toHaveBeenCalledTimes(2)
 
     follow('member-b')
     await settle()
-    expect(sendChangesMock).toHaveBeenCalledTimes(3)
+    expect(sendMock).toHaveBeenCalledTimes(3)
 
     await vi.advanceTimersByTimeAsync(2000)
     await settle()
-    expect(sendChangesMock).toHaveBeenCalledTimes(4)
-    expect(sentIds(sendChangesMock, 3)).toEqual(await unsentIds(changes, 'member-b'))
+    expect(sendMock).toHaveBeenCalledTimes(4)
+    expect(sentIds(sendMock, 3)).toEqual(await unsentIds(changes, 'member-b'))
   })
 
   test('the same member coming back keeps their backoff', async () => {
-    sendChangesMock.mockRejectedValue(new Error('offline'))
+    sendMock.mockRejectedValue(new Error('offline'))
     await record('a-first', 'member-a')
 
     follow('member-a')
     await settle()
     await vi.advanceTimersByTimeAsync(2000)
     await settle()
-    expect(sendChangesMock).toHaveBeenCalledTimes(2)
+    expect(sendMock).toHaveBeenCalledTimes(2)
 
     follow(null)
     follow('member-a')
     await settle()
-    expect(sendChangesMock).toHaveBeenCalledTimes(3)
+    expect(sendMock).toHaveBeenCalledTimes(3)
 
     await vi.advanceTimersByTimeAsync(7999)
     await settle()
-    expect(sendChangesMock).toHaveBeenCalledTimes(3)
+    expect(sendMock).toHaveBeenCalledTimes(3)
     await vi.advanceTimersByTimeAsync(1)
     await settle()
-    expect(sendChangesMock).toHaveBeenCalledTimes(4)
+    expect(sendMock).toHaveBeenCalledTimes(4)
   })
 })
 
@@ -217,45 +222,45 @@ describe('stopping', () => {
     follow('member-a')
     await settle()
 
-    expect(sendChangesMock).not.toHaveBeenCalled()
+    expect(sendMock).not.toHaveBeenCalled()
   })
 })
 
 describe('retrying', () => {
   test('a failure retries at 2s then 4s, and a success resets the delay', async () => {
-    sendChangesMock.mockRejectedValue(new Error('offline'))
+    sendMock.mockRejectedValue(new Error('offline'))
     await record('first')
 
     follow('member-a')
     await settle()
-    expect(sendChangesMock).toHaveBeenCalledTimes(1)
+    expect(sendMock).toHaveBeenCalledTimes(1)
 
     await vi.advanceTimersByTimeAsync(1999)
-    expect(sendChangesMock).toHaveBeenCalledTimes(1)
+    expect(sendMock).toHaveBeenCalledTimes(1)
     await vi.advanceTimersByTimeAsync(1)
     await settle()
-    expect(sendChangesMock).toHaveBeenCalledTimes(2)
+    expect(sendMock).toHaveBeenCalledTimes(2)
 
     await vi.advanceTimersByTimeAsync(3999)
-    expect(sendChangesMock).toHaveBeenCalledTimes(2)
+    expect(sendMock).toHaveBeenCalledTimes(2)
     await vi.advanceTimersByTimeAsync(1)
     await settle()
-    expect(sendChangesMock).toHaveBeenCalledTimes(3)
+    expect(sendMock).toHaveBeenCalledTimes(3)
 
-    sendChangesMock.mockImplementation(async (outgoing) => serverAppend(outgoing))
+    sendMock.mockImplementation(async (outgoing) => serverAppend(outgoing))
     await vi.advanceTimersByTimeAsync(8000)
     await settle()
-    expect(sendChangesMock).toHaveBeenCalledTimes(4)
+    expect(sendMock).toHaveBeenCalledTimes(4)
     expect(await unsentIds(changes)).toEqual([])
 
-    sendChangesMock.mockRejectedValue(new Error('offline'))
+    sendMock.mockRejectedValue(new Error('offline'))
     await record('second')
     await settle()
-    expect(sendChangesMock).toHaveBeenCalledTimes(5)
+    expect(sendMock).toHaveBeenCalledTimes(5)
 
     await vi.advanceTimersByTimeAsync(2000)
     await settle()
-    expect(sendChangesMock).toHaveBeenCalledTimes(6)
+    expect(sendMock).toHaveBeenCalledTimes(6)
   })
 
   test('online and focus retry only after a failure', async () => {
@@ -268,24 +273,24 @@ describe('retrying', () => {
     await settle()
     expect(changes.readUnsent).not.toHaveBeenCalled()
 
-    sendChangesMock.mockRejectedValueOnce(new Error('offline'))
+    sendMock.mockRejectedValueOnce(new Error('offline'))
     await record('first')
     await settle()
-    expect(sendChangesMock).toHaveBeenCalledTimes(1)
+    expect(sendMock).toHaveBeenCalledTimes(1)
 
     target.dispatchEvent(new Event('focus'))
     await settle()
-    expect(sendChangesMock).toHaveBeenCalledTimes(2)
+    expect(sendMock).toHaveBeenCalledTimes(2)
     expect(await unsentIds(changes)).toEqual([])
 
     target.dispatchEvent(new Event('online'))
     await settle()
-    expect(sendChangesMock).toHaveBeenCalledTimes(2)
+    expect(sendMock).toHaveBeenCalledTimes(2)
   })
 
   test('a change stored but unacknowledged is resent and kept once', async () => {
     const made = await record('once')
-    sendChangesMock.mockImplementationOnce(async (outgoing) => {
+    sendMock.mockImplementationOnce(async (outgoing) => {
       serverAppend(outgoing)
       throw new Error('reply lost')
     })
@@ -298,7 +303,7 @@ describe('retrying', () => {
     await vi.advanceTimersByTimeAsync(2000)
     await settle()
 
-    expect(sendChangesMock).toHaveBeenCalledTimes(2)
+    expect(sendMock).toHaveBeenCalledTimes(2)
     expect([...server_log.keys()]).toEqual([made])
     expect(await unsentIds(changes)).toEqual([])
   })
@@ -318,7 +323,7 @@ describe('reloading', () => {
   test('changes logged before a reload are sent after it, in order', async () => {
     const path = join(dir, 'device.db')
     const before = await openChanges(path)
-    const before_changes = createChanges(before)
+    const before_changes = createChanges(before, [addNote])
     const ids = []
 
     for (const body of ['first', 'second', 'third']) {
@@ -329,7 +334,7 @@ describe('reloading', () => {
     await before.close()
 
     const reopened = await openChanges(path)
-    const reopened_changes = createChanges(reopened)
+    const reopened_changes = createChanges(reopened, [addNote])
     sender.stop()
     startSender(reopened_changes)
     follow('member-a')

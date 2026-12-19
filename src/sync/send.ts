@@ -1,5 +1,6 @@
-import { sendChanges, type OutgoingChange } from '@/api/changes'
 import type { Changes } from './changes'
+import type { MemberStep } from './member-runner'
+import type { OutgoingChange, RemoteSend } from './remote'
 import type { UnsentChange } from './unsent'
 
 export const SEND_BATCH_LIMIT = 500
@@ -12,9 +13,9 @@ function outgoing({ change_id, write_name, format, args }: UnsentChange): Outgoi
   return { change_id, write_name, format, args }
 }
 
-async function deliver(changes: BatchChanges, batch: readonly UnsentChange[]) {
+async function deliver(changes: BatchChanges, remote: RemoteSend, batch: readonly UnsentChange[]) {
   const payload = batch.map(outgoing)
-  const stored = await sendChanges(payload)
+  const stored = await remote(payload)
   const batch_ids = batch.map((change) => change.change_id)
   const sent_ids = new Set(batch_ids)
   const cleared = stored.map((entry) => entry.change_id).filter((id) => sent_ids.has(id))
@@ -24,18 +25,16 @@ async function deliver(changes: BatchChanges, batch: readonly UnsentChange[]) {
   await changes.removeSent(cleared)
 }
 
-export async function sendBatch(
-  changes: BatchChanges,
-  member_id: string,
-  still_current: () => boolean
-): Promise<BatchOutcome> {
-  const batch = await changes.readUnsent(member_id, SEND_BATCH_LIMIT)
+export function sendBatch(changes: BatchChanges, remote: RemoteSend): MemberStep<BatchOutcome> {
+  return async (member_id, still_current) => {
+    const batch = await changes.readUnsent(member_id, SEND_BATCH_LIMIT)
 
-  if (batch.length === 0 || !still_current()) return 'empty'
+    if (batch.length === 0 || !still_current()) return 'empty'
 
-  await deliver(changes, batch)
+    await deliver(changes, remote, batch)
 
-  if (batch.length === SEND_BATCH_LIMIT) return 'more'
+    if (batch.length === SEND_BATCH_LIMIT) return 'more'
 
-  return 'drained'
+    return 'drained'
+  }
 }

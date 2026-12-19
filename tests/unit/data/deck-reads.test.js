@@ -2,9 +2,6 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { flushPromises } from '@vue/test-utils'
 import { withSetup } from '@tests/helpers/mount-composable'
 
-const { pullChangesMock } = vi.hoisted(() => ({ pullChangesMock: vi.fn() }))
-
-vi.mock('@/api/changes', () => ({ pullChanges: pullChangesMock, sendChanges: vi.fn() }))
 vi.mock('@/stores/member', async () => {
   const { reactive } = await import('vue')
   const store = reactive({ id: 'member-a' })
@@ -13,7 +10,7 @@ vi.mock('@/stores/member', async () => {
 
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { deviceDatabasePlugin } from '@/composables/device-database'
-import { changeUpgrades, createChanges, createWriteRegistry, newChangeId } from '@/sync'
+import { changeUpgrades, createChanges, newChangeId } from '@/sync'
 import { deviceWrites } from '@/data'
 import { deckWrites, useDeck, useDecks } from '@/data/decks'
 import { memberState } from '@/stores/member'
@@ -57,10 +54,9 @@ function pulledEntry(made) {
 
 beforeEach(async () => {
   memberState.id = MEMBER
-  pullChangesMock.mockReset()
   db = openNodeDatabase()
   await upgradeDatabase(db, changeUpgrades)
-  changes = createChanges(db)
+  changes = createChanges(db, deviceWrites)
 })
 
 afterEach(async () => {
@@ -103,11 +99,8 @@ describe('useDecks', () => {
     const { data } = mount(() => useDecks())
     await flushPromises()
     const made = await createChange(db, MEMBER, { title: 'Pulled' })
-    pullChangesMock.mockResolvedValueOnce({ entries: [pulledEntry(made)], has_more: false })
-    const registry = createWriteRegistry()
-    registry.register(deviceWrites)
 
-    await changes.pull(MEMBER, registry, () => true)
+    await changes.applyPulledPage(MEMBER, [pulledEntry(made)])
     await flushPromises()
 
     expect(titles(data.value)).toEqual(['Pulled'])

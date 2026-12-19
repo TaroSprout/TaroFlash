@@ -1,14 +1,12 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
-const { sendChangesMock } = vi.hoisted(() => ({ sendChangesMock: vi.fn() }))
-
-vi.mock('@/api/changes', () => ({ sendChanges: sendChangesMock }))
-
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { changeUpgrades, createChanges, createWriteRegistry, sendBatch } from '@/sync'
 import { deckWrites } from '@/data/decks'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
+
+const sendMock = vi.fn()
 
 const MEMBER = 'member-a'
 const OTHER = 'member-b'
@@ -64,7 +62,7 @@ async function replay(entries) {
 beforeEach(async () => {
   db = openNodeDatabase()
   await upgradeDatabase(db, changeUpgrades)
-  changes = createChanges(db)
+  changes = createChanges(db, deckWrites.all)
 })
 
 afterEach(async () => {
@@ -177,11 +175,11 @@ describe('replaying the log', () => {
 describe('sending deck writes', () => {
   test('a create rides the same queue to the server log', async () => {
     const made = await addDeck({ title: 'Sent' })
-    sendChangesMock.mockResolvedValue([{ change_id: made.change_id, seq: 1 }])
+    sendMock.mockResolvedValue([{ change_id: made.change_id, seq: 1 }])
 
-    await sendBatch(changes, MEMBER, () => true)
+    await sendBatch(changes, sendMock)(MEMBER, () => true)
 
-    expect(sendChangesMock.mock.calls[0][0]).toEqual([
+    expect(sendMock.mock.calls[0][0]).toEqual([
       { change_id: made.change_id, write_name: 'create_deck', format: 1, args: made.args }
     ])
   })

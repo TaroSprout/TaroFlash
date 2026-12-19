@@ -17,6 +17,8 @@ const addNoteAndTag = defineWrite('add_note_and_tag', 1, async (tx, args) => {
   return ['notes', 'tags', 'notes']
 })
 
+const touchNothing = defineWrite('touch_nothing', 1, async () => [])
+
 const write_error = new Error('apply failed')
 
 const failingWrite = defineWrite('failing', 1, async (tx, args) => {
@@ -47,7 +49,7 @@ beforeEach(async () => {
   await upgradeDatabase(db, changeUpgrades)
   await db.exec('create table notes (body text)')
   await db.exec('create table tags (label text)')
-  changes = createChanges(db)
+  changes = createChanges(db, [addNote, addNoteAndTag, touchNothing, failingWrite, clashingWrite])
 })
 
 afterEach(async () => {
@@ -73,7 +75,6 @@ describe('applying a write', () => {
   })
 
   test('a write with null args logs and reads back null', async () => {
-    const touchNothing = defineWrite('touch_nothing', 1, async () => [])
     const made = change(null)
 
     await changes.run(touchNothing, made)
@@ -114,6 +115,37 @@ describe('applying a write', () => {
     expect(repeat).toEqual({ change_id: made.change_id, tables: [], logged: false })
     expect(await count('notes')).toBe(1)
     expect(await count('unsent_changes')).toBe(1)
+  })
+
+  test('a write the store was not given is refused before anything is logged', async () => {
+    const listener = vi.fn()
+    const stray = defineWrite('stray', 1, async (tx, args) => {
+      await tx.exec('insert into notes (body) values (?)', [args.body])
+      return ['notes']
+    })
+    changes.onTouched(listener)
+
+    await expect(changes.run(stray, change({ body: 'stray' }))).rejects.toThrow(
+      'write stray is not registered'
+    )
+
+    expect(await count('notes')).toBe(0)
+    expect(await count('unsent_changes')).toBe(0)
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  test('a different write under a registered name is refused', async () => {
+    const impostor = defineWrite('add_note', 1, async (tx, args) => {
+      await tx.exec('insert into notes (body) values (?)', [args.body])
+      return ['notes']
+    })
+
+    await expect(changes.run(impostor, change({ body: 'impostor' }))).rejects.toThrow(
+      'write add_note is not registered'
+    )
+
+    expect(await count('notes')).toBe(0)
+    expect(await count('unsent_changes')).toBe(0)
   })
 
   test('new change ids are unique', () => {
@@ -212,7 +244,6 @@ describe('logged changes', () => {
 
   test('a write that touches no tables is still announced', async () => {
     const listener = vi.fn()
-    const touchNothing = defineWrite('touch_nothing', 1, async () => [])
     changes.onLogged(listener)
 
     const result = await changes.run(touchNothing, change(null))
@@ -249,7 +280,7 @@ describe('member id', () => {
       return []
     })
 
-    await changes.run(recordMember, change(null, 'member-b'))
+    await createChanges(db, [recordMember]).run(recordMember, change(null, 'member-b'))
 
     expect(seen).toEqual(['member-b'])
   })

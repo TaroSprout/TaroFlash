@@ -2,12 +2,10 @@ import { computed, shallowRef, type InjectionKey, type Plugin, type ShallowRef }
 import type { Database } from '@/platform/database'
 import {
   bootDeviceDatabase,
-  createWriteRegistry,
   type Changes,
   type DeviceDatabaseOutcome,
   type DeviceDatabaseStatus,
-  type Write,
-  type WriteRegistry
+  type Write
 } from '@/sync'
 import logger from '@/utils/logger'
 import { injectRequired } from './inject-required'
@@ -28,7 +26,6 @@ type DeviceDatabaseOptions = {
 type DeviceDatabaseHandle = {
   state: ShallowRef<DeviceDatabaseState>
   settled: Promise<DeviceDatabaseStatus>
-  writes: WriteRegistry
 }
 
 const DEVICE_DATABASE: InjectionKey<DeviceDatabaseHandle> = Symbol('device-database')
@@ -39,8 +36,12 @@ function settledState(outcome: DeviceDatabaseOutcome): DeviceDatabaseState {
   return { status: outcome.status, db: null, changes: null }
 }
 
-async function settle(state: ShallowRef<DeviceDatabaseState>, boot: BootDeviceDatabase) {
-  const outcome = await boot()
+async function settle(
+  state: ShallowRef<DeviceDatabaseState>,
+  boot: BootDeviceDatabase,
+  writes: readonly Write<unknown>[]
+) {
+  const outcome = await boot(writes)
 
   if (outcome.status === 'failed') logger.error('Device database failed to open', outcome.error)
 
@@ -55,18 +56,15 @@ export function deviceDatabasePlugin(options: DeviceDatabaseOptions = {}): Plugi
 
   return {
     install(app) {
-      const writes = createWriteRegistry()
-      writes.register(kind_writes)
+      const settled = settle(state, boot, kind_writes)
 
-      const settled = settle(state, boot)
-
-      app.provide(DEVICE_DATABASE, { state, settled, writes })
+      app.provide(DEVICE_DATABASE, { state, settled })
     }
   }
 }
 
 export function useDeviceDatabase() {
-  const { state, settled, writes } = injectRequired(
+  const { state, settled } = injectRequired(
     DEVICE_DATABASE,
     'useDeviceDatabase needs deviceDatabasePlugin'
   )
@@ -75,5 +73,5 @@ export function useDeviceDatabase() {
   const db = computed(() => state.value.db)
   const changes = computed(() => state.value.changes)
 
-  return { status, db, changes, settled, writes }
+  return { status, db, changes, settled }
 }
