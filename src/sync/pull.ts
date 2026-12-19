@@ -93,20 +93,30 @@ async function replayUnsent(tx: Executor, member_id: string, registry: Lookup) {
   return applyAll(tx, member_id, steps)
 }
 
+async function applyFresh(tx: Executor, batch: PullBatch, registry: Lookup): Promise<string[]> {
+  const { member_id, ready } = batch
+  const pulled_steps = ready.map(({ entry, write }) => ({ write, args: entry.args }))
+  const pulled = await applyAll(tx, member_id, pulled_steps)
+  const pulled_ids = ready.map(({ entry }) => entry.change_id)
+
+  await dropUnsent(tx, member_id, pulled_ids)
+
+  const replayed = await replayUnsent(tx, member_id, registry)
+  const last_seq = ready[ready.length - 1].entry.seq
+
+  await writeCursor(tx, member_id, last_seq)
+
+  return [...new Set([...pulled, ...replayed])]
+}
+
 function applyPage(member_id: string, ready: readonly ReadyEntry[], registry: Lookup) {
   return async (tx: Executor): Promise<string[]> => {
-    const pulled_steps = ready.map(({ entry, write }) => ({ write, args: entry.args }))
-    const pulled = await applyAll(tx, member_id, pulled_steps)
-    const pulled_ids = ready.map(({ entry }) => entry.change_id)
+    const cursor = await readCursor(tx, member_id)
+    const fresh = ready.filter(({ entry }) => entry.seq > cursor)
 
-    await dropUnsent(tx, member_id, pulled_ids)
+    if (fresh.length === 0) return []
 
-    const replayed = await replayUnsent(tx, member_id, registry)
-    const last_seq = ready[ready.length - 1].entry.seq
-
-    await writeCursor(tx, member_id, last_seq)
-
-    return [...new Set([...pulled, ...replayed])]
+    return applyFresh(tx, { member_id, ready: fresh }, registry)
   }
 }
 
