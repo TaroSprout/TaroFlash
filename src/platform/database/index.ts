@@ -2,7 +2,6 @@ import { createDatabase } from './database'
 import type { Database, Upgrade } from './types'
 import { upgradeDatabase } from './upgrade'
 import { workerConnection } from './web-client'
-import DatabaseWorker from './worker.ts?worker'
 
 export type { Database, Executor, Row, SqlValue, Upgrade } from './types'
 export { DanglingForeignKeyError, DatabaseBusyError, DatabaseNewerThanAppError } from './errors'
@@ -11,6 +10,7 @@ export { upgradesFromFiles } from './upgrade-files'
 export { readOnly } from './read-only'
 
 async function startWorker(name: string) {
+  const { default: DatabaseWorker } = await import('./worker.ts?worker')
   const worker = new DatabaseWorker()
   const connection = workerConnection(worker, name)
 

@@ -12,10 +12,7 @@ vi.mock('@/stores/member', async () => {
 import { deviceDatabasePlugin } from '@/composables/device-database'
 import { DeviceDatabaseUnavailableError } from '@/composables/device-engine'
 import { deviceWrites } from '@/data/device-writes'
-import { useCardWrites } from '@/data/cards'
-import { useDeckWrites } from '@/data/decks'
-import { useReviewWrites } from '@/data/reviews'
-import { NoMemberError } from '@/data/write-hook'
+import { NoMemberError, useCardWrites, useDeckWrites, useReviewWrites } from '@/composables/data'
 import { memberState } from '@/stores/member'
 import { loggedEntry, openDeviceEngine } from '@tests/helpers/device-engine.js'
 

@@ -55,7 +55,7 @@ describe('openDatabase in a real worker', () => {
 describe('generated upgrades in a real worker', () => {
   test('a new database gets the unsent log at the latest version, and a reopen keeps it', async () => {
     const name = uniqueName('unsent')
-    const first = await openDatabase(name, changeUpgrades)
+    const first = await openDatabase(name, changeUpgrades())
     const created = await tableNames(first)
     const created_at = await readPragma(first, 'user_version')
     await first.exec(
@@ -63,15 +63,15 @@ describe('generated upgrades in a real worker', () => {
     )
     await first.close()
 
-    const second = await openDatabase(name, changeUpgrades)
+    const second = await openDatabase(name, changeUpgrades())
     const rows = await second.query('select change_id from unsent_changes')
     const reopened_at = await readPragma(second, 'user_version')
     await second.close()
 
     expect(created).toContain('unsent_changes')
-    expect(created_at).toBe(changeUpgrades.length)
+    expect(created_at).toBe(changeUpgrades().length)
     expect(rows).toEqual([{ change_id: 'c1' }])
-    expect(reopened_at).toBe(changeUpgrades.length)
+    expect(reopened_at).toBe(changeUpgrades().length)
   })
 
   test('a multi-statement upgrade runs fully, enforces foreign keys, and a dangling one changes nothing', async () => {

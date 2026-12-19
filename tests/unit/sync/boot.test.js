@@ -26,7 +26,7 @@ describe('bootDeviceDatabase', () => {
 
     const outcome = await bootDeviceDatabase({}, open)
 
-    expect(open).toHaveBeenCalledWith('device', changeUpgrades)
+    expect(open).toHaveBeenCalledWith('device', changeUpgrades())
     expect(outcome.status).toBe('ready')
   })
 
@@ -51,7 +51,7 @@ describe('bootDeviceDatabase', () => {
     await bootDeviceDatabase({}, openUpgraded)
     const tables = await opened.query("select name from sqlite_master where type = 'table'")
 
-    expect(await readPragma(opened, 'user_version')).toBe(changeUpgrades.length)
+    expect(await readPragma(opened, 'user_version')).toBe(changeUpgrades().length)
     expect(tables.map((row) => row.name)).toContain('unsent_changes')
   })
 

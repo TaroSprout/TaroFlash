@@ -10,7 +10,7 @@ vi.mock('@/stores/member', async () => {
 
 import { deviceDatabasePlugin } from '@/composables/device-database'
 import { deviceWrites } from '@/data/device-writes'
-import { useDeck, useDecks } from '@/data/decks'
+import { useDeck, useDecks } from '@/composables/data'
 import { memberState } from '@/stores/member'
 import { openDeviceEngine, seedDeck } from '@tests/helpers/device-engine.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'

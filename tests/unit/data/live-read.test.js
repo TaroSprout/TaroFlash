@@ -12,8 +12,10 @@ vi.mock('@/stores/member', async () => {
 vi.mock('@/utils/logger', () => ({ default: { error: loggerErrorMock } }))
 
 import { deviceDatabasePlugin } from '@/composables/device-database'
-import { defineRead, live } from '@/data/live-read'
-import { decks, useDecks } from '@/data/decks'
+import { useDecks } from '@/composables/data'
+import { live } from '@/composables/data/live-read'
+import { decks } from '@/data/decks'
+import { defineRead } from '@/data/read'
 import { memberState } from '@/stores/member'
 import { createTouchedHub } from '@/sync/touched'
 import { openDeviceEngine } from '@tests/helpers/device-engine.js'

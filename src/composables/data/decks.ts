@@ -1,5 +1,9 @@
-import { useWrites } from '../write-hook'
-import type { DeckFields } from './writes'
+import { deckById, deckList, type DeckFields } from '@/data/decks'
+import { live } from './live-read'
+import { useWrites } from './write-hook'
+
+export const useDecks = live(deckList)
+export const useDeck = live(deckById)
 
 export function useDeckWrites() {
   const write = useWrites()

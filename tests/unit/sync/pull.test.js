@@ -79,7 +79,7 @@ beforeEach(async () => {
   pullMock.mockReset()
   pullMock.mockResolvedValue(page([]))
   db = openNodeDatabase()
-  await upgradeDatabase(db, changeUpgrades)
+  await upgradeDatabase(db, changeUpgrades())
   await db.exec('create table notes (id text primary key, body text)')
   await db.exec('create table tags (note_id text)')
   engine = createDeviceEngine(db, { addNote, editNote, tagNote, failing })
