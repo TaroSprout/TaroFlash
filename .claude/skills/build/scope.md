@@ -15,6 +15,13 @@ access and field meanings: `.claude/rules/task-board-schema.md`.
 - **When that piece waits on fog, scope no build.** List the fog it waits on, most remaining work
   blocked first. For each item: what is undecided and why the piece needs it, 2–3 options that each
   say how they move the feature toward `Shape`, and your recommendation set apart from the options.
+- **Scope a design the app's guards already pass.** For every file the build touches, read each
+  check in `scripts/guards/checks/` whose files cover it, with its `why` and `fix`, and each rule
+  the `lint` section of `vite.config.ts` applies to it, custom rules from `scripts/lint-rules/`
+  included.
+- **When the obvious design trips a guard or lint rule, scope the compliant design and name the rule
+  it answers**; when two compliant designs both fit, give both with your recommendation for the
+  sign-off to pick.
 - **Cap a build at 600 changed lines including tests**, excluding generated files and the lockfile;
   smaller is better. When the top piece is bigger, propose the largest slice of it that ships on its
   own and name what it leaves.
