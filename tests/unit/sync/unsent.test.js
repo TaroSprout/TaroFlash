@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { changeUpgrades, createChanges, defineWrite, newChangeId } from '@/sync'
 import { readPragma } from '@tests/helpers/pragma.js'
@@ -88,6 +88,42 @@ describe('removing sent entries', () => {
     await changes.removeSent([])
 
     expect(await unsentBodies()).toEqual(['kept'])
+  })
+
+  test('a cleared batch announces a send once its rows are gone', async () => {
+    const first = await record('first')
+    let left_at_send
+    const listener = vi.fn(async () => {
+      left_at_send = await unsentBodies()
+    })
+    changes.onSent(listener)
+
+    await changes.removeSent([first])
+    await vi.waitFor(() => expect(left_at_send).toEqual([]))
+
+    expect(listener).toHaveBeenCalledOnce()
+  })
+
+  test('an empty list announces no send', async () => {
+    const listener = vi.fn()
+    changes.onSent(listener)
+
+    await changes.removeSent([])
+    await Promise.resolve()
+
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  test('an unsubscribed listener hears no more sends', async () => {
+    const first = await record('first')
+    const listener = vi.fn()
+    const off = changes.onSent(listener)
+
+    off()
+    await changes.removeSent([first])
+    await Promise.resolve()
+
+    expect(listener).not.toHaveBeenCalled()
   })
 })
 
