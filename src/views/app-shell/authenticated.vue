@@ -72,7 +72,7 @@ watch(
 
     <router-view v-slot="{ Component, route }">
       <transition :css="false" @leave="onLeave" @enter="onEnter">
-        <div :key="route.name as string" data-testid="route-container" class="relative">
+        <div :key="route.path" data-testid="route-container" class="relative">
           <suspense @pending="onScreenPending(route.name)" @resolve="onScreenResolve(route.name)">
             <component :is="Component" :class="{ invisible: show_skeleton }" />
             <template #fallback>
