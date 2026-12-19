@@ -3,7 +3,15 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { createWriteRegistry, sendBatch } from '@/sync'
 import { deviceWrites } from '@/data/device-writes'
 import { cardWrites } from '@/data/cards'
-import { loggedEntry, openDeviceEngine, replayEntries } from '@tests/helpers/device-engine.js'
+import {
+  loggedArgs,
+  openDeviceEngine,
+  placeCard,
+  replayEntries,
+  seedCard,
+  seedDeck
+} from '@tests/helpers/device-engine.js'
+import { columnValues, firstRow } from '@tests/helpers/query-rows.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 
 const sendMock = vi.fn()
@@ -21,36 +29,28 @@ function cardRows() {
   return db.query('select * from cards order by id')
 }
 
-async function cardRow(id) {
-  const [row] = await db.query('select * from cards where id = ?', [id])
-  return row
+function cardRow(id) {
+  return firstRow(db, 'select * from cards where id = ?', [id])
 }
 
-async function deckOrder(deck_id) {
-  const rows = await db.query('select id from cards where deck_id = ? order by rank', [deck_id])
-  return rows.map((row) => row.id)
+function deckOrder(deck_id) {
+  return columnValues(db, 'select id from cards where deck_id = ? order by rank', [deck_id])
 }
 
-async function argsOf(result, member_id = MEMBER) {
-  const entry = await loggedEntry(engine, member_id, result.change_id)
-  return entry.args
+function argsOf(result, member_id = MEMBER) {
+  return loggedArgs(engine, member_id, result)
 }
 
-async function addDeck(member_id = MEMBER) {
-  const result = await writes.createDeck(member_id, {})
-  const args = await argsOf(result, member_id)
-  return args.id
+function addDeck(member_id = MEMBER) {
+  return seedDeck(engine, member_id)
 }
 
 function createCard(deck_id, place = {}, member_id = MEMBER) {
-  const card = { deck_id, after: null, before: null, ...place }
-  return writes.createCard(member_id, card)
+  return placeCard(engine, member_id, deck_id, place)
 }
 
-async function addCard(deck_id, place = {}, member_id = MEMBER) {
-  const result = await createCard(deck_id, place, member_id)
-  const args = await argsOf(result, member_id)
-  return args.id
+function addCard(deck_id, place = {}, member_id = MEMBER) {
+  return seedCard(engine, member_id, deck_id, place)
 }
 
 async function seedReview(card_id, tag) {

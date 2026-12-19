@@ -3,7 +3,15 @@ import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { createWriteRegistry } from '@/sync'
 import { deviceWrites } from '@/data/device-writes'
 import { reviewWrites } from '@/data/reviews'
-import { loggedEntry, openDeviceEngine, replayEntries } from '@tests/helpers/device-engine.js'
+import {
+  loggedArgs,
+  openDeviceEngine,
+  replayEntries,
+  seedCard,
+  seedDeck
+} from '@tests/helpers/device-engine.js'
+import { pulledEntry } from '@tests/helpers/pulled-entry.js'
+import { firstRow } from '@tests/helpers/query-rows.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 
 const MEMBER = 'member-a'
@@ -19,22 +27,16 @@ async function openDevice() {
   ;({ db, engine } = await openDeviceEngine())
 }
 
-async function argsOf(result, member_id = MEMBER) {
-  const entry = await loggedEntry(engine, member_id, result.change_id)
-  return entry.args
+function argsOf(result, member_id = MEMBER) {
+  return loggedArgs(engine, member_id, result)
 }
 
-async function addDeck(member_id = MEMBER) {
-  const result = await engine.writes.createDeck(member_id, {})
-  const args = await argsOf(result, member_id)
-  return args.id
+function addDeck(member_id = MEMBER) {
+  return seedDeck(engine, member_id)
 }
 
-async function addCard(deck_id, member_id = MEMBER) {
-  const card = { deck_id, after: null, before: null }
-  const result = await engine.writes.createCard(member_id, card)
-  const args = await argsOf(result, member_id)
-  return args.id
+function addCard(deck_id, member_id = MEMBER) {
+  return seedCard(engine, member_id, deck_id)
 }
 
 function rating(card_id, at, reps) {
@@ -88,13 +90,12 @@ function logRows() {
   return db.query('select * from review_logs order by review')
 }
 
-async function reviewRow(card_id) {
-  const [row] = await db.query('select * from reviews where card_id = ?', [card_id])
-  return row
+function reviewRow(card_id) {
+  return firstRow(db, 'select * from reviews where card_id = ?', [card_id])
 }
 
 function pulled(seq, write_name, args) {
-  return { seq, change_id: crypto.randomUUID(), write_name, format: 1, args, recorded_at: T2 }
+  return pulledEntry({ seq, write_name, args, recorded_at: T2 })
 }
 
 beforeEach(async () => {

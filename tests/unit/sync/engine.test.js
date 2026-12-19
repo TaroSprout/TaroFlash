@@ -3,6 +3,7 @@ import { upgradeDatabase } from '@/platform/database/upgrade'
 import { changeUpgrades, createDeviceEngine } from '@/sync'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
+import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 
 let db
@@ -28,14 +29,7 @@ const failing = passThroughWrite('failing', 1, async () => {
 })
 
 function pulled(seq, body) {
-  return {
-    seq,
-    change_id: crypto.randomUUID(),
-    write_name: 'add_note',
-    format: 1,
-    args: { body },
-    recorded_at: '2026-12-19T00:00:00Z'
-  }
+  return pulledEntry({ seq, write_name: 'add_note', args: { body } })
 }
 
 beforeEach(async () => {

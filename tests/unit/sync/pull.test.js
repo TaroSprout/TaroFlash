@@ -4,6 +4,7 @@ import { upgradeDatabase } from '@/platform/database/upgrade'
 import { changeUpgrades, createDeviceEngine, pullMember, PULL_PAGE_LIMIT } from '@/sync'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
+import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 
 let db
@@ -38,15 +39,7 @@ let seq = 0
 
 function entry(write_name, args, overrides = {}) {
   seq += 1
-  return {
-    seq,
-    change_id: crypto.randomUUID(),
-    write_name,
-    format: 1,
-    args,
-    recorded_at: '2026-12-19T00:00:00Z',
-    ...overrides
-  }
+  return pulledEntry({ seq, write_name, args, ...overrides })
 }
 
 function page(entries, has_more = false) {

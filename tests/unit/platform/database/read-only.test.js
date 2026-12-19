@@ -1,13 +1,13 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { readOnly } from '@/platform/database'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
+import { columnValues } from '@tests/helpers/query-rows.js'
 
 let db
 let reader
 
-async function bodies() {
-  const rows = await db.query('select body from notes order by body')
-  return rows.map((row) => row.body)
+function bodies() {
+  return columnValues(db, 'select body from notes order by body')
 }
 
 beforeEach(async () => {

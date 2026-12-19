@@ -10,7 +10,7 @@ vi.mock('@/stores/member', async () => {
 import { deviceDatabasePlugin } from '@/composables/device-database'
 import { deviceWrites } from '@/data/device-writes'
 import { useDeckCards } from '@/data/cards'
-import { loggedEntry, openDeviceEngine } from '@tests/helpers/device-engine.js'
+import { openDeviceEngine, seedCard, seedDeck } from '@tests/helpers/device-engine.js'
 
 const MEMBER = 'member-a'
 
@@ -25,20 +25,12 @@ function mount(deck_id) {
   return mounted.result
 }
 
-async function loggedId(result) {
-  const entry = await loggedEntry(engine, MEMBER, result.change_id)
-  return entry.args.id
+function addDeck() {
+  return seedDeck(engine, MEMBER)
 }
 
-async function addDeck() {
-  const result = await engine.writes.createDeck(MEMBER, {})
-  return loggedId(result)
-}
-
-async function addCard(deck_id, place = {}) {
-  const card = { deck_id, after: null, before: null, ...place }
-  const result = await engine.writes.createCard(MEMBER, card)
-  return loggedId(result)
+function addCard(deck_id, place = {}) {
+  return seedCard(engine, MEMBER, deck_id, place)
 }
 
 function ids(list) {

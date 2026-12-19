@@ -12,7 +12,8 @@ import { deviceDatabasePlugin } from '@/composables/device-database'
 import { deviceWrites } from '@/data/device-writes'
 import { useDeck, useDecks } from '@/data/decks'
 import { memberState } from '@/stores/member'
-import { loggedEntry, openDeviceEngine } from '@tests/helpers/device-engine.js'
+import { openDeviceEngine, seedDeck } from '@tests/helpers/device-engine.js'
+import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 
 const MEMBER = 'member-a'
 const OTHER = 'member-b'
@@ -28,10 +29,8 @@ function mount(composable) {
   return mounted.result
 }
 
-async function addDeck(fields = {}, member_id = MEMBER) {
-  const result = await engine.writes.createDeck(member_id, fields)
-  const entry = await loggedEntry(engine, member_id, result.change_id)
-  return entry.args.id
+function addDeck(fields = {}, member_id = MEMBER) {
+  return seedDeck(engine, member_id, fields)
 }
 
 function editDeck(id, fields) {
@@ -44,17 +43,6 @@ function deleteDeck(id) {
 
 function titles(list) {
   return list.map((deck) => deck.title)
-}
-
-function pulledEntry(args) {
-  return {
-    seq: 1,
-    change_id: crypto.randomUUID(),
-    write_name: 'create_deck',
-    format: 1,
-    args,
-    recorded_at: '2026-12-19T00:00:00Z'
-  }
 }
 
 beforeEach(async () => {
@@ -107,7 +95,7 @@ describe('useDecks', () => {
       fields: { title: 'Pulled', rank: 1000 }
     }
 
-    await engine.sync.applyPulledPage(MEMBER, [pulledEntry(args)])
+    await engine.sync.applyPulledPage(MEMBER, [pulledEntry({ write_name: 'create_deck', args })])
     await flushPromises()
 
     expect(titles(data.value)).toEqual(['Pulled'])

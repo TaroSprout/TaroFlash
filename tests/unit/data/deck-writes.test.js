@@ -3,6 +3,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { sendBatch } from '@/sync'
 import { deckWrites } from '@/data/decks'
 import { loggedEntry, openDeviceEngine, replayEntries } from '@tests/helpers/device-engine.js'
+import { firstRow } from '@tests/helpers/query-rows.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 
 const sendMock = vi.fn()
@@ -20,9 +21,8 @@ function deckRows() {
   return db.query('select * from decks order by id')
 }
 
-async function deckRow(id) {
-  const [row] = await db.query('select * from decks where id = ?', [id])
-  return row
+function deckRow(id) {
+  return firstRow(db, 'select * from decks where id = ?', [id])
 }
 
 async function addDeck(fields = {}, member_id = MEMBER) {

@@ -7,6 +7,7 @@ import { changeUpgrades, createDeviceEngine } from '@/sync'
 import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
+import { pluck } from '@tests/helpers/pluck.js'
 
 let db
 let engine
@@ -30,8 +31,8 @@ async function record(body, member_id = 'member-a') {
 }
 
 async function unsentBodies(member_id = 'member-a') {
-  const entries = await changes.readUnsent(member_id)
-  return entries.map((entry) => entry.args.body)
+  const args = pluck(await changes.readUnsent(member_id), 'args')
+  return pluck(args, 'body')
 }
 
 beforeEach(async () => {

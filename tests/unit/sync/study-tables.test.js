@@ -8,6 +8,7 @@ import { changeUpgrades, createDeviceEngine, sendBatch } from '@/sync'
 import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
+import { firstRow, tableNames } from '@tests/helpers/query-rows.js'
 import { sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
 
 const sendMock = vi.fn()
@@ -73,14 +74,8 @@ async function count(table) {
   return row.total
 }
 
-async function tableNames() {
-  const rows = await db.query("select name from sqlite_master where type = 'table'")
-  return rows.map((row) => row.name)
-}
-
-async function columnInfo(table, column) {
-  const rows = await db.query(`PRAGMA table_info(${table})`)
-  return rows.find((row) => row.name === column)
+function columnInfo(table, column) {
+  return firstRow(db, 'select * from pragma_table_info(?) where name = ?', [table, column])
 }
 
 async function seedTwoDecks() {
@@ -112,7 +107,7 @@ describe('fresh database', () => {
   })
 
   test('has empty decks, cards, reviews and review_logs', async () => {
-    const names = await tableNames()
+    const names = await tableNames(db)
 
     expect(names).toEqual(expect.arrayContaining(STUDY_TABLES))
     for (const table of STUDY_TABLES) expect(await count(table)).toBe(0)
@@ -162,7 +157,7 @@ describe('upgrading from version 1', () => {
 
     expect(await unsentIds(changes)).toEqual([change_id])
     expect(await readPragma(db, 'user_version')).toBe(changeUpgrades.length)
-    expect(await tableNames()).toEqual(expect.arrayContaining(STUDY_TABLES))
+    expect(await tableNames(db)).toEqual(expect.arrayContaining(STUDY_TABLES))
   })
 
   test('upgraded unsent changes still send', async () => {

@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { pullMember, sendBatch } from '@/sync'
-import { loggedEntry, openDeviceEngine } from '@tests/helpers/device-engine.js'
+import { createdId, openDeviceEngine } from '@tests/helpers/device-engine.js'
 
 const MEMBER = 'member-a'
 const OTHER = 'member-b'
@@ -58,11 +58,6 @@ async function sync(from, to, member_id = MEMBER) {
   await pull(to, member_id)
 }
 
-async function createdId(device, result, member_id = MEMBER) {
-  const entry = await loggedEntry(device.engine, member_id, result.change_id)
-  return entry.args.id
-}
-
 function decks(device) {
   return device.db.query('select * from decks order by id')
 }
@@ -108,8 +103,16 @@ afterEach(async () => {
 describe('two devices for one member', () => {
   test('a deck create, edit and delete land identically on the second device', async () => {
     const writes = device_a.engine.writes
-    const kept = await createdId(device_a, await writes.createDeck(MEMBER, { title: 'Kept' }))
-    const gone = await createdId(device_a, await writes.createDeck(MEMBER, { title: 'Gone' }))
+    const kept = await createdId(
+      device_a.engine,
+      MEMBER,
+      await writes.createDeck(MEMBER, { title: 'Kept' })
+    )
+    const gone = await createdId(
+      device_a.engine,
+      MEMBER,
+      await writes.createDeck(MEMBER, { title: 'Gone' })
+    )
 
     await sync(device_a, device_b)
     expect(await decks(device_b)).toEqual(await decks(device_a))
@@ -125,9 +128,9 @@ describe('two devices for one member', () => {
 
   test('a rating and a reset give the second device the same review state', async () => {
     const writes = device_a.engine.writes
-    const deck_id = await createdId(device_a, await writes.createDeck(MEMBER, {}))
+    const deck_id = await createdId(device_a.engine, MEMBER, await writes.createDeck(MEMBER, {}))
     const card = { deck_id, after: null, before: null }
-    const card_id = await createdId(device_a, await writes.createCard(MEMBER, card))
+    const card_id = await createdId(device_a.engine, MEMBER, await writes.createCard(MEMBER, card))
 
     await writes.rateCard(MEMBER, rating(card_id, T1, 1))
     await sync(device_a, device_b)
