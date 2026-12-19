@@ -47,6 +47,12 @@ const NO_SHELL_PATTERN = {
     'The machine returns effects and never reaches the shell that runs them. Declare the effect type in machine-types.ts and let the runner consume it.'
 }
 
+const NO_SERVER_TRANSPORT_PATTERN = {
+  group: ['@/api', '@/api/*'],
+  message:
+    'The sync layer never reaches the server transport, so it runs and tests without a network. Declare the call shape in src/sync/remote.ts and let the composable that starts sync pass the @/api function in.'
+}
+
 export const rootRestrictedImports = {
   paths: RESTRICTED_IMPORT_PATHS,
   patterns: RESTRICTED_IMPORT_PATTERNS
@@ -83,4 +89,9 @@ export const sessionDomainRestrictedImports = {
 export const sessionMachineRestrictedImports = {
   paths: FRAMEWORK_FREE_PATHS,
   patterns: [...RESTRICTED_IMPORT_PATTERNS, NO_COMPONENTS_PATTERN, NO_SHELL_PATTERN]
+}
+
+export const syncRestrictedImports = {
+  paths: RESTRICTED_IMPORT_PATHS,
+  patterns: [...RESTRICTED_IMPORT_PATTERNS, NO_SERVER_TRANSPORT_PATTERN]
 }

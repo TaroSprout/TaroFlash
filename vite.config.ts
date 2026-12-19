@@ -16,6 +16,7 @@ import {
   sharedRestrictedImports,
   sharedRewardsRestrictedImports,
   sharedRewardsRootRestrictedImports,
+  syncRestrictedImports,
   testRestrictedImports
 } from './scripts/lint-config/restricted-imports.ts'
 
@@ -182,6 +183,12 @@ export default defineConfig({
         files: ['src/views/study-session/machine/**'],
         rules: {
           'no-restricted-imports': ['error', sessionMachineRestrictedImports]
+        }
+      },
+      {
+        files: ['src/sync/**'],
+        rules: {
+          'no-restricted-imports': ['error', syncRestrictedImports]
         }
       },
       {
