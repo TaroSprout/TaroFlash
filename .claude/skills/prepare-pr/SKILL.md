@@ -2,7 +2,7 @@
 name: prepare-pr
 description: Fully autonomous — prepare a branch for PR by rewriting commit messages into release-notes-friendly Conventional Commits, renaming the branch if it no longer fits the changes, running a lint + type-check + `ripwire --quality-delta` + knowledge-pointer gate, drafting a PR title and body, then creating a single PR directly (not a draft) and watching CI until green. Works on a named branch against a named base without checking anything out. Never asks for permission or feedback before the PR opens. Use when a feature branch is code-complete and ready for review.
 allowed-tools: Read, Edit, Write, Bash, Glob, Grep
-argument-hint: '[--branch <name>] [--base <ref>] [--no-watch] [--ticket <ID>] [--ticket-url <URL>] [--acceptance <path>]'
+argument-hint: '[--branch <name>] [--base <ref>] [--no-watch] [--ticket <ID>] [--ticket-url <URL>] [--acceptance <path>] [--out-of-scope <path>]'
 arguments:
   - name: --branch <name>
     description: The branch to open the PR for. Defaults to the checked-out branch. Never checked out — the working tree does not move.
@@ -16,7 +16,9 @@ arguments:
     description: Notion build record URL. When given alongside `--ticket`, the PR body opens with a `[TARO-<ID>](<URL>)` link line. Omit to render just `TARO-<ID>` text (or nothing if `--ticket` is also absent).
   - name: --acceptance <path>
     description: File holding the build record's `Done when` criteria, one per line. The PR body answers every one of them (Step 8).
-lastUpdated: 2026-11-13T00:00:00Z
+  - name: --out-of-scope <path>
+    description: File of deliberate deferrals, one per line — what is left and why or where it goes. Listed under the PR body's `## Out of scope` (Step 8).
+lastUpdated: 2026-12-19T00:00:00Z
 ---
 
 ## Args
@@ -24,6 +26,7 @@ lastUpdated: 2026-11-13T00:00:00Z
 - **`--branch <name>`** (optional) — the branch the PR is opened for. Defaults to the checked-out branch. **The working tree never moves**: every inspection reads refs (`<base>..<branch>`), and `gh pr create --head <branch>` opens the PR with nothing checked out. A caller orchestrating several branches gets one PR each without a human's tree being dragged around.
 - **`--base <ref>`** (optional, default `master`) — the base branch. It is the diff range's left side, the `--base` of `gh pr create`, and the ref every "is this already on the base" judgement is made against. Pass a peer branch to stack this PR on it.
 - **`--acceptance <path>`** (optional) — a file of the build record's `Done when` criteria, one per line. The body answers each (Step 8).
+- **`--out-of-scope <path>`** (optional) — a file of deliberate deferrals, one per line, each naming what is left and why or where it goes. The body lists each under `## Out of scope` (Step 8), so a reviewer doesn't flag the gap.
 - **`--no-watch`** (optional) — skip the post-create CI watch (Step 10). Default behaviour blocks on CI after opening the PR until every check settles, fixing failures as they surface.
 - **`--ticket <ID>`** (optional) — the Notion Task Board build record ID this PR resolves. When given, the PR **title** is prefixed with `TARO-<ID>: ` and the PR **body** opens with a ticket-link line (Step 8). This affects the PR title and body only — commit subjects stay clean (ticket refs still belong in a commit-body `Refs:` trailer, per Notes). Omit to open a PR with no ticket prefix or link.
 - **`--ticket-url <URL>`** (optional) — the Notion page URL for the build record. When given with `--ticket`, the body's top line renders as a markdown link `[TARO-<ID>](<URL>)`. Without it, the top line falls back to plain `TARO-<ID>` text. Ignored when `--ticket` is absent.
@@ -272,6 +275,10 @@ Avoid repeating Conventional-Commits prefix in title — GitHub release tooling 
 
 - [x] <criterion, in the ticket's own words>
 - [ ] <criterion> — <why it isn't met, and what would meet it>
+
+## Out of scope
+
+- <what is left> — <why, or where it goes>
 ```
 
 **Every criterion in `--acceptance` gets a line, in the ticket's order, none dropped or merged.**
@@ -280,9 +287,19 @@ isn't really ticked. Unticked always carries one, so an unmet criterion can't pa
 An unticked box is not a failure to hide: a PR that answers honestly is reviewable, one that ticks
 everything is not.
 
-Omit the section when `--acceptance` is absent. Otherwise `## Summary` and nothing else — **never add
-a `## Test plan` section**, or any heading the repo template doesn't carry. The user doesn't work a
-checklist per PR, and extra headings bury the point.
+Omit the section when `--acceptance` is absent.
+
+**`## Out of scope` lists every deliberate deferral, one line each with its reason**, so a review bot
+reads the gap as decided rather than missed:
+
+- each line of `--out-of-scope`, verbatim;
+- each `--quality-delta` gating row Step 6 deferred — its `kind`, location, and reason;
+- each CI failure Step 10 deferred — the failing test and why its fix waits. Step 10 runs after the
+  PR opens, so a deferral there is added with `gh pr edit <pr-number> --body`.
+
+Omit the section when it lists nothing. The body carries `## Summary`, `## Acceptance criteria`, and
+`## Out of scope`, nothing else — **never add a `## Test plan` section**, or any heading the repo
+template doesn't carry. The user doesn't work a checklist per PR, and extra headings bury the point.
 
 Omit the ticket-link line entirely when `--ticket` is absent. `.github/pull_request_template.md` is
 the source of truth for the body's shape — follow it and fill its sections, still prepending the
