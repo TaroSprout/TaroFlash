@@ -1,23 +1,18 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
 import { upgradeDatabase } from '@/platform/database/upgrade'
-import {
-  changeUpgrades,
-  createChanges,
-  defineWrite,
-  newChangeId,
-  pullMember,
-  PULL_PAGE_LIMIT
-} from '@/sync'
+import { changeUpgrades, createDeviceEngine, pullMember, PULL_PAGE_LIMIT } from '@/sync'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
+import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 
 let db
+let engine
 let changes
 
 const pullMock = vi.fn()
 
-const addNote = defineWrite('add_note', 1, async (tx, args) => {
+const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
   await tx.exec(
     'insert into notes (id, body) values (?, ?) on conflict(id) do update set body = excluded.body',
     [args.id, args.body]
@@ -25,17 +20,17 @@ const addNote = defineWrite('add_note', 1, async (tx, args) => {
   return ['notes']
 })
 
-const editNote = defineWrite('edit_note', 2, async (tx, args) => {
+const editNote = passThroughWrite('edit_note', 2, async (tx, args) => {
   await tx.exec('update notes set body = ? where id = ?', [args.body, args.id])
   return ['notes']
 })
 
-const tagNote = defineWrite('tag_note', 1, async (tx, args) => {
+const tagNote = passThroughWrite('tag_note', 1, async (tx, args) => {
   await tx.exec('insert into tags (note_id) values (?)', [args.id])
   return ['tags']
 })
 
-const failing = defineWrite('failing', 1, async () => {
+const failing = passThroughWrite('failing', 1, async () => {
   throw new Error('apply failed')
 })
 
@@ -45,7 +40,7 @@ function entry(write_name, args, overrides = {}) {
   seq += 1
   return {
     seq,
-    change_id: newChangeId(),
+    change_id: crypto.randomUUID(),
     write_name,
     format: 1,
     args,
@@ -72,8 +67,7 @@ async function cursor(member_id = 'member-a') {
 }
 
 async function recordEdit(id, body, member_id = 'member-a') {
-  const change_id = newChangeId()
-  await changes.run(editNote, { change_id, member_id, args: { id, body } })
+  const { change_id } = await engine.writes.editNote(member_id, { id, body })
   return change_id
 }
 
@@ -95,7 +89,8 @@ beforeEach(async () => {
   await upgradeDatabase(db, changeUpgrades)
   await db.exec('create table notes (id text primary key, body text)')
   await db.exec('create table tags (note_id text)')
-  changes = createChanges(db, [addNote, editNote, tagNote, failing])
+  engine = createDeviceEngine(db, { addNote, editNote, tagNote, failing })
+  changes = engine.sync
 })
 
 afterEach(async () => {
@@ -121,11 +116,7 @@ describe('applyPulledPage', () => {
   })
 
   test('replays unsent changes on top of the page', async () => {
-    await changes.run(addNote, {
-      change_id: newChangeId(),
-      member_id: 'member-a',
-      args: { id: 'n1', body: 'local' }
-    })
+    await engine.writes.addNote('member-a', { id: 'n1', body: 'local' })
     const before = await unsentIds(changes)
 
     await apply([entry('add_note', { id: 'n1', body: 'server' })])
@@ -192,7 +183,7 @@ describe('applyPulledPage', () => {
 
   test('a blocked first entry applies nothing and announces nothing', async () => {
     const listener = vi.fn()
-    changes.onTouched(listener)
+    engine.reads.onTouched(listener)
 
     const applied = await apply([entry('mystery', {}), entry('add_note', { id: 'n1', body: 'a' })])
 
@@ -248,7 +239,7 @@ describe('applyPulledPage', () => {
 
   test('announces applied tables to touched listeners', async () => {
     const listener = vi.fn()
-    changes.onTouched(listener)
+    engine.reads.onTouched(listener)
 
     await apply([entry('add_note', { id: 'n1', body: 'a' }), entry('tag_note', { id: 'n1' })])
 

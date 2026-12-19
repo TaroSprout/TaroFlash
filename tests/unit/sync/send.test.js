@@ -1,23 +1,18 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
 import { upgradeDatabase } from '@/platform/database/upgrade'
-import {
-  changeUpgrades,
-  createChanges,
-  defineWrite,
-  newChangeId,
-  sendBatch,
-  SEND_BATCH_LIMIT
-} from '@/sync'
+import { changeUpgrades, createDeviceEngine, sendBatch, SEND_BATCH_LIMIT } from '@/sync'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
+import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
 
 const sendMock = vi.fn()
 
 let db
+let engine
 let changes
 
-const addNote = defineWrite('add_note', 1, async (tx, args) => {
+const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
   await tx.exec('insert into notes (body) values (?)', [args.body])
   return ['notes']
 })
@@ -27,8 +22,7 @@ function echo(outgoing) {
 }
 
 async function record(body, member_id = 'member-a') {
-  const change_id = newChangeId()
-  await changes.run(addNote, { change_id, member_id, args: { body } })
+  const { change_id } = await engine.writes.addNote(member_id, { body })
   return change_id
 }
 
@@ -46,7 +40,8 @@ beforeEach(async () => {
   db = openNodeDatabase()
   await upgradeDatabase(db, changeUpgrades)
   await db.exec('create table notes (body text)')
-  changes = createChanges(db, [addNote])
+  engine = createDeviceEngine(db, { addNote })
+  changes = engine.sync
 })
 
 afterEach(async () => {

@@ -4,28 +4,23 @@ import { join } from 'node:path'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
 import { upgradeDatabase } from '@/platform/database/upgrade'
-import {
-  changeUpgrades,
-  createChanges,
-  createSender,
-  defineWrite,
-  newChangeId,
-  sendBatch
-} from '@/sync'
+import { changeUpgrades, createDeviceEngine, createSender, sendBatch } from '@/sync'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
+import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { callsWith, holdOnce } from '@tests/helpers/spies.js'
 import { sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
 
 const sendMock = vi.fn()
 
 let db
+let engine
 let changes
 let target
 let sender
 let server_log
 let current
 
-const addNote = defineWrite('add_note', 1, async (tx, args) => {
+const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
   await tx.exec('insert into notes (body) values (?)', [args.body])
   return ['notes']
 })
@@ -49,8 +44,7 @@ function deferredSend() {
 }
 
 async function record(body, member_id = 'member-a') {
-  const change_id = newChangeId()
-  await changes.run(addNote, { change_id, member_id, args: { body } })
+  const { change_id } = await engine.writes.addNote(member_id, { body })
   return change_id
 }
 
@@ -82,7 +76,8 @@ beforeEach(async () => {
   sendMock.mockImplementation(async (outgoing) => serverAppend(outgoing))
   target = new EventTarget()
   db = await openChanges()
-  changes = createChanges(db, [addNote])
+  engine = createDeviceEngine(db, { addNote })
+  changes = engine.sync
   startSender()
 })
 
@@ -323,18 +318,17 @@ describe('reloading', () => {
   test('changes logged before a reload are sent after it, in order', async () => {
     const path = join(dir, 'device.db')
     const before = await openChanges(path)
-    const before_changes = createChanges(before, [addNote])
+    const before_engine = createDeviceEngine(before, { addNote })
     const ids = []
 
     for (const body of ['first', 'second', 'third']) {
-      const change_id = newChangeId()
-      await before_changes.run(addNote, { change_id, member_id: 'member-a', args: { body } })
+      const { change_id } = await before_engine.writes.addNote('member-a', { body })
       ids.push(change_id)
     }
     await before.close()
 
     const reopened = await openChanges(path)
-    const reopened_changes = createChanges(reopened, [addNote])
+    const reopened_changes = createDeviceEngine(reopened, { addNote }).sync
     sender.stop()
     startSender(reopened_changes)
     follow('member-a')
