@@ -81,8 +81,10 @@ async function recordEdit(id, body, member_id = 'member-a') {
   return change_id
 }
 
-function pull(member_id = 'member-a', onPageApplied = () => {}) {
-  return pullMember(db, member_id, { registry, onPageApplied })
+const current = () => true
+
+function pull(member_id = 'member-a', onPageApplied = () => {}, still_current = current) {
+  return pullMember(db, member_id, { registry, onPageApplied, still_current })
 }
 
 beforeEach(async () => {
@@ -310,9 +312,41 @@ describe('pullMember', () => {
     changes.onTouched(listener)
     queuePages(page([entry('add_note', { id: 'n1', body: 'a' })]))
 
-    const outcome = await changes.pull('member-a', registry)
+    const outcome = await changes.pull('member-a', registry, current)
 
     expect(outcome.tables).toEqual(['notes'])
     await vi.waitFor(() => expect(listener).toHaveBeenCalledWith(['notes']))
+  })
+
+  test('fetches nothing once the member is no longer current', async () => {
+    const outcome = await pull(
+      'member-a',
+      () => {},
+      () => false
+    )
+
+    expect(outcome).toEqual({ status: 'member_changed', tables: [] })
+    expect(pullChangesMock).not.toHaveBeenCalled()
+  })
+
+  test('stops without applying a page fetched after the member changed', async () => {
+    let member_is_current = true
+    pullChangesMock.mockImplementationOnce(async () =>
+      page([entry('add_note', { id: 'n1', body: 'a' })], true)
+    )
+    pullChangesMock.mockImplementationOnce(async () => {
+      member_is_current = false
+      return page([entry('add_note', { id: 'n2', body: 'theirs' })])
+    })
+
+    const outcome = await pull(
+      'member-a',
+      () => {},
+      () => member_is_current
+    )
+
+    expect(outcome).toEqual({ status: 'member_changed', tables: ['notes'] })
+    expect(await notes()).toEqual([{ id: 'n1', body: 'a' }])
+    expect(await cursor()).toBe(1)
   })
 })
