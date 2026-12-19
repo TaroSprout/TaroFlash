@@ -18,8 +18,7 @@ import { finishEnginePlugin } from '@/components/ui-kit/finish-layer'
 import { deviceDatabasePlugin } from '@/composables/device-database'
 import { deviceWrites } from '@/data/device-writes'
 import { announceMemberLoaded } from '@/api/members'
-import { changePullerPlugin } from '@/composables/change-puller'
-import { changeSenderPlugin } from '@/composables/change-sender'
+import { memberSyncPlugin } from '@/composables/member-sync'
 import { MODALS } from '@/modals'
 
 // The router's own scrollBehavior (savedPosition ?? {top: 0}) only runs on
@@ -51,8 +50,7 @@ createLayoutContext(measurer)
 const app = createApp(App)
 const pinia = createPinia()
 const device_database = deviceDatabasePlugin({ writes: deviceWrites })
-const change_sender = changeSenderPlugin()
-const change_puller = changePullerPlugin()
+const member_sync = memberSyncPlugin()
 
 app.use(pinia)
 app.use(device_database)
@@ -85,8 +83,7 @@ app.use(PiniaColada, {
   mutationOptions: { onError: handleAuthError }
 })
 
-app.use(change_sender)
-app.use(change_puller)
+app.use(member_sync)
 
 function trackSignupCompleted() {
   const tracking = useTracking()
