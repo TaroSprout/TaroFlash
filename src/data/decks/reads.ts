@@ -1,6 +1,6 @@
 import { and, asc, eq } from 'drizzle-orm'
 import { driverError, typedQueries } from '@/platform/database'
-import { defineRead } from '../live-read'
+import { defineRead } from '../read'
 import { decks } from './table'
 
 export const deckList = defineRead({

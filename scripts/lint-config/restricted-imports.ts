@@ -56,7 +56,7 @@ const NO_SERVER_TRANSPORT_PATTERN = {
 const NO_DEVICE_ENGINE_PATTERN = {
   group: ['@/composables/device-engine'],
   message:
-    'Screens never hold the device engine, so every write goes through a named call that logs it for sync. Use the write hooks from src/data/<kind> (useDeckWrites, useCardWrites, useReviewWrites) instead.'
+    'Screens never hold the device engine, so every write goes through a named call that logs it for sync. Use the write hooks from @/composables/data (useDeckWrites, useCardWrites, useReviewWrites) instead.'
 }
 
 export const rootRestrictedImports = {

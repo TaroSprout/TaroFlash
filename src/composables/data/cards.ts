@@ -1,5 +1,8 @@
-import { useWrites } from '../write-hook'
-import type { CardFields, NewCard } from './writes'
+import { deckCards, type CardFields, type NewCard } from '@/data/cards'
+import { live } from './live-read'
+import { useWrites } from './write-hook'
+
+export const useDeckCards = live(deckCards)
 
 export function useCardWrites() {
   const write = useWrites()

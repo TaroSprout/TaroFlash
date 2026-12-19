@@ -38,7 +38,7 @@ beforeEach(async () => {
   sendMock.mockReset()
   sendMock.mockImplementation(echo)
   db = openNodeDatabase()
-  await upgradeDatabase(db, changeUpgrades)
+  await upgradeDatabase(db, changeUpgrades())
   await db.exec('create table notes (body text)')
   engine = createDeviceEngine(db, { addNote })
   changes = engine.sync

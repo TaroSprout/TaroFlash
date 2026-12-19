@@ -99,7 +99,7 @@ function echo(outgoing) {
 describe('fresh database', () => {
   beforeEach(async () => {
     db = openNodeDatabase()
-    await upgradeDatabase(db, changeUpgrades)
+    await upgradeDatabase(db, changeUpgrades())
   })
 
   afterEach(async () => {
@@ -111,7 +111,7 @@ describe('fresh database', () => {
 
     expect(names).toEqual(expect.arrayContaining(STUDY_TABLES))
     for (const table of STUDY_TABLES) expect(await count(table)).toBe(0)
-    expect(await readPragma(db, 'user_version')).toBe(changeUpgrades.length)
+    expect(await readPragma(db, 'user_version')).toBe(changeUpgrades().length)
   })
 
   test('deck and card ids are text primary keys', async () => {
@@ -135,7 +135,7 @@ describe('upgrading from version 1', () => {
     path = join(dir, 'device.db')
 
     const old_db = openNodeDatabase(path)
-    await upgradeDatabase(old_db, changeUpgrades.slice(0, 1))
+    await upgradeDatabase(old_db, changeUpgrades().slice(0, 1))
     await old_db.exec('create table notes (body text)')
     const kept = await createDeviceEngine(old_db, { addNote }).writes.addNote(MEMBER, {
       body: 'kept'
@@ -144,7 +144,7 @@ describe('upgrading from version 1', () => {
     await old_db.close()
 
     db = openNodeDatabase(path)
-    await upgradeDatabase(db, changeUpgrades)
+    await upgradeDatabase(db, changeUpgrades())
   })
 
   afterEach(async () => {
@@ -156,7 +156,7 @@ describe('upgrading from version 1', () => {
     const changes = createDeviceEngine(db, { addNote }).sync
 
     expect(await unsentIds(changes)).toEqual([change_id])
-    expect(await readPragma(db, 'user_version')).toBe(changeUpgrades.length)
+    expect(await readPragma(db, 'user_version')).toBe(changeUpgrades().length)
     expect(await tableNames(db)).toEqual(expect.arrayContaining(STUDY_TABLES))
   })
 
@@ -174,7 +174,7 @@ describe('rules', () => {
   beforeEach(async () => {
     logSeq = 0
     db = openNodeDatabase()
-    await upgradeDatabase(db, changeUpgrades)
+    await upgradeDatabase(db, changeUpgrades())
   })
 
   afterEach(async () => {

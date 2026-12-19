@@ -5,7 +5,7 @@ import { openNodeDatabase } from './node-database.js'
 
 export async function openDeviceEngine(path) {
   const db = openNodeDatabase(path)
-  await upgradeDatabase(db, changeUpgrades)
+  await upgradeDatabase(db, changeUpgrades())
   return { db, engine: createDeviceEngine(db, deviceWrites) }
 }
 

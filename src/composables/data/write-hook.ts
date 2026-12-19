@@ -1,7 +1,7 @@
 import { useWritePort } from '@/composables/device-engine'
+import type { DeviceWrites } from '@/data/device-writes'
 import { useMemberStore } from '@/stores/member'
 import type { InputOf } from '@/sync'
-import type { DeviceWrites } from './device-writes'
 
 export class NoMemberError extends Error {
   constructor() {

@@ -25,7 +25,8 @@ export async function bootDeviceDatabase<W extends WriteSet>(
   open: OpenDatabase = openDatabase
 ): Promise<DeviceDatabaseOutcome<W>> {
   try {
-    const db = await open(DEVICE_DATABASE_NAME, changeUpgrades)
+    const upgrades = changeUpgrades()
+    const db = await open(DEVICE_DATABASE_NAME, upgrades)
     const engine = createDeviceEngine(db, writes)
 
     return { status: 'ready', engine }

@@ -1,5 +1,5 @@
-import { useWrites } from '../write-hook'
-import type { RateCardInput } from './writes'
+import type { RateCardInput } from '@/data/reviews'
+import { useWrites } from './write-hook'
 
 export function useReviewWrites() {
   const write = useWrites()
