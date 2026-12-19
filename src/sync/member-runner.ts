@@ -24,13 +24,18 @@ export type MemberRunner = {
 
 type Rerun = { requested: boolean }
 
-type Steps<Outcome> = Pick<MemberRunnerSpec<Outcome>, 'step' | 'keep_going'> & { rerun: Rerun }
+type Steps<Outcome> = Pick<MemberRunnerSpec<Outcome>, 'step' | 'keep_going'> & {
+  rerun: Rerun
+  online: () => boolean
+}
 
 function always(): boolean {
   return true
 }
 
 function proceeds<Outcome>(steps: Steps<Outcome>, outcome: Outcome): boolean {
+  if (!steps.online()) return false
+
   const rule = steps.keep_going(outcome)
 
   return rule === 'always' || (rule === 'if_kicked' && steps.rerun.requested)
@@ -55,7 +60,7 @@ export function createMemberRunner<Outcome>(spec: MemberRunnerSpec<Outcome>): Me
   const { current_member, accepts = always, online = always } = spec
   const policy = createRetryPolicy(retry, spec.target)
   const rerun: Rerun = { requested: false }
-  const steps: Steps<Outcome> = { step: spec.step, keep_going: spec.keep_going, rerun }
+  const steps: Steps<Outcome> = { step: spec.step, keep_going: spec.keep_going, rerun, online }
 
   let running: Promise<void> | null = null
   let stopped = false
