@@ -1,0 +1,1 @@
+export { cardMods } from './table'
