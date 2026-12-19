@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { pullChanges, type ChangeEntry } from '@/api/changes'
+import { pullChanges, type ChangeEntry, type ChangePage } from '@/api/changes'
 import { driverError, typedQueries, type Database, type Executor } from '@/platform/database'
 import type { WriteRegistry } from './registry'
 import { syncCursors } from './tables/sync-cursors'
@@ -8,7 +8,9 @@ import type { Write } from './write'
 
 export const PULL_PAGE_LIMIT = 500
 
-export type PullOutcome = { status: 'caught_up' | 'needs_update'; tables: string[] }
+type PullStatus = 'caught_up' | 'needs_update' | 'member_changed'
+
+export type PullOutcome = { status: PullStatus; tables: string[] }
 
 type Lookup = Pick<WriteRegistry, 'find'>
 
@@ -20,12 +22,15 @@ type Applicable = { ready: ReadyEntry[]; blocked: boolean }
 
 type PullBatch = { member_id: string; ready: ReadyEntry[] }
 
-type PageResult = { tables: string[]; blocked: boolean; done: boolean }
+type PageResult = { tables: string[]; status: PullStatus | 'more' }
 
 export type PullSteps = {
   registry: Lookup
   onPageApplied: (tables: readonly string[]) => void
+  still_current: () => boolean
 }
+
+const MEMBER_CHANGED: PageResult = { tables: [], status: 'member_changed' }
 
 async function readCursor(db: Executor, member_id: string): Promise<number> {
   const belongs_to_member = eq(syncCursors.member_id, member_id)
@@ -118,15 +123,28 @@ async function applyReady(db: Database, steps: PullSteps, batch: PullBatch) {
   return tables
 }
 
+function pageStatus(page: ChangePage, found: Applicable): PageResult['status'] {
+  if (found.blocked) return 'needs_update'
+
+  if (!page.has_more || page.entries.length === 0) return 'caught_up'
+
+  return 'more'
+}
+
 async function pullPage(db: Database, member_id: string, steps: PullSteps): Promise<PageResult> {
+  if (!steps.still_current()) return MEMBER_CHANGED
+
   const after = await readCursor(db, member_id)
   const page = await pullChanges(after, PULL_PAGE_LIMIT)
-  const { ready, blocked } = applicable(page.entries, steps.registry)
-  const batch = { member_id, ready }
-  const tables = await applyReady(db, steps, batch)
-  const done = !page.has_more || page.entries.length === 0
 
-  return { tables, blocked, done }
+  if (!steps.still_current()) return MEMBER_CHANGED
+
+  const found = applicable(page.entries, steps.registry)
+  const batch = { member_id, ready: found.ready }
+  const tables = await applyReady(db, steps, batch)
+  const status = pageStatus(page, found)
+
+  return { tables, status }
 }
 
 export async function pullMember(
@@ -137,12 +155,10 @@ export async function pullMember(
   const touched = new Set<string>()
 
   while (true) {
-    const { tables, blocked, done } = await pullPage(db, member_id, steps)
+    const { tables, status } = await pullPage(db, member_id, steps)
 
     for (const table of tables) touched.add(table)
 
-    if (blocked) return { status: 'needs_update', tables: [...touched] }
-
-    if (done) return { status: 'caught_up', tables: [...touched] }
+    if (status !== 'more') return { status, tables: [...touched] }
   }
 }

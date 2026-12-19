@@ -24,8 +24,8 @@ export function createChanges(db: Database) {
     run,
     readUnsent: (member_id: string, limit?: number) => readUnsent(db, member_id, limit),
     removeSent: (change_ids: readonly string[]) => removeSent(db, change_ids),
-    pull: (member_id: string, registry: WriteRegistry) =>
-      pullMember(db, member_id, { registry, onPageApplied: hub.announce }),
+    pull: (member_id: string, registry: WriteRegistry, still_current: () => boolean) =>
+      pullMember(db, member_id, { registry, onPageApplied: hub.announce, still_current }),
     onTouched: hub.on,
     onLogged: logged.on
   }
