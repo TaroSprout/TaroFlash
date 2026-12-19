@@ -80,9 +80,13 @@ export function createMemberRunner<Outcome>(spec: MemberRunnerSpec<Outcome>): Me
     return !stopped && current_member() === member
   }
 
+  function proceeds_for(member: string): boolean {
+    return isCurrent(member) && online()
+  }
+
   async function run(member: string): Promise<void> {
     try {
-      const outcome = await drain(steps, member, () => isCurrent(member))
+      const outcome = await drain(steps, member, () => proceeds_for(member))
       settle(member, () => succeed(member, outcome))
     } catch {
       settle(member, backOff)
