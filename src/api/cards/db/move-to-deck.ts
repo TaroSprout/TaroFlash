@@ -1,6 +1,6 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
-import { ranksBetween } from '@/utils/card/rank'
+import { ranksBetween } from '@/data/rank'
 import { fetchDeckTailRank } from './tail-rank'
 
 export type MoveCardsToDeckArgs =

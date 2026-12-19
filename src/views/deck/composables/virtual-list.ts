@@ -1,6 +1,6 @@
 import { computed, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import uid from '@/utils/uid'
-import { resolveRankNeighbours, type RankNeighbours } from '@/utils/card/rank'
+import { resolveRankNeighbours, type RankNeighbours } from '@/data/rank'
 import type { useCardsInDeckInfiniteQuery } from '@/api/cards'
 
 export type CardWithClientId = Card & { client_id: string }
