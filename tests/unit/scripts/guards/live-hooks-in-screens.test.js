@@ -95,6 +95,12 @@ describe('live-hooks-in-screens', () => {
     expect(where(result)).toEqual(['src/composables/all.ts:1', 'src/composables/decks.ts:1'])
   })
 
+  it('flags a wildcard re-export of a module that defines live hooks', () => {
+    const result = check({ 'src/composables/all.ts': "export * from '@/data/decks'" })
+
+    expect(where(result)).toEqual(['src/composables/all.ts:1'])
+  })
+
   it('ignores other exports of a module that defines live hooks', () => {
     expect(
       check({ 'src/views/dashboard/grid.vue': "import { decks } from '@/data/decks'" })

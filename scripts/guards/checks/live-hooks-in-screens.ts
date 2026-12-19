@@ -10,7 +10,7 @@ const LIVE_HOOK = /export\s+const\s+(\w+)\s*=\s*live\(/g
 const DYNAMIC_LOAD = /import\(\s*'([^']+)'\s*\)(?:\.then\(\s*\(?(\w+)\)?\s*=>\s*\2\.(\w+)\s*\))?/g
 const NAMED_IMPORT = /import\s*\{([^}]*)\}\s*from\s*'([^']+)'/g
 const NAMED_LINK = /(?:import|export)\s+(?:type\s+)?\{([^}]*)\}\s*from\s*'([^']+)'/g
-const NAMESPACE_IMPORT = /import\s*\*\s*as\s+\w+\s+from\s*'([^']+)'/g
+const WHOLE_MODULE = /(?:import|export)\s*\*\s*(?:as\s+\w+\s+)?from\s*'([^']+)'/g
 const BARREL_EXPORT = /export\s*\{([^}]*)\}\s*from\s*'([^']+)'/g
 
 type Binding = { imported: string; local: string }
@@ -99,7 +99,7 @@ function importViolations(file: string, hooks: Map<string, Set<string>>): Violat
     const found = bindings(match[1]).filter(({ imported }) => names?.has(imported))
     return found.map(({ imported }) => ({ index: match.index, what: imported }))
   })
-  const namespaced = [...text.matchAll(NAMESPACE_IMPORT)]
+  const namespaced = [...text.matchAll(WHOLE_MODULE)]
     .filter((match) => hooks.has(hookFile(match[1]) ?? ''))
     .map((match) => ({ index: match.index, what: `* from ${match[1]}` }))
 
