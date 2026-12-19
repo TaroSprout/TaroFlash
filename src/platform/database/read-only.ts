@@ -4,10 +4,24 @@ const READ_KEYWORDS = new Set(['select', 'with'])
 
 const FIRST_WORD = /^\s*(\w+)/
 
-function assertRead(sql: string) {
-  const first = FIRST_WORD.exec(sql)?.[1]?.toLowerCase()
+const QUOTED_OR_COMMENT =
+  /'(?:[^']|'')*'|"(?:[^"]|"")*"|`[^`]*`|\[[^\]]*\]|--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g
 
-  if (first && READ_KEYWORDS.has(first)) return
+const SECOND_STATEMENT = /;\s*\S/
+
+const MUTATION = /\b(?:insert|update|delete)\b|\breplace\s+into\b/i
+
+function isRead(sql: string): boolean {
+  const code = sql.replace(QUOTED_OR_COMMENT, ' ')
+  const first = FIRST_WORD.exec(code)?.[1]?.toLowerCase()
+
+  if (!first || !READ_KEYWORDS.has(first)) return false
+
+  return !SECOND_STATEMENT.test(code) && !MUTATION.test(code)
+}
+
+function assertRead(sql: string) {
+  if (isRead(sql)) return
 
   throw new Error(`read-only executor refused: ${sql}`)
 }

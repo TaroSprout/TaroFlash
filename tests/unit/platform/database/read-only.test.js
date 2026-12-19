@@ -46,6 +46,33 @@ describe('readOnly', () => {
     expect(await bodies()).toEqual(['kept'])
   })
 
+  test.each([
+    'WITH gone AS (SELECT 1) DELETE FROM notes RETURNING body',
+    "with x as (select 1) insert into notes (body) values ('new') returning body",
+    "with x as (select 1) update notes set body = 'changed' returning body",
+    "with x as (select 1) replace into notes (body) values ('new') returning body",
+    'select 1; delete from notes',
+    "select body from notes;\ninsert into notes (body) values ('new')"
+  ])('refuses mutating sql hidden behind a read: %s', async (sql) => {
+    await expect(reader.query(sql)).rejects.toThrow()
+    await expect(reader.values(sql)).rejects.toThrow()
+
+    expect(await bodies()).toEqual(['kept'])
+  })
+
+  test('passes reads whose strings, comments or functions name a mutation', async () => {
+    expect(await reader.query("select 'delete; update' as body")).toEqual([
+      { body: 'delete; update' }
+    ])
+    expect(await reader.query("select replace(body, 'k', 'K') as body from notes")).toEqual([
+      { body: 'Kept' }
+    ])
+    expect(await reader.query('select body from notes -- then delete\n')).toEqual([
+      { body: 'kept' }
+    ])
+    expect(await reader.query('select body from notes;')).toEqual([{ body: 'kept' }])
+  })
+
   test('refuses exec outright, even for a select', async () => {
     await expect(reader.exec('select 1')).rejects.toThrow()
     await expect(reader.exec('delete from notes')).rejects.toThrow()
