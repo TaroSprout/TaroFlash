@@ -63,6 +63,10 @@ async function seedReview(card_id, tag) {
     'insert into review_logs (id, card_id, member_id, created_at, rating, state, due, review) values (?, ?, ?, ?, ?, ?, ?, ?)',
     [`log-${tag}`, card_id, MEMBER, CREATED, 3, 2, EDITED, CREATED]
   )
+  await db.exec(
+    'insert into card_mods (id, card_id, member_id, created_at, key, temporary) values (?, ?, ?, ?, ?, ?)',
+    [`mod-${tag}`, card_id, MEMBER, CREATED, 'foil', 0]
+  )
 }
 
 beforeEach(async () => {
@@ -231,7 +235,7 @@ describe('editing a card', () => {
 })
 
 describe('deleting a card', () => {
-  test('removes the card with its review and review logs only, once', async () => {
+  test('removes the card with its review, review logs and mods only, once', async () => {
     const deck_id = await addDeck()
     const gone = await addCard(deck_id)
     const kept = await addCard(deck_id)
@@ -240,10 +244,11 @@ describe('deleting a card', () => {
 
     const result = await writes.deleteCard(MEMBER, { id: gone })
 
-    expect(result.tables).toEqual(['cards', 'reviews', 'review_logs'])
+    expect(result.tables).toEqual(['cards', 'reviews', 'review_logs', 'card_mods'])
     expect(await db.query('select id from cards')).toEqual([{ id: kept }])
     expect(await db.query('select card_id from reviews')).toEqual([{ card_id: kept }])
     expect(await db.query('select id from review_logs')).toEqual([{ id: 'log-kept' }])
+    expect(await db.query('select id from card_mods')).toEqual([{ id: 'mod-kept' }])
 
     const again = await writes.deleteCard(MEMBER, { id: gone })
     expect(again).toMatchObject({ tables: [], logged: true })
