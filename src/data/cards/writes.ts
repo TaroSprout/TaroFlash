@@ -1,8 +1,9 @@
-import { and, eq, inArray, max } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { driverError, typedQueries, type Executor } from '@/platform/database'
 import { defineRowWrites } from '@/sync'
 import { decks } from '../decks'
 import { rankBetween, type RankNeighbours } from '../rank'
+import { topRank } from '../top-rank'
 import { cards } from './table'
 
 const CARD_EDITABLE = ['front_text', 'back_text', 'note'] as const
@@ -30,17 +31,11 @@ function inDeck({ member_id, deck_id }: DeckPlace) {
   return and(same_member, same_deck)
 }
 
-async function lastRank(db: Executor, place: DeckPlace) {
+function lastRank(db: Executor, place: DeckPlace) {
   const in_deck = inDeck(place)
-  const top_rank = max(cards.rank)
+  const source = { table: cards, column: cards.rank, where: in_deck }
 
-  const [row] = await typedQueries(db)
-    .select({ top: top_rank })
-    .from(cards)
-    .where(in_deck)
-    .catch(driverError)
-
-  return row?.top ?? null
+  return topRank(db, source)
 }
 
 async function rankOf(db: Executor, place: DeckPlace, ids: string[]) {
