@@ -1,4 +1,4 @@
-import { and, eq, getTableName } from 'drizzle-orm'
+import { and, eq, getTableColumns, getTableName, sql, type SQL } from 'drizzle-orm'
 import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core'
 import { driverError, typedQueries, type Executor } from '@/platform/database'
 import { newDeviceId } from './ids'
@@ -17,6 +17,10 @@ type Column<T extends RowTable> = keyof T['$inferInsert'] & string
 
 type ChooseAtCreate = (db: Executor, member_id: string) => Promise<RowFields>
 
+type ParentGuard<T extends RowTable> = { table: RowTable; key: Column<T> }
+
+type Guarded<T extends RowTable> = { table: T; parent: ParentGuard<T> }
+
 export type RowWritesSpec<T extends RowTable> = {
   table: T
   format: number
@@ -25,6 +29,7 @@ export type RowWritesSpec<T extends RowTable> = {
   fixed_at_create?: readonly Column<T>[]
   clears: readonly string[]
   atCreate?: ChooseAtCreate
+  parent?: ParentGuard<T>
 }
 
 export type CreateRowArgs = { id: string; created_at: string; fields: RowFields }
@@ -51,22 +56,62 @@ function reportWhenChanged(rows: readonly unknown[], tables: readonly string[]) 
   return rows.length > 0 ? tables : []
 }
 
+function columnValue(column: SQLiteColumn, value: unknown): SQL {
+  if (value !== undefined) return sql`${sql.param(value, column)}`
+  if (column.default !== undefined) return sql`${sql.param(column.default, column)}`
+
+  return sql`null`
+}
+
+function rowAsSelection(table: RowTable, row: RowFields) {
+  const by_key = getTableColumns(table)
+  const columns = Object.entries(by_key)
+  const selected = columns.map(([key, column]) => [key, columnValue(column, row[key])])
+
+  return Object.fromEntries(selected) as Record<string, SQL>
+}
+
+function insertPlain<T extends RowTable>(tx: Executor, table: T, row: T['$inferInsert']) {
+  return typedQueries(tx)
+    .insert(table)
+    .values(row)
+    .onConflictDoNothing()
+    .returning({ id: table.id })
+    .catch(driverError)
+}
+
+function insertUnderParent<T extends RowTable>(tx: Executor, row: RowFields, guard: Guarded<T>) {
+  const { table, parent } = guard
+  const queries = typedQueries(tx)
+  const same_parent = eq(parent.table.id, row[parent.key])
+  const same_member = eq(parent.table.member_id, row.member_id)
+  const own_parent = and(same_parent, same_member)
+  const selection = rowAsSelection(table, row)
+
+  const guarded = queries.select(selection).from(parent.table).where(own_parent)
+  const guarded_sql = guarded.getSQL()
+
+  return queries
+    .insert(table)
+    .select(guarded_sql)
+    .onConflictDoNothing()
+    .returning({ id: table.id })
+    .catch(driverError)
+}
+
 function applyCreate<T extends RowTable>(spec: RowWritesSpec<T>): ApplyWrite<CreateRowArgs> {
-  const { table } = spec
+  const { table, parent } = spec
   const copied = [...spec.editable, ...(spec.fixed_at_create ?? [])]
   const reported = [getTableName(table)]
 
   return async (tx, args, member_id) => {
     const { id, created_at } = args
     const fields = pick(args.fields, copied)
-    const row = { ...fields, id, member_id, created_at } as T['$inferInsert']
+    const row = { ...fields, id, member_id, created_at }
 
-    const inserted = await typedQueries(tx)
-      .insert(table)
-      .values(row)
-      .onConflictDoNothing()
-      .returning({ id: table.id })
-      .catch(driverError)
+    const inserted = parent
+      ? await insertUnderParent(tx, row, { table, parent })
+      : await insertPlain(tx, table, row as T['$inferInsert'])
 
     return reportWhenChanged(inserted, reported)
   }
