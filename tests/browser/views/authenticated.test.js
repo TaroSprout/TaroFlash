@@ -221,6 +221,61 @@ describe('AuthenticatedView', () => {
     expect(view.route_component(FakeRouteComponent).exists()).toBe(true)
   })
 
+  describe('route remounts', () => {
+    const setups = vi.fn()
+    const CountingScreen = defineComponent({
+      name: 'CountingScreen',
+      setup() {
+        setups()
+        return () => h('div')
+      }
+    })
+    const keyed_route = reactive({ name: 'deck', path: '/deck/1', fullPath: '/deck/1' })
+    const KeyedRouterView = defineComponent({
+      name: 'RouterView',
+      setup(_props, { slots }) {
+        return () => slots.default?.({ Component: CountingScreen, route: keyed_route })
+      }
+    })
+
+    beforeEach(() => {
+      setups.mockClear()
+      Object.assign(keyed_route, { name: 'deck', path: '/deck/1', fullPath: '/deck/1' })
+    })
+
+    test('a new path under the same route remounts the screen', async () => {
+      view = AuthenticatedView.mount(
+        options({
+          renderRouteSlot: true,
+          routerViewStub: KeyedRouterView,
+          extraStubs: { CountingScreen: false }
+        })
+      )
+      await flushPromises()
+
+      Object.assign(keyed_route, { path: '/deck/2', fullPath: '/deck/2' })
+      await flushPromises()
+
+      expect(setups).toHaveBeenCalledTimes(2)
+    })
+
+    test('a query-only change keeps the screen mounted', async () => {
+      view = AuthenticatedView.mount(
+        options({
+          renderRouteSlot: true,
+          routerViewStub: KeyedRouterView,
+          extraStubs: { CountingScreen: false }
+        })
+      )
+      await flushPromises()
+
+      keyed_route.fullPath = '/deck/1?tab=cards'
+      await flushPromises()
+
+      expect(setups).toHaveBeenCalledOnce()
+    })
+  })
+
   describe('route loading', () => {
     function probedOptions() {
       return options({
