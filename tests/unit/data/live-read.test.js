@@ -13,9 +13,10 @@ vi.mock('@/utils/logger', () => ({ default: { error: loggerErrorMock } }))
 
 import { deviceDatabasePlugin } from '@/composables/device-database'
 import { defineRead, live } from '@/data/live-read'
-import { decks } from '@/data/decks'
+import { decks, useDecks } from '@/data/decks'
 import { memberState } from '@/stores/member'
 import { createTouchedHub } from '@/sync/touched'
+import { openDeviceEngine } from '@tests/helpers/device-engine.js'
 
 const DB = { name: 'device' }
 
@@ -30,11 +31,11 @@ function deferred() {
 }
 
 function ready() {
-  return { status: 'ready', db: DB, changes: { onTouched: hub.on } }
+  return { status: 'ready', engine: { reads: { reader: DB, onTouched: hub.on } } }
 }
 
 function mount(boot, ...args) {
-  const plugin = deviceDatabasePlugin({ boot })
+  const plugin = deviceDatabasePlugin({ writes: {}, boot })
   return withSetup(() => useThing(...args), { plugins: [plugin] })
 }
 
@@ -78,7 +79,7 @@ describe('while the database opens', () => {
 })
 
 describe('once ready', () => {
-  test('runs the read with the db, member id and argument values and exposes the result', async () => {
+  test('runs the read with the read port reader, member id and argument values', async () => {
     const { result } = await mountReady('deck-1', 7)
 
     expect(run).toHaveBeenCalledWith(DB, 'member-a', 'deck-1', 7)
@@ -202,5 +203,27 @@ describe('overlapping runs', () => {
     await flushPromises()
 
     expect(result.data.value).toEqual(['newer'])
+  })
+})
+
+describe('against a real device engine', () => {
+  test('the reader refuses writes and the deck list updates right after a create', async () => {
+    const { db, engine } = await openDeviceEngine()
+    const plugin = deviceDatabasePlugin({
+      writes: {},
+      boot: () => Promise.resolve({ status: 'ready', engine })
+    })
+    const { result, unmount } = withSetup(() => useDecks(), { plugins: [plugin] })
+    await flushPromises()
+
+    expect(result.data.value).toEqual([])
+    await expect(engine.reads.reader.exec('delete from decks')).rejects.toThrow()
+
+    await engine.writes.createDeck('member-a', { title: 'Fresh' })
+    await flushPromises()
+
+    expect(result.data.value.map((deck) => deck.title)).toEqual(['Fresh'])
+    unmount()
+    await db.close()
   })
 })

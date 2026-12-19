@@ -8,55 +8,58 @@ vi.mock('@/stores/member', async () => {
   return { useMemberStore: () => store, memberState: store }
 })
 
-import { upgradeDatabase } from '@/platform/database/upgrade'
 import { deviceDatabasePlugin } from '@/composables/device-database'
-import { changeUpgrades, createChanges, newChangeId } from '@/sync'
-import { deviceWrites } from '@/data'
-import { deckWrites, useDeck, useDecks } from '@/data/decks'
+import { deviceWrites } from '@/data/device-writes'
+import { useDeck, useDecks } from '@/data/decks'
 import { memberState } from '@/stores/member'
-import { openNodeDatabase } from '@tests/helpers/node-database.js'
+import { loggedEntry, openDeviceEngine } from '@tests/helpers/device-engine.js'
 
 const MEMBER = 'member-a'
 const OTHER = 'member-b'
-const { create, edit, delete: remove, createChange, editChange, deleteChange } = deckWrites
 
 let db
-let changes
+let engine
 let mounted
 
 function mount(composable) {
-  const boot = () => Promise.resolve({ status: 'ready', db, changes })
-  const plugin = deviceDatabasePlugin({ boot })
+  const boot = () => Promise.resolve({ status: 'ready', engine })
+  const plugin = deviceDatabasePlugin({ writes: deviceWrites, boot })
   mounted = withSetup(composable, { plugins: [plugin] })
   return mounted.result
 }
 
 async function addDeck(fields = {}, member_id = MEMBER) {
-  const made = await createChange(db, member_id, fields)
-  await changes.run(create, made)
-  return made.args.id
+  const result = await engine.writes.createDeck(member_id, fields)
+  const entry = await loggedEntry(engine, member_id, result.change_id)
+  return entry.args.id
+}
+
+function editDeck(id, fields) {
+  return engine.writes.editDeck(MEMBER, { id, fields })
+}
+
+function deleteDeck(id) {
+  return engine.writes.deleteDeck(MEMBER, { id })
 }
 
 function titles(list) {
   return list.map((deck) => deck.title)
 }
 
-function pulledEntry(made) {
+function pulledEntry(args) {
   return {
     seq: 1,
-    change_id: newChangeId(),
+    change_id: crypto.randomUUID(),
     write_name: 'create_deck',
     format: 1,
-    args: made.args,
+    args,
     recorded_at: '2026-12-19T00:00:00Z'
   }
 }
 
 beforeEach(async () => {
   memberState.id = MEMBER
-  db = openNodeDatabase()
-  await upgradeDatabase(db, changeUpgrades)
-  changes = createChanges(db, deviceWrites)
+  ;({ db, engine } = await openDeviceEngine())
 })
 
 afterEach(async () => {
@@ -86,11 +89,11 @@ describe('useDecks', () => {
     await flushPromises()
     expect(titles(data.value)).toEqual(['Kept', 'Added'])
 
-    await changes.run(edit, editChange(MEMBER, kept, { title: 'Renamed' }))
+    await editDeck(kept, { title: 'Renamed' })
     await flushPromises()
     expect(titles(data.value)).toEqual(['Renamed', 'Added'])
 
-    await changes.run(remove, deleteChange(MEMBER, added))
+    await deleteDeck(added)
     await flushPromises()
     expect(titles(data.value)).toEqual(['Renamed'])
   })
@@ -98,9 +101,13 @@ describe('useDecks', () => {
   test('picks up a deck pulled from the server', async () => {
     const { data } = mount(() => useDecks())
     await flushPromises()
-    const made = await createChange(db, MEMBER, { title: 'Pulled' })
+    const args = {
+      id: '0193b3a0-0000-7000-8000-00000000000a',
+      created_at: '2026-12-19T00:00:00.000Z',
+      fields: { title: 'Pulled', rank: 1000 }
+    }
 
-    await changes.applyPulledPage(MEMBER, [pulledEntry(made)])
+    await engine.sync.applyPulledPage(MEMBER, [pulledEntry(args)])
     await flushPromises()
 
     expect(titles(data.value)).toEqual(['Pulled'])
@@ -146,11 +153,11 @@ describe('useDeck', () => {
     const { data } = mount(() => useDeck(id))
     await flushPromises()
 
-    await changes.run(edit, editChange(MEMBER, id, { title: 'New' }))
+    await editDeck(id, { title: 'New' })
     await flushPromises()
     expect(data.value).toMatchObject({ title: 'New' })
 
-    await changes.run(remove, deleteChange(MEMBER, id))
+    await deleteDeck(id)
     await flushPromises()
     expect(data.value).toBeNull()
   })

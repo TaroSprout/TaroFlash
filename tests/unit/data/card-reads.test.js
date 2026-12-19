@@ -7,39 +7,38 @@ vi.mock('@/stores/member', async () => {
   return { useMemberStore: () => reactive({ id: 'member-a' }) }
 })
 
-import { upgradeDatabase } from '@/platform/database/upgrade'
 import { deviceDatabasePlugin } from '@/composables/device-database'
-import { changeUpgrades, createChanges, newChangeId } from '@/sync'
-import { deviceWrites } from '@/data'
-import { cardWrites, newCardChange, useDeckCards } from '@/data/cards'
-import { deckWrites } from '@/data/decks'
-import { openNodeDatabase } from '@tests/helpers/node-database.js'
+import { deviceWrites } from '@/data/device-writes'
+import { useDeckCards } from '@/data/cards'
+import { loggedEntry, openDeviceEngine } from '@tests/helpers/device-engine.js'
 
 const MEMBER = 'member-a'
-const { edit, delete: remove, editChange, deleteChange } = cardWrites
 
 let db
-let changes
+let engine
 let mounted
 
 function mount(deck_id) {
-  const boot = () => Promise.resolve({ status: 'ready', db, changes })
-  const plugin = deviceDatabasePlugin({ boot })
+  const boot = () => Promise.resolve({ status: 'ready', engine })
+  const plugin = deviceDatabasePlugin({ writes: deviceWrites, boot })
   mounted = withSetup(() => useDeckCards(deck_id), { plugins: [plugin] })
   return mounted.result
 }
 
+async function loggedId(result) {
+  const entry = await loggedEntry(engine, MEMBER, result.change_id)
+  return entry.args.id
+}
+
 async function addDeck() {
-  const made = await deckWrites.createChange(db, MEMBER, {})
-  await changes.run(deckWrites.create, made)
-  return made.args.id
+  const result = await engine.writes.createDeck(MEMBER, {})
+  return loggedId(result)
 }
 
 async function addCard(deck_id, place = {}) {
   const card = { deck_id, after: null, before: null, ...place }
-  const made = await newCardChange(db, MEMBER, card)
-  await changes.run(cardWrites.create, made)
-  return made.args.id
+  const result = await engine.writes.createCard(MEMBER, card)
+  return loggedId(result)
 }
 
 function ids(list) {
@@ -47,9 +46,7 @@ function ids(list) {
 }
 
 beforeEach(async () => {
-  db = openNodeDatabase()
-  await upgradeDatabase(db, changeUpgrades)
-  changes = createChanges(db, deviceWrites)
+  ;({ db, engine } = await openDeviceEngine())
 })
 
 afterEach(async () => {
@@ -83,11 +80,11 @@ describe('useDeckCards', () => {
     await flushPromises()
     expect(ids(data.value)).toEqual([added, kept])
 
-    await changes.run(edit, editChange(MEMBER, kept, { front_text: 'Edited' }))
+    await engine.writes.editCard(MEMBER, { id: kept, fields: { front_text: 'Edited' } })
     await flushPromises()
     expect(data.value[1]).toMatchObject({ id: kept, front_text: 'Edited' })
 
-    await changes.run(remove, deleteChange(MEMBER, added))
+    await engine.writes.deleteCard(MEMBER, { id: added })
     await flushPromises()
     expect(ids(data.value)).toEqual([kept])
   })
@@ -98,7 +95,7 @@ describe('useDeckCards', () => {
     const { data } = mount(deck_id)
     await flushPromises()
 
-    await changes.run(deckWrites.delete, deckWrites.deleteChange(MEMBER, deck_id))
+    await engine.writes.deleteDeck(MEMBER, { id: deck_id })
     await flushPromises()
 
     expect(data.value).toEqual([])
@@ -108,20 +105,24 @@ describe('useDeckCards', () => {
     const deck_id = await addDeck()
     const { data } = mount(deck_id)
     await flushPromises()
-    const made = await newCardChange(db, MEMBER, { deck_id, after: null, before: null })
+    const args = {
+      id: '0193b3a0-0000-7000-8000-0000000000a1',
+      created_at: '2026-12-19T00:00:00.000Z',
+      fields: { deck_id, rank: 'a0' }
+    }
     const entry = {
       seq: 1,
-      change_id: newChangeId(),
+      change_id: crypto.randomUUID(),
       write_name: 'create_card',
       format: 1,
-      args: made.args,
+      args,
       recorded_at: '2026-12-19T00:00:00Z'
     }
 
-    await changes.applyPulledPage(MEMBER, [entry])
+    await engine.sync.applyPulledPage(MEMBER, [entry])
     await flushPromises()
 
-    expect(ids(data.value)).toEqual([made.args.id])
+    expect(ids(data.value)).toEqual([args.id])
   })
 
   test('editing the deck does not re-run it', async () => {
@@ -132,7 +133,7 @@ describe('useDeckCards', () => {
     const before = data.value
     const reads = vi.spyOn(db, 'values')
 
-    await changes.run(deckWrites.edit, deckWrites.editChange(MEMBER, deck_id, { title: 'New' }))
+    await engine.writes.editDeck(MEMBER, { id: deck_id, fields: { title: 'New' } })
     await flushPromises()
 
     const card_reads = reads.mock.calls.filter(([sql]) => sql.includes('from "cards"'))
