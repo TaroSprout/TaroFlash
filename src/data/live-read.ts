@@ -2,9 +2,10 @@ import { getTableName } from 'drizzle-orm'
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
 import { onScopeDispose, shallowRef } from 'vue'
 import { useDeviceDatabase } from '@/composables/device-database'
+import { useReadPort } from '@/composables/device-engine'
 import type { Executor } from '@/platform/database'
 import { useMemberStore } from '@/stores/member'
-import type { Changes, DeviceDatabaseStatus } from '@/sync'
+import type { DeviceDatabaseStatus, ReadPort } from '@/sync'
 import logger from '@/utils/logger'
 
 type Read<Args extends unknown[], Result> = {
@@ -14,7 +15,7 @@ type Read<Args extends unknown[], Result> = {
 
 type BlockedStatus = Exclude<DeviceDatabaseStatus, 'opening' | 'ready'>
 
-type Source = { executor: Executor; changes: Changes; member_id: string }
+type Source = { reads: ReadPort; member_id: string }
 
 export type LiveReadError = { reason: BlockedStatus } | { reason: 'query'; cause: unknown }
 
@@ -29,7 +30,8 @@ function tableNames(tables: readonly SQLiteTable[]) {
 }
 
 function useLiveRead<Args extends unknown[], Result>(read: Read<Args, Result>, args: Args) {
-  const { settled, db, changes } = useDeviceDatabase()
+  const { settled } = useDeviceDatabase()
+  const read_port = useReadPort()
   const member = useMemberStore()
   const member_id = member.id
   const tables = tableNames(read.tables)
@@ -75,13 +77,13 @@ function useLiveRead<Args extends unknown[], Result>(read: Read<Args, Result>, a
     }
   }
 
-  function follow({ executor, changes: source, member_id: owner_id }: Source) {
+  function follow({ reads, member_id: owner_id }: Source) {
     const onTouched = (touched: readonly string[]) => {
-      if (touched.some((name) => tables.has(name))) void refresh(executor, owner_id)
+      if (touched.some((name) => tables.has(name))) void refresh(reads.reader, owner_id)
     }
 
-    unsubscribe = source.onTouched(onTouched)
-    void refresh(executor, owner_id)
+    unsubscribe = reads.onTouched(onTouched)
+    void refresh(reads.reader, owner_id)
   }
 
   function halt(status: DeviceDatabaseStatus) {
@@ -94,13 +96,12 @@ function useLiveRead<Args extends unknown[], Result>(read: Read<Args, Result>, a
     error.value = { reason: status }
   }
 
-  function open(status: DeviceDatabaseStatus) {
-    const executor = db.value
-    const source = changes.value
+  async function open(status: DeviceDatabaseStatus) {
+    const reads = await read_port
 
-    if (disposed || status !== 'ready' || !executor || !source || !member_id) return halt(status)
+    if (disposed || status !== 'ready' || !reads || !member_id) return halt(status)
 
-    follow({ executor, changes: source, member_id })
+    follow({ reads, member_id })
   }
 
   void settled.then(open)

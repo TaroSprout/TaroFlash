@@ -14,15 +14,22 @@ export type NewCard = CardFields & { deck_id: string; after: string | null; befo
 
 type DeckPlace = { member_id: string; deck_id: string }
 
-export const cardWrites = defineRowWrites({
+const cardRows = defineRowWrites<typeof cards, NewCard>({
   table: cards,
   format: 1,
   names: { create: 'create_card', edit: 'edit_card', delete: 'delete_card' },
   editable: CARD_EDITABLE,
   fixed_at_create: ['deck_id', 'rank'],
   clears: ['cards', 'reviews', 'review_logs'],
-  parent: { table: decks, key: 'deck_id' }
+  parent: { table: decks, key: 'deck_id' },
+  atCreate: rankForNewCard
 })
+
+export const cardWrites = {
+  createCard: cardRows.create,
+  editCard: cardRows.edit,
+  deleteCard: cardRows.delete
+}
 
 function inDeck({ member_id, deck_id }: DeckPlace) {
   const same_member = eq(cards.member_id, member_id)
@@ -79,11 +86,10 @@ async function neighbourRanks(db: Executor, place: DeckPlace, card: NewCard) {
   return { prev: namedRank(ranks, after), next: namedRank(ranks, before) } satisfies RankNeighbours
 }
 
-export async function newCardChange(db: Executor, member_id: string, card: NewCard) {
-  const { deck_id, front_text, back_text, note } = card
-  const place = { member_id, deck_id }
-  const neighbours = await neighbourRanks(db, place, card)
+async function rankForNewCard(tx: Executor, member_id: string, card: NewCard) {
+  const place = { member_id, deck_id: card.deck_id }
+  const neighbours = await neighbourRanks(tx, place, card)
   const rank = rankBetween(neighbours)
 
-  return cardWrites.createChange(db, member_id, { deck_id, front_text, back_text, note, rank })
+  return { rank }
 }

@@ -26,12 +26,18 @@ async function nextRank(db: Executor, member_id: string) {
   return top + RANK_STEP
 }
 
-export const deckWrites = defineRowWrites({
+const deckRows = defineRowWrites<typeof decks, DeckFields>({
   table: decks,
   format: 1,
   names: { create: 'create_deck', edit: 'edit_deck', delete: 'delete_deck' },
   editable: DECK_EDITABLE,
   fixed_at_create: ['rank'],
   clears: ['decks', 'cards', 'reviews', 'review_logs'],
-  atCreate: async (db, member_id) => ({ rank: await nextRank(db, member_id) })
+  atCreate: async (tx, member_id) => ({ rank: await nextRank(tx, member_id) })
 })
+
+export const deckWrites = {
+  createDeck: deckRows.create,
+  editDeck: deckRows.edit,
+  deleteDeck: deckRows.delete
+}
