@@ -3,6 +3,7 @@ import { Rating } from 'ts-fsrs'
 import { flushPromises } from '@vue/test-utils'
 import { testSteps } from '@tests/fixtures/study-session'
 import { withSetup } from '@tests/helpers/mount-composable'
+import { setDocumentVisibility } from '@tests/helpers/visibility.js'
 import { useStudySession } from '@/views/study-session/composables/use-study-session'
 
 const { mockEmitSfx, engines, mockConfirmDelete, mockOpenMoveModal, mockMoveCards } = vi.hoisted(
@@ -488,20 +489,15 @@ describe('view refs', () => {
 })
 
 describe('app visibility', () => {
-  function setHidden(hidden) {
-    vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden)
-    document.dispatchEvent(new Event('visibilitychange'))
-  }
-
   afterEach(() => vi.restoreAllMocks())
 
   test('pauses the play clock while the app is hidden and resumes it when shown', async () => {
     const { engine } = await studying()
 
-    setHidden(true)
+    setDocumentVisibility('hidden')
     expect(engine.getState().ui.play.hidden).toBe(true)
 
-    setHidden(false)
+    setDocumentVisibility('visible')
     expect(engine.getState().ui.play.hidden).toBe(false)
   })
 

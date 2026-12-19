@@ -23,3 +23,17 @@ export function fakeModes(mode) {
 export function callsWith(mock, first_arg) {
   return mock.mock.calls.filter(([arg]) => arg === first_arg)
 }
+
+export function firstArgs(mock) {
+  return mock.mock.calls.map(([arg]) => arg)
+}
+
+export function holdOnce(mock, finish) {
+  let release
+  const gate = new Promise((resolve) => (release = resolve))
+  mock.mockImplementationOnce(async (...args) => {
+    await gate
+    return finish(...args)
+  })
+  return () => release()
+}

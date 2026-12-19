@@ -5,6 +5,8 @@ const { warnMock } = vi.hoisted(() => ({ warnMock: vi.fn() }))
 vi.mock('@/utils/logger', () => ({ default: { warn: warnMock, error: vi.fn() } }))
 
 import { createPuller, PULL_INTERVAL_MS } from '@/sync'
+import { firstArgs, holdOnce } from '@tests/helpers/spies.js'
+import { setDocumentVisibility } from '@tests/helpers/visibility.js'
 
 const CAUGHT_UP = { status: 'caught_up', tables: [] }
 const NEEDS_UPDATE = { status: 'needs_update', tables: [] }
@@ -17,13 +19,7 @@ let current
 let puller
 
 function deferredPull() {
-  let release
-  const gate = new Promise((resolve) => (release = resolve))
-  source.pull.mockImplementationOnce(async () => {
-    await gate
-    return CAUGHT_UP
-  })
-  return () => release()
+  return holdOnce(source.pull, () => CAUGHT_UP)
 }
 
 function failNextPull() {
@@ -34,13 +30,8 @@ function settle() {
   return vi.advanceTimersByTimeAsync(0)
 }
 
-function setVisibility(state) {
-  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state)
-  document.dispatchEvent(new Event('visibilitychange'))
-}
-
 function pulledMembers() {
-  return source.pull.mock.calls.map(([member_id]) => member_id)
+  return firstArgs(source.pull)
 }
 
 beforeEach(() => {
@@ -173,11 +164,11 @@ describe('triggers', () => {
   })
 
   test('returning to the foreground pulls; going to the background does not', async () => {
-    setVisibility('hidden')
+    setDocumentVisibility('hidden')
     await settle()
     expect(source.pull).not.toHaveBeenCalled()
 
-    setVisibility('visible')
+    setDocumentVisibility('visible')
     await settle()
     expect(source.pull).toHaveBeenCalledOnce()
   })
@@ -195,7 +186,7 @@ describe('offline', () => {
     is_online = false
 
     await puller.kick()
-    setVisibility('visible')
+    setDocumentVisibility('visible')
     await vi.advanceTimersByTimeAsync(PULL_INTERVAL_MS)
 
     expect(source.pull).not.toHaveBeenCalled()
@@ -223,7 +214,7 @@ describe('stopping', () => {
 
     puller.stop()
     await vi.advanceTimersByTimeAsync(PULL_INTERVAL_MS)
-    setVisibility('visible')
+    setDocumentVisibility('visible')
     target.dispatchEvent(new Event('online'))
     await settle()
 

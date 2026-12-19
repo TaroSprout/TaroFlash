@@ -10,7 +10,7 @@ vi.mock('@/api/changes', () => ({ sendChanges: sendChangesMock }))
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { changeUpgrades, createChanges, createSender, defineWrite, newChangeId } from '@/sync'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
-import { callsWith } from '@tests/helpers/spies.js'
+import { callsWith, holdOnce } from '@tests/helpers/spies.js'
 import { sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
 
 let db
@@ -40,13 +40,7 @@ function serverAppend(outgoing) {
 }
 
 function deferredSend() {
-  let release
-  const gate = new Promise((resolve) => (release = resolve))
-  sendChangesMock.mockImplementationOnce(async (outgoing) => {
-    await gate
-    return serverAppend(outgoing)
-  })
-  return () => release()
+  return holdOnce(sendChangesMock, serverAppend)
 }
 
 async function record(body, member_id = 'member-a') {

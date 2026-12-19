@@ -1,6 +1,8 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { workerConnection } from '@/platform/database/web-client'
 import { DatabaseBusyError, DatabaseNewerThanAppError } from '@/platform/database'
+import { pluck } from '@tests/helpers/pluck'
+import { firstArgs } from '@tests/helpers/spies.js'
 
 const fake = vi.hoisted(() => ({ workers: [], fail_open: false, user_version: 0 }))
 
@@ -34,7 +36,7 @@ function reply(worker, data) {
 }
 
 function sentIds(worker) {
-  return worker.postMessage.mock.calls.map(([request]) => request.id)
+  return pluck(firstArgs(worker.postMessage), 'id')
 }
 
 afterEach(() => {

@@ -6,6 +6,7 @@ import { SessionHeaderScore } from '@tests/support/views/study-session/sections/
 import { mockSessionContext, sessionDispatch } from '@tests/helpers/study-session-context-mock'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { testStanding, testSteps } from '@tests/fixtures/study-session'
+import { firstArgs } from '@tests/helpers/spies.js'
 
 const { motion } = vi.hoisted(() => ({ motion: { quiet: false } }))
 
@@ -63,7 +64,7 @@ function mountScore({
 }
 
 function dispatched() {
-  return sessionDispatch.mock.calls.map(([input]) => input)
+  return firstArgs(sessionDispatch)
 }
 
 async function settle(ms = 1500) {
@@ -275,7 +276,7 @@ describe('the score header handle', () => {
     }
 
     function sounds() {
-      return emitSfx.mock.calls.map(([role]) => role)
+      return firstArgs(emitSfx)
     }
 
     test('chimes once as the count reaches the target, then reports done', async () => {
@@ -374,7 +375,7 @@ describe('the score header handle', () => {
       })
       await settle(2000)
 
-      const sounds = emitSfx.mock.calls.map(([role]) => role)
+      const sounds = firstArgs(emitSfx)
 
       expect(sounds).toEqual(['payout.deal-1', 'gesture.tick', 'gesture.tick'])
       expect(dispatched()).toEqual([{ type: 'score-banked' }])

@@ -10,6 +10,7 @@ import {
 import { withSetup } from '@tests/helpers/mount-composable'
 import { testPreview } from '@tests/fixtures/study-session'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { firstArgs } from '@tests/helpers/spies.js'
 
 const { motion, sweeps, emitSfx } = vi.hoisted(() => ({
   motion: { quiet: false },
@@ -105,7 +106,7 @@ function setup({
 }
 
 function dispatched() {
-  return sessionDispatch.mock.calls.map(([input]) => input)
+  return firstArgs(sessionDispatch)
 }
 
 function view() {
