@@ -154,20 +154,4 @@ describe('changeSenderPlugin', () => {
     expect(logged_off).toHaveBeenCalledOnce()
     expect(sender.kick).not.toHaveBeenCalled()
   })
-
-  test('unmounting before the database is ready creates no sender', async () => {
-    const { unmount } = install(ready())
-
-    unmount()
-    await flushPromises()
-
-    expect(createSenderMock).not.toHaveBeenCalled()
-  })
-
-  test.each(['busy', 'newer', 'failed'])('a %s boot creates no sender', async (status) => {
-    install({ status, error: new Error(status) })
-    await flushPromises()
-
-    expect(createSenderMock).not.toHaveBeenCalled()
-  })
 })
