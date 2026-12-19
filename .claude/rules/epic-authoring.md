@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-17T00:00:00Z
+lastUpdated: 2026-12-19T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 paths:
   - '.claude/rules/task-board-schema.md'
@@ -48,6 +48,7 @@ Graveyard
 ## Tabs
 
 - **`Shape`**: how the whole feature hangs together, in product terms.
+  - **When a build merges, each `Reshapes` line its record holds is applied to `Shape`.**
 - **`Mock`**: the mock's link and files, then a `### Values` heading holding every pixel size, ink,
   and duration, grouped by surface — no other page restates a value.
 - **`Decided`**: one to-do per decision, its text the decision alone — no question, options, or
@@ -73,14 +74,17 @@ Graveyard
 
 ## Build records
 
-- **A build record is a Task Board row created only by `/build --epic` on scope sign-off** — never
-  cut by hand or ahead of the build.
+- **A build record is a Task Board row created only by `/build --epic` on scope sign-off or by
+  `/refactor --epic` on proposal sign-off** — never cut by hand or ahead of the build.
 - **Its fields are `Epic` (the scoped epic) and `Status` `In Progress`**; every other field stays
   unset.
-- **Its title is the scope's one-line build, in product terms.**
-- **Its body is the signed-off scope's `Done when` lines, as a bulleted list, then a `### Delivers`
-  heading listing each checked `Decided` item the build delivers in full, verbatim,** and nothing
-  else. A build that delivers no whole item has no `Delivers` heading.
+- **Its title is the signed-off scope's or proposal's one-line build, in product terms.**
+- **Its body is the signed-off `Done when` lines, as a bulleted list, then a `### Delivers`
+  heading listing each checked `Decided` item the build delivers in full, verbatim, then a
+  `### Reshapes` heading listing each `Shape` edit the build makes, as the new text and the text it
+  replaces,** and nothing else.
+- **A build that delivers no whole `Decided` item has no `Delivers` heading;** one that leaves
+  `Shape` accurate has no `Reshapes` heading.
 - **Set `Status` to `Review` when the build's PR opens.**
 - **Set `Status` to `Done` when the build's PR merges.**
 - **Set `Finished Date` to the build's PR merge date.**

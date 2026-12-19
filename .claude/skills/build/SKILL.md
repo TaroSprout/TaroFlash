@@ -1,6 +1,6 @@
 ---
 name: build
-description: Plan, build, and open a PR for a change that is already agreed — either settled in this conversation, or the next bite of a Notion epic, which this skill scopes first to one reviewable PR (≤600 lines with tests) and keeps in sync through the build. When the epic's next piece waits on undecided or unspecified items, it settles them with the user first, one at a time, measured against the epic's `Shape`. Stops for sign-off after the scope (epic only), the plan, and the build. Trigger on `/build`, "build what we discussed", "build that", "next bite of <epic>", "what's next on <epic>". `/refactor` wins when the refactor itself still has to be found; `/architect` wins for an ideal-shape audit or greenfield design. User-invoked only.
+description: Plan, build, and open a PR for a change that is already agreed — either settled in this conversation, or the next bite of a Notion epic, which this skill scopes first to one reviewable PR (≤600 lines with tests) and keeps in sync through the build. When the epic's next piece waits on undecided or unspecified items, it settles them with the user first, one at a time, measured against the epic's `Shape`. Stops for sign-off after the scope (epic only), the plan, and the build. Trigger on `/build`, "build what we discussed", "build that", "next bite of <epic>", "what's next on <epic>". `/refactor` wins when the refactor itself still has to be found, and `/refactor --epic` reshapes what an epic has already built where `/build --epic` builds its next planned bite; `/architect` wins for an ideal-shape audit or greenfield design. User-invoked only.
 disable-model-invocation: true
 argument-hint: '[--epic <epic>] [--w [--m | --b <branch>]]'
 arguments:
@@ -12,7 +12,7 @@ arguments:
     description: Cut a new branch from `master` and build on it — in the user's checkout, or in a fresh worktree with `--w`.
   - name: --b
     description: Check out `<branch>` in the user's checkout and build on it; with `--w`, cut a new branch from it in a fresh worktree.
-lastUpdated: 2026-12-17T00:00:00Z
+lastUpdated: 2026-12-19T00:00:00Z
 ---
 
 ## Args
@@ -32,10 +32,10 @@ Write the agreed change up as `<proposal>` in the conversation's own terms, then
 
 1. **Close merged builds.** For each of the epic's build records in `Review`, find its PR with
    `gh pr list --state merged --search "TARO-<ID> in:title"`. For a merged one, first retire the
-   `Decided` items its record delivers, per [`epic-authoring`](../../rules/epic-authoring.md#tabs),
-   and read the epic back; only then set `Status` `Done` and `Finished Date` to its merge date, read
+   `Decided` items its record delivers and apply its `Reshapes` to `Shape`, per
+   [`epic-authoring`](../../rules/epic-authoring.md#tabs), and read the epic back; only then set `Status` `Done` and `Finished Date` to its merge date, read
    back per [`task-board-schema`](../../rules/task-board-schema.md), so a failed retire is retried
-   on the next run. Name each retired item in one line in your next report.
+   on the next run. Name each retired item and `Shape` edit in one line in your next report.
 2. **Scope.** Dispatch one subagent with `scope.md` verbatim, filling only `<epic-url>` and `<base>`
    — the build's base branch, resolved per [`plan-build`](../plan-build/core.md#where) — and never
    mention a later step to it. When it reports fog instead of a build, go to Settle. Otherwise
