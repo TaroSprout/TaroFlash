@@ -41,20 +41,20 @@ import { deviceDatabasePlugin } from '@/composables/device-database'
 import { changeSenderPlugin } from '@/composables/change-sender'
 
 let sender
-let changes
+let sync
 const step = vi.fn()
 let logged_listener
 let logged_off
 
 function install(outcome) {
   const boot = () => Promise.resolve(outcome)
-  const plugins = [deviceDatabasePlugin({ boot }), changeSenderPlugin()]
+  const plugins = [deviceDatabasePlugin({ writes: {}, boot }), changeSenderPlugin()]
 
   return withSetup(() => {}, { plugins })
 }
 
 function ready() {
-  return { status: 'ready', db: {}, changes }
+  return { status: 'ready', engine: { writes: {}, reads: {}, sync } }
 }
 
 function currentMember() {
@@ -70,7 +70,7 @@ async function installReady() {
 beforeEach(() => {
   sender = { kick: vi.fn(() => Promise.resolve()), stop: vi.fn() }
   logged_off = vi.fn()
-  changes = {
+  sync = {
     onLogged: vi.fn((listener) => {
       logged_listener = listener
       return logged_off
@@ -90,7 +90,7 @@ describe('changeSenderPlugin', () => {
     install(ready())
     await flushPromises()
 
-    expect(sendBatchMock).toHaveBeenCalledWith(changes, sendChanges)
+    expect(sendBatchMock).toHaveBeenCalledWith(sync, sendChanges)
     expect(createSenderMock).toHaveBeenCalledWith(step, expect.any(Function))
     expect(sender.kick).toHaveBeenCalledOnce()
   })

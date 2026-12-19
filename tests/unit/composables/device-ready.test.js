@@ -10,34 +10,34 @@ import { startWhenDeviceReady } from '@/composables/device-ready'
 
 const APP_VALUE = Symbol('app-value')
 
-let changes
+let sync
 let stop
 let start
 
 function install(outcome) {
   const boot = () => Promise.resolve(outcome)
-  const plugins = [deviceDatabasePlugin({ boot }), startWhenDeviceReady(start)]
+  const plugins = [deviceDatabasePlugin({ writes: {}, boot }), startWhenDeviceReady(start)]
 
   return withSetup(() => {}, { plugins, provide: [[APP_VALUE, 'provided']] })
 }
 
 function ready() {
-  return { status: 'ready', db: {}, changes }
+  return { status: 'ready', engine: { writes: {}, reads: {}, sync } }
 }
 
 beforeEach(() => {
-  changes = { name: 'changes' }
+  sync = { name: 'sync' }
   stop = vi.fn()
   start = vi.fn(() => stop)
 })
 
 describe('startWhenDeviceReady', () => {
-  test('a ready database starts the engine once with its changes', async () => {
+  test('a ready database starts the engine once with its sync port', async () => {
     install(ready())
     await flushPromises()
 
     expect(start).toHaveBeenCalledOnce()
-    expect(start).toHaveBeenCalledWith(changes)
+    expect(start).toHaveBeenCalledWith(sync)
   })
 
   test('the engine starts inside the app context', async () => {

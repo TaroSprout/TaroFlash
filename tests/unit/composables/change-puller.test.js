@@ -41,20 +41,20 @@ import { deviceDatabasePlugin } from '@/composables/device-database'
 import { changePullerPlugin } from '@/composables/change-puller'
 
 let puller
-let changes
+let sync
 const step = vi.fn()
 let sent_listener
 let sent_off
 
 function install(outcome) {
   const boot = () => Promise.resolve(outcome)
-  const plugins = [deviceDatabasePlugin({ boot }), changePullerPlugin()]
+  const plugins = [deviceDatabasePlugin({ writes: {}, boot }), changePullerPlugin()]
 
   return withSetup(() => {}, { plugins })
 }
 
 function ready() {
-  return { status: 'ready', db: {}, changes }
+  return { status: 'ready', engine: { writes: {}, reads: {}, sync } }
 }
 
 function currentMember() {
@@ -70,7 +70,7 @@ async function installReady() {
 beforeEach(() => {
   puller = { kick: vi.fn(() => Promise.resolve()), stop: vi.fn() }
   sent_off = vi.fn()
-  changes = {
+  sync = {
     onSent: vi.fn((listener) => {
       sent_listener = listener
       return sent_off
@@ -90,7 +90,7 @@ describe('changePullerPlugin', () => {
     install(ready())
     await flushPromises()
 
-    expect(pullMemberMock).toHaveBeenCalledWith(changes, pullChanges)
+    expect(pullMemberMock).toHaveBeenCalledWith(sync, pullChanges)
     expect(createPullerMock).toHaveBeenCalledWith(step, expect.any(Function))
     expect(puller.kick).toHaveBeenCalledOnce()
   })
