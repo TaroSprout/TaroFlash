@@ -135,6 +135,20 @@ describe('live-hooks-in-screens', () => {
       expect(result).toEqual([])
     })
 
+    it('flags a barrel re-exporting hooks as a namespace', () => {
+      const result = check({
+        ...DATA,
+        'src/composables/data/index.ts': "export * as decks from './decks'",
+        'src/views/dashboard/deck-grid.vue': lines(
+          '<script setup lang="ts">',
+          "import { decks } from '@/composables/data'",
+          '</script>'
+        )
+      })
+
+      expect(where(result)).toEqual(['src/composables/data/index.ts:1'])
+    })
+
     it('flags a non-screen import through the barrel, named or as a namespace', () => {
       const result = check({
         ...DATA,
