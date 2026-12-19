@@ -11,6 +11,7 @@ const DYNAMIC_LOAD = /import\(\s*'([^']+)'\s*\)(?:\.then\(\s*\(?(\w+)\)?\s*=>\s*
 const NAMED_IMPORT = /import\s*\{([^}]*)\}\s*from\s*'([^']+)'/g
 const NAMED_LINK = /(?:import|export)\s+(?:type\s+)?\{([^}]*)\}\s*from\s*'([^']+)'/g
 const WHOLE_MODULE = /(?:import|export)\s*\*\s*(?:as\s+\w+\s+)?from\s*'([^']+)'/g
+const NAMESPACE_EXPORT = /\*\s*as\s/
 const BARREL_EXPORT = /export\s*\{([^}]*)\}\s*from\s*'([^']+)'/g
 
 type Binding = { imported: string; local: string }
@@ -98,6 +99,7 @@ function isBarrel(file: string): boolean {
 
 function isPassThrough(file: string, statement: string, target: string | null): boolean {
   if (!statement.startsWith('export') || !target || !isBarrel(file)) return false
+  if (NAMESPACE_EXPORT.test(statement)) return false
   return moduleOf(target) === moduleOf(file)
 }
 
