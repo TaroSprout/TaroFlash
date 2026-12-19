@@ -66,11 +66,12 @@ describe('deviceDatabasePlugin', () => {
     expect(loggerErrorMock).toHaveBeenCalledWith(expect.any(String), error)
   })
 
-  test('finds the writes it was given', () => {
+  test('boots with the writes it was given', () => {
     const addNote = defineWrite('add_note', 1, async () => [])
+    const boot = vi.fn(() => new Promise(() => {}))
 
-    const { writes } = install(() => new Promise(() => {}), [addNote])
+    install(boot, [addNote])
 
-    expect(writes.find('add_note', 1)).toEqual({ status: 'found', write: addNote })
+    expect(boot).toHaveBeenCalledWith([addNote])
   })
 })

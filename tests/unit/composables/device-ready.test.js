@@ -32,15 +32,12 @@ beforeEach(() => {
 })
 
 describe('startWhenDeviceReady', () => {
-  test('a ready database starts the engine once with its changes and writes', async () => {
+  test('a ready database starts the engine once with its changes', async () => {
     install(ready())
     await flushPromises()
 
     expect(start).toHaveBeenCalledOnce()
-    expect(start).toHaveBeenCalledWith(
-      changes,
-      expect.objectContaining({ find: expect.any(Function) })
-    )
+    expect(start).toHaveBeenCalledWith(changes)
   })
 
   test('the engine starts inside the app context', async () => {

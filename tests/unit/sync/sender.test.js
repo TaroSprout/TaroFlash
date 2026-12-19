@@ -77,7 +77,7 @@ beforeEach(async () => {
   sendChangesMock.mockImplementation(async (outgoing) => serverAppend(outgoing))
   target = new EventTarget()
   db = await openChanges()
-  changes = createChanges(db)
+  changes = createChanges(db, [addNote])
   startSender()
 })
 
@@ -318,7 +318,7 @@ describe('reloading', () => {
   test('changes logged before a reload are sent after it, in order', async () => {
     const path = join(dir, 'device.db')
     const before = await openChanges(path)
-    const before_changes = createChanges(before)
+    const before_changes = createChanges(before, [addNote])
     const ids = []
 
     for (const body of ['first', 'second', 'third']) {
@@ -329,7 +329,7 @@ describe('reloading', () => {
     await before.close()
 
     const reopened = await openChanges(path)
-    const reopened_changes = createChanges(reopened)
+    const reopened_changes = createChanges(reopened, [addNote])
     sender.stop()
     startSender(reopened_changes)
     follow('member-a')

@@ -13,7 +13,7 @@ vi.mock('@/stores/member', async () => {
 
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { deviceDatabasePlugin } from '@/composables/device-database'
-import { changeUpgrades, createChanges, createWriteRegistry, newChangeId } from '@/sync'
+import { changeUpgrades, createChanges, newChangeId } from '@/sync'
 import { deviceWrites } from '@/data'
 import { deckWrites, useDeck, useDecks } from '@/data/decks'
 import { memberState } from '@/stores/member'
@@ -60,7 +60,7 @@ beforeEach(async () => {
   pullChangesMock.mockReset()
   db = openNodeDatabase()
   await upgradeDatabase(db, changeUpgrades)
-  changes = createChanges(db)
+  changes = createChanges(db, deviceWrites)
 })
 
 afterEach(async () => {
@@ -104,10 +104,7 @@ describe('useDecks', () => {
     await flushPromises()
     const made = await createChange(db, MEMBER, { title: 'Pulled' })
     pullChangesMock.mockResolvedValueOnce({ entries: [pulledEntry(made)], has_more: false })
-    const registry = createWriteRegistry()
-    registry.register(deviceWrites)
-
-    await changes.pull(MEMBER, registry, () => true)
+    await changes.pull(MEMBER, () => true)
     await flushPromises()
 
     expect(titles(data.value)).toEqual(['Pulled'])

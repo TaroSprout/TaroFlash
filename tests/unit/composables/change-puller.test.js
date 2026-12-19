@@ -90,17 +90,13 @@ describe('changePullerPlugin', () => {
     expect(puller.kick).toHaveBeenCalledOnce()
   })
 
-  test("a pull reads the member's log with the device writes", async () => {
+  test("a pull reads the member's log", async () => {
     await installReady()
     const still_current = () => true
 
     await createPullerMock.mock.calls[0][0].pull('member-a', still_current)
 
-    expect(changes.pull).toHaveBeenCalledWith(
-      'member-a',
-      expect.objectContaining({ find: expect.any(Function) }),
-      still_current
-    )
+    expect(changes.pull).toHaveBeenCalledWith('member-a', still_current)
   })
 
   test('a paid member is the current member', async () => {

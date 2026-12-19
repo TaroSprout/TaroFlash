@@ -144,7 +144,7 @@ describe('upgrading from version 1', () => {
     await upgradeDatabase(old_db, changeUpgrades.slice(0, 1))
     await old_db.exec('create table notes (body text)')
     change_id = newChangeId()
-    await createChanges(old_db).run(addNote, {
+    await createChanges(old_db, [addNote]).run(addNote, {
       change_id,
       member_id: MEMBER,
       args: { body: 'kept' }
@@ -161,7 +161,7 @@ describe('upgrading from version 1', () => {
   })
 
   test('keeps unsent changes and adds the study tables', async () => {
-    const changes = createChanges(db)
+    const changes = createChanges(db, [addNote])
 
     expect(await unsentIds(changes)).toEqual([change_id])
     expect(await readPragma(db, 'user_version')).toBe(changeUpgrades.length)
@@ -169,7 +169,7 @@ describe('upgrading from version 1', () => {
   })
 
   test('upgraded unsent changes still send', async () => {
-    const changes = createChanges(db)
+    const changes = createChanges(db, [addNote])
 
     await sendBatch(changes, MEMBER, () => true)
 

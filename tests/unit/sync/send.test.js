@@ -48,7 +48,7 @@ beforeEach(async () => {
   db = openNodeDatabase()
   await upgradeDatabase(db, changeUpgrades)
   await db.exec('create table notes (body text)')
-  changes = createChanges(db)
+  changes = createChanges(db, [addNote])
 })
 
 afterEach(async () => {

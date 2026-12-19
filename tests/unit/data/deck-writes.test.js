@@ -64,7 +64,7 @@ async function replay(entries) {
 beforeEach(async () => {
   db = openNodeDatabase()
   await upgradeDatabase(db, changeUpgrades)
-  changes = createChanges(db)
+  changes = createChanges(db, deckWrites.all)
 })
 
 afterEach(async () => {

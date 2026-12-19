@@ -12,7 +12,7 @@ vi.mock('@/stores/member', async () => {
 
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { deviceDatabasePlugin } from '@/composables/device-database'
-import { changeUpgrades, createChanges, createWriteRegistry, newChangeId } from '@/sync'
+import { changeUpgrades, createChanges, newChangeId } from '@/sync'
 import { deviceWrites } from '@/data'
 import { cardWrites, newCardChange, useDeckCards } from '@/data/cards'
 import { deckWrites } from '@/data/decks'
@@ -53,7 +53,7 @@ beforeEach(async () => {
   pullChangesMock.mockReset()
   db = openNodeDatabase()
   await upgradeDatabase(db, changeUpgrades)
-  changes = createChanges(db)
+  changes = createChanges(db, deviceWrites)
 })
 
 afterEach(async () => {
@@ -122,10 +122,7 @@ describe('useDeckCards', () => {
       recorded_at: '2026-12-19T00:00:00Z'
     }
     pullChangesMock.mockResolvedValueOnce({ entries: [entry], has_more: false })
-    const registry = createWriteRegistry()
-    registry.register(deviceWrites)
-
-    await changes.pull(MEMBER, registry, () => true)
+    await changes.pull(MEMBER, () => true)
     await flushPromises()
 
     expect(ids(data.value)).toEqual([made.args.id])

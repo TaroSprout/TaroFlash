@@ -6,6 +6,7 @@ import {
 } from '@/platform/database'
 import { createChanges, type Changes } from './changes'
 import { changeUpgrades } from './upgrades'
+import type { Write } from './write'
 
 export type DeviceDatabaseStatus = 'opening' | 'ready' | 'busy' | 'newer' | 'failed'
 
@@ -25,11 +26,12 @@ function failureStatus(error: unknown) {
 }
 
 export async function bootDeviceDatabase(
+  writes: readonly Write<unknown>[],
   open: OpenDatabase = openDatabase
 ): Promise<DeviceDatabaseOutcome> {
   try {
     const db = await open(DEVICE_DATABASE_NAME, changeUpgrades)
-    const changes = createChanges(db)
+    const changes = createChanges(db, writes)
 
     return { status: 'ready', db, changes }
   } catch (error) {

@@ -95,7 +95,7 @@ beforeEach(async () => {
   await upgradeDatabase(db, changeUpgrades)
   await db.exec('create table notes (id text primary key, body text)')
   await db.exec('create table tags (note_id text)')
-  changes = createChanges(db)
+  changes = createChanges(db, [addNote, editNote, tagNote, failing])
   registry = createWriteRegistry()
   registry.register([addNote, editNote, tagNote, failing])
 })
@@ -312,7 +312,7 @@ describe('pullMember', () => {
     changes.onTouched(listener)
     queuePages(page([entry('add_note', { id: 'n1', body: 'a' })]))
 
-    const outcome = await changes.pull('member-a', registry, current)
+    const outcome = await changes.pull('member-a', current)
 
     expect(outcome.tables).toEqual(['notes'])
     await vi.waitFor(() => expect(listener).toHaveBeenCalledWith(['notes']))

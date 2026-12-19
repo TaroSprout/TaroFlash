@@ -25,7 +25,7 @@ let changes
 async function openDevice() {
   db = openNodeDatabase()
   await upgradeDatabase(db, changeUpgrades)
-  changes = createChanges(db)
+  changes = createChanges(db, deviceWrites)
 }
 
 async function addDeck(member_id = MEMBER) {
@@ -315,7 +315,7 @@ describe('replaying the log', () => {
     ]
     pullChangesMock.mockResolvedValueOnce({ entries, has_more: false })
 
-    await changes.pull(MEMBER, deviceRegistry(), () => true)
+    await changes.pull(MEMBER, () => true)
 
     expect(await reviewRow(card_id)).toMatchObject({ last_review: T2, reps: 2 })
     const logs = await logRows()

@@ -35,7 +35,7 @@ async function unsentBodies(member_id = 'member-a') {
 
 beforeEach(async () => {
   db = await openChanges()
-  changes = createChanges(db)
+  changes = createChanges(db, [addNote])
 })
 
 afterEach(async () => {
@@ -143,11 +143,11 @@ describe('persistence', () => {
     const file_db = await openChanges(path)
     const made = { change_id: newChangeId(), member_id: 'member-a', args: { body: 'kept' } }
 
-    await createChanges(file_db).run(addNote, made)
+    await createChanges(file_db, [addNote]).run(addNote, made)
     await file_db.close()
 
     const reopened = await openChanges(path)
-    const entries = await createChanges(reopened).readUnsent('member-a')
+    const entries = await createChanges(reopened, [addNote]).readUnsent('member-a')
     await reopened.close()
 
     expect(entries.map((entry) => entry.change_id)).toEqual([made.change_id])
