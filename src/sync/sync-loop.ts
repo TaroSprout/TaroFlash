@@ -27,22 +27,48 @@ export function createSyncLoop(
 ): SyncLoop {
   const { onHalt, env = browserEnv() } = options
   const halted = new Set<string>()
+  let notified: string | null = null
 
   const runner = createMemberRunner({
     current_member,
-    step,
+    step: recordingHalts,
     keep_going: mayRerun,
-    succeed: haltIfOutdated,
-    accepts: (member) => !halted.has(member),
+    succeed: notifyIfOutdated,
+    accepts,
     online: env.online
   })
 
   const unwatch = watchSyncTriggers(kickSoon, env.target)
 
-  function haltIfOutdated(member: string, outcome: PassOutcome): void {
-    if (outcome.status !== 'needs_update') return
+  async function recordingHalts(
+    member: string,
+    still_current: () => boolean
+  ): Promise<PassOutcome> {
+    const outcome = await step(member, still_current)
 
-    halted.add(member)
+    if (outcome.status === 'needs_update') halted.add(member)
+
+    return outcome
+  }
+
+  function notifyIfOutdated(member: string, outcome: PassOutcome): void {
+    if (outcome.status === 'needs_update') notify(member)
+  }
+
+  function accepts(member: string): boolean {
+    if (!halted.has(member)) {
+      notified = null
+      return true
+    }
+
+    notify(member)
+    return false
+  }
+
+  function notify(member: string): void {
+    if (notified === member) return
+
+    notified = member
     onHalt(member)
   }
 
