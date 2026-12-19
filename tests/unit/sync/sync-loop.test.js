@@ -36,9 +36,11 @@ let current
 let server
 let loop
 let halts
+let switchTo
 
 const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
   await tx.exec('insert into notes (body) values (?)', [args.body])
+  if (args.body === 'switch') current = switchTo
   return ['notes']
 })
 
@@ -417,6 +419,27 @@ describe('offline', () => {
     expect(pullMock).toHaveBeenCalledOnce()
   })
 
+  test('a connection that drops after a send starts no pull in that pass', async () => {
+    await record('sent')
+    sendMock.mockImplementationOnce(async (batch) => {
+      const stored = await server.send('member-a')(batch)
+      is_online = false
+      return stored
+    })
+
+    follow('member-a')
+    await settle()
+
+    expect(sendMock).toHaveBeenCalledOnce()
+    expect(pullMock).not.toHaveBeenCalled()
+
+    is_online = true
+    target.dispatchEvent(new Event('online'))
+    await settle()
+
+    expect(pullMock).toHaveBeenCalledOnce()
+  })
+
   test('reconnecting runs a pass at once, even with a retry pending', async () => {
     pullMock.mockRejectedValueOnce(new Error('network'))
 
@@ -459,6 +482,26 @@ describe('needing an update', () => {
     expect(sendMock).not.toHaveBeenCalled()
     expect(pullMock).not.toHaveBeenCalled()
     expect(halts).toHaveBeenCalledOnce()
+    expect(await unsentIds(changes)).toEqual([held])
+  })
+
+  test('a halt found after switching members still holds when the first member returns', async () => {
+    switchTo = 'member-b'
+    await otherDevice('switch', 'member-a')
+    await otherDevice('newer', 'member-a', 2)
+
+    follow('member-a')
+    await settle()
+    expect(halts).not.toHaveBeenCalled()
+
+    const held = await record('held')
+    sendMock.mockClear()
+    follow('member-a')
+    await settle()
+
+    expect(halts).toHaveBeenCalledOnce()
+    expect(halts).toHaveBeenCalledWith('member-a')
+    expect(sendMock).not.toHaveBeenCalled()
     expect(await unsentIds(changes)).toEqual([held])
   })
 
