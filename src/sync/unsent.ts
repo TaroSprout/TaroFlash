@@ -1,5 +1,5 @@
-import { eq, inArray } from 'drizzle-orm'
-import { driverError, typedQueries, type Database } from '@/platform/database'
+import { and, eq, inArray } from 'drizzle-orm'
+import { driverError, typedQueries, type Executor } from '@/platform/database'
 import { unsentChanges } from './tables/unsent-changes'
 
 export type UnsentChange = {
@@ -11,7 +11,7 @@ export type UnsentChange = {
 }
 
 export function readUnsent(
-  db: Database,
+  db: Executor,
   member_id: string,
   limit?: number
 ): Promise<UnsentChange[]> {
@@ -36,10 +36,24 @@ export function readUnsent(
   return in_order.limit(limit).catch(driverError)
 }
 
-export async function removeSent(db: Database, change_ids: readonly string[]): Promise<void> {
+async function deleteUnsent(db: Executor, change_ids: readonly string[], member_id?: string) {
   if (change_ids.length === 0) return
 
-  const was_sent = inArray(unsentChanges.change_id, [...change_ids])
+  const listed = inArray(unsentChanges.change_id, [...change_ids])
+  const owned = member_id === undefined ? undefined : eq(unsentChanges.member_id, member_id)
+  const doomed = and(listed, owned)
 
-  await typedQueries(db).delete(unsentChanges).where(was_sent).catch(driverError)
+  await typedQueries(db).delete(unsentChanges).where(doomed).catch(driverError)
+}
+
+export function removeSent(db: Executor, change_ids: readonly string[]): Promise<void> {
+  return deleteUnsent(db, change_ids)
+}
+
+export function dropUnsent(
+  tx: Executor,
+  member_id: string,
+  change_ids: readonly string[]
+): Promise<void> {
+  return deleteUnsent(tx, change_ids, member_id)
 }

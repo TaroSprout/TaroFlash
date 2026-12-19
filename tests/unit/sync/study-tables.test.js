@@ -164,7 +164,7 @@ describe('upgrading from version 1', () => {
     const changes = createChanges(db)
 
     expect(await unsentIds(changes)).toEqual([change_id])
-    expect(await readPragma(db, 'user_version')).toBe(2)
+    expect(await readPragma(db, 'user_version')).toBe(changeUpgrades.length)
     expect(await tableNames()).toEqual(expect.arrayContaining(STUDY_TABLES))
   })
 
