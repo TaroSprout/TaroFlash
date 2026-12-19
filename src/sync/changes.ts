@@ -1,5 +1,7 @@
 import type { Database } from '@/platform/database'
 import { createIsolatedHook } from '@/utils/event-hook'
+import { pullMember } from './pull'
+import type { WriteRegistry } from './registry'
 import { createTouchedHub } from './touched'
 import { readUnsent, removeSent } from './unsent'
 import { runWrite, type Change, type Write } from './write'
@@ -22,6 +24,8 @@ export function createChanges(db: Database) {
     run,
     readUnsent: (member_id: string, limit?: number) => readUnsent(db, member_id, limit),
     removeSent: (change_ids: readonly string[]) => removeSent(db, change_ids),
+    pull: (member_id: string, registry: WriteRegistry) =>
+      pullMember(db, member_id, { registry, onPageApplied: hub.announce }),
     onTouched: hub.on,
     onLogged: logged.on
   }
