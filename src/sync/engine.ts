@@ -23,7 +23,6 @@ export type ReadPort = { reader: Executor; onTouched: TouchedHub['on'] }
 type Hooks = {
   hub: TouchedHub
   logged: EventHook<string>
-  sent: EventHook
 }
 
 type Engines = { db: Database; registry: WriteRegistry; hooks: Hooks }
@@ -59,19 +58,12 @@ function syncPort({ db, registry, hooks }: Engines) {
     return result
   }
 
-  async function clearSent(change_ids: readonly string[]) {
-    await removeSent(db, change_ids)
-
-    if (change_ids.length > 0) void hooks.sent.emit()
-  }
-
   return {
     readUnsent: (member_id: string, limit?: number) => readUnsent(db, member_id, limit),
-    removeSent: clearSent,
+    removeSent: (change_ids: readonly string[]) => removeSent(db, change_ids),
     readCursor: (member_id: string) => readCursor(db, member_id),
     applyPulledPage: applyPulled,
-    onLogged: hooks.logged.on,
-    onSent: hooks.sent.on
+    onLogged: hooks.logged.on
   }
 }
 
@@ -81,8 +73,7 @@ export function createDeviceEngine<W extends WriteSet>(db: Database, writes: W) 
   const registry = createWriteRegistry()
   const hub = createTouchedHub()
   const logged = createIsolatedHook<string>()
-  const sent = createIsolatedHook()
-  const hooks = { hub, logged, sent }
+  const hooks = { hub, logged }
   const erased = Object.values(writes).map(eraseWrite)
 
   registry.register(erased)

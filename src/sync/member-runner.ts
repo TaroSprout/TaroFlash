@@ -1,44 +1,37 @@
-import { createRetryPolicy, type RetryTarget } from './retry-policy'
+import { createRetryPolicy } from './retry-policy'
 
 export type CurrentMember = () => string | null
-
-export type KeepGoing = 'always' | 'if_kicked' | 'never'
 
 export type MemberStep<Outcome> = (member: string, still_current: () => boolean) => Promise<Outcome>
 
 export type MemberRunnerSpec<Outcome> = {
   current_member: CurrentMember
   step: MemberStep<Outcome>
-  keep_going: (outcome: Outcome) => KeepGoing
+  keep_going: (outcome: Outcome) => boolean
   succeed?: (member: string, outcome: Outcome) => void
   accepts?: (member: string) => boolean
-  online?: () => boolean
-  target?: RetryTarget
+  online: () => boolean
 }
 
 export type MemberRunner = {
   kick: () => Promise<void>
-  isFailed: () => boolean
   stop: () => void
 }
 
 type Rerun = { requested: boolean }
 
-type Steps<Outcome> = Pick<MemberRunnerSpec<Outcome>, 'step' | 'keep_going'> & {
+type Steps<Outcome> = Pick<MemberRunnerSpec<Outcome>, 'step' | 'keep_going' | 'online'> & {
   rerun: Rerun
-  online: () => boolean
 }
+
+const NO_RETRY_TRIGGERS: readonly string[] = []
 
 function always(): boolean {
   return true
 }
 
 function proceeds<Outcome>(steps: Steps<Outcome>, outcome: Outcome): boolean {
-  if (!steps.online()) return false
-
-  const rule = steps.keep_going(outcome)
-
-  return rule === 'always' || (rule === 'if_kicked' && steps.rerun.requested)
+  return steps.rerun.requested && steps.online() && steps.keep_going(outcome)
 }
 
 async function drain<Outcome>(
@@ -57,8 +50,8 @@ async function drain<Outcome>(
 }
 
 export function createMemberRunner<Outcome>(spec: MemberRunnerSpec<Outcome>): MemberRunner {
-  const { current_member, accepts = always, online = always } = spec
-  const policy = createRetryPolicy(retry, spec.target)
+  const { current_member, online, accepts = always } = spec
+  const policy = createRetryPolicy(retry, window, NO_RETRY_TRIGGERS)
   const rerun: Rerun = { requested: false }
   const steps: Steps<Outcome> = { step: spec.step, keep_going: spec.keep_going, rerun, online }
 
@@ -87,9 +80,13 @@ export function createMemberRunner<Outcome>(spec: MemberRunnerSpec<Outcome>): Me
     return !stopped && current_member() === member
   }
 
+  function proceeds_for(member: string): boolean {
+    return isCurrent(member) && online()
+  }
+
   async function run(member: string): Promise<void> {
     try {
-      const outcome = await drain(steps, member, () => isCurrent(member))
+      const outcome = await drain(steps, member, () => proceeds_for(member))
       settle(member, () => succeed(member, outcome))
     } catch {
       settle(member, backOff)
@@ -122,5 +119,5 @@ export function createMemberRunner<Outcome>(spec: MemberRunnerSpec<Outcome>): Me
     policy.stop()
   }
 
-  return { kick, isFailed: policy.isFailed, stop }
+  return { kick, stop }
 }
