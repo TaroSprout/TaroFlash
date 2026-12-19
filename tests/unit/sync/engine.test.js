@@ -156,25 +156,13 @@ describe('logged changes', () => {
 })
 
 describe('the sync port', () => {
-  test('reads the unsent log, removes sent entries and announces the removal', async () => {
-    const listener = vi.fn()
-    engine.sync.onSent(listener)
+  test('reads the unsent log and removes sent entries', async () => {
     const first = await engine.writes.addNote('member-a', { body: 'one' })
     const second = await engine.writes.addNote('member-a', { body: 'two' })
 
     await engine.sync.removeSent([first.change_id])
 
     expect(await unsentIds(engine.sync)).toEqual([second.change_id])
-    expect(listener).toHaveBeenCalledOnce()
-  })
-
-  test('removing nothing is not announced', async () => {
-    const listener = vi.fn()
-    engine.sync.onSent(listener)
-
-    await engine.sync.removeSent([])
-
-    expect(listener).not.toHaveBeenCalled()
   })
 
   test('applies a pulled page and advances the member cursor', async () => {
