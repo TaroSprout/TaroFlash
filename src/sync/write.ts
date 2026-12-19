@@ -8,21 +8,47 @@ export type ApplyWrite<Args> = (
   member_id: string
 ) => Promise<readonly string[]>
 
-export type Write<Args> = { name: string; format: number; apply: ApplyWrite<Args> }
+export type WriteContext = { tx: Executor; member_id: string; now: Date }
 
-export type Change<Args> = { change_id: string; member_id: string; args: Args }
+export type BuildArgs<Input, Args> = (ctx: WriteContext, input: Input) => Args | Promise<Args>
+
+export type Write<Input, Args> = {
+  name: string
+  format: number
+  build: BuildArgs<Input, Args>
+  apply: ApplyWrite<Args>
+}
+
+type ErasedWrite = {
+  name: string
+  format: number
+  build: (ctx: WriteContext, input: never) => unknown
+  apply: ApplyWrite<never>
+}
+
+export type WriteSet = Record<string, ErasedWrite>
+
+export type InputOf<W> = W extends { build: (ctx: WriteContext, input: infer Input) => unknown }
+  ? Input
+  : never
+
+export type ReplayableWrite = Pick<Write<unknown, unknown>, 'name' | 'format' | 'apply'>
+
+export type WriteCall<Input> = { member_id: string; input: Input }
 
 export type WriteResult = { change_id: string; tables: readonly string[]; logged: boolean }
 
-export function defineWrite<Args>(
-  name: string,
-  format: number,
-  apply: ApplyWrite<Args>
-): Write<Args> {
-  return { name, format, apply }
+type Change<Args> = { change_id: string; member_id: string; args: Args }
+
+export function defineWrite<Input, Args>(write: Write<Input, Args>): Write<Input, Args> {
+  return write
 }
 
-export function newChangeId(): string {
+export function eraseWrite(write: ErasedWrite): Write<unknown, unknown> {
+  return write as Write<unknown, unknown>
+}
+
+function newChangeId(): string {
   return crypto.randomUUID()
 }
 
@@ -38,7 +64,7 @@ async function alreadyLogged(tx: Executor, change_id: string) {
   return rows.length > 0
 }
 
-function appendUnsent<Args>(tx: Executor, write: Write<Args>, change: Change<Args>) {
+function appendUnsent<Input, Args>(tx: Executor, write: Write<Input, Args>, change: Change<Args>) {
   const { change_id, member_id } = change
   const encoded = JSON.stringify(change.args)
   const args = sql`${encoded}`
@@ -49,22 +75,30 @@ function appendUnsent<Args>(tx: Executor, write: Write<Args>, change: Change<Arg
     .catch(driverError)
 }
 
-function applyAndLog<Args>(write: Write<Args>, change: Change<Args>) {
+function buildApplyAndLog<Input, Args>(write: Write<Input, Args>, call: WriteCall<Input>) {
   return async (tx: Executor): Promise<WriteResult> => {
-    const seen = await alreadyLogged(tx, change.change_id)
+    const { member_id, input } = call
+    const change_id = newChangeId()
+    const seen = await alreadyLogged(tx, change_id)
 
-    if (seen) return { change_id: change.change_id, tables: [], logged: false }
+    if (seen) return { change_id, tables: [], logged: false }
 
-    const touched = await write.apply(tx, change.args, change.member_id)
+    const now = new Date()
+    const args = await write.build({ tx, member_id, now }, input)
+    const touched = await write.apply(tx, args, member_id)
 
-    await appendUnsent(tx, write, change)
+    await appendUnsent(tx, write, { change_id, member_id, args })
 
-    return { change_id: change.change_id, tables: [...new Set(touched)], logged: true }
+    return { change_id, tables: [...new Set(touched)], logged: true }
   }
 }
 
-export function runWrite<Args>(db: Database, write: Write<Args>, change: Change<Args>) {
-  const run = applyAndLog(write, change)
+export function runWrite<Input, Args>(
+  db: Database,
+  write: Write<Input, Args>,
+  call: WriteCall<Input>
+) {
+  const run = buildApplyAndLog(write, call)
 
   return db.transaction(run)
 }

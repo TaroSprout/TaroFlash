@@ -4,6 +4,7 @@ import { DanglingForeignKeyError, DatabaseNewerThanAppError } from '@/platform/d
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { readPragma } from '@tests/helpers/pragma.js'
 import { nodeConnection, openNodeDatabase } from '@tests/helpers/node-database.js'
+import { columnValues, tableNames } from '@tests/helpers/query-rows.js'
 
 let db
 
@@ -28,14 +29,8 @@ const parentAndChild = {
 
 const danglingChild = { version: 2, statements: ['insert into cards values (1, 99)'] }
 
-async function tableNames(database) {
-  const rows = await database.query("select name from sqlite_master where type = 'table'")
-  return rows.map((row) => row.name)
-}
-
-async function logSteps(database) {
-  const rows = await database.query('select step from log order by rowid')
-  return rows.map((row) => row.step)
+function logSteps(database) {
+  return columnValues(database, 'select step from log order by rowid')
 }
 
 function recordingDatabase(options) {

@@ -7,9 +7,9 @@ const { loggerErrorMock } = vi.hoisted(() => ({ loggerErrorMock: vi.fn() }))
 vi.mock('@/utils/logger', () => ({ default: { error: loggerErrorMock } }))
 
 import { deviceDatabasePlugin, useDeviceDatabase } from '@/composables/device-database'
-import { defineWrite } from '@/sync'
+import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 
-function install(boot, writes) {
+function install(boot, writes = {}) {
   const plugin = deviceDatabasePlugin({ boot, writes })
   const { result } = withSetup(useDeviceDatabase, { plugins: [plugin] })
 
@@ -20,23 +20,19 @@ describe('deviceDatabasePlugin', () => {
   beforeEach(() => loggerErrorMock.mockReset())
 
   test('reports opening until the boot settles', () => {
-    const { status, db, changes } = install(() => new Promise(() => {}))
+    const { status } = install(() => new Promise(() => {}))
 
     expect(status.value).toBe('opening')
-    expect(db.value).toBeNull()
-    expect(changes.value).toBeNull()
   })
 
-  test('exposes the database and changes once ready', async () => {
-    const db = {}
-    const changes = {}
+  test('hands out only the status and the settled promise, never the engine', async () => {
+    const engine = { writes: {}, reads: {}, sync: {} }
 
-    const device_database = install(() => Promise.resolve({ status: 'ready', db, changes }))
+    const device_database = install(() => Promise.resolve({ status: 'ready', engine }))
     await flushPromises()
 
+    expect(Object.keys(device_database).sort()).toEqual(['settled', 'status'])
     expect(device_database.status.value).toBe('ready')
-    expect(device_database.db.value).toBe(db)
-    expect(device_database.changes.value).toBe(changes)
   })
 
   test('reports busy without a database', async () => {
@@ -46,7 +42,6 @@ describe('deviceDatabasePlugin', () => {
     await flushPromises()
 
     expect(device_database.status.value).toBe('busy')
-    expect(device_database.db.value).toBeNull()
     expect(loggerErrorMock).not.toHaveBeenCalled()
   })
 
@@ -67,11 +62,11 @@ describe('deviceDatabasePlugin', () => {
   })
 
   test('boots with the writes it was given', () => {
-    const addNote = defineWrite('add_note', 1, async () => [])
+    const addNote = passThroughWrite('add_note', 1, async () => [])
     const boot = vi.fn(() => new Promise(() => {}))
 
-    install(boot, [addNote])
+    install(boot, { addNote })
 
-    expect(boot).toHaveBeenCalledWith([addNote])
+    expect(boot).toHaveBeenCalledWith({ addNote })
   })
 })

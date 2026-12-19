@@ -1,7 +1,7 @@
 export { bootDeviceDatabase, DEVICE_DATABASE_NAME } from './boot'
 export type { DeviceDatabaseOutcome, DeviceDatabaseStatus } from './boot'
-export { createChanges } from './changes'
-export type { Changes } from './changes'
+export { createDeviceEngine } from './engine'
+export type { DeviceEngine, ReadPort, SyncPort, WritePort } from './engine'
 export { changeUpgrades } from './upgrades'
 export { createRetryPolicy } from './retry-policy'
 export type { RetryPolicy, RetryTarget } from './retry-policy'
@@ -17,8 +17,8 @@ export type { BatchChanges, BatchOutcome } from './send'
 export { pullMember, PULL_PAGE_LIMIT } from './pull'
 export type { PullChanges, PullOutcome } from './pull'
 export type { OutgoingChange, PulledEntry, PulledPage, RemotePull, RemoteSend } from './remote'
-export { defineWrite, newChangeId } from './write'
-export type { ApplyWrite, Change, Write, WriteResult } from './write'
+export { defineWrite } from './write'
+export type { ApplyWrite, InputOf, Write, WriteContext, WriteResult, WriteSet } from './write'
 export type { UnsentChange } from './unsent'
 export type { TouchedListener } from './touched'
 export { newDeviceId } from './ids'
@@ -27,4 +27,11 @@ export type { WriteLookup, WriteRegistry } from './registry'
 export { defineRowWrites } from './row-writes'
 export { insertUnderParent, selectUnderParent } from './under-parent'
 export type { OwnedParent, RowUnderParent } from './under-parent'
-export type { CreateRowArgs, DeleteRowArgs, EditRowArgs, RowWritesSpec } from './row-writes'
+export type {
+  CreateRowArgs,
+  DeleteRowArgs,
+  DeleteRowInput,
+  EditRowArgs,
+  EditRowInput,
+  RowWritesSpec
+} from './row-writes'

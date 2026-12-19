@@ -1,13 +1,13 @@
 import type { Plugin } from 'vue'
-import type { Changes } from '@/sync'
-import { useDeviceDatabase } from './device-database'
+import type { SyncPort } from '@/sync'
+import { useDeviceDatabaseHandle } from './device-engine'
 
-export type DeviceEngine = (changes: Changes) => () => void
+export type SyncEngineStart = (sync: SyncPort) => () => void
 
-export function startWhenDeviceReady(start: DeviceEngine): Plugin {
+export function startWhenDeviceReady(start: SyncEngineStart): Plugin {
   return {
     install(app) {
-      const { changes, settled } = app.runWithContext(useDeviceDatabase)
+      const { state, settled } = app.runWithContext(useDeviceDatabaseHandle)
       let unmounted = false
       let stopEngine = () => {}
 
@@ -17,11 +17,11 @@ export function startWhenDeviceReady(start: DeviceEngine): Plugin {
       })
 
       void settled.then((status) => {
-        const ready_changes = changes.value
+        const engine = state.value.engine
 
-        if (unmounted || status !== 'ready' || !ready_changes) return
+        if (unmounted || status !== 'ready' || !engine) return
 
-        stopEngine = app.runWithContext(() => start(ready_changes))
+        stopEngine = app.runWithContext(() => start(engine.sync))
       })
     }
   }

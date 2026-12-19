@@ -3,11 +3,10 @@ import { driverError, typedQueries, type Executor } from '@/platform/database'
 import {
   defineWrite,
   insertUnderParent,
-  newChangeId,
   newDeviceId,
   selectUnderParent,
-  type Change,
-  type OwnedParent
+  type OwnedParent,
+  type WriteContext
 } from '@/sync'
 import { cards } from '../cards'
 import { reviewLogs } from '../review-logs'
@@ -125,23 +124,29 @@ function appendEntry(tx: Executor, args: RateCardArgs, member_id: string) {
   return insertUnderParent(tx, { table: reviewLogs, row, parent: CARD_PARENT })
 }
 
-export const rateCard = defineWrite<RateCardArgs>('rate_card', 1, async (tx, args, member_id) => {
+function buildRating({ now }: WriteContext, rating: RateCardInput): RateCardArgs {
+  const { card_id, session_id } = rating
+  const minted_at = now.getTime()
+  const log_id = newDeviceId(minted_at)
+  const reviewed_at = rating.reviewed_at.toISOString()
+  const card = { ...rating.card, due: rating.card.due.toISOString() }
+  const log = { ...rating.log, due: rating.log.due.toISOString() }
+
+  return { card_id, log_id, reviewed_at, session_id, card, log }
+}
+
+async function applyRating(tx: Executor, args: RateCardArgs, member_id: string) {
   const stored = await upsertState(tx, args, member_id)
   const logged = await appendEntry(tx, args, member_id)
   const state_tables = stored.length > 0 ? ['reviews'] : []
   const log_tables = logged.length > 0 ? ['review_logs'] : []
 
   return [...state_tables, ...log_tables]
-})
-
-export function rateCardChange(member_id: string, rating: RateCardInput): Change<RateCardArgs> {
-  const { card_id, session_id } = rating
-  const minted_at = Date.now()
-  const log_id = newDeviceId(minted_at)
-  const reviewed_at = rating.reviewed_at.toISOString()
-  const card = { ...rating.card, due: rating.card.due.toISOString() }
-  const log = { ...rating.log, due: rating.log.due.toISOString() }
-  const args = { card_id, log_id, reviewed_at, session_id, card, log }
-
-  return { change_id: newChangeId(), member_id, args }
 }
+
+export const rateCardWrite = defineWrite({
+  name: 'rate_card',
+  format: 1,
+  build: buildRating,
+  apply: applyRating
+})

@@ -16,7 +16,7 @@ import { createLayoutContext, openPaintGateAfterFirstRender, pickMeasurer } from
 import { installModals } from '@/overlay'
 import { finishEnginePlugin } from '@/components/ui-kit/finish-layer'
 import { deviceDatabasePlugin } from '@/composables/device-database'
-import { deviceWrites } from '@/data'
+import { deviceWrites } from '@/data/device-writes'
 import { announceMemberLoaded } from '@/api/members'
 import { changePullerPlugin } from '@/composables/change-puller'
 import { changeSenderPlugin } from '@/composables/change-sender'

@@ -4,15 +4,15 @@ import type { WriteRegistry } from './registry'
 import type { PulledEntry } from './remote'
 import { syncCursors } from './tables/sync-cursors'
 import { dropUnsent, readUnsent, type UnsentChange } from './unsent'
-import type { Write } from './write'
+import type { ReplayableWrite } from './write'
 
 type Lookup = Pick<WriteRegistry, 'find'>
 
 export type PulledStore = { db: Database; registry: Lookup }
 
-type ReadyEntry = { entry: PulledEntry; write: Write<unknown> }
+type ReadyEntry = { entry: PulledEntry; write: ReplayableWrite }
 
-type ApplyStep = { write: Write<unknown>; args: unknown }
+type ApplyStep = { write: ReplayableWrite; args: unknown }
 
 type Applicable = { ready: ReadyEntry[]; blocked: boolean }
 

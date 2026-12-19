@@ -1,9 +1,10 @@
 import { describe, test, expect, beforeEach } from 'vite-plus/test'
-import { createWriteRegistry, defineWrite } from '@/sync'
+import { createWriteRegistry } from '@/sync'
+import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 
 const apply = async () => []
-const addNote = defineWrite('add_note', 2, apply)
-const addTag = defineWrite('add_tag', 1, apply)
+const addNote = passThroughWrite('add_note', 2, apply)
+const addTag = passThroughWrite('add_tag', 1, apply)
 
 let registry
 
@@ -24,7 +25,7 @@ describe('the write registry', () => {
   })
 
   test('throws on a name registered twice', () => {
-    const again = defineWrite('add_tag', 2, apply)
+    const again = passThroughWrite('add_tag', 2, apply)
 
     expect(() => registry.register([again])).toThrow('write add_tag is registered twice')
   })

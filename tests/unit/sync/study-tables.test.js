@@ -4,9 +4,11 @@ import { join } from 'node:path'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
 import { upgradeDatabase } from '@/platform/database/upgrade'
-import { changeUpgrades, createChanges, defineWrite, newChangeId, sendBatch } from '@/sync'
+import { changeUpgrades, createDeviceEngine, sendBatch } from '@/sync'
 import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
+import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
+import { firstRow, tableNames } from '@tests/helpers/query-rows.js'
 import { sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
 
 const sendMock = vi.fn()
@@ -25,7 +27,7 @@ const CREATED = '2026-12-18T10:00:00.000Z'
 const FIRST_REVIEW = '2026-12-18T10:05:00.000Z'
 const SECOND_REVIEW = '2026-12-19T10:05:00.000Z'
 
-const addNote = defineWrite('add_note', 1, async (tx, args) => {
+const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
   await tx.exec('insert into notes (body) values (?)', [args.body])
   return ['notes']
 })
@@ -72,14 +74,8 @@ async function count(table) {
   return row.total
 }
 
-async function tableNames() {
-  const rows = await db.query("select name from sqlite_master where type = 'table'")
-  return rows.map((row) => row.name)
-}
-
-async function columnInfo(table, column) {
-  const rows = await db.query(`PRAGMA table_info(${table})`)
-  return rows.find((row) => row.name === column)
+function columnInfo(table, column) {
+  return firstRow(db, 'select * from pragma_table_info(?) where name = ?', [table, column])
 }
 
 async function seedTwoDecks() {
@@ -111,7 +107,7 @@ describe('fresh database', () => {
   })
 
   test('has empty decks, cards, reviews and review_logs', async () => {
-    const names = await tableNames()
+    const names = await tableNames(db)
 
     expect(names).toEqual(expect.arrayContaining(STUDY_TABLES))
     for (const table of STUDY_TABLES) expect(await count(table)).toBe(0)
@@ -141,12 +137,10 @@ describe('upgrading from version 1', () => {
     const old_db = openNodeDatabase(path)
     await upgradeDatabase(old_db, changeUpgrades.slice(0, 1))
     await old_db.exec('create table notes (body text)')
-    change_id = newChangeId()
-    await createChanges(old_db, [addNote]).run(addNote, {
-      change_id,
-      member_id: MEMBER,
-      args: { body: 'kept' }
+    const kept = await createDeviceEngine(old_db, { addNote }).writes.addNote(MEMBER, {
+      body: 'kept'
     })
+    change_id = kept.change_id
     await old_db.close()
 
     db = openNodeDatabase(path)
@@ -159,15 +153,15 @@ describe('upgrading from version 1', () => {
   })
 
   test('keeps unsent changes and adds the study tables', async () => {
-    const changes = createChanges(db, [addNote])
+    const changes = createDeviceEngine(db, { addNote }).sync
 
     expect(await unsentIds(changes)).toEqual([change_id])
     expect(await readPragma(db, 'user_version')).toBe(changeUpgrades.length)
-    expect(await tableNames()).toEqual(expect.arrayContaining(STUDY_TABLES))
+    expect(await tableNames(db)).toEqual(expect.arrayContaining(STUDY_TABLES))
   })
 
   test('upgraded unsent changes still send', async () => {
-    const changes = createChanges(db, [addNote])
+    const changes = createDeviceEngine(db, { addNote }).sync
 
     await sendBatch(changes, sendMock)(MEMBER, () => true)
 

@@ -8,6 +8,7 @@ export type { Database, Executor, Row, SqlValue, Upgrade } from './types'
 export { DanglingForeignKeyError, DatabaseBusyError, DatabaseNewerThanAppError } from './errors'
 export { driverError, typedQueries, type TypedQueries } from './typed'
 export { upgradesFromFiles } from './upgrade-files'
+export { readOnly } from './read-only'
 
 async function startWorker(name: string) {
   const worker = new DatabaseWorker()

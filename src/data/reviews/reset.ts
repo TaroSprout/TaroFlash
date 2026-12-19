@@ -1,6 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { driverError, typedQueries, type Executor } from '@/platform/database'
-import { defineWrite, newChangeId, type Change } from '@/sync'
+import { defineWrite, type WriteContext } from '@/sync'
 import { cards } from '../cards'
 import { reviewLogs } from '../review-logs'
 import { reviews } from './table'
@@ -41,22 +41,22 @@ function deleteStates(tx: Executor, deck_id: string, member_id: string) {
     .catch(driverError)
 }
 
-export const resetDeckReviews = defineWrite<ResetDeckReviewsArgs>(
-  'reset_deck_reviews',
-  1,
-  async (tx, args, member_id) => {
-    const entries = await deleteEntries(tx, args.deck_id, member_id)
-    const states = await deleteStates(tx, args.deck_id, member_id)
-    const entry_tables = entries.length > 0 ? ['review_logs'] : []
-    const state_tables = states.length > 0 ? ['reviews'] : []
+async function applyReset(tx: Executor, args: ResetDeckReviewsArgs, member_id: string) {
+  const entries = await deleteEntries(tx, args.deck_id, member_id)
+  const states = await deleteStates(tx, args.deck_id, member_id)
+  const entry_tables = entries.length > 0 ? ['review_logs'] : []
+  const state_tables = states.length > 0 ? ['reviews'] : []
 
-    return [...entry_tables, ...state_tables]
-  }
-)
-
-export function resetDeckReviewsChange(
-  member_id: string,
-  deck_id: string
-): Change<ResetDeckReviewsArgs> {
-  return { change_id: newChangeId(), member_id, args: { deck_id } }
+  return [...entry_tables, ...state_tables]
 }
+
+function buildReset(_ctx: WriteContext, input: ResetDeckReviewsArgs): ResetDeckReviewsArgs {
+  return { deck_id: input.deck_id }
+}
+
+export const resetDeckReviewsWrite = defineWrite({
+  name: 'reset_deck_reviews',
+  format: 1,
+  build: buildReset,
+  apply: applyReset
+})

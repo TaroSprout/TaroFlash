@@ -1,14 +1,14 @@
-import type { Write } from './write'
+import type { ReplayableWrite } from './write'
 
 export type WriteLookup =
-  | { status: 'found'; write: Write<unknown> }
+  | { status: 'found'; write: ReplayableWrite }
   | { status: 'newer_format'; known: number }
   | { status: 'unknown_name' }
 
 export function createWriteRegistry() {
-  const named = new Map<string, Write<unknown>>()
+  const named = new Map<string, ReplayableWrite>()
 
-  function register(writes: readonly Write<unknown>[]) {
+  function register(writes: readonly ReplayableWrite[]) {
     for (const write of writes) {
       if (named.has(write.name)) throw new Error(`write ${write.name} is registered twice`)
       named.set(write.name, write)

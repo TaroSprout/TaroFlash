@@ -1,12 +1,17 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 
-import { upgradeDatabase } from '@/platform/database/upgrade'
-import { changeUpgrades, createChanges, createWriteRegistry, newChangeId } from '@/sync'
-import { deviceWrites } from '@/data'
-import { cardWrites, newCardChange } from '@/data/cards'
-import { deckWrites } from '@/data/decks'
-import { rateCard, rateCardChange, resetDeckReviews, resetDeckReviewsChange } from '@/data/reviews'
-import { openNodeDatabase } from '@tests/helpers/node-database.js'
+import { createWriteRegistry } from '@/sync'
+import { deviceWrites } from '@/data/device-writes'
+import { reviewWrites } from '@/data/reviews'
+import {
+  loggedArgs,
+  openDeviceEngine,
+  replayEntries,
+  seedCard,
+  seedDeck
+} from '@tests/helpers/device-engine.js'
+import { pulledEntry } from '@tests/helpers/pulled-entry.js'
+import { firstRow } from '@tests/helpers/query-rows.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 
 const MEMBER = 'member-a'
@@ -16,25 +21,22 @@ const T1 = '2026-12-18T10:00:00.000Z'
 const T2 = '2026-12-18T11:00:00.000Z'
 
 let db
-let changes
+let engine
 
 async function openDevice() {
-  db = openNodeDatabase()
-  await upgradeDatabase(db, changeUpgrades)
-  changes = createChanges(db, deviceWrites)
+  ;({ db, engine } = await openDeviceEngine())
 }
 
-async function addDeck(member_id = MEMBER) {
-  const made = await deckWrites.createChange(db, member_id, {})
-  await changes.run(deckWrites.create, made)
-  return made.args.id
+function argsOf(result, member_id = MEMBER) {
+  return loggedArgs(engine, member_id, result)
 }
 
-async function addCard(deck_id, member_id = MEMBER) {
-  const card = { deck_id, after: null, before: null }
-  const made = await newCardChange(db, member_id, card)
-  await changes.run(cardWrites.create, made)
-  return made.args.id
+function addDeck(member_id = MEMBER) {
+  return seedDeck(engine, member_id)
+}
+
+function addCard(deck_id, member_id = MEMBER) {
+  return seedCard(engine, member_id, deck_id)
 }
 
 function rating(card_id, at, reps) {
@@ -68,13 +70,16 @@ function rating(card_id, at, reps) {
 }
 
 function rate(card_id, at, reps, member_id = MEMBER) {
-  const change = rateCardChange(member_id, rating(card_id, at, reps))
-  return changes.run(rateCard, change)
+  return engine.writes.rateCard(member_id, rating(card_id, at, reps))
 }
 
 function reset(deck_id, member_id = MEMBER) {
-  const change = resetDeckReviewsChange(member_id, deck_id)
-  return changes.run(resetDeckReviews, change)
+  return engine.writes.resetDeckReviews(member_id, { deck_id })
+}
+
+function builtRating(card_id, at, reps) {
+  const ctx = { tx: null, member_id: MEMBER, now: new Date() }
+  return reviewWrites.rateCard.build(ctx, rating(card_id, at, reps))
 }
 
 function reviewRows() {
@@ -85,28 +90,12 @@ function logRows() {
   return db.query('select * from review_logs order by review')
 }
 
-async function reviewRow(card_id) {
-  const [row] = await db.query('select * from reviews where card_id = ?', [card_id])
-  return row
-}
-
-function deviceRegistry() {
-  const registry = createWriteRegistry()
-  registry.register(deviceWrites)
-  return registry
-}
-
-async function replay(entries) {
-  const registry = deviceRegistry()
-
-  for (const entry of entries) {
-    const { write } = registry.find(entry.write_name, entry.format)
-    await db.transaction((tx) => write.apply(tx, entry.args, entry.member_id))
-  }
+function reviewRow(card_id) {
+  return firstRow(db, 'select * from reviews where card_id = ?', [card_id])
 }
 
 function pulled(seq, write_name, args) {
-  return { seq, change_id: newChangeId(), write_name, format: 1, args, recorded_at: T2 }
+  return pulledEntry({ seq, write_name, args, recorded_at: T2 })
 }
 
 beforeEach(async () => {
@@ -121,9 +110,8 @@ describe('rating a card', () => {
   test('stores the schedule and one log row for the member and logs the change', async () => {
     const deck_id = await addDeck()
     const card_id = await addCard(deck_id)
-    const change = rateCardChange(MEMBER, rating(card_id, T1, 1))
-
-    const result = await changes.run(rateCard, change)
+    const result = await rate(card_id, T1, 1)
+    const args = await argsOf(result)
 
     expect(result.tables).toEqual(['reviews', 'review_logs'])
     expect(await reviewRow(card_id)).toMatchObject({
@@ -138,7 +126,7 @@ describe('rating a card', () => {
     const logs = await logRows()
     expect(logs).toHaveLength(1)
     expect(logs[0]).toMatchObject({
-      id: change.args.log_id,
+      id: args.log_id,
       card_id,
       member_id: MEMBER,
       review: T1,
@@ -148,7 +136,7 @@ describe('rating a card', () => {
       think_ms: 1200,
       help_used: 0
     })
-    expect(await unsentIds(changes, MEMBER)).toContain(change.change_id)
+    expect(await unsentIds(engine.sync, MEMBER)).toContain(result.change_id)
   })
 
   test('a missing card or another member card stores nothing and is still logged', async () => {
@@ -168,12 +156,12 @@ describe('rating a card', () => {
     const deck_id = await addDeck()
     const card_id = await addCard(deck_id)
 
-    const first = rateCardChange(MEMBER, rating(card_id, T1, 1))
-    const second = rateCardChange(MEMBER, rating(card_id, T1, 1))
+    const first = await argsOf(await rate(card_id, T1, 1))
+    const second = await argsOf(await rate(card_id, T2, 2))
 
-    expect(first.args.log_id[14]).toBe('7')
-    expect(second.args.log_id[14]).toBe('7')
-    expect(first.args.log_id).not.toBe(second.args.log_id)
+    expect(first.log_id[14]).toBe('7')
+    expect(second.log_id[14]).toBe('7')
+    expect(first.log_id).not.toBe(second.log_id)
   })
 
   test('a second change at the same review time keeps one log row and reports nothing', async () => {
@@ -267,7 +255,7 @@ describe('resetting a deck', () => {
 
   test('a deleted deck resets nothing and is still logged', async () => {
     const deck_id = await addDeck()
-    await changes.run(deckWrites.delete, deckWrites.deleteChange(MEMBER, deck_id))
+    await engine.writes.deleteDeck(MEMBER, { id: deck_id })
 
     const result = await reset(deck_id)
 
@@ -282,13 +270,13 @@ describe('replaying the log', () => {
     await rate(card_id, T1, 1)
     await reset(deck_id)
     await rate(card_id, T2, 2)
-    const entries = await changes.readUnsent(MEMBER)
+    const entries = await engine.sync.readUnsent(MEMBER)
     const review_writes = ['rate_card', 'reset_deck_reviews']
     const review_entries = entries.filter((entry) => review_writes.includes(entry.write_name))
     await db.exec('delete from review_logs')
     await db.exec('delete from reviews')
 
-    await replay(review_entries)
+    await replayEntries(db, review_entries)
 
     expect(await reviewRows()).toEqual([expect.objectContaining({ card_id, last_review: T2 })])
     const logs = await logRows()
@@ -300,27 +288,27 @@ describe('replaying the log', () => {
     const deck_id = await addDeck()
     const card_id = await addCard(deck_id)
     await rate(card_id, T2, 2)
-    const early = rateCardChange(MEMBER, rating(card_id, T0, 1))
-    const later = rateCardChange(MEMBER, rating(card_id, T1, 1))
-    const cleared = resetDeckReviewsChange(MEMBER, deck_id)
+    const early = builtRating(card_id, T0, 1)
+    const later = builtRating(card_id, T1, 1)
     const entries = [
-      pulled(1, 'rate_card', early.args),
-      pulled(2, 'reset_deck_reviews', cleared.args),
-      pulled(3, 'rate_card', later.args)
+      pulled(1, 'rate_card', early),
+      pulled(2, 'reset_deck_reviews', { deck_id }),
+      pulled(3, 'rate_card', later)
     ]
 
-    await changes.applyPulledPage(MEMBER, entries)
+    await engine.sync.applyPulledPage(MEMBER, entries)
 
     expect(await reviewRow(card_id)).toMatchObject({ last_review: T2, reps: 2 })
     const logs = await logRows()
     expect(logs.map((row) => row.review)).toEqual([T1, T2])
-    expect(logs[0].id).toBe(later.args.log_id)
+    expect(logs[0].id).toBe(later.log_id)
   })
 })
 
 describe('registering writes', () => {
   test('the device writes find rating and resetting at format 1', () => {
-    const registry = deviceRegistry()
+    const registry = createWriteRegistry()
+    registry.register(Object.values(deviceWrites))
 
     const found = ['rate_card', 'reset_deck_reviews'].map((name) => registry.find(name, 1).status)
 
