@@ -11,15 +11,19 @@ export type RetryPolicy = {
   stop: () => void
 }
 
-const RETRY_TRIGGERS = ['online', 'focus'] as const
+const RETRY_TRIGGERS: readonly string[] = ['online', 'focus']
 
-export function createRetryPolicy(retry: () => void, target: RetryTarget = window): RetryPolicy {
+export function createRetryPolicy(
+  retry: () => void,
+  target: RetryTarget = window,
+  triggers: readonly string[] = RETRY_TRIGGERS
+): RetryPolicy {
   const timer = createRetryTimer(retry)
 
   let failed = false
   let last_member: string | null = null
 
-  for (const trigger of RETRY_TRIGGERS) target.addEventListener(trigger, retryNow)
+  for (const trigger of triggers) target.addEventListener(trigger, retryNow)
 
   function fail(): void {
     failed = true
@@ -47,7 +51,7 @@ export function createRetryPolicy(retry: () => void, target: RetryTarget = windo
   }
 
   function stop(): void {
-    for (const trigger of RETRY_TRIGGERS) target.removeEventListener(trigger, retryNow)
+    for (const trigger of triggers) target.removeEventListener(trigger, retryNow)
 
     timer.cancel()
   }
