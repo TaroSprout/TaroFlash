@@ -5,6 +5,8 @@ import { newDeviceId } from './ids'
 import { insertUnderParent, type OwnedParent } from './under-parent'
 import { defineWrite, type ApplyWrite, type WriteContext } from './write'
 
+type OwnedTable = SQLiteTable & { id: SQLiteColumn; member_id: SQLiteColumn }
+
 type RowTable = SQLiteTable & {
   id: SQLiteColumn
   member_id: SQLiteColumn
@@ -88,7 +90,7 @@ function pick<R extends object, K extends keyof R & string>(
   return Object.fromEntries(entries) as Partial<Pick<R, K>>
 }
 
-function ownRow(table: RowTable, id: string, member_id: string) {
+export function ownRow(table: OwnedTable, id: string, member_id: string) {
   const same_id = eq(table.id, id)
   const same_member = eq(table.member_id, member_id)
 

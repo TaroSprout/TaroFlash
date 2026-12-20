@@ -1,6 +1,6 @@
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import { driverError, type TypedQueries } from '@/platform/database'
-import { defineWrite, newDeviceId, type WriteContext } from '@/sync'
+import { defineWrite, newDeviceId, ownRow, type WriteContext } from '@/sync'
 import { climbAfter, runs } from '../runs'
 import { studySessions } from './table'
 
@@ -20,13 +20,6 @@ export type RecordRoundInput = {
 }
 
 export type RecordRoundArgs = RecordRoundInput & { recorded_at: string }
-
-function ownSession(session_id: string, member_id: string) {
-  const same_session = eq(studySessions.id, session_id)
-  const same_member = eq(studySessions.member_id, member_id)
-
-  return and(same_session, same_member)
-}
 
 function buildStart({ now }: WriteContext, _input: StartSessionInput): StartSessionArgs {
   const minted_at = now.getTime()
@@ -50,7 +43,7 @@ function buildClose({ now }: WriteContext, input: CloseSessionInput): CloseSessi
 
 async function applyClose(tx: TypedQueries, args: CloseSessionArgs, member_id: string) {
   const { session_id, closed_at } = args
-  const own_session = ownSession(session_id, member_id)
+  const own_session = ownRow(studySessions, session_id, member_id)
   const still_open = isNull(studySessions.closed_at)
   const where = and(own_session, still_open)
 
@@ -66,7 +59,7 @@ function buildRecord({ now }: WriteContext, input: RecordRoundInput): RecordRoun
 
 function stampRound(tx: TypedQueries, args: RecordRoundArgs, member_id: string) {
   const { session_id, target, score, cleared, recorded_at } = args
-  const own_session = ownSession(session_id, member_id)
+  const own_session = ownRow(studySessions, session_id, member_id)
   const not_recorded = isNull(studySessions.round_recorded_at)
   const where = and(own_session, not_recorded)
   const run_stage = sql`(select ${runs.stage} from ${runs} where ${runs.member_id} = ${member_id})`
