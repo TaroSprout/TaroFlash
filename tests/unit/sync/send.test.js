@@ -8,7 +8,7 @@ import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { changed, notes } from '@tests/helpers/note-tables.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
-import { sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
+import { lastUnsentId, sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
 
 const sendMock = vi.fn()
 const pullMock = vi.fn()
@@ -27,8 +27,8 @@ function echo(outgoing) {
 }
 
 async function record(body, member_id = 'member-a') {
-  const { change_id } = await engine.writes.addNote(member_id, { body })
-  return change_id
+  await engine.writes.addNote(member_id, { body })
+  return lastUnsentId(db, member_id)
 }
 
 async function recordMany(total) {

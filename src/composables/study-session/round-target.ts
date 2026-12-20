@@ -1,8 +1,7 @@
 import { passPoints, type PassForecast } from '@shared/rewards'
+import { BOSS_EVERY, isBossStage } from '@shared/run-climb'
 import type { RoundScore } from '@type/study-session'
 import type { RoundStanding } from './round-types'
-
-export const BOSS_EVERY = 3
 
 const OPENING_FACTOR = 0.72
 
@@ -16,10 +15,6 @@ export function roundTarget(dealt: readonly DealtForecast[], stage: number): num
   const baseline = dealt.reduce((sum, card) => sum + card.recall * passPoints(card), 0)
 
   return baseline * stageFactor(stage)
-}
-
-export function isBossStage(stage: number): boolean {
-  return stage % BOSS_EVERY === 0
 }
 
 export function standingAt(target: number, { points, fortune }: RoundScore): RoundStanding {

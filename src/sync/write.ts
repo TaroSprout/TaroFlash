@@ -1,5 +1,4 @@
 import { eq, sql } from 'drizzle-orm'
-import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
 import { driverError, typedQueries, type Database, type Executor } from '@/platform/database'
 import { NO_TABLE_CHANGES, type TableChanges } from './table-changes'
 import { unsentChanges } from './tables/unsent-changes'
@@ -14,11 +13,12 @@ export type WriteContext = { tx: Executor; member_id: string; now: Date }
 
 export type BuildArgs<Input, Args> = (ctx: WriteContext, input: Input) => Args | Promise<Args>
 
-export type Write<Input, Args> = {
+export type Write<Input, Args, Response = void> = {
   name: string
   format: number
   build: BuildArgs<Input, Args>
   apply: ApplyWrite<Args>
+  respond?: (args: Args) => Response
 }
 
 type ErasedWrite = {
@@ -26,6 +26,7 @@ type ErasedWrite = {
   format: number
   build: (ctx: WriteContext, input: never) => unknown
   apply: ApplyWrite<never>
+  respond?: (args: never) => unknown
 }
 
 export type WriteSet = Record<string, ErasedWrite>
@@ -34,22 +35,31 @@ export type InputOf<W> = W extends { build: (ctx: WriteContext, input: infer Inp
   ? Input
   : never
 
+export type ResponseOf<W> = W extends { respond?: (args: never) => infer Response }
+  ? Response
+  : void
+
 export type ReplayableWrite = Pick<Write<unknown, unknown>, 'name' | 'format' | 'apply'>
 
 export type WriteCall<Input> = { member_id: string; input: Input }
 
-export type WriteResult = { change_id: string; tables: readonly SQLiteTable[]; logged: boolean }
-
-export type AppliedWrite = { change_id: string; changes: TableChanges; logged: boolean }
+export type AppliedWrite = {
+  change_id: string
+  changes: TableChanges
+  logged: boolean
+  response: unknown
+}
 
 type Change<Args> = { change_id: string; member_id: string; args: Args }
 
-export function defineWrite<Input, Args>(write: Write<Input, Args>): Write<Input, Args> {
+export function defineWrite<Input, Args, Response = void>(
+  write: Write<Input, Args, Response>
+): Write<Input, Args, Response> {
   return write
 }
 
-export function eraseWrite(write: ErasedWrite): Write<unknown, unknown> {
-  return write as Write<unknown, unknown>
+export function eraseWrite(write: ErasedWrite): Write<unknown, unknown, unknown> {
+  return write as Write<unknown, unknown, unknown>
 }
 
 function newChangeId(): string {
@@ -68,7 +78,11 @@ async function alreadyLogged(tx: Executor, change_id: string) {
   return rows.length > 0
 }
 
-function appendUnsent<Input, Args>(tx: Executor, write: Write<Input, Args>, change: Change<Args>) {
+function appendUnsent<Input, Args, Response>(
+  tx: Executor,
+  write: Write<Input, Args, Response>,
+  change: Change<Args>
+) {
   const { change_id, member_id } = change
   const encoded = JSON.stringify(change.args)
   const args = sql`${encoded}`
@@ -79,13 +93,16 @@ function appendUnsent<Input, Args>(tx: Executor, write: Write<Input, Args>, chan
     .catch(driverError)
 }
 
-function buildApplyAndLog<Input, Args>(write: Write<Input, Args>, call: WriteCall<Input>) {
+function buildApplyAndLog<Input, Args, Response>(
+  write: Write<Input, Args, Response>,
+  call: WriteCall<Input>
+) {
   return async (tx: Executor): Promise<AppliedWrite> => {
     const { member_id, input } = call
     const change_id = newChangeId()
     const seen = await alreadyLogged(tx, change_id)
 
-    if (seen) return { change_id, changes: NO_TABLE_CHANGES, logged: false }
+    if (seen) return { change_id, changes: NO_TABLE_CHANGES, logged: false, response: undefined }
 
     const now = new Date()
     const args = await write.build({ tx, member_id, now }, input)
@@ -93,13 +110,15 @@ function buildApplyAndLog<Input, Args>(write: Write<Input, Args>, call: WriteCal
 
     await appendUnsent(tx, write, { change_id, member_id, args })
 
-    return { change_id, changes, logged: true }
+    const response = write.respond?.(args)
+
+    return { change_id, changes, logged: true, response }
   }
 }
 
-export function runWrite<Input, Args>(
+export function runWrite<Input, Args, Response>(
   db: Database,
-  write: Write<Input, Args>,
+  write: Write<Input, Args, Response>,
   call: WriteCall<Input>
 ) {
   const run = buildApplyAndLog(write, call)

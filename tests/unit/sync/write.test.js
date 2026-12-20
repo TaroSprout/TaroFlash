@@ -135,6 +135,20 @@ describe('running a write', () => {
     })
   })
 
+  test('a write hands back the response it declares, worked out from its built args', async () => {
+    const answerNote = defineWrite({
+      name: 'answer_note',
+      format: 1,
+      build: (ctx, input) => ({ body: `${input.body}!` }),
+      apply: addNote.apply,
+      respond: (args) => ({ stored: args.body })
+    })
+
+    const result = await run(answerNote, { body: 'hello' })
+
+    expect(result.response).toEqual({ stored: 'hello!' })
+  })
+
   test('a write that touches no tables is still logged', async () => {
     const result = await run(touchNothing, null)
 

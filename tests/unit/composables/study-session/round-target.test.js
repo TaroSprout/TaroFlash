@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { FOIL_POINTS_FACTOR, passPoints } from '@shared/rewards'
-import { isBossStage, roundTarget, standingAt } from '@/composables/study-session/round-target'
+import { roundTarget, standingAt } from '@/composables/study-session/round-target'
 
 describe('roundTarget', () => {
   const HAND = [{ recall: 0.9, risk: 0.1, hardness: 0 }]
@@ -95,13 +95,5 @@ describe('standingAt', () => {
 
   test('a round with no target never reaches it', () => {
     expect(standingAt(0, { points: 10, fortune: 1.5 }).reached).toBe(false)
-  })
-})
-
-describe('isBossStage', () => {
-  test('marks every third stage as a boss', () => {
-    const stages = [1, 2, 3, 4, 5, 6].filter(isBossStage)
-
-    expect(stages).toEqual([3, 6])
   })
 })

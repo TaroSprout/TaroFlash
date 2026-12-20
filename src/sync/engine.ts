@@ -14,13 +14,13 @@ import {
   eraseWrite,
   runWrite,
   type InputOf,
+  type ResponseOf,
   type Write,
-  type WriteResult,
   type WriteSet
 } from './write'
 
 export type WritePort<W extends WriteSet> = {
-  [K in keyof W]: (member_id: string, input: InputOf<W[K]>) => Promise<WriteResult>
+  [K in keyof W]: (member_id: string, input: InputOf<W[K]>) => Promise<ResponseOf<W[K]>>
 }
 
 export type ReadPort = {
@@ -41,16 +41,16 @@ type Hooks = {
 
 type Engines = { db: Database; registry: WriteRegistry; hooks: Hooks }
 
-function writeCall(db: Database, write: Write<unknown, unknown>, hooks: Hooks) {
-  return async (member_id: string, input: unknown): Promise<WriteResult> => {
-    const { change_id, changes, logged } = await runWrite(db, write, { member_id, input })
+function writeCall(db: Database, write: Write<unknown, unknown, unknown>, hooks: Hooks) {
+  return async (member_id: string, input: unknown): Promise<unknown> => {
+    const { changes, logged, response } = await runWrite(db, write, { member_id, input })
     const tables = hooks.widen(changes)
 
     hooks.hub.announce(tables)
 
     if (logged) void hooks.logged.emit(member_id)
 
-    return { change_id, tables, logged }
+    return response
   }
 }
 

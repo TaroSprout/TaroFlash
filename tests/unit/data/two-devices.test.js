@@ -1,7 +1,7 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { readUnsent } from '@/sync/unsent'
 import { createChangeServer } from '@tests/helpers/change-server.js'
-import { createdId, openDeviceEngine } from '@tests/helpers/device-engine.js'
+import { createdId, loggedEntry, openDeviceEngine } from '@tests/helpers/device-engine.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 
 const MEMBER = 'member-a'
@@ -82,16 +82,10 @@ afterEach(async () => {
 describe('two devices for one member', () => {
   test('a deck create, edit and delete land identically on the second device', async () => {
     const writes = device_a.engine.writes
-    const kept = await createdId(
-      device_a,
-      MEMBER,
-      await writes.createDeck(MEMBER, { title: 'Kept' })
-    )
-    const gone = await createdId(
-      device_a,
-      MEMBER,
-      await writes.createDeck(MEMBER, { title: 'Gone' })
-    )
+    await writes.createDeck(MEMBER, { title: 'Kept' })
+    const kept = await createdId(device_a, MEMBER)
+    await writes.createDeck(MEMBER, { title: 'Gone' })
+    const gone = await createdId(device_a, MEMBER)
 
     await sync(device_a, device_b)
     expect(await decks(device_b)).toEqual(await decks(device_a))
@@ -107,9 +101,11 @@ describe('two devices for one member', () => {
 
   test('a rating and a reset give the second device the same review state', async () => {
     const writes = device_a.engine.writes
-    const deck_id = await createdId(device_a, MEMBER, await writes.createDeck(MEMBER, {}))
+    await writes.createDeck(MEMBER, {})
+    const deck_id = await createdId(device_a, MEMBER)
     const card = { deck_id, after: null, before: null }
-    const card_id = await createdId(device_a, MEMBER, await writes.createCard(MEMBER, card))
+    await writes.createCard(MEMBER, card)
+    const card_id = await createdId(device_a, MEMBER)
 
     await writes.rateCard(MEMBER, rating(card_id, T1, 1))
     await sync(device_a, device_b)
@@ -131,7 +127,8 @@ describe('two devices for one member', () => {
     const writes = device_a.engine.writes
     server.setOffline(true)
 
-    const first = await writes.createDeck(MEMBER, { title: 'Offline one' })
+    await writes.createDeck(MEMBER, { title: 'Offline one' })
+    const first = await loggedEntry(device_a, MEMBER)
     await writes.createDeck(MEMBER, { title: 'Offline two' })
     await device_a.pass(MEMBER)
 

@@ -1,4 +1,4 @@
-import { BOSS_EVERY, isBossStage } from '@/composables/study-session'
+import { BOSS_EVERY, isBossStage } from '@shared/run-climb'
 
 export type RoundWindow = 'arch' | 'porthole' | 'leaf' | 'window'
 

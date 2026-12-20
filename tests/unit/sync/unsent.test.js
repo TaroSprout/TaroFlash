@@ -11,6 +11,7 @@ import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { changed, notes } from '@tests/helpers/note-tables.js'
 import { pluck } from '@tests/helpers/pluck.js'
+import { lastUnsentId } from '@tests/helpers/unsent-changes.js'
 
 let db
 let engine
@@ -28,8 +29,8 @@ async function openChanges(path) {
 }
 
 async function record(body, member_id = 'member-a') {
-  const { change_id } = await engine.writes.addNote(member_id, { body })
-  return change_id
+  await engine.writes.addNote(member_id, { body })
+  return lastUnsentId(db, member_id)
 }
 
 async function unsentBodies(member_id = 'member-a') {
@@ -109,18 +110,19 @@ describe('persistence', () => {
   test('entries survive closing and reopening the database', async () => {
     const path = join(dir, 'device.db')
     const file_db = await openChanges(path)
-    const made = await createDeviceEngine(file_db, {
+    await createDeviceEngine(file_db, {
       writes: { addNote },
       tables: [notes]
     }).writes.addNote('member-a', {
       body: 'kept'
     })
+    const made = await lastUnsentId(file_db)
     await file_db.close()
 
     const reopened = await openChanges(path)
     const entries = await readUnsent(reopened, 'member-a')
     await reopened.close()
 
-    expect(entries.map((entry) => entry.change_id)).toEqual([made.change_id])
+    expect(entries.map((entry) => entry.change_id)).toEqual([made])
   })
 })

@@ -2,10 +2,12 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 
 import { createWriteRegistry } from '@/sync/registry'
 import { readUnsent } from '@/sync/unsent'
+import { deviceTables } from '@/data/device-tables'
 import { deviceWrites } from '@/data/device-writes'
 import { reviewWrites } from '@/data/reviews'
 import {
   loggedArgs,
+  loggedEntry,
   openDeviceEngine,
   replayEntries,
   seedCard,
@@ -15,7 +17,7 @@ import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { firstRow } from '@tests/helpers/query-rows.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
-import { namesOf } from '@tests/helpers/table-names.js'
+import { watchTouched } from '@tests/helpers/watch-probes.js'
 
 const MEMBER = 'member-a'
 const OTHER = 'member-b'
@@ -36,8 +38,14 @@ async function openDevice() {
   ;({ db, engine } = device)
 }
 
-function argsOf(result, member_id = MEMBER) {
-  return loggedArgs(device, member_id, result)
+function lastArgs(member_id = MEMBER) {
+  return loggedArgs(device, member_id)
+}
+
+async function touchedBy(write) {
+  const touched = watchTouched(engine, deviceTables)
+  await write()
+  return touched.names()
 }
 
 function addDeck(member_id = MEMBER) {
@@ -127,10 +135,10 @@ describe('rating a card', () => {
   test('stores the schedule and one log row for the member and logs the change', async () => {
     const deck_id = await addDeck()
     const card_id = await addCard(deck_id)
-    const result = await rate(card_id, T1, 1)
-    const args = await argsOf(result)
+    const touched = await touchedBy(() => rate(card_id, T1, 1))
+    const { change_id, args } = await loggedEntry(device, MEMBER)
 
-    expect(namesOf(result.tables)).toEqual(['review_logs', 'reviews'])
+    expect(touched).toEqual(['review_logs', 'reviews'])
     expect(await reviewRow(card_id)).toMatchObject({
       member_id: MEMBER,
       created_at: T1,
@@ -153,18 +161,19 @@ describe('rating a card', () => {
       think_ms: 1200,
       help_used: 0
     })
-    expect(await unsentIds(db, MEMBER)).toContain(result.change_id)
+    expect(await unsentIds(db, MEMBER)).toContain(change_id)
   })
 
   test('a missing card or another member card stores nothing and is still logged', async () => {
     const their_deck = await addDeck(OTHER)
     const theirs = await addCard(their_deck, OTHER)
 
-    const missing = await rate('missing', T1, 1)
-    const foreign = await rate(theirs, T1, 1)
+    const missing = await touchedBy(() => rate('missing', T1, 1))
+    const foreign = await touchedBy(() => rate(theirs, T1, 1))
 
-    expect(missing).toMatchObject({ tables: [], logged: true })
-    expect(foreign).toMatchObject({ tables: [], logged: true })
+    expect(missing).toEqual([])
+    expect(foreign).toEqual([])
+    expect(await unsentIds(db, MEMBER)).toHaveLength(2)
     expect(await reviewRows()).toEqual([])
     expect(await logRows()).toEqual([])
   })
@@ -173,8 +182,10 @@ describe('rating a card', () => {
     const deck_id = await addDeck()
     const card_id = await addCard(deck_id)
 
-    const first = await argsOf(await rate(card_id, T1, 1))
-    const second = await argsOf(await rate(card_id, T2, 2))
+    await rate(card_id, T1, 1)
+    const first = await lastArgs()
+    await rate(card_id, T2, 2)
+    const second = await lastArgs()
 
     expect(first.log_id[14]).toBe('7')
     expect(second.log_id[14]).toBe('7')
@@ -186,9 +197,10 @@ describe('rating a card', () => {
     const card_id = await addCard(deck_id)
     await rate(card_id, T1, 1)
 
-    const again = await rate(card_id, T1, 2)
+    const again = await touchedBy(() => rate(card_id, T1, 2))
 
-    expect(again).toMatchObject({ tables: [], logged: true })
+    expect(again).toEqual([])
+    expect(await unsentIds(db, MEMBER)).toHaveLength(4)
     expect(await logRows()).toHaveLength(1)
     expect(await reviewRow(card_id)).toMatchObject({ reps: 1 })
   })
@@ -229,9 +241,9 @@ describe('newest review wins', () => {
     const card_id = await addCard(deck_id)
     await rate(card_id, T2, 2)
 
-    const older = await rate(card_id, T1, 1)
+    const older = await touchedBy(() => rate(card_id, T1, 1))
 
-    expect(namesOf(older.tables)).toEqual(['review_logs'])
+    expect(older).toEqual(['review_logs'])
     expect(await reviewRow(card_id)).toMatchObject({ last_review: T2, reps: 2 })
   })
 })
@@ -248,9 +260,9 @@ describe('resetting a deck', () => {
     await rate(kept, T1, 1)
     await rate(theirs, T1, 1, OTHER)
 
-    const result = await reset(deck_id)
+    const touched = await touchedBy(() => reset(deck_id))
 
-    expect(namesOf(result.tables)).toEqual(['review_logs', 'reviews'])
+    expect(touched).toEqual(['review_logs', 'reviews'])
     const expected = [kept, theirs].sort((a, b) => a.localeCompare(b))
     const left = await reviewRows()
     const logs = await db.query('select card_id from review_logs order by card_id')
@@ -264,9 +276,9 @@ describe('resetting a deck', () => {
     await rate(card_id, T1, 1)
     await db.exec('delete from reviews')
 
-    const result = await reset(deck_id)
+    const touched = await touchedBy(() => reset(deck_id))
 
-    expect(namesOf(result.tables)).toEqual(['review_logs'])
+    expect(touched).toEqual(['review_logs'])
     expect(await logRows()).toEqual([])
   })
 
@@ -274,9 +286,10 @@ describe('resetting a deck', () => {
     const deck_id = await addDeck()
     await engine.writes.deleteDeck(MEMBER, { id: deck_id })
 
-    const result = await reset(deck_id)
+    const touched = await touchedBy(() => reset(deck_id))
 
-    expect(result).toMatchObject({ tables: [], logged: true })
+    expect(touched).toEqual([])
+    expect(await unsentIds(db, MEMBER)).toHaveLength(3)
   })
 })
 
