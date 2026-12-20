@@ -14,7 +14,7 @@ import {
 } from './engine'
 import type { ReadListener } from './live-reads'
 import type { Read, ReadCall } from './read'
-import type { SyncSpec } from './start-sync'
+import type { SyncSpec } from './sync-loop'
 import { changeUpgrades } from './upgrades'
 import type { WriteSet } from './write'
 
