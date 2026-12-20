@@ -1,13 +1,21 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { readUnsent } from '@/sync/unsent'
 import { createChangeServer } from '@tests/helpers/change-server.js'
-import { createdId, loggedEntry, openDeviceEngine } from '@tests/helpers/device-engine.js'
+import {
+  createdId,
+  loggedEntry,
+  openDeviceEngine,
+  placeCard,
+  seedCard,
+  seedDeck
+} from '@tests/helpers/device-engine.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 
 const MEMBER = 'member-a'
 const OTHER = 'member-b'
 const T1 = '2026-12-18T10:00:00.000Z'
 const T2 = '2026-12-18T11:00:00.000Z'
+const T3 = '2026-12-18T12:00:00.000Z'
 
 let device_a
 let device_b
@@ -15,19 +23,46 @@ let server
 
 async function openDevice() {
   const device = await openDeviceEngine()
-  const state = { member: null }
+  const state = { member: null, held: false, during: null }
 
   device.sync = startFakeSync(device.engine, {
-    send: (batch) => server.send(state.member)(batch),
-    pull: (after, limit) => server.pull(state.member)(after, limit),
+    send: (batch) => {
+      if (state.held) return Promise.reject(new Error('held'))
+      return server.send(state.member)(batch)
+    },
+    pull: async (after, limit) => {
+      const during = state.during
+      state.during = null
+      await during?.()
+      return server.pull(state.member)(after, limit)
+    },
     member: () => state.member
   })
   device.pass = (member_id) => {
     state.member = member_id
     return device.sync.pass()
   }
+  device.pullWhile = async (during, member_id = MEMBER) => {
+    state.held = true
+    state.during = during
+    await device.pass(member_id)
+    state.held = false
+  }
 
   return device
+}
+
+async function sharedCard() {
+  const deck_id = await seedDeck(device_a, MEMBER)
+  const card_id = await seedCard(device_a, MEMBER, deck_id)
+  await sync(device_a, device_b)
+  return { deck_id, card_id }
+}
+
+async function bothDevices(table, order) {
+  const on_a = await rowsOf(device_a, table, order)
+  expect(await rowsOf(device_b, table, order)).toEqual(on_a)
+  return on_a
 }
 
 async function sync(from, to, member_id = MEMBER) {
@@ -158,6 +193,112 @@ describe('two devices for one member', () => {
     expect(await readUnsent(device_a.db, MEMBER)).toEqual([])
     const titles = (await rowsOf(device_b, 'decks', 'id')).map((deck) => deck.title).sort()
     expect(titles).toEqual(['Offline one', 'Offline two'])
+  })
+
+  test('a title edited on both devices ends as the later-sent edit on both', async () => {
+    const deck_id = await seedDeck(device_a, MEMBER, { title: 'Start' })
+    await sync(device_a, device_b)
+
+    await device_b.engine.writes.editDeck(MEMBER, { id: deck_id, fields: { title: 'From B' } })
+    await device_b.pass(MEMBER)
+    await device_a.pullWhile(() =>
+      device_a.engine.writes.editDeck(MEMBER, { id: deck_id, fields: { title: 'From A' } })
+    )
+    await sync(device_a, device_b)
+
+    const decks = await bothDevices('decks', 'id')
+    expect(decks).toEqual([expect.objectContaining({ id: deck_id, title: 'From A' })])
+  })
+
+  test('edits to different fields of one card both land on both devices', async () => {
+    const { card_id } = await sharedCard()
+
+    await device_b.engine.writes.editCard(MEMBER, { id: card_id, fields: { front_text: 'front' } })
+    await device_b.pass(MEMBER)
+    await device_a.pullWhile(() =>
+      device_a.engine.writes.editCard(MEMBER, { id: card_id, fields: { back_text: 'back' } })
+    )
+    await sync(device_a, device_b)
+
+    const cards = await bothDevices('cards', 'id')
+    expect(cards).toEqual([expect.objectContaining({ front_text: 'front', back_text: 'back' })])
+  })
+
+  test('a card made in a deck the other device deleted is dropped on both, and still sent', async () => {
+    const deck_id = await seedDeck(device_a, MEMBER)
+    await sync(device_a, device_b)
+
+    await device_b.engine.writes.deleteDeck(MEMBER, { id: deck_id })
+    await device_b.pass(MEMBER)
+    await device_a.pullWhile(() => placeCard(device_a.engine, MEMBER, deck_id))
+
+    expect(await rowsOf(device_a, 'decks', 'id')).toEqual([])
+    expect(await rowsOf(device_a, 'cards', 'id')).toEqual([])
+
+    await sync(device_a, device_b)
+
+    expect(await bothDevices('decks', 'id')).toEqual([])
+    expect(await bothDevices('cards', 'id')).toEqual([])
+    expect(server.entries(MEMBER).at(-1).write_name).toBe('create_card')
+  })
+
+  test('a deck deleted but unsent stays gone, with its cards, when an earlier card edit arrives', async () => {
+    const { deck_id, card_id } = await sharedCard()
+
+    await device_b.engine.writes.editCard(MEMBER, { id: card_id, fields: { front_text: 'edit' } })
+    await device_b.pass(MEMBER)
+    await device_a.pullWhile(() => device_a.engine.writes.deleteDeck(MEMBER, { id: deck_id }))
+
+    expect(await rowsOf(device_a, 'decks', 'id')).toEqual([])
+    expect(await rowsOf(device_a, 'cards', 'id')).toEqual([])
+  })
+
+  test('an unsent rating pulled over keeps one log and schedules from the latest review', async () => {
+    const { card_id } = await sharedCard()
+
+    await device_b.engine.writes.rateCard(MEMBER, rating(card_id, T1, 1))
+    await device_b.pass(MEMBER)
+    await device_a.pullWhile(() => device_a.engine.writes.rateCard(MEMBER, rating(card_id, T2, 2)))
+
+    const [reviews, logs] = await reviewState(device_a)
+    expect(logs.filter((log) => log.review === T2)).toHaveLength(1)
+    expect(logs).toHaveLength(2)
+    expect(reviews).toEqual([expect.objectContaining({ card_id, last_review: T2, reps: 2 })])
+
+    await sync(device_a, device_b)
+
+    expect(await reviewState(device_b)).toEqual(await reviewState(device_a))
+  })
+
+  test('a reset ordered before an unsent rating keeps the rating on both devices', async () => {
+    const { deck_id, card_id } = await sharedCard()
+    await device_a.engine.writes.rateCard(MEMBER, rating(card_id, T1, 1))
+    await sync(device_a, device_b)
+
+    await device_b.engine.writes.resetDeckReviews(MEMBER, { deck_id })
+    await device_b.pass(MEMBER)
+    await device_a.pullWhile(() => device_a.engine.writes.rateCard(MEMBER, rating(card_id, T2, 2)))
+    await sync(device_a, device_b)
+
+    expect(await reviewState(device_b)).toEqual(await reviewState(device_a))
+    const [reviews, logs] = await reviewState(device_a)
+    expect(reviews).toEqual([expect.objectContaining({ card_id, last_review: T2, reps: 2 })])
+    expect(logs).toEqual([expect.objectContaining({ review: T2 })])
+  })
+
+  test('a rating made after pulling a reset survives the next pull', async () => {
+    const { deck_id, card_id } = await sharedCard()
+    await device_a.engine.writes.rateCard(MEMBER, rating(card_id, T1, 1))
+    await sync(device_a, device_b)
+
+    await device_b.engine.writes.resetDeckReviews(MEMBER, { deck_id })
+    await sync(device_b, device_a)
+    await device_a.engine.writes.rateCard(MEMBER, rating(card_id, T3, 3))
+    await sync(device_a, device_b)
+
+    expect(await reviewState(device_b)).toEqual(await reviewState(device_a))
+    const [reviews] = await reviewState(device_a)
+    expect(reviews).toEqual([expect.objectContaining({ card_id, last_review: T3, reps: 3 })])
   })
 })
 
