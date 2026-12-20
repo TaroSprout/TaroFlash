@@ -8,7 +8,7 @@ import {
 } from '@/platform/database'
 import type { WriteRegistry } from './registry'
 import type { PulledEntry } from './remote'
-import { rewindUnsent, type Rewinder } from './rewind'
+import { rewindPending, type Rewinder } from './rewind'
 import {
   NO_TABLE_CHANGES,
   type ChangeRecorder,
@@ -17,7 +17,7 @@ import {
 } from './table-changes'
 import { syncCursors } from './tables/sync-cursors'
 import { journaled } from './undo-journal'
-import { dropUnsent, readUnsent, type UnsentChange } from './unsent'
+import { readPending, settlePulled, type UnsentChange } from './unsent'
 import type { ReplayableWrite } from './write'
 
 type Lookup = Pick<WriteRegistry, 'find'>
@@ -86,7 +86,7 @@ async function applyAll(queries: TypedQueries, member_id: string, steps: readonl
 function replayable(change: UnsentChange, registry: Lookup): ReplayStep {
   const lookup = registry.find(change.write_name, change.format)
 
-  if (lookup.status !== 'found') throw new Error(`unsent write ${change.write_name} is not known`)
+  if (lookup.status !== 'found') throw new Error(`pending write ${change.write_name} is not known`)
 
   return { write: lookup.write, args: change.args, change_id: change.change_id }
 }
@@ -101,9 +101,9 @@ async function replayAll(page_tx: PageTx, member_id: string, steps: readonly Rep
   }
 }
 
-async function replayUnsent(page_tx: PageTx, member_id: string, registry: Lookup) {
-  const unsent = await readUnsent(page_tx.tx, member_id)
-  const steps = unsent.map((change) => replayable(change, registry))
+async function replayPending(page_tx: PageTx, member_id: string, registry: Lookup) {
+  const pending = await readPending(page_tx.tx, member_id)
+  const steps = pending.map((change) => replayable(change, registry))
 
   await replayAll(page_tx, member_id, steps)
 }
@@ -114,10 +114,10 @@ async function applyFresh(page_tx: PageTx, batch: PullBatch, store: PageStore) {
   const pulled_steps = ready.map(({ entry, write }) => ({ write, args: entry.args }))
   const pulled_ids = ready.map(({ entry }) => entry.change_id)
 
-  await rewindUnsent(page_tx, member_id, store.rewinder)
+  await rewindPending(page_tx, member_id, store.rewinder)
   await applyAll(recorded.queries, member_id, pulled_steps)
-  await dropUnsent(tx, member_id, pulled_ids)
-  await replayUnsent(page_tx, member_id, store.registry)
+  await settlePulled(tx, member_id, pulled_ids)
+  await replayPending(page_tx, member_id, store.registry)
 
   const last_seq = ready[ready.length - 1].entry.seq
 

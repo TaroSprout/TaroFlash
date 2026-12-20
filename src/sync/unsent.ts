@@ -10,25 +10,27 @@ export type UnsentChange = {
   args: unknown
 }
 
+const columns = {
+  change_id: unsentChanges.change_id,
+  member_id: unsentChanges.member_id,
+  write_name: unsentChanges.write_name,
+  format: unsentChanges.format,
+  args: unsentChanges.args
+}
+
 export function readUnsent(
   db: Executor,
   member_id: string,
   limit?: number
 ): Promise<UnsentChange[]> {
-  const columns = {
-    change_id: unsentChanges.change_id,
-    member_id: unsentChanges.member_id,
-    write_name: unsentChanges.write_name,
-    format: unsentChanges.format,
-    args: unsentChanges.args
-  }
-
   const belongs_to_member = eq(unsentChanges.member_id, member_id)
+  const not_sent = eq(unsentChanges.sent, false)
+  const waiting = and(belongs_to_member, not_sent)
 
   const in_order = typedQueries(db)
     .select(columns)
     .from(unsentChanges)
-    .where(belongs_to_member)
+    .where(waiting)
     .orderBy(unsentChanges.position)
 
   if (limit === undefined) return in_order.catch(driverError)
@@ -36,24 +38,35 @@ export function readUnsent(
   return in_order.limit(limit).catch(driverError)
 }
 
-async function deleteUnsent(db: Executor, change_ids: readonly string[], member_id?: string) {
+export function readPending(tx: Executor, member_id: string): Promise<UnsentChange[]> {
+  const belongs_to_member = eq(unsentChanges.member_id, member_id)
+
+  return typedQueries(tx)
+    .select(columns)
+    .from(unsentChanges)
+    .where(belongs_to_member)
+    .orderBy(unsentChanges.position)
+    .catch(driverError)
+}
+
+export async function markSent(db: Executor, change_ids: readonly string[]): Promise<void> {
   if (change_ids.length === 0) return
 
   const listed = inArray(unsentChanges.change_id, [...change_ids])
-  const owned = member_id === undefined ? undefined : eq(unsentChanges.member_id, member_id)
-  const doomed = and(listed, owned)
 
-  await typedQueries(db).delete(unsentChanges).where(doomed).catch(driverError)
+  await typedQueries(db).update(unsentChanges).set({ sent: true }).where(listed).catch(driverError)
 }
 
-export function removeSent(db: Executor, change_ids: readonly string[]): Promise<void> {
-  return deleteUnsent(db, change_ids)
-}
-
-export function dropUnsent(
+export async function settlePulled(
   tx: Executor,
   member_id: string,
   change_ids: readonly string[]
 ): Promise<void> {
-  return deleteUnsent(tx, change_ids, member_id)
+  if (change_ids.length === 0) return
+
+  const listed = inArray(unsentChanges.change_id, [...change_ids])
+  const owned = eq(unsentChanges.member_id, member_id)
+  const settled = and(listed, owned)
+
+  await typedQueries(tx).delete(unsentChanges).where(settled).catch(driverError)
 }

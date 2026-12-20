@@ -162,7 +162,7 @@ async function restoreRow(rewind_tx: RewindTx, rewinder: Rewinder, entry: Journa
   rewind_tx.recorded.note({ verb: restore.verb, table: entry.table_name, touched: 1 })
 }
 
-export async function rewindUnsent(rewind_tx: RewindTx, member_id: string, rewinder: Rewinder) {
+export async function rewindPending(rewind_tx: RewindTx, member_id: string, rewinder: Rewinder) {
   const { tx } = rewind_tx
 
   await tx.exec('PRAGMA defer_foreign_keys = ON')

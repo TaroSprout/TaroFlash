@@ -12,7 +12,7 @@ import { startMemberSync, type SyncChanges, type SyncSpec } from './start-sync'
 import { changeRecorder, type ChangeRecorder } from './table-changes'
 import { createTouchedHub, type TouchedHub } from './touched'
 import { installUndoJournal } from './undo-journal'
-import { readUnsent, removeSent } from './unsent'
+import { markSent, readUnsent } from './unsent'
 import {
   eraseWrite,
   runWrite,
@@ -96,7 +96,7 @@ function syncChanges({ db, registry, recorder, hooks, rewinder }: Engines): Sync
 
   return {
     readUnsent: (member_id: string, limit?: number) => readUnsent(db, member_id, limit),
-    removeSent: (change_ids: readonly string[]) => removeSent(db, change_ids),
+    markSent: (change_ids: readonly string[]) => markSent(db, change_ids),
     readCursor: (member_id: string) => readCursor(db, member_id),
     applyPulledPage: applyPulled
   }
