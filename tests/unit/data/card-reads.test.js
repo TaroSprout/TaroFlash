@@ -11,26 +11,41 @@ import { deviceDatabasePlugin } from '@/composables/device-database'
 import { deviceWrites } from '@/data/device-writes'
 import { useDeckCards } from '@/composables/data'
 import { openDeviceEngine, seedCard, seedDeck } from '@tests/helpers/device-engine.js'
+import { fakeSync } from '@tests/helpers/fake-sync.js'
 
 const MEMBER = 'member-a'
 
 let db
 let engine
+let device
+let sync
 let mounted
+
+const sendMock = vi.fn()
+const pullMock = vi.fn()
+
+function echo(outgoing) {
+  return Promise.resolve(outgoing.map(({ change_id }) => ({ change_id })))
+}
+
+function pullPage(entries) {
+  pullMock.mockResolvedValueOnce({ entries, has_more: false })
+  return sync.follow(MEMBER)
+}
 
 function mount(deck_id) {
   const boot = () => Promise.resolve({ status: 'ready', engine })
-  const plugin = deviceDatabasePlugin({ writes: deviceWrites, boot })
+  const plugin = deviceDatabasePlugin({ writes: deviceWrites, sync: () => sync.spec, boot })
   mounted = withSetup(() => useDeckCards(deck_id), { plugins: [plugin] })
   return mounted.result
 }
 
 function addDeck() {
-  return seedDeck(engine, MEMBER)
+  return seedDeck(device, MEMBER)
 }
 
 function addCard(deck_id, place = {}) {
-  return seedCard(engine, MEMBER, deck_id, place)
+  return seedCard(device, MEMBER, deck_id, place)
 }
 
 function ids(list) {
@@ -38,7 +53,13 @@ function ids(list) {
 }
 
 beforeEach(async () => {
-  ;({ db, engine } = await openDeviceEngine())
+  device = await openDeviceEngine()
+  ;({ db, engine } = device)
+  sendMock.mockReset()
+  sendMock.mockImplementation(echo)
+  pullMock.mockReset()
+  pullMock.mockResolvedValue({ entries: [], has_more: false })
+  sync = fakeSync({ send: sendMock, pull: pullMock })
 })
 
 afterEach(async () => {
@@ -111,7 +132,7 @@ describe('useDeckCards', () => {
       recorded_at: '2026-12-19T00:00:00Z'
     }
 
-    await engine.sync.applyPulledPage(MEMBER, [entry])
+    await pullPage([entry])
     await flushPromises()
 
     expect(ids(data.value)).toEqual([args.id])

@@ -3,6 +3,7 @@ import { createIsolatedHook, type EventHook } from '@/utils/event-hook'
 import { applyPulledPage, readCursor } from './pulled-page'
 import { createWriteRegistry, type WriteRegistry } from './registry'
 import type { PulledEntry } from './remote'
+import { startMemberSync, type SyncChanges, type SyncSpec } from './start-sync'
 import { createTouchedHub, type TouchedHub } from './touched'
 import { readUnsent, removeSent } from './unsent'
 import {
@@ -49,7 +50,7 @@ function writePort<W extends WriteSet>(db: Database, writes: W, hooks: Hooks) {
   return Object.fromEntries(calls) as WritePort<W>
 }
 
-function syncPort({ db, registry, hooks }: Engines) {
+function syncChanges({ db, registry, hooks }: Engines): SyncChanges {
   async function applyPulled(member_id: string, entries: readonly PulledEntry[]) {
     const result = await applyPulledPage({ db, registry }, member_id, entries)
 
@@ -62,12 +63,28 @@ function syncPort({ db, registry, hooks }: Engines) {
     readUnsent: (member_id: string, limit?: number) => readUnsent(db, member_id, limit),
     removeSent: (change_ids: readonly string[]) => removeSent(db, change_ids),
     readCursor: (member_id: string) => readCursor(db, member_id),
-    applyPulledPage: applyPulled,
-    onLogged: hooks.logged.on
+    applyPulledPage: applyPulled
   }
 }
 
-export type SyncPort = ReturnType<typeof syncPort>
+function syncStarter(changes: SyncChanges, logged: EventHook<string>) {
+  let active: (() => void) | null = null
+
+  return (spec: SyncSpec): (() => void) => {
+    if (active) throw new Error('sync is already running on this engine')
+
+    const stop = startMemberSync(changes, logged.on, spec)
+    const own = () => {
+      if (active !== own) return
+
+      active = null
+      stop()
+    }
+
+    active = own
+    return own
+  }
+}
 
 export function createDeviceEngine<W extends WriteSet>(db: Database, writes: W) {
   const registry = createWriteRegistry()
@@ -80,10 +97,12 @@ export function createDeviceEngine<W extends WriteSet>(db: Database, writes: W) 
 
   const reads: ReadPort = { reader: readOnly(db), onTouched: hub.on }
 
+  const changes = syncChanges({ db, registry, hooks })
+
   return {
     writes: writePort(db, writes, hooks),
     reads,
-    sync: syncPort({ db, registry, hooks })
+    startSync: syncStarter(changes, logged)
   }
 }
 

@@ -3,7 +3,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { upgradeDatabase } from '@/platform/database/upgrade'
-import { changeUpgrades, createDeviceEngine } from '@/sync'
+import { createDeviceEngine } from '@/sync/engine'
+import { readUnsent, removeSent } from '@/sync/unsent'
+import { changeUpgrades } from '@/sync/upgrades'
 import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
@@ -11,7 +13,6 @@ import { pluck } from '@tests/helpers/pluck.js'
 
 let db
 let engine
-let changes
 
 const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
   await tx.exec('insert into notes (body) values (?)', [args.body])
@@ -31,14 +32,13 @@ async function record(body, member_id = 'member-a') {
 }
 
 async function unsentBodies(member_id = 'member-a') {
-  const args = pluck(await changes.readUnsent(member_id), 'args')
+  const args = pluck(await readUnsent(db, member_id), 'args')
   return pluck(args, 'body')
 }
 
 beforeEach(async () => {
   db = await openChanges()
   engine = createDeviceEngine(db, { addNote })
-  changes = engine.sync
 })
 
 afterEach(async () => {
@@ -67,7 +67,7 @@ describe('reading', () => {
   test('order holds across removals', async () => {
     const first = await record('first')
     await record('second')
-    await changes.removeSent([first])
+    await removeSent(db, [first])
     await record('third')
 
     expect(await unsentBodies()).toEqual(['second', 'third'])
@@ -80,7 +80,7 @@ describe('removing sent entries', () => {
     const second = await record('second')
     await record('third')
 
-    await changes.removeSent([first, second])
+    await removeSent(db, [first, second])
 
     expect(await unsentBodies()).toEqual(['third'])
   })
@@ -88,7 +88,7 @@ describe('removing sent entries', () => {
   test('an empty list removes nothing', async () => {
     await record('kept')
 
-    await changes.removeSent([])
+    await removeSent(db, [])
 
     expect(await unsentBodies()).toEqual(['kept'])
   })
@@ -114,7 +114,7 @@ describe('persistence', () => {
     await file_db.close()
 
     const reopened = await openChanges(path)
-    const entries = await createDeviceEngine(reopened, { addNote }).sync.readUnsent('member-a')
+    const entries = await readUnsent(reopened, 'member-a')
     await reopened.close()
 
     expect(entries.map((entry) => entry.change_id)).toEqual([made.change_id])

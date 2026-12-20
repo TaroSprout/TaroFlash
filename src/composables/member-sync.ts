@@ -1,24 +1,26 @@
-import type { Plugin } from 'vue'
+import { computed, type ComputedRef } from 'vue'
 import { pullChanges, sendChanges } from '@/api/changes'
+import { memberLoaded } from '@/api/members'
+import { useMemberStore } from '@/stores/member'
 import { useNoticeStore } from '@/stores/notice-store'
-import { createSyncLoop, pullMember, sendBatch, syncPass, type SyncPort } from '@/sync'
+import { sessionEvents } from '@/stores/session'
+import type { SyncSpec } from '@/sync'
 import { raiseSyncUpdateNotice } from './device-database-notice'
-import { startWhenDeviceReady } from './device-ready'
-import { runForPaidMember } from './paid-member'
 
-function syncForPaidMember(sync: SyncPort): () => void {
-  const send = sendBatch(sync, sendChanges)
-  const pull = pullMember(sync, pullChanges)
-  const step = syncPass(send, pull)
-  const notice = useNoticeStore()
-  const onHalt = () => raiseSyncUpdateNotice(notice)
+function usePaidMemberId(): ComputedRef<string | null> {
+  const member = useMemberStore()
 
-  return runForPaidMember(
-    (current_member) => createSyncLoop(step, current_member, { onHalt }),
-    sync.onLogged
-  )
+  return computed(() => (member.plan === 'paid' ? (member.id ?? null) : null))
 }
 
-export function memberSyncPlugin(): Plugin {
-  return startWhenDeviceReady(syncForPaidMember)
+export function memberSync(): SyncSpec {
+  const paid_member_id = usePaidMemberId()
+  const notice = useNoticeStore()
+
+  return {
+    remote: { send: sendChanges, pull: pullChanges },
+    current_member: () => paid_member_id.value,
+    wake: [sessionEvents.signedIn.on, memberLoaded.on],
+    onHalt: () => raiseSyncUpdateNotice(notice)
+  }
 }

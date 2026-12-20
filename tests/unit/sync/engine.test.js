@@ -1,13 +1,20 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { upgradeDatabase } from '@/platform/database/upgrade'
-import { changeUpgrades, createDeviceEngine } from '@/sync'
+import { createDeviceEngine } from '@/sync/engine'
+import { readCursor } from '@/sync/pulled-page'
+import { changeUpgrades } from '@/sync/upgrades'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
+import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 
 let db
 let engine
+let sync
+
+const sendMock = vi.fn()
+const pullMock = vi.fn()
 
 const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
   await tx.exec('insert into notes (body) values (?)', [args.body])
@@ -32,15 +39,30 @@ function pulled(seq, body) {
   return pulledEntry({ seq, write_name: 'add_note', args: { body } })
 }
 
+function echo(outgoing) {
+  return Promise.resolve(outgoing.map(({ change_id }) => ({ change_id })))
+}
+
+function startSync() {
+  sync = startFakeSync(engine, { send: sendMock, pull: pullMock })
+  return sync
+}
+
 beforeEach(async () => {
   db = openNodeDatabase()
   await upgradeDatabase(db, changeUpgrades())
   await db.exec('create table notes (body text)')
   await db.exec('create table tags (label text)')
   engine = createDeviceEngine(db, { addNote, addNoteAndTag, touchNothing, failing })
+  sync = null
+  sendMock.mockReset()
+  sendMock.mockImplementation(echo)
+  pullMock.mockReset()
+  pullMock.mockResolvedValue({ entries: [], has_more: false })
 })
 
 afterEach(async () => {
+  sync?.stop()
   await db.close()
 })
 
@@ -58,7 +80,7 @@ describe('the write port', () => {
     const result = await engine.writes.addNote('member-a', { body: 'hello' })
 
     expect(result).toEqual({ change_id: result.change_id, tables: ['notes'], logged: true })
-    expect(await unsentIds(engine.sync)).toEqual([result.change_id])
+    expect(await unsentIds(db)).toEqual([result.change_id])
   })
 
   test('two writes under one name are refused when the engine is built', () => {
@@ -118,36 +140,36 @@ describe('touched tables', () => {
     const listener = vi.fn()
     engine.reads.onTouched(listener)
 
-    await engine.sync.applyPulledPage('member-a', [pulled(1, 'pulled')])
+    pullMock.mockResolvedValueOnce({ entries: [pulled(1, 'pulled')], has_more: false })
+    await startSync().follow('member-a')
 
     expect(listener).toHaveBeenCalledWith(['notes'])
   })
 })
 
 describe('logged changes', () => {
-  test('a new change is announced with its member id, even one touching no tables', async () => {
-    const listener = vi.fn()
-    engine.sync.onLogged(listener)
+  test('a new change kicks a pass for the followed member, even one touching no tables', async () => {
+    await startSync().follow('member-a')
+    pullMock.mockClear()
 
-    await engine.writes.addNote('member-b', { body: 'sent' })
     await engine.writes.touchNothing('member-a', null)
 
-    expect(listener.mock.calls).toEqual([['member-b'], ['member-a']])
+    await vi.waitFor(() => expect(pullMock).toHaveBeenCalledOnce())
   })
 
-  test('a failed write is not announced', async () => {
-    const listener = vi.fn()
-    engine.sync.onLogged(listener)
+  test('a failed write kicks no pass', async () => {
+    await startSync().follow('member-a')
+    pullMock.mockClear()
 
     await expect(engine.writes.failing('member-a', {})).rejects.toBe(write_error)
+    await new Promise((resolve) => setImmediate(resolve))
 
-    expect(listener).not.toHaveBeenCalled()
+    expect(pullMock).not.toHaveBeenCalled()
   })
 
-  test('a throwing listener does not fail the write', async () => {
-    engine.sync.onLogged(() => {
-      throw new Error('listener failed')
-    })
+  test('a failing pass does not fail the write', async () => {
+    sendMock.mockRejectedValue(new Error('network'))
+    await startSync().follow('member-a')
 
     const result = await engine.writes.addNote('member-a', { body: 'saved' })
 
@@ -155,22 +177,47 @@ describe('logged changes', () => {
   })
 })
 
-describe('the sync port', () => {
-  test('reads the unsent log and removes sent entries', async () => {
-    const first = await engine.writes.addNote('member-a', { body: 'one' })
-    const second = await engine.writes.addNote('member-a', { body: 'two' })
+describe('startSync', () => {
+  test('sends what was logged and applies a pulled page for the followed member', async () => {
+    const made = await engine.writes.addNote('member-a', { body: 'one' })
+    pullMock.mockResolvedValueOnce({ entries: [pulled(4, 'pulled')], has_more: false })
 
-    await engine.sync.removeSent([first.change_id])
+    await startSync().follow('member-a')
 
-    expect(await unsentIds(engine.sync)).toEqual([second.change_id])
+    expect(sendMock.mock.calls[0][0].map((change) => change.change_id)).toEqual([made.change_id])
+    expect(await unsentIds(db)).toEqual([])
+    expect(await readCursor(db, 'member-a')).toBe(4)
+    expect(await readCursor(db, 'member-b')).toBe(0)
   })
 
-  test('applies a pulled page and advances the member cursor', async () => {
-    const applied = await engine.sync.applyPulledPage('member-a', [pulled(4, 'pulled')])
+  test('a second start while one is running throws', () => {
+    startSync()
 
-    expect(applied).toEqual({ tables: ['notes'], blocked: false })
-    expect(await engine.sync.readCursor('member-a')).toBe(4)
-    expect(await engine.sync.readCursor('member-b')).toBe(0)
+    expect(() => engine.startSync({})).toThrow('sync is already running on this engine')
+  })
+
+  test('after stopping, writes kick nothing and a restart works', async () => {
+    const first = startSync()
+    await first.follow('member-a')
+    first.stop()
+    pullMock.mockClear()
+
+    await engine.writes.addNote('member-a', { body: 'quiet' })
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(pullMock).not.toHaveBeenCalled()
+
+    await startSync().follow('member-a')
+    expect(pullMock).toHaveBeenCalledOnce()
+  })
+
+  test('a stale stop from an earlier run leaves the running sync alone', async () => {
+    const first = startSync()
+    first.stop()
+    startSync()
+
+    first.stop()
+
+    expect(() => engine.startSync({})).toThrow('sync is already running on this engine')
   })
 })
 

@@ -1,6 +1,11 @@
-import { computed, shallowRef, type Plugin, type ShallowRef } from 'vue'
+import { computed, shallowRef, type App, type Plugin, type ShallowRef } from 'vue'
 import type { DeviceWrites } from '@/data/device-writes'
-import { bootDeviceDatabase, type DeviceDatabaseOutcome } from '@/sync'
+import {
+  bootDeviceDatabase,
+  type DeviceDatabaseOutcome,
+  type DeviceDatabaseStatus,
+  type SyncSpec
+} from '@/sync'
 import logger from '@/utils/logger'
 import { DEVICE_DATABASE, useDeviceDatabaseHandle, type DeviceDatabaseState } from './device-engine'
 
@@ -8,7 +13,15 @@ type BootDeviceDatabase = (writes: DeviceWrites) => Promise<DeviceDatabaseOutcom
 
 type DeviceDatabaseOptions = {
   writes: DeviceWrites
+  sync: () => SyncSpec
   boot?: BootDeviceDatabase
+}
+
+type SyncStart = {
+  app: App
+  state: ShallowRef<DeviceDatabaseState>
+  settled: Promise<DeviceDatabaseStatus>
+  sync: () => SyncSpec
 }
 
 function settledState(outcome: DeviceDatabaseOutcome<DeviceWrites>): DeviceDatabaseState {
@@ -28,6 +41,25 @@ async function settle(state: ShallowRef<DeviceDatabaseState>, options: DeviceDat
   return outcome.status
 }
 
+function startSyncWhenReady({ app, state, settled, sync }: SyncStart): void {
+  let unmounted = false
+  let stopSync = () => {}
+
+  app.onUnmount(() => {
+    unmounted = true
+    stopSync()
+  })
+
+  void settled.then((status) => {
+    const engine = state.value.engine
+
+    if (unmounted || status !== 'ready' || !engine) return
+
+    const spec = app.runWithContext(sync)
+    stopSync = engine.startSync(spec)
+  })
+}
+
 export function deviceDatabasePlugin(options: DeviceDatabaseOptions): Plugin {
   const state = shallowRef<DeviceDatabaseState>({ status: 'opening', engine: null })
 
@@ -36,6 +68,8 @@ export function deviceDatabasePlugin(options: DeviceDatabaseOptions): Plugin {
       const settled = settle(state, options)
 
       app.provide(DEVICE_DATABASE, { state, settled })
+
+      startSyncWhenReady({ app, state, settled, sync: options.sync })
     }
   }
 }

@@ -1,7 +1,8 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
-import { pullMember, sendBatch } from '@/sync'
+import { readUnsent } from '@/sync/unsent'
 import { createChangeServer } from '@tests/helpers/change-server.js'
 import { createdId, openDeviceEngine } from '@tests/helpers/device-engine.js'
+import { startFakeSync } from '@tests/helpers/fake-sync.js'
 
 const MEMBER = 'member-a'
 const OTHER = 'member-b'
@@ -12,19 +13,26 @@ let device_a
 let device_b
 let server
 
-const current = () => true
+async function openDevice() {
+  const device = await openDeviceEngine()
+  const state = { member: null }
 
-function send(device, member_id = MEMBER) {
-  return sendBatch(device.engine.sync, server.send(member_id))(member_id, current)
-}
+  device.sync = startFakeSync(device.engine, {
+    send: (batch) => server.send(state.member)(batch),
+    pull: (after, limit) => server.pull(state.member)(after, limit),
+    member: () => state.member
+  })
+  device.pass = (member_id) => {
+    state.member = member_id
+    return device.sync.pass()
+  }
 
-function pull(device, member_id = MEMBER) {
-  return pullMember(device.engine.sync, server.pull(member_id))(member_id, current)
+  return device
 }
 
 async function sync(from, to, member_id = MEMBER) {
-  await send(from, member_id)
-  await pull(to, member_id)
+  await from.pass(member_id)
+  await to.pass(member_id)
 }
 
 function decks(device) {
@@ -60,11 +68,13 @@ function rating(card_id, at, reps) {
 
 beforeEach(async () => {
   server = createChangeServer()
-  device_a = await openDeviceEngine()
-  device_b = await openDeviceEngine()
+  device_a = await openDevice()
+  device_b = await openDevice()
 })
 
 afterEach(async () => {
+  device_a.sync.stop()
+  device_b.sync.stop()
   await device_a.db.close()
   await device_b.db.close()
 })
@@ -73,12 +83,12 @@ describe('two devices for one member', () => {
   test('a deck create, edit and delete land identically on the second device', async () => {
     const writes = device_a.engine.writes
     const kept = await createdId(
-      device_a.engine,
+      device_a,
       MEMBER,
       await writes.createDeck(MEMBER, { title: 'Kept' })
     )
     const gone = await createdId(
-      device_a.engine,
+      device_a,
       MEMBER,
       await writes.createDeck(MEMBER, { title: 'Gone' })
     )
@@ -97,9 +107,9 @@ describe('two devices for one member', () => {
 
   test('a rating and a reset give the second device the same review state', async () => {
     const writes = device_a.engine.writes
-    const deck_id = await createdId(device_a.engine, MEMBER, await writes.createDeck(MEMBER, {}))
+    const deck_id = await createdId(device_a, MEMBER, await writes.createDeck(MEMBER, {}))
     const card = { deck_id, after: null, before: null }
-    const card_id = await createdId(device_a.engine, MEMBER, await writes.createCard(MEMBER, card))
+    const card_id = await createdId(device_a, MEMBER, await writes.createCard(MEMBER, card))
 
     await writes.rateCard(MEMBER, rating(card_id, T1, 1))
     await sync(device_a, device_b)
@@ -123,16 +133,16 @@ describe('two devices for one member', () => {
 
     const first = await writes.createDeck(MEMBER, { title: 'Offline one' })
     await writes.createDeck(MEMBER, { title: 'Offline two' })
-    await expect(send(device_a)).rejects.toThrow('offline')
+    await device_a.pass(MEMBER)
 
-    const held = await device_a.engine.sync.readUnsent(MEMBER)
+    const held = await readUnsent(device_a.db, MEMBER)
     expect(held.map((entry) => entry.change_id)[0]).toBe(first.change_id)
     expect(held).toHaveLength(2)
 
     server.setOffline(false)
     await sync(device_a, device_b)
 
-    expect(await device_a.engine.sync.readUnsent(MEMBER)).toEqual([])
+    expect(await readUnsent(device_a.db, MEMBER)).toEqual([])
     const titles = (await decks(device_b)).map((deck) => deck.title).sort()
     expect(titles).toEqual(['Offline one', 'Offline two'])
   })
