@@ -16,7 +16,9 @@ function codeOf(sql: string) {
 }
 
 export function isSingleStatement(sql: string): boolean {
-  return !SECOND_STATEMENT.test(codeOf(sql))
+  const code = codeOf(sql)
+
+  return !SECOND_STATEMENT.test(code)
 }
 
 export function isRead(sql: string): boolean {
