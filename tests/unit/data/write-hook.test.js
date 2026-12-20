@@ -9,28 +9,25 @@ vi.mock('@/stores/member', async () => {
   return { useMemberStore: () => store, memberState: store }
 })
 
-import { deviceDatabasePlugin } from '@/composables/device-database'
-import { DeviceDatabaseUnavailableError } from '@/composables/device-engine'
-import { deviceTables } from '@/data/device-tables'
-import { deviceWrites } from '@/data/device-writes'
+import { DatabaseBusyError, DatabaseNewerThanAppError } from '@/platform/database'
 import { NoMemberError, useCardWrites, useDeckWrites, useReviewWrites } from '@/composables/data'
 import { memberState } from '@/stores/member'
+import { DeviceUnavailableError, openDevice } from '@/sync'
 import { readUnsent } from '@/sync/unsent'
-import { loggedEntry, openDeviceEngine } from '@tests/helpers/device-engine.js'
-import { idleSync } from '@tests/helpers/fake-sync.js'
+import { devicePlugin, loggedEntry, openTestDevice } from '@tests/helpers/device-engine.js'
+
+const BLOCKED = [
+  ['busy', new DatabaseBusyError('locked')],
+  ['newer', new DatabaseNewerThanAppError(2, 1)],
+  ['failed', new Error('boom')]
+]
 
 let db
-let engine
 let device
 let mounted
 
-function mountWith(boot) {
-  const plugin = deviceDatabasePlugin({
-    writes: deviceWrites,
-    tables: deviceTables,
-    sync: idleSync,
-    boot
-  })
+function mountWith(open) {
+  const plugin = devicePlugin(open)
   const hooks = () => ({
     decks: useDeckWrites(),
     cards: useCardWrites(),
@@ -41,7 +38,11 @@ function mountWith(boot) {
 }
 
 function mountReady() {
-  return mountWith(() => Promise.resolve({ status: 'ready', engine }))
+  return mountWith(() => device.handle)
+}
+
+function mountOpening(opener) {
+  return mountWith((spec) => openDevice(spec, opener))
 }
 
 async function deckOwners() {
@@ -51,13 +52,14 @@ async function deckOwners() {
 
 beforeEach(async () => {
   memberState.id = 'member-a'
-  device = await openDeviceEngine()
-  ;({ db, engine } = device)
+  device = await openTestDevice()
+  ;({ db } = device)
 })
 
 afterEach(async () => {
   mounted?.unmount()
   mounted = undefined
+  device.handle.close()
   await db.close()
 })
 
@@ -86,14 +88,14 @@ describe('the member a write runs for', () => {
 })
 
 describe('a database that did not open', () => {
-  test.each(['busy', 'newer', 'failed'])(
-    'a %s boot rejects with DeviceDatabaseUnavailableError carrying the status',
-    async (status) => {
-      const { decks } = mountWith(() => Promise.resolve({ status, error: new Error(status) }))
+  test.each(BLOCKED)(
+    'a %s open rejects with DeviceUnavailableError carrying the status',
+    async (status, error) => {
+      const { decks } = mountOpening(() => Promise.reject(error))
 
       const write = decks.createDeck({ title: 'Lost' })
 
-      await expect(write).rejects.toBeInstanceOf(DeviceDatabaseUnavailableError)
+      await expect(write).rejects.toBeInstanceOf(DeviceUnavailableError)
       await expect(write).rejects.toMatchObject({ status })
     }
   )
@@ -101,10 +103,10 @@ describe('a database that did not open', () => {
   test('a write made while the database opens waits for it', async () => {
     let open
     const opening = new Promise((resolve) => (open = resolve))
-    const { decks } = mountWith(() => opening)
+    const { decks } = mountOpening(() => opening)
 
     const write = decks.createDeck({ title: 'Early' })
-    open({ status: 'ready', engine })
+    open(db)
 
     await expect(write).resolves.toMatchObject({ logged: true })
     expect(await deckOwners()).toEqual([['Early', 'member-a']])

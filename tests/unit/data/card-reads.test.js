@@ -7,18 +7,15 @@ vi.mock('@/stores/member', async () => {
   return { useMemberStore: () => reactive({ id: 'member-a' }) }
 })
 
-import { deviceDatabasePlugin } from '@/composables/device-database'
-import { deviceTables } from '@/data/device-tables'
-import { deviceWrites } from '@/data/device-writes'
 import { useDeckCards } from '@/composables/data'
-import { openDeviceEngine, seedCard, seedDeck } from '@tests/helpers/device-engine.js'
+import { devicePlugin, openTestDevice, seedCard, seedDeck } from '@tests/helpers/device-engine.js'
 import { fakeSync } from '@tests/helpers/fake-sync.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 
 const MEMBER = 'member-a'
 
 let db
-let engine
+let handle
 let device
 let sync
 let mounted
@@ -36,13 +33,7 @@ function pullPage(entries) {
 }
 
 function mount(deck_id) {
-  const boot = () => Promise.resolve({ status: 'ready', engine })
-  const plugin = deviceDatabasePlugin({
-    writes: deviceWrites,
-    tables: deviceTables,
-    sync: () => sync.spec,
-    boot
-  })
+  const plugin = devicePlugin(() => handle)
   mounted = withSetup(() => useDeckCards(deck_id), { plugins: [plugin] })
   return mounted.result
 }
@@ -60,18 +51,21 @@ function ids(list) {
 }
 
 beforeEach(async () => {
-  device = await openDeviceEngine()
-  ;({ db, engine } = device)
   sendMock.mockReset()
   sendMock.mockImplementation(echo)
   pullMock.mockReset()
   pullMock.mockResolvedValue({ entries: [], has_more: false })
   sync = fakeSync({ send: sendMock, pull: pullMock })
+  const opened = await openTestDevice({ sync: sync.spec })
+  db = opened.db
+  handle = opened.handle
+  device = { db, engine: handle }
 })
 
 afterEach(async () => {
   mounted?.unmount()
   mounted = undefined
+  handle.close()
   await db.close()
 })
 
@@ -100,11 +94,11 @@ describe('useDeckCards', () => {
     await flushPromises()
     expect(ids(data.value)).toEqual([added, kept])
 
-    await engine.writes.editCard(MEMBER, { id: kept, fields: { front_text: 'Edited' } })
+    await handle.writes.editCard(MEMBER, { id: kept, fields: { front_text: 'Edited' } })
     await flushPromises()
     expect(data.value[1]).toMatchObject({ id: kept, front_text: 'Edited' })
 
-    await engine.writes.deleteCard(MEMBER, { id: added })
+    await handle.writes.deleteCard(MEMBER, { id: added })
     await flushPromises()
     expect(ids(data.value)).toEqual([kept])
   })
@@ -115,7 +109,7 @@ describe('useDeckCards', () => {
     const { data } = mount(deck_id)
     await flushPromises()
 
-    await engine.writes.deleteDeck(MEMBER, { id: deck_id })
+    await handle.writes.deleteDeck(MEMBER, { id: deck_id })
     await flushPromises()
 
     expect(data.value).toEqual([])
@@ -166,7 +160,7 @@ describe('useDeckCards', () => {
     const before = data.value
     const reads = vi.spyOn(db, 'values')
 
-    await engine.writes.editDeck(MEMBER, { id: deck_id, fields: { title: 'New' } })
+    await handle.writes.editDeck(MEMBER, { id: deck_id, fields: { title: 'New' } })
     await flushPromises()
 
     const card_reads = reads.mock.calls.filter(([sql]) => sql.includes('from "cards"'))

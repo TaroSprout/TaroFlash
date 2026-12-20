@@ -8,13 +8,10 @@ vi.mock('@/stores/member', async () => {
   return { useMemberStore: () => store, memberState: store }
 })
 
-import { deviceDatabasePlugin } from '@/composables/device-database'
-import { deviceTables } from '@/data/device-tables'
-import { deviceWrites } from '@/data/device-writes'
 import { useDeck, useDecks } from '@/composables/data'
 import { rankBetween } from '@/data/rank'
 import { memberState } from '@/stores/member'
-import { openDeviceEngine, seedDeck } from '@tests/helpers/device-engine.js'
+import { devicePlugin, openTestDevice, seedDeck } from '@tests/helpers/device-engine.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { fakeSync } from '@tests/helpers/fake-sync.js'
 
@@ -22,7 +19,7 @@ const MEMBER = 'member-a'
 const OTHER = 'member-b'
 
 let db
-let engine
+let handle
 let device
 let sync
 let mounted
@@ -40,13 +37,7 @@ function pullPage(entries) {
 }
 
 function mount(composable) {
-  const boot = () => Promise.resolve({ status: 'ready', engine })
-  const plugin = deviceDatabasePlugin({
-    writes: deviceWrites,
-    tables: deviceTables,
-    sync: () => sync.spec,
-    boot
-  })
+  const plugin = devicePlugin(() => handle)
   mounted = withSetup(composable, { plugins: [plugin] })
   return mounted.result
 }
@@ -56,11 +47,11 @@ function addDeck(fields = {}, member_id = MEMBER) {
 }
 
 function editDeck(id, fields) {
-  return engine.writes.editDeck(MEMBER, { id, fields })
+  return handle.writes.editDeck(MEMBER, { id, fields })
 }
 
 function deleteDeck(id) {
-  return engine.writes.deleteDeck(MEMBER, { id })
+  return handle.writes.deleteDeck(MEMBER, { id })
 }
 
 function titles(list) {
@@ -69,18 +60,21 @@ function titles(list) {
 
 beforeEach(async () => {
   memberState.id = MEMBER
-  device = await openDeviceEngine()
-  ;({ db, engine } = device)
   sendMock.mockReset()
   sendMock.mockImplementation(echo)
   pullMock.mockReset()
   pullMock.mockResolvedValue({ entries: [], has_more: false })
   sync = fakeSync({ send: sendMock, pull: pullMock })
+  const opened = await openTestDevice({ sync: sync.spec })
+  db = opened.db
+  handle = opened.handle
+  device = { db, engine: handle }
 })
 
 afterEach(async () => {
   mounted?.unmount()
   mounted = undefined
+  handle.close()
   await db.close()
 })
 

@@ -1,89 +1,233 @@
-import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { flushPromises } from '@vue/test-utils'
+
+const { loggerErrorMock } = vi.hoisted(() => ({ loggerErrorMock: vi.fn() }))
+
+vi.mock('@/utils/logger', () => ({ default: { error: loggerErrorMock } }))
+
 import { DatabaseBusyError, DatabaseNewerThanAppError } from '@/platform/database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
-import { bootDeviceDatabase, NO_TABLE_CHANGES } from '@/sync'
-import { readUnsent } from '@/sync/unsent'
+import { DeviceUnavailableError, openDevice } from '@/sync'
 import { changeUpgrades } from '@/sync/upgrades'
+import { idleSync } from '@tests/helpers/fake-sync.js'
+import { changed, noteTables, notes } from '@tests/helpers/note-tables.js'
 import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
+import { pluck } from '@tests/helpers/pluck.js'
+import { unsentIds } from '@tests/helpers/unsent-changes.js'
+
+const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
+  await tx.exec('insert into notes (body) values (?)', [args.body])
+  return changed(notes)
+})
+
+const readBodies = {
+  tables: [notes],
+  run: async (reader) => {
+    const rows = await reader.query('select body from notes')
+    return pluck(rows, 'body')
+  }
+}
+
+const CALL = { member_id: 'member-a', args: [] }
+
+const BLOCKED = [
+  ['busy', new DatabaseBusyError('locked')],
+  ['newer', new DatabaseNewerThanAppError(2, 1)],
+  ['failed', new Error('boom')]
+]
 
 let opened
+let handle
+
+function deferredOpen() {
+  let resolve
+  const promise = new Promise((done) => (resolve = done))
+  const open = (name, upgrades) => promise.then(() => openUpgraded(name, upgrades))
+  return { open, resolve }
+}
 
 async function openUpgraded(_name, upgrades) {
   const db = openNodeDatabase()
   await upgradeDatabase(db, upgrades)
+  await db.exec('create table notes (id integer primary key, body text)')
   opened = db
   return db
 }
 
+function syncProbe() {
+  const stop = vi.fn()
+  const wake = vi.fn(() => stop)
+  const spec = { ...idleSync(), wake: [wake] }
+  return { spec, wake, stop }
+}
+
+function openWith(open, sync = idleSync()) {
+  handle = openDevice({ writes: { addNote }, tables: noteTables, sync: () => sync }, open)
+  return handle
+}
+
+function reject(error) {
+  return () => Promise.reject(error)
+}
+
+beforeEach(() => loggerErrorMock.mockReset())
+
 afterEach(async () => {
+  handle?.close()
+  handle = undefined
   await opened?.close()
   opened = undefined
 })
 
-describe('bootDeviceDatabase', () => {
+describe('opening', () => {
   test('opens the device database with the unsent-log upgrades', async () => {
     const open = vi.fn(openUpgraded)
 
-    const outcome = await bootDeviceDatabase({ writes: {}, tables: [] }, open)
+    await openWith(open).status.settled
 
     expect(open).toHaveBeenCalledWith('device', changeUpgrades())
-    expect(outcome.status).toBe('ready')
   })
 
-  test('a ready outcome carries the engine and never the raw database', async () => {
-    const outcome = await bootDeviceDatabase({ writes: {}, tables: [] }, openUpgraded)
+  test('reports opening, then ready once the database opens', async () => {
+    const { status } = openWith(openUpgraded)
 
-    expect(Object.keys(outcome).sort()).toEqual(['engine', 'status'])
-    expect(Object.keys(outcome.engine).sort()).toEqual(['reads', 'startSync', 'writes'])
-    expect(await readUnsent(opened, 'member-a')).toEqual([])
+    expect(status.now()).toBe('opening')
+    expect(await status.settled).toBe('ready')
+    expect(status.now()).toBe('ready')
   })
 
-  test('the engine has a write call for each write it was booted with', async () => {
-    const addNote = passThroughWrite('add_note', 1, async () => NO_TABLE_CHANGES)
-    const outcome = await bootDeviceDatabase({ writes: { addNote }, tables: [] }, openUpgraded)
+  test.each(BLOCKED)('a %s open settles with that status', async (status, error) => {
+    const device = openWith(reject(error))
 
-    const result = await outcome.engine.writes.addNote('member-a', {})
+    expect(await device.status.settled).toBe(status)
+    expect(device.status.now()).toBe(status)
+  })
 
-    expect(result.logged).toBe(true)
+  test('a failed open is logged', async () => {
+    const error = new Error('boom')
+
+    await openWith(reject(error)).status.settled
+
+    expect(loggerErrorMock).toHaveBeenCalledWith('Device database failed to open', error)
+  })
+
+  test.each(BLOCKED.slice(0, 2))('a %s open is not logged', async (_status, error) => {
+    await openWith(reject(error)).status.settled
+
+    expect(loggerErrorMock).not.toHaveBeenCalled()
+  })
+
+  test('the handle never exposes the raw database', () => {
+    const device = openWith(openUpgraded)
+
+    expect(Object.keys(device).sort()).toEqual(['close', 'reads', 'status', 'writes'])
+    expect(Object.keys(device.writes)).toEqual(['addNote'])
   })
 
   test('a fresh database ends at the latest version with the unsent log', async () => {
-    await bootDeviceDatabase({ writes: {}, tables: [] }, openUpgraded)
+    await openWith(openUpgraded).status.settled
     const tables = await opened.query("select name from sqlite_master where type = 'table'")
 
     expect(await readPragma(opened, 'user_version')).toBe(changeUpgrades().length)
     expect(tables.map((row) => row.name)).toContain('unsent_changes')
   })
+})
 
-  test('another tab holding the database reports busy', async () => {
-    const error = new DatabaseBusyError('locked')
+describe('writes and reads while the database opens', () => {
+  test('a write and a watch made before the open land once it opens', async () => {
+    const opening = deferredOpen()
+    const device = openWith(opening.open)
+    const listener = vi.fn()
 
-    const outcome = await bootDeviceDatabase({ writes: {}, tables: [] }, () =>
-      Promise.reject(error)
-    )
+    const write = device.writes.addNote('member-a', { body: 'early' })
+    device.reads.watch(readBodies, CALL, listener)
+    opening.resolve()
 
-    expect(outcome).toEqual({ status: 'busy', error })
+    const result = await write
+    await flushPromises()
+
+    expect(await unsentIds(opened)).toEqual([result.change_id])
+    expect(listener).toHaveBeenLastCalledWith({ data: ['early'] })
   })
 
-  test('a database from a newer app reports newer', async () => {
-    const error = new DatabaseNewerThanAppError(2, 1)
+  test('a watch unsubscribed before the open never attaches or fires', async () => {
+    const opening = deferredOpen()
+    const device = openWith(opening.open)
+    const listener = vi.fn()
 
-    const outcome = await bootDeviceDatabase({ writes: {}, tables: [] }, () =>
-      Promise.reject(error)
-    )
+    const unsubscribe = device.reads.watch(readBodies, CALL, listener)
+    unsubscribe()
+    opening.resolve()
+    await device.status.settled
+    await device.writes.addNote('member-a', { body: 'late' })
+    await flushPromises()
 
-    expect(outcome).toEqual({ status: 'newer', error })
+    expect(listener).not.toHaveBeenCalled()
+  })
+})
+
+describe('a database that did not open', () => {
+  test.each(BLOCKED)(
+    'a write rejects with DeviceUnavailableError for %s',
+    async (status, error) => {
+      const device = openWith(reject(error))
+
+      const write = device.writes.addNote('member-a', { body: 'lost' })
+
+      await expect(write).rejects.toBeInstanceOf(DeviceUnavailableError)
+      await expect(write).rejects.toMatchObject({ status })
+    }
+  )
+
+  test.each(BLOCKED)('a watch hears DeviceUnavailableError for %s', async (status, error) => {
+    const device = openWith(reject(error))
+    const listener = vi.fn()
+
+    device.reads.watch(readBodies, CALL, listener)
+    await flushPromises()
+
+    const [[outcome]] = listener.mock.calls
+    expect(outcome.error).toBeInstanceOf(DeviceUnavailableError)
+    expect(outcome.error.status).toBe(status)
+  })
+})
+
+describe('sync', () => {
+  test('starts once with the given spec after the database opens', async () => {
+    const sync = syncProbe()
+
+    await openWith(openUpgraded, sync.spec).status.settled
+
+    expect(sync.wake).toHaveBeenCalledOnce()
   })
 
-  test('any other error reports failed', async () => {
-    const error = new Error('boom')
+  test.each(BLOCKED)('never starts on a %s open', async (_status, error) => {
+    const sync = syncProbe()
 
-    const outcome = await bootDeviceDatabase({ writes: {}, tables: [] }, () =>
-      Promise.reject(error)
-    )
+    await openWith(reject(error), sync.spec).status.settled
 
-    expect(outcome).toEqual({ status: 'failed', error })
+    expect(sync.wake).not.toHaveBeenCalled()
+  })
+
+  test('closing before the database opens starts no sync', async () => {
+    const sync = syncProbe()
+    const device = openWith(openUpgraded, sync.spec)
+
+    device.close()
+    await device.status.settled
+
+    expect(sync.wake).not.toHaveBeenCalled()
+  })
+
+  test('closing after the database opens stops sync', async () => {
+    const sync = syncProbe()
+    const device = openWith(openUpgraded, sync.spec)
+    await device.status.settled
+
+    device.close()
+
+    expect(sync.stop).toHaveBeenCalledOnce()
   })
 })

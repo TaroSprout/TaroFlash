@@ -16,21 +16,15 @@ import { useDecks } from '@/composables/data'
 import { live } from '@/composables/data/live-read'
 import { decks } from '@/data/decks'
 import { memberState } from '@/stores/member'
-import { defineRead } from '@/sync'
-import { openDeviceEngine } from '@tests/helpers/device-engine.js'
-import { fakeEngine } from '@tests/helpers/fake-engine.js'
+import { defineRead, DeviceUnavailableError } from '@/sync'
+import { openTestDevice } from '@tests/helpers/device-engine.js'
+import { fakeDevice } from '@tests/helpers/fake-device.js'
 import { idleSync } from '@tests/helpers/fake-sync.js'
 
 let watched
 let unsubscribe
 let read
 let useThing
-
-function deferred() {
-  let resolve
-  const promise = new Promise((done) => (resolve = done))
-  return { promise, resolve }
-}
 
 function watch(watched_read, { member_id, args }, listener) {
   watched.push({ read: watched_read, member_id, args, listener })
@@ -41,19 +35,15 @@ function deliver(outcome) {
   watched.at(-1).listener(outcome)
 }
 
-function ready() {
-  return { status: 'ready', engine: fakeEngine({ reads: { watch } }) }
-}
-
-function mount(boot, ...args) {
-  const plugin = deviceDatabasePlugin({ writes: {}, tables: [], sync: idleSync, boot })
+function mount(...args) {
+  const device = fakeDevice({ status: 'opening', watch })
+  const plugin = deviceDatabasePlugin({
+    writes: {},
+    tables: [],
+    sync: idleSync,
+    open: () => device
+  })
   return withSetup(() => useThing(...args), { plugins: [plugin] })
-}
-
-async function mountReady(...args) {
-  const mounted = mount(() => Promise.resolve(ready()), ...args)
-  await flushPromises()
-  return mounted
 }
 
 beforeEach(() => {
@@ -65,19 +55,17 @@ beforeEach(() => {
   useThing = live(read)
 })
 
-describe('while the database opens', () => {
+describe('until the first result lands', () => {
   test('reports loading, no data and no error', () => {
-    const { result } = mount(() => new Promise(() => {}))
+    const { result } = mount()
 
     expect(result.loading.value).toBe(true)
     expect(result.data.value).toBeUndefined()
     expect(result.error.value).toBeNull()
-    expect(watched).toEqual([])
   })
 
-  test('stays loading once ready until the first result lands', async () => {
-    const { result } = await mountReady()
-    expect(result.loading.value).toBe(true)
+  test('the first result ends loading and shows the data', () => {
+    const { result } = mount()
 
     deliver({ data: ['deck'] })
 
@@ -86,9 +74,9 @@ describe('while the database opens', () => {
   })
 })
 
-describe('once ready', () => {
-  test('watches the read with the member id and argument values', async () => {
-    await mountReady('deck-1', 7)
+describe('watching', () => {
+  test('watches the read with the member id and argument values', () => {
+    mount('deck-1', 7)
 
     expect(watched).toEqual([
       { read, member_id: 'member-a', args: ['deck-1', 7], listener: expect.any(Function) }
@@ -96,20 +84,21 @@ describe('once ready', () => {
   })
 
   test.each(['busy', 'newer', 'failed'])(
-    'a %s boot reports that reason without watching the read',
-    async (status) => {
-      const { result } = mount(() => Promise.resolve({ status, error: new Error(status) }))
-      await flushPromises()
+    'a %s database reports that reason, unlogged and without data',
+    (status) => {
+      const { result } = mount()
+
+      deliver({ error: new DeviceUnavailableError(status) })
 
       expect(result.error.value).toEqual({ reason: status })
       expect(result.loading.value).toBe(false)
       expect(result.data.value).toBeUndefined()
-      expect(watched).toEqual([])
+      expect(loggerErrorMock).not.toHaveBeenCalled()
     }
   )
 
-  test('a read that fails reports and logs a query error and keeps the data it had', async () => {
-    const { result } = await mountReady()
+  test('a read that fails reports and logs a query error and keeps the data it had', () => {
+    const { result } = mount()
     deliver({ data: ['deck'] })
     const before = result.data.value
     const cause = new Error('boom')
@@ -121,8 +110,8 @@ describe('once ready', () => {
     expect(loggerErrorMock).toHaveBeenCalledWith('Live read failed', cause)
   })
 
-  test('a result after a failure clears the error and shows the new data', async () => {
-    const { result } = await mountReady()
+  test('a result after a failure clears the error and shows the new data', () => {
+    const { result } = mount()
     deliver({ error: new Error('boom') })
 
     deliver({ data: ['fresh'] })
@@ -134,7 +123,7 @@ describe('once ready', () => {
 
 describe('member and arguments', () => {
   test('watches for the member signed in when it mounted, even after the member changes', async () => {
-    await mountReady('deck-1')
+    mount('deck-1')
 
     memberState.id = 'member-b'
     await flushPromises()
@@ -143,29 +132,18 @@ describe('member and arguments', () => {
     expect(watched[0].member_id).toBe('member-a')
   })
 
-  test('no member leaves no data and watches nothing', async () => {
+  test('no member leaves no data and watches nothing', () => {
     memberState.id = undefined
 
-    const { result } = await mountReady()
+    const { result } = mount()
 
     expect(watched).toEqual([])
     expect(result.data.value).toBeUndefined()
     expect(result.loading.value).toBe(false)
   })
 
-  test('unmounting before the database opens never watches the read', async () => {
-    const opening = deferred()
-    const { unmount } = mount(() => opening.promise)
-
-    unmount()
-    opening.resolve(ready())
-    await flushPromises()
-
-    expect(watched).toEqual([])
-  })
-
-  test('unmounting stops the watch', async () => {
-    const { unmount } = await mountReady()
+  test('unmounting before any result stops the watch', () => {
+    const { unmount } = mount()
 
     unmount()
 
@@ -175,19 +153,19 @@ describe('member and arguments', () => {
 
 describe('against a real device engine', () => {
   test('the deck list updates right after a create', async () => {
-    const { db, engine } = await openDeviceEngine()
+    const { db, handle } = await openTestDevice()
     const plugin = deviceDatabasePlugin({
       writes: {},
       tables: [],
       sync: idleSync,
-      boot: () => Promise.resolve({ status: 'ready', engine })
+      open: () => handle
     })
     const { result, unmount } = withSetup(() => useDecks(), { plugins: [plugin] })
     await flushPromises()
 
     expect(result.data.value).toEqual([])
 
-    await engine.writes.createDeck('member-a', { title: 'Fresh' })
+    await handle.writes.createDeck('member-a', { title: 'Fresh' })
     await flushPromises()
 
     expect(result.data.value.map((deck) => deck.title)).toEqual(['Fresh'])
