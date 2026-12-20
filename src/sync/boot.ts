@@ -19,10 +19,6 @@ export type BlockedStatus = Exclude<DeviceDatabaseStatus, 'opening' | 'ready'>
 
 type SettledStatus = Exclude<DeviceDatabaseStatus, 'opening'>
 
-export type DeviceDatabaseOutcome<W extends WriteSet = WriteSet> =
-  | { status: 'ready'; engine: DeviceEngine<W> }
-  | { status: BlockedStatus; error: unknown }
-
 export type DeviceSpec<W extends WriteSet> = DeviceKinds<W> & { sync: SyncSpec }
 
 export type DeviceHandle<W extends WriteSet> = {
@@ -31,6 +27,10 @@ export type DeviceHandle<W extends WriteSet> = {
   reads: ReadPort
   close: () => void
 }
+
+type Opened<W extends WriteSet> =
+  | { status: 'ready'; engine: DeviceEngine<W> }
+  | { status: BlockedStatus }
 
 type OpenDatabase = typeof openDatabase
 
@@ -52,10 +52,18 @@ function failureStatus(error: unknown) {
   return 'failed'
 }
 
-export async function bootDeviceDatabase<W extends WriteSet>(
+function blocked(error: unknown): Opened<never> {
+  const status = failureStatus(error)
+
+  if (status === 'failed') logger.error('Device database failed to open', error)
+
+  return { status }
+}
+
+async function openEngine<W extends WriteSet>(
   kinds: DeviceKinds<W>,
-  open: OpenDatabase = openDatabase
-): Promise<DeviceDatabaseOutcome<W>> {
+  open: OpenDatabase
+): Promise<Opened<W>> {
   try {
     const upgrades = changeUpgrades()
     const db = await open(DEVICE_DATABASE_NAME, upgrades)
@@ -63,21 +71,13 @@ export async function bootDeviceDatabase<W extends WriteSet>(
 
     return { status: 'ready', engine }
   } catch (error) {
-    return { status: failureStatus(error), error }
+    return blocked(error)
   }
-}
-
-async function openEngine<W extends WriteSet>(kinds: DeviceKinds<W>, open: OpenDatabase) {
-  const outcome = await bootDeviceDatabase(kinds, open)
-
-  if (outcome.status === 'failed') logger.error('Device database failed to open', outcome.error)
-
-  return outcome
 }
 
 function deferredWrites<W extends WriteSet>(
   writes: W,
-  opened: Promise<DeviceDatabaseOutcome<W>>
+  opened: Promise<Opened<W>>
 ): WritePort<W> {
   const calls = Object.keys(writes).map((name) => {
     async function call(member_id: string, input: unknown) {
@@ -96,7 +96,7 @@ function deferredWrites<W extends WriteSet>(
   return Object.fromEntries(calls) as WritePort<W>
 }
 
-function deferredReads<W extends WriteSet>(opened: Promise<DeviceDatabaseOutcome<W>>): ReadPort {
+function deferredReads<W extends WriteSet>(opened: Promise<Opened<W>>): ReadPort {
   function watch<Args extends unknown[], Result>(
     read: Read<Args, Result>,
     call: ReadCall<Args>,
@@ -111,7 +111,7 @@ function deferredReads<W extends WriteSet>(opened: Promise<DeviceDatabaseOutcome
       listener({ error })
     }
 
-    function attach(outcome: DeviceDatabaseOutcome<W>) {
+    function attach(outcome: Opened<W>) {
       if (cancelled) return
       if (outcome.status !== 'ready') return refuse(outcome.status)
 
@@ -139,7 +139,7 @@ export function openDevice<W extends WriteSet>(
   let closed = false
   let stopSync = () => {}
 
-  function settle(outcome: DeviceDatabaseOutcome<W>): SettledStatus {
+  function settle(outcome: Opened<W>): SettledStatus {
     current = outcome.status
 
     if (outcome.status === 'ready' && !closed) stopSync = outcome.engine.startSync(sync)

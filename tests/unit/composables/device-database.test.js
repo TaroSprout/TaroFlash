@@ -1,137 +1,93 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { inject } from 'vue'
 import { withSetup } from '@tests/helpers/mount-composable'
-
-const { loggerErrorMock } = vi.hoisted(() => ({ loggerErrorMock: vi.fn() }))
-
-vi.mock('@/utils/logger', () => ({ default: { error: loggerErrorMock } }))
-
-import { deviceDatabasePlugin, useDeviceDatabase } from '@/composables/device-database'
+import {
+  deviceDatabasePlugin,
+  useDeviceDatabase,
+  useDeviceHandle
+} from '@/composables/device-database'
 import { NO_TABLE_CHANGES } from '@/sync'
-import { fakeEngine } from '@tests/helpers/fake-engine.js'
-import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
+import { fakeDevice } from '@tests/helpers/fake-device.js'
 import { idleSync } from '@tests/helpers/fake-sync.js'
+import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 
 const APP_VALUE = Symbol('app-value')
 
-function install(boot, writes = {}) {
-  const plugin = deviceDatabasePlugin({ boot, writes, tables: [], sync: idleSync })
-  const { result } = withSetup(useDeviceDatabase, { plugins: [plugin] })
-
-  return result
+const appValue = {
+  install(app) {
+    app.provide(APP_VALUE, 'provided')
+  }
 }
 
-function installSync(outcome, sync) {
-  const boot = () => Promise.resolve(outcome)
-  const plugin = deviceDatabasePlugin({ boot, writes: {}, tables: [], sync })
+function install(composable, { device = fakeDevice(), writes = {}, sync = idleSync } = {}) {
+  const open = vi.fn(() => device)
+  const plugin = deviceDatabasePlugin({ open, writes, tables: [], sync })
+  const mounted = withSetup(composable, { plugins: [appValue, plugin] })
 
-  return withSetup(() => {}, { plugins: [plugin], provide: [[APP_VALUE, 'provided']] })
+  return { ...mounted, open, device }
 }
 
 describe('deviceDatabasePlugin', () => {
-  beforeEach(() => loggerErrorMock.mockReset())
+  test('provides the handle it opened', () => {
+    const { result, device } = install(useDeviceHandle)
 
-  test('reports opening until the boot settles', () => {
-    const { status } = install(() => new Promise(() => {}))
-
-    expect(status.value).toBe('opening')
+    expect(result).toBe(device)
   })
 
-  test('hands out only the status and the settled promise, never the engine', async () => {
-    const engine = fakeEngine()
-
-    const device_database = install(() => Promise.resolve({ status: 'ready', engine }))
-    await flushPromises()
-
-    expect(Object.keys(device_database).sort()).toEqual(['settled', 'status'])
-    expect(device_database.status.value).toBe('ready')
-  })
-
-  test('reports busy without a database', async () => {
-    const error = new Error('locked')
-
-    const device_database = install(() => Promise.resolve({ status: 'busy', error }))
-    await flushPromises()
-
-    expect(device_database.status.value).toBe('busy')
-    expect(loggerErrorMock).not.toHaveBeenCalled()
-  })
-
-  test('settles with the boot status', async () => {
-    const device_database = install(() => Promise.resolve({ status: 'newer', error: null }))
-
-    expect(await device_database.settled).toBe('newer')
-  })
-
-  test('logs a failed boot', async () => {
-    const error = new Error('boom')
-
-    const device_database = install(() => Promise.resolve({ status: 'failed', error }))
-    await flushPromises()
-
-    expect(device_database.status.value).toBe('failed')
-    expect(loggerErrorMock).toHaveBeenCalledWith(expect.any(String), error)
-  })
-
-  test('boots with the writes and tables it was given', () => {
+  test('opens with the writes, the tables and the sync spec', () => {
     const addNote = passThroughWrite('add_note', 1, async () => NO_TABLE_CHANGES)
-    const boot = vi.fn(() => new Promise(() => {}))
-
-    install(boot, { addNote })
-
-    expect(boot).toHaveBeenCalledWith({ writes: { addNote }, tables: [] })
-  })
-})
-
-describe('starting sync', () => {
-  test('a ready engine starts sync once with the spec built inside the app context', async () => {
-    const engine = fakeEngine()
     const spec = idleSync()
+
+    const { open } = install(() => {}, { writes: { addNote }, sync: () => spec })
+
+    expect(open).toHaveBeenCalledOnce()
+    expect(open).toHaveBeenCalledWith({ writes: { addNote }, tables: [], sync: spec })
+  })
+
+  test('builds the sync spec inside the app context', () => {
     let injected
     const sync = vi.fn(() => {
       injected = inject(APP_VALUE)
-      return spec
+      return idleSync()
     })
 
-    installSync({ status: 'ready', engine }, sync)
-    await flushPromises()
+    install(() => {}, { sync })
 
-    expect(engine.startSync).toHaveBeenCalledOnce()
-    expect(engine.startSync).toHaveBeenCalledWith(spec)
     expect(injected).toBe('provided')
   })
 
-  test('unmounting the app stops a started sync', async () => {
-    const engine = fakeEngine()
-    const stop = vi.fn()
-    engine.startSync.mockReturnValue(stop)
-    const { unmount } = installSync({ status: 'ready', engine }, idleSync)
-    await flushPromises()
+  test('unmounting the app closes the handle', () => {
+    const { unmount, device } = install(() => {})
 
     unmount()
 
-    expect(stop).toHaveBeenCalledOnce()
+    expect(device.close).toHaveBeenCalledOnce()
+  })
+})
+
+describe('useDeviceDatabase', () => {
+  test('reports opening until the database settles', () => {
+    const device = fakeDevice({ status: 'opening' })
+
+    const { result } = install(useDeviceDatabase, { device })
+
+    expect(result.status.value).toBe('opening')
   })
 
-  test('unmounting before the database is ready starts no sync', async () => {
-    const engine = fakeEngine()
-    const sync = vi.fn(idleSync)
-    const { unmount } = installSync({ status: 'ready', engine }, sync)
+  test.each(['ready', 'busy', 'newer', 'failed'])('moves to %s once settled', async (status) => {
+    const device = fakeDevice({ status })
 
-    unmount()
+    const { result } = install(useDeviceDatabase, { device })
     await flushPromises()
 
-    expect(sync).not.toHaveBeenCalled()
-    expect(engine.startSync).not.toHaveBeenCalled()
+    expect(result.status.value).toBe(status)
+    expect(await result.settled).toBe(status)
   })
 
-  test.each(['busy', 'newer', 'failed'])('a %s boot starts no sync', async (status) => {
-    const sync = vi.fn(idleSync)
+  test('hands out only the status and the settled promise', () => {
+    const { result } = install(useDeviceDatabase)
 
-    installSync({ status, error: new Error(status) }, sync)
-    await flushPromises()
-
-    expect(sync).not.toHaveBeenCalled()
+    expect(Object.keys(result).sort()).toEqual(['settled', 'status'])
   })
 })

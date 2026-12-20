@@ -1,3 +1,4 @@
+import { deviceDatabasePlugin } from '@/composables/device-database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { openDevice } from '@/sync'
 import { createDeviceEngine } from '@/sync/engine'
@@ -33,6 +34,10 @@ export async function openTestDevice({ sync = idleSync(), path } = {}) {
   )
   await handle.status.settled
   return { db, handle }
+}
+
+export function devicePlugin(open) {
+  return deviceDatabasePlugin({ writes: deviceWrites, tables: deviceTables, sync: idleSync, open })
 }
 
 export async function loggedEntry({ db }, member_id, change_id) {
