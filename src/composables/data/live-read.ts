@@ -1,4 +1,3 @@
-import { getTableName } from 'drizzle-orm'
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
 import { onScopeDispose, shallowRef } from 'vue'
 import type { Read } from '@/data/read'
@@ -15,18 +14,12 @@ type Source = { reads: ReadPort; member_id: string }
 
 export type LiveReadError = { reason: BlockedStatus } | { reason: 'query'; cause: unknown }
 
-function tableNames(tables: readonly SQLiteTable[]) {
-  const names = tables.map((table) => getTableName(table))
-
-  return new Set(names)
-}
-
 function useLiveRead<Args extends unknown[], Result>(read: Read<Args, Result>, args: Args) {
   const { settled } = useDeviceDatabase()
   const read_port = useReadPort()
   const member = useMemberStore()
   const member_id = member.id
-  const tables = tableNames(read.tables)
+  const tables = new Set<SQLiteTable>(read.tables)
 
   const data = shallowRef<Result>()
   const error = shallowRef<LiveReadError | null>(null)
@@ -70,8 +63,8 @@ function useLiveRead<Args extends unknown[], Result>(read: Read<Args, Result>, a
   }
 
   function follow({ reads, member_id: owner_id }: Source) {
-    const onTouched = (touched: readonly string[]) => {
-      if (touched.some((name) => tables.has(name))) void refresh(reads.reader, owner_id)
+    const onTouched = (touched: readonly SQLiteTable[]) => {
+      if (touched.some((table) => tables.has(table))) void refresh(reads.reader, owner_id)
     }
 
     unsubscribe = reads.onTouched(onTouched)

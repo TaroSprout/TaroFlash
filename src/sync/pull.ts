@@ -1,19 +1,21 @@
+import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
 import type { MemberStep } from './member-runner'
-import type { AppliedPage } from './pulled-page'
 import type { PulledEntry, PulledPage, RemotePull } from './remote'
 
 export const PULL_PAGE_LIMIT = 500
 
 type PullStatus = 'caught_up' | 'needs_update' | 'member_changed'
 
-export type PullOutcome = { status: PullStatus; tables: string[] }
+export type PullOutcome = { status: PullStatus; tables: SQLiteTable[] }
+
+export type PulledTables = { tables: readonly SQLiteTable[]; blocked: boolean }
 
 export type PullChanges = {
   readCursor: (member_id: string) => Promise<number>
-  applyPulledPage: (member_id: string, entries: readonly PulledEntry[]) => Promise<AppliedPage>
+  applyPulledPage: (member_id: string, entries: readonly PulledEntry[]) => Promise<PulledTables>
 }
 
-type PageResult = { tables: string[]; status: PullStatus | 'more' }
+type PageResult = { tables: readonly SQLiteTable[]; status: PullStatus | 'more' }
 
 type PullTarget = {
   changes: PullChanges
@@ -24,7 +26,7 @@ type PullTarget = {
 
 const MEMBER_CHANGED: PageResult = { tables: [], status: 'member_changed' }
 
-function pageStatus(page: PulledPage, applied: AppliedPage): PageResult['status'] {
+function pageStatus(page: PulledPage, applied: PulledTables): PageResult['status'] {
   if (applied.blocked) return 'needs_update'
 
   if (!page.has_more || page.entries.length === 0) return 'caught_up'
@@ -49,7 +51,7 @@ async function pullPage(target: PullTarget): Promise<PageResult> {
 }
 
 async function pullAll(target: PullTarget): Promise<PullOutcome> {
-  const touched = new Set<string>()
+  const touched = new Set<SQLiteTable>()
 
   while (true) {
     const { tables, status } = await pullPage(target)

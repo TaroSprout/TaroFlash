@@ -3,13 +3,15 @@ import { createDeviceEngine } from '@/sync/engine'
 import { createWriteRegistry } from '@/sync/registry'
 import { readUnsent } from '@/sync/unsent'
 import { changeUpgrades } from '@/sync/upgrades'
+import { deviceTables } from '@/data/device-tables'
 import { deviceWrites } from '@/data/device-writes'
 import { openNodeDatabase } from './node-database.js'
 
 export async function openDeviceEngine(path) {
   const db = openNodeDatabase(path)
   await upgradeDatabase(db, changeUpgrades())
-  return { db, engine: createDeviceEngine(db, deviceWrites) }
+  const engine = createDeviceEngine(db, { writes: deviceWrites, tables: deviceTables })
+  return { db, engine }
 }
 
 export async function loggedEntry({ db }, member_id, change_id) {

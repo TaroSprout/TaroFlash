@@ -10,6 +10,7 @@ import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
+import { changed, notes } from '@tests/helpers/note-tables.js'
 import { firstRow, tableNames } from '@tests/helpers/query-rows.js'
 import { sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
 import {
@@ -37,7 +38,7 @@ const SECOND_REVIEW = '2026-12-19T10:05:00.000Z'
 
 const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
   await tx.exec('insert into notes (body) values (?)', [args.body])
-  return ['notes']
+  return changed(notes)
 })
 
 let db
@@ -117,7 +118,10 @@ describe('upgrading from version 1', () => {
     const old_db = openNodeDatabase(path)
     await upgradeDatabase(old_db, changeUpgrades().slice(0, 1))
     await old_db.exec('create table notes (body text)')
-    const kept = await createDeviceEngine(old_db, { addNote }).writes.addNote(MEMBER, {
+    const kept = await createDeviceEngine(old_db, {
+      writes: { addNote },
+      tables: [notes]
+    }).writes.addNote(MEMBER, {
       body: 'kept'
     })
     change_id = kept.change_id
@@ -139,7 +143,7 @@ describe('upgrading from version 1', () => {
   })
 
   test('upgraded unsent changes still send', async () => {
-    const engine = createDeviceEngine(db, { addNote })
+    const engine = createDeviceEngine(db, { writes: { addNote }, tables: [notes] })
     const sync = startFakeSync(engine, { send: sendMock, pull: pullMock })
 
     await sync.follow(MEMBER)

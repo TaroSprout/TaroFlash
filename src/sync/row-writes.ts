@@ -1,7 +1,8 @@
-import { and, eq, getTableName } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core'
 import { driverError, typedQueries, type Executor } from '@/platform/database'
 import { newDeviceId } from './ids'
+import { changedWhen, removedWhen } from './table-changes'
 import { insertUnderParent, type OwnedParent } from './under-parent'
 import { defineWrite, type ApplyWrite, type WriteContext } from './write'
 
@@ -26,7 +27,6 @@ export type RowWritesSpec<T extends RowTable, CreateInput extends RowFields = Ro
   names: { create: string; edit: string; delete: string }
   editable: readonly Column<T>[]
   fixed_at_create?: readonly Column<T>[]
-  clears: readonly string[]
   atCreate?: ChooseAtCreate<CreateInput>
   parent?: ParentGuard<T>
 }
@@ -55,10 +55,6 @@ function ownRow(table: RowTable, id: string, member_id: string) {
   return and(same_id, same_member)
 }
 
-function reportWhenChanged(rows: readonly unknown[], tables: readonly string[]) {
-  return rows.length > 0 ? tables : []
-}
-
 function insertPlain<T extends RowTable>(tx: Executor, table: T, row: T['$inferInsert']) {
   return typedQueries(tx)
     .insert(table)
@@ -73,7 +69,6 @@ function applyCreate<T extends RowTable, CreateInput extends RowFields>(
 ): ApplyWrite<CreateRowArgs> {
   const { table, parent } = spec
   const copied = [...spec.editable, ...(spec.fixed_at_create ?? [])]
-  const reported = [getTableName(table)]
 
   return async (tx, args, member_id) => {
     const { id, created_at } = args
@@ -84,7 +79,7 @@ function applyCreate<T extends RowTable, CreateInput extends RowFields>(
       ? await insertUnderParent(tx, { table, row, parent })
       : await insertPlain(tx, table, row as T['$inferInsert'])
 
-    return reportWhenChanged(inserted, reported)
+    return changedWhen(inserted, table)
   }
 }
 
@@ -92,7 +87,6 @@ function applyEdit<T extends RowTable, CreateInput extends RowFields>(
   spec: RowWritesSpec<T, CreateInput>
 ): ApplyWrite<EditRowArgs> {
   const { table } = spec
-  const reported = [getTableName(table)]
 
   return async (tx, args, member_id) => {
     const fields = pick(args.fields, spec.editable)
@@ -106,14 +100,14 @@ function applyEdit<T extends RowTable, CreateInput extends RowFields>(
       .returning({ id: table.id })
       .catch(driverError)
 
-    return reportWhenChanged(updated, reported)
+    return changedWhen(updated, table)
   }
 }
 
 function applyDelete<T extends RowTable, CreateInput extends RowFields>(
   spec: RowWritesSpec<T, CreateInput>
 ): ApplyWrite<DeleteRowArgs> {
-  const { table, clears } = spec
+  const { table } = spec
 
   return async (tx, args, member_id) => {
     const where = ownRow(table, args.id, member_id)
@@ -124,7 +118,7 @@ function applyDelete<T extends RowTable, CreateInput extends RowFields>(
       .returning({ id: table.id })
       .catch(driverError)
 
-    return reportWhenChanged(deleted, clears)
+    return removedWhen(deleted, table)
   }
 }
 

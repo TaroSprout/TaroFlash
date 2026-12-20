@@ -1,6 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { driverError, typedQueries, type Executor } from '@/platform/database'
-import { defineWrite, type WriteContext } from '@/sync'
+import { defineWrite, joinChanges, removedWhen, type WriteContext } from '@/sync'
 import { cards } from '../cards'
 import { reviewLogs } from '../review-logs'
 import { reviews } from './table'
@@ -44,10 +44,10 @@ function deleteStates(tx: Executor, deck_id: string, member_id: string) {
 async function applyReset(tx: Executor, args: ResetDeckReviewsArgs, member_id: string) {
   const entries = await deleteEntries(tx, args.deck_id, member_id)
   const states = await deleteStates(tx, args.deck_id, member_id)
-  const entry_tables = entries.length > 0 ? ['review_logs'] : []
-  const state_tables = states.length > 0 ? ['reviews'] : []
+  const entry_changes = removedWhen(entries, reviewLogs)
+  const state_changes = removedWhen(states, reviews)
 
-  return [...entry_tables, ...state_tables]
+  return joinChanges(entry_changes, state_changes)
 }
 
 function buildReset(_ctx: WriteContext, input: ResetDeckReviewsArgs): ResetDeckReviewsArgs {

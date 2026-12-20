@@ -11,6 +11,14 @@ import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { firstArgs } from '@tests/helpers/spies.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
+import {
+  changed,
+  noteTables,
+  notes as notesTable,
+  removed,
+  tags as tagsTable
+} from '@tests/helpers/note-tables.js'
+import { namesOf } from '@tests/helpers/table-names.js'
 
 let db
 let engine
@@ -26,17 +34,22 @@ const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
     'insert into notes (id, body) values (?, ?) on conflict(id) do update set body = excluded.body',
     [args.id, args.body]
   )
-  return ['notes']
+  return changed(notesTable)
 })
 
 const editNote = passThroughWrite('edit_note', 2, async (tx, args) => {
   await tx.exec('update notes set body = ? where id = ?', [args.body, args.id])
-  return ['notes']
+  return changed(notesTable)
 })
 
 const tagNote = passThroughWrite('tag_note', 1, async (tx, args) => {
   await tx.exec('insert into tags (note_id) values (?)', [args.id])
-  return ['tags']
+  return changed(tagsTable)
+})
+
+const removeNote = passThroughWrite('remove_note', 1, async (tx, args) => {
+  await tx.exec('delete from notes where id = ?', [args.id])
+  return removed(notesTable)
 })
 
 const failing = passThroughWrite('failing', 1, async () => {
@@ -86,7 +99,9 @@ function apply(entries, during = async () => {}) {
 }
 
 function announced() {
-  return firstArgs(touched).flat()
+  const tables = firstArgs(touched).flat()
+
+  return namesOf(tables)
 }
 
 beforeEach(async () => {
@@ -97,7 +112,10 @@ beforeEach(async () => {
   await upgradeDatabase(db, changeUpgrades())
   await db.exec('create table notes (id text primary key, body text)')
   await db.exec('create table tags (note_id text)')
-  engine = createDeviceEngine(db, { addNote, editNote, tagNote, failing })
+  engine = createDeviceEngine(db, {
+    writes: { addNote, editNote, tagNote, removeNote, failing },
+    tables: noteTables
+  })
   current = null
   sendMock.mockReset()
   sendMock.mockRejectedValue(new Error('offline'))
@@ -256,7 +274,14 @@ describe('applying a pulled page', () => {
   test('announces applied tables to touched listeners', async () => {
     await apply([entry('add_note', { id: 'n1', body: 'a' }), entry('tag_note', { id: 'n1' })])
 
-    expect(touched).toHaveBeenCalledWith(['notes', 'tags'])
+    expect(touched).toHaveBeenCalledOnce()
+    expect(announced()).toEqual(['notes', 'tags'])
+  })
+
+  test('announces a pulled removal with the tables that cascade from it', async () => {
+    await apply([entry('remove_note', { id: 'n1' })])
+
+    expect(announced()).toEqual(['notes', 'tags'])
   })
 })
 
@@ -333,7 +358,7 @@ describe('pulling a member', () => {
 
     await pull()
 
-    expect(announced().sort()).toEqual(['notes', 'tags'])
+    expect(announced()).toEqual(['notes', 'tags'])
   })
 
   test('fetches nothing with no member followed', async () => {

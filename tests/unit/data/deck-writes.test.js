@@ -8,6 +8,7 @@ import { firstRow } from '@tests/helpers/query-rows.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 import { insertCard, seedCardHistory } from '@tests/helpers/study-rows.js'
+import { namesOf } from '@tests/helpers/table-names.js'
 
 const sendMock = vi.fn()
 const pullMock = vi.fn()
@@ -79,7 +80,7 @@ describe('creating a deck', () => {
     expect(made.args).toMatchObject({ created_at: CREATED, fields: { rank: first_rank } })
     const row = await deckRow(made.args.id)
     expect(row).toMatchObject({ member_id: MEMBER, rank: first_rank, title: 'Spanish' })
-    expect(made.tables).toEqual(['decks'])
+    expect(namesOf(made.tables)).toEqual(['decks'])
     expect(await unsentIds(db, MEMBER)).toEqual([made.change_id])
 
     await addDeck({}, OTHER)
@@ -131,7 +132,7 @@ describe('creating a deck', () => {
 
     const touched = await db.transaction((tx) => deckWrites.createDeck.apply(tx, again, MEMBER))
 
-    expect(touched).toEqual([])
+    expect(touched).toEqual({ changed: [], removed: [] })
     expect(await deckRow(made.args.id)).toMatchObject({
       title: 'First',
       rank: made.args.fields.rank
@@ -152,7 +153,7 @@ describe('editing a deck', () => {
     expect(row).toMatchObject({ title: 'New', description: 'Kept', updated_at: EDITED })
     expect(row).toMatchObject({ member_id: MEMBER, rank: made.args.fields.rank })
     expect(row).not.toHaveProperty('is_public')
-    expect(result.tables).toEqual(['decks'])
+    expect(namesOf(result.tables)).toEqual(['decks'])
     expect(await unsentIds(db, MEMBER)).toEqual([made.change_id, result.change_id])
     expect((await loggedEntry(device, MEMBER, result.change_id)).args).toEqual({
       id: made.args.id,
@@ -183,7 +184,13 @@ describe('deleting a deck', () => {
 
     const result = await writes.deleteDeck(MEMBER, { id: gone.args.id })
 
-    expect(result.tables).toEqual(['decks', 'cards', 'reviews', 'review_logs', 'card_mods'])
+    expect(namesOf(result.tables)).toEqual([
+      'card_mods',
+      'cards',
+      'decks',
+      'review_logs',
+      'reviews'
+    ])
     expect(await db.query('select id from decks')).toEqual([{ id: kept.args.id }])
     expect(await db.query('select id from cards')).toEqual([{ id: 'card-kept' }])
     expect(await db.query('select card_id from reviews')).toEqual([{ card_id: 'card-kept' }])

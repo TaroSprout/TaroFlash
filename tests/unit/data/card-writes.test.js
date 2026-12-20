@@ -16,6 +16,8 @@ import { columnValues, firstRow } from '@tests/helpers/query-rows.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 import { seedCardHistory } from '@tests/helpers/study-rows.js'
+import { pulledEntry } from '@tests/helpers/pulled-entry.js'
+import { namesOf } from '@tests/helpers/table-names.js'
 
 const sendMock = vi.fn()
 const pullMock = vi.fn()
@@ -24,6 +26,7 @@ const MEMBER = 'member-a'
 const OTHER = 'member-b'
 const CREATED = '2026-12-18T10:00:00.000Z'
 const EDITED = '2026-12-18T11:00:00.000Z'
+const CARD_AND_HISTORY = ['card_mods', 'cards', 'review_logs', 'reviews']
 
 let db
 let engine
@@ -167,7 +170,7 @@ describe('creating a card', () => {
       back_text: 'hello'
     })
     expect(row).toMatchObject({ rank: 'a0', created_at: CREATED })
-    expect(result.tables).toEqual(['cards'])
+    expect(namesOf(result.tables)).toEqual(['cards'])
     expect(args.fields).toMatchObject({ deck_id, rank: 'a0' })
     expect(args.fields).not.toHaveProperty('after')
     expect(args.fields).not.toHaveProperty('before')
@@ -181,7 +184,7 @@ describe('creating a card', () => {
 
     const touched = await db.transaction((tx) => cardWrites.createCard.apply(tx, again, MEMBER))
 
-    expect(touched).toEqual([])
+    expect(touched).toEqual({ changed: [], removed: [] })
     expect(await cardRow(args.id)).toMatchObject({ front_text: null, rank: 'a0' })
   })
 
@@ -223,7 +226,7 @@ describe('editing a card', () => {
     const row = await cardRow(card_id)
     expect(row).toMatchObject({ front_text: 'New', back_text: 'Kept', note: 'Hint' })
     expect(row).toMatchObject({ updated_at: EDITED, rank: 'a0', deck_id, member_id: MEMBER })
-    expect(result.tables).toEqual(['cards'])
+    expect(namesOf(result.tables)).toEqual(['cards'])
   })
 
   test('a missing card or another member card changes nothing but is still logged', async () => {
@@ -247,10 +250,13 @@ describe('deleting a card', () => {
     const kept = await addCard(deck_id)
     await seedCardHistory(db, gone, 'gone')
     await seedCardHistory(db, kept, 'kept')
+    const listener = vi.fn()
+    engine.reads.onTouched(listener)
 
     const result = await writes.deleteCard(MEMBER, { id: gone })
 
-    expect(result.tables).toEqual(['cards', 'reviews', 'review_logs', 'card_mods'])
+    expect(namesOf(result.tables)).toEqual(CARD_AND_HISTORY)
+    expect(namesOf(listener.mock.calls[0][0])).toEqual(CARD_AND_HISTORY)
     expect(await db.query('select id from cards')).toEqual([{ id: kept }])
     expect(await db.query('select card_id from reviews')).toEqual([{ card_id: kept }])
     expect(await db.query('select id from review_logs')).toEqual([{ id: 'log-kept' }])
@@ -258,6 +264,22 @@ describe('deleting a card', () => {
 
     const again = await writes.deleteCard(MEMBER, { id: gone })
     expect(again).toMatchObject({ tables: [], logged: true })
+  })
+
+  test('a pulled delete announces the card with its review, review logs and mods', async () => {
+    const deck_id = await addDeck()
+    const gone = await addCard(deck_id)
+    await seedCardHistory(db, gone, 'gone')
+    await startSync().follow(MEMBER)
+    const listener = vi.fn()
+    engine.reads.onTouched(listener)
+    const removal = pulledEntry({ seq: 1, write_name: 'delete_card', args: { id: gone } })
+    pullMock.mockResolvedValueOnce({ entries: [removal], has_more: false })
+
+    await sync.pass()
+
+    expect(await cardRow(gone)).toBeUndefined()
+    expect(namesOf(listener.mock.calls[0][0])).toEqual(CARD_AND_HISTORY)
   })
 })
 

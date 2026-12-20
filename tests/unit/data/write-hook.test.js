@@ -11,6 +11,7 @@ vi.mock('@/stores/member', async () => {
 
 import { deviceDatabasePlugin } from '@/composables/device-database'
 import { DeviceDatabaseUnavailableError } from '@/composables/device-engine'
+import { deviceTables } from '@/data/device-tables'
 import { deviceWrites } from '@/data/device-writes'
 import { NoMemberError, useCardWrites, useDeckWrites, useReviewWrites } from '@/composables/data'
 import { memberState } from '@/stores/member'
@@ -24,7 +25,12 @@ let device
 let mounted
 
 function mountWith(boot) {
-  const plugin = deviceDatabasePlugin({ writes: deviceWrites, sync: idleSync, boot })
+  const plugin = deviceDatabasePlugin({
+    writes: deviceWrites,
+    tables: deviceTables,
+    sync: idleSync,
+    boot
+  })
   const hooks = () => ({
     decks: useDeckWrites(),
     cards: useCardWrites(),

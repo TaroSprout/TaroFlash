@@ -14,7 +14,9 @@ vi.mock('@/utils/logger', () => ({ default: { error: loggerErrorMock } }))
 import { deviceDatabasePlugin } from '@/composables/device-database'
 import { useDecks } from '@/composables/data'
 import { live } from '@/composables/data/live-read'
+import { cards } from '@/data/cards'
 import { decks } from '@/data/decks'
+import { reviews } from '@/data/reviews'
 import { defineRead } from '@/data/read'
 import { memberState } from '@/stores/member'
 import { createTouchedHub } from '@/sync/touched'
@@ -41,7 +43,7 @@ function ready() {
 }
 
 function mount(boot, ...args) {
-  const plugin = deviceDatabasePlugin({ writes: {}, sync: idleSync, boot })
+  const plugin = deviceDatabasePlugin({ writes: {}, tables: [], sync: idleSync, boot })
   return withSetup(() => useThing(...args), { plugins: [plugin] })
 }
 
@@ -113,7 +115,7 @@ describe('once ready', () => {
     const cause = new Error('boom')
     run.mockRejectedValueOnce(cause)
 
-    hub.announce(['decks'])
+    hub.announce([decks])
     await flushPromises()
 
     expect(result.error.value).toEqual({ reason: 'query', cause })
@@ -129,7 +131,7 @@ describe('touched tables', () => {
     const next = deferred()
     run.mockReturnValueOnce(next.promise)
 
-    hub.announce(['cards', 'decks'])
+    hub.announce([cards, decks])
 
     expect(run).toHaveBeenCalledTimes(2)
     expect(result.loading.value).toBe(false)
@@ -143,7 +145,7 @@ describe('touched tables', () => {
   test('a touch naming none of its tables does not re-run', async () => {
     await mountReady()
 
-    hub.announce(['cards', 'reviews'])
+    hub.announce([cards, reviews])
     await flushPromises()
 
     expect(run).toHaveBeenCalledTimes(1)
@@ -153,7 +155,7 @@ describe('touched tables', () => {
     const { unmount } = await mountReady()
 
     unmount()
-    hub.announce(['decks'])
+    hub.announce([decks])
     await flushPromises()
 
     expect(run).toHaveBeenCalledTimes(1)
@@ -165,7 +167,7 @@ describe('member and arguments', () => {
     const { result } = await mountReady('deck-1')
 
     memberState.id = 'member-b'
-    hub.announce(['decks'])
+    hub.announce([decks])
     await flushPromises()
 
     expect(run).toHaveBeenLastCalledWith(DB, 'member-a', 'deck-1')
@@ -201,8 +203,8 @@ describe('overlapping runs', () => {
     const { result } = await mountReady()
     run.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise)
 
-    hub.announce(['decks'])
-    hub.announce(['decks'])
+    hub.announce([decks])
+    hub.announce([decks])
     newer.resolve(['newer'])
     await flushPromises()
     older.resolve(['older'])
@@ -217,6 +219,7 @@ describe('against a real device engine', () => {
     const { db, engine } = await openDeviceEngine()
     const plugin = deviceDatabasePlugin({
       writes: {},
+      tables: [],
       sync: idleSync,
       boot: () => Promise.resolve({ status: 'ready', engine })
     })

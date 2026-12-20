@@ -6,6 +6,7 @@ import { SEND_BATCH_LIMIT } from '@/sync/send'
 import { changeUpgrades } from '@/sync/upgrades'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
+import { changed, notes } from '@tests/helpers/note-tables.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
 
@@ -18,7 +19,7 @@ let sync
 
 const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
   await tx.exec('insert into notes (body) values (?)', [args.body])
-  return ['notes']
+  return changed(notes)
 })
 
 function echo(outgoing) {
@@ -50,7 +51,7 @@ beforeEach(async () => {
   db = openNodeDatabase()
   await upgradeDatabase(db, changeUpgrades())
   await db.exec('create table notes (body text)')
-  engine = createDeviceEngine(db, { addNote })
+  engine = createDeviceEngine(db, { writes: { addNote }, tables: [notes] })
 })
 
 afterEach(async () => {

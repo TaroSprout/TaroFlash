@@ -1,12 +1,14 @@
 import { eq, sql } from 'drizzle-orm'
+import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
 import { driverError, typedQueries, type Database, type Executor } from '@/platform/database'
+import { NO_TABLE_CHANGES, type TableChanges } from './table-changes'
 import { unsentChanges } from './tables/unsent-changes'
 
 export type ApplyWrite<Args> = (
   tx: Executor,
   args: Args,
   member_id: string
-) => Promise<readonly string[]>
+) => Promise<TableChanges>
 
 export type WriteContext = { tx: Executor; member_id: string; now: Date }
 
@@ -36,7 +38,9 @@ export type ReplayableWrite = Pick<Write<unknown, unknown>, 'name' | 'format' | 
 
 export type WriteCall<Input> = { member_id: string; input: Input }
 
-export type WriteResult = { change_id: string; tables: readonly string[]; logged: boolean }
+export type WriteResult = { change_id: string; tables: readonly SQLiteTable[]; logged: boolean }
+
+export type AppliedWrite = { change_id: string; changes: TableChanges; logged: boolean }
 
 type Change<Args> = { change_id: string; member_id: string; args: Args }
 
@@ -76,20 +80,20 @@ function appendUnsent<Input, Args>(tx: Executor, write: Write<Input, Args>, chan
 }
 
 function buildApplyAndLog<Input, Args>(write: Write<Input, Args>, call: WriteCall<Input>) {
-  return async (tx: Executor): Promise<WriteResult> => {
+  return async (tx: Executor): Promise<AppliedWrite> => {
     const { member_id, input } = call
     const change_id = newChangeId()
     const seen = await alreadyLogged(tx, change_id)
 
-    if (seen) return { change_id, tables: [], logged: false }
+    if (seen) return { change_id, changes: NO_TABLE_CHANGES, logged: false }
 
     const now = new Date()
     const args = await write.build({ tx, member_id, now }, input)
-    const touched = await write.apply(tx, args, member_id)
+    const changes = await write.apply(tx, args, member_id)
 
     await appendUnsent(tx, write, { change_id, member_id, args })
 
-    return { change_id, tables: [...new Set(touched)], logged: true }
+    return { change_id, changes, logged: true }
   }
 }
 

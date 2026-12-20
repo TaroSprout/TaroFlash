@@ -8,10 +8,12 @@ vi.mock('@/stores/member', async () => {
 })
 
 import { deviceDatabasePlugin } from '@/composables/device-database'
+import { deviceTables } from '@/data/device-tables'
 import { deviceWrites } from '@/data/device-writes'
 import { useDeckCards } from '@/composables/data'
 import { openDeviceEngine, seedCard, seedDeck } from '@tests/helpers/device-engine.js'
 import { fakeSync } from '@tests/helpers/fake-sync.js'
+import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 
 const MEMBER = 'member-a'
 
@@ -35,7 +37,12 @@ function pullPage(entries) {
 
 function mount(deck_id) {
   const boot = () => Promise.resolve({ status: 'ready', engine })
-  const plugin = deviceDatabasePlugin({ writes: deviceWrites, sync: () => sync.spec, boot })
+  const plugin = deviceDatabasePlugin({
+    writes: deviceWrites,
+    tables: deviceTables,
+    sync: () => sync.spec,
+    boot
+  })
   mounted = withSetup(() => useDeckCards(deck_id), { plugins: [plugin] })
   return mounted.result
 }
@@ -109,6 +116,19 @@ describe('useDeckCards', () => {
     await flushPromises()
 
     await engine.writes.deleteDeck(MEMBER, { id: deck_id })
+    await flushPromises()
+
+    expect(data.value).toEqual([])
+  })
+
+  test('a deck delete pulled from the server empties it', async () => {
+    const deck_id = await addDeck()
+    await addCard(deck_id)
+    const { data } = mount(deck_id)
+    await flushPromises()
+    const removal = pulledEntry({ seq: 1, write_name: 'delete_deck', args: { id: deck_id } })
+
+    await pullPage([removal])
     await flushPromises()
 
     expect(data.value).toEqual([])

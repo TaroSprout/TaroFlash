@@ -9,6 +9,7 @@ vi.mock('@/stores/member', async () => {
 })
 
 import { deviceDatabasePlugin } from '@/composables/device-database'
+import { deviceTables } from '@/data/device-tables'
 import { deviceWrites } from '@/data/device-writes'
 import { useDeck, useDecks } from '@/composables/data'
 import { rankBetween } from '@/data/rank'
@@ -40,7 +41,12 @@ function pullPage(entries) {
 
 function mount(composable) {
   const boot = () => Promise.resolve({ status: 'ready', engine })
-  const plugin = deviceDatabasePlugin({ writes: deviceWrites, sync: () => sync.spec, boot })
+  const plugin = deviceDatabasePlugin({
+    writes: deviceWrites,
+    tables: deviceTables,
+    sync: () => sync.spec,
+    boot
+  })
   mounted = withSetup(composable, { plugins: [plugin] })
   return mounted.result
 }

@@ -20,7 +20,6 @@ const cardRows = defineRowWrites<typeof cards, NewCard>({
   names: { create: 'create_card', edit: 'edit_card', delete: 'delete_card' },
   editable: CARD_EDITABLE,
   fixed_at_create: ['deck_id', 'rank'],
-  clears: ['cards', 'reviews', 'review_logs', 'card_mods'],
   parent: { table: decks, key: 'deck_id' },
   atCreate: rankForNewCard
 })
