@@ -1,5 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { eq } from 'drizzle-orm'
 
+import { driverError } from '@/platform/database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { createDeviceEngine } from '@/sync/engine'
 import { PULL_PAGE_LIMIT } from '@/sync/pull'
@@ -10,13 +12,7 @@ import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { lastUnsentId, unsentIds } from '@tests/helpers/unsent-changes.js'
-import {
-  changed,
-  noteTables,
-  notes as notesTable,
-  removed,
-  tags as tagsTable
-} from '@tests/helpers/note-tables.js'
+import { noteTables, notes as notesTable, tags as tagsTable } from '@tests/helpers/note-tables.js'
 import { watchProbes } from '@tests/helpers/watch-probes.js'
 
 let db
@@ -29,26 +25,28 @@ const sendMock = vi.fn()
 const pullMock = vi.fn()
 
 const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
-  await tx.exec(
-    'insert into notes (id, body) values (?, ?) on conflict(id) do update set body = excluded.body',
-    [args.id, args.body]
-  )
-  return changed(notesTable)
+  const row = { id: args.id, body: args.body }
+  const set = { body: args.body }
+
+  await tx
+    .insert(notesTable)
+    .values(row)
+    .onConflictDoUpdate({ target: notesTable.id, set })
+    .catch(driverError)
 })
 
 const editNote = passThroughWrite('edit_note', 2, async (tx, args) => {
-  await tx.exec('update notes set body = ? where id = ?', [args.body, args.id])
-  return changed(notesTable)
+  const same_id = eq(notesTable.id, args.id)
+
+  await tx.update(notesTable).set({ body: args.body }).where(same_id).catch(driverError)
 })
 
 const tagNote = passThroughWrite('tag_note', 1, async (tx, args) => {
-  await tx.exec('insert into tags (note_id) values (?)', [args.id])
-  return changed(tagsTable)
+  await tx.insert(tagsTable).values({ note_id: args.id }).catch(driverError)
 })
 
 const removeNote = passThroughWrite('remove_note', 1, async (tx, args) => {
-  await tx.exec('delete from notes where id = ?', [args.id])
-  return removed(notesTable)
+  await tx.delete(notesTable).where(eq(notesTable.id, args.id)).catch(driverError)
 })
 
 const failing = passThroughWrite('failing', 1, async () => {
@@ -104,7 +102,7 @@ beforeEach(async () => {
   db = openNodeDatabase()
   await upgradeDatabase(db, changeUpgrades())
   await db.exec('create table notes (id text primary key, body text)')
-  await db.exec('create table tags (note_id text)')
+  await db.exec('create table tags (note_id text, label text)')
   engine = createDeviceEngine(db, {
     writes: { addNote, editNote, tagNote, removeNote, failing },
     tables: noteTables
@@ -270,9 +268,22 @@ describe('applying a pulled page', () => {
   })
 
   test('a pulled removal re-runs the reads of the tables that cascade from it', async () => {
+    await apply([entry('add_note', { id: 'n1', body: 'a' })])
+    probes.reset()
+
     await apply([entry('remove_note', { id: 'n1' })])
 
     expect(probes.reruns()).toEqual({ notes: 1, tags: 1 })
+  })
+
+  test('a page whose entries touch no row re-runs no read', async () => {
+    await apply([
+      entry('edit_note', { id: 'missing', body: 'a' }),
+      entry('remove_note', { id: 'gone' })
+    ])
+
+    expect(await cursor()).toBe(2)
+    expect(probes.reruns()).toEqual({})
   })
 })
 

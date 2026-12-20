@@ -1,10 +1,8 @@
 import { getTableColumns, gt, isNull, or, sql, type SQL } from 'drizzle-orm'
-import { driverError, typedQueries, type Executor } from '@/platform/database'
+import { driverError, type TypedQueries } from '@/platform/database'
 import {
-  changedWhen,
   defineWrite,
   insertUnderParent,
-  joinChanges,
   newDeviceId,
   selectUnderParent,
   type OwnedParent,
@@ -104,7 +102,7 @@ function entryRow(args: RateCardArgs, member_id: string) {
   }
 }
 
-function upsertState(tx: Executor, args: RateCardArgs, member_id: string) {
+function upsertState(tx: TypedQueries, args: RateCardArgs, member_id: string) {
   const row = stateRow(args, member_id)
   const guarded = selectUnderParent(tx, { table: reviews, row, parent: CARD_PARENT })
   const set = fromExcluded([...STATE_COLUMNS, 'last_review'])
@@ -112,15 +110,14 @@ function upsertState(tx: Executor, args: RateCardArgs, member_id: string) {
   const later_review = gt(sql`excluded.last_review`, reviews.last_review)
   const newer = or(no_review_yet, later_review)
 
-  return typedQueries(tx)
+  return tx
     .insert(reviews)
     .select(guarded)
     .onConflictDoUpdate({ target: reviews.card_id, set, setWhere: newer })
-    .returning({ card_id: reviews.card_id })
     .catch(driverError)
 }
 
-function appendEntry(tx: Executor, args: RateCardArgs, member_id: string) {
+function appendEntry(tx: TypedQueries, args: RateCardArgs, member_id: string) {
   const row = entryRow(args, member_id)
 
   return insertUnderParent(tx, { table: reviewLogs, row, parent: CARD_PARENT })
@@ -137,13 +134,9 @@ function buildRating({ now }: WriteContext, rating: RateCardInput): RateCardArgs
   return { card_id, log_id, reviewed_at, session_id, card, log }
 }
 
-async function applyRating(tx: Executor, args: RateCardArgs, member_id: string) {
-  const stored = await upsertState(tx, args, member_id)
-  const logged = await appendEntry(tx, args, member_id)
-  const state_changes = changedWhen(stored, reviews)
-  const log_changes = changedWhen(logged, reviewLogs)
-
-  return joinChanges(state_changes, log_changes)
+async function applyRating(tx: TypedQueries, args: RateCardArgs, member_id: string) {
+  await upsertState(tx, args, member_id)
+  await appendEntry(tx, args, member_id)
 }
 
 export const rateCardWrite = defineWrite({

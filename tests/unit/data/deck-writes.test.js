@@ -1,11 +1,11 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
 import { readUnsent } from '@/sync/unsent'
-import { deckWrites } from '@/data/decks'
 import { deviceTables } from '@/data/device-tables'
 import { rankBetween } from '@/data/rank'
 import { loggedEntry, openDeviceEngine, replayEntries } from '@tests/helpers/device-engine.js'
 import { firstRow } from '@tests/helpers/query-rows.js'
+import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 import { insertCard, seedCardHistory } from '@tests/helpers/study-rows.js'
@@ -137,9 +137,14 @@ describe('creating a deck', () => {
     const fields = { title: 'Second', rank: 'z0' }
     const again = { ...made.args, fields }
 
-    const touched = await db.transaction((tx) => deckWrites.createDeck.apply(tx, again, MEMBER))
+    await startSync().follow(MEMBER)
+    const touched = watchDeviceTables()
+    const pulled = pulledEntry({ seq: 1, write_name: 'create_deck', args: again })
+    pullMock.mockResolvedValueOnce({ entries: [pulled], has_more: false })
 
-    expect(touched).toEqual({ changed: [], removed: [] })
+    await sync.pass()
+
+    expect(touched.names()).toEqual([])
     expect(await deckRow(made.args.id)).toMatchObject({
       title: 'First',
       rank: made.args.fields.rank

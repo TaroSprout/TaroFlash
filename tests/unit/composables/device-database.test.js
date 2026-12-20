@@ -7,7 +7,6 @@ import {
   useDeviceDatabase,
   useDeviceHandle
 } from '@/composables/device-database'
-import { NO_TABLE_CHANGES } from '@/sync'
 import { fakeDevice } from '@tests/helpers/fake-device.js'
 import { idleSync } from '@tests/helpers/fake-sync.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
@@ -36,7 +35,7 @@ describe('deviceDatabasePlugin', () => {
   })
 
   test('opens with the writes, the tables and the sync spec', () => {
-    const addNote = passThroughWrite('add_note', 1, async () => NO_TABLE_CHANGES)
+    const addNote = passThroughWrite('add_note', 1, async () => {})
     const spec = idleSync()
 
     const { open } = install(() => {}, { writes: { addNote }, sync: () => spec })

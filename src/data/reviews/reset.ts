@@ -1,53 +1,41 @@
 import { and, eq, inArray } from 'drizzle-orm'
-import { driverError, typedQueries, type Executor } from '@/platform/database'
-import { defineWrite, joinChanges, removedWhen, type WriteContext } from '@/sync'
+import { driverError, type TypedQueries } from '@/platform/database'
+import { defineWrite, type WriteContext } from '@/sync'
 import { cards } from '../cards'
 import { reviewLogs } from '../review-logs'
 import { reviews } from './table'
 
 export type ResetDeckReviewsArgs = { deck_id: string }
 
-function deckCards(tx: Executor, deck_id: string, member_id: string) {
+function deckCards(tx: TypedQueries, deck_id: string, member_id: string) {
   const same_deck = eq(cards.deck_id, deck_id)
   const same_member = eq(cards.member_id, member_id)
   const in_deck = and(same_deck, same_member)
 
-  return typedQueries(tx).select({ id: cards.id }).from(cards).where(in_deck)
+  return tx.select({ id: cards.id }).from(cards).where(in_deck)
 }
 
-function deleteEntries(tx: Executor, deck_id: string, member_id: string) {
+function deleteEntries(tx: TypedQueries, deck_id: string, member_id: string) {
   const deck_cards = deckCards(tx, deck_id, member_id)
   const same_member = eq(reviewLogs.member_id, member_id)
   const in_deck = inArray(reviewLogs.card_id, deck_cards)
   const where = and(same_member, in_deck)
 
-  return typedQueries(tx)
-    .delete(reviewLogs)
-    .where(where)
-    .returning({ id: reviewLogs.id })
-    .catch(driverError)
+  return tx.delete(reviewLogs).where(where).catch(driverError)
 }
 
-function deleteStates(tx: Executor, deck_id: string, member_id: string) {
+function deleteStates(tx: TypedQueries, deck_id: string, member_id: string) {
   const deck_cards = deckCards(tx, deck_id, member_id)
   const same_member = eq(reviews.member_id, member_id)
   const in_deck = inArray(reviews.card_id, deck_cards)
   const where = and(same_member, in_deck)
 
-  return typedQueries(tx)
-    .delete(reviews)
-    .where(where)
-    .returning({ card_id: reviews.card_id })
-    .catch(driverError)
+  return tx.delete(reviews).where(where).catch(driverError)
 }
 
-async function applyReset(tx: Executor, args: ResetDeckReviewsArgs, member_id: string) {
-  const entries = await deleteEntries(tx, args.deck_id, member_id)
-  const states = await deleteStates(tx, args.deck_id, member_id)
-  const entry_changes = removedWhen(entries, reviewLogs)
-  const state_changes = removedWhen(states, reviews)
-
-  return joinChanges(entry_changes, state_changes)
+async function applyReset(tx: TypedQueries, args: ResetDeckReviewsArgs, member_id: string) {
+  await deleteEntries(tx, args.deck_id, member_id)
+  await deleteStates(tx, args.deck_id, member_id)
 }
 
 function buildReset(_ctx: WriteContext, input: ResetDeckReviewsArgs): ResetDeckReviewsArgs {

@@ -1,13 +1,6 @@
 import { and, eq, isNull, sql } from 'drizzle-orm'
-import { driverError, typedQueries, type Executor } from '@/platform/database'
-import {
-  changedWhen,
-  defineWrite,
-  joinChanges,
-  newDeviceId,
-  NO_TABLE_CHANGES,
-  type WriteContext
-} from '@/sync'
+import { driverError, type TypedQueries } from '@/platform/database'
+import { defineWrite, newDeviceId, type WriteContext } from '@/sync'
 import { climbAfter, runs } from '../runs'
 import { studySessions } from './table'
 
@@ -43,17 +36,10 @@ function buildStart({ now }: WriteContext, _input: StartSessionInput): StartSess
   return { id, created_at }
 }
 
-async function applyStart(tx: Executor, args: StartSessionArgs, member_id: string) {
+async function applyStart(tx: TypedQueries, args: StartSessionArgs, member_id: string) {
   const row = { ...args, member_id }
 
-  const inserted = await typedQueries(tx)
-    .insert(studySessions)
-    .values(row)
-    .onConflictDoNothing()
-    .returning({ id: studySessions.id })
-    .catch(driverError)
-
-  return changedWhen(inserted, studySessions)
+  await tx.insert(studySessions).values(row).onConflictDoNothing().catch(driverError)
 }
 
 function buildClose({ now }: WriteContext, input: CloseSessionInput): CloseSessionArgs {
@@ -62,20 +48,13 @@ function buildClose({ now }: WriteContext, input: CloseSessionInput): CloseSessi
   return { session_id: input.session_id, closed_at }
 }
 
-async function applyClose(tx: Executor, args: CloseSessionArgs, member_id: string) {
+async function applyClose(tx: TypedQueries, args: CloseSessionArgs, member_id: string) {
   const { session_id, closed_at } = args
   const own_session = ownSession(session_id, member_id)
   const still_open = isNull(studySessions.closed_at)
   const where = and(own_session, still_open)
 
-  const closed = await typedQueries(tx)
-    .update(studySessions)
-    .set({ closed_at })
-    .where(where)
-    .returning({ id: studySessions.id })
-    .catch(driverError)
-
-  return changedWhen(closed, studySessions)
+  await tx.update(studySessions).set({ closed_at }).where(where).catch(driverError)
 }
 
 function buildRecord({ now }: WriteContext, input: RecordRoundInput): RecordRoundArgs {
@@ -85,7 +64,7 @@ function buildRecord({ now }: WriteContext, input: RecordRoundInput): RecordRoun
   return { session_id, target, score, cleared, recorded_at }
 }
 
-function stampRound(tx: Executor, args: RecordRoundArgs, member_id: string) {
+function stampRound(tx: TypedQueries, args: RecordRoundArgs, member_id: string) {
   const { session_id, target, score, cleared, recorded_at } = args
   const own_session = ownSession(session_id, member_id)
   const not_recorded = isNull(studySessions.round_recorded_at)
@@ -93,7 +72,7 @@ function stampRound(tx: Executor, args: RecordRoundArgs, member_id: string) {
   const run_stage = sql`(select ${runs.stage} from ${runs} where ${runs.member_id} = ${member_id})`
   const round_stage = sql`coalesce(${run_stage}, 1)`
 
-  return typedQueries(tx)
+  return tx
     .update(studySessions)
     .set({
       round_target: target,
@@ -107,16 +86,16 @@ function stampRound(tx: Executor, args: RecordRoundArgs, member_id: string) {
     .catch(driverError)
 }
 
-function insertRunIfMissing(tx: Executor, member_id: string, recorded_at: string) {
+function insertRunIfMissing(tx: TypedQueries, member_id: string, recorded_at: string) {
   const row = { member_id, updated_at: recorded_at }
 
-  return typedQueries(tx).insert(runs).values(row).onConflictDoNothing().catch(driverError)
+  return tx.insert(runs).values(row).onConflictDoNothing().catch(driverError)
 }
 
-async function readClimb(tx: Executor, member_id: string) {
+async function readClimb(tx: TypedQueries, member_id: string) {
   const same_member = eq(runs.member_id, member_id)
 
-  const [climb] = await typedQueries(tx)
+  const [climb] = await tx
     .select({ stage: runs.stage, tier: runs.tier, moons: runs.moons })
     .from(runs)
     .where(same_member)
@@ -125,7 +104,7 @@ async function readClimb(tx: Executor, member_id: string) {
   return climb
 }
 
-async function climbRun(tx: Executor, args: RecordRoundArgs, member_id: string) {
+async function climbRun(tx: TypedQueries, args: RecordRoundArgs, member_id: string) {
   const { recorded_at } = args
 
   await insertRunIfMissing(tx, member_id, recorded_at)
@@ -134,25 +113,19 @@ async function climbRun(tx: Executor, args: RecordRoundArgs, member_id: string) 
   const climb = climbAfter(current, args)
   const same_member = eq(runs.member_id, member_id)
 
-  const climbed = await typedQueries(tx)
+  await tx
     .update(runs)
     .set({ ...climb, updated_at: recorded_at })
     .where(same_member)
-    .returning({ member_id: runs.member_id })
     .catch(driverError)
-
-  return changedWhen(climbed, runs)
 }
 
-async function applyRecord(tx: Executor, args: RecordRoundArgs, member_id: string) {
+async function applyRecord(tx: TypedQueries, args: RecordRoundArgs, member_id: string) {
   const stamped = await stampRound(tx, args, member_id)
 
-  if (stamped.length === 0) return NO_TABLE_CHANGES
+  if (stamped.length === 0) return
 
-  const session_changes = changedWhen(stamped, studySessions)
-  const run_changes = await climbRun(tx, args, member_id)
-
-  return joinChanges(session_changes, run_changes)
+  await climbRun(tx, args, member_id)
 }
 
 export const startSessionWrite = defineWrite({

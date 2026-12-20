@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { sql } from 'drizzle-orm'
 
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { createDeviceEngine } from '@/sync/engine'
@@ -10,7 +11,7 @@ import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
-import { changed, notes } from '@tests/helpers/note-tables.js'
+import { notes } from '@tests/helpers/note-tables.js'
 import { tableNames } from '@tests/helpers/query-rows.js'
 import { lastUnsentId, sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
 import {
@@ -38,8 +39,7 @@ const MEMBER = 'member-a'
 const OTHER_MEMBER = 'member-b'
 
 const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
-  await tx.exec('insert into notes (body) values (?)', [args.body])
-  return changed(notes)
+  await tx.run(sql`insert into notes (body) values (${args.body})`)
 })
 
 let db

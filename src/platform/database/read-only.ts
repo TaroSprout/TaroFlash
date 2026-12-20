@@ -11,19 +11,29 @@ const SECOND_STATEMENT = /;\s*\S/
 
 const MUTATION = /\b(?:insert|update|delete)\b|\breplace\s+into\b/i
 
-function isRead(sql: string): boolean {
-  const code = sql.replace(QUOTED_OR_COMMENT, ' ')
+function codeOf(sql: string) {
+  return sql.replace(QUOTED_OR_COMMENT, ' ')
+}
+
+export function isSingleStatement(sql: string): boolean {
+  const code = codeOf(sql)
+
+  return !SECOND_STATEMENT.test(code)
+}
+
+export function isRead(sql: string): boolean {
+  const code = codeOf(sql)
   const first = FIRST_WORD.exec(code)?.[1]?.toLowerCase()
 
   if (!first || !READ_KEYWORDS.has(first)) return false
 
-  return !SECOND_STATEMENT.test(code) && !MUTATION.test(code)
+  return isSingleStatement(sql) && !MUTATION.test(code)
 }
 
-function assertRead(sql: string) {
+export function assertRead(sql: string, refusal = 'read-only executor refused') {
   if (isRead(sql)) return
 
-  throw new Error(`read-only executor refused: ${sql}`)
+  throw new Error(`${refusal}: ${sql}`)
 }
 
 export function readOnly(db: Executor): Executor {
