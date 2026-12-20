@@ -64,7 +64,7 @@ function syncProbe() {
 }
 
 function openWith(open, sync = idleSync()) {
-  handle = openDevice({ writes: { addNote }, tables: noteTables, sync }, open)
+  handle = openDevice({ writes: { addNote }, tables: noteTables, sync: () => sync }, open)
   return handle
 }
 

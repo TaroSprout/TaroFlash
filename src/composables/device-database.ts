@@ -23,8 +23,7 @@ export function deviceDatabasePlugin(options: DeviceDatabaseOptions): Plugin {
 
   return {
     install(app) {
-      const sync = app.runWithContext(options.sync)
-      const handle = open({ writes, tables, sync })
+      const handle = open({ writes, tables, sync: () => app.runWithContext(options.sync) })
 
       app.provide(DEVICE_DATABASE, handle)
       app.onUnmount(handle.close)

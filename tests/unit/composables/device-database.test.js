@@ -42,7 +42,20 @@ describe('deviceDatabasePlugin', () => {
     const { open } = install(() => {}, { writes: { addNote }, sync: () => spec })
 
     expect(open).toHaveBeenCalledOnce()
-    expect(open).toHaveBeenCalledWith({ writes: { addNote }, tables: [], sync: spec })
+    expect(open).toHaveBeenCalledWith({
+      writes: { addNote },
+      tables: [],
+      sync: expect.any(Function)
+    })
+    expect(open.mock.calls[0][0].sync()).toBe(spec)
+  })
+
+  test('leaves the sync spec unbuilt while installing', () => {
+    const sync = vi.fn(idleSync)
+
+    install(() => {}, { sync })
+
+    expect(sync).not.toHaveBeenCalled()
   })
 
   test('builds the sync spec inside the app context', () => {
@@ -52,7 +65,8 @@ describe('deviceDatabasePlugin', () => {
       return idleSync()
     })
 
-    install(() => {}, { sync })
+    const { open } = install(() => {}, { sync })
+    open.mock.calls[0][0].sync()
 
     expect(injected).toBe('provided')
   })

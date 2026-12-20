@@ -19,7 +19,7 @@ export type BlockedStatus = Exclude<DeviceDatabaseStatus, 'opening' | 'ready'>
 
 type SettledStatus = Exclude<DeviceDatabaseStatus, 'opening'>
 
-export type DeviceSpec<W extends WriteSet> = DeviceKinds<W> & { sync: SyncSpec }
+export type DeviceSpec<W extends WriteSet> = DeviceKinds<W> & { sync: () => SyncSpec }
 
 export type DeviceHandle<W extends WriteSet> = {
   status: { now: () => DeviceDatabaseStatus; settled: Promise<SettledStatus> }
@@ -75,10 +75,7 @@ async function openEngine<W extends WriteSet>(
   }
 }
 
-function deferredWrites<W extends WriteSet>(
-  writes: W,
-  opened: Promise<Opened<W>>
-): WritePort<W> {
+function deferredWrites<W extends WriteSet>(writes: W, opened: Promise<Opened<W>>): WritePort<W> {
   const calls = Object.keys(writes).map((name) => {
     async function call(member_id: string, input: unknown) {
       const outcome = await opened
@@ -139,10 +136,15 @@ export function openDevice<W extends WriteSet>(
   let closed = false
   let stopSync = () => {}
 
+  function startOn(engine: DeviceEngine<W>) {
+    const spec = sync()
+    stopSync = engine.startSync(spec)
+  }
+
   function settle(outcome: Opened<W>): SettledStatus {
     current = outcome.status
 
-    if (outcome.status === 'ready' && !closed) stopSync = outcome.engine.startSync(sync)
+    if (outcome.status === 'ready' && !closed) startOn(outcome.engine)
 
     return outcome.status
   }

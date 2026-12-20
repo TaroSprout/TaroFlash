@@ -29,7 +29,7 @@ export async function openTestDevice({ sync = idleSync(), path } = {}) {
   const open = nodeOpener(path)
   let db
   const handle = openDevice(
-    { writes: deviceWrites, tables: deviceTables, sync },
+    { writes: deviceWrites, tables: deviceTables, sync: () => sync },
     async (name, upgrades) => (db = await open(name, upgrades))
   )
   await handle.status.settled
