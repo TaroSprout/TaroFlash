@@ -7,7 +7,8 @@ import { sql } from 'drizzle-orm'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { createDeviceEngine } from '@/sync/engine'
 import { readCursor } from '@/sync/pulled-page'
-import { SYNC_INTERVAL_MS } from '@/sync/sync-triggers'
+import { SEND_BATCH_LIMIT } from '@/sync/send'
+import { SYNC_INTERVAL_MS } from '@/sync/sync-loop'
 import { changeUpgrades } from '@/sync/upgrades'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
@@ -17,6 +18,7 @@ import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { columnValues } from '@tests/helpers/query-rows.js'
 import { holdOnce } from '@tests/helpers/spies.js'
 import { pluck } from '@tests/helpers/pluck.js'
+import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { pendingLog, sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
 import { setDocumentVisibility } from '@tests/helpers/visibility.js'
 
@@ -92,6 +94,16 @@ async function advance(ms) {
 function follow(member_id) {
   current = member_id
   void sync.pass()
+}
+
+function runPass() {
+  current = 'member-a'
+  return sync.pass()
+}
+
+function leaveAfterSend(batch) {
+  current = null
+  return server.send('member-a')(batch)
 }
 
 function startSync(device = engine) {
@@ -183,18 +195,18 @@ describe('a sync pass', () => {
     expect(await unsentIds(db)).toEqual([])
   })
 
-  test('two kicks at once make one pass, and a change logged mid-pass goes in the next', async () => {
+  test('two kicks at once make one pass, and a change logged mid-pass lands before the kick resolves', async () => {
     const first = await record('first')
     const release = holdOnce(sendMock, server.send('member-a'))
 
-    follow('member-a')
+    const kicked = runPass()
     void sync.pass()
     await settle()
     expect(sendMock).toHaveBeenCalledOnce()
 
     const second = await record('second')
     release()
-    await settle()
+    await kicked
 
     expect(sendMock).toHaveBeenCalledTimes(2)
     expect(pullMock).toHaveBeenCalledTimes(2)
@@ -211,6 +223,59 @@ describe('a sync pass', () => {
     expect(sendMock).not.toHaveBeenCalled()
     expect(pullMock).not.toHaveBeenCalled()
     expect(await unsentIds(db)).toEqual(ids)
+  })
+
+  test('sends every full batch, then pulls once', async () => {
+    await recordMany(SEND_BATCH_LIMIT * 2 + 1)
+    pullMock.mockResolvedValue({ entries: [], has_more: false })
+
+    await runPass()
+
+    const last_send = sendMock.mock.invocationCallOrder[2]
+
+    expect(sendMock).toHaveBeenCalledTimes(3)
+    expect(pullMock).toHaveBeenCalledOnce()
+    expect(pullMock.mock.invocationCallOrder[0]).toBeGreaterThan(last_send)
+  })
+
+  test('a member change after sending skips the pull', async () => {
+    await recordMany(1)
+    sendMock.mockImplementationOnce(leaveAfterSend)
+
+    await runPass()
+
+    expect(sendMock).toHaveBeenCalledOnce()
+    expect(pullMock).not.toHaveBeenCalled()
+  })
+
+  test('a member change between batches stops sending', async () => {
+    await recordMany(SEND_BATCH_LIMIT + 1)
+    sendMock.mockImplementationOnce(leaveAfterSend)
+
+    await runPass()
+
+    expect(sendMock).toHaveBeenCalledOnce()
+    expect(pullMock).not.toHaveBeenCalled()
+  })
+
+  test('a failed send skips the pull', async () => {
+    await recordMany(1)
+    sendMock.mockRejectedValueOnce(new Error('network'))
+
+    await runPass()
+
+    expect(sendMock).toHaveBeenCalledOnce()
+    expect(pullMock).not.toHaveBeenCalled()
+  })
+
+  test("a pull that needs an update halts the member as the pass's outcome", async () => {
+    const newer = pulledEntry({ write_name: 'add_note', format: 2, args: { body: 'newer' } })
+    pullMock.mockResolvedValueOnce({ entries: [newer], has_more: false })
+
+    await runPass()
+
+    expect(halts).toHaveBeenCalledOnce()
+    expect(halts).toHaveBeenCalledWith('member-a')
   })
 })
 
