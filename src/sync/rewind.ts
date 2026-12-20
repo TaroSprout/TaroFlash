@@ -10,6 +10,7 @@ import { givenByName, type RecordedTx } from './table-changes'
 import { unsentChanges } from './tables/unsent-changes'
 import { unsentUndo } from './tables/unsent-undo'
 import { literal, quoted, type TableShape } from './undo-journal'
+import { pendingIds } from './unsent'
 
 type Source = 'key' | 'row'
 
@@ -106,15 +107,6 @@ export function createRewinder(shapes: readonly TableShape[]): Rewinder {
   return new Map(entries)
 }
 
-function memberChanges(tx: Executor, member_id: string) {
-  const belongs_to_member = eq(unsentChanges.member_id, member_id)
-
-  return typedQueries(tx)
-    .select({ change_id: unsentChanges.change_id })
-    .from(unsentChanges)
-    .where(belongs_to_member)
-}
-
 function readJournal(tx: Executor, member_id: string): Promise<JournalRow[]> {
   const columns = {
     table_name: unsentUndo.table_name,
@@ -137,7 +129,7 @@ function readJournal(tx: Executor, member_id: string): Promise<JournalRow[]> {
 }
 
 function clearJournal(tx: Executor, member_id: string) {
-  const changes = memberChanges(tx, member_id)
+  const changes = pendingIds(tx, member_id)
   const of_member = inArray(unsentUndo.change_id, changes)
 
   return typedQueries(tx).delete(unsentUndo).where(of_member).catch(driverError)

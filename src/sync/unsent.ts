@@ -1,5 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { driverError, typedQueries, type Executor } from '@/platform/database'
+import type { SelectedFields } from 'drizzle-orm/sqlite-core'
 import { unsentChanges } from './tables/unsent-changes'
 
 export type UnsentChange = {
@@ -38,15 +39,18 @@ export function readUnsent(
   return in_order.limit(limit).catch(driverError)
 }
 
-export function readPending(tx: Executor, member_id: string): Promise<UnsentChange[]> {
+function pendingOf<T extends SelectedFields>(db: Executor, member_id: string, selection: T) {
   const belongs_to_member = eq(unsentChanges.member_id, member_id)
 
-  return typedQueries(tx)
-    .select(columns)
-    .from(unsentChanges)
-    .where(belongs_to_member)
-    .orderBy(unsentChanges.position)
-    .catch(driverError)
+  return typedQueries(db).select(selection).from(unsentChanges).where(belongs_to_member)
+}
+
+export function pendingIds(tx: Executor, member_id: string) {
+  return pendingOf(tx, member_id, { change_id: unsentChanges.change_id })
+}
+
+export function readPending(tx: Executor, member_id: string): Promise<UnsentChange[]> {
+  return pendingOf(tx, member_id, columns).orderBy(unsentChanges.position).catch(driverError)
 }
 
 export async function markSent(db: Executor, change_ids: readonly string[]): Promise<void> {

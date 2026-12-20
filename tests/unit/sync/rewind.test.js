@@ -110,9 +110,9 @@ async function openEngine(path) {
   })
 }
 
-function entry(write_name, args) {
+function entry(write_name, args, fields = {}) {
   seq += 1
-  return pulledEntry({ seq, write_name, args })
+  return pulledEntry({ seq, write_name, args, ...fields })
 }
 
 function pullPage(entries, during = async () => {}) {
@@ -347,11 +347,6 @@ describe('pulling over sent changes', () => {
     return change_id
   }
 
-  function ownEntry(change_id, suffix) {
-    seq += 1
-    return pulledEntry({ seq, change_id, write_name: 'append_note', args: { id: 'n1', suffix } })
-  }
-
   test('a sent change survives a page of only earlier entries and settles once with its own copy', async () => {
     await applyDirect([entry('add_note', { id: 'n1', body: 'a' })])
     const change_id = await sendAppend('L')
@@ -361,7 +356,7 @@ describe('pulling over sent changes', () => {
     expect(await db.query("select body from notes where id = 'n1'")).toEqual([{ body: 'aL' }])
     expect(await undoJournalOps(db)).toEqual(['update notes'])
 
-    await applyDirect([ownEntry(change_id, 'L')])
+    await applyDirect([entry('append_note', { id: 'n1', suffix: 'L' }, { change_id })])
 
     expect(await db.query("select body from notes where id = 'n1'")).toEqual([{ body: 'aL' }])
     expect(await undoJournal(db)).toEqual([])
@@ -371,7 +366,10 @@ describe('pulling over sent changes', () => {
     await applyDirect([entry('add_note', { id: 'n1', body: 'a' })])
     const change_id = await sendAppend('L')
 
-    await applyDirect([entry('append_note', { id: 'n1', suffix: 'R' }), ownEntry(change_id, 'L')])
+    await applyDirect([
+      entry('append_note', { id: 'n1', suffix: 'R' }),
+      entry('append_note', { id: 'n1', suffix: 'L' }, { change_id })
+    ])
 
     expect(await db.query('select body from notes')).toEqual([{ body: 'aRL' }])
   })
