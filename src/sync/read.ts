@@ -6,6 +6,8 @@ export type Read<Args extends unknown[], Result> = {
   run: (db: Executor, member_id: string, ...args: Args) => Promise<Result>
 }
 
+export type ReadCall<Args extends unknown[]> = { member_id: string; args: Args }
+
 export function defineRead<Args extends unknown[], Result>(read: Read<Args, Result>) {
   return read
 }

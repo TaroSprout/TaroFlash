@@ -1,16 +1,11 @@
-import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
 import { onScopeDispose, shallowRef } from 'vue'
-import type { Read } from '@/data/read'
 import { useDeviceDatabase } from '@/composables/device-database'
 import { useReadPort } from '@/composables/device-engine'
-import type { Executor } from '@/platform/database'
 import { useMemberStore } from '@/stores/member'
-import type { DeviceDatabaseStatus, ReadPort } from '@/sync'
+import type { DeviceDatabaseStatus, Read, ReadOutcome } from '@/sync'
 import logger from '@/utils/logger'
 
 type BlockedStatus = Exclude<DeviceDatabaseStatus, 'opening' | 'ready'>
-
-type Source = { reads: ReadPort; member_id: string }
 
 export type LiveReadError = { reason: BlockedStatus } | { reason: 'query'; cause: unknown }
 
@@ -19,12 +14,10 @@ function useLiveRead<Args extends unknown[], Result>(read: Read<Args, Result>, a
   const read_port = useReadPort()
   const member = useMemberStore()
   const member_id = member.id
-  const tables = new Set<SQLiteTable>(read.tables)
 
   const data = shallowRef<Result>()
   const error = shallowRef<LiveReadError | null>(null)
   const loading = shallowRef(true)
-  let latest = 0
   let disposed = false
   let unsubscribe: (() => void) | undefined
 
@@ -32,13 +25,6 @@ function useLiveRead<Args extends unknown[], Result>(read: Read<Args, Result>, a
     disposed = true
     unsubscribe?.()
   })
-
-  function settle(ticket: number, apply: () => void) {
-    if (ticket !== latest) return
-
-    apply()
-    loading.value = false
-  }
 
   function show(result: Result) {
     data.value = result
@@ -50,25 +36,12 @@ function useLiveRead<Args extends unknown[], Result>(read: Read<Args, Result>, a
     logger.error('Live read failed', cause)
   }
 
-  async function refresh(executor: Executor, owner_id: string) {
-    latest += 1
-    const ticket = latest
+  function receive(outcome: ReadOutcome<Result>) {
+    loading.value = false
 
-    try {
-      const result = await read.run(executor, owner_id, ...args)
-      settle(ticket, () => show(result))
-    } catch (cause) {
-      settle(ticket, () => fail(cause))
-    }
-  }
+    if ('error' in outcome) return fail(outcome.error)
 
-  function follow({ reads, member_id: owner_id }: Source) {
-    const onTouched = (touched: readonly SQLiteTable[]) => {
-      if (touched.some((table) => tables.has(table))) void refresh(reads.reader, owner_id)
-    }
-
-    unsubscribe = reads.onTouched(onTouched)
-    void refresh(reads.reader, owner_id)
+    show(outcome.data)
   }
 
   function halt(status: DeviceDatabaseStatus) {
@@ -86,7 +59,7 @@ function useLiveRead<Args extends unknown[], Result>(read: Read<Args, Result>, a
 
     if (disposed || status !== 'ready' || !reads || !member_id) return halt(status)
 
-    follow({ reads, member_id })
+    unsubscribe = reads.watch(read, { member_id, args }, receive)
   }
 
   void settled.then(open)
