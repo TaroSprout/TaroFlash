@@ -9,6 +9,7 @@ vi.mock('@/utils/logger', () => ({ default: { error: loggerErrorMock } }))
 
 import { deviceDatabasePlugin, useDeviceDatabase } from '@/composables/device-database'
 import { NO_TABLE_CHANGES } from '@/sync'
+import { fakeEngine } from '@tests/helpers/fake-engine.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { idleSync } from '@tests/helpers/fake-sync.js'
 
@@ -19,10 +20,6 @@ function install(boot, writes = {}) {
   const { result } = withSetup(useDeviceDatabase, { plugins: [plugin] })
 
   return result
-}
-
-function readyEngine() {
-  return { writes: {}, reads: {}, startSync: vi.fn(() => vi.fn()) }
 }
 
 function installSync(outcome, sync) {
@@ -42,7 +39,7 @@ describe('deviceDatabasePlugin', () => {
   })
 
   test('hands out only the status and the settled promise, never the engine', async () => {
-    const engine = readyEngine()
+    const engine = fakeEngine()
 
     const device_database = install(() => Promise.resolve({ status: 'ready', engine }))
     await flushPromises()
@@ -89,7 +86,7 @@ describe('deviceDatabasePlugin', () => {
 
 describe('starting sync', () => {
   test('a ready engine starts sync once with the spec built inside the app context', async () => {
-    const engine = readyEngine()
+    const engine = fakeEngine()
     const spec = idleSync()
     let injected
     const sync = vi.fn(() => {
@@ -106,7 +103,7 @@ describe('starting sync', () => {
   })
 
   test('unmounting the app stops a started sync', async () => {
-    const engine = readyEngine()
+    const engine = fakeEngine()
     const stop = vi.fn()
     engine.startSync.mockReturnValue(stop)
     const { unmount } = installSync({ status: 'ready', engine }, idleSync)
@@ -118,7 +115,7 @@ describe('starting sync', () => {
   })
 
   test('unmounting before the database is ready starts no sync', async () => {
-    const engine = readyEngine()
+    const engine = fakeEngine()
     const sync = vi.fn(idleSync)
     const { unmount } = installSync({ status: 'ready', engine }, sync)
 

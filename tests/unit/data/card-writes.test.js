@@ -1,7 +1,9 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { getTableName } from 'drizzle-orm'
 
 import { createWriteRegistry } from '@/sync/registry'
 import { readUnsent } from '@/sync/unsent'
+import { deviceTables } from '@/data/device-tables'
 import { deviceWrites } from '@/data/device-writes'
 import { cardWrites } from '@/data/cards'
 import {
@@ -18,6 +20,7 @@ import { unsentIds } from '@tests/helpers/unsent-changes.js'
 import { seedCardHistory } from '@tests/helpers/study-rows.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { namesOf } from '@tests/helpers/table-names.js'
+import { watchProbes } from '@tests/helpers/watch-probes.js'
 
 const sendMock = vi.fn()
 const pullMock = vi.fn()
@@ -27,6 +30,7 @@ const OTHER = 'member-b'
 const CREATED = '2026-12-18T10:00:00.000Z'
 const EDITED = '2026-12-18T11:00:00.000Z'
 const CARD_AND_HISTORY = ['card_mods', 'cards', 'review_logs', 'reviews']
+const EACH_ONCE = { card_mods: 1, cards: 1, review_logs: 1, reviews: 1 }
 
 let db
 let engine
@@ -60,6 +64,11 @@ function createCard(deck_id, place = {}, member_id = MEMBER) {
 
 function addCard(deck_id, place = {}, member_id = MEMBER) {
   return seedCard(device, member_id, deck_id, place)
+}
+
+function cardProbes() {
+  const tables = deviceTables.filter((table) => CARD_AND_HISTORY.includes(getTableName(table)))
+  return watchProbes(engine, tables)
 }
 
 function echo(outgoing) {
@@ -137,8 +146,7 @@ describe('placing a new card', () => {
     const theirs = await addCard(their_deck, {}, OTHER)
     const before_rows = await cardRows()
     const before_unsent = await unsentIds(db, MEMBER)
-    const listener = vi.fn()
-    engine.reads.onTouched(listener)
+    const probes = cardProbes()
 
     const missing = createCard(deck_id, { after: 'missing' })
     const other = createCard(deck_id, { before: elsewhere })
@@ -149,7 +157,7 @@ describe('placing a new card', () => {
     await expect(foreign).rejects.toThrow()
     expect(await cardRows()).toEqual(before_rows)
     expect(await unsentIds(db, MEMBER)).toEqual(before_unsent)
-    expect(listener).not.toHaveBeenCalled()
+    expect(probes.reruns()).toEqual({})
   })
 })
 
@@ -250,13 +258,12 @@ describe('deleting a card', () => {
     const kept = await addCard(deck_id)
     await seedCardHistory(db, gone, 'gone')
     await seedCardHistory(db, kept, 'kept')
-    const listener = vi.fn()
-    engine.reads.onTouched(listener)
+    const probes = cardProbes()
 
     const result = await writes.deleteCard(MEMBER, { id: gone })
 
     expect(namesOf(result.tables)).toEqual(CARD_AND_HISTORY)
-    expect(namesOf(listener.mock.calls[0][0])).toEqual(CARD_AND_HISTORY)
+    expect(probes.reruns()).toEqual(EACH_ONCE)
     expect(await db.query('select id from cards')).toEqual([{ id: kept }])
     expect(await db.query('select card_id from reviews')).toEqual([{ card_id: kept }])
     expect(await db.query('select id from review_logs')).toEqual([{ id: 'log-kept' }])
@@ -266,20 +273,19 @@ describe('deleting a card', () => {
     expect(again).toMatchObject({ tables: [], logged: true })
   })
 
-  test('a pulled delete announces the card with its review, review logs and mods', async () => {
+  test('a pulled delete re-runs reads of the card with its review, review logs and mods', async () => {
     const deck_id = await addDeck()
     const gone = await addCard(deck_id)
     await seedCardHistory(db, gone, 'gone')
     await startSync().follow(MEMBER)
-    const listener = vi.fn()
-    engine.reads.onTouched(listener)
+    const probes = cardProbes()
     const removal = pulledEntry({ seq: 1, write_name: 'delete_card', args: { id: gone } })
     pullMock.mockResolvedValueOnce({ entries: [removal], has_more: false })
 
     await sync.pass()
 
     expect(await cardRow(gone)).toBeUndefined()
-    expect(namesOf(listener.mock.calls[0][0])).toEqual(CARD_AND_HISTORY)
+    expect(probes.reruns()).toEqual(EACH_ONCE)
   })
 })
 

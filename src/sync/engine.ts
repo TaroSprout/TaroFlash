@@ -1,8 +1,10 @@
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
-import { readOnly, type Database, type Executor } from '@/platform/database'
+import { readOnly, type Database } from '@/platform/database'
 import { createIsolatedHook, type EventHook } from '@/utils/event-hook'
 import { cascadeWidener, type CascadeWidener } from './cascades'
+import { createLiveReads, type ReadListener } from './live-reads'
 import { applyPulledPage, readCursor } from './pulled-page'
+import type { Read, ReadCall } from './read'
 import { createWriteRegistry, type WriteRegistry } from './registry'
 import type { PulledEntry } from './remote'
 import { startMemberSync, type SyncChanges, type SyncSpec } from './start-sync'
@@ -21,7 +23,13 @@ export type WritePort<W extends WriteSet> = {
   [K in keyof W]: (member_id: string, input: InputOf<W[K]>) => Promise<WriteResult>
 }
 
-export type ReadPort = { reader: Executor; onTouched: TouchedHub['on'] }
+export type ReadPort = {
+  watch: <Args extends unknown[], Result>(
+    read: Read<Args, Result>,
+    call: ReadCall<Args>,
+    listener: ReadListener<Result>
+  ) => () => void
+}
 
 export type DeviceKinds<W extends WriteSet> = { writes: W; tables: readonly SQLiteTable[] }
 
@@ -104,7 +112,8 @@ export function createDeviceEngine<W extends WriteSet>(db: Database, kinds: Devi
 
   registry.register(erased)
 
-  const reads: ReadPort = { reader: readOnly(db), onTouched: hub.on }
+  const reader = readOnly(db)
+  const reads: ReadPort = createLiveReads(reader, hub)
 
   const changes = syncChanges({ db, registry, hooks })
 

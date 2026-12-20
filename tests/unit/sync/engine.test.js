@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { flushPromises } from '@vue/test-utils'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { createDeviceEngine } from '@/sync/engine'
 import { readCursor } from '@/sync/pulled-page'
@@ -10,6 +11,7 @@ import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 import { changed, noteTables, notes, removed, tags } from '@tests/helpers/note-tables.js'
 import { namesOf } from '@tests/helpers/table-names.js'
+import { watchProbe, watchProbes } from '@tests/helpers/watch-probes.js'
 
 let db
 let engine
@@ -107,67 +109,71 @@ describe('the write port', () => {
 })
 
 describe('touched tables', () => {
-  test('a listener hears a write once with every table it touched', async () => {
-    const listener = vi.fn()
-    engine.reads.onTouched(listener)
+  test('a write re-runs once every read of a table it touched', async () => {
+    const probes = watchProbes(engine, [notes, tags])
 
     await engine.writes.addNoteAndTag('member-a', { body: 'note', label: 'tag' })
 
-    expect(listener).toHaveBeenCalledOnce()
-    expect(namesOf(listener.mock.calls[0][0])).toEqual(['notes', 'tags'])
+    expect(probes.reruns()).toEqual({ notes: 1, tags: 1 })
   })
 
-  test('a removal is announced and returned with the tables that cascade from it', async () => {
-    const listener = vi.fn()
-    engine.reads.onTouched(listener)
+  test('a write re-runs no read of a table it did not touch', async () => {
+    const probes = watchProbes(engine, [notes, tags])
+
+    await engine.writes.addNote('member-a', { body: 'note' })
+
+    expect(probes.reruns()).toEqual({ notes: 1 })
+  })
+
+  test('a removal re-runs and returns the tables that cascade from it', async () => {
+    const probes = watchProbes(engine, [notes, tags])
 
     const result = await engine.writes.removeNotes('member-a', null)
 
-    expect(namesOf(listener.mock.calls[0][0])).toEqual(['notes', 'tags'])
+    expect(probes.reruns()).toEqual({ notes: 1, tags: 1 })
     expect(namesOf(result.tables)).toEqual(['notes', 'tags'])
   })
 
-  test('a failed write and a write touching nothing are not announced', async () => {
-    const listener = vi.fn()
-    engine.reads.onTouched(listener)
+  test('a failed write and a write touching nothing re-run no read', async () => {
+    const probes = watchProbes(engine, [notes, tags])
 
     await expect(engine.writes.failing('member-a', {})).rejects.toBe(write_error)
     await engine.writes.touchNothing('member-a', null)
 
-    expect(listener).not.toHaveBeenCalled()
+    expect(probes.reruns()).toEqual({})
   })
 
-  test('a throwing listener neither fails the write nor silences later listeners', async () => {
-    const later = vi.fn()
-    engine.reads.onTouched(() => {
+  test('a throwing watch listener neither fails the write nor silences later reads', async () => {
+    const throwing = watchProbe(engine, [notes])
+    throwing.listener.mockImplementation(() => {
       throw new Error('listener failed')
     })
-    engine.reads.onTouched(later)
+    const later = watchProbe(engine, [notes])
 
     const result = await engine.writes.addNote('member-a', { body: 'saved' })
+    await flushPromises()
 
     expect(result.logged).toBe(true)
-    expect(later).toHaveBeenCalledOnce()
+    expect(later.reruns()).toBe(1)
+    expect(later.listener).toHaveBeenCalledTimes(2)
   })
 
-  test('an unsubscribed listener hears nothing', async () => {
-    const listener = vi.fn()
-    const off = engine.reads.onTouched(listener)
+  test('an unsubscribed read does not re-run', async () => {
+    const probe = watchProbe(engine, [notes])
 
-    off()
+    probe.unsubscribe()
     await engine.writes.addNote('member-a', { body: 'quiet' })
 
-    expect(listener).not.toHaveBeenCalled()
+    expect(probe.reruns()).toBe(0)
   })
 
-  test('an applied pulled page is announced', async () => {
-    const listener = vi.fn()
-    engine.reads.onTouched(listener)
+  test('an applied pulled page re-runs the reads of its tables', async () => {
+    const probes = watchProbes(engine, [notes, tags])
 
     pullMock.mockResolvedValueOnce({ entries: [pulled(1, 'pulled')], has_more: false })
     await startSync().follow('member-a')
 
-    expect(namesOf(listener.mock.calls[0][0])).toEqual(['notes'])
+    expect(probes.reruns()).toEqual({ notes: 1 })
   })
 })
 
@@ -246,16 +252,24 @@ describe('startSync', () => {
 })
 
 describe('the read port', () => {
-  test('the reader runs selects against the device database', async () => {
+  test('a watched read selects from the device database for the member', async () => {
     await engine.writes.addNote('member-a', { body: 'read me' })
+    const listener = vi.fn()
+    const read = { tables: [notes], run: (db) => db.query('select body from notes') }
 
-    const rows = await engine.reads.reader.query('select body from notes')
+    engine.reads.watch(read, { member_id: 'member-a', args: [] }, listener)
+    await flushPromises()
 
-    expect(rows).toEqual([{ body: 'read me' }])
+    expect(listener).toHaveBeenCalledWith({ data: [{ body: 'read me' }] })
   })
 
-  test('the reader refuses writes', async () => {
-    await expect(engine.reads.reader.exec('delete from notes')).rejects.toThrow()
-    await expect(engine.reads.reader.values('delete from notes')).rejects.toThrow()
+  test('a watched read that tries to write gets an error', async () => {
+    const listener = vi.fn()
+    const read = { tables: [notes], run: (db) => db.exec('delete from notes') }
+
+    engine.reads.watch(read, { member_id: 'member-a', args: [] }, listener)
+    await flushPromises()
+
+    expect(listener).toHaveBeenCalledWith({ error: expect.any(Error) })
   })
 })

@@ -9,7 +9,6 @@ import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
-import { firstArgs } from '@tests/helpers/spies.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 import {
   changed,
@@ -18,13 +17,13 @@ import {
   removed,
   tags as tagsTable
 } from '@tests/helpers/note-tables.js'
-import { namesOf } from '@tests/helpers/table-names.js'
+import { watchProbes } from '@tests/helpers/watch-probes.js'
 
 let db
 let engine
 let sync
 let current
-let touched
+let probes
 
 const sendMock = vi.fn()
 const pullMock = vi.fn()
@@ -98,12 +97,6 @@ function apply(entries, during = async () => {}) {
   return pull()
 }
 
-function announced() {
-  const tables = firstArgs(touched).flat()
-
-  return namesOf(tables)
-}
-
 beforeEach(async () => {
   seq = 0
   pullMock.mockReset()
@@ -119,8 +112,7 @@ beforeEach(async () => {
   current = null
   sendMock.mockReset()
   sendMock.mockRejectedValue(new Error('offline'))
-  touched = vi.fn()
-  engine.reads.onTouched(touched)
+  probes = watchProbes(engine, [notesTable, tagsTable])
   sync = startFakeSync(engine, { send: sendMock, pull: pullMock, member: () => current })
 })
 
@@ -193,7 +185,7 @@ describe('applying a pulled page', () => {
     ])
 
     expect(sync.halts).toHaveBeenCalledOnce()
-    expect(announced()).toEqual(['notes'])
+    expect(probes.reruns()).toEqual({ notes: 1 })
     expect(await notes()).toEqual([{ id: 'n1', body: 'a' }])
     expect(await cursor()).toBe(1)
   })
@@ -219,13 +211,13 @@ describe('applying a pulled page', () => {
     expect(await notes()).toEqual([{ id: 'n1', body: 'b' }])
   })
 
-  test('a blocked first entry applies nothing and announces nothing', async () => {
+  test('a blocked first entry applies nothing and re-runs no read', async () => {
     await apply([entry('mystery', {}), entry('add_note', { id: 'n1', body: 'a' })])
 
     expect(sync.halts).toHaveBeenCalledOnce()
     expect(await notes()).toEqual([])
     expect(await cursor()).toBeUndefined()
-    expect(touched).not.toHaveBeenCalled()
+    expect(probes.reruns()).toEqual({})
   })
 
   test('a failed apply rolls back the whole page', async () => {
@@ -262,26 +254,25 @@ describe('applying a pulled page', () => {
     const older = entry('add_note', { id: 'n1', body: 'old' })
     const newer = entry('add_note', { id: 'n1', body: 'new' })
     await apply([older, newer])
-    touched.mockClear()
+    probes.reset()
 
     await apply([older])
 
-    expect(touched).not.toHaveBeenCalled()
+    expect(probes.reruns()).toEqual({})
     expect(await notes()).toEqual([{ id: 'n1', body: 'new' }])
     expect(await cursor()).toBe(2)
   })
 
-  test('announces applied tables to touched listeners', async () => {
+  test('re-runs the reads of the applied tables once', async () => {
     await apply([entry('add_note', { id: 'n1', body: 'a' }), entry('tag_note', { id: 'n1' })])
 
-    expect(touched).toHaveBeenCalledOnce()
-    expect(announced()).toEqual(['notes', 'tags'])
+    expect(probes.reruns()).toEqual({ notes: 1, tags: 1 })
   })
 
-  test('announces a pulled removal with the tables that cascade from it', async () => {
+  test('a pulled removal re-runs the reads of the tables that cascade from it', async () => {
     await apply([entry('remove_note', { id: 'n1' })])
 
-    expect(announced()).toEqual(['notes', 'tags'])
+    expect(probes.reruns()).toEqual({ notes: 1, tags: 1 })
   })
 })
 
@@ -292,7 +283,7 @@ describe('pulling a member', () => {
     await pull()
 
     expect(sync.halts).not.toHaveBeenCalled()
-    expect(announced()).toEqual(['notes'])
+    expect(probes.reruns()).toEqual({ notes: 1 })
     expect(await notes()).toEqual([{ id: 'n1', body: 'a' }])
   })
 
@@ -334,7 +325,7 @@ describe('pulling a member', () => {
     await pull()
 
     expect(sync.halts).toHaveBeenCalledWith('member-a')
-    expect(announced()).toEqual(['notes'])
+    expect(probes.reruns()).toEqual({ notes: 1 })
     expect(pullMock).toHaveBeenCalledTimes(1)
   })
 
@@ -350,7 +341,7 @@ describe('pulling a member', () => {
     expect(await cursor()).toBe(1)
   })
 
-  test('announces every table touched across pages', async () => {
+  test('re-runs the reads of every table touched across pages', async () => {
     queuePages(
       page([entry('add_note', { id: 'n1', body: 'a' })], true),
       page([entry('tag_note', { id: 'n1' })])
@@ -358,7 +349,7 @@ describe('pulling a member', () => {
 
     await pull()
 
-    expect(announced()).toEqual(['notes', 'tags'])
+    expect(probes.reruns()).toEqual({ notes: 1, tags: 1 })
   })
 
   test('fetches nothing with no member followed', async () => {
