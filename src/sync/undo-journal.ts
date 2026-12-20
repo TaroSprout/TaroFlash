@@ -80,7 +80,11 @@ function triggersFor(shapes: readonly TableShape[]) {
 async function shapesOf(tx: Executor, tables: readonly SQLiteTable[]) {
   const shapes: TableShape[] = []
 
-  for (const table of tables) shapes.push(await tableShape(tx, table))
+  for (const table of tables) {
+    const shape = await tableShape(tx, table)
+
+    shapes.push(shape)
+  }
 
   return shapes
 }

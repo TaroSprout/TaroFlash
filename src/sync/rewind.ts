@@ -26,7 +26,8 @@ type JournalRow = { table_name: string; op: string; key: string; row: string | n
 type RewindTx = { tx: Executor; recorded: Pick<RecordedTx, 'note'> }
 
 function picked(column: string, source: Source): Fragment {
-  const path = literal(`$.${quoted(column)}`)
+  const name = quoted(column)
+  const path = literal(`$.${name}`)
 
   return { sql: `json_extract(?, ${path})`, sources: [source] }
 }
