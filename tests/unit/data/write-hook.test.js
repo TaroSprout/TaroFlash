@@ -10,7 +10,13 @@ vi.mock('@/stores/member', async () => {
 })
 
 import { DatabaseBusyError, DatabaseNewerThanAppError } from '@/platform/database'
-import { NoMemberError, useCardWrites, useDeckWrites, useReviewWrites } from '@/composables/data'
+import {
+  NoMemberError,
+  useCardWrites,
+  useDeckWrites,
+  useReviewWrites,
+  useStudySessionWrites
+} from '@/composables/data'
 import { memberState } from '@/stores/member'
 import { DeviceUnavailableError, openDevice } from '@/sync'
 import { readUnsent } from '@/sync/unsent'
@@ -31,7 +37,8 @@ function mountWith(open) {
   const hooks = () => ({
     decks: useDeckWrites(),
     cards: useCardWrites(),
-    reviews: useReviewWrites()
+    reviews: useReviewWrites(),
+    sessions: useStudySessionWrites()
   })
   mounted = withSetup(hooks, { plugins: [plugin] })
   return mounted.result
@@ -154,6 +161,39 @@ describe('the kind write hooks', () => {
       'reset_deck_reviews',
       'delete_card',
       'delete_deck'
+    ])
+  })
+})
+
+describe('what a write hands back', () => {
+  test('starting a session hands back its id and stores the row', async () => {
+    const { sessions } = mountReady()
+
+    const response = await sessions.startSession()
+
+    expect(Object.keys(response)).toEqual(['session_id'])
+    const rows = await db.query('select id, member_id from study_sessions')
+    expect(rows).toEqual([{ id: response.session_id, member_id: 'member-a' }])
+  })
+
+  test('a write that declares no response resolves to nothing', async () => {
+    const { decks } = mountReady()
+
+    await expect(decks.createDeck({ title: 'Deck' })).resolves.toBeUndefined()
+  })
+
+  test('closing a session and recording its round reach their writes', async () => {
+    const { sessions } = mountReady()
+    const { session_id } = await sessions.startSession()
+
+    await sessions.recordRound({ session_id, target: 10, score: 12, cleared: true })
+    await sessions.closeSession(session_id)
+
+    const entries = await readUnsent(db, 'member-a')
+    expect(entries.map((entry) => entry.write_name)).toEqual([
+      'start_session',
+      'record_round',
+      'close_session'
     ])
   })
 })
