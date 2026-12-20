@@ -1,5 +1,8 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
-import { readUnsent } from '@/sync/unsent'
+import { readPending, readUnsent } from '@/sync/unsent'
 import { createChangeServer } from '@tests/helpers/change-server.js'
 import {
   createdId,
@@ -21,9 +24,9 @@ let device_a
 let device_b
 let server
 
-async function openDevice() {
-  const device = await openDeviceEngine()
-  const state = { member: null, held: false, during: null }
+async function openDevice(path) {
+  const device = await openDeviceEngine(path)
+  const state = { member: null, held: false, pull_held: false, page_limit: null, during: null }
 
   device.sync = startFakeSync(device.engine, {
     send: (batch) => {
@@ -31,10 +34,11 @@ async function openDevice() {
       return server.send(state.member)(batch)
     },
     pull: async (after, limit) => {
+      if (state.pull_held) throw new Error('pull held')
       const during = state.during
       state.during = null
       await during?.()
-      return server.pull(state.member)(after, limit)
+      return server.pull(state.member)(after, state.page_limit ?? limit)
     },
     member: () => state.member
   })
@@ -47,6 +51,21 @@ async function openDevice() {
     state.during = during
     await device.pass(member_id)
     state.held = false
+  }
+  device.sendOnly = async (member_id = MEMBER) => {
+    state.pull_held = true
+    await device.pass(member_id)
+    state.pull_held = false
+  }
+  device.pullPaged = async (page_limit, between, member_id = MEMBER) => {
+    state.page_limit = page_limit
+    state.during = () => (state.during = between)
+    await device.pass(member_id)
+    state.page_limit = null
+  }
+  device.close = async () => {
+    device.sync.stop()
+    await device.db.close()
   }
 
   return device
@@ -101,6 +120,10 @@ function rating(card_id, at, reps) {
   }
 }
 
+function recordRound(device, session_id, cleared) {
+  return device.engine.writes.recordRound(MEMBER, { session_id, target: 40, score: 52.5, cleared })
+}
+
 beforeEach(async () => {
   server = createChangeServer()
   device_a = await openDevice()
@@ -108,10 +131,8 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  device_a.sync.stop()
-  device_b.sync.stop()
-  await device_a.db.close()
-  await device_b.db.close()
+  await device_a.close()
+  await device_b.close()
 })
 
 describe('two devices for one member', () => {
@@ -191,6 +212,7 @@ describe('two devices for one member', () => {
     await sync(device_a, device_b)
 
     expect(await readUnsent(device_a.db, MEMBER)).toEqual([])
+    expect(await readPending(device_a.db, MEMBER)).toEqual([])
     const titles = (await rowsOf(device_b, 'decks', 'id')).map((deck) => deck.title).sort()
     expect(titles).toEqual(['Offline one', 'Offline two'])
   })
@@ -299,6 +321,110 @@ describe('two devices for one member', () => {
     expect(await reviewState(device_b)).toEqual(await reviewState(device_a))
     const [reviews] = await reviewState(device_a)
     expect(reviews).toEqual([expect.objectContaining({ card_id, last_review: T3, reps: 3 })])
+  })
+})
+
+describe('a change sent before its pull', () => {
+  async function climbToStageThree() {
+    for (const cleared of [true, true]) {
+      const { session_id } = await device_a.engine.writes.startSession(MEMBER, {})
+      await recordRound(device_a, session_id, cleared)
+    }
+    await sync(device_a, device_b)
+  }
+
+  async function playRound(device, cleared) {
+    const { session_id } = await device.engine.writes.startSession(MEMBER, {})
+    await recordRound(device, session_id, cleared)
+  }
+
+  async function roundsCrossInFlight() {
+    await climbToStageThree()
+    await playRound(device_b, true)
+    await device_b.pass(MEMBER)
+    await playRound(device_a, false)
+    await device_a.sendOnly()
+  }
+
+  async function catchUp() {
+    await sync(device_a, device_b)
+    await sync(device_b, device_a)
+  }
+
+  test('a cleared and a failed round crossing in flight leave one run stage and tier on both', async () => {
+    await roundsCrossInFlight()
+    await catchUp()
+
+    const runs = await bothDevices('runs', 'member_id')
+    expect(runs).toEqual([expect.objectContaining({ stage: 1, tier: 0 })])
+  })
+
+  test('each session records the same round stage on both devices', async () => {
+    await roundsCrossInFlight()
+    await catchUp()
+
+    const sessions = await bothDevices('study_sessions', 'id')
+    expect(sessions.filter((session) => session.round_stage === null)).toEqual([])
+  })
+
+  test('nothing is left pending on either device after catching up', async () => {
+    await roundsCrossInFlight()
+    await catchUp()
+
+    expect(await readPending(device_a.db, MEMBER)).toEqual([])
+    expect(await readPending(device_b.db, MEMBER)).toEqual([])
+  })
+
+  test('a sent rating stays in place while an earlier rating is pulled under it', async () => {
+    const { card_id } = await sharedCard()
+    await device_b.engine.writes.rateCard(MEMBER, rating(card_id, T1, 1))
+    await device_b.pass(MEMBER)
+    await device_a.engine.writes.rateCard(MEMBER, rating(card_id, T2, 2))
+    await device_a.sendOnly()
+
+    let between
+    await device_a.pullPaged(1, async () => ([between] = await reviewState(device_a)))
+
+    expect(between).toEqual([expect.objectContaining({ card_id, last_review: T2, reps: 2 })])
+    const [reviews] = await reviewState(device_a)
+    expect(reviews).toEqual([expect.objectContaining({ card_id, last_review: T2, reps: 2 })])
+  })
+
+  test('a rating sent and pulled back keeps one log row', async () => {
+    const { card_id } = await sharedCard()
+
+    await device_a.engine.writes.rateCard(MEMBER, rating(card_id, T1, 1))
+    await device_a.pass(MEMBER)
+
+    const [, logs] = await reviewState(device_a)
+    expect(logs.filter((log) => log.card_id === card_id)).toHaveLength(1)
+  })
+
+  test('a stored change is not sent again while its pull is held', async () => {
+    await playRound(device_a, true)
+    await device_a.sendOnly()
+    const stored = server.entries(MEMBER).length
+
+    await device_a.sendOnly()
+
+    expect(server.entries(MEMBER)).toHaveLength(stored)
+  })
+
+  test('a reload between the send and the pull still converges', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'two-devices-'))
+    const path = join(dir, 'device-a.db')
+    await device_a.close()
+    device_a = await openDevice(path)
+
+    await roundsCrossInFlight()
+    await device_a.close()
+    device_a = await openDevice(path)
+    await catchUp()
+
+    await bothDevices('runs', 'member_id')
+    await bothDevices('study_sessions', 'id')
+    expect(await reviewState(device_b)).toEqual(await reviewState(device_a))
+    rmSync(dir, { recursive: true, force: true })
   })
 })
 
