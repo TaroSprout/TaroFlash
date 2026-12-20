@@ -69,6 +69,8 @@ async function openEngine<W extends WriteSet>(
     const db = await open(DEVICE_DATABASE_NAME, upgrades)
     const engine = createDeviceEngine(db, kinds)
 
+    await engine.ready
+
     return { status: 'ready', engine }
   } catch (error) {
     return blocked(error)

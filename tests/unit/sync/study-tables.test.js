@@ -13,7 +13,7 @@ import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { notes } from '@tests/helpers/note-tables.js'
 import { firstRow, tableNames } from '@tests/helpers/query-rows.js'
-import { lastUnsentId, sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
+import { seedUnsent, sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
 import {
   CARD_A1,
   CARD_B1,
@@ -118,13 +118,7 @@ describe('upgrading from version 1', () => {
     const old_db = openNodeDatabase(path)
     await upgradeDatabase(old_db, changeUpgrades().slice(0, 1))
     await old_db.exec('create table notes (body text)')
-    await createDeviceEngine(old_db, {
-      writes: { addNote },
-      tables: [notes]
-    }).writes.addNote(MEMBER, {
-      body: 'kept'
-    })
-    change_id = await lastUnsentId(old_db, MEMBER)
+    change_id = await seedUnsent(old_db, MEMBER, { write_name: 'add_note', args: { body: 'kept' } })
     await old_db.close()
 
     db = openNodeDatabase(path)

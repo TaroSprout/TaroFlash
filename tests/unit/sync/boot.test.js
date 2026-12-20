@@ -52,6 +52,7 @@ async function openUpgraded(_name, upgrades) {
   const db = openNodeDatabase()
   await upgradeDatabase(db, upgrades)
   await db.exec('create table notes (id integer primary key, body text)')
+  await db.exec('create table tags (note_id integer, label text)')
   opened = db
   return db
 }

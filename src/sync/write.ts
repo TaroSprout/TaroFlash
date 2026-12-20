@@ -8,6 +8,7 @@ import {
 } from '@/platform/database'
 import type { ChangeRecorder, TableChanges } from './table-changes'
 import { unsentChanges } from './tables/unsent-changes'
+import { journaled } from './undo-journal'
 
 export type ApplyWrite<Args> = (tx: TypedQueries, args: Args, member_id: string) => Promise<void>
 
@@ -98,8 +99,8 @@ function buildApplyAndLog<Input, Args, Response>(
 
     const args = await write.build({ tx: queries, member_id, now }, input)
 
-    await write.apply(queries, args, member_id)
     await appendUnsent(tx, write, { change_id, member_id, args })
+    await journaled(tx, change_id, () => write.apply(queries, args, member_id))
 
     const response = write.respond?.(args)
 

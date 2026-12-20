@@ -5,6 +5,7 @@ import { driverError } from '@/platform/database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { defineWrite } from '@/sync'
 import { changeUpgrades } from '@/sync/upgrades'
+import { installUndoJournal } from '@/sync/undo-journal'
 import { runWrite } from '@/sync/write'
 import { changeRecorder, NO_TABLE_CHANGES } from '@/sync/table-changes'
 import { readUnsent } from '@/sync/unsent'
@@ -143,6 +144,7 @@ beforeEach(async () => {
     'create table tags (note_id integer references notes(id) on delete cascade, label text)'
   )
   await db.exec('create table strays (id integer)')
+  await installUndoJournal(db, noteTables)
 })
 
 afterEach(async () => {

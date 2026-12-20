@@ -10,6 +10,7 @@ import type { PulledEntry } from './remote'
 import { startMemberSync, type SyncChanges, type SyncSpec } from './start-sync'
 import { changeRecorder, type ChangeRecorder } from './table-changes'
 import { createTouchedHub, type TouchedHub } from './touched'
+import { installUndoJournal } from './undo-journal'
 import { readUnsent, removeSent } from './unsent'
 import {
   eraseWrite,
@@ -45,15 +46,19 @@ type Engines = {
   registry: WriteRegistry
   recorder: ChangeRecorder
   hooks: Hooks
+  ready: Promise<void>
 }
 
-type WriteEngine = Pick<Engines, 'db' | 'recorder' | 'hooks'>
+type WriteEngine = Pick<Engines, 'db' | 'recorder' | 'hooks' | 'ready'>
 
 function writeCall(engine: WriteEngine, write: Write<unknown, unknown, unknown>) {
-  const { hooks } = engine
+  const { hooks, ready } = engine
 
   return async (member_id: string, input: unknown): Promise<unknown> => {
     const call = { member_id, input }
+
+    await ready
+
     const { changes, response } = await runWrite(engine, write, call)
     const tables = hooks.widen(changes)
 
@@ -75,10 +80,12 @@ function writePort<W extends WriteSet>(engine: WriteEngine, writes: W) {
   return Object.fromEntries(calls) as WritePort<W>
 }
 
-function syncChanges({ db, registry, recorder, hooks }: Engines): SyncChanges {
+function syncChanges({ db, registry, recorder, hooks, ready }: Engines): SyncChanges {
   const store = { db, registry, recorder }
 
   async function applyPulled(member_id: string, entries: readonly PulledEntry[]) {
+    await ready
+
     const { changes, blocked } = await applyPulledPage(store, member_id, entries)
     const tables = hooks.widen(changes)
 
@@ -126,15 +133,21 @@ export function createDeviceEngine<W extends WriteSet>(db: Database, kinds: Devi
 
   registry.register(erased)
 
+  const journal = installUndoJournal(db, tables)
+  const ready = journal.then(() => undefined)
+
+  ready.catch(() => undefined)
+
   const reader = readOnly(db)
   const reads: ReadPort = createLiveReads(reader, hub)
 
-  const changes = syncChanges({ db, registry, recorder, hooks })
+  const changes = syncChanges({ db, registry, recorder, hooks, ready })
 
   return {
-    writes: writePort({ db, recorder, hooks }, writes),
+    writes: writePort({ db, recorder, hooks, ready }, writes),
     reads,
-    startSync: syncStarter(changes, logged)
+    startSync: syncStarter(changes, logged),
+    ready
   }
 }
 
