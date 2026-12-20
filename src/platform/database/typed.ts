@@ -1,6 +1,6 @@
 import { DrizzleQueryError } from 'drizzle-orm'
 import { drizzle, type SqliteRemoteDatabase } from 'drizzle-orm/sqlite-proxy'
-import { assertRead } from './read-only'
+import { assertRead, isSingleStatement } from './read-only'
 import type { Executor, SqlValue } from './types'
 
 export type TypedQueries = Omit<SqliteRemoteDatabase, 'transaction' | 'batch'>
@@ -81,7 +81,8 @@ export function recordedQueries(
   return drizzle(async (sql, params, method) => {
     const target = writeTarget(sql)
 
-    if (!target) assertRead(sql, 'recorded queries refused a statement they cannot attribute')
+    if (!target || !isSingleStatement(sql))
+      assertRead(sql, 'recorded queries refused a statement they cannot attribute')
 
     const rows = await runStatement(executor, { sql, params, method })
 

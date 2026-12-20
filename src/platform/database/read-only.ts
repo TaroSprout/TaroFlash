@@ -11,13 +11,21 @@ const SECOND_STATEMENT = /;\s*\S/
 
 const MUTATION = /\b(?:insert|update|delete)\b|\breplace\s+into\b/i
 
+function codeOf(sql: string) {
+  return sql.replace(QUOTED_OR_COMMENT, ' ')
+}
+
+export function isSingleStatement(sql: string): boolean {
+  return !SECOND_STATEMENT.test(codeOf(sql))
+}
+
 export function isRead(sql: string): boolean {
-  const code = sql.replace(QUOTED_OR_COMMENT, ' ')
+  const code = codeOf(sql)
   const first = FIRST_WORD.exec(code)?.[1]?.toLowerCase()
 
   if (!first || !READ_KEYWORDS.has(first)) return false
 
-  return !SECOND_STATEMENT.test(code) && !MUTATION.test(code)
+  return isSingleStatement(sql) && !MUTATION.test(code)
 }
 
 export function assertRead(sql: string, refusal = 'read-only executor refused') {

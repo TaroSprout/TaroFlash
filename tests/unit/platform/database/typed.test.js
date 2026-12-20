@@ -214,6 +214,19 @@ describe('a recorded handle', () => {
     expect(writes).toEqual([])
   })
 
+  test('a write followed by a second statement is refused before either runs', async () => {
+    await seedDecks('Spanish')
+    await typedQueries(db).insert(cards).values({ id: 1, deck_id: 1, front: 'hola' })
+    const { typed, writes } = recording()
+
+    const result = typed.run(sql`delete from cards; delete from decks`).catch(driverError)
+
+    await expect(result).rejects.toThrow(/recorded queries refused a statement/)
+    expect(await typedQueries(db).select().from(decks)).toHaveLength(1)
+    expect(await typedQueries(db).select().from(cards)).toHaveLength(1)
+    expect(writes).toEqual([])
+  })
+
   test('inside a transaction it counts the statement just run', async () => {
     const writes = await db.transaction(async (tx) => {
       const { typed, writes } = recording(tx)
