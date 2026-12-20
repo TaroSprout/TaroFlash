@@ -1,5 +1,5 @@
 import { getTableName } from 'drizzle-orm'
-import { vi } from 'vite-plus/test'
+import { expect, vi } from 'vite-plus/test'
 
 export function watchProbe(engine, tables, member_id = 'member-a') {
   const run = vi.fn(async () => null)
@@ -39,4 +39,12 @@ export function watchTouched(engine, tables) {
   }
 
   return { names, reset: probes.reset }
+}
+
+export async function liveIds(engine, read, member_id, args = []) {
+  const listener = vi.fn()
+  const unsubscribe = engine.reads.watch(read, { member_id, args }, listener)
+  await vi.waitFor(() => expect(listener).toHaveBeenCalled())
+  unsubscribe()
+  return listener.mock.lastCall[0].data.map(({ id }) => id)
 }

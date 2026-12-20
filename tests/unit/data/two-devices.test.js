@@ -35,8 +35,8 @@ async function sync(from, to, member_id = MEMBER) {
   await to.pass(member_id)
 }
 
-function decks(device) {
-  return device.db.query('select * from decks order by id')
+function rowsOf(device, table, order) {
+  return device.db.query(`select * from ${table} order by ${order}`)
 }
 
 function reviewState(device) {
@@ -88,15 +88,31 @@ describe('two devices for one member', () => {
     const gone = await createdId(device_a, MEMBER)
 
     await sync(device_a, device_b)
-    expect(await decks(device_b)).toEqual(await decks(device_a))
+    expect(await rowsOf(device_b, 'decks', 'id')).toEqual(await rowsOf(device_a, 'decks', 'id'))
 
     await writes.editDeck(MEMBER, { id: kept, fields: { title: 'Renamed' } })
     await writes.deleteDeck(MEMBER, { id: gone })
     await sync(device_a, device_b)
 
-    const landed = await decks(device_b)
-    expect(landed).toEqual(await decks(device_a))
+    const landed = await rowsOf(device_b, 'decks', 'id')
+    expect(landed).toEqual(await rowsOf(device_a, 'decks', 'id'))
     expect(landed).toEqual([expect.objectContaining({ id: kept, title: 'Renamed' })])
+  })
+
+  test('cards placed at the end and between two cards land in the same order on the second device', async () => {
+    const writes = device_a.engine.writes
+    await writes.createDeck(MEMBER, {})
+    const deck_id = await createdId(device_a, MEMBER)
+    await writes.createCard(MEMBER, { deck_id, after: null, before: null })
+    const first = await createdId(device_a, MEMBER)
+    await writes.createCard(MEMBER, { deck_id, after: null, before: null })
+    const last = await createdId(device_a, MEMBER)
+    await writes.createCard(MEMBER, { deck_id, after: first, before: last })
+
+    await sync(device_a, device_b)
+
+    expect(await rowsOf(device_b, 'cards', 'rank')).toEqual(await rowsOf(device_a, 'cards', 'rank'))
+    expect(await rowsOf(device_b, 'cards', 'rank')).toHaveLength(3)
   })
 
   test('a rating and a reset give the second device the same review state', async () => {
@@ -140,7 +156,7 @@ describe('two devices for one member', () => {
     await sync(device_a, device_b)
 
     expect(await readUnsent(device_a.db, MEMBER)).toEqual([])
-    const titles = (await decks(device_b)).map((deck) => deck.title).sort()
+    const titles = (await rowsOf(device_b, 'decks', 'id')).map((deck) => deck.title).sort()
     expect(titles).toEqual(['Offline one', 'Offline two'])
   })
 })
@@ -153,7 +169,9 @@ describe('a second member on the same device', () => {
     await sync(device_a, device_b, MEMBER)
     await sync(device_a, device_b, OTHER)
 
-    const owners = (await decks(device_b)).map((deck) => [deck.title, deck.member_id]).sort()
+    const owners = (await rowsOf(device_b, 'decks', 'id'))
+      .map((deck) => [deck.title, deck.member_id])
+      .sort()
     expect(owners).toEqual([
       ['Mine', MEMBER],
       ['Theirs', OTHER]

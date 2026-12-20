@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 
 import { readUnsent } from '@/sync/unsent'
 import { deviceTables } from '@/data/device-tables'
+import { deckList } from '@/data/decks'
 import { rankBetween } from '@/data/rank'
 import { loggedEntry, openDeviceEngine, replayEntries } from '@tests/helpers/device-engine.js'
 import { firstRow } from '@tests/helpers/query-rows.js'
@@ -9,7 +10,7 @@ import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 import { insertCard, seedCardHistory } from '@tests/helpers/study-rows.js'
-import { watchTouched } from '@tests/helpers/watch-probes.js'
+import { liveIds, watchTouched } from '@tests/helpers/watch-probes.js'
 
 const sendMock = vi.fn()
 const pullMock = vi.fn()
@@ -130,6 +131,45 @@ describe('creating a deck', () => {
     ])
 
     expect(listed.map(({ id }) => id)).toEqual(made.map(({ args }) => args.id))
+  })
+
+  test('a deck with no neighbours shows last in the live deck list', async () => {
+    const first = await addDeck({ title: 'First' })
+    const second = await addDeck({ title: 'Second' })
+
+    const last = await addDeck({ title: 'Last', after: null, before: null })
+
+    const listed = await liveIds(engine, deckList, MEMBER)
+    expect(listed).toEqual([first.args.id, second.args.id, last.args.id])
+  })
+
+  test('a deck between two decks sorts between them in the live deck list', async () => {
+    const first = await addDeck({ title: 'First' })
+    const last = await addDeck({ title: 'Last' })
+
+    const middle = await addDeck({ title: 'Middle', after: first.args.id, before: last.args.id })
+
+    const listed = await liveIds(engine, deckList, MEMBER)
+    expect(listed).toEqual([first.args.id, middle.args.id, last.args.id])
+    expect(middle.args.fields).not.toHaveProperty('after')
+    expect(middle.args.fields).not.toHaveProperty('before')
+  })
+
+  test('a neighbour that is missing or another member deck rejects with nothing new', async () => {
+    await addDeck({ title: 'Mine' })
+    const theirs = await addDeck({ title: 'Theirs' }, OTHER)
+    const before_rows = await deckRows()
+    const before_unsent = await unsentIds(db, MEMBER)
+    const touched = watchDeviceTables()
+
+    const missing = writes.createDeck(MEMBER, { title: 'A', after: 'missing', before: null })
+    const foreign = writes.createDeck(MEMBER, { title: 'B', after: null, before: theirs.args.id })
+
+    await expect(missing).rejects.toThrow()
+    await expect(foreign).rejects.toThrow()
+    expect(await deckRows()).toEqual(before_rows)
+    expect(await unsentIds(db, MEMBER)).toEqual(before_unsent)
+    expect(touched.names()).toEqual([])
   })
 
   test('an id that already exists is left as it was', async () => {
