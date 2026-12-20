@@ -1,7 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
 import { createWriteRegistry } from '@/sync/registry'
-import { readUnsent } from '@/sync/unsent'
 import { deviceTables } from '@/data/device-tables'
 import { deviceWrites } from '@/data/device-writes'
 import { reviewWrites } from '@/data/reviews'
@@ -16,7 +15,7 @@ import {
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { pulledEntry, sentLog } from '@tests/helpers/pulled-entry.js'
 import { firstRow } from '@tests/helpers/query-rows.js'
-import { unsentIds } from '@tests/helpers/unsent-changes.js'
+import { pendingLog, unsentIds } from '@tests/helpers/unsent-changes.js'
 import { watchTouched } from '@tests/helpers/watch-probes.js'
 
 const MEMBER = 'member-a'
@@ -310,7 +309,7 @@ describe('replaying the log', () => {
     await rate(card_id, T1, 1)
     await reset(deck_id)
     await rate(card_id, T2, 2)
-    const entries = await readUnsent(db, MEMBER)
+    const entries = await (await pendingLog(db)).unsent(MEMBER)
     const review_writes = ['rate_card', 'reset_deck_reviews']
     const review_entries = entries.filter((entry) => review_writes.includes(entry.write_name))
     await db.exec('delete from review_logs')

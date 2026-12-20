@@ -1,6 +1,6 @@
 import type { MemberStep } from './member-runner'
 import type { OutgoingChange, RemoteSend } from './remote'
-import type { UnsentChange } from './unsent'
+import type { UnsentChange } from './pending-log'
 
 export const SEND_BATCH_LIMIT = 500
 

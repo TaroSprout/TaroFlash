@@ -1,8 +1,25 @@
-import { readUnsent } from '@/sync/unsent'
+import { createPendingLog } from '@/sync/pending-log'
+import { createWriteRegistry } from '@/sync/registry'
 import { pluck } from './pluck.js'
 
+export function pendingLog(db, { tables = [], writes = [] } = {}) {
+  const registry = createWriteRegistry()
+  registry.register(writes)
+  return createPendingLog(db, tables, registry)
+}
+
+export async function unsentEntries(db, member_id = 'member-a') {
+  const log = await pendingLog(db)
+  return log.unsent(member_id)
+}
+
+export async function pendingEntries(db, member_id = 'member-a') {
+  const log = await pendingLog(db)
+  return log.pending(member_id)
+}
+
 export async function unsentIds(db, member_id = 'member-a') {
-  const entries = await readUnsent(db, member_id)
+  const entries = await unsentEntries(db, member_id)
   return pluck(entries, 'change_id')
 }
 

@@ -3,16 +3,14 @@ import { readOnly, type Database } from '@/platform/database'
 import { createIsolatedHook, type EventHook } from '@/utils/event-hook'
 import { cascadeWidener, type CascadeWidener } from './cascades'
 import { createLiveReads, type ReadListener } from './live-reads'
+import { createPendingLog, type PendingLog } from './pending-log'
 import { applyPulledPage, readCursor } from './pulled-page'
 import type { Read, ReadCall } from './read'
 import { createWriteRegistry, type WriteRegistry } from './registry'
-import { createRewinder, type Rewinder } from './rewind'
 import type { PulledEntry } from './remote'
 import { startMemberSync, type SyncChanges, type SyncSpec } from './start-sync'
 import { changeRecorder, type ChangeRecorder } from './table-changes'
 import { createTouchedHub, type TouchedHub } from './touched'
-import { installUndoJournal } from './undo-journal'
-import { markSent, readUnsent } from './unsent'
 import {
   eraseWrite,
   runWrite,
@@ -47,21 +45,19 @@ type Engines = {
   registry: WriteRegistry
   recorder: ChangeRecorder
   hooks: Hooks
-  ready: Promise<void>
-  rewinder: Promise<Rewinder>
+  log: Promise<PendingLog>
 }
 
-type WriteEngine = Pick<Engines, 'db' | 'recorder' | 'hooks' | 'ready'>
+type WriteEngine = Pick<Engines, 'db' | 'recorder' | 'hooks' | 'log'>
 
 function writeCall(engine: WriteEngine, write: Write<unknown, unknown, unknown>) {
-  const { hooks, ready } = engine
+  const { db, recorder, hooks } = engine
 
   return async (member_id: string, input: unknown): Promise<unknown> => {
     const call = { member_id, input }
+    const pending_log = await engine.log
 
-    await ready
-
-    const { changes, response } = await runWrite(engine, write, call)
+    const { changes, response } = await runWrite({ db, recorder, log: pending_log }, write, call)
     const tables = hooks.widen(changes)
 
     hooks.hub.announce(tables)
@@ -82,10 +78,9 @@ function writePort<W extends WriteSet>(engine: WriteEngine, writes: W) {
   return Object.fromEntries(calls) as WritePort<W>
 }
 
-function syncChanges({ db, registry, recorder, hooks, rewinder }: Engines): SyncChanges {
+function syncChanges({ db, registry, recorder, hooks, log }: Engines): SyncChanges {
   async function applyPulled(member_id: string, entries: readonly PulledEntry[]) {
-    const rewind = await rewinder
-    const store = { db, registry, recorder, rewinder: rewind }
+    const store = { db, registry, recorder, log: await log }
     const { changes, blocked } = await applyPulledPage(store, member_id, entries)
     const tables = hooks.widen(changes)
 
@@ -95,8 +90,8 @@ function syncChanges({ db, registry, recorder, hooks, rewinder }: Engines): Sync
   }
 
   return {
-    readUnsent: (member_id: string, limit?: number) => readUnsent(db, member_id, limit),
-    markSent: (change_ids: readonly string[]) => markSent(db, change_ids),
+    readUnsent: async (member_id: string, limit?: number) => (await log).unsent(member_id, limit),
+    markSent: async (change_ids: readonly string[]) => (await log).markSent(change_ids),
     readCursor: (member_id: string) => readCursor(db, member_id),
     applyPulledPage: applyPulled
   }
@@ -133,20 +128,19 @@ export function createDeviceEngine<W extends WriteSet>(db: Database, kinds: Devi
 
   registry.register(erased)
 
-  const journal = installUndoJournal(db, tables)
-  const ready = journal.then(() => undefined)
-  const rewinder = journal.then(createRewinder)
+  const log = createPendingLog(db, tables, registry)
+  const ready = log.then(() => undefined)
 
+  log.catch(() => undefined)
   ready.catch(() => undefined)
-  rewinder.catch(() => undefined)
 
   const reader = readOnly(db)
   const reads: ReadPort = createLiveReads(reader, hub)
 
-  const changes = syncChanges({ db, registry, recorder, hooks, ready, rewinder })
+  const changes = syncChanges({ db, registry, recorder, hooks, log })
 
   return {
-    writes: writePort({ db, recorder, hooks, ready }, writes),
+    writes: writePort({ db, recorder, hooks, log }, writes),
     reads,
     startSync: syncStarter(changes, logged),
     ready

@@ -10,10 +10,7 @@ import { upgradeDatabase } from '@/platform/database/upgrade'
 import { createDeviceEngine } from '@/sync/engine'
 import { applyPulledPage } from '@/sync/pulled-page'
 import { createWriteRegistry } from '@/sync/registry'
-import { createRewinder, rewindPending } from '@/sync/rewind'
 import { changeRecorder } from '@/sync/table-changes'
-import { installUndoJournal } from '@/sync/undo-journal'
-import { markSent, settlePulled } from '@/sync/unsent'
 import { changeUpgrades } from '@/sync/upgrades'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
@@ -22,6 +19,7 @@ import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import {
   lastUnsentId,
+  pendingLog,
   seedUnsent,
   undoJournal,
   undoJournalOps
@@ -123,31 +121,44 @@ function pullPage(entries, during = async () => {}) {
   return sync.pass()
 }
 
+function logOf() {
+  return pendingLog(db, { tables: TABLES, writes: Object.values(WRITES) })
+}
+
 async function applyDirect(entries) {
   const registry = createWriteRegistry()
   registry.register(Object.values(WRITES))
-  const shapes = await installUndoJournal(db, TABLES)
-  const store = { db, registry, recorder: changeRecorder(TABLES), rewinder: createRewinder(shapes) }
+  const log = await logOf()
+  const store = { db, registry, recorder: changeRecorder(TABLES), log }
 
   return applyPulledPage(store, MEMBER, entries)
 }
 
-function snapshot() {
+function snapshot(reader = db) {
   return Promise.all([
-    db.query('select * from notes order by id'),
-    db.query('select * from tags order by rowid'),
-    db.query('select * from pairs order by a, b'),
-    db.query('select rowid, label from marks order by rowid')
+    reader.query('select * from notes order by id'),
+    reader.query('select * from tags order by rowid'),
+    reader.query('select * from pairs order by a, b'),
+    reader.query('select rowid, label from marks order by rowid')
   ])
 }
 
-async function rewind(member_id = MEMBER) {
-  const shapes = await installUndoJournal(db, TABLES)
-  const rewinder = createRewinder(shapes)
-  const recorded = { note: vi.fn() }
+async function rebase(member_id = MEMBER, { pulled_ids = [], during = async () => {} } = {}) {
+  const log = await logOf()
+  const recorder = changeRecorder(TABLES)
 
-  await db.transaction((tx) => rewindPending({ tx, recorded }, member_id, rewinder))
-  return recorded.note
+  return db.transaction(async (tx) => {
+    const recorded = recorder.open(tx)
+    const apply = () => during(tx)
+
+    await log.rebase({ tx, recorded }, member_id, { pulled_ids, apply })
+    return recorded.changes()
+  })
+}
+
+async function markSent(change_ids) {
+  const log = await logOf()
+  await log.markSent(change_ids)
 }
 
 beforeEach(async () => {
@@ -211,7 +222,7 @@ describe('journaling a write', () => {
     const change_id = await lastUnsentId(db, MEMBER)
     const journal = await undoJournal(db)
 
-    await markSent(db, [change_id])
+    await markSent([change_id])
 
     expect(await undoJournal(db)).toEqual(journal)
   })
@@ -220,7 +231,7 @@ describe('journaling a write', () => {
     await engine.writes.addNote(MEMBER, { id: 'n1', body: 'a' })
     const change_id = await lastUnsentId(db, MEMBER)
 
-    await settlePulled(db, MEMBER, [change_id])
+    await rebase(MEMBER, { pulled_ids: [change_id] })
 
     expect(await undoJournal(db)).toEqual([])
   })
@@ -256,11 +267,13 @@ describe('rewinding', () => {
     await seedBase()
     const base = await snapshot()
     await editEverything()
+    const journal = await undoJournalOps(db)
+    let rewound
 
-    await rewind()
+    await rebase(MEMBER, { during: async (tx) => (rewound = await snapshot(tx)) })
 
-    expect(await snapshot()).toEqual(base)
-    expect(await undoJournal(db)).toEqual([])
+    expect(rewound).toEqual(base)
+    expect(await undoJournalOps(db)).toEqual(journal)
   })
 
   test("leaves another member's journal alone", async () => {
@@ -268,7 +281,7 @@ describe('rewinding', () => {
     await editEverything('member-b')
     const theirs = await undoJournal(db)
 
-    await rewind()
+    await rebase()
 
     expect(await undoJournal(db)).toEqual(theirs)
   })
@@ -276,9 +289,9 @@ describe('rewinding', () => {
   test('notes each table it restored, with a removed insert noted as a delete', async () => {
     await engine.writes.addNote(MEMBER, { id: 'n1', body: 'a' })
 
-    const note = await rewind()
+    const changes = await rebase()
 
-    expect(note).toHaveBeenCalledWith({ verb: 'delete', table: 'notes', touched: 1 })
+    expect(changes.removed).toEqual([notes])
   })
 
   test('a change with no journal rewinds as nothing and still replays', async () => {
@@ -343,7 +356,7 @@ describe('pulling over sent changes', () => {
   async function sendAppend(suffix) {
     await engine.writes.appendNote(MEMBER, { id: 'n1', suffix })
     const change_id = await lastUnsentId(db, MEMBER)
-    await markSent(db, [change_id])
+    await markSent([change_id])
     return change_id
   }
 

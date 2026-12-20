@@ -1,7 +1,8 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, sql } from 'drizzle-orm'
 import { driverError, typedQueries, type Executor } from '@/platform/database'
 import type { SelectedFields } from 'drizzle-orm/sqlite-core'
-import { unsentChanges } from './tables/unsent-changes'
+import { unsentChanges } from '../tables/unsent-changes'
+import type { ReplayableWrite } from '../write'
 
 export type UnsentChange = {
   change_id: string
@@ -10,6 +11,10 @@ export type UnsentChange = {
   format: number
   args: unknown
 }
+
+export type WriteName = Pick<ReplayableWrite, 'name' | 'format'>
+
+export type NewChange = { write: WriteName; args: unknown }
 
 const columns = {
   change_id: unsentChanges.change_id,
@@ -73,4 +78,21 @@ export async function settlePulled(
   const settled = and(listed, owned)
 
   await typedQueries(tx).delete(unsentChanges).where(settled).catch(driverError)
+}
+
+export async function appendUnsent(
+  tx: Executor,
+  member_id: string,
+  { write, args }: NewChange
+): Promise<string> {
+  const change_id = crypto.randomUUID()
+  const encoded = JSON.stringify(args)
+  const stored = sql`${encoded}`
+
+  await typedQueries(tx)
+    .insert(unsentChanges)
+    .values({ change_id, member_id, write_name: write.name, format: write.format, args: stored })
+    .catch(driverError)
+
+  return change_id
 }
