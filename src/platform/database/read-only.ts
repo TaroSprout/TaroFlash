@@ -11,7 +11,7 @@ const SECOND_STATEMENT = /;\s*\S/
 
 const MUTATION = /\b(?:insert|update|delete)\b|\breplace\s+into\b/i
 
-function isRead(sql: string): boolean {
+export function isRead(sql: string): boolean {
   const code = sql.replace(QUOTED_OR_COMMENT, ' ')
   const first = FIRST_WORD.exec(code)?.[1]?.toLowerCase()
 

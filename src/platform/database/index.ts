@@ -5,7 +5,13 @@ import { workerConnection } from './web-client'
 
 export type { Database, Executor, Row, SqlValue, Upgrade } from './types'
 export { DanglingForeignKeyError, DatabaseBusyError, DatabaseNewerThanAppError } from './errors'
-export { driverError, typedQueries, type TypedQueries } from './typed'
+export {
+  driverError,
+  recordedQueries,
+  typedQueries,
+  type StatementWrite,
+  type TypedQueries
+} from './typed'
 export { upgradesFromFiles } from './upgrade-files'
 export { readOnly } from './read-only'
 
