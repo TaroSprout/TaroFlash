@@ -20,10 +20,10 @@ export function isRead(sql: string): boolean {
   return !SECOND_STATEMENT.test(code) && !MUTATION.test(code)
 }
 
-function assertRead(sql: string) {
+export function assertRead(sql: string, refusal = 'read-only executor refused') {
   if (isRead(sql)) return
 
-  throw new Error(`read-only executor refused: ${sql}`)
+  throw new Error(`${refusal}: ${sql}`)
 }
 
 export function readOnly(db: Executor): Executor {
