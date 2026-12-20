@@ -1,14 +1,21 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { count as countOf, eq } from 'drizzle-orm'
+import { integer, sqliteTable } from 'drizzle-orm/sqlite-core'
+import { driverError } from '@/platform/database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { defineWrite } from '@/sync'
 import { changeUpgrades } from '@/sync/upgrades'
 import { runWrite } from '@/sync/write'
+import { changeRecorder, NO_TABLE_CHANGES } from '@/sync/table-changes'
 import { readUnsent } from '@/sync/unsent'
-import { NO_TABLE_CHANGES } from '@/sync/table-changes'
-import { changed, notes, tags } from '@tests/helpers/note-tables.js'
+import { noteTables, notes, tags } from '@tests/helpers/note-tables.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 
 let db
+
+const strays = sqliteTable('strays', { id: integer('id') })
+
+const recorder = changeRecorder(noteTables)
 
 const passArgs = (ctx, input) => input
 
@@ -17,8 +24,7 @@ const addNote = defineWrite({
   format: 1,
   build: passArgs,
   apply: async (tx, args) => {
-    await tx.exec('insert into notes (body) values (?)', [args.body])
-    return changed(notes)
+    await tx.insert(notes).values({ body: args.body }).catch(driverError)
   }
 })
 
@@ -27,9 +33,8 @@ const addNoteAndTag = defineWrite({
   format: 1,
   build: passArgs,
   apply: async (tx, args) => {
-    await tx.exec('insert into notes (body) values (?)', [args.body])
-    await tx.exec('insert into tags (label) values (?)', [args.label])
-    return changed(notes, tags)
+    await tx.insert(notes).values({ body: args.body }).catch(driverError)
+    await tx.insert(tags).values({ label: args.label }).catch(driverError)
   }
 })
 
@@ -37,7 +42,45 @@ const touchNothing = defineWrite({
   name: 'touch_nothing',
   format: 1,
   build: passArgs,
-  apply: async () => changed()
+  apply: async () => {}
+})
+
+const editMissing = defineWrite({
+  name: 'edit_missing',
+  format: 1,
+  build: passArgs,
+  apply: async (tx) => {
+    await tx.update(notes).set({ body: 'gone' }).where(eq(notes.id, 99)).catch(driverError)
+  }
+})
+
+const removeNotes = defineWrite({
+  name: 'remove_notes',
+  format: 1,
+  build: passArgs,
+  apply: async (tx) => {
+    await tx.delete(notes).catch(driverError)
+  }
+})
+
+const addStray = defineWrite({
+  name: 'add_stray',
+  format: 1,
+  build: passArgs,
+  apply: async (tx, args) => {
+    await tx.insert(notes).values({ body: args.body }).catch(driverError)
+    await tx.insert(strays).values({ id: 1 }).catch(driverError)
+  }
+})
+
+const addInBuild = defineWrite({
+  name: 'add_in_build',
+  format: 1,
+  build: async ({ tx }, input) => {
+    await tx.insert(tags).values({ label: input.label }).catch(driverError)
+    return input
+  },
+  apply: async () => {}
 })
 
 const write_error = new Error('apply failed')
@@ -47,7 +90,7 @@ const failingWrite = defineWrite({
   format: 1,
   build: passArgs,
   apply: async (tx, args) => {
-    await tx.exec('insert into notes (body) values (?)', [args.body])
+    await tx.insert(notes).values({ body: args.body }).catch(driverError)
     throw write_error
   }
 })
@@ -58,7 +101,7 @@ const failingBuild = defineWrite({
   name: 'failing_build',
   format: 1,
   build: async ({ tx }, input) => {
-    await tx.exec('insert into notes (body) values (?)', [input.body])
+    await tx.insert(notes).values({ body: input.body }).catch(driverError)
     throw build_error
   },
   apply: addNote.apply
@@ -68,7 +111,7 @@ const countingBuild = defineWrite({
   name: 'counting_build',
   format: 1,
   build: async ({ tx, now }, input) => {
-    const [row] = await tx.query('select count(*) as total from notes')
+    const [row] = await tx.select({ total: countOf() }).from(notes).catch(driverError)
     return { body: `${input.body} #${row.total + 1}`, at: now.toISOString() }
   },
   apply: addNote.apply
@@ -79,16 +122,12 @@ const clashingWrite = defineWrite({
   format: 1,
   build: passArgs,
   apply: async (tx, args) => {
-    await tx.exec('insert into notes (body) values (?)', [args.body])
-    await tx.exec(
-      "insert into unsent_changes (change_id, member_id, write_name, format, args) values ('taken', 'other', 'other', 1, '{}')"
-    )
-    return changed(notes)
+    await tx.insert(notes).values({ body: args.body }).catch(driverError)
   }
 })
 
 function run(write, input, member_id = 'member-a') {
-  return runWrite(db, write, { member_id, input })
+  return runWrite({ db, recorder }, write, { member_id, input })
 }
 
 async function count(table) {
@@ -99,8 +138,11 @@ async function count(table) {
 beforeEach(async () => {
   db = openNodeDatabase()
   await upgradeDatabase(db, changeUpgrades())
-  await db.exec('create table notes (body text)')
-  await db.exec('create table tags (label text)')
+  await db.exec('create table notes (id integer primary key, body text)')
+  await db.exec(
+    'create table tags (note_id integer references notes(id) on delete cascade, label text)'
+  )
+  await db.exec('create table strays (id integer)')
 })
 
 afterEach(async () => {
@@ -133,6 +175,27 @@ describe('running a write', () => {
       changes: { changed: [notes, tags], removed: [] },
       logged: true
     })
+  })
+
+  test('a delete reports its table as removed', async () => {
+    await run(addNote, { body: 'doomed' })
+
+    const result = await run(removeNotes, null)
+
+    expect(result.changes).toEqual({ changed: [], removed: [notes] })
+  })
+
+  test('a statement that touches no row reports nothing and is still logged', async () => {
+    const result = await run(editMissing, null)
+
+    expect(result.changes).toEqual(NO_TABLE_CHANGES)
+    expect(await count('unsent_changes')).toBe(1)
+  })
+
+  test('a write made while building is reported too', async () => {
+    const result = await run(addInBuild, { label: 'built' })
+
+    expect(result.changes).toEqual({ changed: [tags], removed: [] })
   })
 
   test('a write hands back the response it declares, worked out from its built args', async () => {
@@ -181,7 +244,6 @@ describe('running a write', () => {
       build: ({ member_id }) => ({ built_for: member_id }),
       apply: async (tx, args, member_id) => {
         seen.push([args.built_for, member_id])
-        return changed()
       }
     })
 
@@ -231,11 +293,23 @@ describe('failures', () => {
   })
 
   test('a failed log append undoes the applied rows and rethrows', async () => {
-    vi.spyOn(crypto, 'randomUUID').mockReturnValue('taken')
+    await db.exec(
+      "create trigger refuse_clashing before insert on unsent_changes when new.write_name = 'clashing' begin select raise(abort, 'append refused'); end"
+    )
 
-    await expect(run(clashingWrite, { body: 'unlogged' })).rejects.toThrow(/UNIQUE/)
+    await expect(run(clashingWrite, { body: 'unlogged' })).rejects.toThrow('append refused')
 
     expect(await count('notes')).toBe(0)
+    expect(await count('unsent_changes')).toBe(0)
+  })
+
+  test('a write to a table the engine was not given leaves no rows, no entry and throws', async () => {
+    await expect(run(addStray, { body: 'stray' })).rejects.toThrow(
+      'a write touched strays, which the engine was not given'
+    )
+
+    expect(await count('notes')).toBe(0)
+    expect(await count('strays')).toBe(0)
     expect(await count('unsent_changes')).toBe(0)
   })
 })

@@ -1,5 +1,5 @@
 import { and, eq, inArray } from 'drizzle-orm'
-import { driverError, typedQueries, type Executor } from '@/platform/database'
+import { driverError, type TypedQueries } from '@/platform/database'
 import { defineRowWrites } from '@/sync'
 import { decks } from '../decks'
 import { rankBetween, type RankNeighbours } from '../rank'
@@ -37,19 +37,19 @@ function inDeck({ member_id, deck_id }: DeckPlace) {
   return and(same_member, same_deck)
 }
 
-function lastRank(db: Executor, place: DeckPlace) {
+function lastRank(db: TypedQueries, place: DeckPlace) {
   const in_deck = inDeck(place)
   const source = { table: cards, column: cards.rank, where: in_deck }
 
   return topRank(db, source)
 }
 
-async function rankOf(db: Executor, place: DeckPlace, ids: string[]) {
+async function rankOf(db: TypedQueries, place: DeckPlace, ids: string[]) {
   const in_deck = inDeck(place)
   const named = inArray(cards.id, ids)
   const where = and(in_deck, named)
 
-  const rows = await typedQueries(db)
+  const rows = await db
     .select({ id: cards.id, rank: cards.rank })
     .from(cards)
     .where(where)
@@ -70,7 +70,7 @@ function namedRank(ranks: Map<string, string>, id: string | null) {
   return rank
 }
 
-async function neighbourRanks(db: Executor, place: DeckPlace, card: NewCard) {
+async function neighbourRanks(db: TypedQueries, place: DeckPlace, card: NewCard) {
   const { after, before } = card
 
   if (after === null && before === null) {
@@ -85,7 +85,7 @@ async function neighbourRanks(db: Executor, place: DeckPlace, card: NewCard) {
   return { prev: namedRank(ranks, after), next: namedRank(ranks, before) } satisfies RankNeighbours
 }
 
-async function rankForNewCard(tx: Executor, member_id: string, card: NewCard) {
+async function rankForNewCard(tx: TypedQueries, member_id: string, card: NewCard) {
   const place = { member_id, deck_id: card.deck_id }
   const neighbours = await neighbourRanks(tx, place, card)
   const rank = rankBetween(neighbours)

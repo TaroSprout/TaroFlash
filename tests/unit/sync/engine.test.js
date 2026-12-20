@@ -1,5 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
+import { driverError } from '@/platform/database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { defineWrite } from '@/sync'
 import { createDeviceEngine } from '@/sync/engine'
@@ -10,7 +11,7 @@ import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
-import { changed, noteTables, notes, removed, tags } from '@tests/helpers/note-tables.js'
+import { noteTables, notes, tags } from '@tests/helpers/note-tables.js'
 import { watchProbe, watchProbes } from '@tests/helpers/watch-probes.js'
 
 let db
@@ -21,28 +22,25 @@ const sendMock = vi.fn()
 const pullMock = vi.fn()
 
 const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
-  await tx.exec('insert into notes (body) values (?)', [args.body])
-  return changed(notes)
+  await tx.insert(notes).values({ body: args.body }).catch(driverError)
 })
 
 const addNoteAndTag = passThroughWrite('add_note_and_tag', 1, async (tx, args) => {
-  await tx.exec('insert into notes (body) values (?)', [args.body])
-  await tx.exec('insert into tags (label) values (?)', [args.label])
-  return changed(notes, tags)
+  await tx.insert(notes).values({ body: args.body }).catch(driverError)
+  await tx.insert(tags).values({ label: args.label }).catch(driverError)
 })
 
 const removeNotes = passThroughWrite('remove_notes', 1, async (tx) => {
-  await tx.exec('delete from notes')
-  return removed(notes)
+  await tx.delete(notes).catch(driverError)
 })
 
-const touchNothing = passThroughWrite('touch_nothing', 1, async () => changed())
+const touchNothing = passThroughWrite('touch_nothing', 1, async () => {})
 
 const answerNote = defineWrite({
   name: 'answer_note',
   format: 1,
   build: (ctx, input) => input,
-  apply: async () => changed(notes),
+  apply: async () => {},
   respond: (args) => ({ echoed: args.body })
 })
 
@@ -68,8 +66,10 @@ function startSync() {
 beforeEach(async () => {
   db = openNodeDatabase()
   await upgradeDatabase(db, changeUpgrades())
-  await db.exec('create table notes (body text)')
-  await db.exec('create table tags (label text)')
+  await db.exec('create table notes (id integer primary key, body text)')
+  await db.exec(
+    'create table tags (note_id integer references notes(id) on delete cascade, label text)'
+  )
   engine = createDeviceEngine(db, {
     writes: { addNote, addNoteAndTag, answerNote, removeNotes, touchNothing, failing },
     tables: noteTables
@@ -154,6 +154,7 @@ describe('touched tables', () => {
   })
 
   test('a removal re-runs the reads of the tables that cascade from it', async () => {
+    await engine.writes.addNote('member-a', { body: 'doomed' })
     const probes = watchProbes(engine, [notes, tags])
 
     await engine.writes.removeNotes('member-a', null)
@@ -166,6 +167,7 @@ describe('touched tables', () => {
 
     await expect(engine.writes.failing('member-a', {})).rejects.toBe(write_error)
     await engine.writes.touchNothing('member-a', null)
+    await engine.writes.removeNotes('member-a', null)
 
     expect(probes.reruns()).toEqual({})
   })

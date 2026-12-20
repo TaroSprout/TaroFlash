@@ -8,6 +8,7 @@ import type { Read, ReadCall } from './read'
 import { createWriteRegistry, type WriteRegistry } from './registry'
 import type { PulledEntry } from './remote'
 import { startMemberSync, type SyncChanges, type SyncSpec } from './start-sync'
+import { changeRecorder, type ChangeRecorder } from './table-changes'
 import { createTouchedHub, type TouchedHub } from './touched'
 import { readUnsent, removeSent } from './unsent'
 import {
@@ -39,11 +40,21 @@ type Hooks = {
   widen: CascadeWidener
 }
 
-type Engines = { db: Database; registry: WriteRegistry; hooks: Hooks }
+type Engines = {
+  db: Database
+  registry: WriteRegistry
+  recorder: ChangeRecorder
+  hooks: Hooks
+}
 
-function writeCall(db: Database, write: Write<unknown, unknown, unknown>, hooks: Hooks) {
+type WriteEngine = Pick<Engines, 'db' | 'recorder' | 'hooks'>
+
+function writeCall(engine: WriteEngine, write: Write<unknown, unknown, unknown>) {
+  const { hooks } = engine
+
   return async (member_id: string, input: unknown): Promise<unknown> => {
-    const { changes, logged, response } = await runWrite(db, write, { member_id, input })
+    const call = { member_id, input }
+    const { changes, logged, response } = await runWrite(engine, write, call)
     const tables = hooks.widen(changes)
 
     hooks.hub.announce(tables)
@@ -54,19 +65,21 @@ function writeCall(db: Database, write: Write<unknown, unknown, unknown>, hooks:
   }
 }
 
-function writePort<W extends WriteSet>(db: Database, writes: W, hooks: Hooks) {
+function writePort<W extends WriteSet>(engine: WriteEngine, writes: W) {
   const calls = Object.entries(writes).map(([key, write]) => {
     const erased = eraseWrite(write)
 
-    return [key, writeCall(db, erased, hooks)] as const
+    return [key, writeCall(engine, erased)] as const
   })
 
   return Object.fromEntries(calls) as WritePort<W>
 }
 
-function syncChanges({ db, registry, hooks }: Engines): SyncChanges {
+function syncChanges({ db, registry, recorder, hooks }: Engines): SyncChanges {
+  const store = { db, registry, recorder }
+
   async function applyPulled(member_id: string, entries: readonly PulledEntry[]) {
-    const { changes, blocked } = await applyPulledPage({ db, registry }, member_id, entries)
+    const { changes, blocked } = await applyPulledPage(store, member_id, entries)
     const tables = hooks.widen(changes)
 
     hooks.hub.announce(tables)
@@ -104,6 +117,7 @@ function syncStarter(changes: SyncChanges, logged: EventHook<string>) {
 export function createDeviceEngine<W extends WriteSet>(db: Database, kinds: DeviceKinds<W>) {
   const { writes, tables } = kinds
   const widen = cascadeWidener(tables)
+  const recorder = changeRecorder(tables)
   const registry = createWriteRegistry()
   const hub = createTouchedHub()
   const logged = createIsolatedHook<string>()
@@ -115,10 +129,10 @@ export function createDeviceEngine<W extends WriteSet>(db: Database, kinds: Devi
   const reader = readOnly(db)
   const reads: ReadPort = createLiveReads(reader, hub)
 
-  const changes = syncChanges({ db, registry, hooks })
+  const changes = syncChanges({ db, registry, recorder, hooks })
 
   return {
-    writes: writePort(db, writes, hooks),
+    writes: writePort({ db, recorder, hooks }, writes),
     reads,
     startSync: syncStarter(changes, logged)
   }

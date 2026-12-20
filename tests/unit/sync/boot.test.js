@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { sql } from 'drizzle-orm'
 import { flushPromises } from '@vue/test-utils'
 
 const { loggerErrorMock } = vi.hoisted(() => ({ loggerErrorMock: vi.fn() }))
@@ -10,7 +11,7 @@ import { upgradeDatabase } from '@/platform/database/upgrade'
 import { DeviceUnavailableError, openDevice } from '@/sync'
 import { changeUpgrades } from '@/sync/upgrades'
 import { idleSync } from '@tests/helpers/fake-sync.js'
-import { changed, noteTables, notes } from '@tests/helpers/note-tables.js'
+import { noteTables, notes } from '@tests/helpers/note-tables.js'
 import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
@@ -18,8 +19,7 @@ import { pluck } from '@tests/helpers/pluck.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 
 const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
-  await tx.exec('insert into notes (body) values (?)', [args.body])
-  return changed(notes)
+  await tx.run(sql`insert into notes (body) values (${args.body})`)
 })
 
 const readBodies = {

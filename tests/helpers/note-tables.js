@@ -11,11 +11,3 @@ export const tags = sqliteTable('tags', {
 })
 
 export const noteTables = [notes, tags]
-
-export function changed(...tables) {
-  return { changed: tables, removed: [] }
-}
-
-export function removed(...tables) {
-  return { changed: [], removed: tables }
-}

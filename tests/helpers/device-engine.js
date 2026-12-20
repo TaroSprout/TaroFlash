@@ -1,4 +1,5 @@
 import { deviceDatabasePlugin } from '@/composables/device-database'
+import { typedQueries } from '@/platform/database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { openDevice } from '@/sync'
 import { createDeviceEngine } from '@/sync/engine'
@@ -75,6 +76,6 @@ export async function replayEntries(db, entries) {
 
   for (const entry of entries) {
     const { write } = registry.find(entry.write_name, entry.format)
-    await db.transaction((tx) => write.apply(tx, entry.args, entry.member_id))
+    await db.transaction((tx) => write.apply(typedQueries(tx), entry.args, entry.member_id))
   }
 }

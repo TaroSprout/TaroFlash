@@ -282,6 +282,16 @@ describe('resetting a deck', () => {
     expect(await logRows()).toEqual([])
   })
 
+  test('a deck with no reviews resets nothing and is still logged', async () => {
+    const deck_id = await addDeck()
+    await addCard(deck_id)
+
+    const touched = await touchedBy(() => reset(deck_id))
+
+    expect(touched).toEqual([])
+    expect(await unsentIds(db, MEMBER)).toHaveLength(3)
+  })
+
   test('a deleted deck resets nothing and is still logged', async () => {
     const deck_id = await addDeck()
     await engine.writes.deleteDeck(MEMBER, { id: deck_id })

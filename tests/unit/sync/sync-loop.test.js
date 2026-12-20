@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { sql } from 'drizzle-orm'
 
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { createDeviceEngine } from '@/sync/engine'
@@ -11,7 +12,7 @@ import { readUnsent } from '@/sync/unsent'
 import { changeUpgrades } from '@/sync/upgrades'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
-import { changed, notes } from '@tests/helpers/note-tables.js'
+import { notes } from '@tests/helpers/note-tables.js'
 import { createChangeServer } from '@tests/helpers/change-server.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { columnValues } from '@tests/helpers/query-rows.js'
@@ -37,9 +38,8 @@ let switchTo
 let pulled_for
 
 const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
-  await tx.exec('insert into notes (body) values (?)', [args.body])
+  await tx.run(sql`insert into notes (body) values (${args.body})`)
   if (args.body === 'switch') current = switchTo
-  return changed(notes)
 })
 
 const addNoteV2 = passThroughWrite('add_note', 2, addNote.apply)

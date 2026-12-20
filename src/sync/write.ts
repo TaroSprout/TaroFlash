@@ -1,15 +1,17 @@
 import { eq, sql } from 'drizzle-orm'
-import { driverError, typedQueries, type Database, type Executor } from '@/platform/database'
-import { NO_TABLE_CHANGES, type TableChanges } from './table-changes'
+import {
+  driverError,
+  typedQueries,
+  type Database,
+  type Executor,
+  type TypedQueries
+} from '@/platform/database'
+import { NO_TABLE_CHANGES, type ChangeRecorder, type TableChanges } from './table-changes'
 import { unsentChanges } from './tables/unsent-changes'
 
-export type ApplyWrite<Args> = (
-  tx: Executor,
-  args: Args,
-  member_id: string
-) => Promise<TableChanges>
+export type ApplyWrite<Args> = (tx: TypedQueries, args: Args, member_id: string) => Promise<void>
 
-export type WriteContext = { tx: Executor; member_id: string; now: Date }
+export type WriteContext = { tx: TypedQueries; member_id: string; now: Date }
 
 export type BuildArgs<Input, Args> = (ctx: WriteContext, input: Input) => Args | Promise<Args>
 
@@ -42,6 +44,8 @@ export type ResponseOf<W> = W extends { respond?: (args: never) => infer Respons
 export type ReplayableWrite = Pick<Write<unknown, unknown>, 'name' | 'format' | 'apply'>
 
 export type WriteCall<Input> = { member_id: string; input: Input }
+
+export type WriteStore = { db: Database; recorder: ChangeRecorder }
 
 export type AppliedWrite = {
   change_id: string
@@ -94,6 +98,7 @@ function appendUnsent<Input, Args, Response>(
 }
 
 function buildApplyAndLog<Input, Args, Response>(
+  recorder: ChangeRecorder,
   write: Write<Input, Args, Response>,
   call: WriteCall<Input>
 ) {
@@ -104,24 +109,27 @@ function buildApplyAndLog<Input, Args, Response>(
 
     if (seen) return { change_id, changes: NO_TABLE_CHANGES, logged: false, response: undefined }
 
+    const recorded = recorder.open(tx)
+    const { queries } = recorded
     const now = new Date()
-    const args = await write.build({ tx, member_id, now }, input)
-    const changes = await write.apply(tx, args, member_id)
 
+    const args = await write.build({ tx: queries, member_id, now }, input)
+
+    await write.apply(queries, args, member_id)
     await appendUnsent(tx, write, { change_id, member_id, args })
 
     const response = write.respond?.(args)
 
-    return { change_id, changes, logged: true, response }
+    return { change_id, changes: recorded.changes(), logged: true, response }
   }
 }
 
 export function runWrite<Input, Args, Response>(
-  db: Database,
+  store: WriteStore,
   write: Write<Input, Args, Response>,
   call: WriteCall<Input>
 ) {
-  const run = buildApplyAndLog(write, call)
+  const run = buildApplyAndLog(store.recorder, write, call)
 
-  return db.transaction(run)
+  return store.db.transaction(run)
 }

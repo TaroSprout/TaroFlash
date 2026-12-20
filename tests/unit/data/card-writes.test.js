@@ -5,7 +5,6 @@ import { createWriteRegistry } from '@/sync/registry'
 import { readUnsent } from '@/sync/unsent'
 import { deviceTables } from '@/data/device-tables'
 import { deviceWrites } from '@/data/device-writes'
-import { cardWrites } from '@/data/cards'
 import {
   loggedArgs,
   loggedEntry,
@@ -195,9 +194,14 @@ describe('creating a card', () => {
     const args = await lastArgs()
     const again = { ...args, fields: { ...args.fields, front_text: 'Second', rank: 'z0' } }
 
-    const touched = await db.transaction((tx) => cardWrites.createCard.apply(tx, again, MEMBER))
+    await startSync().follow(MEMBER)
+    const touched = watchDeviceTables()
+    const pulled = pulledEntry({ seq: 1, write_name: 'create_card', args: again })
+    pullMock.mockResolvedValueOnce({ entries: [pulled], has_more: false })
 
-    expect(touched).toEqual({ changed: [], removed: [] })
+    await sync.pass()
+
+    expect(touched.names()).toEqual([])
     expect(await cardRow(args.id)).toMatchObject({ front_text: null, rank: 'a0' })
   })
 

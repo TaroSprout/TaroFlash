@@ -1,8 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core'
-import { driverError, typedQueries, type Executor } from '@/platform/database'
+import { driverError, type TypedQueries } from '@/platform/database'
 import { newDeviceId } from './ids'
-import { changedWhen, removedWhen } from './table-changes'
 import { insertUnderParent, type OwnedParent } from './under-parent'
 import { defineWrite, type ApplyWrite, type WriteContext } from './write'
 
@@ -17,7 +16,11 @@ type RowFields = Record<string, unknown>
 
 type Column<T extends RowTable> = keyof T['$inferInsert'] & string
 
-type ChooseAtCreate<Input> = (tx: Executor, member_id: string, input: Input) => Promise<RowFields>
+type ChooseAtCreate<Input> = (
+  tx: TypedQueries,
+  member_id: string,
+  input: Input
+) => Promise<RowFields>
 
 type ParentGuard<T extends RowTable> = OwnedParent & { key: Column<T> }
 
@@ -55,13 +58,8 @@ function ownRow(table: RowTable, id: string, member_id: string) {
   return and(same_id, same_member)
 }
 
-function insertPlain<T extends RowTable>(tx: Executor, table: T, row: T['$inferInsert']) {
-  return typedQueries(tx)
-    .insert(table)
-    .values(row)
-    .onConflictDoNothing()
-    .returning({ id: table.id })
-    .catch(driverError)
+function insertPlain<T extends RowTable>(tx: TypedQueries, table: T, row: T['$inferInsert']) {
+  return tx.insert(table).values(row).onConflictDoNothing().catch(driverError)
 }
 
 function applyCreate<T extends RowTable, CreateInput extends RowFields>(
@@ -75,11 +73,11 @@ function applyCreate<T extends RowTable, CreateInput extends RowFields>(
     const fields = pick(args.fields, copied)
     const row = { ...fields, id, member_id, created_at }
 
-    const inserted = parent
-      ? await insertUnderParent(tx, { table, row, parent })
-      : await insertPlain(tx, table, row as T['$inferInsert'])
+    const inserting = parent
+      ? insertUnderParent(tx, { table, row, parent })
+      : insertPlain(tx, table, row as T['$inferInsert'])
 
-    return changedWhen(inserted, table)
+    await inserting
   }
 }
 
@@ -93,14 +91,7 @@ function applyEdit<T extends RowTable, CreateInput extends RowFields>(
     const changes = { ...fields, updated_at: args.updated_at } as T['$inferInsert']
     const where = ownRow(table, args.id, member_id)
 
-    const updated = await typedQueries(tx)
-      .update(table)
-      .set(changes)
-      .where(where)
-      .returning({ id: table.id })
-      .catch(driverError)
-
-    return changedWhen(updated, table)
+    await tx.update(table).set(changes).where(where).catch(driverError)
   }
 }
 
@@ -112,13 +103,7 @@ function applyDelete<T extends RowTable, CreateInput extends RowFields>(
   return async (tx, args, member_id) => {
     const where = ownRow(table, args.id, member_id)
 
-    const deleted = await typedQueries(tx)
-      .delete(table)
-      .where(where)
-      .returning({ id: table.id })
-      .catch(driverError)
-
-    return removedWhen(deleted, table)
+    await tx.delete(table).where(where).catch(driverError)
   }
 }
 
