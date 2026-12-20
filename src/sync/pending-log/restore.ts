@@ -6,11 +6,11 @@ import {
   type SqlValue,
   type StatementWrite
 } from '@/platform/database'
-import { givenByName, type RecordedTx } from './table-changes'
-import { unsentChanges } from './tables/unsent-changes'
-import { unsentUndo } from './tables/unsent-undo'
-import { literal, quoted, type TableShape } from './undo-journal'
-import { pendingIds } from './unsent'
+import { givenByName, type RecordedTx } from '../table-changes'
+import { unsentChanges } from '../tables/unsent-changes'
+import { unsentUndo } from '../tables/unsent-undo'
+import { pendingIds } from './entries'
+import { literal, quoted, type TableShape } from './journal'
 
 type Source = 'key' | 'row'
 
@@ -18,9 +18,9 @@ type Fragment = { sql: string; sources: readonly Source[] }
 
 type Restore = { sql: string; sources: readonly Source[]; verb: StatementWrite['verb'] }
 
-type Restores = { insert: Restore; update: Restore | null; delete: Restore }
+type TableRestores = { insert: Restore; update: Restore | null; delete: Restore }
 
-export type Rewinder = ReadonlyMap<string, Restores>
+export type Restores = ReadonlyMap<string, TableRestores>
 
 type JournalRow = { table_name: string; op: string; key: string; row: string | null }
 
@@ -91,7 +91,7 @@ function undoDelete(shape: TableShape): Restore {
   return { sql: text, sources: value.sources, verb: 'insert' }
 }
 
-function restoresFor(shape: TableShape) {
+function restoresOf(shape: TableShape) {
   const restores = {
     insert: undoInsert(shape),
     update: undoUpdate(shape),
@@ -101,8 +101,8 @@ function restoresFor(shape: TableShape) {
   return [shape.name, restores] as const
 }
 
-export function createRewinder(shapes: readonly TableShape[]): Rewinder {
-  const entries = shapes.map(restoresFor)
+export function restoresFor(shapes: readonly TableShape[]): Restores {
+  const entries = shapes.map(restoresOf)
 
   return new Map(entries)
 }
@@ -135,14 +135,14 @@ function clearJournal(tx: Executor, member_id: string) {
   return typedQueries(tx).delete(unsentUndo).where(of_member).catch(driverError)
 }
 
-function restoreOf(rewinder: Rewinder, entry: JournalRow): Restore | null {
-  const restores = givenByName(rewinder, entry.table_name, 'undo journal names')
+function restoreOf(restores: Restores, entry: JournalRow): Restore | null {
+  const table = givenByName(restores, entry.table_name, 'undo journal names')
 
-  return restores[entry.op as keyof Restores]
+  return table[entry.op as keyof TableRestores]
 }
 
-async function restoreRow(rewind_tx: RewindTx, rewinder: Rewinder, entry: JournalRow) {
-  const restore = restoreOf(rewinder, entry)
+async function restoreRow(rewind_tx: RewindTx, restores: Restores, entry: JournalRow) {
+  const restore = restoreOf(restores, entry)
 
   if (!restore) return
 
@@ -154,14 +154,14 @@ async function restoreRow(rewind_tx: RewindTx, rewinder: Rewinder, entry: Journa
   rewind_tx.recorded.note({ verb: restore.verb, table: entry.table_name, touched: 1 })
 }
 
-export async function rewindPending(rewind_tx: RewindTx, member_id: string, rewinder: Rewinder) {
+export async function rewindPending(rewind_tx: RewindTx, member_id: string, restores: Restores) {
   const { tx } = rewind_tx
 
   await tx.exec('PRAGMA defer_foreign_keys = ON')
 
   const journal = await readJournal(tx, member_id)
 
-  for (const entry of journal) await restoreRow(rewind_tx, rewinder, entry)
+  for (const entry of journal) await restoreRow(rewind_tx, restores, entry)
 
   if (journal.length > 0) await clearJournal(tx, member_id)
 }

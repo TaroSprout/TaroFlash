@@ -89,7 +89,7 @@ async function shapesOf(tx: Executor, tables: readonly SQLiteTable[]) {
   return shapes
 }
 
-export function installUndoJournal(
+export function installJournal(
   db: Database,
   tables: readonly SQLiteTable[]
 ): Promise<readonly TableShape[]> {
