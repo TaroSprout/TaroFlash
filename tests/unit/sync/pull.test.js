@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 
 import { driverError } from '@/platform/database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
@@ -41,6 +41,13 @@ const editNote = passThroughWrite('edit_note', 2, async (tx, args) => {
   await tx.update(notesTable).set({ body: args.body }).where(same_id).catch(driverError)
 })
 
+const appendNote = passThroughWrite('append_note', 1, async (tx, args) => {
+  const same_id = eq(notesTable.id, args.id)
+  const body = sql`${notesTable.body} || ${args.suffix}`
+
+  await tx.update(notesTable).set({ body }).where(same_id).catch(driverError)
+})
+
 const tagNote = passThroughWrite('tag_note', 1, async (tx, args) => {
   await tx.insert(tagsTable).values({ note_id: args.id }).catch(driverError)
 })
@@ -70,6 +77,11 @@ function queuePages(...pages) {
 
 async function notes() {
   return db.query('select id, body from notes order by id')
+}
+
+async function journalCount() {
+  const [row] = await db.query('select count(*) as total from unsent_undo')
+  return row.total
 }
 
 async function cursor(member_id = 'member-a') {
@@ -104,7 +116,7 @@ beforeEach(async () => {
   await db.exec('create table notes (id text primary key, body text)')
   await db.exec('create table tags (note_id text, label text)')
   engine = createDeviceEngine(db, {
-    writes: { addNote, editNote, tagNote, removeNote, failing },
+    writes: { addNote, editNote, appendNote, tagNote, removeNote, failing },
     tables: noteTables
   })
   current = null
@@ -173,6 +185,39 @@ describe('applying a pulled page', () => {
 
     expect(await unsentIds(db)).toEqual([])
     expect(await notes()).toEqual([{ id: 'n1', body: 'newer' }])
+  })
+
+  test('a pulled entry that is still unsent applies once, in page order, and leaves the log', async () => {
+    await apply([entry('add_note', { id: 'n1', body: 'a' })])
+
+    pullMock.mockImplementationOnce(async () => {
+      await engine.writes.appendNote('member-a', { id: 'n1', suffix: 'L' })
+      const sent = await lastUnsentId(db)
+
+      return page([
+        entry('append_note', { id: 'n1', suffix: 'R' }),
+        entry('append_note', { id: 'n1', suffix: 'L' }, { change_id: sent }),
+        entry('append_note', { id: 'n1', suffix: 'S' })
+      ])
+    })
+    await pull()
+
+    expect(await notes()).toEqual([{ id: 'n1', body: 'aRLS' }])
+    expect(await unsentIds(db)).toEqual([])
+  })
+
+  test('each replayed change is journaled again against the new rows', async () => {
+    let before
+    await apply([entry('add_note', { id: 'n1', body: 'base' })])
+
+    await apply([entry('edit_note', { id: 'n1', body: 'server' })], async () => {
+      await recordEdit('n1', 'earlier')
+      await recordEdit('n1', 'later')
+      before = await journalCount()
+    })
+
+    expect(before).toBe(2)
+    expect(await journalCount()).toBe(before)
   })
 
   test('stops before an unknown write name', async () => {
