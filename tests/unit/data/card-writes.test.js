@@ -13,6 +13,7 @@ import {
 } from '@tests/helpers/device-engine.js'
 import { columnValues, firstRow } from '@tests/helpers/query-rows.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
+import { seedCardHistory } from '@tests/helpers/study-rows.js'
 
 const sendMock = vi.fn()
 
@@ -51,22 +52,6 @@ function createCard(deck_id, place = {}, member_id = MEMBER) {
 
 function addCard(deck_id, place = {}, member_id = MEMBER) {
   return seedCard(engine, member_id, deck_id, place)
-}
-
-async function seedReview(card_id, tag) {
-  await db.exec('insert into reviews (card_id, member_id, created_at) values (?, ?, ?)', [
-    card_id,
-    MEMBER,
-    CREATED
-  ])
-  await db.exec(
-    'insert into review_logs (id, card_id, member_id, created_at, rating, state, due, review) values (?, ?, ?, ?, ?, ?, ?, ?)',
-    [`log-${tag}`, card_id, MEMBER, CREATED, 3, 2, EDITED, CREATED]
-  )
-  await db.exec(
-    'insert into card_mods (id, card_id, member_id, created_at, key, temporary) values (?, ?, ?, ?, ?, ?)',
-    [`mod-${tag}`, card_id, MEMBER, CREATED, 'foil', 0]
-  )
 }
 
 beforeEach(async () => {
@@ -239,8 +224,8 @@ describe('deleting a card', () => {
     const deck_id = await addDeck()
     const gone = await addCard(deck_id)
     const kept = await addCard(deck_id)
-    await seedReview(gone, 'gone')
-    await seedReview(kept, 'kept')
+    await seedCardHistory(db, gone, 'gone')
+    await seedCardHistory(db, kept, 'kept')
 
     const result = await writes.deleteCard(MEMBER, { id: gone })
 

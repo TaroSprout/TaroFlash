@@ -6,6 +6,7 @@ import { rankBetween } from '@/data/rank'
 import { loggedEntry, openDeviceEngine, replayEntries } from '@tests/helpers/device-engine.js'
 import { firstRow } from '@tests/helpers/query-rows.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
+import { insertCard, seedCardHistory } from '@tests/helpers/study-rows.js'
 
 const sendMock = vi.fn()
 
@@ -33,24 +34,8 @@ async function addDeck(fields = {}, member_id = MEMBER) {
 }
 
 async function seedChildren(deck_id, tag) {
-  const card_id = `card-${tag}`
-  await db.exec(
-    'insert into cards (id, deck_id, member_id, created_at, rank) values (?, ?, ?, ?, ?)',
-    [card_id, deck_id, MEMBER, CREATED, 'a0']
-  )
-  await db.exec('insert into reviews (card_id, member_id, created_at) values (?, ?, ?)', [
-    card_id,
-    MEMBER,
-    CREATED
-  ])
-  await db.exec(
-    'insert into review_logs (id, card_id, member_id, created_at, rating, state, due, review) values (?, ?, ?, ?, ?, ?, ?, ?)',
-    [`log-${tag}`, card_id, MEMBER, CREATED, 3, 2, EDITED, CREATED]
-  )
-  await db.exec(
-    'insert into card_mods (id, card_id, member_id, created_at, key, temporary) values (?, ?, ?, ?, ?, ?)',
-    [`mod-${tag}`, card_id, MEMBER, CREATED, 'foil', 0]
-  )
+  await insertCard(db, `card-${tag}`, deck_id)
+  await seedCardHistory(db, `card-${tag}`, tag)
 }
 
 beforeEach(async () => {
