@@ -52,6 +52,7 @@ async function openUpgraded(_name, upgrades) {
   const db = openNodeDatabase()
   await upgradeDatabase(db, upgrades)
   await db.exec('create table notes (id integer primary key, body text)')
+  await db.exec('create table tags (note_id integer, label text)')
   opened = db
   return db
 }
@@ -103,6 +104,18 @@ describe('opening', () => {
 
     expect(await device.status.settled).toBe(status)
     expect(device.status.now()).toBe(status)
+  })
+
+  test('a database whose journal fails to install is closed and the open fails', async () => {
+    const db = openNodeDatabase()
+    const close = vi.spyOn(db, 'close')
+    await upgradeDatabase(db, changeUpgrades())
+    await db.exec('create table notes (id integer primary key, body text)')
+
+    const device = openWith(async () => db)
+
+    expect(await device.status.settled).toBe('failed')
+    expect(close).toHaveBeenCalledOnce()
   })
 
   test('a failed open is logged', async () => {
