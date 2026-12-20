@@ -1,7 +1,7 @@
 import { useDeviceHandle } from '@/composables/device-database'
 import type { DeviceWrites } from '@/data/device-writes'
 import { useMemberStore } from '@/stores/member'
-import type { InputOf } from '@/sync'
+import type { InputOf, ResponseOf, WriteSet } from '@/sync'
 
 export class NoMemberError extends Error {
   constructor() {
@@ -10,15 +10,29 @@ export class NoMemberError extends Error {
   }
 }
 
-export function useWrites() {
-  const handle = useDeviceHandle()
-  const member = useMemberStore()
+type WriteCalls<W extends WriteSet> = {
+  [K in keyof W]: (input: InputOf<W[K]>) => Promise<ResponseOf<W[K]>>
+}
 
-  return async <K extends keyof DeviceWrites>(name: K, input: InputOf<DeviceWrites[K]>) => {
-    const member_id = member.id
+export function memberWrites<K extends keyof DeviceWrites>(writes: Pick<DeviceWrites, K>) {
+  const names = Object.keys(writes) as K[]
 
-    if (!member_id) throw new NoMemberError()
+  return function useKindWrites(): WriteCalls<Pick<DeviceWrites, K>> {
+    const handle = useDeviceHandle()
+    const member = useMemberStore()
 
-    return handle.writes[name](member_id, input)
+    function call<N extends K>(name: N) {
+      return async (input: InputOf<DeviceWrites[N]>) => {
+        const member_id = member.id
+
+        if (!member_id) throw new NoMemberError()
+
+        return handle.writes[name](member_id, input)
+      }
+    }
+
+    const calls = names.map((name) => [name, call(name)])
+
+    return Object.fromEntries(calls) as WriteCalls<Pick<DeviceWrites, K>>
   }
 }
