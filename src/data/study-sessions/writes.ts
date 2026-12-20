@@ -127,6 +127,7 @@ async function readClimb(tx: Executor, member_id: string) {
 
 async function climbRun(tx: Executor, args: RecordRoundArgs, member_id: string) {
   const { recorded_at } = args
+
   await insertRunIfMissing(tx, member_id, recorded_at)
 
   const current = await readClimb(tx, member_id)
