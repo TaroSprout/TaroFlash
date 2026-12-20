@@ -1,7 +1,9 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { DatabaseBusyError, DatabaseNewerThanAppError } from '@/platform/database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
-import { bootDeviceDatabase, changeUpgrades } from '@/sync'
+import { bootDeviceDatabase } from '@/sync'
+import { readUnsent } from '@/sync/unsent'
+import { changeUpgrades } from '@/sync/upgrades'
 import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
@@ -34,8 +36,8 @@ describe('bootDeviceDatabase', () => {
     const outcome = await bootDeviceDatabase({}, openUpgraded)
 
     expect(Object.keys(outcome).sort()).toEqual(['engine', 'status'])
-    expect(Object.keys(outcome.engine).sort()).toEqual(['reads', 'sync', 'writes'])
-    expect(await outcome.engine.sync.readUnsent('member-a')).toEqual([])
+    expect(Object.keys(outcome.engine).sort()).toEqual(['reads', 'startSync', 'writes'])
+    expect(await readUnsent(opened, 'member-a')).toEqual([])
   })
 
   test('the engine has a write call for each write it was booted with', async () => {

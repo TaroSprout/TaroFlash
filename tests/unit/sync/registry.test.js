@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach } from 'vite-plus/test'
-import { createWriteRegistry } from '@/sync'
+import { createWriteRegistry } from '@/sync/registry'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 
 const apply = async () => []

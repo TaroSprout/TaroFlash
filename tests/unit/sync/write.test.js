@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { upgradeDatabase } from '@/platform/database/upgrade'
-import { changeUpgrades, defineWrite } from '@/sync'
+import { defineWrite } from '@/sync'
+import { changeUpgrades } from '@/sync/upgrades'
 import { runWrite } from '@/sync/write'
 import { readUnsent } from '@/sync/unsent'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'

@@ -1,6 +1,7 @@
-import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
-import { createWriteRegistry } from '@/sync'
+import { createWriteRegistry } from '@/sync/registry'
+import { readUnsent } from '@/sync/unsent'
 import { deviceWrites } from '@/data/device-writes'
 import { reviewWrites } from '@/data/reviews'
 import {
@@ -10,6 +11,7 @@ import {
   seedCard,
   seedDeck
 } from '@tests/helpers/device-engine.js'
+import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { firstRow } from '@tests/helpers/query-rows.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
@@ -22,21 +24,27 @@ const T2 = '2026-12-18T11:00:00.000Z'
 
 let db
 let engine
+let device
+let sync
+
+const sendMock = vi.fn()
+const pullMock = vi.fn()
 
 async function openDevice() {
-  ;({ db, engine } = await openDeviceEngine())
+  device = await openDeviceEngine()
+  ;({ db, engine } = device)
 }
 
 function argsOf(result, member_id = MEMBER) {
-  return loggedArgs(engine, member_id, result)
+  return loggedArgs(device, member_id, result)
 }
 
 function addDeck(member_id = MEMBER) {
-  return seedDeck(engine, member_id)
+  return seedDeck(device, member_id)
 }
 
 function addCard(deck_id, member_id = MEMBER) {
-  return seedCard(engine, member_id, deck_id)
+  return seedCard(device, member_id, deck_id)
 }
 
 function rating(card_id, at, reps) {
@@ -98,11 +106,19 @@ function pulled(seq, write_name, args) {
   return pulledEntry({ seq, write_name, args, recorded_at: T2 })
 }
 
+function echo(outgoing) {
+  return Promise.resolve(outgoing.map(({ change_id }) => ({ change_id })))
+}
+
 beforeEach(async () => {
+  sync = null
+  sendMock.mockReset()
+  pullMock.mockReset()
   await openDevice()
 })
 
 afterEach(async () => {
+  sync?.stop()
   await db.close()
 })
 
@@ -136,7 +152,7 @@ describe('rating a card', () => {
       think_ms: 1200,
       help_used: 0
     })
-    expect(await unsentIds(engine.sync, MEMBER)).toContain(result.change_id)
+    expect(await unsentIds(db, MEMBER)).toContain(result.change_id)
   })
 
   test('a missing card or another member card stores nothing and is still logged', async () => {
@@ -270,7 +286,7 @@ describe('replaying the log', () => {
     await rate(card_id, T1, 1)
     await reset(deck_id)
     await rate(card_id, T2, 2)
-    const entries = await engine.sync.readUnsent(MEMBER)
+    const entries = await readUnsent(db, MEMBER)
     const review_writes = ['rate_card', 'reset_deck_reviews']
     const review_entries = entries.filter((entry) => review_writes.includes(entry.write_name))
     await db.exec('delete from review_logs')
@@ -287,7 +303,6 @@ describe('replaying the log', () => {
   test('pulled ratings and a reset apply and an unsent newer rating replays on top', async () => {
     const deck_id = await addDeck()
     const card_id = await addCard(deck_id)
-    await rate(card_id, T2, 2)
     const early = builtRating(card_id, T0, 1)
     const later = builtRating(card_id, T1, 1)
     const entries = [
@@ -295,8 +310,15 @@ describe('replaying the log', () => {
       pulled(2, 'reset_deck_reviews', { deck_id }),
       pulled(3, 'rate_card', later)
     ]
+    sendMock.mockImplementation(echo)
+    pullMock.mockResolvedValue({ entries: [], has_more: false })
+    pullMock.mockImplementationOnce(async () => {
+      await rate(card_id, T2, 2)
+      return { entries, has_more: false }
+    })
+    sync = startFakeSync(engine, { send: sendMock, pull: pullMock })
 
-    await engine.sync.applyPulledPage(MEMBER, entries)
+    await sync.follow(MEMBER)
 
     expect(await reviewRow(card_id)).toMatchObject({ last_review: T2, reps: 2 })
     const logs = await logRows()

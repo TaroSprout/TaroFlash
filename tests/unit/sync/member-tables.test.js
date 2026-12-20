@@ -4,7 +4,9 @@ import { join } from 'node:path'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
 import { upgradeDatabase } from '@/platform/database/upgrade'
-import { changeUpgrades, createDeviceEngine, sendBatch } from '@/sync'
+import { createDeviceEngine } from '@/sync/engine'
+import { changeUpgrades } from '@/sync/upgrades'
+import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
@@ -24,6 +26,7 @@ import {
 } from '@tests/helpers/study-rows.js'
 
 const sendMock = vi.fn()
+const pullMock = vi.fn()
 
 const MEMBER_TABLES = ['study_sessions', 'runs', 'card_mods']
 const STUDY_TABLES = ['decks', 'cards', 'reviews', 'review_logs']
@@ -82,6 +85,8 @@ describe('upgrading from version 4', () => {
   beforeEach(async () => {
     sendMock.mockReset()
     sendMock.mockImplementation(echo)
+    pullMock.mockReset()
+    pullMock.mockResolvedValue({ entries: [], has_more: false })
     dir = mkdtempSync(join(tmpdir(), 'member-tables-'))
     const path = join(dir, 'device.db')
 
@@ -104,9 +109,7 @@ describe('upgrading from version 4', () => {
   })
 
   test('keeps unsent changes and existing rows and adds the empty member tables', async () => {
-    const changes = createDeviceEngine(db, { addNote }).sync
-
-    expect(await unsentIds(changes)).toEqual([change_id])
+    expect(await unsentIds(db)).toEqual([change_id])
     expect(await readPragma(db, 'user_version')).toBe(changeUpgrades().length)
     expect(await count('decks')).toBe(1)
     expect(await count('cards')).toBe(1)
@@ -115,12 +118,14 @@ describe('upgrading from version 4', () => {
   })
 
   test('upgraded unsent changes still send', async () => {
-    const changes = createDeviceEngine(db, { addNote }).sync
+    const engine = createDeviceEngine(db, { addNote })
+    const sync = startFakeSync(engine, { send: sendMock, pull: pullMock })
 
-    await sendBatch(changes, sendMock)(MEMBER, () => true)
+    await sync.follow(MEMBER)
+    sync.stop()
 
     expect(sentIds(sendMock)).toEqual([change_id])
-    expect(await unsentIds(changes)).toEqual([])
+    expect(await unsentIds(db)).toEqual([])
   })
 })
 

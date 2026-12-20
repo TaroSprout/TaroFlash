@@ -1,7 +1,6 @@
-import type { SyncPort } from './engine'
 import type { MemberStep } from './member-runner'
 import type { AppliedPage } from './pulled-page'
-import type { PulledPage, RemotePull } from './remote'
+import type { PulledEntry, PulledPage, RemotePull } from './remote'
 
 export const PULL_PAGE_LIMIT = 500
 
@@ -9,7 +8,10 @@ type PullStatus = 'caught_up' | 'needs_update' | 'member_changed'
 
 export type PullOutcome = { status: PullStatus; tables: string[] }
 
-export type PullChanges = Pick<SyncPort, 'readCursor' | 'applyPulledPage'>
+export type PullChanges = {
+  readCursor: (member_id: string) => Promise<number>
+  applyPulledPage: (member_id: string, entries: readonly PulledEntry[]) => Promise<AppliedPage>
+}
 
 type PageResult = { tables: string[]; status: PullStatus | 'more' }
 

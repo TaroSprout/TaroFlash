@@ -15,23 +15,38 @@ import { rankBetween } from '@/data/rank'
 import { memberState } from '@/stores/member'
 import { openDeviceEngine, seedDeck } from '@tests/helpers/device-engine.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
+import { fakeSync } from '@tests/helpers/fake-sync.js'
 
 const MEMBER = 'member-a'
 const OTHER = 'member-b'
 
 let db
 let engine
+let device
+let sync
 let mounted
+
+const sendMock = vi.fn()
+const pullMock = vi.fn()
+
+function echo(outgoing) {
+  return Promise.resolve(outgoing.map(({ change_id }) => ({ change_id })))
+}
+
+function pullPage(entries) {
+  pullMock.mockResolvedValueOnce({ entries, has_more: false })
+  return sync.follow(MEMBER)
+}
 
 function mount(composable) {
   const boot = () => Promise.resolve({ status: 'ready', engine })
-  const plugin = deviceDatabasePlugin({ writes: deviceWrites, boot })
+  const plugin = deviceDatabasePlugin({ writes: deviceWrites, sync: () => sync.spec, boot })
   mounted = withSetup(composable, { plugins: [plugin] })
   return mounted.result
 }
 
 function addDeck(fields = {}, member_id = MEMBER) {
-  return seedDeck(engine, member_id, fields)
+  return seedDeck(device, member_id, fields)
 }
 
 function editDeck(id, fields) {
@@ -48,7 +63,13 @@ function titles(list) {
 
 beforeEach(async () => {
   memberState.id = MEMBER
-  ;({ db, engine } = await openDeviceEngine())
+  device = await openDeviceEngine()
+  ;({ db, engine } = device)
+  sendMock.mockReset()
+  sendMock.mockImplementation(echo)
+  pullMock.mockReset()
+  pullMock.mockResolvedValue({ entries: [], has_more: false })
+  sync = fakeSync({ send: sendMock, pull: pullMock })
 })
 
 afterEach(async () => {
@@ -96,7 +117,7 @@ describe('useDecks', () => {
       fields: { title: 'Pulled', rank: rankBetween({ prev: null, next: null }) }
     }
 
-    await engine.sync.applyPulledPage(MEMBER, [pulledEntry({ write_name: 'create_deck', args })])
+    await pullPage([pulledEntry({ write_name: 'create_deck', args })])
     await flushPromises()
 
     expect(titles(data.value)).toEqual(['Pulled'])
@@ -113,7 +134,7 @@ describe('useDecks', () => {
       fields: { title: 'Pulled', rank: rankBetween({ prev: top, next: null }) }
     }
 
-    await engine.sync.applyPulledPage(MEMBER, [pulledEntry({ write_name: 'create_deck', args })])
+    await pullPage([pulledEntry({ write_name: 'create_deck', args })])
     await flushPromises()
 
     expect(titles(data.value)).toEqual(['One', 'Two', 'Three', 'Four', 'Pulled'])

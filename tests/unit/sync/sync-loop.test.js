@@ -4,20 +4,17 @@ import { join } from 'node:path'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
 import { upgradeDatabase } from '@/platform/database/upgrade'
-import {
-  changeUpgrades,
-  createDeviceEngine,
-  createSyncLoop,
-  pullMember,
-  sendBatch,
-  syncPass,
-  SYNC_INTERVAL_MS
-} from '@/sync'
+import { createDeviceEngine } from '@/sync/engine'
+import { readCursor } from '@/sync/pulled-page'
+import { SYNC_INTERVAL_MS } from '@/sync/sync-triggers'
+import { readUnsent } from '@/sync/unsent'
+import { changeUpgrades } from '@/sync/upgrades'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { createChangeServer } from '@tests/helpers/change-server.js'
+import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { columnValues } from '@tests/helpers/query-rows.js'
-import { callsWith, holdOnce } from '@tests/helpers/spies.js'
+import { holdOnce } from '@tests/helpers/spies.js'
 import { pluck } from '@tests/helpers/pluck.js'
 import { sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
 import { setDocumentVisibility } from '@tests/helpers/visibility.js'
@@ -29,14 +26,14 @@ const pullMock = vi.fn()
 
 let db
 let engine
-let changes
 let target
 let is_online
 let current
 let server
-let loop
+let sync
 let halts
 let switchTo
+let pulled_for
 
 const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
   await tx.exec('insert into notes (body) values (?)', [args.body])
@@ -88,17 +85,18 @@ async function advance(ms) {
 
 function follow(member_id) {
   current = member_id
-  void loop.kick()
+  void sync.pass()
 }
 
-function startLoop(sync = changes) {
-  const send = sendBatch(sync, sendMock)
-  const pull = pullMember(sync, pullMock)
-  const env = { target, online: () => is_online }
-
-  halts = vi.fn()
-  loop = createSyncLoop(syncPass(send, pull), () => current, { onHalt: halts, env })
-  sync.onLogged(() => void loop.kick())
+function startSync(device = engine) {
+  sync = startFakeSync(device, {
+    send: sendMock,
+    pull: pullMock,
+    member: () => current,
+    online: () => is_online
+  })
+  target = sync.target
+  halts = sync.halts
 }
 
 function everyTrigger() {
@@ -115,16 +113,18 @@ beforeEach(async () => {
   sendMock.mockReset()
   sendMock.mockImplementation((batch) => server.send(current)(batch))
   pullMock.mockReset()
-  pullMock.mockImplementation((after, limit) => server.pull(current)(after, limit))
-  target = new EventTarget()
+  pulled_for = []
+  pullMock.mockImplementation((after, limit) => {
+    pulled_for.push(current)
+    return server.pull(current)(after, limit)
+  })
   db = await openChanges()
   engine = createDeviceEngine(db, { addNote })
-  changes = engine.sync
-  startLoop()
+  startSync()
 })
 
 afterEach(async () => {
-  loop.stop()
+  sync.stop()
   vi.restoreAllMocks()
   vi.useRealTimers()
   await db.close()
@@ -146,7 +146,7 @@ describe('a sync pass', () => {
     expect(sendMock.mock.invocationCallOrder[0]).toBeLessThan(pullMock.mock.invocationCallOrder[0])
     expect(serverIds()).toContain(made)
     expect(await noteBodies()).toContain('remote')
-    expect(await unsentIds(changes)).toEqual([])
+    expect(await unsentIds(db)).toEqual([])
   })
 
   test('following a member with unsent changes sends them, then pulls, on one kick', async () => {
@@ -174,7 +174,7 @@ describe('a sync pass', () => {
     expect(sendMock).toHaveBeenCalledTimes(3)
     expect(pullMock.mock.invocationCallOrder[0]).toBeGreaterThan(last_send)
     expect(serverIds()).toEqual(ids)
-    expect(await unsentIds(changes)).toEqual([])
+    expect(await unsentIds(db)).toEqual([])
   })
 
   test('two kicks at once make one pass, and a change logged mid-pass goes in the next', async () => {
@@ -182,7 +182,7 @@ describe('a sync pass', () => {
     const release = holdOnce(sendMock, server.send('member-a'))
 
     follow('member-a')
-    void loop.kick()
+    void sync.pass()
     await settle()
     expect(sendMock).toHaveBeenCalledOnce()
 
@@ -204,7 +204,7 @@ describe('a sync pass', () => {
 
     expect(sendMock).not.toHaveBeenCalled()
     expect(pullMock).not.toHaveBeenCalled()
-    expect(await unsentIds(changes)).toEqual(ids)
+    expect(await unsentIds(db)).toEqual(ids)
   })
 })
 
@@ -245,7 +245,7 @@ describe('triggers', () => {
     current = 'member-a'
     await record('kept')
 
-    loop.stop()
+    sync.stop()
     await everyTrigger()
 
     expect(sendMock).not.toHaveBeenCalled()
@@ -257,7 +257,6 @@ describe('switching members', () => {
   test("a switch mid-pass cuts the old member's pass and syncs the new member", async () => {
     const a_first = await record('a-first', 'member-a')
     const release = holdOnce(sendMock, server.send('member-a'))
-    vi.spyOn(changes, 'readCursor')
 
     follow('member-a')
     await settle()
@@ -272,10 +271,9 @@ describe('switching members', () => {
     expect(sendMock).toHaveBeenCalledTimes(2)
     expect(sentIds(sendMock, 0)).toEqual([a_first])
     expect(sentIds(sendMock, 1)).toEqual(b_ids)
-    expect(callsWith(changes.readCursor, 'member-a')).toHaveLength(0)
-    expect(callsWith(changes.readCursor, 'member-b')).toHaveLength(1)
-    expect(await unsentIds(changes, 'member-a')).toEqual([a_second])
-    expect(await unsentIds(changes, 'member-b')).toEqual([])
+    expect(pulled_for).toEqual(['member-b'])
+    expect(await unsentIds(db, 'member-a')).toEqual([a_second])
+    expect(await unsentIds(db, 'member-b')).toEqual([])
   })
 
   test("a new member starts with a fresh backoff, not the last member's", async () => {
@@ -311,7 +309,7 @@ describe('retrying', () => {
     await advance(1)
     expect(sendMock).toHaveBeenCalledTimes(2)
     expect(pullMock).toHaveBeenCalledOnce()
-    expect(await unsentIds(changes)).toEqual([])
+    expect(await unsentIds(db)).toEqual([])
   })
 
   test('a failed pull after a send retries the pass, and a success resets the delay', async () => {
@@ -322,14 +320,14 @@ describe('retrying', () => {
     await settle()
     expect(sendMock).toHaveBeenCalledOnce()
     expect(pullMock).toHaveBeenCalledOnce()
-    expect(await unsentIds(changes)).toEqual([])
+    expect(await unsentIds(db)).toEqual([])
 
     await advance(FIRST_BACKOFF_MS)
     expect(sendMock).toHaveBeenCalledOnce()
     expect(pullMock).toHaveBeenCalledTimes(2)
 
     pullMock.mockRejectedValueOnce(new Error('network'))
-    void loop.kick()
+    void sync.pass()
     await settle()
     expect(pullMock).toHaveBeenCalledTimes(3)
 
@@ -349,13 +347,13 @@ describe('retrying', () => {
     follow('member-a')
     await settle()
     expect(serverIds()).toEqual([made])
-    expect(await unsentIds(changes)).toEqual([made])
+    expect(await unsentIds(db)).toEqual([made])
 
     await advance(FIRST_BACKOFF_MS)
 
     expect(sendMock).toHaveBeenCalledTimes(2)
     expect(serverIds()).toEqual([made])
-    expect(await unsentIds(changes)).toEqual([])
+    expect(await unsentIds(db)).toEqual([])
   })
 })
 
@@ -377,7 +375,7 @@ describe('offline', () => {
     await settle()
 
     expect(serverIds()).toEqual([made])
-    expect(await unsentIds(changes)).toEqual([])
+    expect(await unsentIds(db)).toEqual([])
   })
 
   test('no interval, foreground or logged-change kick runs a pass', async () => {
@@ -410,7 +408,7 @@ describe('offline', () => {
     const release = holdOnce(pullMock, server.pull('member-a'))
 
     follow('member-a')
-    void loop.kick()
+    void sync.pass()
     await settle()
     is_online = false
     release()
@@ -476,13 +474,13 @@ describe('needing an update', () => {
     pullMock.mockClear()
 
     const held = await record('held')
-    void loop.kick()
+    void sync.pass()
     await everyTrigger()
 
     expect(sendMock).not.toHaveBeenCalled()
     expect(pullMock).not.toHaveBeenCalled()
     expect(halts).toHaveBeenCalledOnce()
-    expect(await unsentIds(changes)).toEqual([held])
+    expect(await unsentIds(db)).toEqual([held])
   })
 
   test('a halt found after switching members still holds when the first member returns', async () => {
@@ -502,7 +500,7 @@ describe('needing an update', () => {
     expect(halts).toHaveBeenCalledOnce()
     expect(halts).toHaveBeenCalledWith('member-a')
     expect(sendMock).not.toHaveBeenCalled()
-    expect(await unsentIds(changes)).toEqual([held])
+    expect(await unsentIds(db)).toEqual([held])
   })
 
   test('a different member still sends and pulls', async () => {
@@ -524,18 +522,17 @@ describe('needing an update', () => {
     follow('member-a')
     await settle()
     const held = await record('held')
-    loop.stop()
+    sync.stop()
 
     engine = createDeviceEngine(db, { addNote: addNoteV2 })
-    changes = engine.sync
-    startLoop()
+    startSync()
     follow('member-a')
     await settle()
 
     expect(serverIds()).toContain(held)
-    expect(await unsentIds(changes)).toEqual([])
+    expect(await unsentIds(db)).toEqual([])
     expect(await noteBodies()).toContain('newer')
-    expect(await changes.readCursor('member-a')).toBe(2)
+    expect(await readCursor(db, 'member-a')).toBe(2)
     expect(halts).not.toHaveBeenCalled()
   })
 })
@@ -564,13 +561,13 @@ describe('reloading', () => {
     await before.close()
 
     const reopened = await openChanges(path)
-    const reopened_changes = createDeviceEngine(reopened, { addNote }).sync
-    loop.stop()
-    startLoop(reopened_changes)
+    const reopened_engine = createDeviceEngine(reopened, { addNote })
+    sync.stop()
+    startSync(reopened_engine)
     follow('member-a')
     await settle()
 
-    const left = await reopened_changes.readUnsent('member-a')
+    const left = await readUnsent(reopened, 'member-a')
     await reopened.close()
 
     expect(serverIds()).toEqual(ids)

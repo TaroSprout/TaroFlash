@@ -1,14 +1,16 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
-import { sendBatch } from '@/sync'
+import { readUnsent } from '@/sync/unsent'
 import { deckWrites } from '@/data/decks'
 import { rankBetween } from '@/data/rank'
 import { loggedEntry, openDeviceEngine, replayEntries } from '@tests/helpers/device-engine.js'
 import { firstRow } from '@tests/helpers/query-rows.js'
+import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 import { insertCard, seedCardHistory } from '@tests/helpers/study-rows.js'
 
 const sendMock = vi.fn()
+const pullMock = vi.fn()
 
 const MEMBER = 'member-a'
 const OTHER = 'member-b'
@@ -17,7 +19,9 @@ const EDITED = '2026-12-18T11:00:00.000Z'
 
 let db
 let engine
+let device
 let writes
+let sync
 
 function deckRows() {
   return db.query('select * from decks order by id')
@@ -29,7 +33,7 @@ function deckRow(id) {
 
 async function addDeck(fields = {}, member_id = MEMBER) {
   const result = await writes.createDeck(member_id, fields)
-  const { args } = await loggedEntry(engine, member_id, result.change_id)
+  const { args } = await loggedEntry(device, member_id, result.change_id)
   return { ...result, args }
 }
 
@@ -38,12 +42,28 @@ async function seedChildren(deck_id, tag) {
   await seedCardHistory(db, `card-${tag}`, tag)
 }
 
+function echo(outgoing) {
+  return Promise.resolve(outgoing.map(({ change_id }) => ({ change_id })))
+}
+
+function startSync() {
+  sync = startFakeSync(engine, { send: sendMock, pull: pullMock })
+  return sync
+}
+
 beforeEach(async () => {
-  ;({ db, engine } = await openDeviceEngine())
+  device = await openDeviceEngine()
+  ;({ db, engine } = device)
   writes = engine.writes
+  sync = null
+  sendMock.mockReset()
+  sendMock.mockImplementation(echo)
+  pullMock.mockReset()
+  pullMock.mockResolvedValue({ entries: [], has_more: false })
 })
 
 afterEach(async () => {
+  sync?.stop()
   vi.useRealTimers()
   await db.close()
 })
@@ -60,7 +80,7 @@ describe('creating a deck', () => {
     const row = await deckRow(made.args.id)
     expect(row).toMatchObject({ member_id: MEMBER, rank: first_rank, title: 'Spanish' })
     expect(made.tables).toEqual(['decks'])
-    expect(await unsentIds(engine.sync, MEMBER)).toEqual([made.change_id])
+    expect(await unsentIds(db, MEMBER)).toEqual([made.change_id])
 
     await addDeck({}, OTHER)
     const second = await addDeck({})
@@ -74,8 +94,8 @@ describe('creating a deck', () => {
       writes.createDeck(MEMBER, { title: 'Second' })
     ])
 
-    const first_args = (await loggedEntry(engine, MEMBER, first.change_id)).args
-    const second_args = (await loggedEntry(engine, MEMBER, second.change_id)).args
+    const first_args = (await loggedEntry(device, MEMBER, first.change_id)).args
+    const second_args = (await loggedEntry(device, MEMBER, second.change_id)).args
     const first_rank = rankBetween({ prev: null, next: null })
     const second_rank = rankBetween({ prev: first_rank, next: null })
     expect([first_args.fields.rank, second_args.fields.rank]).toEqual([first_rank, second_rank])
@@ -133,8 +153,8 @@ describe('editing a deck', () => {
     expect(row).toMatchObject({ member_id: MEMBER, rank: made.args.fields.rank })
     expect(row).not.toHaveProperty('is_public')
     expect(result.tables).toEqual(['decks'])
-    expect(await unsentIds(engine.sync, MEMBER)).toEqual([made.change_id, result.change_id])
-    expect((await loggedEntry(engine, MEMBER, result.change_id)).args).toEqual({
+    expect(await unsentIds(db, MEMBER)).toEqual([made.change_id, result.change_id])
+    expect((await loggedEntry(device, MEMBER, result.change_id)).args).toEqual({
       id: made.args.id,
       updated_at: EDITED,
       fields: { title: 'New' }
@@ -169,7 +189,7 @@ describe('deleting a deck', () => {
     expect(await db.query('select card_id from reviews')).toEqual([{ card_id: 'card-kept' }])
     expect(await db.query('select id from review_logs')).toEqual([{ id: 'log-kept' }])
     expect(await db.query('select id from card_mods')).toEqual([{ id: 'mod-kept' }])
-    expect(await unsentIds(engine.sync, MEMBER)).toContain(result.change_id)
+    expect(await unsentIds(db, MEMBER)).toContain(result.change_id)
 
     const again = await writes.deleteDeck(MEMBER, { id: gone.args.id })
     expect(again).toMatchObject({ tables: [], logged: true })
@@ -183,7 +203,7 @@ describe('member isolation', () => {
     const theirs = await addDeck({ title: 'B1' }, OTHER)
 
     expect(theirs.args.fields.rank).toBe(rankBetween({ prev: null, next: null }))
-    expect(await unsentIds(engine.sync, OTHER)).toEqual([theirs.change_id])
+    expect(await unsentIds(db, OTHER)).toEqual([theirs.change_id])
   })
 })
 
@@ -193,7 +213,7 @@ describe('replaying the log', () => {
     const made = await addDeck({ title: 'One' })
     await writes.editDeck(MEMBER, { id: kept.args.id, fields: { title: 'Two' } })
     await writes.deleteDeck(MEMBER, { id: made.args.id })
-    const entries = await engine.sync.readUnsent(MEMBER)
+    const entries = await readUnsent(db, MEMBER)
     const before = await deckRows()
 
     await replayEntries(db, entries)
@@ -209,9 +229,8 @@ describe('replaying the log', () => {
 describe('sending deck writes', () => {
   test('a create rides the same queue to the server log', async () => {
     const made = await addDeck({ title: 'Sent' })
-    sendMock.mockResolvedValue([{ change_id: made.change_id, seq: 1 }])
 
-    await sendBatch(engine.sync, sendMock)(MEMBER, () => true)
+    await startSync().follow(MEMBER)
 
     expect(sendMock.mock.calls[0][0]).toEqual([
       { change_id: made.change_id, write_name: 'create_deck', format: 1, args: made.args }

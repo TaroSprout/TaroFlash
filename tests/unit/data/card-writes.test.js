@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
-import { createWriteRegistry, sendBatch } from '@/sync'
+import { createWriteRegistry } from '@/sync/registry'
+import { readUnsent } from '@/sync/unsent'
 import { deviceWrites } from '@/data/device-writes'
 import { cardWrites } from '@/data/cards'
 import {
@@ -12,10 +13,12 @@ import {
   seedDeck
 } from '@tests/helpers/device-engine.js'
 import { columnValues, firstRow } from '@tests/helpers/query-rows.js'
+import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 import { seedCardHistory } from '@tests/helpers/study-rows.js'
 
 const sendMock = vi.fn()
+const pullMock = vi.fn()
 
 const MEMBER = 'member-a'
 const OTHER = 'member-b'
@@ -24,7 +27,9 @@ const EDITED = '2026-12-18T11:00:00.000Z'
 
 let db
 let engine
+let device
 let writes
+let sync
 
 function cardRows() {
   return db.query('select * from cards order by id')
@@ -39,11 +44,11 @@ function deckOrder(deck_id) {
 }
 
 function argsOf(result, member_id = MEMBER) {
-  return loggedArgs(engine, member_id, result)
+  return loggedArgs(device, member_id, result)
 }
 
 function addDeck(member_id = MEMBER) {
-  return seedDeck(engine, member_id)
+  return seedDeck(device, member_id)
 }
 
 function createCard(deck_id, place = {}, member_id = MEMBER) {
@@ -51,15 +56,31 @@ function createCard(deck_id, place = {}, member_id = MEMBER) {
 }
 
 function addCard(deck_id, place = {}, member_id = MEMBER) {
-  return seedCard(engine, member_id, deck_id, place)
+  return seedCard(device, member_id, deck_id, place)
+}
+
+function echo(outgoing) {
+  return Promise.resolve(outgoing.map(({ change_id }) => ({ change_id })))
+}
+
+function startSync() {
+  sync = startFakeSync(engine, { send: sendMock, pull: pullMock })
+  return sync
 }
 
 beforeEach(async () => {
-  ;({ db, engine } = await openDeviceEngine())
+  device = await openDeviceEngine()
+  ;({ db, engine } = device)
   writes = engine.writes
+  sync = null
+  sendMock.mockReset()
+  sendMock.mockImplementation(echo)
+  pullMock.mockReset()
+  pullMock.mockResolvedValue({ entries: [], has_more: false })
 })
 
 afterEach(async () => {
+  sync?.stop()
   vi.useRealTimers()
   await db.close()
 })
@@ -112,7 +133,7 @@ describe('placing a new card', () => {
     const elsewhere = await addCard(other_deck)
     const theirs = await addCard(their_deck, {}, OTHER)
     const before_rows = await cardRows()
-    const before_unsent = await unsentIds(engine.sync, MEMBER)
+    const before_unsent = await unsentIds(db, MEMBER)
     const listener = vi.fn()
     engine.reads.onTouched(listener)
 
@@ -124,7 +145,7 @@ describe('placing a new card', () => {
     await expect(other).rejects.toThrow()
     await expect(foreign).rejects.toThrow()
     expect(await cardRows()).toEqual(before_rows)
-    expect(await unsentIds(engine.sync, MEMBER)).toEqual(before_unsent)
+    expect(await unsentIds(db, MEMBER)).toEqual(before_unsent)
     expect(listener).not.toHaveBeenCalled()
   })
 })
@@ -172,7 +193,7 @@ describe('creating a card', () => {
 
     expect(result).toMatchObject({ tables: [], logged: true })
     expect(await cardRows()).toEqual([])
-    expect(await unsentIds(engine.sync, MEMBER)).toContain(result.change_id)
+    expect(await unsentIds(db, MEMBER)).toContain(result.change_id)
   })
 
   test('into another member deck saves nothing and is still logged', async () => {
@@ -248,7 +269,7 @@ describe('replaying the log', () => {
     await addCard(deck_id, { after: kept, before: gone })
     await writes.editCard(MEMBER, { id: kept, fields: { front_text: 'Two' } })
     await writes.deleteCard(MEMBER, { id: gone })
-    const entries = await engine.sync.readUnsent(MEMBER)
+    const entries = await readUnsent(db, MEMBER)
     const before = await cardRows()
 
     await replayEntries(db, entries)
@@ -267,7 +288,7 @@ describe('replaying the log', () => {
     const lost = await addCard(gone_deck)
     const kept = await addCard(kept_deck)
     await writes.editCard(MEMBER, { id: kept, fields: { front_text: 'Edited' } })
-    const entries = await engine.sync.readUnsent(MEMBER)
+    const entries = await readUnsent(db, MEMBER)
     const card_entries = entries.filter((entry) => entry.write_name.endsWith('_card'))
     await db.exec('delete from decks where id = ?', [gone_deck])
     await db.exec('delete from cards')
@@ -297,9 +318,8 @@ describe('sending card writes', () => {
     const deck_id = await addDeck()
     const result = await createCard(deck_id)
     const args = await argsOf(result)
-    sendMock.mockResolvedValue([{ change_id: result.change_id, seq: 2 }])
 
-    await sendBatch(engine.sync, sendMock)(MEMBER, () => true)
+    await startSync().follow(MEMBER)
 
     expect(sendMock.mock.calls[0][0]).toContainEqual({
       change_id: result.change_id,

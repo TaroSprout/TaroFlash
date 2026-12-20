@@ -1,16 +1,24 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
 import { upgradeDatabase } from '@/platform/database/upgrade'
-import { changeUpgrades, createDeviceEngine, pullMember, PULL_PAGE_LIMIT } from '@/sync'
+import { createDeviceEngine } from '@/sync/engine'
+import { PULL_PAGE_LIMIT } from '@/sync/pull'
+import { readCursor } from '@/sync/pulled-page'
+import { changeUpgrades } from '@/sync/upgrades'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
+import { startFakeSync } from '@tests/helpers/fake-sync.js'
+import { firstArgs } from '@tests/helpers/spies.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 
 let db
 let engine
-let changes
+let sync
+let current
+let touched
 
+const sendMock = vi.fn()
 const pullMock = vi.fn()
 
 const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
@@ -64,14 +72,21 @@ async function recordEdit(id, body, member_id = 'member-a') {
   return change_id
 }
 
-const current = () => true
-
-function pull(member_id = 'member-a', still_current = current) {
-  return pullMember(changes, pullMock)(member_id, still_current)
+function pull(member_id = 'member-a') {
+  current = member_id
+  return sync.pass()
 }
 
-function apply(entries, member_id = 'member-a') {
-  return changes.applyPulledPage(member_id, entries)
+function apply(entries, during = async () => {}) {
+  pullMock.mockImplementationOnce(async () => {
+    await during()
+    return page(entries)
+  })
+  return pull()
+}
+
+function announced() {
+  return firstArgs(touched).flat()
 }
 
 beforeEach(async () => {
@@ -83,21 +98,27 @@ beforeEach(async () => {
   await db.exec('create table notes (id text primary key, body text)')
   await db.exec('create table tags (note_id text)')
   engine = createDeviceEngine(db, { addNote, editNote, tagNote, failing })
-  changes = engine.sync
+  current = null
+  sendMock.mockReset()
+  sendMock.mockRejectedValue(new Error('offline'))
+  touched = vi.fn()
+  engine.reads.onTouched(touched)
+  sync = startFakeSync(engine, { send: sendMock, pull: pullMock, member: () => current })
 })
 
 afterEach(async () => {
+  sync.stop()
   await db.close()
 })
 
-describe('applyPulledPage', () => {
+describe('applying a pulled page', () => {
   test('applies entries in log order', async () => {
-    const applied = await apply([
+    await apply([
       entry('add_note', { id: 'n1', body: 'first' }),
       entry('add_note', { id: 'n1', body: 'second' })
     ])
 
-    expect(applied).toEqual({ tables: ['notes'], blocked: false })
+    expect(sync.halts).not.toHaveBeenCalled()
     expect(await notes()).toEqual([{ id: 'n1', body: 'second' }])
   })
 
@@ -105,91 +126,92 @@ describe('applyPulledPage', () => {
     await apply([entry('add_note', { id: 'n1', body: 'a' })])
 
     expect(await cursor()).toBe(1)
-    expect(await changes.readCursor('member-a')).toBe(1)
+    expect(await readCursor(db, 'member-a')).toBe(1)
   })
 
   test('replays unsent changes on top of the page', async () => {
-    await engine.writes.addNote('member-a', { id: 'n1', body: 'local' })
-    const before = await unsentIds(changes)
+    let before
 
-    await apply([entry('add_note', { id: 'n1', body: 'server' })])
+    await apply([entry('add_note', { id: 'n1', body: 'server' })], async () => {
+      await engine.writes.addNote('member-a', { id: 'n1', body: 'local' })
+      before = await unsentIds(db)
+    })
 
     expect(await notes()).toEqual([{ id: 'n1', body: 'local' }])
-    expect(await unsentIds(changes)).toEqual(before)
+    expect(await unsentIds(db)).toEqual(before)
   })
 
   test('replay keeps log order', async () => {
-    const pulled = entry('add_note', { id: 'n1', body: 'server' })
-    await recordEdit('n1', 'earlier')
-    await recordEdit('n1', 'later')
-
-    await apply([pulled])
+    await apply([entry('add_note', { id: 'n1', body: 'server' })], async () => {
+      await recordEdit('n1', 'earlier')
+      await recordEdit('n1', 'later')
+    })
 
     expect(await notes()).toEqual([{ id: 'n1', body: 'later' }])
   })
 
   test('drops an unsent change the page already holds and does not replay it', async () => {
-    const sent = await recordEdit('n1', 'local')
+    pullMock.mockImplementationOnce(async () => {
+      const sent = await recordEdit('n1', 'local')
 
-    await apply([
-      entry('add_note', { id: 'n1', body: 'server' }),
-      entry('edit_note', { id: 'n1', body: 'local' }, { change_id: sent }),
-      entry('edit_note', { id: 'n1', body: 'newer' })
-    ])
+      return page([
+        entry('add_note', { id: 'n1', body: 'server' }),
+        entry('edit_note', { id: 'n1', body: 'local' }, { change_id: sent }),
+        entry('edit_note', { id: 'n1', body: 'newer' })
+      ])
+    })
 
-    expect(await unsentIds(changes)).toEqual([])
+    await pull()
+
+    expect(await unsentIds(db)).toEqual([])
     expect(await notes()).toEqual([{ id: 'n1', body: 'newer' }])
   })
 
   test('stops before an unknown write name', async () => {
-    const applied = await apply([
+    await apply([
       entry('add_note', { id: 'n1', body: 'a' }),
       entry('mystery', {}),
       entry('add_note', { id: 'n2', body: 'b' })
     ])
 
-    expect(applied).toEqual({ tables: ['notes'], blocked: true })
+    expect(sync.halts).toHaveBeenCalledOnce()
+    expect(announced()).toEqual(['notes'])
     expect(await notes()).toEqual([{ id: 'n1', body: 'a' }])
     expect(await cursor()).toBe(1)
   })
 
   test('stops before a newer format', async () => {
-    const applied = await apply([
+    await apply([
       entry('add_note', { id: 'n1', body: 'a' }),
       entry('edit_note', { id: 'n1', body: 'b' }, { format: 3 })
     ])
 
-    expect(applied.blocked).toBe(true)
+    expect(sync.halts).toHaveBeenCalledOnce()
     expect(await notes()).toEqual([{ id: 'n1', body: 'a' }])
     expect(await cursor()).toBe(1)
   })
 
   test('applies an older format as-is', async () => {
-    const applied = await apply([
+    await apply([
       entry('add_note', { id: 'n1', body: 'a' }),
       entry('edit_note', { id: 'n1', body: 'b' }, { format: 1 })
     ])
 
-    expect(applied.blocked).toBe(false)
+    expect(sync.halts).not.toHaveBeenCalled()
     expect(await notes()).toEqual([{ id: 'n1', body: 'b' }])
   })
 
   test('a blocked first entry applies nothing and announces nothing', async () => {
-    const listener = vi.fn()
-    engine.reads.onTouched(listener)
+    await apply([entry('mystery', {}), entry('add_note', { id: 'n1', body: 'a' })])
 
-    const applied = await apply([entry('mystery', {}), entry('add_note', { id: 'n1', body: 'a' })])
-
-    expect(applied).toEqual({ tables: [], blocked: true })
+    expect(sync.halts).toHaveBeenCalledOnce()
     expect(await notes()).toEqual([])
     expect(await cursor()).toBeUndefined()
-    expect(listener).not.toHaveBeenCalled()
+    expect(touched).not.toHaveBeenCalled()
   })
 
   test('a failed apply rolls back the whole page', async () => {
-    await expect(
-      apply([entry('add_note', { id: 'n1', body: 'a' }), entry('failing', {})])
-    ).rejects.toThrow('apply failed')
+    await apply([entry('add_note', { id: 'n1', body: 'a' }), entry('failing', {})])
 
     expect(await notes()).toEqual([])
     expect(await cursor()).toBeUndefined()
@@ -201,7 +223,7 @@ describe('applyPulledPage', () => {
     await apply([entry('add_note', { id: 'n1', body: 'a' }, { change_id: theirs })])
 
     expect(await cursor('member-b')).toBeUndefined()
-    expect(await unsentIds(changes, 'member-b')).toEqual([theirs])
+    expect(await unsentIds(db, 'member-b')).toEqual([theirs])
   })
 
   test('re-applying the same entries gives the same rows', async () => {
@@ -222,31 +244,30 @@ describe('applyPulledPage', () => {
     const older = entry('add_note', { id: 'n1', body: 'old' })
     const newer = entry('add_note', { id: 'n1', body: 'new' })
     await apply([older, newer])
+    touched.mockClear()
 
-    const applied = await apply([older])
+    await apply([older])
 
-    expect(applied).toEqual({ tables: [], blocked: false })
+    expect(touched).not.toHaveBeenCalled()
     expect(await notes()).toEqual([{ id: 'n1', body: 'new' }])
     expect(await cursor()).toBe(2)
   })
 
   test('announces applied tables to touched listeners', async () => {
-    const listener = vi.fn()
-    engine.reads.onTouched(listener)
-
     await apply([entry('add_note', { id: 'n1', body: 'a' }), entry('tag_note', { id: 'n1' })])
 
-    await vi.waitFor(() => expect(listener).toHaveBeenCalledWith(['notes', 'tags']))
+    expect(touched).toHaveBeenCalledWith(['notes', 'tags'])
   })
 })
 
-describe('pullMember', () => {
-  test('applies a fetched page and reports caught up', async () => {
+describe('pulling a member', () => {
+  test('applies a fetched page and stays caught up', async () => {
     queuePages(page([entry('add_note', { id: 'n1', body: 'a' })]))
 
-    const outcome = await pull()
+    await pull()
 
-    expect(outcome).toEqual({ status: 'caught_up', tables: ['notes'] })
+    expect(sync.halts).not.toHaveBeenCalled()
+    expect(announced()).toEqual(['notes'])
     expect(await notes()).toEqual([{ id: 'n1', body: 'a' }])
   })
 
@@ -279,15 +300,16 @@ describe('pullMember', () => {
     expect(pullMock.mock.calls[1]).toEqual([1, PULL_PAGE_LIMIT])
   })
 
-  test('a blocked page stops with needs_update and fetches no more', async () => {
+  test('a blocked page halts the member and fetches no more', async () => {
     queuePages(
       page([entry('add_note', { id: 'n1', body: 'a' }), entry('mystery', {})], true),
       page([entry('add_note', { id: 'n2', body: 'b' })])
     )
 
-    const outcome = await pull()
+    await pull()
 
-    expect(outcome).toEqual({ status: 'needs_update', tables: ['notes'] })
+    expect(sync.halts).toHaveBeenCalledWith('member-a')
+    expect(announced()).toEqual(['notes'])
     expect(pullMock).toHaveBeenCalledTimes(1)
   })
 
@@ -297,63 +319,40 @@ describe('pullMember', () => {
       page([entry('add_note', { id: 'n2', body: 'b' }), entry('failing', {})])
     )
 
-    await expect(pull()).rejects.toThrow('apply failed')
+    await pull()
 
     expect(await notes()).toEqual([{ id: 'n1', body: 'a' }])
     expect(await cursor()).toBe(1)
   })
 
-  test('reports every table touched across pages', async () => {
+  test('announces every table touched across pages', async () => {
     queuePages(
       page([entry('add_note', { id: 'n1', body: 'a' })], true),
       page([entry('tag_note', { id: 'n1' })])
     )
 
-    const outcome = await pull()
-
-    expect(outcome.tables.sort()).toEqual(['notes', 'tags'])
-  })
-
-  test('skips a stale page that lands after a newer pull', async () => {
-    let releaseOlder
-    const older = entry('add_note', { id: 'n1', body: 'old' })
-    const newer = entry('add_note', { id: 'n1', body: 'new' })
-    pullMock.mockImplementationOnce(
-      () => new Promise((resolve) => (releaseOlder = () => resolve(page([older]))))
-    )
-    pullMock.mockImplementationOnce(async () => page([older, newer]))
-
-    const older_pull = pull()
-    await vi.waitFor(() => expect(releaseOlder).toBeDefined())
     await pull()
-    releaseOlder()
-    const outcome = await older_pull
 
-    expect(outcome).toEqual({ status: 'caught_up', tables: [] })
-    expect(await notes()).toEqual([{ id: 'n1', body: 'new' }])
-    expect(await cursor()).toBe(2)
+    expect(announced().sort()).toEqual(['notes', 'tags'])
   })
 
-  test('fetches nothing once the member is no longer current', async () => {
-    const outcome = await pull('member-a', () => false)
+  test('fetches nothing with no member followed', async () => {
+    await pull(null)
 
-    expect(outcome).toEqual({ status: 'member_changed', tables: [] })
     expect(pullMock).not.toHaveBeenCalled()
   })
 
   test('stops without applying a page fetched after the member changed', async () => {
-    let member_is_current = true
     pullMock.mockImplementationOnce(async () =>
       page([entry('add_note', { id: 'n1', body: 'a' })], true)
     )
     pullMock.mockImplementationOnce(async () => {
-      member_is_current = false
+      current = null
       return page([entry('add_note', { id: 'n2', body: 'theirs' })])
     })
 
-    const outcome = await pull('member-a', () => member_is_current)
+    await pull()
 
-    expect(outcome).toEqual({ status: 'member_changed', tables: ['notes'] })
     expect(await notes()).toEqual([{ id: 'n1', body: 'a' }])
     expect(await cursor()).toBe(1)
   })
