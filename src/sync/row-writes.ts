@@ -16,39 +16,65 @@ type RowFields = Record<string, unknown>
 
 type Column<T extends RowTable> = keyof T['$inferInsert'] & string
 
-type ChooseAtCreate<Input> = (
+type Insert<T extends RowTable> = T['$inferInsert']
+
+type RowFieldsOf<T extends RowTable, K extends Column<T>> = Partial<Pick<Insert<T>, K>>
+
+type ChooseAtCreate<Extra> = (
   tx: TypedQueries,
   member_id: string,
-  input: Input
+  extra: Extra
 ) => Promise<RowFields>
 
 type ParentGuard<T extends RowTable> = OwnedParent & { key: Column<T> }
 
-export type RowWritesSpec<T extends RowTable, CreateInput extends RowFields = RowFields> = {
+export type RowWritesSpec<
+  T extends RowTable,
+  E extends Column<T>,
+  F extends Column<T> = never,
+  Extra = unknown
+> = {
   table: T
   format: number
   names: { create: string; edit: string; delete: string }
-  editable: readonly Column<T>[]
-  fixed_at_create?: readonly Column<T>[]
-  atCreate?: ChooseAtCreate<CreateInput>
+  editable: readonly E[]
+  fixed_at_create?: readonly F[]
+  atCreate?: ChooseAtCreate<Extra>
   parent?: ParentGuard<T>
 }
 
-export type CreateRowArgs = { id: string; created_at: string; fields: RowFields }
+export type CreateRowInput<T extends RowTable, E extends Column<T>, Extra> = RowFieldsOf<T, E> &
+  Extra
 
-export type EditRowArgs = { id: string; updated_at: string; fields: RowFields }
-
-export type DeleteRowArgs = { id: string }
-
-export type EditRowInput = { id: string; fields: RowFields }
+export type EditRowInput<T extends RowTable, E extends Column<T>> = {
+  id: string
+  fields: RowFieldsOf<T, E>
+}
 
 export type DeleteRowInput = { id: string }
 
-function pick(fields: RowFields, keys: readonly string[]): RowFields {
+export type CreateRowArgs<T extends RowTable, E extends Column<T>, F extends Column<T>> = {
+  id: string
+  created_at: string
+  fields: RowFieldsOf<T, E | F>
+}
+
+export type EditRowArgs<T extends RowTable, E extends Column<T>> = {
+  id: string
+  updated_at: string
+  fields: RowFieldsOf<T, E>
+}
+
+export type DeleteRowArgs = { id: string }
+
+function pick<R extends object, K extends keyof R & string>(
+  fields: R,
+  keys: readonly K[]
+): Partial<Pick<R, K>> {
   const named = keys.filter((key) => key in fields)
   const entries = named.map((key) => [key, fields[key]])
 
-  return Object.fromEntries(entries)
+  return Object.fromEntries(entries) as Partial<Pick<R, K>>
 }
 
 function ownRow(table: RowTable, id: string, member_id: string) {
@@ -62,9 +88,9 @@ function insertPlain<T extends RowTable>(tx: TypedQueries, table: T, row: T['$in
   return tx.insert(table).values(row).onConflictDoNothing().catch(driverError)
 }
 
-function applyCreate<T extends RowTable, CreateInput extends RowFields>(
-  spec: RowWritesSpec<T, CreateInput>
-): ApplyWrite<CreateRowArgs> {
+function applyCreate<T extends RowTable, E extends Column<T>, F extends Column<T>, Extra>(
+  spec: RowWritesSpec<T, E, F, Extra>
+): ApplyWrite<CreateRowArgs<T, E, F>> {
   const { table, parent } = spec
   const copied = [...spec.editable, ...(spec.fixed_at_create ?? [])]
 
@@ -81,9 +107,9 @@ function applyCreate<T extends RowTable, CreateInput extends RowFields>(
   }
 }
 
-function applyEdit<T extends RowTable, CreateInput extends RowFields>(
-  spec: RowWritesSpec<T, CreateInput>
-): ApplyWrite<EditRowArgs> {
+function applyEdit<T extends RowTable, E extends Column<T>, F extends Column<T>, Extra>(
+  spec: RowWritesSpec<T, E, F, Extra>
+): ApplyWrite<EditRowArgs<T, E>> {
   const { table } = spec
 
   return async (tx, args, member_id) => {
@@ -95,11 +121,7 @@ function applyEdit<T extends RowTable, CreateInput extends RowFields>(
   }
 }
 
-function applyDelete<T extends RowTable, CreateInput extends RowFields>(
-  spec: RowWritesSpec<T, CreateInput>
-): ApplyWrite<DeleteRowArgs> {
-  const { table } = spec
-
+function applyDelete<T extends RowTable>(table: T): ApplyWrite<DeleteRowArgs> {
   return async (tx, args, member_id) => {
     const where = ownRow(table, args.id, member_id)
 
@@ -107,25 +129,29 @@ function applyDelete<T extends RowTable, CreateInput extends RowFields>(
   }
 }
 
-function buildCreate<T extends RowTable, CreateInput extends RowFields>(
-  spec: RowWritesSpec<T, CreateInput>
+function buildCreate<T extends RowTable, E extends Column<T>, F extends Column<T>, Extra>(
+  spec: RowWritesSpec<T, E, F, Extra>
 ) {
   const copied = [...spec.editable, ...(spec.fixed_at_create ?? [])]
 
-  return async (ctx: WriteContext, input: CreateInput): Promise<CreateRowArgs> => {
+  return async (
+    ctx: WriteContext,
+    input: CreateRowInput<T, E, Extra>
+  ): Promise<CreateRowArgs<T, E, F>> => {
     const { tx, member_id, now } = ctx
     const chosen = await spec.atCreate?.(tx, member_id, input)
     const minted_at = now.getTime()
     const id = newDeviceId(minted_at)
     const created_at = now.toISOString()
-    const fields = pick({ ...input, ...chosen }, copied)
+    const supplied = { ...input, ...chosen } as RowFieldsOf<T, E | F>
+    const fields = pick(supplied, copied)
 
     return { id, created_at, fields }
   }
 }
 
-function buildEdit(editable: readonly string[]) {
-  return ({ now }: WriteContext, input: EditRowInput): EditRowArgs => {
+function buildEdit<T extends RowTable, E extends Column<T>>(editable: readonly E[]) {
+  return ({ now }: WriteContext, input: EditRowInput<T, E>): EditRowArgs<T, E> => {
     const updated_at = now.toISOString()
     const fields = pick(input.fields, editable)
 
@@ -137,15 +163,18 @@ function buildDelete(_ctx: WriteContext, input: DeleteRowInput): DeleteRowArgs {
   return { id: input.id }
 }
 
-export function defineRowWrites<T extends RowTable, CreateInput extends RowFields = RowFields>(
-  spec: RowWritesSpec<T, CreateInput>
-) {
+export function defineRowWrites<
+  T extends RowTable,
+  const E extends Column<T>,
+  const F extends Column<T> = never,
+  Extra = unknown
+>(spec: RowWritesSpec<T, E, F, Extra>) {
   const { names, format } = spec
   const build_create = buildCreate(spec)
-  const build_edit = buildEdit(spec.editable)
+  const build_edit = buildEdit<T, E>(spec.editable)
   const apply_create = applyCreate(spec)
   const apply_edit = applyEdit(spec)
-  const apply_delete = applyDelete(spec)
+  const apply_delete = applyDelete(spec.table)
 
   const create = defineWrite({
     name: names.create,

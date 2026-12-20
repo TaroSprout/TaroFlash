@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import type { TypedQueries } from '@/platform/database'
-import { defineRowWrites } from '@/sync'
+import { defineRowWrites, type InputOf } from '@/sync'
 import { rankBetween } from '../rank'
 import { topRank } from '../top-rank'
 import { decks } from './table'
@@ -14,8 +14,6 @@ const DECK_EDITABLE = [
   'card_attributes'
 ] as const
 
-export type DeckFields = Partial<Pick<typeof decks.$inferInsert, (typeof DECK_EDITABLE)[number]>>
-
 async function nextRank(db: TypedQueries, member_id: string) {
   const belongs_to_member = eq(decks.member_id, member_id)
   const source = { table: decks, column: decks.rank, where: belongs_to_member }
@@ -25,7 +23,7 @@ async function nextRank(db: TypedQueries, member_id: string) {
   return rankBetween({ prev, next: null })
 }
 
-const deckRows = defineRowWrites<typeof decks, DeckFields>({
+const deckRows = defineRowWrites({
   table: decks,
   format: 1,
   names: { create: 'create_deck', edit: 'edit_deck', delete: 'delete_deck' },
@@ -39,3 +37,5 @@ export const deckWrites = {
   editDeck: deckRows.edit,
   deleteDeck: deckRows.delete
 }
+
+export type DeckFields = InputOf<typeof deckWrites.editDeck>['fields']

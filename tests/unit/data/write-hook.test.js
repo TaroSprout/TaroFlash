@@ -129,8 +129,8 @@ describe('the kind write hooks', () => {
     const { args: card_args } = await loggedEntry(device, 'member-a')
     const due = new Date('2026-12-20T00:00:00.000Z')
 
-    await decks.editDeck(deck_args.id, { title: 'Renamed' })
-    await cards.editCard(card_args.id, { front_text: 'Front' })
+    await decks.editDeck({ id: deck_args.id, fields: { title: 'Renamed' } })
+    await cards.editCard({ id: card_args.id, fields: { front_text: 'Front' } })
     await reviews.rateCard({
       card_id: card_args.id,
       reviewed_at: new Date('2026-12-19T00:00:00.000Z'),
@@ -147,9 +147,9 @@ describe('the kind write hooks', () => {
       },
       log: { rating: 3, state: 2, due }
     })
-    await reviews.resetDeckReviews(deck_args.id)
-    await cards.deleteCard(card_args.id)
-    await decks.deleteDeck(deck_args.id)
+    await reviews.resetDeckReviews({ deck_id: deck_args.id })
+    await cards.deleteCard({ id: card_args.id })
+    await decks.deleteDeck({ id: deck_args.id })
 
     const entries = await readUnsent(db, 'member-a')
     expect(entries.map((entry) => entry.write_name)).toEqual([
@@ -169,7 +169,7 @@ describe('what a write hands back', () => {
   test('starting a session hands back its id and stores the row', async () => {
     const { sessions } = mountReady()
 
-    const response = await sessions.startSession()
+    const response = await sessions.startSession({})
 
     expect(Object.keys(response)).toEqual(['session_id'])
     const rows = await db.query('select id, member_id from study_sessions')
@@ -184,10 +184,10 @@ describe('what a write hands back', () => {
 
   test('closing a session and recording its round reach their writes', async () => {
     const { sessions } = mountReady()
-    const { session_id } = await sessions.startSession()
+    const { session_id } = await sessions.startSession({})
 
     await sessions.recordRound({ session_id, target: 10, score: 12, cleared: true })
-    await sessions.closeSession(session_id)
+    await sessions.closeSession({ session_id })
 
     const entries = await readUnsent(db, 'member-a')
     expect(entries.map((entry) => entry.write_name)).toEqual([
