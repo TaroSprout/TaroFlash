@@ -26,10 +26,18 @@ let server
 
 async function openDevice(path) {
   const device = await openDeviceEngine(path)
-  const state = { member: null, held: false, pull_held: false, page_limit: null, during: null }
+  const state = {
+    member: null,
+    held: false,
+    pull_held: false,
+    page_limit: null,
+    during: null,
+    sends: 0
+  }
 
   device.sync = startFakeSync(device.engine, {
     send: (batch) => {
+      state.sends += 1
       if (state.held) return Promise.reject(new Error('held'))
       return server.send(state.member)(batch)
     },
@@ -63,6 +71,7 @@ async function openDevice(path) {
     await device.pass(member_id)
     state.page_limit = null
   }
+  device.sends = () => state.sends
   device.close = async () => {
     device.sync.stop()
     await device.db.close()
@@ -404,9 +413,11 @@ describe('a change sent before its pull', () => {
     await playRound(device_a, true)
     await device_a.sendOnly()
     const stored = server.entries(MEMBER).length
+    const sends = device_a.sends()
 
     await device_a.sendOnly()
 
+    expect(device_a.sends()).toBe(sends)
     expect(server.entries(MEMBER)).toHaveLength(stored)
   })
 
