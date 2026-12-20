@@ -1,5 +1,11 @@
-export { bootDeviceDatabase } from './boot'
-export type { DeviceDatabaseOutcome, DeviceDatabaseStatus } from './boot'
+export { bootDeviceDatabase, DeviceUnavailableError, openDevice } from './boot'
+export type {
+  BlockedStatus,
+  DeviceDatabaseOutcome,
+  DeviceDatabaseStatus,
+  DeviceHandle,
+  DeviceSpec
+} from './boot'
 export type { DeviceEngine, DeviceKinds, ReadPort, WritePort } from './engine'
 export type { SyncSpec } from './start-sync'
 export { createRetryPolicy } from './retry-policy'

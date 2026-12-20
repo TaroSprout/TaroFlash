@@ -1,10 +1,12 @@
 import { upgradeDatabase } from '@/platform/database/upgrade'
+import { openDevice } from '@/sync'
 import { createDeviceEngine } from '@/sync/engine'
 import { createWriteRegistry } from '@/sync/registry'
 import { readUnsent } from '@/sync/unsent'
 import { changeUpgrades } from '@/sync/upgrades'
 import { deviceTables } from '@/data/device-tables'
 import { deviceWrites } from '@/data/device-writes'
+import { idleSync } from './fake-sync.js'
 import { openNodeDatabase } from './node-database.js'
 
 export async function openDeviceEngine(path) {
@@ -12,6 +14,25 @@ export async function openDeviceEngine(path) {
   await upgradeDatabase(db, changeUpgrades())
   const engine = createDeviceEngine(db, { writes: deviceWrites, tables: deviceTables })
   return { db, engine }
+}
+
+export function nodeOpener(path) {
+  return async (_name, upgrades) => {
+    const db = openNodeDatabase(path)
+    await upgradeDatabase(db, upgrades)
+    return db
+  }
+}
+
+export async function openTestDevice({ sync = idleSync(), path } = {}) {
+  const open = nodeOpener(path)
+  let db
+  const handle = openDevice(
+    { writes: deviceWrites, tables: deviceTables, sync },
+    async (name, upgrades) => (db = await open(name, upgrades))
+  )
+  await handle.status.settled
+  return { db, handle }
 }
 
 export async function loggedEntry({ db }, member_id, change_id) {
