@@ -1,0 +1,1 @@
+ALTER TABLE `unsent_changes` ADD `sent` integer DEFAULT false NOT NULL;

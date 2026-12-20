@@ -6,7 +6,7 @@ import { deckList } from '@/data/decks'
 import { rankBetween } from '@/data/rank'
 import { loggedEntry, openDeviceEngine, replayEntries } from '@tests/helpers/device-engine.js'
 import { firstRow } from '@tests/helpers/query-rows.js'
-import { pulledEntry } from '@tests/helpers/pulled-entry.js'
+import { pulledEntry, sentLog } from '@tests/helpers/pulled-entry.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 import { insertCard, seedCardHistory } from '@tests/helpers/study-rows.js'
@@ -176,11 +176,13 @@ describe('creating a deck', () => {
     const made = await addDeck({ title: 'First' })
     const fields = { title: 'Second', rank: 'z0' }
     const again = { ...made.args, fields }
+    const log = sentLog(sendMock)
+    pullMock.mockImplementationOnce(async () => ({ entries: log(), has_more: false }))
 
     await startSync().follow(MEMBER)
     const touched = watchDeviceTables()
-    const pulled = pulledEntry({ seq: 1, write_name: 'create_deck', args: again })
-    pullMock.mockResolvedValueOnce({ entries: [pulled], has_more: false })
+    const pulled = pulledEntry({ write_name: 'create_deck', args: again })
+    pullMock.mockResolvedValueOnce({ entries: log([pulled]), has_more: false })
 
     await sync.pass()
 

@@ -8,7 +8,8 @@ export const unsentChanges = sqliteTable(
     member_id: text().notNull(),
     write_name: text().notNull(),
     format: integer().notNull(),
-    args: text({ mode: 'json' }).notNull()
+    args: text({ mode: 'json' }).notNull(),
+    sent: integer({ mode: 'boolean' }).notNull().default(false)
   },
   (table) => [index('unsent_changes_member').on(table.member_id, table.position)]
 )

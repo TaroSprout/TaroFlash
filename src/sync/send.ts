@@ -8,7 +8,7 @@ export type BatchOutcome = 'empty' | 'drained' | 'more'
 
 export type BatchChanges = {
   readUnsent: (member_id: string, limit?: number) => Promise<UnsentChange[]>
-  removeSent: (change_ids: readonly string[]) => Promise<void>
+  markSent: (change_ids: readonly string[]) => Promise<void>
 }
 
 function outgoing({ change_id, write_name, format, args }: UnsentChange): OutgoingChange {
@@ -24,7 +24,7 @@ async function deliver(changes: BatchChanges, remote: RemoteSend, batch: readonl
 
   if (cleared.length === 0) throw new Error('append_changes stored none of the batch')
 
-  await changes.removeSent(cleared)
+  await changes.markSent(cleared)
 }
 
 export function sendBatch(changes: BatchChanges, remote: RemoteSend): MemberStep<BatchOutcome> {

@@ -10,10 +10,10 @@ import { upgradeDatabase } from '@/platform/database/upgrade'
 import { createDeviceEngine } from '@/sync/engine'
 import { applyPulledPage } from '@/sync/pulled-page'
 import { createWriteRegistry } from '@/sync/registry'
-import { createRewinder, rewindUnsent } from '@/sync/rewind'
+import { createRewinder, rewindPending } from '@/sync/rewind'
 import { changeRecorder } from '@/sync/table-changes'
 import { installUndoJournal } from '@/sync/undo-journal'
-import { removeSent } from '@/sync/unsent'
+import { markSent, settlePulled } from '@/sync/unsent'
 import { changeUpgrades } from '@/sync/upgrades'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
@@ -110,9 +110,9 @@ async function openEngine(path) {
   })
 }
 
-function entry(write_name, args) {
+function entry(write_name, args, fields = {}) {
   seq += 1
-  return pulledEntry({ seq, write_name, args })
+  return pulledEntry({ seq, write_name, args, ...fields })
 }
 
 function pullPage(entries, during = async () => {}) {
@@ -146,7 +146,7 @@ async function rewind(member_id = MEMBER) {
   const rewinder = createRewinder(shapes)
   const recorded = { note: vi.fn() }
 
-  await db.transaction((tx) => rewindUnsent({ tx, recorded }, member_id, rewinder))
+  await db.transaction((tx) => rewindPending({ tx, recorded }, member_id, rewinder))
   return recorded.note
 }
 
@@ -206,11 +206,21 @@ describe('journaling a write', () => {
     ])
   })
 
-  test('removing a sent change removes its journal', async () => {
+  test('marking a change sent keeps its journal', async () => {
+    await engine.writes.addNote(MEMBER, { id: 'n1', body: 'a' })
+    const change_id = await lastUnsentId(db, MEMBER)
+    const journal = await undoJournal(db)
+
+    await markSent(db, [change_id])
+
+    expect(await undoJournal(db)).toEqual(journal)
+  })
+
+  test('settling a pulled change removes its journal', async () => {
     await engine.writes.addNote(MEMBER, { id: 'n1', body: 'a' })
     const change_id = await lastUnsentId(db, MEMBER)
 
-    await removeSent(db, [change_id])
+    await settlePulled(db, MEMBER, [change_id])
 
     expect(await undoJournal(db)).toEqual([])
   })
@@ -326,5 +336,41 @@ describe('pulling over unsent changes', () => {
 
     expect(await db.query('select body from notes')).toEqual([{ body: 'aRL' }])
     rmSync(dir, { recursive: true, force: true })
+  })
+})
+
+describe('pulling over sent changes', () => {
+  async function sendAppend(suffix) {
+    await engine.writes.appendNote(MEMBER, { id: 'n1', suffix })
+    const change_id = await lastUnsentId(db, MEMBER)
+    await markSent(db, [change_id])
+    return change_id
+  }
+
+  test('a sent change survives a page of only earlier entries and settles once with its own copy', async () => {
+    await applyDirect([entry('add_note', { id: 'n1', body: 'a' })])
+    const change_id = await sendAppend('L')
+
+    await applyDirect([entry('add_note', { id: 'n2', body: 'b' })])
+
+    expect(await db.query("select body from notes where id = 'n1'")).toEqual([{ body: 'aL' }])
+    expect(await undoJournalOps(db)).toEqual(['update notes'])
+
+    await applyDirect([entry('append_note', { id: 'n1', suffix: 'L' }, { change_id })])
+
+    expect(await db.query("select body from notes where id = 'n1'")).toEqual([{ body: 'aL' }])
+    expect(await undoJournal(db)).toEqual([])
+  })
+
+  test('a sent append lands after an earlier foreign append, each applied once', async () => {
+    await applyDirect([entry('add_note', { id: 'n1', body: 'a' })])
+    const change_id = await sendAppend('L')
+
+    await applyDirect([
+      entry('append_note', { id: 'n1', suffix: 'R' }),
+      entry('append_note', { id: 'n1', suffix: 'L' }, { change_id })
+    ])
+
+    expect(await db.query('select body from notes')).toEqual([{ body: 'aRL' }])
   })
 })

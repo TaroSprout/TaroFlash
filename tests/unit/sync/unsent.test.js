@@ -5,14 +5,14 @@ import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { sql } from 'drizzle-orm'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { createDeviceEngine } from '@/sync/engine'
-import { readUnsent, removeSent } from '@/sync/unsent'
+import { markSent, readPending, readUnsent, settlePulled } from '@/sync/unsent'
 import { changeUpgrades } from '@/sync/upgrades'
 import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { notes } from '@tests/helpers/note-tables.js'
 import { pluck } from '@tests/helpers/pluck.js'
-import { lastUnsentId } from '@tests/helpers/unsent-changes.js'
+import { lastUnsentId, seedUnsent } from '@tests/helpers/unsent-changes.js'
 
 let db
 let engine
@@ -33,9 +33,19 @@ async function record(body, member_id = 'member-a') {
   return lastUnsentId(db, member_id)
 }
 
-async function unsentBodies(member_id = 'member-a') {
-  const args = pluck(await readUnsent(db, member_id), 'args')
+function bodiesOf(entries) {
+  const args = pluck(entries, 'args')
   return pluck(args, 'body')
+}
+
+async function unsentBodies(member_id = 'member-a') {
+  const entries = await readUnsent(db, member_id)
+  return bodiesOf(entries)
+}
+
+async function pendingBodies(member_id = 'member-a') {
+  const entries = await readPending(db, member_id)
+  return bodiesOf(entries)
 }
 
 beforeEach(async () => {
@@ -69,30 +79,59 @@ describe('reading', () => {
   test('order holds across removals', async () => {
     const first = await record('first')
     await record('second')
-    await removeSent(db, [first])
+    await settlePulled(db, 'member-a', [first])
     await record('third')
 
     expect(await unsentBodies()).toEqual(['second', 'third'])
   })
 })
 
-describe('removing sent entries', () => {
-  test('removes exactly the named entries', async () => {
+describe('marking sent', () => {
+  test('marked entries leave the unsent read but stay pending in order', async () => {
+    const first = await record('first')
+    await record('second')
+    const third = await record('third')
+
+    await markSent(db, [first, third])
+
+    expect(await unsentBodies()).toEqual(['second'])
+    expect(await pendingBodies()).toEqual(['first', 'second', 'third'])
+  })
+
+  test('an empty list marks nothing', async () => {
+    await record('kept')
+
+    await markSent(db, [])
+
+    expect(await unsentBodies()).toEqual(['kept'])
+  })
+})
+
+describe('settling pulled entries', () => {
+  test("removes exactly the named entries of that member's", async () => {
     const first = await record('first')
     const second = await record('second')
     await record('third')
 
-    await removeSent(db, [first, second])
+    await settlePulled(db, 'member-a', [first, second])
 
-    expect(await unsentBodies()).toEqual(['third'])
+    expect(await pendingBodies()).toEqual(['third'])
   })
 
-  test('an empty list removes nothing', async () => {
+  test("leaves another member's entries alone", async () => {
+    const first = await record('first')
+
+    await settlePulled(db, 'member-b', [first])
+
+    expect(await pendingBodies()).toEqual(['first'])
+  })
+
+  test('an empty list settles nothing', async () => {
     await record('kept')
 
-    await removeSent(db, [])
+    await settlePulled(db, 'member-a', [])
 
-    expect(await unsentBodies()).toEqual(['kept'])
+    expect(await pendingBodies()).toEqual(['kept'])
   })
 })
 
@@ -124,5 +163,37 @@ describe('persistence', () => {
     await reopened.close()
 
     expect(entries.map((entry) => entry.change_id)).toEqual([made])
+  })
+
+  test('a change marked sent is still pending, and still not unsent, after reopening', async () => {
+    const path = join(dir, 'device.db')
+    const file_db = await openChanges(path)
+    const file_engine = createDeviceEngine(file_db, { writes: { addNote }, tables: [notes] })
+    await file_engine.writes.addNote('member-a', { body: 'sent' })
+    const made = await lastUnsentId(file_db)
+    await markSent(file_db, [made])
+    await file_db.close()
+
+    const reopened = await openChanges(path)
+    const unsent = await readUnsent(reopened, 'member-a')
+    const pending = await readPending(reopened, 'member-a')
+    await reopened.close()
+
+    expect(unsent).toEqual([])
+    expect(pluck(pending, 'change_id')).toEqual([made])
+  })
+
+  test('a change stored before the sent flag existed upgrades as not sent', async () => {
+    const path = join(dir, 'device.db')
+    const old_db = openNodeDatabase(path)
+    await upgradeDatabase(old_db, changeUpgrades().slice(0, 6))
+    const made = await seedUnsent(old_db, 'member-a', { write_name: 'add_note', args: {} })
+    await old_db.close()
+
+    const upgraded = await openChanges(path)
+    const unsent = await readUnsent(upgraded, 'member-a')
+    await upgraded.close()
+
+    expect(pluck(unsent, 'change_id')).toEqual([made])
   })
 })

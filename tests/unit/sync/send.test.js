@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { createDeviceEngine } from '@/sync/engine'
 import { SEND_BATCH_LIMIT } from '@/sync/send'
+import { readPending } from '@/sync/unsent'
 import { changeUpgrades } from '@/sync/upgrades'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
@@ -24,6 +25,11 @@ const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
 
 function echo(outgoing) {
   return Promise.resolve(outgoing.map(({ change_id }, index) => ({ change_id, seq: index + 1 })))
+}
+
+async function pendingIds(database, member_id = 'member-a') {
+  const entries = await readPending(database, member_id)
+  return entries.map(({ change_id }) => change_id)
 }
 
 async function record(body, member_id = 'member-a') {
@@ -108,6 +114,17 @@ describe('sending a batch', () => {
     await sendFor()
 
     expect(await unsentIds(db)).toEqual([second])
+  })
+
+  test('a stored change stays pending and is not sent again on the next pass', async () => {
+    const stored = await record('stored')
+
+    await sendFor()
+    await sync.pass()
+
+    expect(sendMock).toHaveBeenCalledOnce()
+    expect(sentIds(sendMock)).toEqual([stored])
+    expect(await pendingIds(db)).toEqual([stored])
   })
 
   test('a rejected send leaves every change unsent', async () => {
