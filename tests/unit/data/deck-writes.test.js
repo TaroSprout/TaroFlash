@@ -7,6 +7,7 @@ import { loggedEntry, openDeviceEngine, replayEntries } from '@tests/helpers/dev
 import { firstRow } from '@tests/helpers/query-rows.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
+import { insertCard, seedCardHistory } from '@tests/helpers/study-rows.js'
 
 const sendMock = vi.fn()
 const pullMock = vi.fn()
@@ -37,20 +38,8 @@ async function addDeck(fields = {}, member_id = MEMBER) {
 }
 
 async function seedChildren(deck_id, tag) {
-  const card_id = `card-${tag}`
-  await db.exec(
-    'insert into cards (id, deck_id, member_id, created_at, rank) values (?, ?, ?, ?, ?)',
-    [card_id, deck_id, MEMBER, CREATED, 'a0']
-  )
-  await db.exec('insert into reviews (card_id, member_id, created_at) values (?, ?, ?)', [
-    card_id,
-    MEMBER,
-    CREATED
-  ])
-  await db.exec(
-    'insert into review_logs (id, card_id, member_id, created_at, rating, state, due, review) values (?, ?, ?, ?, ?, ?, ?, ?)',
-    [`log-${tag}`, card_id, MEMBER, CREATED, 3, 2, EDITED, CREATED]
-  )
+  await insertCard(db, `card-${tag}`, deck_id)
+  await seedCardHistory(db, `card-${tag}`, tag)
 }
 
 function echo(outgoing) {
@@ -186,7 +175,7 @@ describe('editing a deck', () => {
 })
 
 describe('deleting a deck', () => {
-  test('removes the deck with its cards, reviews and review logs only, once', async () => {
+  test('removes the deck with its cards, reviews, review logs and mods only, once', async () => {
     const gone = await addDeck({ title: 'Gone' })
     const kept = await addDeck({ title: 'Kept' })
     await seedChildren(gone.args.id, 'gone')
@@ -194,11 +183,12 @@ describe('deleting a deck', () => {
 
     const result = await writes.deleteDeck(MEMBER, { id: gone.args.id })
 
-    expect(result.tables).toEqual(['decks', 'cards', 'reviews', 'review_logs'])
+    expect(result.tables).toEqual(['decks', 'cards', 'reviews', 'review_logs', 'card_mods'])
     expect(await db.query('select id from decks')).toEqual([{ id: kept.args.id }])
     expect(await db.query('select id from cards')).toEqual([{ id: 'card-kept' }])
     expect(await db.query('select card_id from reviews')).toEqual([{ card_id: 'card-kept' }])
     expect(await db.query('select id from review_logs')).toEqual([{ id: 'log-kept' }])
+    expect(await db.query('select id from card_mods')).toEqual([{ id: 'mod-kept' }])
     expect(await unsentIds(db, MEMBER)).toContain(result.change_id)
 
     const again = await writes.deleteDeck(MEMBER, { id: gone.args.id })

@@ -1,0 +1,1 @@
+export { studySessions } from './table'

@@ -12,17 +12,22 @@ import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { firstRow, tableNames } from '@tests/helpers/query-rows.js'
 import { sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
+import {
+  CARD_A1,
+  CARD_B1,
+  DECK_A,
+  TWO_DECK_CARDS,
+  insertCard,
+  insertDeck,
+  insertReview,
+  seedTwoDecks
+} from '@tests/helpers/study-rows.js'
 
 const sendMock = vi.fn()
 const pullMock = vi.fn()
 
 const STUDY_TABLES = ['decks', 'cards', 'reviews', 'review_logs']
 
-const DECK_A = '0193b3a0-0000-7000-8000-00000000000a'
-const DECK_B = '0193b3a0-0000-7000-8000-00000000000b'
-const CARD_A1 = '0193b3a0-0000-7000-8000-0000000000a1'
-const CARD_A2 = '0193b3a0-0000-7000-8000-0000000000a2'
-const CARD_B1 = '0193b3a0-0000-7000-8000-0000000000b1'
 const UNKNOWN = '0193b3a0-0000-7000-8000-ffffffffffff'
 
 const MEMBER = 'member-a'
@@ -37,28 +42,6 @@ const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
 
 let db
 let logSeq = 0
-
-function insertRow(table, row) {
-  const columns = Object.keys(row)
-  const slots = columns.map(() => '?').join(', ')
-
-  return db.exec(
-    `insert into ${table} (${columns.join(', ')}) values (${slots})`,
-    Object.values(row)
-  )
-}
-
-function insertDeck(id, member_id = MEMBER, fields = { rank: 'a0' }) {
-  return insertRow('decks', { id, member_id, created_at: CREATED, ...fields })
-}
-
-function insertCard(id, deck_id, member_id = MEMBER) {
-  return insertRow('cards', { id, deck_id, member_id, created_at: CREATED, rank: 'a0' })
-}
-
-function insertReview(card_id, member_id = MEMBER) {
-  return insertRow('reviews', { card_id, member_id, created_at: CREATED })
-}
 
 function insertLog(card_id, member_id = MEMBER, review = FIRST_REVIEW) {
   logSeq += 1
@@ -79,18 +62,12 @@ function columnInfo(table, column) {
   return firstRow(db, 'select * from pragma_table_info(?) where name = ?', [table, column])
 }
 
-async function seedTwoDecks(addDeck = insertDeck) {
-  await addDeck(DECK_A)
-  await addDeck(DECK_B)
-  await insertCard(CARD_A1, DECK_A)
-  await insertCard(CARD_A2, DECK_A)
-  await insertCard(CARD_B1, DECK_B)
-  await insertReview(CARD_A1)
-  await insertReview(CARD_A2)
-  await insertReview(CARD_B1)
-  await insertLog(CARD_A1)
-  await insertLog(CARD_A2)
-  await insertLog(CARD_B1)
+async function seedReviewedDecks(addDeck) {
+  await seedTwoDecks(db, addDeck)
+  for (const card_id of TWO_DECK_CARDS) {
+    await insertReview(db, card_id)
+    await insertLog(card_id)
+  }
 }
 
 function echo(outgoing) {
@@ -182,7 +159,7 @@ describe('upgrading from version 3', () => {
 
     db = openNodeDatabase(path)
     await upgradeDatabase(db, changeUpgrades().slice(0, 3))
-    await seedTwoDecks((id) => insertDeck(id, MEMBER, { rank: 1000, is_public: 1 }))
+    await seedReviewedDecks((id) => insertDeck(db, id, MEMBER, { rank: 1000, is_public: 1 }))
     await db.close()
 
     db = openNodeDatabase(path)
@@ -221,18 +198,20 @@ describe('rules', () => {
   })
 
   test('every table requires a member', async () => {
-    await expect(insertDeck(DECK_A, null)).rejects.toThrow('NOT NULL constraint failed')
+    await expect(insertDeck(db, DECK_A, null)).rejects.toThrow('NOT NULL constraint failed')
 
-    await insertDeck(DECK_A)
-    await expect(insertCard(CARD_A1, DECK_A, null)).rejects.toThrow('NOT NULL constraint failed')
+    await insertDeck(db, DECK_A)
+    await expect(insertCard(db, CARD_A1, DECK_A, null)).rejects.toThrow(
+      'NOT NULL constraint failed'
+    )
 
-    await insertCard(CARD_A1, DECK_A)
-    await expect(insertReview(CARD_A1, null)).rejects.toThrow('NOT NULL constraint failed')
+    await insertCard(db, CARD_A1, DECK_A)
+    await expect(insertReview(db, CARD_A1, null)).rejects.toThrow('NOT NULL constraint failed')
     await expect(insertLog(CARD_A1, null)).rejects.toThrow('NOT NULL constraint failed')
   })
 
   test('deleting a deck removes its cards, reviews and logs only', async () => {
-    await seedTwoDecks()
+    await seedReviewedDecks()
 
     await db.exec('delete from decks where id = ?', [DECK_A])
 
@@ -243,7 +222,7 @@ describe('rules', () => {
   })
 
   test('deleting every deck empties cards, reviews and logs', async () => {
-    await seedTwoDecks()
+    await seedReviewedDecks()
 
     await db.exec('delete from decks')
 
@@ -253,16 +232,16 @@ describe('rules', () => {
   })
 
   test('a card has one review', async () => {
-    await insertDeck(DECK_A)
-    await insertCard(CARD_A1, DECK_A)
-    await insertReview(CARD_A1)
+    await insertDeck(db, DECK_A)
+    await insertCard(db, CARD_A1, DECK_A)
+    await insertReview(db, CARD_A1)
 
-    await expect(insertReview(CARD_A1)).rejects.toThrow('UNIQUE constraint failed')
+    await expect(insertReview(db, CARD_A1)).rejects.toThrow('UNIQUE constraint failed')
   })
 
   test('a member logs one review per card per instant', async () => {
-    await insertDeck(DECK_A)
-    await insertCard(CARD_A1, DECK_A)
+    await insertDeck(db, DECK_A)
+    await insertCard(db, CARD_A1, DECK_A)
     await insertLog(CARD_A1, MEMBER, FIRST_REVIEW)
 
     await expect(insertLog(CARD_A1, MEMBER, FIRST_REVIEW)).rejects.toThrow(
@@ -274,13 +253,13 @@ describe('rules', () => {
   })
 
   test('rows with a missing parent are refused', async () => {
-    await expect(insertCard(CARD_A1, UNKNOWN)).rejects.toThrow('FOREIGN KEY constraint failed')
-    await expect(insertReview(UNKNOWN)).rejects.toThrow('FOREIGN KEY constraint failed')
+    await expect(insertCard(db, CARD_A1, UNKNOWN)).rejects.toThrow('FOREIGN KEY constraint failed')
+    await expect(insertReview(db, UNKNOWN)).rejects.toThrow('FOREIGN KEY constraint failed')
     await expect(insertLog(UNKNOWN)).rejects.toThrow('FOREIGN KEY constraint failed')
   })
 
   test('seeded rows pass the foreign-key check', async () => {
-    await seedTwoDecks()
+    await seedReviewedDecks()
 
     expect(await db.query('PRAGMA foreign_key_check')).toEqual([])
   })

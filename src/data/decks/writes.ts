@@ -31,7 +31,7 @@ const deckRows = defineRowWrites<typeof decks, DeckFields>({
   names: { create: 'create_deck', edit: 'edit_deck', delete: 'delete_deck' },
   editable: DECK_EDITABLE,
   fixed_at_create: ['rank'],
-  clears: ['decks', 'cards', 'reviews', 'review_logs'],
+  clears: ['decks', 'cards', 'reviews', 'review_logs', 'card_mods'],
   atCreate: async (tx, member_id) => ({ rank: await nextRank(tx, member_id) })
 })
 
