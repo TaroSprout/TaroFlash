@@ -8,7 +8,7 @@ import { applyPulledPage, readCursor } from './pulled-page'
 import type { Read, ReadCall } from './read'
 import { createWriteRegistry, type WriteRegistry } from './registry'
 import type { PulledEntry } from './remote'
-import { startMemberSync, type SyncChanges, type SyncSpec } from './start-sync'
+import { startMemberSync, type SyncChanges, type SyncSpec } from './sync-loop'
 import { changeRecorder, type ChangeRecorder } from './table-changes'
 import { createTouchedHub, type TouchedHub } from './touched'
 import {
@@ -86,7 +86,7 @@ function syncChanges({ db, registry, recorder, hooks, log }: Engines): SyncChang
 
     hooks.hub.announce(tables)
 
-    return { tables, blocked }
+    return { blocked }
   }
 
   return {
