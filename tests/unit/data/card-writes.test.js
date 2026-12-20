@@ -19,7 +19,7 @@ import { columnValues, firstRow } from '@tests/helpers/query-rows.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 import { seedCardHistory } from '@tests/helpers/study-rows.js'
-import { pulledEntry } from '@tests/helpers/pulled-entry.js'
+import { pulledEntry, sentLog } from '@tests/helpers/pulled-entry.js'
 import { liveIds, watchProbes, watchTouched } from '@tests/helpers/watch-probes.js'
 
 const sendMock = vi.fn()
@@ -204,11 +204,13 @@ describe('creating a card', () => {
     await createCard(deck_id)
     const args = await lastArgs()
     const again = { ...args, fields: { ...args.fields, front_text: 'Second', rank: 'z0' } }
+    const log = sentLog(sendMock)
+    pullMock.mockImplementationOnce(async () => ({ entries: log(), has_more: false }))
 
     await startSync().follow(MEMBER)
     const touched = watchDeviceTables()
-    const pulled = pulledEntry({ seq: 1, write_name: 'create_card', args: again })
-    pullMock.mockResolvedValueOnce({ entries: [pulled], has_more: false })
+    const pulled = pulledEntry({ write_name: 'create_card', args: again })
+    pullMock.mockResolvedValueOnce({ entries: log([pulled]), has_more: false })
 
     await sync.pass()
 
@@ -305,10 +307,12 @@ describe('deleting a card', () => {
     const deck_id = await addDeck()
     const gone = await addCard(deck_id)
     await seedCardHistory(db, gone, 'gone')
+    const log = sentLog(sendMock)
+    pullMock.mockImplementationOnce(async () => ({ entries: log(), has_more: false }))
     await startSync().follow(MEMBER)
     const probes = cardProbes()
-    const removal = pulledEntry({ seq: 1, write_name: 'delete_card', args: { id: gone } })
-    pullMock.mockResolvedValueOnce({ entries: [removal], has_more: false })
+    const removal = pulledEntry({ write_name: 'delete_card', args: { id: gone } })
+    pullMock.mockResolvedValueOnce({ entries: log([removal]), has_more: false })
 
     await sync.pass()
 

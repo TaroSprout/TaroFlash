@@ -10,7 +10,7 @@ vi.mock('@/stores/member', async () => {
 import { useDeckCards } from '@/composables/data'
 import { devicePlugin, openTestDevice, seedCard, seedDeck } from '@tests/helpers/device-engine.js'
 import { fakeSync } from '@tests/helpers/fake-sync.js'
-import { pulledEntry } from '@tests/helpers/pulled-entry.js'
+import { pulledEntry, sentLog } from '@tests/helpers/pulled-entry.js'
 
 const MEMBER = 'member-a'
 
@@ -28,7 +28,8 @@ function echo(outgoing) {
 }
 
 function pullPage(entries) {
-  pullMock.mockResolvedValueOnce({ entries, has_more: false })
+  const log = sentLog(sendMock)
+  pullMock.mockImplementationOnce(async () => ({ entries: log(entries), has_more: false }))
   return sync.follow(MEMBER)
 }
 

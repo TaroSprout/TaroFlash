@@ -14,7 +14,7 @@ import {
   seedDeck
 } from '@tests/helpers/device-engine.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
-import { pulledEntry } from '@tests/helpers/pulled-entry.js'
+import { pulledEntry, sentLog } from '@tests/helpers/pulled-entry.js'
 import { firstRow } from '@tests/helpers/query-rows.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 import { watchTouched } from '@tests/helpers/watch-probes.js'
@@ -334,11 +334,12 @@ describe('replaying the log', () => {
       pulled(2, 'reset_deck_reviews', { deck_id }),
       pulled(3, 'rate_card', later)
     ]
+    const log = sentLog(sendMock)
     sendMock.mockImplementation(echo)
     pullMock.mockResolvedValue({ entries: [], has_more: false })
     pullMock.mockImplementationOnce(async () => {
       await rate(card_id, T2, 2)
-      return { entries, has_more: false }
+      return { entries: log(entries), has_more: false }
     })
     sync = startFakeSync(engine, { send: sendMock, pull: pullMock })
 
