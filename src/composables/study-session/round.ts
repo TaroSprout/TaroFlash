@@ -11,11 +11,12 @@ import {
   type Spend
 } from '@shared/powerups'
 import type { StudyBonus } from '@shared/rewards'
+import { isBossStage } from '@shared/run-climb'
 import { roundBonuses } from './round-bonuses'
 import { isRoundCleared } from './round-clear'
 import { standingOf } from './round-read'
 import { cardPoints, NO_PAYOUT, payoutOf, scoreCard, startScore } from './round-score'
-import { isBossStage, roundTarget, standingAt } from './round-target'
+import { roundTarget, standingAt } from './round-target'
 import type { RoundResult, RoundScore } from '@type/study-session'
 import type {
   ArrivalPreview,
