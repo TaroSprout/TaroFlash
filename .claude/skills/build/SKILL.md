@@ -12,7 +12,7 @@ arguments:
     description: Cut a new branch from `master` and build on it — in the user's checkout, or in a fresh worktree with `--w`.
   - name: --b
     description: Check out `<branch>` in the user's checkout and build on it; with `--w`, cut a new branch from it in a fresh worktree.
-lastUpdated: 2026-12-19T00:00:00Z
+lastUpdated: 2026-12-20T00:00:00Z
 ---
 
 ## Args
@@ -56,9 +56,9 @@ Write the agreed change up as `<proposal>` in the conversation's own terms, then
    - **The user may end the run at any item.** Report what was settled and what still blocks; no
      record, no build.
 4. **Record.** On sign-off, ask the scope subagent for the build as one line in product terms and its
-   product-observable `Done when` criteria, one pass/fail line each, and the checked `Decided`
-   items the build delivers in full, each verbatim, and what it leaves for later builds, one line
-   each with why it waits, then create the build record per
+   product-observable `Done when` criteria, one pass/fail line each, and the `Decided` items the
+   build delivers in full, checked or not, each verbatim, and what it leaves for later builds, one
+   line each with why it waits, then create the build record per
    [`epic-authoring`](../../rules/epic-authoring.md#build-records) and read it back.
 5. **Hand over** the signed-off scope, with its leaves-for-later lines, as `<proposal>` and the
    record as `<record>`.

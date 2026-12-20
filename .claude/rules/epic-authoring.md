@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-19T00:00:00Z
+lastUpdated: 2026-12-20T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 paths:
   - '.claude/rules/task-board-schema.md'
@@ -80,7 +80,7 @@ Graveyard
   unset.
 - **Its title is the signed-off scope's or proposal's one-line build, in product terms.**
 - **Its body is the signed-off `Done when` lines, as a bulleted list, then a `### Delivers`
-  heading listing each checked `Decided` item the build delivers in full, verbatim, then a
+  heading listing each `Decided` item the build delivers in full, checked or not, verbatim, then a
   `### Reshapes` heading listing each `Shape` edit the build makes, as the new text and the text it
   replaces,** and nothing else.
 - **A build that delivers no whole `Decided` item has no `Delivers` heading;** one that leaves
