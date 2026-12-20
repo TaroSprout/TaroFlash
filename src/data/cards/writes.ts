@@ -1,6 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { driverError, type TypedQueries } from '@/platform/database'
-import { defineRowWrites } from '@/sync'
+import { defineRowWrites, type InputOf } from '@/sync'
 import { decks } from '../decks'
 import { rankBetween, type RankNeighbours } from '../rank'
 import { topRank } from '../top-rank'
@@ -8,13 +8,11 @@ import { cards } from './table'
 
 const CARD_EDITABLE = ['front_text', 'back_text', 'note'] as const
 
-export type CardFields = Partial<Pick<typeof cards.$inferInsert, (typeof CARD_EDITABLE)[number]>>
-
-export type NewCard = CardFields & { deck_id: string; after: string | null; before: string | null }
+type CardPlace = { deck_id: string; after: string | null; before: string | null }
 
 type DeckPlace = { member_id: string; deck_id: string }
 
-const cardRows = defineRowWrites<typeof cards, NewCard>({
+const cardRows = defineRowWrites({
   table: cards,
   format: 1,
   names: { create: 'create_card', edit: 'edit_card', delete: 'delete_card' },
@@ -29,6 +27,10 @@ export const cardWrites = {
   editCard: cardRows.edit,
   deleteCard: cardRows.delete
 }
+
+export type CardFields = InputOf<typeof cardWrites.editCard>['fields']
+
+export type NewCard = InputOf<typeof cardWrites.createCard>
 
 function inDeck({ member_id, deck_id }: DeckPlace) {
   const same_member = eq(cards.member_id, member_id)
@@ -70,7 +72,7 @@ function namedRank(ranks: Map<string, string>, id: string | null) {
   return rank
 }
 
-async function neighbourRanks(db: TypedQueries, place: DeckPlace, card: NewCard) {
+async function neighbourRanks(db: TypedQueries, place: DeckPlace, card: CardPlace) {
   const { after, before } = card
 
   if (after === null && before === null) {
@@ -85,7 +87,7 @@ async function neighbourRanks(db: TypedQueries, place: DeckPlace, card: NewCard)
   return { prev: namedRank(ranks, after), next: namedRank(ranks, before) } satisfies RankNeighbours
 }
 
-async function rankForNewCard(tx: TypedQueries, member_id: string, card: NewCard) {
+async function rankForNewCard(tx: TypedQueries, member_id: string, card: CardPlace) {
   const place = { member_id, deck_id: card.deck_id }
   const neighbours = await neighbourRanks(tx, place, card)
   const rank = rankBetween(neighbours)
