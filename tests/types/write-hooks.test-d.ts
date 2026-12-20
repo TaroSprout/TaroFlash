@@ -24,6 +24,8 @@ type DeckFields = Partial<Pick<typeof decks.$inferInsert, DeckEditable>>
 
 type CardFields = Partial<Pick<typeof cards.$inferInsert, CardEditable>>
 
+type Neighbours = { after: string | null; before: string | null }
+
 type CardPlace = { deck_id: string; after: string | null; before: string | null }
 
 type DeckCalls = ReturnType<typeof useDeckWrites>
@@ -34,7 +36,7 @@ type ReviewCalls = ReturnType<typeof useReviewWrites>
 
 type SessionCalls = ReturnType<typeof useStudySessionWrites>
 
-expectTypeOf<DeckCalls['createDeck']>().parameter(0).toEqualTypeOf<DeckFields>()
+expectTypeOf<DeckCalls['createDeck']>().parameter(0).toEqualTypeOf<DeckFields & Neighbours>()
 expectTypeOf<DeckCalls['editDeck']>()
   .parameter(0)
   .toEqualTypeOf<{ id: string; fields: DeckFields }>()

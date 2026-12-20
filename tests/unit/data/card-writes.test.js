@@ -4,6 +4,7 @@ import { getTableName } from 'drizzle-orm'
 import { createWriteRegistry } from '@/sync/registry'
 import { readUnsent } from '@/sync/unsent'
 import { deviceTables } from '@/data/device-tables'
+import { deckCards } from '@/data/cards'
 import { deviceWrites } from '@/data/device-writes'
 import {
   loggedArgs,
@@ -19,7 +20,7 @@ import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 import { seedCardHistory } from '@tests/helpers/study-rows.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
-import { watchProbes, watchTouched } from '@tests/helpers/watch-probes.js'
+import { liveIds, watchProbes, watchTouched } from '@tests/helpers/watch-probes.js'
 
 const sendMock = vi.fn()
 const pullMock = vi.fn()
@@ -129,6 +130,16 @@ describe('placing a new card', () => {
     const middle = await addCard(deck_id, { after: first, before: last })
 
     expect(await deckOrder(deck_id)).toEqual([first, middle, last])
+  })
+
+  test('a card between two cards sorts between them in the live deck cards list', async () => {
+    const deck_id = await addDeck()
+    const first = await addCard(deck_id)
+    const last = await addCard(deck_id)
+
+    const middle = await addCard(deck_id, { after: first, before: last })
+
+    expect(await liveIds(engine, deckCards, MEMBER, [deck_id])).toEqual([first, middle, last])
   })
 
   test('only a card after sorts first and only a card before sorts last', async () => {

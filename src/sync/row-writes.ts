@@ -5,6 +5,8 @@ import { newDeviceId } from './ids'
 import { insertUnderParent, type OwnedParent } from './under-parent'
 import { defineWrite, type ApplyWrite, type WriteContext } from './write'
 
+type OwnedTable = SQLiteTable & { id: SQLiteColumn; member_id: SQLiteColumn }
+
 type RowTable = SQLiteTable & {
   id: SQLiteColumn
   member_id: SQLiteColumn
@@ -20,31 +22,37 @@ type Insert<T extends RowTable> = T['$inferInsert']
 
 type RowFieldsOf<T extends RowTable, K extends Column<T>> = Partial<Pick<Insert<T>, K>>
 
-type ChooseAtCreate<Extra> = (
-  tx: TypedQueries,
-  member_id: string,
-  extra: Extra
-) => Promise<RowFields>
+type Nothing = Record<never, never>
 
-type ParentGuard<T extends RowTable> = OwnedParent & { key: Column<T> }
+type Placed<I, R> = {
+  place: (tx: TypedQueries, member_id: string, input: I) => Promise<R>
+}
+
+type ParentKeyInput<K extends string> = { [key in K]: string }
+
+type ParentGuard<K extends string> = OwnedParent & { key: K }
 
 export type RowWritesSpec<
   T extends RowTable,
   E extends Column<T>,
-  F extends Column<T> = never,
-  Extra = unknown
+  K extends Column<T> = never,
+  I extends ParentKeyInput<K> = ParentKeyInput<K>,
+  R extends object = Nothing
 > = {
   table: T
   format: number
   names: { create: string; edit: string; delete: string }
   editable: readonly E[]
-  fixed_at_create?: readonly F[]
-  atCreate?: ChooseAtCreate<Extra>
-  parent?: ParentGuard<T>
+  parent?: ParentGuard<K>
+  placed?: Placed<I, R>
 }
 
-export type CreateRowInput<T extends RowTable, E extends Column<T>, Extra> = RowFieldsOf<T, E> &
-  Extra
+export type CreateRowInput<
+  T extends RowTable,
+  E extends Column<T>,
+  K extends Column<T>,
+  I extends ParentKeyInput<K>
+> = RowFieldsOf<T, E> & I
 
 export type EditRowInput<T extends RowTable, E extends Column<T>> = {
   id: string
@@ -53,10 +61,15 @@ export type EditRowInput<T extends RowTable, E extends Column<T>> = {
 
 export type DeleteRowInput = { id: string }
 
-export type CreateRowArgs<T extends RowTable, E extends Column<T>, F extends Column<T>> = {
+export type CreateRowArgs<
+  T extends RowTable,
+  E extends Column<T>,
+  K extends Column<T>,
+  R extends object
+> = {
   id: string
   created_at: string
-  fields: RowFieldsOf<T, E | F>
+  fields: RowFieldsOf<T, E> & Partial<ParentKeyInput<K>> & Partial<R>
 }
 
 export type EditRowArgs<T extends RowTable, E extends Column<T>> = {
@@ -77,7 +90,7 @@ function pick<R extends object, K extends keyof R & string>(
   return Object.fromEntries(entries) as Partial<Pick<R, K>>
 }
 
-function ownRow(table: RowTable, id: string, member_id: string) {
+export function ownRow(table: OwnedTable, id: string, member_id: string) {
   const same_id = eq(table.id, id)
   const same_member = eq(table.member_id, member_id)
 
@@ -88,15 +101,22 @@ function insertPlain<T extends RowTable>(tx: TypedQueries, table: T, row: T['$in
   return tx.insert(table).values(row).onConflictDoNothing().catch(driverError)
 }
 
-function applyCreate<T extends RowTable, E extends Column<T>, F extends Column<T>, Extra>(
-  spec: RowWritesSpec<T, E, F, Extra>
-): ApplyWrite<CreateRowArgs<T, E, F>> {
+function applyCreate<
+  T extends RowTable,
+  E extends Column<T>,
+  K extends Column<T>,
+  I extends ParentKeyInput<K>,
+  R extends object
+>(spec: RowWritesSpec<T, E, K, I, R>): ApplyWrite<CreateRowArgs<T, E, K, R>> {
   const { table, parent } = spec
-  const copied = [...spec.editable, ...(spec.fixed_at_create ?? [])]
+  const parent_keys = parent ? [parent.key] : []
+  const rank_keys = spec.placed ? ['rank'] : []
+  const copied = [...spec.editable, ...parent_keys, ...rank_keys]
 
   return async (tx, args, member_id) => {
     const { id, created_at } = args
-    const fields = pick(args.fields, copied)
+    const stored: RowFields = args.fields
+    const fields = pick(stored, copied)
     const row = { ...fields, id, member_id, created_at }
 
     const inserting = parent
@@ -107,9 +127,13 @@ function applyCreate<T extends RowTable, E extends Column<T>, F extends Column<T
   }
 }
 
-function applyEdit<T extends RowTable, E extends Column<T>, F extends Column<T>, Extra>(
-  spec: RowWritesSpec<T, E, F, Extra>
-): ApplyWrite<EditRowArgs<T, E>> {
+function applyEdit<
+  T extends RowTable,
+  E extends Column<T>,
+  K extends Column<T>,
+  I extends ParentKeyInput<K>,
+  R extends object
+>(spec: RowWritesSpec<T, E, K, I, R>): ApplyWrite<EditRowArgs<T, E>> {
   const { table } = spec
 
   return async (tx, args, member_id) => {
@@ -129,22 +153,45 @@ function applyDelete<T extends RowTable>(table: T): ApplyWrite<DeleteRowArgs> {
   }
 }
 
-function buildCreate<T extends RowTable, E extends Column<T>, F extends Column<T>, Extra>(
-  spec: RowWritesSpec<T, E, F, Extra>
-) {
-  const copied = [...spec.editable, ...(spec.fixed_at_create ?? [])]
+function parentField<K extends string>(
+  parent: ParentGuard<K> | undefined,
+  input: ParentKeyInput<K>
+): Partial<ParentKeyInput<K>> {
+  if (!parent) return {}
 
+  return pick(input, [parent.key])
+}
+
+async function placeRow<I extends object, R extends object>(
+  placed: Placed<I, R> | undefined,
+  ctx: WriteContext,
+  input: I
+): Promise<Partial<R>> {
+  if (!placed) return {}
+
+  return placed.place(ctx.tx, ctx.member_id, input)
+}
+
+function buildCreate<
+  T extends RowTable,
+  E extends Column<T>,
+  K extends Column<T>,
+  I extends ParentKeyInput<K>,
+  R extends object
+>(spec: RowWritesSpec<T, E, K, I, R>) {
   return async (
     ctx: WriteContext,
-    input: CreateRowInput<T, E, Extra>
-  ): Promise<CreateRowArgs<T, E, F>> => {
-    const { tx, member_id, now } = ctx
-    const chosen = await spec.atCreate?.(tx, member_id, input)
-    const minted_at = now.getTime()
+    input: CreateRowInput<T, E, K, I>
+  ): Promise<CreateRowArgs<T, E, K, R>> => {
+    const editable_input: RowFieldsOf<T, E> = input
+    const editable_fields = pick(editable_input, spec.editable)
+    const parent_field = parentField(spec.parent, input)
+    const placed_at = await placeRow(spec.placed, ctx, input)
+    const fields = { ...editable_fields, ...parent_field, ...placed_at }
+
+    const minted_at = ctx.now.getTime()
     const id = newDeviceId(minted_at)
-    const created_at = now.toISOString()
-    const supplied = { ...input, ...chosen } as RowFieldsOf<T, E | F>
-    const fields = pick(supplied, copied)
+    const created_at = ctx.now.toISOString()
 
     return { id, created_at, fields }
   }
@@ -166,9 +213,10 @@ function buildDelete(_ctx: WriteContext, input: DeleteRowInput): DeleteRowArgs {
 export function defineRowWrites<
   T extends RowTable,
   const E extends Column<T>,
-  const F extends Column<T> = never,
-  Extra = unknown
->(spec: RowWritesSpec<T, E, F, Extra>) {
+  const K extends Column<T> = never,
+  I extends ParentKeyInput<K> = ParentKeyInput<K>,
+  R extends object = Nothing
+>(spec: RowWritesSpec<T, E, K, I, R>) {
   const { names, format } = spec
   const build_create = buildCreate(spec)
   const build_edit = buildEdit<T, E>(spec.editable)
