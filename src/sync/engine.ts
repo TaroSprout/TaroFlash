@@ -6,6 +6,7 @@ import { createLiveReads, type ReadListener } from './live-reads'
 import { applyPulledPage, readCursor } from './pulled-page'
 import type { Read, ReadCall } from './read'
 import { createWriteRegistry, type WriteRegistry } from './registry'
+import { createRewinder, type Rewinder } from './rewind'
 import type { PulledEntry } from './remote'
 import { startMemberSync, type SyncChanges, type SyncSpec } from './start-sync'
 import { changeRecorder, type ChangeRecorder } from './table-changes'
@@ -47,6 +48,7 @@ type Engines = {
   recorder: ChangeRecorder
   hooks: Hooks
   ready: Promise<void>
+  rewinder: Promise<Rewinder>
 }
 
 type WriteEngine = Pick<Engines, 'db' | 'recorder' | 'hooks' | 'ready'>
@@ -80,12 +82,10 @@ function writePort<W extends WriteSet>(engine: WriteEngine, writes: W) {
   return Object.fromEntries(calls) as WritePort<W>
 }
 
-function syncChanges({ db, registry, recorder, hooks, ready }: Engines): SyncChanges {
-  const store = { db, registry, recorder }
-
+function syncChanges({ db, registry, recorder, hooks, rewinder }: Engines): SyncChanges {
   async function applyPulled(member_id: string, entries: readonly PulledEntry[]) {
-    await ready
-
+    const rewind = await rewinder
+    const store = { db, registry, recorder, rewinder: rewind }
     const { changes, blocked } = await applyPulledPage(store, member_id, entries)
     const tables = hooks.widen(changes)
 
@@ -135,13 +135,15 @@ export function createDeviceEngine<W extends WriteSet>(db: Database, kinds: Devi
 
   const journal = installUndoJournal(db, tables)
   const ready = journal.then(() => undefined)
+  const rewinder = journal.then(createRewinder)
 
   ready.catch(() => undefined)
+  rewinder.catch(() => undefined)
 
   const reader = readOnly(db)
   const reads: ReadPort = createLiveReads(reader, hub)
 
-  const changes = syncChanges({ db, registry, recorder, hooks, ready })
+  const changes = syncChanges({ db, registry, recorder, hooks, ready, rewinder })
 
   return {
     writes: writePort({ db, recorder, hooks, ready }, writes),

@@ -12,7 +12,11 @@ export type TableChanges = {
   removed: readonly SQLiteTable[]
 }
 
-export type RecordedTx = { queries: TypedQueries; changes(): TableChanges }
+export type RecordedTx = {
+  queries: TypedQueries
+  note(write: StatementWrite): void
+  changes(): TableChanges
+}
 
 export type ChangeRecorder = { open(tx: Executor): RecordedTx }
 
@@ -55,7 +59,7 @@ export function changeRecorder(tables: readonly SQLiteTable[]): ChangeRecorder {
     const queries = recordedQueries(tx, observe)
     const changes = () => ({ changed: [...recorded.changed], removed: [...recorded.removed] })
 
-    return { queries, changes }
+    return { queries, note: observe, changes }
   }
 
   return { open }
