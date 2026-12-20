@@ -172,8 +172,7 @@ describe('running a write', () => {
 
     expect(result).toEqual({
       change_id: result.change_id,
-      changes: { changed: [notes, tags], removed: [] },
-      logged: true
+      changes: { changed: [notes, tags], removed: [] }
     })
   })
 
@@ -215,7 +214,7 @@ describe('running a write', () => {
   test('a write that touches no tables is still logged', async () => {
     const result = await run(touchNothing, null)
 
-    expect(result.logged).toBe(true)
+    expect(result.changes).toEqual(NO_TABLE_CHANGES)
     expect(await count('unsent_changes')).toBe(1)
   })
 
@@ -311,18 +310,5 @@ describe('failures', () => {
     expect(await count('notes')).toBe(0)
     expect(await count('strays')).toBe(0)
     expect(await count('unsent_changes')).toBe(0)
-  })
-})
-
-describe('a change id already in the unsent log', () => {
-  test('is skipped without applying or logging again', async () => {
-    vi.spyOn(crypto, 'randomUUID').mockReturnValue('same-id')
-
-    await run(addNote, { body: 'once' })
-    const repeat = await run(addNote, { body: 'once' })
-
-    expect(repeat).toEqual({ change_id: 'same-id', changes: NO_TABLE_CHANGES, logged: false })
-    expect(await count('notes')).toBe(1)
-    expect(await count('unsent_changes')).toBe(1)
   })
 })

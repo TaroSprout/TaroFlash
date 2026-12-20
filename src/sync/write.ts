@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm'
+import { sql } from 'drizzle-orm'
 import {
   driverError,
   typedQueries,
@@ -6,7 +6,7 @@ import {
   type Executor,
   type TypedQueries
 } from '@/platform/database'
-import { NO_TABLE_CHANGES, type ChangeRecorder, type TableChanges } from './table-changes'
+import type { ChangeRecorder, TableChanges } from './table-changes'
 import { unsentChanges } from './tables/unsent-changes'
 
 export type ApplyWrite<Args> = (tx: TypedQueries, args: Args, member_id: string) => Promise<void>
@@ -50,7 +50,6 @@ export type WriteStore = { db: Database; recorder: ChangeRecorder }
 export type AppliedWrite = {
   change_id: string
   changes: TableChanges
-  logged: boolean
   response: unknown
 }
 
@@ -68,18 +67,6 @@ export function eraseWrite(write: ErasedWrite): Write<unknown, unknown, unknown>
 
 function newChangeId(): string {
   return crypto.randomUUID()
-}
-
-async function alreadyLogged(tx: Executor, change_id: string) {
-  const same_change = eq(unsentChanges.change_id, change_id)
-
-  const rows = await typedQueries(tx)
-    .select({ found: unsentChanges.position })
-    .from(unsentChanges)
-    .where(same_change)
-    .catch(driverError)
-
-  return rows.length > 0
 }
 
 function appendUnsent<Input, Args, Response>(
@@ -105,10 +92,6 @@ function buildApplyAndLog<Input, Args, Response>(
   return async (tx: Executor): Promise<AppliedWrite> => {
     const { member_id, input } = call
     const change_id = newChangeId()
-    const seen = await alreadyLogged(tx, change_id)
-
-    if (seen) return { change_id, changes: NO_TABLE_CHANGES, logged: false, response: undefined }
-
     const recorded = recorder.open(tx)
     const { queries } = recorded
     const now = new Date()
@@ -120,7 +103,7 @@ function buildApplyAndLog<Input, Args, Response>(
 
     const response = write.respond?.(args)
 
-    return { change_id, changes: recorded.changes(), logged: true, response }
+    return { change_id, changes: recorded.changes(), response }
   }
 }
 

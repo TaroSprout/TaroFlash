@@ -54,12 +54,12 @@ function writeCall(engine: WriteEngine, write: Write<unknown, unknown, unknown>)
 
   return async (member_id: string, input: unknown): Promise<unknown> => {
     const call = { member_id, input }
-    const { changes, logged, response } = await runWrite(engine, write, call)
+    const { changes, response } = await runWrite(engine, write, call)
     const tables = hooks.widen(changes)
 
     hooks.hub.announce(tables)
 
-    if (logged) void hooks.logged.emit(member_id)
+    void hooks.logged.emit(member_id)
 
     return response
   }
