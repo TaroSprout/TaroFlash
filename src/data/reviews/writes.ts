@@ -1,8 +1,10 @@
 import { getTableColumns, gt, isNull, or, sql, type SQL } from 'drizzle-orm'
 import { driverError, typedQueries, type Executor } from '@/platform/database'
 import {
+  changedWhen,
   defineWrite,
   insertUnderParent,
+  joinChanges,
   newDeviceId,
   selectUnderParent,
   type OwnedParent,
@@ -138,10 +140,10 @@ function buildRating({ now }: WriteContext, rating: RateCardInput): RateCardArgs
 async function applyRating(tx: Executor, args: RateCardArgs, member_id: string) {
   const stored = await upsertState(tx, args, member_id)
   const logged = await appendEntry(tx, args, member_id)
-  const state_tables = stored.length > 0 ? ['reviews'] : []
-  const log_tables = logged.length > 0 ? ['review_logs'] : []
+  const state_changes = changedWhen(stored, reviews)
+  const log_changes = changedWhen(logged, reviewLogs)
 
-  return [...state_tables, ...log_tables]
+  return joinChanges(state_changes, log_changes)
 }
 
 export const rateCardWrite = defineWrite({

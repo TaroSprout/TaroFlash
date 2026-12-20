@@ -16,6 +16,7 @@ import { createLayoutContext, openPaintGateAfterFirstRender, pickMeasurer } from
 import { installModals } from '@/overlay'
 import { finishEnginePlugin } from '@/components/ui-kit/finish-layer'
 import { deviceDatabasePlugin } from '@/composables/device-database'
+import { deviceTables } from '@/data/device-tables'
 import { deviceWrites } from '@/data/device-writes'
 import { announceMemberLoaded } from '@/api/members'
 import { memberSync } from '@/composables/member-sync'
@@ -49,7 +50,11 @@ createLayoutContext(measurer)
 
 const app = createApp(App)
 const pinia = createPinia()
-const device_database = deviceDatabasePlugin({ writes: deviceWrites, sync: memberSync })
+const device_database = deviceDatabasePlugin({
+  writes: deviceWrites,
+  tables: deviceTables,
+  sync: memberSync
+})
 
 app.use(pinia)
 app.use(device_database)

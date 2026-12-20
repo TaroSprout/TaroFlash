@@ -9,6 +9,7 @@ import { changeUpgrades } from '@/sync/upgrades'
 import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
+import { changed, notes } from '@tests/helpers/note-tables.js'
 import { pluck } from '@tests/helpers/pluck.js'
 
 let db
@@ -16,7 +17,7 @@ let engine
 
 const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
   await tx.exec('insert into notes (body) values (?)', [args.body])
-  return ['notes']
+  return changed(notes)
 })
 
 async function openChanges(path) {
@@ -38,7 +39,7 @@ async function unsentBodies(member_id = 'member-a') {
 
 beforeEach(async () => {
   db = await openChanges()
-  engine = createDeviceEngine(db, { addNote })
+  engine = createDeviceEngine(db, { writes: { addNote }, tables: [notes] })
 })
 
 afterEach(async () => {
@@ -108,7 +109,10 @@ describe('persistence', () => {
   test('entries survive closing and reopening the database', async () => {
     const path = join(dir, 'device.db')
     const file_db = await openChanges(path)
-    const made = await createDeviceEngine(file_db, { addNote }).writes.addNote('member-a', {
+    const made = await createDeviceEngine(file_db, {
+      writes: { addNote },
+      tables: [notes]
+    }).writes.addNote('member-a', {
       body: 'kept'
     })
     await file_db.close()

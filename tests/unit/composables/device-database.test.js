@@ -8,13 +8,14 @@ const { loggerErrorMock } = vi.hoisted(() => ({ loggerErrorMock: vi.fn() }))
 vi.mock('@/utils/logger', () => ({ default: { error: loggerErrorMock } }))
 
 import { deviceDatabasePlugin, useDeviceDatabase } from '@/composables/device-database'
+import { NO_TABLE_CHANGES } from '@/sync'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { idleSync } from '@tests/helpers/fake-sync.js'
 
 const APP_VALUE = Symbol('app-value')
 
 function install(boot, writes = {}) {
-  const plugin = deviceDatabasePlugin({ boot, writes, sync: idleSync })
+  const plugin = deviceDatabasePlugin({ boot, writes, tables: [], sync: idleSync })
   const { result } = withSetup(useDeviceDatabase, { plugins: [plugin] })
 
   return result
@@ -26,7 +27,7 @@ function readyEngine() {
 
 function installSync(outcome, sync) {
   const boot = () => Promise.resolve(outcome)
-  const plugin = deviceDatabasePlugin({ boot, writes: {}, sync })
+  const plugin = deviceDatabasePlugin({ boot, writes: {}, tables: [], sync })
 
   return withSetup(() => {}, { plugins: [plugin], provide: [[APP_VALUE, 'provided']] })
 }
@@ -76,13 +77,13 @@ describe('deviceDatabasePlugin', () => {
     expect(loggerErrorMock).toHaveBeenCalledWith(expect.any(String), error)
   })
 
-  test('boots with the writes it was given', () => {
-    const addNote = passThroughWrite('add_note', 1, async () => [])
+  test('boots with the writes and tables it was given', () => {
+    const addNote = passThroughWrite('add_note', 1, async () => NO_TABLE_CHANGES)
     const boot = vi.fn(() => new Promise(() => {}))
 
     install(boot, { addNote })
 
-    expect(boot).toHaveBeenCalledWith({ addNote })
+    expect(boot).toHaveBeenCalledWith({ writes: { addNote }, tables: [] })
   })
 })
 

@@ -11,6 +11,7 @@ import { readUnsent } from '@/sync/unsent'
 import { changeUpgrades } from '@/sync/upgrades'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
+import { changed, notes } from '@tests/helpers/note-tables.js'
 import { createChangeServer } from '@tests/helpers/change-server.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { columnValues } from '@tests/helpers/query-rows.js'
@@ -38,7 +39,7 @@ let pulled_for
 const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
   await tx.exec('insert into notes (body) values (?)', [args.body])
   if (args.body === 'switch') current = switchTo
-  return ['notes']
+  return changed(notes)
 })
 
 const addNoteV2 = passThroughWrite('add_note', 2, addNote.apply)
@@ -119,7 +120,7 @@ beforeEach(async () => {
     return server.pull(current)(after, limit)
   })
   db = await openChanges()
-  engine = createDeviceEngine(db, { addNote })
+  engine = createDeviceEngine(db, { writes: { addNote }, tables: [notes] })
   startSync()
 })
 
@@ -524,7 +525,7 @@ describe('needing an update', () => {
     const held = await record('held')
     sync.stop()
 
-    engine = createDeviceEngine(db, { addNote: addNoteV2 })
+    engine = createDeviceEngine(db, { writes: { addNote: addNoteV2 }, tables: [notes] })
     startSync()
     follow('member-a')
     await settle()
@@ -551,7 +552,7 @@ describe('reloading', () => {
   test('changes logged before a reload are sent after it, in order', async () => {
     const path = join(dir, 'device.db')
     const before = await openChanges(path)
-    const before_engine = createDeviceEngine(before, { addNote })
+    const before_engine = createDeviceEngine(before, { writes: { addNote }, tables: [notes] })
     const ids = []
 
     for (const body of ['first', 'second', 'third']) {
@@ -561,7 +562,7 @@ describe('reloading', () => {
     await before.close()
 
     const reopened = await openChanges(path)
-    const reopened_engine = createDeviceEngine(reopened, { addNote })
+    const reopened_engine = createDeviceEngine(reopened, { writes: { addNote }, tables: [notes] })
     sync.stop()
     startSync(reopened_engine)
     follow('member-a')

@@ -15,6 +15,7 @@ import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { firstRow } from '@tests/helpers/query-rows.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
+import { namesOf } from '@tests/helpers/table-names.js'
 
 const MEMBER = 'member-a'
 const OTHER = 'member-b'
@@ -129,7 +130,7 @@ describe('rating a card', () => {
     const result = await rate(card_id, T1, 1)
     const args = await argsOf(result)
 
-    expect(result.tables).toEqual(['reviews', 'review_logs'])
+    expect(namesOf(result.tables)).toEqual(['review_logs', 'reviews'])
     expect(await reviewRow(card_id)).toMatchObject({
       member_id: MEMBER,
       created_at: T1,
@@ -230,7 +231,7 @@ describe('newest review wins', () => {
 
     const older = await rate(card_id, T1, 1)
 
-    expect(older.tables).toEqual(['review_logs'])
+    expect(namesOf(older.tables)).toEqual(['review_logs'])
     expect(await reviewRow(card_id)).toMatchObject({ last_review: T2, reps: 2 })
   })
 })
@@ -249,7 +250,7 @@ describe('resetting a deck', () => {
 
     const result = await reset(deck_id)
 
-    expect(result.tables).toEqual(['review_logs', 'reviews'])
+    expect(namesOf(result.tables)).toEqual(['review_logs', 'reviews'])
     const expected = [kept, theirs].sort((a, b) => a.localeCompare(b))
     const left = await reviewRows()
     const logs = await db.query('select card_id from review_logs order by card_id')
@@ -265,7 +266,7 @@ describe('resetting a deck', () => {
 
     const result = await reset(deck_id)
 
-    expect(result.tables).toEqual(['review_logs'])
+    expect(namesOf(result.tables)).toEqual(['review_logs'])
     expect(await logRows()).toEqual([])
   })
 

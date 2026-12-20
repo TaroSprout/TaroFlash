@@ -8,6 +8,8 @@ import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
+import { changed, noteTables, notes, removed, tags } from '@tests/helpers/note-tables.js'
+import { namesOf } from '@tests/helpers/table-names.js'
 
 let db
 let engine
@@ -18,16 +20,21 @@ const pullMock = vi.fn()
 
 const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
   await tx.exec('insert into notes (body) values (?)', [args.body])
-  return ['notes']
+  return changed(notes)
 })
 
 const addNoteAndTag = passThroughWrite('add_note_and_tag', 1, async (tx, args) => {
   await tx.exec('insert into notes (body) values (?)', [args.body])
   await tx.exec('insert into tags (label) values (?)', [args.label])
-  return ['notes', 'tags']
+  return changed(notes, tags)
 })
 
-const touchNothing = passThroughWrite('touch_nothing', 1, async () => [])
+const removeNotes = passThroughWrite('remove_notes', 1, async (tx) => {
+  await tx.exec('delete from notes')
+  return removed(notes)
+})
+
+const touchNothing = passThroughWrite('touch_nothing', 1, async () => changed())
 
 const write_error = new Error('apply failed')
 
@@ -53,7 +60,10 @@ beforeEach(async () => {
   await upgradeDatabase(db, changeUpgrades())
   await db.exec('create table notes (body text)')
   await db.exec('create table tags (label text)')
-  engine = createDeviceEngine(db, { addNote, addNoteAndTag, touchNothing, failing })
+  engine = createDeviceEngine(db, {
+    writes: { addNote, addNoteAndTag, removeNotes, touchNothing, failing },
+    tables: noteTables
+  })
   sync = null
   sendMock.mockReset()
   sendMock.mockImplementation(echo)
@@ -72,6 +82,7 @@ describe('the write port', () => {
       'addNote',
       'addNoteAndTag',
       'failing',
+      'removeNotes',
       'touchNothing'
     ])
   })
@@ -79,14 +90,17 @@ describe('the write port', () => {
   test('a call applies and logs the write for the member', async () => {
     const result = await engine.writes.addNote('member-a', { body: 'hello' })
 
-    expect(result).toEqual({ change_id: result.change_id, tables: ['notes'], logged: true })
+    expect(result.logged).toBe(true)
+    expect(namesOf(result.tables)).toEqual(['notes'])
     expect(await unsentIds(db)).toEqual([result.change_id])
   })
 
   test('two writes under one name are refused when the engine is built', () => {
     const again = passThroughWrite('add_note', 2, addNote.apply)
 
-    expect(() => createDeviceEngine(db, { addNote, again })).toThrow(
+    const writes = { addNote, again }
+
+    expect(() => createDeviceEngine(db, { writes, tables: noteTables })).toThrow(
       'write add_note is registered twice'
     )
   })
@@ -100,7 +114,17 @@ describe('touched tables', () => {
     await engine.writes.addNoteAndTag('member-a', { body: 'note', label: 'tag' })
 
     expect(listener).toHaveBeenCalledOnce()
-    expect(listener).toHaveBeenCalledWith(['notes', 'tags'])
+    expect(namesOf(listener.mock.calls[0][0])).toEqual(['notes', 'tags'])
+  })
+
+  test('a removal is announced and returned with the tables that cascade from it', async () => {
+    const listener = vi.fn()
+    engine.reads.onTouched(listener)
+
+    const result = await engine.writes.removeNotes('member-a', null)
+
+    expect(namesOf(listener.mock.calls[0][0])).toEqual(['notes', 'tags'])
+    expect(namesOf(result.tables)).toEqual(['notes', 'tags'])
   })
 
   test('a failed write and a write touching nothing are not announced', async () => {
@@ -143,7 +167,7 @@ describe('touched tables', () => {
     pullMock.mockResolvedValueOnce({ entries: [pulled(1, 'pulled')], has_more: false })
     await startSync().follow('member-a')
 
-    expect(listener).toHaveBeenCalledWith(['notes'])
+    expect(namesOf(listener.mock.calls[0][0])).toEqual(['notes'])
   })
 })
 

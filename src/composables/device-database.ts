@@ -4,15 +4,17 @@ import {
   bootDeviceDatabase,
   type DeviceDatabaseOutcome,
   type DeviceDatabaseStatus,
+  type DeviceKinds,
   type SyncSpec
 } from '@/sync'
 import logger from '@/utils/logger'
 import { DEVICE_DATABASE, useDeviceDatabaseHandle, type DeviceDatabaseState } from './device-engine'
 
-type BootDeviceDatabase = (writes: DeviceWrites) => Promise<DeviceDatabaseOutcome<DeviceWrites>>
+type BootDeviceDatabase = (
+  kinds: DeviceKinds<DeviceWrites>
+) => Promise<DeviceDatabaseOutcome<DeviceWrites>>
 
-type DeviceDatabaseOptions = {
-  writes: DeviceWrites
+type DeviceDatabaseOptions = DeviceKinds<DeviceWrites> & {
   sync: () => SyncSpec
   boot?: BootDeviceDatabase
 }
@@ -32,7 +34,8 @@ function settledState(outcome: DeviceDatabaseOutcome<DeviceWrites>): DeviceDatab
 
 async function settle(state: ShallowRef<DeviceDatabaseState>, options: DeviceDatabaseOptions) {
   const boot: BootDeviceDatabase = options.boot ?? bootDeviceDatabase
-  const outcome = await boot(options.writes)
+  const { writes, tables } = options
+  const outcome = await boot({ writes, tables })
 
   if (outcome.status === 'failed') logger.error('Device database failed to open', outcome.error)
 

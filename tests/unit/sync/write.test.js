@@ -4,6 +4,8 @@ import { defineWrite } from '@/sync'
 import { changeUpgrades } from '@/sync/upgrades'
 import { runWrite } from '@/sync/write'
 import { readUnsent } from '@/sync/unsent'
+import { NO_TABLE_CHANGES } from '@/sync/table-changes'
+import { changed, notes, tags } from '@tests/helpers/note-tables.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 
 let db
@@ -16,7 +18,7 @@ const addNote = defineWrite({
   build: passArgs,
   apply: async (tx, args) => {
     await tx.exec('insert into notes (body) values (?)', [args.body])
-    return ['notes']
+    return changed(notes)
   }
 })
 
@@ -27,7 +29,7 @@ const addNoteAndTag = defineWrite({
   apply: async (tx, args) => {
     await tx.exec('insert into notes (body) values (?)', [args.body])
     await tx.exec('insert into tags (label) values (?)', [args.label])
-    return ['notes', 'tags', 'notes']
+    return changed(notes, tags)
   }
 })
 
@@ -35,7 +37,7 @@ const touchNothing = defineWrite({
   name: 'touch_nothing',
   format: 1,
   build: passArgs,
-  apply: async () => []
+  apply: async () => changed()
 })
 
 const write_error = new Error('apply failed')
@@ -81,7 +83,7 @@ const clashingWrite = defineWrite({
     await tx.exec(
       "insert into unsent_changes (change_id, member_id, write_name, format, args) values ('taken', 'other', 'other', 1, '{}')"
     )
-    return ['notes']
+    return changed(notes)
   }
 })
 
@@ -123,10 +125,14 @@ describe('running a write', () => {
     ])
   })
 
-  test('a write reports each table it touched once', async () => {
+  test('a write reports the tables its apply changed', async () => {
     const result = await run(addNoteAndTag, { body: 'note', label: 'tag' })
 
-    expect(result).toEqual({ change_id: result.change_id, tables: ['notes', 'tags'], logged: true })
+    expect(result).toEqual({
+      change_id: result.change_id,
+      changes: { changed: [notes, tags], removed: [] },
+      logged: true
+    })
   })
 
   test('a write that touches no tables is still logged', async () => {
@@ -161,7 +167,7 @@ describe('running a write', () => {
       build: ({ member_id }) => ({ built_for: member_id }),
       apply: async (tx, args, member_id) => {
         seen.push([args.built_for, member_id])
-        return []
+        return changed()
       }
     })
 
@@ -227,7 +233,7 @@ describe('a change id already in the unsent log', () => {
     await run(addNote, { body: 'once' })
     const repeat = await run(addNote, { body: 'once' })
 
-    expect(repeat).toEqual({ change_id: 'same-id', tables: [], logged: false })
+    expect(repeat).toEqual({ change_id: 'same-id', changes: NO_TABLE_CHANGES, logged: false })
     expect(await count('notes')).toBe(1)
     expect(await count('unsent_changes')).toBe(1)
   })

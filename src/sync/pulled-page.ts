@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { driverError, typedQueries, type Database, type Executor } from '@/platform/database'
 import type { WriteRegistry } from './registry'
 import type { PulledEntry } from './remote'
+import { joinChanges, NO_TABLE_CHANGES, type TableChanges } from './table-changes'
 import { syncCursors } from './tables/sync-cursors'
 import { dropUnsent, readUnsent, type UnsentChange } from './unsent'
 import type { ReplayableWrite } from './write'
@@ -18,7 +19,7 @@ type Applicable = { ready: ReadyEntry[]; blocked: boolean }
 
 type PullBatch = { member_id: string; ready: ReadyEntry[] }
 
-export type AppliedPage = { tables: string[]; blocked: boolean }
+export type AppliedPage = { changes: TableChanges; blocked: boolean }
 
 export async function readCursor(db: Executor, member_id: string): Promise<number> {
   const belongs_to_member = eq(syncCursors.member_id, member_id)
@@ -55,15 +56,15 @@ function applicable(entries: readonly PulledEntry[], registry: Lookup): Applicab
 }
 
 async function applyAll(tx: Executor, member_id: string, steps: readonly ApplyStep[]) {
-  const touched: string[] = []
+  const applied: TableChanges[] = []
 
   for (const { write, args } of steps) {
-    const tables = await write.apply(tx, args, member_id)
+    const changes = await write.apply(tx, args, member_id)
 
-    touched.push(...tables)
+    applied.push(changes)
   }
 
-  return touched
+  return joinChanges(...applied)
 }
 
 function replayable(change: UnsentChange, registry: Lookup): ApplyStep {
@@ -81,7 +82,7 @@ async function replayUnsent(tx: Executor, member_id: string, registry: Lookup) {
   return applyAll(tx, member_id, steps)
 }
 
-async function applyFresh(tx: Executor, batch: PullBatch, registry: Lookup): Promise<string[]> {
+async function applyFresh(tx: Executor, batch: PullBatch, registry: Lookup): Promise<TableChanges> {
   const { member_id, ready } = batch
   const pulled_steps = ready.map(({ entry, write }) => ({ write, args: entry.args }))
   const pulled = await applyAll(tx, member_id, pulled_steps)
@@ -94,15 +95,15 @@ async function applyFresh(tx: Executor, batch: PullBatch, registry: Lookup): Pro
 
   await writeCursor(tx, member_id, last_seq)
 
-  return [...new Set([...pulled, ...replayed])]
+  return joinChanges(pulled, replayed)
 }
 
 function applyPage(member_id: string, ready: readonly ReadyEntry[], registry: Lookup) {
-  return async (tx: Executor): Promise<string[]> => {
+  return async (tx: Executor): Promise<TableChanges> => {
     const cursor = await readCursor(tx, member_id)
     const fresh = ready.filter(({ entry }) => entry.seq > cursor)
 
-    if (fresh.length === 0) return []
+    if (fresh.length === 0) return NO_TABLE_CHANGES
 
     return applyFresh(tx, { member_id, ready: fresh }, registry)
   }
@@ -116,10 +117,10 @@ export async function applyPulledPage(
   const { db, registry } = store
   const { ready, blocked } = applicable(entries, registry)
 
-  if (ready.length === 0) return { tables: [], blocked }
+  if (ready.length === 0) return { changes: NO_TABLE_CHANGES, blocked }
 
   const apply = applyPage(member_id, ready, registry)
-  const tables = await db.transaction(apply)
+  const changes = await db.transaction(apply)
 
-  return { tables, blocked }
+  return { changes, blocked }
 }
