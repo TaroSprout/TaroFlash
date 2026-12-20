@@ -108,7 +108,7 @@ describe('a database that did not open', () => {
     const write = decks.createDeck({ title: 'Early' })
     open(db)
 
-    await expect(write).resolves.toMatchObject({ logged: true })
+    await expect(write).resolves.toBeUndefined()
     expect(await deckOwners()).toEqual([['Early', 'member-a']])
   })
 })
@@ -116,10 +116,10 @@ describe('a database that did not open', () => {
 describe('the kind write hooks', () => {
   test('deck, card and review calls each reach their write', async () => {
     const { decks, cards, reviews } = mountReady()
-    const deck = await decks.createDeck({ title: 'Deck' })
-    const { args: deck_args } = await loggedEntry(device, 'member-a', deck.change_id)
-    const card = await cards.createCard({ deck_id: deck_args.id, after: null, before: null })
-    const { args: card_args } = await loggedEntry(device, 'member-a', card.change_id)
+    await decks.createDeck({ title: 'Deck' })
+    const { args: deck_args } = await loggedEntry(device, 'member-a')
+    await cards.createCard({ deck_id: deck_args.id, after: null, before: null })
+    const { args: card_args } = await loggedEntry(device, 'member-a')
     const due = new Date('2026-12-20T00:00:00.000Z')
 
     await decks.editDeck(deck_args.id, { title: 'Renamed' })

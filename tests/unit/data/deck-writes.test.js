@@ -2,13 +2,14 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 
 import { readUnsent } from '@/sync/unsent'
 import { deckWrites } from '@/data/decks'
+import { deviceTables } from '@/data/device-tables'
 import { rankBetween } from '@/data/rank'
 import { loggedEntry, openDeviceEngine, replayEntries } from '@tests/helpers/device-engine.js'
 import { firstRow } from '@tests/helpers/query-rows.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 import { insertCard, seedCardHistory } from '@tests/helpers/study-rows.js'
-import { namesOf } from '@tests/helpers/table-names.js'
+import { watchTouched } from '@tests/helpers/watch-probes.js'
 
 const sendMock = vi.fn()
 const pullMock = vi.fn()
@@ -33,9 +34,13 @@ function deckRow(id) {
 }
 
 async function addDeck(fields = {}, member_id = MEMBER) {
-  const result = await writes.createDeck(member_id, fields)
-  const { args } = await loggedEntry(device, member_id, result.change_id)
-  return { ...result, args }
+  await writes.createDeck(member_id, fields)
+  const { change_id, args } = await loggedEntry(device, member_id)
+  return { change_id, args }
+}
+
+function watchDeviceTables() {
+  return watchTouched(engine, deviceTables)
 }
 
 async function seedChildren(deck_id, tag) {
@@ -73,6 +78,7 @@ describe('creating a deck', () => {
   test('inserts the member deck with its time and a rank key after the member highest', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(CREATED))
+    const touched = watchDeviceTables()
 
     const made = await addDeck({ title: 'Spanish' })
 
@@ -80,7 +86,7 @@ describe('creating a deck', () => {
     expect(made.args).toMatchObject({ created_at: CREATED, fields: { rank: first_rank } })
     const row = await deckRow(made.args.id)
     expect(row).toMatchObject({ member_id: MEMBER, rank: first_rank, title: 'Spanish' })
-    expect(namesOf(made.tables)).toEqual(['decks'])
+    expect(touched.names()).toEqual(['decks'])
     expect(await unsentIds(db, MEMBER)).toEqual([made.change_id])
 
     await addDeck({}, OTHER)
@@ -90,13 +96,14 @@ describe('creating a deck', () => {
   })
 
   test('two creates fired together get distinct ranks in call order', async () => {
-    const [first, second] = await Promise.all([
+    await Promise.all([
       writes.createDeck(MEMBER, { title: 'First' }),
       writes.createDeck(MEMBER, { title: 'Second' })
     ])
 
-    const first_args = (await loggedEntry(device, MEMBER, first.change_id)).args
-    const second_args = (await loggedEntry(device, MEMBER, second.change_id)).args
+    const [first, second] = await readUnsent(db, MEMBER)
+    const first_args = first.args
+    const second_args = second.args
     const first_rank = rankBetween({ prev: null, next: null })
     const second_rank = rankBetween({ prev: first_rank, next: null })
     expect([first_args.fields.rank, second_args.fields.rank]).toEqual([first_rank, second_rank])
@@ -146,16 +153,18 @@ describe('editing a deck', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(EDITED))
     const fields = { title: 'New', is_public: true, member_id: OTHER, rank: 'z0' }
+    const touched = watchDeviceTables()
 
-    const result = await writes.editDeck(MEMBER, { id: made.args.id, fields })
+    await writes.editDeck(MEMBER, { id: made.args.id, fields })
+    const edit = await loggedEntry(device, MEMBER)
 
     const row = await deckRow(made.args.id)
     expect(row).toMatchObject({ title: 'New', description: 'Kept', updated_at: EDITED })
     expect(row).toMatchObject({ member_id: MEMBER, rank: made.args.fields.rank })
     expect(row).not.toHaveProperty('is_public')
-    expect(namesOf(result.tables)).toEqual(['decks'])
-    expect(await unsentIds(db, MEMBER)).toEqual([made.change_id, result.change_id])
-    expect((await loggedEntry(device, MEMBER, result.change_id)).args).toEqual({
+    expect(touched.names()).toEqual(['decks'])
+    expect(await unsentIds(db, MEMBER)).toEqual([made.change_id, edit.change_id])
+    expect(edit.args).toEqual({
       id: made.args.id,
       updated_at: EDITED,
       fields: { title: 'New' }
@@ -165,12 +174,13 @@ describe('editing a deck', () => {
   test('a missing deck or another member deck changes nothing but is still logged', async () => {
     const theirs = await addDeck({ title: 'Theirs' }, OTHER)
     const before = await deckRows()
+    const touched = watchDeviceTables()
 
-    const missing = await writes.editDeck(MEMBER, { id: 'missing', fields: { title: 'Mine' } })
-    const other = await writes.editDeck(MEMBER, { id: theirs.args.id, fields: { title: 'Mine' } })
+    await writes.editDeck(MEMBER, { id: 'missing', fields: { title: 'Mine' } })
+    await writes.editDeck(MEMBER, { id: theirs.args.id, fields: { title: 'Mine' } })
 
-    expect(missing).toMatchObject({ tables: [], logged: true })
-    expect(other).toMatchObject({ tables: [], logged: true })
+    expect(touched.names()).toEqual([])
+    expect(await unsentIds(db, MEMBER)).toHaveLength(2)
     expect(await deckRows()).toEqual(before)
   })
 })
@@ -181,25 +191,22 @@ describe('deleting a deck', () => {
     const kept = await addDeck({ title: 'Kept' })
     await seedChildren(gone.args.id, 'gone')
     await seedChildren(kept.args.id, 'kept')
+    const touched = watchDeviceTables()
 
-    const result = await writes.deleteDeck(MEMBER, { id: gone.args.id })
+    await writes.deleteDeck(MEMBER, { id: gone.args.id })
 
-    expect(namesOf(result.tables)).toEqual([
-      'card_mods',
-      'cards',
-      'decks',
-      'review_logs',
-      'reviews'
-    ])
+    expect(touched.names()).toEqual(['card_mods', 'cards', 'decks', 'review_logs', 'reviews'])
     expect(await db.query('select id from decks')).toEqual([{ id: kept.args.id }])
     expect(await db.query('select id from cards')).toEqual([{ id: 'card-kept' }])
     expect(await db.query('select card_id from reviews')).toEqual([{ card_id: 'card-kept' }])
     expect(await db.query('select id from review_logs')).toEqual([{ id: 'log-kept' }])
     expect(await db.query('select id from card_mods')).toEqual([{ id: 'mod-kept' }])
-    expect(await unsentIds(db, MEMBER)).toContain(result.change_id)
+    expect(await unsentIds(db, MEMBER)).toHaveLength(3)
 
-    const again = await writes.deleteDeck(MEMBER, { id: gone.args.id })
-    expect(again).toMatchObject({ tables: [], logged: true })
+    touched.reset()
+    await writes.deleteDeck(MEMBER, { id: gone.args.id })
+    expect(touched.names()).toEqual([])
+    expect(await unsentIds(db, MEMBER)).toHaveLength(4)
   })
 })
 

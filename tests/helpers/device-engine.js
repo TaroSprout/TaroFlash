@@ -40,18 +40,18 @@ export function devicePlugin(open) {
   return deviceDatabasePlugin({ writes: deviceWrites, tables: deviceTables, sync: idleSync, open })
 }
 
-export async function loggedEntry({ db }, member_id, change_id) {
+export async function loggedEntry({ db }, member_id) {
   const entries = await readUnsent(db, member_id)
-  return entries.find((entry) => entry.change_id === change_id)
+  return entries.at(-1)
 }
 
-export async function loggedArgs(device, member_id, result) {
-  const entry = await loggedEntry(device, member_id, result.change_id)
+export async function loggedArgs(device, member_id) {
+  const entry = await loggedEntry(device, member_id)
   return entry.args
 }
 
-export async function createdId(device, member_id, result) {
-  const args = await loggedArgs(device, member_id, result)
+export async function createdId(device, member_id) {
+  const args = await loggedArgs(device, member_id)
   return args.id
 }
 
@@ -60,11 +60,13 @@ export function placeCard(engine, member_id, deck_id, place = {}) {
 }
 
 export async function seedDeck(device, member_id, fields = {}) {
-  return createdId(device, member_id, await device.engine.writes.createDeck(member_id, fields))
+  await device.engine.writes.createDeck(member_id, fields)
+  return createdId(device, member_id)
 }
 
 export async function seedCard(device, member_id, deck_id, place = {}) {
-  return createdId(device, member_id, await placeCard(device.engine, member_id, deck_id, place))
+  await placeCard(device.engine, member_id, deck_id, place)
+  return createdId(device, member_id)
 }
 
 export async function replayEntries(db, entries) {

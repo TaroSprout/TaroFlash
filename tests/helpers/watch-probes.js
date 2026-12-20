@@ -30,3 +30,13 @@ export function watchProbes(engine, tables) {
 
   return { reruns, reset }
 }
+
+export function watchTouched(engine, tables) {
+  const probes = watchProbes(engine, tables)
+
+  function names() {
+    return Object.keys(probes.reruns()).sort()
+  }
+
+  return { names, reset: probes.reset }
+}

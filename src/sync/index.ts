@@ -1,10 +1,5 @@
 export { DeviceUnavailableError, openDevice } from './boot'
-export type {
-  BlockedStatus,
-  DeviceDatabaseStatus,
-  DeviceHandle,
-  DeviceSpec
-} from './boot'
+export type { BlockedStatus, DeviceDatabaseStatus, DeviceHandle, DeviceSpec } from './boot'
 export type { DeviceKinds, ReadPort, WritePort } from './engine'
 export type { SyncSpec } from './start-sync'
 export { createRetryPolicy } from './retry-policy'
@@ -12,7 +7,7 @@ export { defineRead } from './read'
 export type { Read, ReadCall } from './read'
 export type { ReadListener, ReadOutcome } from './live-reads'
 export { defineWrite } from './write'
-export type { InputOf, WriteContext, WriteSet } from './write'
+export type { InputOf, ResponseOf, WriteContext, WriteSet } from './write'
 export { defineRowWrites } from './row-writes'
 export { insertUnderParent, selectUnderParent } from './under-parent'
 export type { OwnedParent } from './under-parent'

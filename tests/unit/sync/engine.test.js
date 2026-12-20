@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { upgradeDatabase } from '@/platform/database/upgrade'
+import { defineWrite } from '@/sync'
 import { createDeviceEngine } from '@/sync/engine'
 import { readCursor } from '@/sync/pulled-page'
 import { changeUpgrades } from '@/sync/upgrades'
@@ -10,7 +11,6 @@ import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { unsentIds } from '@tests/helpers/unsent-changes.js'
 import { changed, noteTables, notes, removed, tags } from '@tests/helpers/note-tables.js'
-import { namesOf } from '@tests/helpers/table-names.js'
 import { watchProbe, watchProbes } from '@tests/helpers/watch-probes.js'
 
 let db
@@ -38,6 +38,14 @@ const removeNotes = passThroughWrite('remove_notes', 1, async (tx) => {
 
 const touchNothing = passThroughWrite('touch_nothing', 1, async () => changed())
 
+const answerNote = defineWrite({
+  name: 'answer_note',
+  format: 1,
+  build: (ctx, input) => input,
+  apply: async () => changed(notes),
+  respond: (args) => ({ echoed: args.body })
+})
+
 const write_error = new Error('apply failed')
 
 const failing = passThroughWrite('failing', 1, async () => {
@@ -63,7 +71,7 @@ beforeEach(async () => {
   await db.exec('create table notes (body text)')
   await db.exec('create table tags (label text)')
   engine = createDeviceEngine(db, {
-    writes: { addNote, addNoteAndTag, removeNotes, touchNothing, failing },
+    writes: { addNote, addNoteAndTag, answerNote, removeNotes, touchNothing, failing },
     tables: noteTables
   })
   sync = null
@@ -83,6 +91,7 @@ describe('the write port', () => {
     expect(Object.keys(engine.writes).sort()).toEqual([
       'addNote',
       'addNoteAndTag',
+      'answerNote',
       'failing',
       'removeNotes',
       'touchNothing'
@@ -90,11 +99,30 @@ describe('the write port', () => {
   })
 
   test('a call applies and logs the write for the member', async () => {
-    const result = await engine.writes.addNote('member-a', { body: 'hello' })
+    const probes = watchProbes(engine, [notes, tags])
 
-    expect(result.logged).toBe(true)
-    expect(namesOf(result.tables)).toEqual(['notes'])
-    expect(await unsentIds(db)).toEqual([result.change_id])
+    await engine.writes.addNote('member-a', { body: 'hello' })
+
+    expect(probes.reruns()).toEqual({ notes: 1 })
+    expect(await unsentIds(db)).toHaveLength(1)
+  })
+
+  test('a call hands back the response its write declares, worked out from the stored args', async () => {
+    const response = await engine.writes.answerNote('member-a', { body: 'hello' })
+
+    expect(response).toEqual({ echoed: 'hello' })
+  })
+
+  test('a call to a write that declares no response resolves to nothing', async () => {
+    const response = await engine.writes.addNote('member-a', { body: 'hello' })
+
+    expect(response).toBeUndefined()
+  })
+
+  test("a call never hands back the engine's change bookkeeping", async () => {
+    const response = await engine.writes.answerNote('member-a', { body: 'hello' })
+
+    expect(Object.keys(response)).toEqual(['echoed'])
   })
 
   test('two writes under one name are refused when the engine is built', () => {
@@ -125,13 +153,12 @@ describe('touched tables', () => {
     expect(probes.reruns()).toEqual({ notes: 1 })
   })
 
-  test('a removal re-runs and returns the tables that cascade from it', async () => {
+  test('a removal re-runs the reads of the tables that cascade from it', async () => {
     const probes = watchProbes(engine, [notes, tags])
 
-    const result = await engine.writes.removeNotes('member-a', null)
+    await engine.writes.removeNotes('member-a', null)
 
     expect(probes.reruns()).toEqual({ notes: 1, tags: 1 })
-    expect(namesOf(result.tables)).toEqual(['notes', 'tags'])
   })
 
   test('a failed write and a write touching nothing re-run no read', async () => {
@@ -150,10 +177,10 @@ describe('touched tables', () => {
     })
     const later = watchProbe(engine, [notes])
 
-    const result = await engine.writes.addNote('member-a', { body: 'saved' })
+    await engine.writes.addNote('member-a', { body: 'saved' })
     await flushPromises()
 
-    expect(result.logged).toBe(true)
+    expect(await unsentIds(db)).toHaveLength(1)
     expect(later.reruns()).toBe(1)
     expect(later.listener).toHaveBeenCalledTimes(2)
   })
@@ -201,20 +228,19 @@ describe('logged changes', () => {
     sendMock.mockRejectedValue(new Error('network'))
     await startSync().follow('member-a')
 
-    const result = await engine.writes.addNote('member-a', { body: 'saved' })
-
-    expect(result.logged).toBe(true)
+    await expect(engine.writes.addNote('member-a', { body: 'saved' })).resolves.toBeUndefined()
   })
 })
 
 describe('startSync', () => {
   test('sends what was logged and applies a pulled page for the followed member', async () => {
-    const made = await engine.writes.addNote('member-a', { body: 'one' })
+    await engine.writes.addNote('member-a', { body: 'one' })
+    const made = await unsentIds(db)
     pullMock.mockResolvedValueOnce({ entries: [pulled(4, 'pulled')], has_more: false })
 
     await startSync().follow('member-a')
 
-    expect(sendMock.mock.calls[0][0].map((change) => change.change_id)).toEqual([made.change_id])
+    expect(sendMock.mock.calls[0][0].map((change) => change.change_id)).toEqual(made)
     expect(await unsentIds(db)).toEqual([])
     expect(await readCursor(db, 'member-a')).toBe(4)
     expect(await readCursor(db, 'member-b')).toBe(0)

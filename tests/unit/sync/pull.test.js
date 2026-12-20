@@ -9,7 +9,7 @@ import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
-import { unsentIds } from '@tests/helpers/unsent-changes.js'
+import { lastUnsentId, unsentIds } from '@tests/helpers/unsent-changes.js'
 import {
   changed,
   noteTables,
@@ -80,8 +80,8 @@ async function cursor(member_id = 'member-a') {
 }
 
 async function recordEdit(id, body, member_id = 'member-a') {
-  const { change_id } = await engine.writes.editNote(member_id, { id, body })
-  return change_id
+  await engine.writes.editNote(member_id, { id, body })
+  return lastUnsentId(db, member_id)
 }
 
 function pull(member_id = 'member-a') {

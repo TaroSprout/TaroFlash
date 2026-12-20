@@ -11,7 +11,7 @@ import type { ReadListener } from './live-reads'
 import type { Read, ReadCall } from './read'
 import type { SyncSpec } from './start-sync'
 import { changeUpgrades } from './upgrades'
-import type { WriteResult, WriteSet } from './write'
+import type { WriteSet } from './write'
 
 export type DeviceDatabaseStatus = 'opening' | 'ready' | 'busy' | 'newer' | 'failed'
 
@@ -34,7 +34,7 @@ type Opened<W extends WriteSet> =
 
 type OpenDatabase = typeof openDatabase
 
-type WriteCall = (member_id: string, input: unknown) => Promise<WriteResult>
+type WriteCall = (member_id: string, input: unknown) => Promise<unknown>
 
 export const DEVICE_DATABASE_NAME = 'device'
 

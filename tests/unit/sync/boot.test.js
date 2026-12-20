@@ -145,10 +145,10 @@ describe('writes and reads while the database opens', () => {
     device.reads.watch(readBodies, CALL, listener)
     opening.resolve()
 
-    const result = await write
+    await write
     await flushPromises()
 
-    expect(await unsentIds(opened)).toEqual([result.change_id])
+    expect(await unsentIds(opened)).toHaveLength(1)
     expect(listener).toHaveBeenLastCalledWith({ data: ['early'] })
   })
 

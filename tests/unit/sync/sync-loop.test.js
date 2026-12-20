@@ -60,9 +60,15 @@ function otherDevice(body, member = 'member-a', format = 1) {
   return server.send(member)([change])
 }
 
+function loggedWith(entries, body) {
+  return entries.findLast((entry) => entry.args.body === body)
+}
+
 async function record(body, member_id = 'member-a') {
-  const { change_id } = await engine.writes.addNote(member_id, { body })
-  return change_id
+  await engine.writes.addNote(member_id, { body })
+  const unsent = await readUnsent(db, member_id)
+  const logged = loggedWith(unsent, body) ?? loggedWith(server.entries(member_id), body)
+  return logged.change_id
 }
 
 async function recordMany(total, member_id = 'member-a') {
@@ -244,7 +250,7 @@ describe('triggers', () => {
 
   test('the interval, foreground and online triggers do nothing after stopping', async () => {
     current = 'member-a'
-    await record('kept')
+    await engine.writes.addNote('member-a', { body: 'kept' })
 
     sync.stop()
     await everyTrigger()
@@ -556,9 +562,9 @@ describe('reloading', () => {
     const ids = []
 
     for (const body of ['first', 'second', 'third']) {
-      const { change_id } = await before_engine.writes.addNote('member-a', { body })
-      ids.push(change_id)
+      await before_engine.writes.addNote('member-a', { body })
     }
+    ids.push(...(await unsentIds(before)))
     await before.close()
 
     const reopened = await openChanges(path)
