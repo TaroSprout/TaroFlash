@@ -25,3 +25,14 @@ export async function seedUnsent(db, member_id, { write_name, format = 1, args =
   )
   return change_id
 }
+
+export function undoJournal(db) {
+  return db.query('select change_id, table_name, op, key, row from unsent_undo order by position')
+}
+
+export async function undoJournalOps(db) {
+  const rows = await db.query(
+    "select op || ' ' || table_name as op from unsent_undo order by position"
+  )
+  return pluck(rows, 'op')
+}

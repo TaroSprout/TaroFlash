@@ -30,17 +30,17 @@ function tablesByName(tables: readonly SQLiteTable[]) {
   return new Map(entries)
 }
 
-function knownTable(by_name: ReadonlyMap<string, SQLiteTable>, name: string) {
-  const table = by_name.get(name)
+export function givenByName<T>(by_name: ReadonlyMap<string, T>, name: string, source: string): T {
+  const given = by_name.get(name)
 
-  if (!table) throw new Error(`a write touched ${name}, which the engine was not given`)
+  if (given === undefined) throw new Error(`${source} ${name}, which the engine was not given`)
 
-  return table
+  return given
 }
 
 function recordInto(recorded: Recorded, by_name: ReadonlyMap<string, SQLiteTable>) {
   return (write: StatementWrite) => {
-    const table = knownTable(by_name, write.table)
+    const table = givenByName(by_name, write.table, 'a write touched')
 
     if (write.touched === 0) return
 

@@ -6,7 +6,7 @@ import {
   type SqlValue,
   type StatementWrite
 } from '@/platform/database'
-import type { RecordedTx } from './table-changes'
+import { givenByName, type RecordedTx } from './table-changes'
 import { unsentChanges } from './tables/unsent-changes'
 import { unsentUndo } from './tables/unsent-undo'
 import { literal, quoted, type TableShape } from './undo-journal'
@@ -143,10 +143,7 @@ function clearJournal(tx: Executor, member_id: string) {
 }
 
 function restoreOf(rewinder: Rewinder, entry: JournalRow): Restore | null {
-  const restores = rewinder.get(entry.table_name)
-
-  if (!restores)
-    throw new Error(`undo journal names ${entry.table_name}, which the engine was not given`)
+  const restores = givenByName(rewinder, entry.table_name, 'undo journal names')
 
   return restores[entry.op as keyof Restores]
 }

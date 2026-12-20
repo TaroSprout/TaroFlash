@@ -20,7 +20,12 @@ import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { noteTables, notes, tags } from '@tests/helpers/note-tables.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
-import { lastUnsentId, seedUnsent } from '@tests/helpers/unsent-changes.js'
+import {
+  lastUnsentId,
+  seedUnsent,
+  undoJournal,
+  undoJournalOps
+} from '@tests/helpers/unsent-changes.js'
 
 const pairs = sqliteTable('pairs', { a: text('a'), b: text('b'), v: text('v') }, (table) => [
   primaryKey({ columns: [table.a, table.b] })
@@ -127,15 +132,6 @@ async function applyDirect(entries) {
   return applyPulledPage(store, MEMBER, entries)
 }
 
-function journal() {
-  return db.query('select change_id, table_name, op, key, row from unsent_undo order by position')
-}
-
-async function journalOps() {
-  const rows = await journal()
-  return rows.map(({ table_name, op }) => `${op} ${table_name}`)
-}
-
 function snapshot() {
   return Promise.all([
     db.query('select * from notes order by id'),
@@ -173,7 +169,7 @@ describe('journaling a write', () => {
 
     await expect(engine.writes.failing(MEMBER, {})).rejects.toThrow('apply failed')
 
-    expect(await journal()).toEqual([
+    expect(await undoJournal(db)).toEqual([
       { change_id, table_name: 'notes', op: 'insert', key: '{"id":"n1"}', row: null }
     ])
   })
@@ -183,7 +179,7 @@ describe('journaling a write', () => {
     await engine.writes.editNote(MEMBER, { id: 'n1', body: 'b' })
     await engine.writes.removeNote(MEMBER, { id: 'n1' })
 
-    const rows = await journal()
+    const rows = await undoJournal(db)
     expect(rows.map(({ op }) => op)).toEqual(['insert', 'update', 'delete'])
     expect(JSON.parse(rows[1].row)).toEqual({ id: 'n1', body: 'a' })
     expect(JSON.parse(rows[2].row)).toEqual({ id: 'n1', body: 'b' })
@@ -193,7 +189,7 @@ describe('journaling a write', () => {
     await engine.writes.addNote(MEMBER, { id: 'n1', body: 'a' })
     await engine.writes.editTwice(MEMBER, { id: 'n1', first: 'b', second: 'c' })
 
-    const rows = await journal()
+    const rows = await undoJournal(db)
     expect(rows.slice(1).map(({ row }) => JSON.parse(row).body)).toEqual(['a', 'b'])
   })
 
@@ -203,7 +199,11 @@ describe('journaling a write', () => {
     await engine.writes.tagNote(MEMBER, { note_id: 'n1', label: 'y' })
     await engine.writes.removeNote(MEMBER, { id: 'n1' })
 
-    expect((await journalOps()).slice(3)).toEqual(['delete tags', 'delete tags', 'delete notes'])
+    expect((await undoJournalOps(db)).slice(3)).toEqual([
+      'delete tags',
+      'delete tags',
+      'delete notes'
+    ])
   })
 
   test('removing a sent change removes its journal', async () => {
@@ -212,7 +212,7 @@ describe('journaling a write', () => {
 
     await removeSent(db, [change_id])
 
-    expect(await journal()).toEqual([])
+    expect(await undoJournal(db)).toEqual([])
   })
 })
 
@@ -250,17 +250,17 @@ describe('rewinding', () => {
     await rewind()
 
     expect(await snapshot()).toEqual(base)
-    expect(await journal()).toEqual([])
+    expect(await undoJournal(db)).toEqual([])
   })
 
   test("leaves another member's journal alone", async () => {
     await seedBase()
     await editEverything('member-b')
-    const theirs = await journal()
+    const theirs = await undoJournal(db)
 
     await rewind()
 
-    expect(await journal()).toEqual(theirs)
+    expect(await undoJournal(db)).toEqual(theirs)
   })
 
   test('notes each table it restored, with a removed insert noted as a delete', async () => {
@@ -277,7 +277,7 @@ describe('rewinding', () => {
     await applyDirect([entry('add_note', { id: 'n1', body: 'pulled' })])
 
     expect(await db.query('select id from notes order by id')).toEqual([{ id: 'n1' }, { id: 'n5' }])
-    expect(await journalOps()).toEqual(['insert notes'])
+    expect(await undoJournalOps(db)).toEqual(['insert notes'])
   })
 })
 

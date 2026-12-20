@@ -11,7 +11,7 @@ import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
-import { lastUnsentId, unsentIds } from '@tests/helpers/unsent-changes.js'
+import { lastUnsentId, undoJournal, unsentIds } from '@tests/helpers/unsent-changes.js'
 import { noteTables, notes as notesTable, tags as tagsTable } from '@tests/helpers/note-tables.js'
 import { watchProbes } from '@tests/helpers/watch-probes.js'
 
@@ -80,8 +80,8 @@ async function notes() {
 }
 
 async function journalCount() {
-  const [row] = await db.query('select count(*) as total from unsent_undo')
-  return row.total
+  const rows = await undoJournal(db)
+  return rows.length
 }
 
 async function cursor(member_id = 'member-a') {
