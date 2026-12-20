@@ -18,6 +18,7 @@ import { decks } from '@/data/decks'
 import { memberState } from '@/stores/member'
 import { defineRead } from '@/sync'
 import { openDeviceEngine } from '@tests/helpers/device-engine.js'
+import { fakeEngine } from '@tests/helpers/fake-engine.js'
 import { idleSync } from '@tests/helpers/fake-sync.js'
 
 let watched
@@ -41,7 +42,7 @@ function deliver(outcome) {
 }
 
 function ready() {
-  return { status: 'ready', engine: { reads: { watch }, startSync: vi.fn(() => vi.fn()) } }
+  return { status: 'ready', engine: fakeEngine({ reads: { watch } }) }
 }
 
 function mount(boot, ...args) {
