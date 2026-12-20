@@ -1,6 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
-import { readUnsent } from '@/sync/unsent'
 import { deviceTables } from '@/data/device-tables'
 import { deckList } from '@/data/decks'
 import { rankBetween } from '@/data/rank'
@@ -8,7 +7,7 @@ import { loggedEntry, openDeviceEngine, replayEntries } from '@tests/helpers/dev
 import { firstRow } from '@tests/helpers/query-rows.js'
 import { pulledEntry, sentLog } from '@tests/helpers/pulled-entry.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
-import { unsentIds } from '@tests/helpers/unsent-changes.js'
+import { pendingLog, unsentIds } from '@tests/helpers/unsent-changes.js'
 import { insertCard, seedCardHistory } from '@tests/helpers/study-rows.js'
 import { liveIds, watchTouched } from '@tests/helpers/watch-probes.js'
 
@@ -102,7 +101,7 @@ describe('creating a deck', () => {
       writes.createDeck(MEMBER, { title: 'Second' })
     ])
 
-    const [first, second] = await readUnsent(db, MEMBER)
+    const [first, second] = await (await pendingLog(db)).unsent(MEMBER)
     const first_args = first.args
     const second_args = second.args
     const first_rank = rankBetween({ prev: null, next: null })
@@ -274,7 +273,7 @@ describe('replaying the log', () => {
     const made = await addDeck({ title: 'One' })
     await writes.editDeck(MEMBER, { id: kept.args.id, fields: { title: 'Two' } })
     await writes.deleteDeck(MEMBER, { id: made.args.id })
-    const entries = await readUnsent(db, MEMBER)
+    const entries = await (await pendingLog(db)).unsent(MEMBER)
     const before = await deckRows()
 
     await replayEntries(db, entries)

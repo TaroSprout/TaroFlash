@@ -8,7 +8,6 @@ import { upgradeDatabase } from '@/platform/database/upgrade'
 import { createDeviceEngine } from '@/sync/engine'
 import { readCursor } from '@/sync/pulled-page'
 import { SYNC_INTERVAL_MS } from '@/sync/sync-triggers'
-import { readUnsent } from '@/sync/unsent'
 import { changeUpgrades } from '@/sync/upgrades'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
@@ -18,7 +17,7 @@ import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { columnValues } from '@tests/helpers/query-rows.js'
 import { holdOnce } from '@tests/helpers/spies.js'
 import { pluck } from '@tests/helpers/pluck.js'
-import { sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
+import { pendingLog, sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
 import { setDocumentVisibility } from '@tests/helpers/visibility.js'
 
 const FIRST_BACKOFF_MS = 2_000
@@ -66,7 +65,7 @@ function loggedWith(entries, body) {
 
 async function record(body, member_id = 'member-a') {
   await engine.writes.addNote(member_id, { body })
-  const unsent = await readUnsent(db, member_id)
+  const unsent = await (await pendingLog(db)).unsent(member_id)
   const logged = loggedWith(unsent, body) ?? loggedWith(server.entries(member_id), body)
   return logged.change_id
 }
@@ -574,7 +573,7 @@ describe('reloading', () => {
     follow('member-a')
     await settle()
 
-    const left = await readUnsent(reopened, 'member-a')
+    const left = await (await pendingLog(reopened)).unsent('member-a')
     await reopened.close()
 
     expect(serverIds()).toEqual(ids)

@@ -5,14 +5,14 @@ import { driverError } from '@/platform/database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { defineWrite } from '@/sync'
 import { changeUpgrades } from '@/sync/upgrades'
-import { installUndoJournal } from '@/sync/undo-journal'
 import { runWrite } from '@/sync/write'
 import { changeRecorder, NO_TABLE_CHANGES } from '@/sync/table-changes'
-import { readUnsent } from '@/sync/unsent'
 import { noteTables, notes, tags } from '@tests/helpers/note-tables.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
+import { pendingLog } from '@tests/helpers/unsent-changes.js'
 
 let db
+let log
 
 const strays = sqliteTable('strays', { id: integer('id') })
 
@@ -128,7 +128,7 @@ const clashingWrite = defineWrite({
 })
 
 function run(write, input, member_id = 'member-a') {
-  return runWrite({ db, recorder }, write, { member_id, input })
+  return runWrite({ db, recorder, log }, write, { member_id, input })
 }
 
 async function count(table) {
@@ -144,7 +144,7 @@ beforeEach(async () => {
     'create table tags (note_id integer references notes(id) on delete cascade, label text)'
   )
   await db.exec('create table strays (id integer)')
-  await installUndoJournal(db, noteTables)
+  log = await pendingLog(db, { tables: noteTables })
 })
 
 afterEach(async () => {
@@ -158,7 +158,7 @@ describe('running a write', () => {
     const result = await run(addNote, { body: 'hello' })
 
     expect(await count('notes')).toBe(1)
-    expect(await readUnsent(db, 'member-a')).toEqual([
+    expect(await log.unsent('member-a')).toEqual([
       {
         change_id: result.change_id,
         member_id: 'member-a',
@@ -223,7 +223,7 @@ describe('running a write', () => {
   test('a write with null args logs and reads back null', async () => {
     await run(touchNothing, null)
 
-    const [entry] = await readUnsent(db, 'member-a')
+    const [entry] = await log.unsent('member-a')
     expect(entry.args).toBeNull()
 
     const [row] = await db.query('select args from unsent_changes')
@@ -251,7 +251,7 @@ describe('running a write', () => {
     await run(recordMember, null, 'member-b')
 
     expect(seen).toEqual([['member-b', 'member-b']])
-    expect(await readUnsent(db, 'member-b')).toHaveLength(1)
+    expect(await log.unsent('member-b')).toHaveLength(1)
   })
 })
 
@@ -263,7 +263,7 @@ describe('building args', () => {
     await run(countingBuild, { body: 'note' })
     await run(countingBuild, { body: 'note' })
 
-    const logged = await readUnsent(db, 'member-a')
+    const logged = await log.unsent('member-a')
     expect(logged.map((entry) => entry.args)).toEqual([
       { body: 'note #1', at: '2026-03-01T10:00:00.000Z' },
       { body: 'note #2', at: '2026-03-01T10:00:00.000Z' }

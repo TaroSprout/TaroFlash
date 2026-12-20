@@ -4,12 +4,12 @@ import { upgradeDatabase } from '@/platform/database/upgrade'
 import { openDevice } from '@/sync'
 import { createDeviceEngine } from '@/sync/engine'
 import { createWriteRegistry } from '@/sync/registry'
-import { readUnsent } from '@/sync/unsent'
 import { changeUpgrades } from '@/sync/upgrades'
 import { deviceTables } from '@/data/device-tables'
 import { deviceWrites } from '@/data/device-writes'
 import { idleSync } from './fake-sync.js'
 import { openNodeDatabase } from './node-database.js'
+import { unsentEntries } from './unsent-changes.js'
 
 export async function openDeviceEngine(path) {
   const db = openNodeDatabase(path)
@@ -42,7 +42,7 @@ export function devicePlugin(open) {
 }
 
 export async function loggedEntry({ db }, member_id) {
-  const entries = await readUnsent(db, member_id)
+  const entries = await unsentEntries(db, member_id)
   return entries.at(-1)
 }
 

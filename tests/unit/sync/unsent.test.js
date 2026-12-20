@@ -5,14 +5,20 @@ import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { sql } from 'drizzle-orm'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { createDeviceEngine } from '@/sync/engine'
-import { markSent, readPending, readUnsent, settlePulled } from '@/sync/unsent'
+import { changeRecorder } from '@/sync/table-changes'
 import { changeUpgrades } from '@/sync/upgrades'
 import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { notes } from '@tests/helpers/note-tables.js'
 import { pluck } from '@tests/helpers/pluck.js'
-import { lastUnsentId, seedUnsent } from '@tests/helpers/unsent-changes.js'
+import {
+  lastUnsentId,
+  pendingEntries,
+  pendingLog,
+  seedUnsent,
+  unsentEntries
+} from '@tests/helpers/unsent-changes.js'
 
 let db
 let engine
@@ -20,6 +26,8 @@ let engine
 const addNote = passThroughWrite('add_note', 1, async (tx, args) => {
   await tx.run(sql`insert into notes (body) values (${args.body})`)
 })
+
+const replayNothing = passThroughWrite('add_note', 1, async () => {})
 
 async function openChanges(path) {
   const database = openNodeDatabase(path)
@@ -39,13 +47,29 @@ function bodiesOf(entries) {
 }
 
 async function unsentBodies(member_id = 'member-a') {
-  const entries = await readUnsent(db, member_id)
+  const entries = await unsentEntries(db, member_id)
   return bodiesOf(entries)
 }
 
 async function pendingBodies(member_id = 'member-a') {
-  const entries = await readPending(db, member_id)
+  const entries = await pendingEntries(db, member_id)
   return bodiesOf(entries)
+}
+
+async function markSent(database, change_ids) {
+  const log = await pendingLog(database)
+  await log.markSent(change_ids)
+}
+
+async function settlePulled(member_id, pulled_ids) {
+  const log = await pendingLog(db, { tables: [notes], writes: [replayNothing] })
+  const recorder = changeRecorder([notes])
+  const apply = async () => {}
+
+  await db.transaction((tx) => {
+    const recorded = recorder.open(tx)
+    return log.rebase({ tx, recorded }, member_id, { pulled_ids, apply })
+  })
 }
 
 beforeEach(async () => {
@@ -79,7 +103,7 @@ describe('reading', () => {
   test('order holds across removals', async () => {
     const first = await record('first')
     await record('second')
-    await settlePulled(db, 'member-a', [first])
+    await settlePulled('member-a', [first])
     await record('third')
 
     expect(await unsentBodies()).toEqual(['second', 'third'])
@@ -113,7 +137,7 @@ describe('settling pulled entries', () => {
     const second = await record('second')
     await record('third')
 
-    await settlePulled(db, 'member-a', [first, second])
+    await settlePulled('member-a', [first, second])
 
     expect(await pendingBodies()).toEqual(['third'])
   })
@@ -121,7 +145,7 @@ describe('settling pulled entries', () => {
   test("leaves another member's entries alone", async () => {
     const first = await record('first')
 
-    await settlePulled(db, 'member-b', [first])
+    await settlePulled('member-b', [first])
 
     expect(await pendingBodies()).toEqual(['first'])
   })
@@ -129,7 +153,7 @@ describe('settling pulled entries', () => {
   test('an empty list settles nothing', async () => {
     await record('kept')
 
-    await settlePulled(db, 'member-a', [])
+    await settlePulled('member-a', [])
 
     expect(await pendingBodies()).toEqual(['kept'])
   })
@@ -159,7 +183,7 @@ describe('persistence', () => {
     await file_db.close()
 
     const reopened = await openChanges(path)
-    const entries = await readUnsent(reopened, 'member-a')
+    const entries = await unsentEntries(reopened)
     await reopened.close()
 
     expect(entries.map((entry) => entry.change_id)).toEqual([made])
@@ -175,8 +199,8 @@ describe('persistence', () => {
     await file_db.close()
 
     const reopened = await openChanges(path)
-    const unsent = await readUnsent(reopened, 'member-a')
-    const pending = await readPending(reopened, 'member-a')
+    const unsent = await unsentEntries(reopened)
+    const pending = await pendingEntries(reopened)
     await reopened.close()
 
     expect(unsent).toEqual([])
@@ -191,7 +215,7 @@ describe('persistence', () => {
     await old_db.close()
 
     const upgraded = await openChanges(path)
-    const unsent = await readUnsent(upgraded, 'member-a')
+    const unsent = await unsentEntries(upgraded)
     await upgraded.close()
 
     expect(pluck(unsent, 'change_id')).toEqual([made])
