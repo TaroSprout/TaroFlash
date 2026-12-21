@@ -12,7 +12,7 @@ export function markTouched(name: string): string {
   const table = literal(name)
   const unmarked = `NOT EXISTS (SELECT 1 FROM temp.touched_tables WHERE name = ${table})`
 
-  return `INSERT INTO temp.touched_tables (name) SELECT ${table} WHERE ${unmarked};`
+  return `INSERT INTO touched_tables (name) SELECT ${table} WHERE ${unmarked};`
 }
 
 export function clearTouched(tx: Executor): Promise<void> {
