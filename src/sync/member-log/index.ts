@@ -6,7 +6,6 @@ import { journaledApply, type Change } from './changes'
 import { readCursor } from './cursor'
 import { appendUnsent, markSent, readUnsent, type UnsentChange } from './entries'
 import { pageApplier, type AppliedPage } from './page'
-import { restoresFor } from './restore'
 
 export type { UnsentChange } from './entries'
 
@@ -19,7 +18,7 @@ export type MemberLog = {
 }
 
 type MemberLogParts = {
-  capture: Pick<ChangeCapture, 'change' | 'journaled' | 'shapes'>
+  capture: Pick<ChangeCapture, 'change' | 'journaled' | 'rewind'>
   registry: WriteRegistry
 }
 
@@ -34,13 +33,11 @@ function recorder(capture: Pick<ChangeCapture, 'journaled'>): MemberLog['record'
 }
 
 export function createMemberLog(db: Database, { capture, registry }: MemberLogParts): MemberLog {
-  const restores = restoresFor(capture.shapes)
-
   return {
     record: recorder(capture),
     unsent: (member_id, limit) => readUnsent(db, member_id, limit),
     markSent: (change_ids) => markSent(db, change_ids),
     cursor: (member_id) => readCursor(db, member_id),
-    applyPage: pageApplier({ capture, registry, restores })
+    applyPage: pageApplier({ capture, registry })
   }
 }
