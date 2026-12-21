@@ -1,8 +1,8 @@
 import {
+  closeOnFailure,
   DatabaseBusyError,
   DatabaseNewerThanAppError,
-  openDatabase,
-  type Database
+  openDatabase
 } from '@/platform/database'
 import logger from '@/utils/logger'
 import {
@@ -65,15 +65,6 @@ function blocked(error: unknown): Opened<never> {
   return { status }
 }
 
-async function engineOrClose<W extends WriteSet>(db: Database, kinds: DeviceKinds<W>) {
-  try {
-    return await createDeviceEngine(db, kinds)
-  } catch (error) {
-    await db.close().catch(() => undefined)
-    throw error
-  }
-}
-
 async function openEngine<W extends WriteSet>(
   kinds: DeviceKinds<W>,
   open: OpenDatabase
@@ -81,7 +72,8 @@ async function openEngine<W extends WriteSet>(
   try {
     const upgrades = changeUpgrades()
     const db = await open(DEVICE_DATABASE_NAME, upgrades)
-    const engine = await engineOrClose(db, kinds)
+    const create = () => createDeviceEngine(db, kinds)
+    const engine = await closeOnFailure(db, create)
 
     return { status: 'ready', engine }
   } catch (error) {

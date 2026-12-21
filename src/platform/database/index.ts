@@ -1,9 +1,11 @@
+import { closeOnFailure } from './close-on-failure'
 import { createDatabase } from './database'
 import type { Database, Upgrade } from './types'
 import { upgradeDatabase } from './upgrade'
 import { workerConnection } from './web-client'
 
 export type { Database, Executor, Row, SqlValue, Upgrade } from './types'
+export { closeOnFailure } from './close-on-failure'
 export { DanglingForeignKeyError, DatabaseBusyError, DatabaseNewerThanAppError } from './errors'
 export {
   driverError,
@@ -30,20 +32,12 @@ async function startWorker(name: string) {
   return connection
 }
 
-async function upgradeOrClose(db: Database, upgrades: Upgrade[]) {
-  try {
-    await upgradeDatabase(db, upgrades)
-  } catch (error) {
-    await db.close().catch(() => undefined)
-    throw error
-  }
-}
-
 export async function openDatabase(name: string, upgrades: Upgrade[]): Promise<Database> {
   const connection = await startWorker(name)
   const db = createDatabase(connection)
+  const upgrade = () => upgradeDatabase(db, upgrades)
 
-  await upgradeOrClose(db, upgrades)
+  await closeOnFailure(db, upgrade)
 
   return db
 }
