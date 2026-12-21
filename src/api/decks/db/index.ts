@@ -51,8 +51,8 @@ export async function upsertDeck(deck: Deck): Promise<Deck> {
     p_study_config: deck.study_config ?? {},
     p_cover_config: deck.cover_config ?? {},
     p_card_attributes: deck.card_attributes ?? {},
-    p_review_pacing_preset_id: deck.review_pacing_preset_id ?? null,
-    p_pacing_overrides: deck.pacing_overrides ?? {}
+    p_review_pacing_preset_id: null,
+    p_pacing_overrides: {}
   })
 
   if (error) {

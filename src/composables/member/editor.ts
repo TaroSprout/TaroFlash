@@ -18,11 +18,6 @@ export type MemberDraft = {
 
 export type SaveMemberOutcome = 'success' | 'duplicate-name' | 'error'
 
-/**
- * Reactive state + mutations for editing the current member's profile — backs
- * the settings tabs and the member-card preview. Mirrors `useDeckEditor`,
- * minus the pacing inheritance lens.
- */
 export function useMemberEditor() {
   const member_store = useMemberStore()
 

@@ -28,16 +28,6 @@ type Deck = {
   has_image?: boolean
   card_count?: number
   rank?: number
-  review_pacing_preset_id?: number | null
-  desired_retention?: number
-  learning_steps?: string[]
-  relearning_steps?: string[]
-  leech_threshold?: number
-  max_interval?: number | null
-  // Raw per-field pins. A key's presence means the deck overrides that field
-  // (value may be null = pinned-uncapped for the caps); an absent key follows
-  // the linked preset. The resolved fields above are computed from these.
-  pacing_overrides?: PacingOverrides
   is_locked?: boolean
   // Scheduled deletion date for a locked deck; null outside grace.
   locked_delete_at?: string | null
@@ -50,16 +40,6 @@ type Deck = {
   // across the refetch that follows, by `useMemberDecksQuery`.
   client_key?: string
 }
-
-// Keyed by resolved field name; present key = pinned. Caps allow null (pinned
-// to uncapped), mirroring the deck_review_pacing.overrides jsonb bag.
-type PacingOverrides = Partial<{
-  desired_retention: number
-  learning_steps: string[]
-  relearning_steps: string[]
-  leech_threshold: number
-  max_interval: number | null
-}>
 
 type CardEditorMode = 'view' | 'edit' | 'import'
 
