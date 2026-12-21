@@ -22,10 +22,10 @@ access and field meanings: `.claude/rules/task-board-schema.md`.
 - **When the obvious design trips a guard or lint rule, scope the compliant design and name the rule
   it answers**; when two compliant designs both fit, give both with your recommendation for the
   sign-off to pick.
-- **Cap a build at 600 changed lines including tests**, excluding generated files and the lockfile;
-  smaller is better. When the top piece is bigger, propose the largest slice of it that ships on its
-  own and name what it leaves.
-- **Estimate the size by naming the files touched and a line count per file**, marked as an
+- **Cap a build at 600 added lines including tests** — deleted lines don't count — excluding
+  generated files and the lockfile; smaller is better. When the top piece is bigger, propose the
+  largest slice of it that ships on its own and name what it leaves.
+- **Estimate the size by naming the files touched and an added-line count per file**, marked as an
   estimate.
 
 Summarize the build you chose, or the fog that blocks it. Write nothing to Notion or the repo.
