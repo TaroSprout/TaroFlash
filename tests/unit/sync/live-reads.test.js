@@ -2,8 +2,10 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { flushPromises } from '@vue/test-utils'
 import { getTableName } from 'drizzle-orm'
 import { readOnly } from '@/platform/database'
-import { createChangeTransactions } from '@/sync/change-transaction'
+import { upgradeDatabase } from '@/platform/database/upgrade'
 import { createLiveReads } from '@/sync/live-reads'
+import { changeUpgrades } from '@/sync/upgrades'
+import { changeTransactions } from '@tests/helpers/change-transactions.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { noteTables, notes, tags } from '@tests/helpers/note-tables.js'
 
@@ -24,15 +26,17 @@ function watchNotes(...args) {
 }
 
 function touch(...tables) {
-  return transactions.change(async ({ note }) => {
-    for (const table of tables) note({ verb: 'update', table: getTableName(table), touched: 1 })
+  return transactions.change(async (tx) => {
+    for (const table of tables) await tx.exec(`insert into ${getTableName(table)} default values`)
   })
 }
 
 beforeEach(async () => {
   db = openNodeDatabase()
+  await upgradeDatabase(db, changeUpgrades())
   await db.exec('create table notes (body text)')
-  transactions = createChangeTransactions(db, noteTables)
+  await db.exec('create table tags (note_id integer, label text)')
+  transactions = await changeTransactions(db, noteTables)
   reads = createLiveReads(readOnly(db), transactions)
   run = vi.fn(async (reader, member_id, ...args) => ({ member_id, args }))
   listener = vi.fn()

@@ -5,8 +5,8 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { flushPromises } from '@vue/test-utils'
 import { eq, getTableName } from 'drizzle-orm'
 import { integer, sqliteTable } from 'drizzle-orm/sqlite-core'
-import { driverError } from '@/platform/database'
-import { createChangeTransactions } from '@/sync/change-transaction'
+import { driverError, typedQueries } from '@/platform/database'
+import { changeTransactions } from '@tests/helpers/change-transactions.js'
 import { nodeConnection, openNodeDatabase } from '@tests/helpers/node-database.js'
 import { heardTables } from '@tests/helpers/table-names.js'
 
@@ -29,9 +29,17 @@ const links = sqliteTable('links', {
   deck_id: integer('deck_id').references(() => decks.id)
 })
 
-const runs = sqliteTable('runs', { id: integer('id').primaryKey() })
-
 const tables = [decks, cards, reviews, pins, links]
+
+const SCHEMA = [
+  'PRAGMA foreign_keys = ON',
+  'create table unsent_undo (change_id text, table_name text, op text, key text, row text)',
+  'create table decks (id integer primary key)',
+  'create table cards (id integer primary key, deck_id integer references decks(id) on delete cascade)',
+  'create table reviews (card_id integer references cards(id) on delete cascade)',
+  'create table pins (card_id integer references cards(id) on delete set null)',
+  'create table links (deck_id integer references decks(id))'
+]
 
 let dir
 let path
@@ -39,24 +47,25 @@ let db
 let transactions
 let heard
 
-function changed(table) {
-  return { verb: 'update', table: getTableName(table), touched: 1 }
+function change(work) {
+  return transactions.change((tx) => work(typedQueries(tx)))
 }
 
-function removed(table) {
-  return { verb: 'delete', table: getTableName(table), touched: 1 }
-}
-
-function changeNoting(...writes) {
-  return transactions.change(async (tx) => writes.forEach((write) => tx.note(write)))
-}
-
-async function addDeck({ queries }, id = 1) {
+async function addDeck(queries, id = 1) {
   await queries.insert(decks).values({ id }).catch(driverError)
 }
 
+function removeDeck(queries, id = 1) {
+  return queries.delete(decks).where(eq(decks.id, id)).catch(driverError)
+}
+
+async function seedDeckWithCard() {
+  await db.exec('insert into decks (id) values (1)')
+  await db.exec('insert into cards (id, deck_id) values (1, 1)')
+}
+
 async function hearNextChange() {
-  await changeNoting(changed(links))
+  await change((queries) => queries.insert(links).values({ deck_id: null }).catch(driverError))
   await vi.waitFor(() => expect(heard).toContainEqual(['links']))
 }
 
@@ -64,13 +73,16 @@ function storedDecks() {
   return db.query('select id from decks order by id')
 }
 
+function touchedRows() {
+  return db.query('select name from temp.touched_tables')
+}
+
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'change-transaction-'))
   path = join(dir, 'device.db')
   db = openNodeDatabase(path)
-  await db.exec('create table decks (id integer primary key)')
-  await db.exec('create table cards (id integer primary key, deck_id integer)')
-  transactions = createChangeTransactions(db, tables)
+  for (const statement of SCHEMA) await db.exec(statement)
+  transactions = await changeTransactions(db, tables)
   heard = heardTables(transactions)
 })
 
@@ -80,65 +92,61 @@ afterEach(async () => {
 })
 
 describe('the tables a change announces', () => {
-  test('a removed parent widens to its cascade descendants, transitively', async () => {
-    await changeNoting(removed(decks))
+  test('a removed parent with children announces the parent and its cascade descendants', async () => {
+    await seedDeckWithCard()
+    await db.exec('insert into reviews (card_id) values (1)')
+
+    await change((queries) => removeDeck(queries))
 
     expect(heard).toEqual([['cards', 'decks', 'reviews']])
   })
 
-  test('a changed parent does not widen', async () => {
-    await changeNoting(changed(decks))
+  test('a removed parent with no children announces the parent only', async () => {
+    await db.exec('insert into decks (id) values (1)')
+
+    await change((queries) => removeDeck(queries))
 
     expect(heard).toEqual([['decks']])
   })
 
-  test('a table reported more than once appears once', async () => {
-    await changeNoting(changed(cards), changed(reviews), removed(cards), removed(decks))
+  test('a set null link announces the parent and the table whose rows it updated', async () => {
+    await seedDeckWithCard()
+    await db.exec('insert into pins (card_id) values (1)')
 
-    expect(heard).toEqual([['cards', 'decks', 'reviews']])
+    await change((queries) => queries.delete(cards).where(eq(cards.id, 1)).catch(driverError))
+
+    expect(heard).toEqual([['cards', 'pins']])
+    expect(await db.query('select card_id from pins')).toEqual([{ card_id: null }])
   })
 
-  test('set null and no-action links do not widen', async () => {
-    await changeNoting(removed(cards))
-    await changeNoting(removed(decks))
+  test('a no-action link refuses the delete and announces nothing', async () => {
+    await db.exec('insert into decks (id) values (1)')
+    await db.exec('insert into links (deck_id) values (1)')
 
-    expect(heard).toEqual([
-      ['cards', 'reviews'],
-      ['cards', 'decks', 'reviews']
-    ])
-  })
+    await expect(change((queries) => removeDeck(queries))).rejects.toThrow(/FOREIGN KEY/)
+    await flushPromises()
 
-  test('a cascade link to a table outside the list throws when the transactions are built', () => {
-    expect(() => createChangeTransactions(db, [cards, reviews])).toThrow(
-      'cards cascades from decks, which the engine was not given'
-    )
+    expect(await storedDecks()).toEqual([{ id: 1 }])
+    expect(heard).toEqual([])
   })
 
   test('several writes in one change are announced once, together', async () => {
-    await transactions.change(async (tx) => {
-      await addDeck(tx, 1)
-      await addDeck(tx, 2)
-      await tx.queries.insert(cards).values({ id: 1, deck_id: 1 }).catch(driverError)
+    await change(async (queries) => {
+      await addDeck(queries, 1)
+      await addDeck(queries, 2)
+      await queries.insert(cards).values({ id: 1, deck_id: 1 }).catch(driverError)
     })
 
     expect(heard).toEqual([['cards', 'decks']])
   })
 
   test('a write that touches no row announces nothing', async () => {
-    await transactions.change(async ({ queries }) => {
+    await change(async (queries) => {
       await queries.update(decks).set({ id: 2 }).where(eq(decks.id, 99)).catch(driverError)
       await queries.delete(decks).catch(driverError)
     })
     await flushPromises()
 
-    expect(heard).toEqual([])
-  })
-
-  test('a raw write lands and announces nothing', async () => {
-    await transactions.change(({ raw }) => raw.exec('insert into decks (id) values (1)'))
-    await flushPromises()
-
-    expect(await storedDecks()).toEqual([{ id: 1 }])
     expect(heard).toEqual([])
   })
 })
@@ -155,7 +163,7 @@ describe('the outcome of a change', () => {
     const seen = []
     transactions.on(() => seen.push(other.all('select id from decks', [])))
 
-    await transactions.change((tx) => addDeck(tx))
+    await change((queries) => addDeck(queries))
 
     expect(await Promise.all(seen)).toEqual([[{ id: 1 }]])
     await other.close()
@@ -163,28 +171,15 @@ describe('the outcome of a change', () => {
 
   test('failed work rolls back, rejects with its own error and announces nothing', async () => {
     const work_error = new Error('work failed')
-    const failing = transactions.change(async (tx) => {
-      await addDeck(tx)
+    const failing = change(async (queries) => {
+      await addDeck(queries)
       throw work_error
     })
 
     await expect(failing).rejects.toBe(work_error)
 
     expect(await storedDecks()).toEqual([])
-
-    await hearNextChange()
-    expect(heard).toEqual([['links']])
-  })
-
-  test('a write to a table outside the list rolls back, rejects and announces nothing', async () => {
-    const stray = transactions.change(async (tx) => {
-      await addDeck(tx)
-      tx.note(changed(runs))
-    })
-
-    await expect(stray).rejects.toThrow('a write touched runs, which the engine was not given')
-
-    expect(await storedDecks()).toEqual([])
+    expect(await touchedRows()).toEqual([])
 
     await hearNextChange()
     expect(heard).toEqual([['links']])
@@ -195,10 +190,12 @@ describe('listening', () => {
   test('an unsubscribed listener hears nothing more', async () => {
     const names = []
     const unsubscribe = transactions.on((touched) => names.push(touched.map(getTableName)))
-    await changeNoting(changed(decks))
+    await change((queries) => addDeck(queries))
 
     unsubscribe()
-    await changeNoting(changed(cards))
+    await change((queries) =>
+      queries.insert(cards).values({ id: 1, deck_id: 1 }).catch(driverError)
+    )
     await flushPromises()
 
     expect(names).toEqual([['decks']])
@@ -211,7 +208,7 @@ describe('listening', () => {
     })
     const later = heardTables(transactions)
 
-    await expect(transactions.change((tx) => addDeck(tx))).resolves.toBeUndefined()
+    await expect(change((queries) => addDeck(queries))).resolves.toBeUndefined()
 
     expect(later).toEqual([['decks']])
   })

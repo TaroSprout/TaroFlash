@@ -254,6 +254,16 @@ describe('deleting a deck', () => {
     expect(touched.names()).toEqual([])
     expect(await unsentIds(db, MEMBER)).toHaveLength(4)
   })
+
+  test('removing a deck with no cards announces the deck table only', async () => {
+    const empty = await addDeck({ title: 'Empty' })
+    const touched = watchDeviceTables()
+
+    await writes.deleteDeck(MEMBER, { id: empty.args.id })
+
+    expect(touched.names()).toEqual(['decks'])
+    expect(await deckRows()).toEqual([])
+  })
 })
 
 describe('member isolation', () => {

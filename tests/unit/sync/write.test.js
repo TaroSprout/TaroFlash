@@ -1,13 +1,12 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { count as countOf, eq } from 'drizzle-orm'
-import { integer, sqliteTable } from 'drizzle-orm/sqlite-core'
 import { driverError } from '@/platform/database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { defineWrite } from '@/sync'
-import { createChangeTransactions } from '@/sync/change-transaction'
 import { changeUpgrades } from '@/sync/upgrades'
 import { runWrite } from '@/sync/write'
+import { changeTransactions } from '@tests/helpers/change-transactions.js'
 import { noteTables, notes, tags } from '@tests/helpers/note-tables.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { pluck } from '@tests/helpers/pluck.js'
@@ -18,8 +17,6 @@ let db
 let log
 let transactions
 let heard
-
-const strays = sqliteTable('strays', { id: integer('id') })
 
 const passArgs = (ctx, input) => input
 
@@ -64,16 +61,6 @@ const removeNotes = defineWrite({
   build: passArgs,
   apply: async (tx) => {
     await tx.delete(notes).catch(driverError)
-  }
-})
-
-const addStray = defineWrite({
-  name: 'add_stray',
-  format: 1,
-  build: passArgs,
-  apply: async (tx, args) => {
-    await tx.insert(notes).values({ body: args.body }).catch(driverError)
-    await tx.insert(strays).values({ id: 1 }).catch(driverError)
   }
 })
 
@@ -146,9 +133,8 @@ beforeEach(async () => {
   await db.exec(
     'create table tags (note_id integer references notes(id) on delete cascade, label text)'
   )
-  await db.exec('create table strays (id integer)')
-  log = await memberLog(db, { tables: noteTables })
-  transactions = createChangeTransactions(db, noteTables)
+  transactions = await changeTransactions(db, noteTables)
+  log = await memberLog(db, { tables: noteTables, transactions })
   heard = heardTables(transactions)
 })
 
@@ -182,6 +168,7 @@ describe('running a write', () => {
 
   test('a delete reports its table as removed, along with the tables that cascade from it', async () => {
     await run(addNote, { body: 'doomed' })
+    await db.exec("insert into tags (note_id, label) select id, 'kept' from notes")
 
     await run(removeNotes, null)
 
@@ -311,16 +298,6 @@ describe('failures', () => {
     await expect(run(clashingWrite, { body: 'unlogged' })).rejects.toThrow('append refused')
 
     expect(await count('notes')).toBe(0)
-    expect(await count('unsent_changes')).toBe(0)
-  })
-
-  test('a write to a table the engine was not given leaves no rows, no entry and throws', async () => {
-    await expect(run(addStray, { body: 'stray' })).rejects.toThrow(
-      'a write touched strays, which the engine was not given'
-    )
-
-    expect(await count('notes')).toBe(0)
-    expect(await count('strays')).toBe(0)
     expect(await count('unsent_changes')).toBe(0)
   })
 })

@@ -305,10 +305,10 @@ describe('deleting a card', () => {
   test('a pulled delete re-runs reads of the card with its review, review logs and mods', async () => {
     const deck_id = await addDeck()
     const gone = await addCard(deck_id)
-    await seedCardHistory(db, gone, 'gone')
     const log = sentLog(sendMock)
     pullMock.mockImplementationOnce(async () => ({ entries: log(), has_more: false }))
     await startSync().follow(MEMBER)
+    await seedCardHistory(db, gone, 'gone')
     const probes = cardProbes()
     const removal = pulledEntry({ write_name: 'delete_card', args: { id: gone } })
     pullMock.mockResolvedValueOnce({ entries: log([removal]), has_more: false })
