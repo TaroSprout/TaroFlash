@@ -1,5 +1,5 @@
 import { createRetryTimer } from '@/utils/retry/backoff'
-import { applyPage, fetchPage, type PullChanges } from './pull'
+import { fetchPage, landPage, type PullChanges } from './pull'
 import type { RemotePull, RemoteSend } from './remote'
 import type { RetryTarget } from './retry-policy'
 import { SEND_BATCH_LIMIT, sendBatch, type SendChanges } from './send'
@@ -54,7 +54,7 @@ async function sendAll(pass: Pass, member: string): Promise<boolean> {
   while (true) {
     if (!pass.proceeds(member)) return false
 
-    const batch = await pass.changes.readUnsent(member, SEND_BATCH_LIMIT)
+    const batch = await pass.changes.unsent(member, SEND_BATCH_LIMIT)
 
     if (batch.length === 0) return true
 
@@ -74,7 +74,7 @@ async function pullAll(pass: Pass, member: string): Promise<PassEnd> {
 
     if (!pass.proceeds(member)) return 'cut'
 
-    const status = await applyPage(pass.changes, member, page)
+    const status = await landPage(pass.changes, member, page)
 
     if (status !== 'more') return status
   }

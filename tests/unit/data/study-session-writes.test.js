@@ -3,7 +3,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { deviceTables } from '@/data/device-tables'
 import { openDeviceEngine, replayEntries } from '@tests/helpers/device-engine.js'
 import { firstRow } from '@tests/helpers/query-rows.js'
-import { pendingLog, unsentIds } from '@tests/helpers/unsent-changes.js'
+import { unsentEntries, unsentIds } from '@tests/helpers/unsent-changes.js'
 import { watchTouched } from '@tests/helpers/watch-probes.js'
 
 const MEMBER = 'member-a'
@@ -88,7 +88,7 @@ describe('starting a session', () => {
       closed_at: null,
       round_recorded_at: null
     })
-    const entries = await (await pendingLog(db)).unsent(MEMBER)
+    const entries = await unsentEntries(db, MEMBER)
     expect(entries).toHaveLength(1)
     expect(entries[0]).toMatchObject({
       write_name: 'start_session',
@@ -203,7 +203,7 @@ describe('replaying the log', () => {
     await writes.closeSession(MEMBER, { session_id: first })
     const second = await startSession()
     await recordRound(second, true)
-    const entries = await (await pendingLog(db)).unsent(MEMBER)
+    const entries = await unsentEntries(db, MEMBER)
     const sessions = await rowsOf('study_sessions')
     const runs = await rowsOf('runs')
 

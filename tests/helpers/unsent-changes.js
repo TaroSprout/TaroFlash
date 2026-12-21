@@ -1,21 +1,33 @@
-import { createPendingLog } from '@/sync/pending-log'
+import { createChangeTransactions } from '@/sync/change-transaction'
+import { createMemberLog } from '@/sync/member-log'
 import { createWriteRegistry } from '@/sync/registry'
 import { pluck } from './pluck.js'
 
-export function pendingLog(db, { tables = [], writes = [] } = {}) {
+export function memberLog(
+  db,
+  { tables = [], writes = [], transactions = createChangeTransactions(db, tables) } = {}
+) {
   const registry = createWriteRegistry()
   registry.register(writes)
-  return createPendingLog(db, tables, registry)
+  return createMemberLog(db, { tables, registry, transactions })
 }
 
 export async function unsentEntries(db, member_id = 'member-a') {
-  const log = await pendingLog(db)
+  const log = await memberLog(db)
   return log.unsent(member_id)
 }
 
 export async function pendingEntries(db, member_id = 'member-a') {
-  const log = await pendingLog(db)
-  return log.pending(member_id)
+  const rows = await db.query(
+    'select change_id, member_id, write_name, format, args from unsent_changes where member_id = ? order by position',
+    [member_id]
+  )
+  return rows.map((row) => ({ ...row, args: JSON.parse(row.args) }))
+}
+
+export async function cursorOf(db, member_id = 'member-a') {
+  const log = await memberLog(db)
+  return log.cursor(member_id)
 }
 
 export async function unsentIds(db, member_id = 'member-a') {

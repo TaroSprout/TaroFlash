@@ -4,13 +4,12 @@ import { driverError } from '@/platform/database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { defineWrite } from '@/sync'
 import { createDeviceEngine } from '@/sync/engine'
-import { readCursor } from '@/sync/pulled-page'
 import { changeUpgrades } from '@/sync/upgrades'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
-import { unsentIds } from '@tests/helpers/unsent-changes.js'
+import { cursorOf, unsentIds } from '@tests/helpers/unsent-changes.js'
 import { noteTables, notes, tags } from '@tests/helpers/note-tables.js'
 import { watchProbe, watchProbes } from '@tests/helpers/watch-probes.js'
 
@@ -244,8 +243,8 @@ describe('startSync', () => {
 
     expect(sendMock.mock.calls[0][0].map((change) => change.change_id)).toEqual(made)
     expect(await unsentIds(db)).toEqual([])
-    expect(await readCursor(db, 'member-a')).toBe(4)
-    expect(await readCursor(db, 'member-b')).toBe(0)
+    expect(await cursorOf(db, 'member-a')).toBe(4)
+    expect(await cursorOf(db, 'member-b')).toBe(0)
   })
 
   test('a second start while one is running throws', () => {

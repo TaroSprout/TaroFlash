@@ -12,7 +12,7 @@ import { noteTables, notes, tags } from '@tests/helpers/note-tables.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { pluck } from '@tests/helpers/pluck.js'
 import { heardTables } from '@tests/helpers/table-names.js'
-import { pendingLog } from '@tests/helpers/unsent-changes.js'
+import { memberLog } from '@tests/helpers/unsent-changes.js'
 
 let db
 let log
@@ -147,7 +147,7 @@ beforeEach(async () => {
     'create table tags (note_id integer references notes(id) on delete cascade, label text)'
   )
   await db.exec('create table strays (id integer)')
-  log = await pendingLog(db, { tables: noteTables })
+  log = await memberLog(db, { tables: noteTables })
   transactions = createChangeTransactions(db, noteTables)
   heard = heardTables(transactions)
 })

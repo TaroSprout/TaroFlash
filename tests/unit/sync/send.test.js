@@ -9,7 +9,7 @@ import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { notes } from '@tests/helpers/note-tables.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
-import { lastUnsentId, pendingLog, sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
+import { lastUnsentId, pendingEntries, sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
 
 const sendMock = vi.fn()
 const pullMock = vi.fn()
@@ -27,7 +27,7 @@ function echo(outgoing) {
 }
 
 async function pendingIds(database, member_id = 'member-a') {
-  const entries = await (await pendingLog(database)).pending(member_id)
+  const entries = await pendingEntries(database, member_id)
   return entries.map(({ change_id }) => change_id)
 }
 

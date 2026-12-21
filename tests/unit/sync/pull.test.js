@@ -5,13 +5,12 @@ import { driverError } from '@/platform/database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { createDeviceEngine } from '@/sync/engine'
 import { PULL_PAGE_LIMIT } from '@/sync/pull'
-import { readCursor } from '@/sync/pulled-page'
 import { changeUpgrades } from '@/sync/upgrades'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
-import { lastUnsentId, undoJournal, unsentIds } from '@tests/helpers/unsent-changes.js'
+import { cursorOf, lastUnsentId, undoJournal, unsentIds } from '@tests/helpers/unsent-changes.js'
 import { noteTables, notes as notesTable, tags as tagsTable } from '@tests/helpers/note-tables.js'
 import { watchProbes } from '@tests/helpers/watch-probes.js'
 
@@ -146,7 +145,7 @@ describe('applying a pulled page', () => {
     await apply([entry('add_note', { id: 'n1', body: 'a' })])
 
     expect(await cursor()).toBe(1)
-    expect(await readCursor(db, 'member-a')).toBe(1)
+    expect(await cursorOf(db, 'member-a')).toBe(1)
   })
 
   test('replays unsent changes on top of the page', async () => {

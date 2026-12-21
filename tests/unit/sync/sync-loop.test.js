@@ -6,7 +6,6 @@ import { sql } from 'drizzle-orm'
 
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { createDeviceEngine } from '@/sync/engine'
-import { readCursor } from '@/sync/pulled-page'
 import { SEND_BATCH_LIMIT } from '@/sync/send'
 import { SYNC_INTERVAL_MS } from '@/sync/sync-loop'
 import { changeUpgrades } from '@/sync/upgrades'
@@ -19,7 +18,7 @@ import { columnValues } from '@tests/helpers/query-rows.js'
 import { holdOnce } from '@tests/helpers/spies.js'
 import { pluck } from '@tests/helpers/pluck.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
-import { pendingLog, sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
+import { cursorOf, sentIds, unsentEntries, unsentIds } from '@tests/helpers/unsent-changes.js'
 import { setDocumentVisibility } from '@tests/helpers/visibility.js'
 
 const FIRST_BACKOFF_MS = 2_000
@@ -67,7 +66,7 @@ function loggedWith(entries, body) {
 
 async function record(body, member_id = 'member-a') {
   await engine.writes.addNote(member_id, { body })
-  const unsent = await (await pendingLog(db)).unsent(member_id)
+  const unsent = await unsentEntries(db, member_id)
   const logged = loggedWith(unsent, body) ?? loggedWith(server.entries(member_id), body)
   return logged.change_id
 }
@@ -603,7 +602,7 @@ describe('needing an update', () => {
     expect(serverIds()).toContain(held)
     expect(await unsentIds(db)).toEqual([])
     expect(await noteBodies()).toContain('newer')
-    expect(await readCursor(db, 'member-a')).toBe(2)
+    expect(await cursorOf(db, 'member-a')).toBe(2)
     expect(halts).not.toHaveBeenCalled()
   })
 })
@@ -641,7 +640,7 @@ describe('reloading', () => {
     follow('member-a')
     await settle()
 
-    const left = await (await pendingLog(reopened)).unsent('member-a')
+    const left = await unsentEntries(reopened, 'member-a')
     await reopened.close()
 
     expect(serverIds()).toEqual(ids)

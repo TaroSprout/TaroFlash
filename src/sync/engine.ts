@@ -3,11 +3,9 @@ import { readOnly, type Database } from '@/platform/database'
 import { createIsolatedHook, type EventHook } from '@/utils/event-hook'
 import { createChangeTransactions, type ChangeTransactions } from './change-transaction'
 import { createLiveReads, type ReadListener } from './live-reads'
-import { createPendingLog, type PendingLog } from './pending-log'
-import { applyPulledPage, readCursor } from './pulled-page'
+import { createMemberLog, type MemberLog } from './member-log'
 import type { Read, ReadCall } from './read'
-import { createWriteRegistry, type WriteRegistry } from './registry'
-import type { PulledEntry } from './remote'
+import { createWriteRegistry } from './registry'
 import { startMemberSync, type SyncChanges, type SyncSpec } from './sync-loop'
 import {
   eraseWrite,
@@ -39,10 +37,8 @@ export type DeviceEngine<W extends WriteSet> = {
 }
 
 type EngineParts = {
-  db: Database
-  registry: WriteRegistry
   transactions: ChangeTransactions
-  log: PendingLog
+  log: MemberLog
   logged: EventHook<string>
 }
 
@@ -66,18 +62,6 @@ function writePort<W extends WriteSet>(parts: EngineParts, writes: W) {
   })
 
   return Object.fromEntries(calls) as WritePort<W>
-}
-
-function syncChanges({ db, registry, transactions, log }: EngineParts): SyncChanges {
-  const store = { transactions, registry, log }
-
-  return {
-    readUnsent: (member_id: string, limit?: number) => log.unsent(member_id, limit),
-    markSent: (change_ids: readonly string[]) => log.markSent(change_ids),
-    readCursor: (member_id: string) => readCursor(db, member_id),
-    applyPulledPage: (member_id: string, entries: readonly PulledEntry[]) =>
-      applyPulledPage(store, member_id, entries)
-  }
 }
 
 function syncStarter(changes: SyncChanges, logged: EventHook<string>) {
@@ -111,16 +95,15 @@ export async function createDeviceEngine<W extends WriteSet>(
 
   registry.register(erased)
 
-  const log = await createPendingLog(db, tables, registry)
+  const log = await createMemberLog(db, { tables, registry, transactions })
   const reader = readOnly(db)
   const reads: ReadPort = createLiveReads(reader, transactions)
 
-  const parts = { db, registry, transactions, log, logged }
-  const changes = syncChanges(parts)
+  const parts = { transactions, log, logged }
 
   return {
     writes: writePort(parts, writes),
     reads,
-    startSync: syncStarter(changes, logged)
+    startSync: syncStarter(log, logged)
   }
 }
