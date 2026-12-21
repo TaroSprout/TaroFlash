@@ -1,5 +1,4 @@
-import { and, eq, gt, isNull, notExists, sql } from 'drizzle-orm'
-import { alias } from 'drizzle-orm/sqlite-core'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { AwardableMoonKey } from '@shared/moons'
 import { BOSS_EVERY } from '@shared/run-climb'
 import { driverError, type TypedQueries } from '@/platform/database'
@@ -24,20 +23,10 @@ function bossCleared() {
   return and(cleared, on_boss)
 }
 
-function runAtNextStage(member_id: string) {
-  const run_stage = sql`(select ${runs.stage} from ${runs} where ${runs.member_id} = ${member_id})`
+function lastMovedRun(member_id: string) {
+  const round_session = sql`(select ${runs.round_session_id} from ${runs} where ${runs.member_id} = ${member_id})`
 
-  return sql`${run_stage} = ${studySessions.round_stage} + 1`
-}
-
-function noLaterRound(tx: TypedQueries, member_id: string) {
-  const later = alias(studySessions, 'later')
-  const same_member = eq(later.member_id, member_id)
-  const recorded_after = gt(later.round_recorded_at, studySessions.round_recorded_at)
-  const where = and(same_member, recorded_after)
-  const later_rounds = tx.select({ id: later.id }).from(later).where(where)
-
-  return notExists(later_rounds)
+  return sql`${studySessions.id} = ${round_session}`
 }
 
 function stampMoon(tx: TypedQueries, args: ChooseMoonArgs, member_id: string) {
@@ -45,9 +34,8 @@ function stampMoon(tx: TypedQueries, args: ChooseMoonArgs, member_id: string) {
   const own_session = ownRow(studySessions, session_id, member_id)
   const not_chosen = isNull(studySessions.chosen_moon)
   const boss_cleared = bossCleared()
-  const run_waiting = runAtNextStage(member_id)
-  const latest_round = noLaterRound(tx, member_id)
-  const where = and(own_session, not_chosen, boss_cleared, run_waiting, latest_round)
+  const moved_run = lastMovedRun(member_id)
+  const where = and(own_session, not_chosen, boss_cleared, moved_run)
 
   return tx
     .update(studySessions)

@@ -159,6 +159,7 @@ describe('recording a round', () => {
       stage: 2,
       tier: 0,
       moons: [],
+      round_session_id: session_id,
       updated_at: RECORDED
     })
   })
@@ -279,19 +280,25 @@ describe('choosing a moon', () => {
     expect(await unsentIds(db, MEMBER)).toHaveLength(5)
   })
 
-  test('a boss round with a later round recorded changes no row and is still logged', async () => {
-    const session_id = await bossCleared()
-    await db.exec(
-      'insert into study_sessions (id, member_id, created_at, round_recorded_at) values (?, ?, ?, ?)',
-      ['later-session', MEMBER, LATER, LATER]
-    )
+  test('an old boss round after a fail and a re-climb changes no row, while the new boss round applies', async () => {
+    const old_boss = await bossCleared()
+    await recordRound(await startSession(), false)
+    await recordRound(await startSession(), true)
+    await recordRound(await startSession(), true)
+    const new_boss = await startSession()
+    await recordRound(new_boss, true)
 
-    const touched = await touchedBy(() => chooseMoon(session_id))
+    const touched = await touchedBy(() => chooseMoon(old_boss))
 
     expect(touched).toEqual([])
-    expect(await sessionRow(session_id)).toMatchObject({ chosen_moon: null })
+    expect(await sessionRow(old_boss)).toMatchObject({ chosen_moon: null })
     expect(await runRow()).toMatchObject({ stage: 4, moons: [] })
-    expect(await unsentIds(db, MEMBER)).toHaveLength(3)
+
+    await chooseMoon(new_boss)
+
+    expect(await sessionRow(new_boss)).toMatchObject({ chosen_moon: 'full_moon' })
+    expect(await runRow()).toMatchObject({ stage: 4, moons: ['full_moon'] })
+    expect(await unsentIds(db, MEMBER)).toHaveLength(12)
   })
 
   test('another member session changes no row and is still logged', async () => {

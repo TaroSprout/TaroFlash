@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { createChangeServer } from '@tests/helpers/change-server.js'
 import {
   createdId,
@@ -155,6 +155,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  vi.useRealTimers()
   await device_a.close()
   await device_b.close()
 })
@@ -484,6 +485,26 @@ describe('a moon chosen on one device', () => {
     expect(JSON.parse(run.moons)).toEqual([])
     expect(await pendingEntries(device_a.db, MEMBER)).toEqual([])
     expect(await pendingEntries(device_b.db, MEMBER)).toEqual([])
+  })
+
+  test('a boss clear after rounds from a device with a fast clock still takes a choice', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(T3))
+    await playRound(device_a, true)
+    await playRound(device_a, true)
+    await sync(device_a, device_b)
+
+    vi.setSystemTime(new Date(T1))
+    const session_id = await playRound(device_b, true)
+    await chooseMoon(device_b, session_id)
+    await catchUp()
+
+    const sessions = await bothDevices('study_sessions', 'id')
+    expect(sessions).toContainEqual(
+      expect.objectContaining({ id: session_id, chosen_moon: 'full_moon' })
+    )
+    const [run] = await bothDevices('runs', 'member_id')
+    expect(JSON.parse(run.moons)).toEqual(['full_moon'])
   })
 })
 

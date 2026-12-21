@@ -1,0 +1,1 @@
+ALTER TABLE `runs` ADD `round_session_id` text;
