@@ -12,6 +12,7 @@ import {
   seedDeck
 } from '@tests/helpers/device-engine.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
+import { seedCardHistory } from '@tests/helpers/study-rows.js'
 import { pendingEntries, unsentEntries } from '@tests/helpers/unsent-changes.js'
 
 const MEMBER = 'member-a'
@@ -298,6 +299,26 @@ describe('two devices for one member', () => {
 
     expect(await rowsOf(device_a, 'decks', 'id')).toEqual([])
     expect(await rowsOf(device_a, 'cards', 'id')).toEqual([])
+  })
+
+  test('a card deleted but unsent stays gone with its review, review logs and mods through a pull, and the second device matches after the send', async () => {
+    const { card_id } = await sharedCard()
+    await seedCardHistory(device_a.db, card_id, 'shared')
+    await seedCardHistory(device_b.db, card_id, 'shared')
+
+    await device_b.engine.writes.editCard(MEMBER, { id: card_id, fields: { front_text: 'edit' } })
+    await device_b.pass(MEMBER)
+    await device_a.pullWhile(() => device_a.engine.writes.deleteCard(MEMBER, { id: card_id }))
+
+    for (const table of ['cards', 'reviews', 'review_logs', 'card_mods']) {
+      expect(await rowsOf(device_a, table, 'rowid')).toEqual([])
+    }
+
+    await sync(device_a, device_b)
+
+    for (const table of ['cards', 'reviews', 'review_logs', 'card_mods']) {
+      expect(await bothDevices(table, 'rowid')).toEqual([])
+    }
   })
 
   test('an unsent rating pulled over keeps one log and schedules from the latest review', async () => {
