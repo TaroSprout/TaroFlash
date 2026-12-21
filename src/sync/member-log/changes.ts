@@ -1,8 +1,8 @@
 import { typedQueries, type Executor } from '@/platform/database'
+import type { ChangeCapture } from '../change-capture'
 import type { WriteRegistry } from '../registry'
 import type { OutgoingChange } from '../remote'
 import type { ReplayableWrite } from '../write'
-import { journaled } from './journal'
 
 export type Change<Args = unknown> = { write: ReplayableWrite<Args>; args: Args }
 
@@ -26,12 +26,10 @@ export function applyChange<Args>(
   return write.apply(queries, args, member_id)
 }
 
-export function applyJournaled<Args>(
-  tx: Executor,
-  member_id: string,
-  change: LoggedChange<Args>
-): Promise<void> {
-  const apply = () => applyChange(tx, member_id, change)
+export function journaledApply(capture: Pick<ChangeCapture, 'journaled'>) {
+  return <Args>(tx: Executor, member_id: string, change: LoggedChange<Args>): Promise<void> => {
+    const apply = () => applyChange(tx, member_id, change)
 
-  return journaled(tx, change.change_id, apply)
+    return capture.journaled(tx, change.change_id, apply)
+  }
 }

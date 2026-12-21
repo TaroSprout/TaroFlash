@@ -6,7 +6,7 @@ import { flushPromises } from '@vue/test-utils'
 import { eq, getTableName } from 'drizzle-orm'
 import { integer, sqliteTable } from 'drizzle-orm/sqlite-core'
 import { driverError, typedQueries } from '@/platform/database'
-import { changeTransactions } from '@tests/helpers/change-transactions.js'
+import { installChangeCapture } from '@/sync/change-capture'
 import { nodeConnection, openNodeDatabase } from '@tests/helpers/node-database.js'
 import { heardTables } from '@tests/helpers/table-names.js'
 
@@ -44,11 +44,11 @@ const SCHEMA = [
 let dir
 let path
 let db
-let transactions
+let capture
 let heard
 
 function change(work) {
-  return transactions.change((tx) => work(typedQueries(tx)))
+  return capture.change((tx) => work(typedQueries(tx)))
 }
 
 async function addDeck(queries, id = 1) {
@@ -78,12 +78,12 @@ function touchedRows() {
 }
 
 beforeEach(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'change-transaction-'))
+  dir = mkdtempSync(join(tmpdir(), 'change-capture-'))
   path = join(dir, 'device.db')
   db = openNodeDatabase(path)
   for (const statement of SCHEMA) await db.exec(statement)
-  transactions = await changeTransactions(db, tables)
-  heard = heardTables(transactions)
+  capture = await installChangeCapture(db, tables)
+  heard = heardTables(capture)
 })
 
 afterEach(async () => {
@@ -155,13 +155,13 @@ describe('the outcome of a change', () => {
   test('resolves to what its work returned', async () => {
     const result = { made: 1 }
 
-    await expect(transactions.change(async () => result)).resolves.toBe(result)
+    await expect(capture.change(async () => result)).resolves.toBe(result)
   })
 
   test('is announced only once another connection can see its rows', async () => {
     const other = nodeConnection(path)
     const seen = []
-    transactions.on(() => seen.push(other.all('select id from decks', [])))
+    capture.on(() => seen.push(other.all('select id from decks', [])))
 
     await change((queries) => addDeck(queries))
 
@@ -189,7 +189,7 @@ describe('the outcome of a change', () => {
 describe('listening', () => {
   test('an unsubscribed listener hears nothing more', async () => {
     const names = []
-    const unsubscribe = transactions.on((touched) => names.push(touched.map(getTableName)))
+    const unsubscribe = capture.on((touched) => names.push(touched.map(getTableName)))
     await change((queries) => addDeck(queries))
 
     unsubscribe()
@@ -203,13 +203,27 @@ describe('listening', () => {
   })
 
   test('a throwing listener neither fails the change nor silences later listeners', async () => {
-    transactions.on(() => {
+    capture.on(() => {
       throw new Error('listener failed')
     })
-    const later = heardTables(transactions)
+    const later = heardTables(capture)
 
     await expect(change((queries) => addDeck(queries))).resolves.toBeUndefined()
 
     expect(later).toEqual([['decks']])
+  })
+})
+
+describe('the table shapes an install reads', () => {
+  test('lists each table with its primary key, falling back to rowid for a keyless table', () => {
+    const keys = capture.shapes.map(({ name, key }) => [name, key])
+
+    expect(keys).toEqual([
+      ['decks', ['id']],
+      ['cards', ['id']],
+      ['reviews', ['rowid']],
+      ['pins', ['rowid']],
+      ['links', ['rowid']]
+    ])
   })
 })

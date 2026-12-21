@@ -1,16 +1,13 @@
-import { createChangeTransactions } from '@/sync/change-transaction'
-import { createMemberLog, installTriggers } from '@/sync/member-log'
+import { installChangeCapture } from '@/sync/change-capture'
+import { createMemberLog } from '@/sync/member-log'
 import { createWriteRegistry } from '@/sync/registry'
 import { pluck } from './pluck.js'
 
-export async function memberLog(
-  db,
-  { tables = [], writes = [], transactions = createChangeTransactions(db, tables) } = {}
-) {
-  const shapes = await installTriggers(db, tables)
+export async function memberLog(db, { tables = [], writes = [], capture } = {}) {
+  const installed = capture ?? (await installChangeCapture(db, tables))
   const registry = createWriteRegistry()
   registry.register(writes)
-  return createMemberLog(db, { shapes, registry, transactions })
+  return createMemberLog(db, { capture: installed, registry })
 }
 
 export async function unsentEntries(db, member_id = 'member-a') {

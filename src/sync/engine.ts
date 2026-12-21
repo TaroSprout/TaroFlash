@@ -1,9 +1,9 @@
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
 import { readOnly, type Database } from '@/platform/database'
 import { createIsolatedHook, type EventHook } from '@/utils/event-hook'
-import { createChangeTransactions, type ChangeTransactions } from './change-transaction'
+import { installChangeCapture, type ChangeCapture } from './change-capture'
 import { createLiveReads, type ReadListener } from './live-reads'
-import { createMemberLog, installTriggers, type MemberLog } from './member-log'
+import { createMemberLog, type MemberLog } from './member-log'
 import type { Read, ReadCall } from './read'
 import { createWriteRegistry } from './registry'
 import { startMemberSync, type SyncChanges, type SyncSpec } from './sync-loop'
@@ -37,16 +37,16 @@ export type DeviceEngine<W extends WriteSet> = {
 }
 
 type EngineParts = {
-  transactions: ChangeTransactions
+  capture: Pick<ChangeCapture, 'change'>
   log: MemberLog
   logged: EventHook<string>
 }
 
 function writeCall(parts: EngineParts, write: Write<unknown, unknown, unknown>) {
-  const { transactions, log, logged } = parts
+  const { capture, log, logged } = parts
 
   return async (member_id: string, input: unknown): Promise<unknown> => {
-    const response = await runWrite({ transactions, log }, write, { member_id, input })
+    const response = await runWrite({ capture, log }, write, { member_id, input })
 
     void logged.emit(member_id)
 
@@ -94,13 +94,12 @@ export async function createDeviceEngine<W extends WriteSet>(
 
   registry.register(erased)
 
-  const shapes = await installTriggers(db, tables)
-  const transactions = createChangeTransactions(db, tables)
-  const log = createMemberLog(db, { shapes, registry, transactions })
+  const capture = await installChangeCapture(db, tables)
+  const log = createMemberLog(db, { capture, registry })
   const reader = readOnly(db)
-  const reads: ReadPort = createLiveReads(reader, transactions)
+  const reads: ReadPort = createLiveReads(reader, capture)
 
-  const parts = { transactions, log, logged }
+  const parts = { capture, log, logged }
 
   return {
     writes: writePort(parts, writes),

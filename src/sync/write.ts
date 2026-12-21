@@ -1,5 +1,5 @@
 import { typedQueries, type Executor, type TypedQueries } from '@/platform/database'
-import type { ChangeTransactions } from './change-transaction'
+import type { ChangeCapture } from './change-capture'
 import type { MemberLog } from './member-log'
 
 export type ApplyWrite<Args> = (tx: TypedQueries, args: Args, member_id: string) => Promise<void>
@@ -41,7 +41,7 @@ export type ReplayableWrite<Args = unknown> = Pick<
 
 export type WriteCall<Input> = { member_id: string; input: Input }
 
-export type WriteStore = { transactions: ChangeTransactions; log: Pick<MemberLog, 'record'> }
+export type WriteStore = { capture: Pick<ChangeCapture, 'change'>; log: Pick<MemberLog, 'record'> }
 
 export function defineWrite<Input, Args, Response = void>(
   write: Write<Input, Args, Response>
@@ -78,5 +78,5 @@ export function runWrite<Input, Args, Response>(
 ): Promise<Response | undefined> {
   const run = buildAndRecord(store.log, write, call)
 
-  return store.transactions.change(run)
+  return store.capture.change(run)
 }
