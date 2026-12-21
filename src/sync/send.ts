@@ -1,12 +1,9 @@
 import type { OutgoingChange, RemoteSend } from './remote'
-import type { UnsentChange } from './pending-log'
+import type { MemberLog, UnsentChange } from './member-log'
 
 export const SEND_BATCH_LIMIT = 500
 
-export type SendChanges = {
-  readUnsent: (member_id: string, limit?: number) => Promise<UnsentChange[]>
-  markSent: (change_ids: readonly string[]) => Promise<void>
-}
+export type SendChanges = Pick<MemberLog, 'unsent' | 'markSent'>
 
 function outgoing({ change_id, write_name, format, args }: UnsentChange): OutgoingChange {
   return { change_id, write_name, format, args }

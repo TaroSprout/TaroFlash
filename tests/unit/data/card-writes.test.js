@@ -16,7 +16,7 @@ import {
 } from '@tests/helpers/device-engine.js'
 import { columnValues, firstRow } from '@tests/helpers/query-rows.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
-import { pendingLog, unsentIds } from '@tests/helpers/unsent-changes.js'
+import { unsentEntries, unsentIds } from '@tests/helpers/unsent-changes.js'
 import { seedCardHistory } from '@tests/helpers/study-rows.js'
 import { pulledEntry, sentLog } from '@tests/helpers/pulled-entry.js'
 import { liveIds, watchProbes, watchTouched } from '@tests/helpers/watch-probes.js'
@@ -115,9 +115,7 @@ describe('placing a new card', () => {
     await addCard(deck_id)
 
     await Promise.all([createCard(deck_id), createCard(deck_id)])
-    const [first, second] = (await (await pendingLog(db)).unsent(MEMBER))
-      .slice(-2)
-      .map(({ args }) => args)
+    const [first, second] = (await unsentEntries(db, MEMBER)).slice(-2).map(({ args }) => args)
 
     expect(first.fields.rank).not.toBe(second.fields.rank)
     expect((await deckOrder(deck_id)).slice(1)).toEqual([first.id, second.id])
@@ -330,7 +328,7 @@ describe('replaying the log', () => {
     await addCard(deck_id, { after: kept, before: gone })
     await writes.editCard(MEMBER, { id: kept, fields: { front_text: 'Two' } })
     await writes.deleteCard(MEMBER, { id: gone })
-    const entries = await (await pendingLog(db)).unsent(MEMBER)
+    const entries = await unsentEntries(db, MEMBER)
     const before = await cardRows()
 
     await replayEntries(db, entries)
@@ -349,7 +347,7 @@ describe('replaying the log', () => {
     const lost = await addCard(gone_deck)
     const kept = await addCard(kept_deck)
     await writes.editCard(MEMBER, { id: kept, fields: { front_text: 'Edited' } })
-    const entries = await (await pendingLog(db)).unsent(MEMBER)
+    const entries = await unsentEntries(db, MEMBER)
     const card_entries = entries.filter((entry) => entry.write_name.endsWith('_card'))
     await db.exec('delete from decks where id = ?', [gone_deck])
     await db.exec('delete from cards')

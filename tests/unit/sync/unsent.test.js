@@ -4,18 +4,18 @@ import { join } from 'node:path'
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { sql } from 'drizzle-orm'
 import { upgradeDatabase } from '@/platform/database/upgrade'
-import { createChangeTransactions } from '@/sync/change-transaction'
 import { createDeviceEngine } from '@/sync/engine'
 import { changeUpgrades } from '@/sync/upgrades'
 import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { notes } from '@tests/helpers/note-tables.js'
+import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { pluck } from '@tests/helpers/pluck.js'
 import {
   lastUnsentId,
+  memberLog,
   pendingEntries,
-  pendingLog,
   seedUnsent,
   unsentEntries
 } from '@tests/helpers/unsent-changes.js'
@@ -57,21 +57,22 @@ async function pendingBodies(member_id = 'member-a') {
 }
 
 async function markSent(database, change_ids) {
-  const log = await pendingLog(database)
+  const log = await memberLog(database)
   await log.markSent(change_ids)
 }
 
 async function settlePulled(member_id, pulled_ids) {
-  const log = await pendingLog(db, { tables: [notes], writes: [replayNothing] })
-  const transactions = createChangeTransactions(db, [notes])
-  const apply = async () => {}
+  const log = await memberLog(db, { tables: [notes], writes: [replayNothing] })
+  const entries = pulled_ids.map((change_id, index) =>
+    pulledEntry({ seq: index + 1, change_id, write_name: 'add_note', args: {} })
+  )
 
-  await transactions.change((tx) => log.rebase(tx, member_id, { pulled_ids, apply }))
+  await log.applyPage(member_id, entries)
 }
 
 beforeEach(async () => {
   db = await openChanges()
-  engine = createDeviceEngine(db, { writes: { addNote }, tables: [notes] })
+  engine = await createDeviceEngine(db, { writes: { addNote }, tables: [notes] })
 })
 
 afterEach(async () => {
@@ -147,10 +148,10 @@ describe('settling pulled entries', () => {
     expect(await pendingBodies()).toEqual(['first'])
   })
 
-  test('an empty list settles nothing', async () => {
+  test('a page holding only an unknown change settles nothing', async () => {
     await record('kept')
 
-    await settlePulled('member-a', [])
+    await settlePulled('member-a', ['unknown'])
 
     expect(await pendingBodies()).toEqual(['kept'])
   })
@@ -170,12 +171,8 @@ describe('persistence', () => {
   test('entries survive closing and reopening the database', async () => {
     const path = join(dir, 'device.db')
     const file_db = await openChanges(path)
-    await createDeviceEngine(file_db, {
-      writes: { addNote },
-      tables: [notes]
-    }).writes.addNote('member-a', {
-      body: 'kept'
-    })
+    const file_engine = await createDeviceEngine(file_db, { writes: { addNote }, tables: [notes] })
+    await file_engine.writes.addNote('member-a', { body: 'kept' })
     const made = await lastUnsentId(file_db)
     await file_db.close()
 
@@ -189,7 +186,7 @@ describe('persistence', () => {
   test('a change marked sent is still pending, and still not unsent, after reopening', async () => {
     const path = join(dir, 'device.db')
     const file_db = await openChanges(path)
-    const file_engine = createDeviceEngine(file_db, { writes: { addNote }, tables: [notes] })
+    const file_engine = await createDeviceEngine(file_db, { writes: { addNote }, tables: [notes] })
     await file_engine.writes.addNote('member-a', { body: 'sent' })
     const made = await lastUnsentId(file_db)
     await markSent(file_db, [made])

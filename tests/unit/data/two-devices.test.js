@@ -12,7 +12,7 @@ import {
   seedDeck
 } from '@tests/helpers/device-engine.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
-import { pendingLog } from '@tests/helpers/unsent-changes.js'
+import { pendingEntries, unsentEntries } from '@tests/helpers/unsent-changes.js'
 
 const MEMBER = 'member-a'
 const OTHER = 'member-b'
@@ -213,15 +213,15 @@ describe('two devices for one member', () => {
     await writes.createDeck(MEMBER, { title: 'Offline two' })
     await device_a.pass(MEMBER)
 
-    const held = await (await pendingLog(device_a.db)).unsent(MEMBER)
+    const held = await unsentEntries(device_a.db, MEMBER)
     expect(held.map((entry) => entry.change_id)[0]).toBe(first.change_id)
     expect(held).toHaveLength(2)
 
     server.setOffline(false)
     await sync(device_a, device_b)
 
-    expect(await (await pendingLog(device_a.db)).unsent(MEMBER)).toEqual([])
-    expect(await (await pendingLog(device_a.db)).pending(MEMBER)).toEqual([])
+    expect(await unsentEntries(device_a.db, MEMBER)).toEqual([])
+    expect(await pendingEntries(device_a.db, MEMBER)).toEqual([])
     const titles = (await rowsOf(device_b, 'decks', 'id')).map((deck) => deck.title).sort()
     expect(titles).toEqual(['Offline one', 'Offline two'])
   })
@@ -380,8 +380,8 @@ describe('a change sent before its pull', () => {
     await roundsCrossInFlight()
     await catchUp()
 
-    expect(await (await pendingLog(device_a.db)).pending(MEMBER)).toEqual([])
-    expect(await (await pendingLog(device_b.db)).pending(MEMBER)).toEqual([])
+    expect(await pendingEntries(device_a.db, MEMBER)).toEqual([])
+    expect(await pendingEntries(device_b.db, MEMBER)).toEqual([])
   })
 
   test('a sent rating stays in place while an earlier rating is pulled under it', async () => {

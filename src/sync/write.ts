@@ -1,6 +1,6 @@
 import type { TypedQueries } from '@/platform/database'
 import type { ChangeTransactions, ChangeTx } from './change-transaction'
-import type { PendingLog } from './pending-log'
+import type { MemberLog } from './member-log'
 
 export type ApplyWrite<Args> = (tx: TypedQueries, args: Args, member_id: string) => Promise<void>
 
@@ -34,11 +34,14 @@ export type ResponseOf<W> = W extends { respond?: (args: never) => infer Respons
   ? Response
   : void
 
-export type ReplayableWrite = Pick<Write<unknown, unknown>, 'name' | 'format' | 'apply'>
+export type ReplayableWrite<Args = unknown> = Pick<
+  Write<unknown, Args>,
+  'name' | 'format' | 'apply'
+>
 
 export type WriteCall<Input> = { member_id: string; input: Input }
 
-export type WriteStore = { transactions: ChangeTransactions; log: PendingLog }
+export type WriteStore = { transactions: ChangeTransactions; log: Pick<MemberLog, 'record'> }
 
 export function defineWrite<Input, Args, Response = void>(
   write: Write<Input, Args, Response>
@@ -50,20 +53,18 @@ export function eraseWrite(write: ErasedWrite): Write<unknown, unknown, unknown>
   return write as Write<unknown, unknown, unknown>
 }
 
-function buildApplyAndLog<Input, Args, Response>(
-  log: PendingLog,
+function buildAndRecord<Input, Args, Response>(
+  log: WriteStore['log'],
   write: Write<Input, Args, Response>,
   call: WriteCall<Input>
 ) {
   return async (tx: ChangeTx): Promise<Response | undefined> => {
     const { member_id, input } = call
-    const { queries } = tx
     const now = new Date()
 
-    const args = await write.build({ tx: queries, member_id, now }, input)
-    const apply = () => write.apply(queries, args, member_id)
+    const args = await write.build({ tx: tx.queries, member_id, now }, input)
 
-    await log.record(tx, member_id, { write, args, apply })
+    await log.record(tx, member_id, { write, args })
 
     return write.respond?.(args)
   }
@@ -74,7 +75,7 @@ export function runWrite<Input, Args, Response>(
   write: Write<Input, Args, Response>,
   call: WriteCall<Input>
 ): Promise<Response | undefined> {
-  const run = buildApplyAndLog(store.log, write, call)
+  const run = buildAndRecord(store.log, write, call)
 
   return store.transactions.change(run)
 }

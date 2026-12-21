@@ -20,7 +20,7 @@ import {
 import { memberState } from '@/stores/member'
 import { DeviceUnavailableError, openDevice } from '@/sync'
 import { devicePlugin, loggedEntry, openTestDevice } from '@tests/helpers/device-engine.js'
-import { pendingLog } from '@tests/helpers/unsent-changes.js'
+import { unsentEntries } from '@tests/helpers/unsent-changes.js'
 
 const BLOCKED = [
   ['busy', new DatabaseBusyError('locked')],
@@ -151,7 +151,7 @@ describe('the kind write hooks', () => {
     await cards.deleteCard({ id: card_args.id })
     await decks.deleteDeck({ id: deck_args.id })
 
-    const entries = await (await pendingLog(db)).unsent('member-a')
+    const entries = await unsentEntries(db, 'member-a')
     expect(entries.map((entry) => entry.write_name)).toEqual([
       'create_deck',
       'create_card',
@@ -189,7 +189,7 @@ describe('what a write hands back', () => {
     await sessions.recordRound({ session_id, target: 10, score: 12, cleared: true })
     await sessions.closeSession({ session_id })
 
-    const entries = await (await pendingLog(db)).unsent('member-a')
+    const entries = await unsentEntries(db, 'member-a')
     expect(entries.map((entry) => entry.write_name)).toEqual([
       'start_session',
       'record_round',

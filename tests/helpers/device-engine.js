@@ -14,7 +14,7 @@ import { unsentEntries } from './unsent-changes.js'
 export async function openDeviceEngine(path) {
   const db = openNodeDatabase(path)
   await upgradeDatabase(db, changeUpgrades())
-  const engine = createDeviceEngine(db, { writes: deviceWrites, tables: deviceTables })
+  const engine = await createDeviceEngine(db, { writes: deviceWrites, tables: deviceTables })
   return { db, engine }
 }
 

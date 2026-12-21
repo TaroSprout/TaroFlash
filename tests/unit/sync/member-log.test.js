@@ -5,12 +5,10 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { eq, sql } from 'drizzle-orm'
 import { primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
-import { driverError } from '@/platform/database'
+import { driverError, typedQueries } from '@/platform/database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { createChangeTransactions } from '@/sync/change-transaction'
 import { createDeviceEngine } from '@/sync/engine'
-import { applyPulledPage } from '@/sync/pulled-page'
-import { createWriteRegistry } from '@/sync/registry'
 import { changeUpgrades } from '@/sync/upgrades'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
@@ -19,8 +17,10 @@ import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { heardTables } from '@tests/helpers/table-names.js'
 import {
+  cursorOf,
   lastUnsentId,
-  pendingLog,
+  memberLog,
+  pendingEntries,
   seedUnsent,
   undoJournal,
   undoJournalOps
@@ -41,7 +41,24 @@ const SCHEMA = [
   'create table if not exists marks (label text)'
 ]
 
+async function snapshot(queries) {
+  const rowid = sql`rowid`
+  return {
+    notes: await queries.select().from(notes).orderBy(notes.id),
+    tags: await queries.select().from(tags).orderBy(rowid),
+    pairs: await queries.select().from(pairs).orderBy(pairs.a, pairs.b),
+    marks: await queries.select({ rowid, label: marks.label }).from(marks).orderBy(rowid)
+  }
+}
+
+const peekMock = vi.fn()
+
 const WRITES = {
+  touchNothing: passThroughWrite('touch_nothing', 1, async () => {}),
+  peek: passThroughWrite('peek', 1, async (tx) => {
+    const seen = await snapshot(tx)
+    peekMock(seen)
+  }),
   addNote: passThroughWrite('add_note', 1, async (tx, args) => {
     await tx.insert(notes).values(args).catch(driverError)
   }),
@@ -101,7 +118,7 @@ async function openEngine(path) {
   db = openNodeDatabase(path)
   await upgradeDatabase(db, changeUpgrades())
   for (const statement of SCHEMA) await db.exec(statement)
-  engine = createDeviceEngine(db, { writes: WRITES, tables: TABLES })
+  engine = await createDeviceEngine(db, { writes: WRITES, tables: TABLES })
   sync = startFakeSync(engine, {
     send: () => Promise.reject(new Error('offline')),
     pull: pullMock,
@@ -122,41 +139,26 @@ function pullPage(entries, during = async () => {}) {
   return sync.pass()
 }
 
-function logOf() {
-  return pendingLog(db, { tables: TABLES, writes: Object.values(WRITES) })
+function logOf(transactions) {
+  return memberLog(db, { tables: TABLES, writes: Object.values(WRITES), transactions })
 }
 
 async function applyDirect(entries) {
-  const registry = createWriteRegistry()
-  registry.register(Object.values(WRITES))
   const log = await logOf()
-  const transactions = createChangeTransactions(db, TABLES)
-  const store = { transactions, registry, log }
-
-  return applyPulledPage(store, MEMBER, entries)
+  return log.applyPage(MEMBER, entries)
 }
 
-function snapshot(reader = db) {
-  return Promise.all([
-    reader.query('select * from notes order by id'),
-    reader.query('select * from tags order by rowid'),
-    reader.query('select * from pairs order by a, b'),
-    reader.query('select rowid, label from marks order by rowid')
-  ])
+function pullNothing(log) {
+  return log.applyPage(MEMBER, [entry('touch_nothing', null)])
 }
 
-async function rebase(member_id = MEMBER, { pulled_ids = [], during = async () => {} } = {}) {
-  const log = await logOf()
-  const transactions = createChangeTransactions(db, TABLES)
-  const heard = heardTables(transactions)
-
-  await transactions.change((tx) => {
-    const apply = () => during(tx.raw)
-
-    return log.rebase(tx, member_id, { pulled_ids, apply })
-  })
-
-  return heard
+async function deviceState() {
+  return {
+    rows: await db.query('select id, body from notes order by id'),
+    cursor: await cursorOf(db, MEMBER),
+    pending: await pendingEntries(db, MEMBER),
+    journal: await undoJournal(db)
+  }
 }
 
 async function markSent(change_ids) {
@@ -166,6 +168,7 @@ async function markSent(change_ids) {
 
 beforeEach(async () => {
   seq = 0
+  peekMock.mockReset()
   pullMock.mockReset()
   pullMock.mockResolvedValue({ entries: [], has_more: false })
   await openEngine()
@@ -234,7 +237,7 @@ describe('journaling a write', () => {
     await engine.writes.addNote(MEMBER, { id: 'n1', body: 'a' })
     const change_id = await lastUnsentId(db, MEMBER)
 
-    await rebase(MEMBER, { pulled_ids: [change_id] })
+    await applyDirect([entry('add_note', { id: 'n1', body: 'a' }, { change_id })])
 
     expect(await undoJournal(db)).toEqual([])
   })
@@ -268,14 +271,13 @@ describe('rewinding', () => {
 
   test('restores every row the unsent changes touched and clears their journal', async () => {
     await seedBase()
-    const base = await snapshot()
+    const base = await snapshot(typedQueries(db))
     await editEverything()
     const journal = await undoJournalOps(db)
-    let rewound
 
-    await rebase(MEMBER, { during: async (tx) => (rewound = await snapshot(tx)) })
+    await applyDirect([entry('peek', null)])
 
-    expect(rewound).toEqual(base)
+    expect(peekMock.mock.calls).toEqual([[base]])
     expect(await undoJournalOps(db)).toEqual(journal)
   })
 
@@ -283,8 +285,9 @@ describe('rewinding', () => {
     await seedBase()
     await editEverything('member-b')
     const theirs = await undoJournal(db)
+    const log = await logOf()
 
-    await rebase()
+    await pullNothing(log)
 
     expect(await undoJournal(db)).toEqual(theirs)
   })
@@ -292,7 +295,11 @@ describe('rewinding', () => {
   test('notes each table it restored, with a removed insert noted as a delete', async () => {
     await engine.writes.addNote(MEMBER, { id: 'n1', body: 'a' })
 
-    const heard = await rebase()
+    const transactions = createChangeTransactions(db, TABLES)
+    const heard = heardTables(transactions)
+    const log = await logOf(transactions)
+
+    await pullNothing(log)
 
     expect(heard).toEqual([['notes', 'tags']])
   })
@@ -388,5 +395,49 @@ describe('pulling over sent changes', () => {
     ])
 
     expect(await db.query('select body from notes')).toEqual([{ body: 'aRL' }])
+  })
+})
+
+describe('a page that cannot land', () => {
+  beforeEach(async () => {
+    await applyDirect([entry('add_note', { id: 'n1', body: 'a' })])
+    await engine.writes.appendNote(MEMBER, { id: 'n1', suffix: 'L' })
+  })
+
+  test('a pending change with an unknown write name fails the page and changes nothing', async () => {
+    await seedUnsent(db, MEMBER, { write_name: 'mystery' })
+    const before = await deviceState()
+
+    await expect(applyDirect([entry('append_note', { id: 'n1', suffix: 'R' })])).rejects.toThrow(
+      'pending write mystery is not known'
+    )
+
+    expect(await deviceState()).toEqual(before)
+  })
+
+  test('a page failing partway changes nothing, and the next good page lands under the edit', async () => {
+    const good = entry('append_note', { id: 'n1', suffix: 'R' })
+    const before = await deviceState()
+
+    await expect(applyDirect([good, entry('failing', {})])).rejects.toThrow('apply failed')
+
+    expect(await deviceState()).toEqual(before)
+
+    await applyDirect([good])
+
+    expect(await db.query('select body from notes')).toEqual([{ body: 'aRL' }])
+    expect(await cursorOf(db, MEMBER)).toBe(good.seq)
+  })
+})
+
+describe('overlapping pages', () => {
+  test('the same page applied twice at once applies once', async () => {
+    await applyDirect([entry('add_note', { id: 'n1', body: 'a' })])
+    const page = [entry('append_note', { id: 'n1', suffix: 'R' })]
+    const log = await logOf()
+
+    await Promise.all([log.applyPage(MEMBER, page), log.applyPage(MEMBER, page)])
+
+    expect(await db.query('select body from notes')).toEqual([{ body: 'aR' }])
   })
 })

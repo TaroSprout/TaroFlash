@@ -6,7 +6,6 @@ import { sql } from 'drizzle-orm'
 
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { createDeviceEngine } from '@/sync/engine'
-import { readCursor } from '@/sync/pulled-page'
 import { SEND_BATCH_LIMIT } from '@/sync/send'
 import { SYNC_INTERVAL_MS } from '@/sync/sync-loop'
 import { changeUpgrades } from '@/sync/upgrades'
@@ -19,7 +18,7 @@ import { columnValues } from '@tests/helpers/query-rows.js'
 import { holdOnce } from '@tests/helpers/spies.js'
 import { pluck } from '@tests/helpers/pluck.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
-import { pendingLog, sentIds, unsentIds } from '@tests/helpers/unsent-changes.js'
+import { cursorOf, sentIds, unsentEntries, unsentIds } from '@tests/helpers/unsent-changes.js'
 import { setDocumentVisibility } from '@tests/helpers/visibility.js'
 
 const FIRST_BACKOFF_MS = 2_000
@@ -67,7 +66,7 @@ function loggedWith(entries, body) {
 
 async function record(body, member_id = 'member-a') {
   await engine.writes.addNote(member_id, { body })
-  const unsent = await (await pendingLog(db)).unsent(member_id)
+  const unsent = await unsentEntries(db, member_id)
   const logged = loggedWith(unsent, body) ?? loggedWith(server.entries(member_id), body)
   return logged.change_id
 }
@@ -137,7 +136,7 @@ beforeEach(async () => {
     return server.pull(current)(after, limit)
   })
   db = await openChanges()
-  engine = createDeviceEngine(db, { writes: { addNote }, tables: [notes] })
+  engine = await createDeviceEngine(db, { writes: { addNote }, tables: [notes] })
   startSync()
 })
 
@@ -595,7 +594,7 @@ describe('needing an update', () => {
     const held = await record('held')
     sync.stop()
 
-    engine = createDeviceEngine(db, { writes: { addNote: addNoteV2 }, tables: [notes] })
+    engine = await createDeviceEngine(db, { writes: { addNote: addNoteV2 }, tables: [notes] })
     startSync()
     follow('member-a')
     await settle()
@@ -603,7 +602,7 @@ describe('needing an update', () => {
     expect(serverIds()).toContain(held)
     expect(await unsentIds(db)).toEqual([])
     expect(await noteBodies()).toContain('newer')
-    expect(await readCursor(db, 'member-a')).toBe(2)
+    expect(await cursorOf(db, 'member-a')).toBe(2)
     expect(halts).not.toHaveBeenCalled()
   })
 })
@@ -622,7 +621,7 @@ describe('reloading', () => {
   test('changes logged before a reload are sent after it, in order', async () => {
     const path = join(dir, 'device.db')
     const before = await openChanges(path)
-    const before_engine = createDeviceEngine(before, { writes: { addNote }, tables: [notes] })
+    const before_engine = await createDeviceEngine(before, { writes: { addNote }, tables: [notes] })
     const ids = []
 
     for (const body of ['first', 'second', 'third']) {
@@ -632,13 +631,16 @@ describe('reloading', () => {
     await before.close()
 
     const reopened = await openChanges(path)
-    const reopened_engine = createDeviceEngine(reopened, { writes: { addNote }, tables: [notes] })
+    const reopened_engine = await createDeviceEngine(reopened, {
+      writes: { addNote },
+      tables: [notes]
+    })
     sync.stop()
     startSync(reopened_engine)
     follow('member-a')
     await settle()
 
-    const left = await (await pendingLog(reopened)).unsent('member-a')
+    const left = await unsentEntries(reopened, 'member-a')
     await reopened.close()
 
     expect(serverIds()).toEqual(ids)

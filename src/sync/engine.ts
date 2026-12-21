@@ -3,11 +3,9 @@ import { readOnly, type Database } from '@/platform/database'
 import { createIsolatedHook, type EventHook } from '@/utils/event-hook'
 import { createChangeTransactions, type ChangeTransactions } from './change-transaction'
 import { createLiveReads, type ReadListener } from './live-reads'
-import { createPendingLog, type PendingLog } from './pending-log'
-import { applyPulledPage, readCursor } from './pulled-page'
+import { createMemberLog, type MemberLog } from './member-log'
 import type { Read, ReadCall } from './read'
-import { createWriteRegistry, type WriteRegistry } from './registry'
-import type { PulledEntry } from './remote'
+import { createWriteRegistry } from './registry'
 import { startMemberSync, type SyncChanges, type SyncSpec } from './sync-loop'
 import {
   eraseWrite,
@@ -32,19 +30,22 @@ export type ReadPort = {
 
 export type DeviceKinds<W extends WriteSet> = { writes: W; tables: readonly SQLiteTable[] }
 
+export type DeviceEngine<W extends WriteSet> = {
+  writes: WritePort<W>
+  reads: ReadPort
+  startSync: (spec: SyncSpec) => () => void
+}
+
 type EngineParts = {
-  db: Database
-  registry: WriteRegistry
   transactions: ChangeTransactions
-  log: Promise<PendingLog>
+  log: MemberLog
   logged: EventHook<string>
 }
 
 function writeCall(parts: EngineParts, write: Write<unknown, unknown, unknown>) {
-  const { transactions, logged } = parts
+  const { transactions, log, logged } = parts
 
   return async (member_id: string, input: unknown): Promise<unknown> => {
-    const log = await parts.log
     const response = await runWrite({ transactions, log }, write, { member_id, input })
 
     void logged.emit(member_id)
@@ -61,21 +62,6 @@ function writePort<W extends WriteSet>(parts: EngineParts, writes: W) {
   })
 
   return Object.fromEntries(calls) as WritePort<W>
-}
-
-function syncChanges({ db, registry, transactions, log }: EngineParts): SyncChanges {
-  async function applyPulled(member_id: string, entries: readonly PulledEntry[]) {
-    const store = { transactions, registry, log: await log }
-
-    return applyPulledPage(store, member_id, entries)
-  }
-
-  return {
-    readUnsent: async (member_id: string, limit?: number) => (await log).unsent(member_id, limit),
-    markSent: async (change_ids: readonly string[]) => (await log).markSent(change_ids),
-    readCursor: (member_id: string) => readCursor(db, member_id),
-    applyPulledPage: applyPulled
-  }
 }
 
 function syncStarter(changes: SyncChanges, logged: EventHook<string>) {
@@ -97,7 +83,10 @@ function syncStarter(changes: SyncChanges, logged: EventHook<string>) {
   }
 }
 
-export function createDeviceEngine<W extends WriteSet>(db: Database, kinds: DeviceKinds<W>) {
+export async function createDeviceEngine<W extends WriteSet>(
+  db: Database,
+  kinds: DeviceKinds<W>
+): Promise<DeviceEngine<W>> {
   const { writes, tables } = kinds
   const transactions = createChangeTransactions(db, tables)
   const registry = createWriteRegistry()
@@ -106,24 +95,15 @@ export function createDeviceEngine<W extends WriteSet>(db: Database, kinds: Devi
 
   registry.register(erased)
 
-  const log = createPendingLog(db, tables, registry)
-  const ready = log.then(() => undefined)
-
-  log.catch(() => undefined)
-  ready.catch(() => undefined)
-
+  const log = await createMemberLog(db, { tables, registry, transactions })
   const reader = readOnly(db)
   const reads: ReadPort = createLiveReads(reader, transactions)
 
-  const parts = { db, registry, transactions, log, logged }
-  const changes = syncChanges(parts)
+  const parts = { transactions, log, logged }
 
   return {
     writes: writePort(parts, writes),
     reads,
-    startSync: syncStarter(changes, logged),
-    ready
+    startSync: syncStarter(log, logged)
   }
 }
-
-export type DeviceEngine<W extends WriteSet> = ReturnType<typeof createDeviceEngine<W>>
