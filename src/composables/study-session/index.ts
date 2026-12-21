@@ -32,7 +32,7 @@ export { canPlayRound, cardTraitsOf, roundCharges, roundLoadout, standingOf } fr
 export { NO_PAYOUT, startScore } from './round-score'
 export { standingAt } from './round-target'
 export type { ArrivalPreview, CardTraits, RoundLoadout, RoundStanding } from './round-types'
-export { draftQueue, indexDecks, type DeckIndex } from './deck-index'
+export { draftQueue, indexDecks, SCHEDULER, type DeckIndex } from './deck-index'
 export {
   readStoredSnapshot,
   writeStoredSnapshot,

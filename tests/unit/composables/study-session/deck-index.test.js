@@ -1,5 +1,10 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { coverPathsOf, draftQueue, indexDecks } from '@/composables/study-session/deck-index'
+import {
+  coverPathsOf,
+  draftQueue,
+  indexDecks,
+  SCHEDULER
+} from '@/composables/study-session/deck-index'
 import { HAND_SIZE } from '@/utils/review-pacing/defaults'
 
 function makeDeck(overrides = {}) {
@@ -10,11 +15,6 @@ function makeDeck(overrides = {}) {
     shuffle: false,
     cover_config: null,
     card_attributes: null,
-    desired_retention: 90,
-    learning_steps: ['1m', '10m'],
-    relearning_steps: ['10m'],
-    leech_threshold: 8,
-    max_interval: null,
     ...overrides
   }
 }
@@ -77,51 +77,19 @@ describe('appearanceFor', () => {
   })
 })
 
-describe('schedulerFor', () => {
-  test('returns a distinct FSRS instance per deck', () => {
-    const index = indexDecks([
-      makeDeck({ id: 1, desired_retention: 70 }),
-      makeDeck({ id: 2, desired_retention: 97 })
-    ])
-
-    expect(index.schedulerFor(1)).not.toBe(index.schedulerFor(2))
+describe('SCHEDULER', () => {
+  test('schedules with the app fixed pacing', () => {
+    expect(SCHEDULER.parameters).toMatchObject({
+      request_retention: 0.9,
+      learning_steps: ['1m', '10m'],
+      relearning_steps: ['10m'],
+      maximum_interval: 36500,
+      enable_fuzz: true
+    })
   })
 
-  test('returns the same instance for repeated calls on the same deck', () => {
-    const index = indexDecks([makeDeck({ id: 1 })])
-
-    expect(index.schedulerFor(1)).toBe(index.schedulerFor(1))
-  })
-
-  test('shares one instance across every lookup of the same deck array', () => {
-    const decks = [makeDeck({ id: 1 })]
-
-    expect(indexDecks(decks).schedulerFor(1)).toBe(indexDecks(decks).schedulerFor(1))
-  })
-
-  test('builds request_retention from the whole-number percent', () => {
-    const index = indexDecks([makeDeck({ id: 1, desired_retention: 85 })])
-
-    expect(index.schedulerFor(1).parameters.request_retention).toBe(0.85)
-  })
-
-  test('falls back to one shared default instance for an unknown/undefined deck_id', () => {
-    const index = indexDecks([makeDeck({ id: 1 })])
-
-    expect(index.schedulerFor(999)).toBeDefined()
-    expect(index.schedulerFor(undefined)).toBe(index.schedulerFor(999))
-  })
-
-  test('maps a null max_interval to the FSRS uncapped default', () => {
-    const index = indexDecks([makeDeck({ id: 1, max_interval: null })])
-
-    expect(index.schedulerFor(1).parameters.maximum_interval).toBe(36500)
-  })
-
-  test('passes a concrete max_interval through as-is', () => {
-    const index = indexDecks([makeDeck({ id: 1, max_interval: 120 })])
-
-    expect(index.schedulerFor(1).parameters.maximum_interval).toBe(120)
+  test('is not exposed per deck on the index', () => {
+    expect(indexDecks([makeDeck()])).not.toHaveProperty('schedulerFor')
   })
 })
 

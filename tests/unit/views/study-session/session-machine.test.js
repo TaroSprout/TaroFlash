@@ -33,8 +33,8 @@ const FORGOTTEN = {
 
 const DECKS = [{ id: 1, title: 'Deck', starting_side: 'front' }]
 
-function live({ phase = 'studying', queue = [1, 2, 3], entries = [], score } = {}) {
-  const session = liveSession({ phase, queue, entries, score, decks: DECKS })
+function live({ phase = 'studying', queue = [1, 2, 3], entries = [], score, decks = DECKS } = {}) {
+  const session = liveSession({ phase, queue, entries, score, decks })
   const cards = new Map(session.cards)
   cards.set(1, { id: 1, deck_id: 1, review: FORGOTTEN })
 
@@ -128,6 +128,28 @@ describe('a grade', () => {
     const flying = graded().state
 
     expect(graded(flying)).toEqual({ state: flying, effects: [] })
+  })
+
+  test('relearns a forgotten card ten minutes out', () => {
+    const { state } = graded(idle(), Rating.Again)
+
+    expect(state.session.record.entries[0].review.due).toEqual(new Date(NOW.getTime() + 600_000))
+  })
+
+  test('ignores the pacing a deck carries from the server', () => {
+    const paced = [
+      {
+        ...DECKS[0],
+        desired_retention: 70,
+        learning_steps: ['1d'],
+        relearning_steps: ['1h'],
+        max_interval: 3
+      }
+    ]
+    const { state } = graded(idle(live({ decks: paced })))
+    const { state: unpaced } = graded(idle())
+
+    expect(state.session.record.entries[0].review).toEqual(unpaced.session.record.entries[0].review)
   })
 })
 
