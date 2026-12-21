@@ -4,13 +4,11 @@ import type { WriteRegistry } from '../registry'
 import type { PulledEntry } from '../remote'
 import { applyChange, journaledApply, resolveChange, type LoggedChange } from './changes'
 import { readCursor, writeCursor } from './cursor'
-import { readPending, settlePulled, type UnsentChange } from './entries'
-import { rewindPending, type Restores } from './restore'
+import { pendingIds, readPending, settlePulled, type UnsentChange } from './entries'
 
 type PageContext = {
-  capture: Pick<ChangeCapture, 'change' | 'journaled'>
+  capture: Pick<ChangeCapture, 'change' | 'journaled' | 'rewind'>
   registry: WriteRegistry
-  restores: Restores
 }
 
 type PulledChange = LoggedChange & { seq: number }
@@ -41,7 +39,7 @@ function resolvePending(entry: UnsentChange, registry: WriteRegistry): LoggedCha
   return change
 }
 
-export function pageApplier({ capture, registry, restores }: PageContext) {
+export function pageApplier({ capture, registry }: PageContext) {
   const applyJournaled = journaledApply(capture)
 
   async function replayPending(tx: Executor, member_id: string) {
@@ -60,7 +58,9 @@ export function pageApplier({ capture, registry, restores }: PageContext) {
     const pulled_ids = fresh.map(({ change_id }) => change_id)
     const last_seq = fresh[fresh.length - 1].seq
 
-    await rewindPending(tx, member_id, restores)
+    const pending = pendingIds(tx, member_id)
+
+    await capture.rewind(tx, pending)
 
     for (const change of fresh) await applyChange(tx, member_id, change)
 

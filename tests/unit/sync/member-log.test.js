@@ -69,10 +69,6 @@ const WRITES = {
     const body = sql`${notes.body} || ${suffix}`
     await tx.update(notes).set({ body }).where(eq(notes.id, id)).catch(driverError)
   }),
-  editTwice: passThroughWrite('edit_twice', 1, async (tx, { id, first, second }) => {
-    await tx.update(notes).set({ body: first }).where(eq(notes.id, id)).catch(driverError)
-    await tx.update(notes).set({ body: second }).where(eq(notes.id, id)).catch(driverError)
-  }),
   removeNote: passThroughWrite('remove_note', 1, async (tx, { id }) => {
     await tx.delete(notes).where(eq(notes.id, id)).catch(driverError)
   }),
@@ -188,38 +184,6 @@ describe('journaling a write', () => {
 
     expect(await undoJournal(db)).toEqual([
       { change_id, table_name: 'notes', op: 'insert', key: '{"id":"n1"}', row: null }
-    ])
-  })
-
-  test('insert, update and delete each journal their op with the row as it was', async () => {
-    await engine.writes.addNote(MEMBER, { id: 'n1', body: 'a' })
-    await engine.writes.editNote(MEMBER, { id: 'n1', body: 'b' })
-    await engine.writes.removeNote(MEMBER, { id: 'n1' })
-
-    const rows = await undoJournal(db)
-    expect(rows.map(({ op }) => op)).toEqual(['insert', 'update', 'delete'])
-    expect(JSON.parse(rows[1].row)).toEqual({ id: 'n1', body: 'a' })
-    expect(JSON.parse(rows[2].row)).toEqual({ id: 'n1', body: 'b' })
-  })
-
-  test('an update that touches a row twice journals both earlier rows', async () => {
-    await engine.writes.addNote(MEMBER, { id: 'n1', body: 'a' })
-    await engine.writes.editTwice(MEMBER, { id: 'n1', first: 'b', second: 'c' })
-
-    const rows = await undoJournal(db)
-    expect(rows.slice(1).map(({ row }) => JSON.parse(row).body)).toEqual(['a', 'b'])
-  })
-
-  test('deleting a parent journals the child rows its cascade removes', async () => {
-    await engine.writes.addNote(MEMBER, { id: 'n1', body: 'a' })
-    await engine.writes.tagNote(MEMBER, { note_id: 'n1', label: 'x' })
-    await engine.writes.tagNote(MEMBER, { note_id: 'n1', label: 'y' })
-    await engine.writes.removeNote(MEMBER, { id: 'n1' })
-
-    expect((await undoJournalOps(db)).slice(3)).toEqual([
-      'delete tags',
-      'delete tags',
-      'delete notes'
     ])
   })
 

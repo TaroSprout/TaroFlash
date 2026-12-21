@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { eq, getTableName } from 'drizzle-orm'
-import { integer, sqliteTable } from 'drizzle-orm/sqlite-core'
+import { integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { driverError, typedQueries } from '@/platform/database'
 import { installChangeCapture } from '@/sync/change-capture'
 import { nodeConnection, openNodeDatabase } from '@tests/helpers/node-database.js'
@@ -29,16 +29,24 @@ const links = sqliteTable('links', {
   deck_id: integer('deck_id').references(() => decks.id)
 })
 
-const tables = [decks, cards, reviews, pins, links]
+const pairs = sqliteTable('pairs', { a: text('a'), b: text('b'), v: text('v') }, (table) => [
+  primaryKey({ columns: [table.a, table.b] })
+])
+
+const pendingChanges = sqliteTable('pending_changes', { change_id: text('change_id') })
+
+const tables = [decks, cards, reviews, pins, links, pairs]
 
 const SCHEMA = [
   'PRAGMA foreign_keys = ON',
-  'create table unsent_undo (change_id text, table_name text, op text, key text, row text)',
+  'create table unsent_undo (position integer primary key autoincrement, change_id text, table_name text, op text, key text, row text)',
+  'create table pending_changes (change_id text)',
   'create table decks (id integer primary key)',
   'create table cards (id integer primary key, deck_id integer references decks(id) on delete cascade)',
   'create table reviews (card_id integer references cards(id) on delete cascade)',
   'create table pins (card_id integer references cards(id) on delete set null)',
-  'create table links (deck_id integer references decks(id))'
+  'create table links (deck_id integer references decks(id))',
+  'create table pairs (a text, b text, v text, primary key (a, b))'
 ]
 
 let dir
@@ -67,6 +75,40 @@ async function seedDeckWithCard() {
 async function hearNextChange() {
   await change((queries) => queries.insert(links).values({ deck_id: null }).catch(driverError))
   await vi.waitFor(() => expect(heard).toContainEqual(['links']))
+}
+
+function journal(change_id, work) {
+  return capture.change((tx) => capture.journaled(tx, change_id, () => work(typedQueries(tx))))
+}
+
+async function rewind(...change_ids) {
+  for (const change_id of change_ids) {
+    await db.exec('insert into pending_changes (change_id) values (?)', [change_id])
+  }
+
+  await capture.change((tx) => {
+    const pending = typedQueries(tx).select().from(pendingChanges)
+    return capture.rewind(tx, pending)
+  })
+}
+
+function journalIds() {
+  return db.query('select change_id from unsent_undo order by position')
+}
+
+function storedPairs() {
+  return db.query('select a, b, v from pairs order by a, b')
+}
+
+async function seedPairs() {
+  await db.exec("insert into pairs (a, b, v) values ('a', 'b', 'x'), ('c', 'd', 'z')")
+}
+
+async function rowsOf(...names) {
+  const rows = {}
+  for (const name of names)
+    rows[name] = await db.query(`select rowid, * from ${name} order by rowid`)
+  return rows
 }
 
 function storedDecks() {
@@ -214,16 +256,88 @@ describe('listening', () => {
   })
 })
 
-describe('the table shapes an install reads', () => {
-  test('lists each table with its primary key, falling back to rowid for a keyless table', () => {
-    const keys = capture.shapes.map(({ name, key }) => [name, key])
+describe('the undo journal', () => {
+  test.each([
+    ['insert', (queries) => queries.insert(pairs).values({ a: 'e', b: 'f', v: 'w' })],
+    ['update', (queries) => queries.update(pairs).set({ v: 'y' }).where(eq(pairs.a, 'a'))],
+    ['delete', (queries) => queries.delete(pairs).where(eq(pairs.a, 'c'))]
+  ])('a rewound %s on a composite-key table restores the rows as they were', async (_, write) => {
+    await seedPairs()
+    const before = await storedPairs()
 
-    expect(keys).toEqual([
-      ['decks', ['id']],
-      ['cards', ['id']],
-      ['reviews', ['rowid']],
-      ['pins', ['rowid']],
-      ['links', ['rowid']]
+    await journal('c1', (queries) => write(queries).catch(driverError))
+    expect(await storedPairs()).not.toEqual(before)
+
+    await rewind('c1')
+
+    expect(await storedPairs()).toEqual(before)
+  })
+
+  test('a row updated twice in one change rewinds to its first image', async () => {
+    await seedPairs()
+
+    await journal('c1', async (queries) => {
+      await queries.update(pairs).set({ v: 'y' }).where(eq(pairs.a, 'a')).catch(driverError)
+      await queries.update(pairs).set({ v: 'q' }).where(eq(pairs.a, 'a')).catch(driverError)
+    })
+    await rewind('c1')
+
+    expect(await storedPairs()).toEqual([
+      { a: 'a', b: 'b', v: 'x' },
+      { a: 'c', b: 'd', v: 'z' }
     ])
+  })
+
+  test('a keyless table restores inserts, updates and deletes by rowid', async () => {
+    await db.exec('insert into decks (id) values (1), (2)')
+    await db.exec('insert into links (deck_id) values (1), (2)')
+    const before = await rowsOf('links')
+
+    await journal('c1', async (queries) => {
+      await queries.insert(links).values({ deck_id: 1 }).catch(driverError)
+      await queries.update(links).set({ deck_id: 1 }).where(eq(links.deck_id, 2)).catch(driverError)
+      await queries.delete(links).where(eq(links.deck_id, 1)).catch(driverError)
+    })
+    await rewind('c1')
+
+    expect(await rowsOf('links')).toEqual(before)
+  })
+
+  test('a deleted parent rewinds with its cascade children and set null links', async () => {
+    await seedDeckWithCard()
+    await db.exec('insert into reviews (card_id) values (1)')
+    await db.exec('insert into pins (card_id) values (1)')
+    const before = await rowsOf('decks', 'cards', 'reviews', 'pins')
+
+    await journal('c1', (queries) => removeDeck(queries))
+    await rewind('c1')
+
+    expect(await rowsOf('decks', 'cards', 'reviews', 'pins')).toEqual(before)
+    expect(await db.query('select card_id from pins')).toEqual([{ card_id: 1 }])
+  })
+
+  test('a change made outside a journaled run records nothing', async () => {
+    await change((queries) => addDeck(queries))
+
+    expect(await journalIds()).toEqual([])
+  })
+
+  test('rewinds and clears only the pending changes it is given', async () => {
+    await journal('c1', (queries) => addDeck(queries, 1))
+    await journal('c2', (queries) => addDeck(queries, 2))
+
+    await rewind('c1')
+
+    expect(await storedDecks()).toEqual([{ id: 2 }])
+    expect(await journalIds()).toEqual([{ change_id: 'c2' }])
+  })
+
+  test('a pending change with no journal rewinds as nothing', async () => {
+    await db.exec('insert into decks (id) values (1)')
+
+    await rewind('c1')
+
+    expect(await storedDecks()).toEqual([{ id: 1 }])
+    expect(await journalIds()).toEqual([])
   })
 })
