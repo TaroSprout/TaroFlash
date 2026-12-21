@@ -151,16 +151,16 @@ describe('answer', () => {
   test('reads the history it is given, not one of its own', () => {
     const cold = startPowerUps(['hot_hand'], {})
 
-    expect(answer(cold, playOf(scored(9), run(5))).firings).toEqual([
+    expect(answer(cold, playOf(scored(9), run(2))).firings).toEqual([
       { key: 'hot_hand', fortune: 0.1, points: 0 }
     ])
     expect(answer(cold, playOf(scored(9), [])).firings).toEqual([])
   })
 
   test('leaves the state it was given untouched, so a discarded result previews', () => {
-    const before = answered(run(5), ['hot_hand']).state
+    const before = answered(run(2), ['hot_hand']).state
     const kept = structuredClone(before)
-    const preview = answer(before, playOf(scored(9), run(5)))
+    const preview = answer(before, playOf(scored(9), run(2)))
 
     expect(preview.firings).toEqual([{ key: 'hot_hand', fortune: 0.1, points: 0 }])
     expect(before).toEqual(kept)
@@ -179,12 +179,11 @@ describe('answer', () => {
 
 describe('answer fortune folding', () => {
   test.each([
-    [5, 1, []],
-    [6, 1.1, [{ key: 'hot_hand', fortune: 0.1, points: 0 }]],
-    [10, 1.5, [{ key: 'hot_hand', fortune: 0.1, points: 0 }]],
-    [11, 1.7, [{ key: 'hot_hand', fortune: 0.2, points: 0 }]],
-    [16, 2.8, [{ key: 'hot_hand', fortune: 0.3, points: 0 }]],
-    [20, 4, [{ key: 'hot_hand', fortune: 0.3, points: 0 }]]
+    [2, 1, []],
+    [3, 1.1, [{ key: 'hot_hand', fortune: 0.1, points: 0 }]],
+    [4, 1.1, []],
+    [6, 1.2, [{ key: 'hot_hand', fortune: 0.1, points: 0 }]],
+    [21, 1.7, [{ key: 'hot_hand', fortune: 0.1, points: 0 }]]
   ])('a %i-pass Hot Hand run folds to Fortune %d', (count, fortune, last) => {
     const { payouts } = answered(run(count), ['hot_hand'])
 
@@ -192,8 +191,8 @@ describe('answer fortune folding', () => {
     expect(folded(payouts)).toBe(fortune)
   })
 
-  test('a 20-pass Hot Hand run at 80% folds to Fortune 6.7', () => {
-    expect(folded(answered(run(20, 0.8), ['hot_hand']).payouts)).toBe(6.7)
+  test.each([0.7, 0.8, 0.95])('a 21-pass Hot Hand run at %d retention folds to 1.7', (target) => {
+    expect(folded(answered(run(21, target), ['hot_hand']).payouts)).toBe(1.7)
   })
 
   test('Steady Hand and Redemption on one answer each pay a tenth', () => {
@@ -208,20 +207,20 @@ describe('answer fortune folding', () => {
   })
 
   test('Hot Hand, Steady Hand and Redemption on one answer fold to the tenth', () => {
-    const pass = scored(11, true, { ...MATURE, overdue: true, target_retention: 0.9 })
-    const { payouts } = answered([...run(10), pass], ['hot_hand', 'steady_hand', 'redemption'])
+    const pass = scored(12, true, { ...MATURE, overdue: true })
+    const { payouts } = answered([...run(11), pass], ['hot_hand', 'steady_hand', 'redemption'])
 
     expect(payouts.at(-1)).toEqual([
-      { key: 'hot_hand', fortune: 0.2, points: 0 },
+      { key: 'hot_hand', fortune: 0.1, points: 0 },
       { key: 'steady_hand', fortune: 0.1, points: 0 },
       { key: 'redemption', fortune: 0.1, points: 0 }
     ])
-    expect(folded(payouts)).toBe(1.9)
+    expect(folded(payouts)).toBe(1.6)
   })
 
   test('Hot Hand still fires after a hand play', () => {
     const ctx = { card_id: 6, pool: [7, 8] }
-    const warm = answered(run(5), ['hot_hand']).state
+    const warm = answered(run(2), ['hot_hand']).state
     const traded = play(
       opened({ ...warm, charges: { draw_again: 1 } }, ctx),
       { kind: 'choose', option: 7 },
@@ -229,7 +228,7 @@ describe('answer fortune folding', () => {
     ).state
 
     expect(traded.played).toEqual([{ key: 'draw_again', card_id: 6, picked: 7 }])
-    expect(answer(traded, playOf(scored(7), run(5))).firings).toEqual([
+    expect(answer(traded, playOf(scored(7), run(2))).firings).toEqual([
       { key: 'hot_hand', fortune: 0.1, points: 0 }
     ])
   })
@@ -237,7 +236,7 @@ describe('answer fortune folding', () => {
 
 describe('finish', () => {
   test('spends nothing when nothing fired', () => {
-    expect(finish(answered(run(5), ['hot_hand']).state)).toEqual([])
+    expect(finish(answered(run(2), ['hot_hand']).state)).toEqual([])
   })
 
   test('spends each fired slotted power-up once, in the order it first fired', () => {

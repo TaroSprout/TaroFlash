@@ -51,7 +51,7 @@ export {
 
 export { parsePowerUps } from './parse.ts'
 
-export { hotHand, hotHandThreshold } from './hot-hand.ts'
+export { hotHand } from './hot-hand.ts'
 
 export { steadyHand } from './steady-hand.ts'
 

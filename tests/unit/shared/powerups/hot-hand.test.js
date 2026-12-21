@@ -1,10 +1,10 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { hotHandItem } from '@shared/items'
-import { NO_RAISE, applyChange, hotHand, hotHandThreshold } from '@shared/powerups'
+import { NO_RAISE, applyChange, hotHand } from '@shared/powerups'
 
 const PLAIN = { before_interval: 14 }
 
-function facts(passed, target_retention) {
+function facts(passed, target_retention = 0.9) {
   return { ...PLAIN, passed, target_retention }
 }
 
@@ -40,23 +40,9 @@ function totalBoost(outcomes) {
   return outcomes.reduce((sum, { boost }) => Math.round((sum + boost) * 10) / 10, 0)
 }
 
-function firstFiring(outcomes) {
-  return outcomes.findIndex(({ fired }) => fired)
+function firedOn(outcomes) {
+  return outcomes.flatMap(({ fired }, index) => (fired ? [index + 1] : []))
 }
-
-describe('hotHandThreshold', () => {
-  test.each([
-    [0.7, 3],
-    [0.8, 3],
-    [0.85, 3],
-    [0.9, 5],
-    [0.95, 10],
-    [0.96, 10],
-    [0.97, 10]
-  ])('at %s retention is %s passes', (target_retention, threshold) => {
-    expect(hotHandThreshold(target_retention)).toBe(threshold)
-  })
-})
 
 describe('hotHand', () => {
   test('is a slotted power-up on the hot hand item', () => {
@@ -64,46 +50,26 @@ describe('hotHand', () => {
     expect(hotHand.play).toBe('slotted')
   })
 
-  test('at 90% passes 1 to 5 do not fire and pass 6 fires for 0.1', () => {
-    const outcomes = playAll(passes(6, 0.9))
+  test('fires on every 3rd pass in a row, for a flat 0.1', () => {
+    const outcomes = playAll(passes(9))
 
-    expect(outcomes.slice(0, 5).every(({ fired }) => !fired)).toBe(true)
-    expect(outcomes[5]).toEqual({ fired: true, boost: 0.1 })
+    expect(firedOn(outcomes)).toEqual([3, 6, 9])
+    expect(outcomes.filter(({ fired }) => fired).map(({ boost }) => boost)).toEqual([0.1, 0.1, 0.1])
   })
 
-  test('a perfect 20 at 90% raises Fortune by 3.0', () => {
-    expect(totalBoost(playAll(passes(20, 0.9)))).toBe(3)
+  test('a perfect 21-card hand raises Fortune by 0.7', () => {
+    expect(totalBoost(playAll(passes(21)))).toBe(0.7)
   })
 
-  test('a perfect 20 at 80% raises Fortune by 5.7', () => {
-    expect(totalBoost(playAll(passes(20, 0.8)))).toBe(5.7)
+  test.each([0.7, 0.85, 0.95, 0.97])('fires on the same passes at %d retention', (target) => {
+    expect(playAll(passes(7, target))).toEqual(playAll(passes(7)))
   })
 
-  test('a fail never fires', () => {
-    const outcomes = playAll([...passes(10, 0.9), facts(false, 0.9)])
-
-    expect(outcomes[10].fired).toBe(false)
+  test('a fail in the 3rd spot does not fire', () => {
+    expect(firedOn(playAll([...passes(2), facts(false)]))).toEqual([])
   })
 
-  test('a fail resets the run, so the next firing is the 6th pass after it', () => {
-    const outcomes = playAll([...passes(10, 0.9), facts(false, 0.9), ...passes(6, 0.9)])
-    const after = outcomes.slice(11)
-
-    expect(firstFiring(after)).toBe(5)
-    expect(after[5].boost).toBe(0.1)
-  })
-
-  test('a mixed deck fills each pass by its own threshold', () => {
-    const answers = [facts(true, 0.8), facts(true, 0.8), facts(true, 0.9), facts(true, 0.9)]
-    const outcomes = playAll([...answers, facts(true, 0.9)])
-
-    expect(firstFiring(outcomes)).toBe(4)
-    expect(outcomes[4].boost).toBe(0.1)
-  })
-
-  test('three passes at a threshold of 3 fill exactly one without drifting below it', () => {
-    const outcomes = playAll(passes(4, 0.8))
-
-    expect(outcomes[3]).toEqual({ fired: true, boost: 0.1 })
+  test('a fail resets the run, so the next firing is the 3rd pass after it', () => {
+    expect(firedOn(playAll([...passes(5), facts(false), ...passes(4)]))).toEqual([3, 9])
   })
 })

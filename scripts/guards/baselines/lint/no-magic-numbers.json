@@ -6,7 +6,6 @@
   "scripts/ios-dev.mjs": 3,
   "scripts/lint-rules/code-shape.js": 1,
   "shared/powerups/define.ts": 2,
-  "shared/powerups/hot-hand.ts": 1,
   "src/api/cards/db/member-card-index.ts": 1,
   "src/api/decks/mutations/move.ts": 2,
   "src/api/decks/queries/count.ts": 3,

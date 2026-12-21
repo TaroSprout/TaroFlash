@@ -118,6 +118,12 @@ describe('beginnersLuck', () => {
   })
 })
 
+describe('hotHand', () => {
+  test('raises fortune by its payoff', () => {
+    expect(hotHand.changes).toEqual([raiseFortune(POWER_UP_FORTUNE.hot_hand)])
+  })
+})
+
 describe('steadyHand', () => {
   test('does not fire at 20 days', () => {
     expect(steadyHand.fires(pass({ before_interval: 20 }))).toBe(false)
