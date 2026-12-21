@@ -79,7 +79,7 @@ function isDealtCard(value: unknown): value is DealtCard {
   const { recall, risk, hardness, before_interval, target_retention, foil } = value
   const shares = [recall, risk, hardness]
   const measures = [before_interval, target_retention]
-  const flags = [value.overdue, value.lapsed, value.hard]
+  const flags = [value.learning, value.overdue, value.lapsed, value.hard]
 
   return (
     shares.every(isUnitNumber) &&
@@ -96,6 +96,7 @@ function dealtCardOf({
   before_interval,
   target_retention,
   foil,
+  learning,
   overdue,
   lapsed,
   hard
@@ -107,6 +108,7 @@ function dealtCardOf({
     before_interval,
     target_retention,
     foil,
+    learning: learning === true,
     overdue: overdue === true,
     lapsed: lapsed === true,
     hard: hard === true

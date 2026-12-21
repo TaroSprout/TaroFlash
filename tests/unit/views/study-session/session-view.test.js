@@ -468,7 +468,7 @@ describe('arrival preview', () => {
 
   test('previews exactly the points and firings the pass then banks', () => {
     const state = studying((session) =>
-      withRound(withDealt(session.record, 1, { before_interval: 0, risk: 0.5 }), {
+      withRound(withDealt(session.record, 1, { learning: true, risk: 0.5 }), {
         powerups: startPowerUps(['beginners_luck'], {})
       })
     )

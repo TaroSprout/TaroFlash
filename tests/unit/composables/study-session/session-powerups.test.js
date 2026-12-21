@@ -97,7 +97,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const LEARNING = { before_interval: 0 }
+const LEARNING = { learning: true }
 const MATURE = { before_interval: 30 }
 const FOIL = { foil: true }
 const HARD = { hard: true }
@@ -445,14 +445,14 @@ describe('replaying a saved round', () => {
     const { record } = liveSession({ queue: [1, 2, 3, 4, 5, 6] })
     const powerups = startPowerUps(LOADOUT, { draw_again: 1 })
     const first = graded({ ...record, closed: false, round: { ...record.round, powerups } }, 1, {
-      before_interval: 0
+      learning: true
     })
-    const second = graded(first, 2, { before_interval: 0, overdue: true })
+    const second = graded(first, 2, { learning: true, overdue: true })
     const swapped = picked(second, 5)
     const third = graded(swapped, 5, { before_interval: 30 })
-    const fourth = graded(third, 4, { passed: false, before_interval: 0 })
+    const fourth = graded(third, 4, { passed: false, learning: true })
 
-    return graded(fourth, 3, { before_interval: 0 })
+    return graded(fourth, 3, { learning: true })
   }
 
   function savedRound(record) {
@@ -489,9 +489,9 @@ describe('replaying a saved round', () => {
 
   test('rebuilds the live points and Fortune of a foil pass', () => {
     const { record } = liveSession({ queue: [1, 2, 3], loadout: LOADOUT })
-    const foiled = graded({ ...record, closed: false }, 1, { before_interval: 0, foil: true })
-    const plain = graded({ ...record, closed: false }, 1, { before_interval: 0 })
-    const live = graded(foiled, 2, { before_interval: 0 })
+    const foiled = graded({ ...record, closed: false }, 1, { learning: true, foil: true })
+    const plain = graded({ ...record, closed: false }, 1, { learning: true })
+    const live = graded(foiled, 2, { learning: true })
     const saved = savedRound(live)
 
     expect(saved.dealt[1].foil).toBe(true)
@@ -502,27 +502,33 @@ describe('replaying a saved round', () => {
 })
 
 describe('answerRound with hot hand', () => {
-  function run(count, target_retention) {
+  function run(count, target_retention = 0.9) {
     return Array.from({ length: count }, (_, i) => answer(i + 1, true, 0, { target_retention }))
   }
 
-  test('a 20-pass run at 90% ends at Fortune 4.0', () => {
-    expect(scoreOf(run(20, 0.9), [hotHand]).fortune).toBe(4)
-  })
+  test.each([0.7, 0.8, 0.9, 0.95])(
+    'a perfect 21-card hand at %d retention ends at Fortune 1.7',
+    (target_retention) => {
+      expect(scoreOf(run(21, target_retention), [hotHand]).fortune).toBe(1.7)
+    }
+  )
 
-  test('a 20-pass run at 80% ends at Fortune 6.7', () => {
-    expect(scoreOf(run(20, 0.8), [hotHand]).fortune).toBe(6.7)
+  test('a fail resets the run and keeps the Fortune already added', () => {
+    const cooled = [...run(3), answer(4, false), answer(5), answer(6)]
+
+    expect(scoreOf(cooled, [hotHand]).fortune).toBe(1.1)
+    expect(scoreOf([...cooled, answer(7)], [hotHand]).fortune).toBe(1.2)
   })
 
   test('a session with no qualifying pass fires nothing', () => {
-    const score = scoreOf(run(5, 0.9), [hotHand])
+    const score = scoreOf(run(2), [hotHand])
 
     expect(score.fortune).toBe(1)
     expect(firedKeys(score)).toEqual([])
   })
 
   test('a session that fires lists hot_hand once', () => {
-    expect(firedKeys(scoreOf(run(8, 0.9), [hotHand]))).toEqual(['hot_hand'])
+    expect(firedKeys(scoreOf(run(8), [hotHand]))).toEqual(['hot_hand'])
   })
 })
 
@@ -551,28 +557,17 @@ describe('fortune folding', () => {
   }
 
   test.each([
-    [5, 1, []],
-    [6, 1.1, [{ key: 'hot_hand', fortune: 0.1, points: 0 }]],
-    [10, 1.5, [{ key: 'hot_hand', fortune: 0.1, points: 0 }]],
-    [11, 1.7, [{ key: 'hot_hand', fortune: 0.2, points: 0 }]],
-    [16, 2.8, [{ key: 'hot_hand', fortune: 0.3, points: 0 }]],
-    [20, 4, [{ key: 'hot_hand', fortune: 0.3, points: 0 }]]
+    [2, 1, []],
+    [3, 1.1, [{ key: 'hot_hand', fortune: 0.1, points: 0 }]],
+    [4, 1.1, []],
+    [6, 1.2, [{ key: 'hot_hand', fortune: 0.1, points: 0 }]],
+    [21, 1.7, [{ key: 'hot_hand', fortune: 0.1, points: 0 }]]
   ])('a %i-pass Hot Hand run ends at Fortune %d', (count, fortune, last) => {
     const { score, payouts } = played(run(count), [hotHand])
 
     expect(score.fortune).toBe(fortune)
     expect(firingsOf(payouts.at(-1))).toEqual(last)
     expect(folded(payouts)).toBe(score.fortune)
-  })
-
-  test('a 20-pass Hot Hand run at 80% folds its firings to Fortune 6.7', () => {
-    const answers = Array.from({ length: 20 }, (_, i) =>
-      answer(i + 1, true, 0, { target_retention: 0.8 })
-    )
-    const { score, payouts } = played(answers, [hotHand])
-
-    expect(score.fortune).toBe(6.7)
-    expect(folded(payouts)).toBe(6.7)
   })
 
   test('Steady Hand and Redemption on one answer each pay a tenth', () => {
@@ -588,16 +583,16 @@ describe('fortune folding', () => {
   })
 
   test('Hot Hand, Steady Hand and Redemption on one answer fold to the tenth', () => {
-    const pass = answer(11, true, 0, { ...MATURE, overdue: true, target_retention: 0.9 })
-    const { score, payouts } = played([...run(10), pass], [hotHand, steadyHand, redemption])
+    const pass = answer(12, true, 0, { ...MATURE, overdue: true })
+    const { score, payouts } = played([...run(11), pass], [hotHand, steadyHand, redemption])
 
-    expect(score.fortune).toBe(1.9)
+    expect(score.fortune).toBe(1.6)
     expect(firingsOf(payouts.at(-1))).toEqual([
-      { key: 'hot_hand', fortune: 0.2, points: 0 },
+      { key: 'hot_hand', fortune: 0.1, points: 0 },
       { key: 'steady_hand', fortune: 0.1, points: 0 },
       { key: 'redemption', fortune: 0.1, points: 0 }
     ])
-    expect(folded(payouts)).toBe(1.9)
+    expect(folded(payouts)).toBe(1.6)
   })
 })
 
@@ -656,14 +651,18 @@ describe('previewRound', () => {
     )
   })
 
-  test('fires Hot Hand only once the run so far fills it', () => {
-    const run = Array.from({ length: 5 }, (_, i) => answer(i + 1))
+  test.each([
+    [0, []],
+    [1, []],
+    [2, [{ key: 'hot_hand', fortune: 0.1, points: 0 }]],
+    [3, []],
+    [5, [{ key: 'hot_hand', fortune: 0.1, points: 0 }]]
+  ])('after %i passes in a row, the arriving card previews Hot Hand as %j', (count, firings) => {
+    const run = Array.from({ length: count }, (_, i) => answer(i + 1))
+    const from = scoreOf(run, [hotHand])
+    const preview = previewWith(from, arriving(9), [hotHand])
 
-    const cold = previewWith(startScore(), arriving(9), [hotHand])
-    const hot = previewWith(scoreOf(run, [hotHand]), arriving(9), [hotHand])
-
-    expect(cold.steps).toEqual([])
-    expect(firingsOf(hot)).toEqual([{ key: 'hot_hand', fortune: 0.1, points: 0 }])
+    expect(firingsOf(preview)).toEqual(firings)
   })
 
   test.each([

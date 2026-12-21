@@ -23,7 +23,7 @@ import { clearTierOf, roundBonuses } from '@/composables/study-session/round-bon
 import { roundTarget } from '@/composables/study-session/round-target'
 import { DEALT_CARD, dealtFor, testRound } from '@tests/fixtures/study-session'
 
-const LEARNING_CARD = { ...DEALT_CARD, before_interval: 0 }
+const LEARNING_CARD = { ...DEALT_CARD, learning: true }
 
 const HARD_CARD = { ...DEALT_CARD, risk: 0.5, hardness: 0.5, hard: true }
 

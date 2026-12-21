@@ -588,6 +588,7 @@ describe('bootstrap-loaded', () => {
         risk: expect.closeTo(0.2 / 0.65),
         hardness: expect.closeTo(0.25),
         foil: false,
+        learning: true,
         overdue: false,
         lapsed: false,
         hard: false,

@@ -1,5 +1,5 @@
 import type { HandPowerUp, SlottedPowerUp } from './define.ts'
-import { hotHand } from './hot-hand.ts'
+import { HOT_HAND_FORTUNE, hotHand } from './hot-hand.ts'
 import { STEADY_HAND_FORTUNE, steadyHand } from './steady-hand.ts'
 import { BEGINNERS_LUCK_FORTUNE, beginnersLuck } from './beginners-luck.ts'
 import { drawAgain } from './draw-again.ts'
@@ -11,6 +11,7 @@ import { consolation } from './consolation.ts'
 export const POWER_UP_FORTUNE = {
   beginners_luck: BEGINNERS_LUCK_FORTUNE,
   steady_hand: STEADY_HAND_FORTUNE,
+  hot_hand: HOT_HAND_FORTUNE,
   redemption: REDEMPTION_FORTUNE,
   grit: GRIT_FORTUNE_PER_STACK
 } as const

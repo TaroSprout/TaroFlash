@@ -1,14 +1,14 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { LEARNING_DAYS, MATURE_DAYS } from '@shared/card-traits'
+import { MATURE_DAYS } from '@shared/card-traits'
 import { AWARDABLE_MOONS, knownMoons, MOON_BY_KEY, moonPercent, MOONS } from '@shared/moons'
 
-const PLAIN = { before_interval: 14, overdue: false, hard: false, foil: false }
+const PLAIN = { before_interval: 14, learning: false, overdue: false, hard: false, foil: false }
 
-const EVERY_FACT = { before_interval: 90, overdue: true, hard: true, foil: true }
+const EVERY_FACT = { before_interval: 90, learning: true, overdue: true, hard: true, foil: true }
 
 describe('moonPercent', () => {
   test.each([
-    ['new_moon', { before_interval: LEARNING_DAYS - 1 }, { before_interval: LEARNING_DAYS }],
+    ['new_moon', { learning: true }, { learning: false }],
     ['full_moon', { before_interval: MATURE_DAYS }, { before_interval: MATURE_DAYS - 1 }],
     ['waning_moon', { overdue: true }, { overdue: false }],
     ['eclipse', { hard: true }, { hard: false }],

@@ -102,7 +102,7 @@ describe('Shop', () => {
 
     expect(shop.rows.map((row) => row.attr('data-expanded'))).toEqual(expandedAt(shop, 1))
     expect(shop.item_list.inline_detail.description.text()).toBe(
-      'After several passes in a row, each later pass raises Fortune. Resets on fail.'
+      'Raises Fortune by +0.1 on every 3rd pass in a row. Resets on fail.'
     )
   })
 })

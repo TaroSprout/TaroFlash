@@ -144,16 +144,14 @@ describe('ShopDetail', () => {
     expect(detail.fortune_mark.attributes('data-palette')).toBe('purple')
   })
 
-  test('marks Fortune in purple ink with the Fortune icon when the description names no amount', () => {
+  test('names the Fortune Hot Hand raises and the pass it raises it on', () => {
     const detail = mountDetail(HOT_HAND)
 
     expect(detail.description.text()).toBe(
-      'After several passes in a row, each later pass raises Fortune. Resets on fail.'
+      'Raises Fortune by +0.1 on every 3rd pass in a row. Resets on fail.'
     )
-    expect(detail.fortune_label.text()).toBe('Fortune')
-    expect(detail.fortune_icon.props('src')).toBe('fortune')
-    expect(detail.fortune_mark.attributes('data-variant')).toBe('ink')
-    expect(detail.fortune_mark.attributes('data-palette')).toBe('purple')
+    expect(detail.fortune_label.text()).toBe('+0.1')
+    expect(detail.fortune_mark.attributes('data-variant')).toBe('pill')
   })
 
   test.each([
