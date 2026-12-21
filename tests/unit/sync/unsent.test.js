@@ -71,7 +71,7 @@ async function settlePulled(member_id, pulled_ids) {
 
 beforeEach(async () => {
   db = await openChanges()
-  engine = createDeviceEngine(db, { writes: { addNote }, tables: [notes] })
+  engine = await createDeviceEngine(db, { writes: { addNote }, tables: [notes] })
 })
 
 afterEach(async () => {
@@ -170,12 +170,8 @@ describe('persistence', () => {
   test('entries survive closing and reopening the database', async () => {
     const path = join(dir, 'device.db')
     const file_db = await openChanges(path)
-    await createDeviceEngine(file_db, {
-      writes: { addNote },
-      tables: [notes]
-    }).writes.addNote('member-a', {
-      body: 'kept'
-    })
+    const file_engine = await createDeviceEngine(file_db, { writes: { addNote }, tables: [notes] })
+    await file_engine.writes.addNote('member-a', { body: 'kept' })
     const made = await lastUnsentId(file_db)
     await file_db.close()
 
@@ -189,7 +185,7 @@ describe('persistence', () => {
   test('a change marked sent is still pending, and still not unsent, after reopening', async () => {
     const path = join(dir, 'device.db')
     const file_db = await openChanges(path)
-    const file_engine = createDeviceEngine(file_db, { writes: { addNote }, tables: [notes] })
+    const file_engine = await createDeviceEngine(file_db, { writes: { addNote }, tables: [notes] })
     await file_engine.writes.addNote('member-a', { body: 'sent' })
     const made = await lastUnsentId(file_db)
     await markSent(file_db, [made])

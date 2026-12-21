@@ -115,7 +115,7 @@ beforeEach(async () => {
   await upgradeDatabase(db, changeUpgrades())
   await db.exec('create table notes (id text primary key, body text)')
   await db.exec('create table tags (note_id text, label text)')
-  engine = createDeviceEngine(db, {
+  engine = await createDeviceEngine(db, {
     writes: { addNote, editNote, appendNote, tagNote, removeNote, failing },
     tables: noteTables
   })

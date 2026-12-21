@@ -65,17 +65,13 @@ function blocked(error: unknown): Opened<never> {
   return { status }
 }
 
-async function readyOrClose<W extends WriteSet>(db: Database, kinds: DeviceKinds<W>) {
-  const engine = createDeviceEngine(db, kinds)
-
+async function engineOrClose<W extends WriteSet>(db: Database, kinds: DeviceKinds<W>) {
   try {
-    await engine.ready
+    return await createDeviceEngine(db, kinds)
   } catch (error) {
     await db.close().catch(() => undefined)
     throw error
   }
-
-  return engine
 }
 
 async function openEngine<W extends WriteSet>(
@@ -85,7 +81,7 @@ async function openEngine<W extends WriteSet>(
   try {
     const upgrades = changeUpgrades()
     const db = await open(DEVICE_DATABASE_NAME, upgrades)
-    const engine = await readyOrClose(db, kinds)
+    const engine = await engineOrClose(db, kinds)
 
     return { status: 'ready', engine }
   } catch (error) {

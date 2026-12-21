@@ -137,7 +137,7 @@ beforeEach(async () => {
     return server.pull(current)(after, limit)
   })
   db = await openChanges()
-  engine = createDeviceEngine(db, { writes: { addNote }, tables: [notes] })
+  engine = await createDeviceEngine(db, { writes: { addNote }, tables: [notes] })
   startSync()
 })
 
@@ -595,7 +595,7 @@ describe('needing an update', () => {
     const held = await record('held')
     sync.stop()
 
-    engine = createDeviceEngine(db, { writes: { addNote: addNoteV2 }, tables: [notes] })
+    engine = await createDeviceEngine(db, { writes: { addNote: addNoteV2 }, tables: [notes] })
     startSync()
     follow('member-a')
     await settle()
@@ -622,7 +622,7 @@ describe('reloading', () => {
   test('changes logged before a reload are sent after it, in order', async () => {
     const path = join(dir, 'device.db')
     const before = await openChanges(path)
-    const before_engine = createDeviceEngine(before, { writes: { addNote }, tables: [notes] })
+    const before_engine = await createDeviceEngine(before, { writes: { addNote }, tables: [notes] })
     const ids = []
 
     for (const body of ['first', 'second', 'third']) {
@@ -632,7 +632,10 @@ describe('reloading', () => {
     await before.close()
 
     const reopened = await openChanges(path)
-    const reopened_engine = createDeviceEngine(reopened, { writes: { addNote }, tables: [notes] })
+    const reopened_engine = await createDeviceEngine(reopened, {
+      writes: { addNote },
+      tables: [notes]
+    })
     sync.stop()
     startSync(reopened_engine)
     follow('member-a')

@@ -116,6 +116,27 @@ describe('opening', () => {
 
     expect(await device.status.settled).toBe('failed')
     expect(close).toHaveBeenCalledOnce()
+    expect(loggerErrorMock).toHaveBeenCalledWith(
+      'Device database failed to open',
+      expect.any(Error)
+    )
+  })
+
+  test('a duplicate write name closes the database and the open fails', async () => {
+    const db = openNodeDatabase()
+    const close = vi.spyOn(db, 'close')
+    await upgradeDatabase(db, changeUpgrades())
+    const again = passThroughWrite('add_note', 2, addNote.apply)
+    const writes = { addNote, again }
+
+    handle = openDevice({ writes, tables: noteTables, sync: idleSync }, async () => db)
+
+    expect(await handle.status.settled).toBe('failed')
+    expect(close).toHaveBeenCalledOnce()
+    expect(loggerErrorMock).toHaveBeenCalledWith(
+      'Device database failed to open',
+      expect.objectContaining({ message: 'write add_note is registered twice' })
+    )
   })
 
   test('a failed open is logged', async () => {

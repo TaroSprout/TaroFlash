@@ -56,7 +56,7 @@ beforeEach(async () => {
   db = openNodeDatabase()
   await upgradeDatabase(db, changeUpgrades())
   await db.exec('create table notes (body text)')
-  engine = createDeviceEngine(db, { writes: { addNote }, tables: [notes] })
+  engine = await createDeviceEngine(db, { writes: { addNote }, tables: [notes] })
 })
 
 afterEach(async () => {

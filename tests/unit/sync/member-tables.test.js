@@ -118,7 +118,7 @@ describe('upgrading from version 4', () => {
   })
 
   test('upgraded unsent changes still send', async () => {
-    const engine = createDeviceEngine(db, { writes: { addNote }, tables: [notes] })
+    const engine = await createDeviceEngine(db, { writes: { addNote }, tables: [notes] })
     const sync = startFakeSync(engine, { send: sendMock, pull: pullMock })
 
     await sync.follow(MEMBER)

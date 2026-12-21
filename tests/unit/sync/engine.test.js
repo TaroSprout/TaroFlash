@@ -70,7 +70,7 @@ beforeEach(async () => {
   await db.exec(
     'create table tags (note_id integer references notes(id) on delete cascade, label text)'
   )
-  engine = createDeviceEngine(db, {
+  engine = await createDeviceEngine(db, {
     writes: { addNote, addNoteAndTag, answerNote, removeNotes, touchNothing, failing },
     tables: noteTables
   })
@@ -125,12 +125,12 @@ describe('the write port', () => {
     expect(Object.keys(response)).toEqual(['echoed'])
   })
 
-  test('two writes under one name are refused when the engine is built', () => {
+  test('two writes under one name are refused when the engine is built', async () => {
     const again = passThroughWrite('add_note', 2, addNote.apply)
 
     const writes = { addNote, again }
 
-    expect(() => createDeviceEngine(db, { writes, tables: noteTables })).toThrow(
+    await expect(createDeviceEngine(db, { writes, tables: noteTables })).rejects.toThrow(
       'write add_note is registered twice'
     )
   })

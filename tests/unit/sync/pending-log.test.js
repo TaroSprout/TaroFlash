@@ -101,7 +101,7 @@ async function openEngine(path) {
   db = openNodeDatabase(path)
   await upgradeDatabase(db, changeUpgrades())
   for (const statement of SCHEMA) await db.exec(statement)
-  engine = createDeviceEngine(db, { writes: WRITES, tables: TABLES })
+  engine = await createDeviceEngine(db, { writes: WRITES, tables: TABLES })
   sync = startFakeSync(engine, {
     send: () => Promise.reject(new Error('offline')),
     pull: pullMock,
