@@ -1,5 +1,5 @@
 import type { Executor } from '@/platform/database'
-import { literal } from '../sql-text'
+import { literal } from '@/utils/sync/sql-text'
 
 export const TOUCHED_TABLE =
   'CREATE TEMP TABLE IF NOT EXISTS touched_tables (name TEXT PRIMARY KEY) WITHOUT ROWID'

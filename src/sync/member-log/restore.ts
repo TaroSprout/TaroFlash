@@ -4,7 +4,7 @@ import { givenByName } from '@/utils/sync/given-by-name'
 import { unsentChanges } from '../tables/unsent-changes'
 import { unsentUndo } from '../tables/unsent-undo'
 import { pendingIds } from './entries'
-import { literal, quoted } from '../sql-text'
+import { literal, quoted } from '@/utils/sync/sql-text'
 import type { TableShape } from './journal'
 
 type Source = 'key' | 'row'

@@ -2,7 +2,7 @@ import { getTableName } from 'drizzle-orm'
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
 import type { Database, Executor } from '@/platform/database'
 import { markTouched, TOUCHED_TABLE } from '../change-transaction'
-import { literal, quoted } from '../sql-text'
+import { literal, quoted } from '@/utils/sync/sql-text'
 
 export type TableShape = { name: string; columns: readonly string[]; key: readonly string[] }
 
