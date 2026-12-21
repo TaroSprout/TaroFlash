@@ -6,8 +6,8 @@ import {
   type SqlValue,
   type StatementWrite
 } from '@/platform/database'
+import { givenByName } from '@/utils/sync/given-by-name'
 import type { ChangeTx } from '../change-transaction'
-import { givenByName } from '../given-by-name'
 import { unsentChanges } from '../tables/unsent-changes'
 import { unsentUndo } from '../tables/unsent-undo'
 import { pendingIds } from './entries'

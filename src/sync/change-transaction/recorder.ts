@@ -6,7 +6,7 @@ import {
   type StatementWrite,
   type TypedQueries
 } from '@/platform/database'
-import { givenByName } from '../given-by-name'
+import { givenByName } from '@/utils/sync/given-by-name'
 
 export type TableChanges = {
   changed: readonly SQLiteTable[]
