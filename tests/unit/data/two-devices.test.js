@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { createChangeServer } from '@tests/helpers/change-server.js'
 import {
   createdId,
@@ -133,6 +133,21 @@ function recordRound(device, session_id, cleared) {
   return device.engine.writes.recordRound(MEMBER, { session_id, target: 40, score: 52.5, cleared })
 }
 
+async function playRound(device, cleared) {
+  const { session_id } = await device.engine.writes.startSession(MEMBER, {})
+  await recordRound(device, session_id, cleared)
+  return session_id
+}
+
+async function catchUp() {
+  await sync(device_a, device_b)
+  await sync(device_b, device_a)
+}
+
+function chooseMoon(device, session_id) {
+  return device.engine.writes.chooseMoon(MEMBER, { session_id, moon: 'full_moon' })
+}
+
 beforeEach(async () => {
   server = createChangeServer()
   device_a = await openDevice()
@@ -140,6 +155,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  vi.useRealTimers()
   await device_a.close()
   await device_b.close()
 })
@@ -342,22 +358,12 @@ describe('a change sent before its pull', () => {
     await sync(device_a, device_b)
   }
 
-  async function playRound(device, cleared) {
-    const { session_id } = await device.engine.writes.startSession(MEMBER, {})
-    await recordRound(device, session_id, cleared)
-  }
-
   async function roundsCrossInFlight() {
     await climbToStageThree()
     await playRound(device_b, true)
     await device_b.pass(MEMBER)
     await playRound(device_a, false)
     await device_a.sendOnly()
-  }
-
-  async function catchUp() {
-    await sync(device_a, device_b)
-    await sync(device_b, device_a)
   }
 
   test('a cleared and a failed round crossing in flight leave one run stage and tier on both', async () => {
@@ -436,6 +442,69 @@ describe('a change sent before its pull', () => {
     await bothDevices('study_sessions', 'id')
     expect(await reviewState(device_b)).toEqual(await reviewState(device_a))
     rmSync(dir, { recursive: true, force: true })
+  })
+})
+
+describe('a moon chosen on one device', () => {
+  async function clearBoss() {
+    await playRound(device_a, true)
+    await playRound(device_a, true)
+    return playRound(device_a, true)
+  }
+
+  test('reaches the second device on the session and the run', async () => {
+    const session_id = await clearBoss()
+
+    await chooseMoon(device_a, session_id)
+    await sync(device_a, device_b)
+
+    const sessions = await bothDevices('study_sessions', 'id')
+    expect(sessions).toContainEqual(
+      expect.objectContaining({ id: session_id, chosen_moon: 'full_moon' })
+    )
+    const [run] = await bothDevices('runs', 'member_id')
+    expect(JSON.parse(run.moons)).toEqual(['full_moon'])
+    expect(server.entries(MEMBER).at(-1).write_name).toBe('choose_moon')
+    expect(await pendingEntries(device_a.db, MEMBER)).toEqual([])
+    expect(await pendingEntries(device_b.db, MEMBER)).toEqual([])
+  })
+
+  test('is dropped on both devices once a later round is pulled under it', async () => {
+    const session_id = await clearBoss()
+    await sync(device_a, device_b)
+
+    await playRound(device_b, true)
+    await device_b.pass(MEMBER)
+    await chooseMoon(device_a, session_id)
+    await device_a.sendOnly()
+    await catchUp()
+
+    const sessions = await bothDevices('study_sessions', 'id')
+    expect(sessions).toContainEqual(expect.objectContaining({ id: session_id, chosen_moon: null }))
+    const [run] = await bothDevices('runs', 'member_id')
+    expect(JSON.parse(run.moons)).toEqual([])
+    expect(await pendingEntries(device_a.db, MEMBER)).toEqual([])
+    expect(await pendingEntries(device_b.db, MEMBER)).toEqual([])
+  })
+
+  test('a boss clear after rounds from a device with a fast clock still takes a choice', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(T3))
+    await playRound(device_a, true)
+    await playRound(device_a, true)
+    await sync(device_a, device_b)
+
+    vi.setSystemTime(new Date(T1))
+    const session_id = await playRound(device_b, true)
+    await chooseMoon(device_b, session_id)
+    await catchUp()
+
+    const sessions = await bothDevices('study_sessions', 'id')
+    expect(sessions).toContainEqual(
+      expect.objectContaining({ id: session_id, chosen_moon: 'full_moon' })
+    )
+    const [run] = await bothDevices('runs', 'member_id')
+    expect(JSON.parse(run.moons)).toEqual(['full_moon'])
   })
 })
 

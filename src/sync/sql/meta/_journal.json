@@ -50,6 +50,13 @@
       "when": 1797804349826,
       "tag": "0006_dizzy_sally_floyd",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797865804595,
+      "tag": "0007_run_round_session",
+      "breakpoints": true
     }
   ]
 }

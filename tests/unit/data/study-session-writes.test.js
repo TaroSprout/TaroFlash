@@ -12,6 +12,7 @@ const STARTED = '2026-12-20T10:00:00.000Z'
 const RECORDED = '2026-12-20T10:05:00.000Z'
 const CLOSED = '2026-12-20T10:10:00.000Z'
 const LATER = '2026-12-20T11:00:00.000Z'
+const CHOSEN = '2026-12-20T10:07:00.000Z'
 
 let db
 let engine
@@ -45,6 +46,17 @@ async function startSession(member_id = MEMBER) {
 
 function recordRound(session_id, cleared, member_id = MEMBER) {
   return writes.recordRound(member_id, { session_id, target: 40, score: 52.5, cleared })
+}
+
+function chooseMoon(session_id, moon = 'full_moon', member_id = MEMBER) {
+  return writes.chooseMoon(member_id, { session_id, moon })
+}
+
+async function bossCleared(member_id = MEMBER) {
+  await seedRun({ stage: 3, tier: 0 }, member_id)
+  const session_id = await startSession(member_id)
+  await recordRound(session_id, true, member_id)
+  return session_id
 }
 
 async function touchedBy(write) {
@@ -147,6 +159,7 @@ describe('recording a round', () => {
       stage: 2,
       tier: 0,
       moons: [],
+      round_session_id: session_id,
       updated_at: RECORDED
     })
   })
@@ -196,6 +209,120 @@ describe('recording a round', () => {
   })
 })
 
+describe('choosing a moon', () => {
+  test('a cleared boss round stamps the moon on the session and adds it to the run', async () => {
+    const session_id = await bossCleared()
+    at(CHOSEN)
+
+    const touched = await touchedBy(() => chooseMoon(session_id))
+
+    expect(touched).toEqual(['runs', 'study_sessions'])
+    expect(await sessionRow(session_id)).toMatchObject({ chosen_moon: 'full_moon' })
+    expect(await runRow()).toMatchObject({ stage: 4, moons: ['full_moon'], updated_at: CHOSEN })
+    const entries = await unsentEntries(db, MEMBER)
+    expect(entries.at(-1)).toMatchObject({
+      write_name: 'choose_moon',
+      format: 1,
+      args: { session_id, moon: 'full_moon', chosen_at: CHOSEN }
+    })
+  })
+
+  test('a second choice for the same session changes no row and is still logged', async () => {
+    const session_id = await bossCleared()
+    await chooseMoon(session_id)
+    const session = await sessionRow(session_id)
+    const run = await runRow()
+    at(LATER)
+
+    const touched = await touchedBy(() => chooseMoon(session_id, 'eclipse'))
+
+    expect(touched).toEqual([])
+    expect(await sessionRow(session_id)).toEqual(session)
+    expect(await runRow()).toEqual(run)
+    expect(await unsentIds(db, MEMBER)).toHaveLength(4)
+  })
+
+  test('a cleared round off the boss stage changes no row and is still logged', async () => {
+    const session_id = await startSession()
+    await recordRound(session_id, true)
+
+    const touched = await touchedBy(() => chooseMoon(session_id))
+
+    expect(touched).toEqual([])
+    expect(await sessionRow(session_id)).toMatchObject({ chosen_moon: null })
+    expect(await runRow()).toMatchObject({ moons: [] })
+    expect(await unsentIds(db, MEMBER)).toHaveLength(3)
+  })
+
+  test('a failed boss round changes no row and is still logged', async () => {
+    await seedRun({ stage: 3, tier: 0 })
+    const session_id = await startSession()
+    await recordRound(session_id, false)
+
+    const touched = await touchedBy(() => chooseMoon(session_id))
+
+    expect(touched).toEqual([])
+    expect(await sessionRow(session_id)).toMatchObject({ chosen_moon: null })
+    expect(await runRow()).toMatchObject({ moons: [] })
+    expect(await unsentIds(db, MEMBER)).toHaveLength(3)
+  })
+
+  test('a boss round the run has climbed past changes no row and is still logged', async () => {
+    const session_id = await bossCleared()
+    const next = await startSession()
+    await recordRound(next, true)
+
+    const touched = await touchedBy(() => chooseMoon(session_id))
+
+    expect(touched).toEqual([])
+    expect(await sessionRow(session_id)).toMatchObject({ chosen_moon: null })
+    expect(await runRow()).toMatchObject({ stage: 5, moons: [] })
+    expect(await unsentIds(db, MEMBER)).toHaveLength(5)
+  })
+
+  test('an old boss round after a fail and a re-climb changes no row, while the new boss round applies', async () => {
+    const old_boss = await bossCleared()
+    await recordRound(await startSession(), false)
+    await recordRound(await startSession(), true)
+    await recordRound(await startSession(), true)
+    const new_boss = await startSession()
+    await recordRound(new_boss, true)
+
+    const touched = await touchedBy(() => chooseMoon(old_boss))
+
+    expect(touched).toEqual([])
+    expect(await sessionRow(old_boss)).toMatchObject({ chosen_moon: null })
+    expect(await runRow()).toMatchObject({ stage: 4, moons: [] })
+
+    await chooseMoon(new_boss)
+
+    expect(await sessionRow(new_boss)).toMatchObject({ chosen_moon: 'full_moon' })
+    expect(await runRow()).toMatchObject({ stage: 4, moons: ['full_moon'] })
+    expect(await unsentIds(db, MEMBER)).toHaveLength(12)
+  })
+
+  test('another member session changes no row and is still logged', async () => {
+    const theirs = await bossCleared(OTHER)
+    const sessions = await rowsOf('study_sessions')
+    const runs = await rowsOf('runs')
+
+    const touched = await touchedBy(() => chooseMoon(theirs))
+
+    expect(touched).toEqual([])
+    expect(await rowsOf('study_sessions')).toEqual(sessions)
+    expect(await rowsOf('runs')).toEqual(runs)
+    expect(await unsentIds(db, MEMBER)).toHaveLength(1)
+  })
+
+  test('a session this device does not have changes no row and is still logged', async () => {
+    const touched = await touchedBy(() => chooseMoon('missing'))
+
+    expect(touched).toEqual([])
+    expect(await rowsOf('study_sessions')).toEqual([])
+    expect(await unsentIds(db, MEMBER)).toHaveLength(1)
+  })
+})
+
 describe('replaying the log', () => {
   test('a start, two rounds and a close land the same rows on this device or an empty one', async () => {
     const first = await startSession()
@@ -217,5 +344,23 @@ describe('replaying the log', () => {
     expect(await rowsOf('study_sessions')).toEqual(sessions)
     expect(await rowsOf('runs')).toEqual(runs)
     expect(runs).toEqual([expect.objectContaining({ stage: 3, tier: 0 })])
+  })
+
+  test('a boss clear and a moon choice land the same rows on this device or an empty one', async () => {
+    const session_id = await bossCleared()
+    await chooseMoon(session_id)
+    const entries = await unsentEntries(db, MEMBER)
+    const sessions = await rowsOf('study_sessions')
+    const runs = await rowsOf('runs')
+
+    await replayEntries(db, entries)
+    const replayed = [await rowsOf('study_sessions'), await rowsOf('runs')]
+    await db.exec('delete from study_sessions')
+    await db.exec('update runs set stage = 3, tier = 0, moons = ?', ['[]'])
+    await replayEntries(db, entries)
+
+    expect(replayed).toEqual([sessions, runs])
+    expect(await rowsOf('study_sessions')).toEqual(sessions)
+    expect(await runRow()).toMatchObject({ stage: 4, tier: 1, moons: ['full_moon'] })
   })
 })

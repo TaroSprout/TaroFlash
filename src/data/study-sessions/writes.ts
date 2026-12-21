@@ -98,7 +98,7 @@ async function readClimb(tx: TypedQueries, member_id: string) {
 }
 
 async function climbRun(tx: TypedQueries, args: RecordRoundArgs, member_id: string) {
-  const { recorded_at } = args
+  const { session_id, recorded_at } = args
 
   await insertRunIfMissing(tx, member_id, recorded_at)
 
@@ -108,7 +108,7 @@ async function climbRun(tx: TypedQueries, args: RecordRoundArgs, member_id: stri
 
   await tx
     .update(runs)
-    .set({ ...climb, updated_at: recorded_at })
+    .set({ ...climb, round_session_id: session_id, updated_at: recorded_at })
     .where(same_member)
     .catch(driverError)
 }
