@@ -263,11 +263,15 @@ describe('applying a pulled page', () => {
     expect(probes.reruns()).toEqual({})
   })
 
-  test('a failed apply rolls back the whole page', async () => {
+  test('a failed apply rolls back the whole page and re-runs no read', async () => {
     await apply([entry('add_note', { id: 'n1', body: 'a' }), entry('failing', {})])
 
     expect(await notes()).toEqual([])
     expect(await cursor()).toBeUndefined()
+
+    await apply([entry('tag_note', { id: 'n1' })])
+    await vi.waitFor(() => expect(probes.reruns()).toHaveProperty('tags'))
+    expect(probes.reruns()).toEqual({ tags: 1 })
   })
 
   test("leaves another member's cursor and unsent log alone", async () => {
