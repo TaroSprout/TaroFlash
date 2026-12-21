@@ -6,36 +6,27 @@ import {
   type StatementWrite,
   type TypedQueries
 } from '@/platform/database'
+import { givenByName } from '@/utils/sync/given-by-name'
 
 export type TableChanges = {
   changed: readonly SQLiteTable[]
   removed: readonly SQLiteTable[]
 }
 
-export type RecordedTx = {
+type RecordedTx = {
   queries: TypedQueries
-  note(write: StatementWrite): void
-  changes(): TableChanges
+  note: (write: StatementWrite) => void
+  changes: () => TableChanges
 }
 
 export type ChangeRecorder = { open(tx: Executor): RecordedTx }
 
 type Recorded = { changed: Set<SQLiteTable>; removed: Set<SQLiteTable> }
 
-export const NO_TABLE_CHANGES: TableChanges = { changed: [], removed: [] }
-
 function tablesByName(tables: readonly SQLiteTable[]) {
   const entries = tables.map((table) => [getTableName(table), table] as const)
 
   return new Map(entries)
-}
-
-export function givenByName<T>(by_name: ReadonlyMap<string, T>, name: string, source: string): T {
-  const given = by_name.get(name)
-
-  if (given === undefined) throw new Error(`${source} ${name}, which the engine was not given`)
-
-  return given
 }
 
 function recordInto(recorded: Recorded, by_name: ReadonlyMap<string, SQLiteTable>) {

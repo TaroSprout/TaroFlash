@@ -1,13 +1,14 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
+import { getTableName } from 'drizzle-orm'
 import { readOnly } from '@/platform/database'
+import { createChangeTransactions } from '@/sync/change-transaction'
 import { createLiveReads } from '@/sync/live-reads'
-import { createTouchedHub } from '@/sync/touched'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
-import { notes, tags } from '@tests/helpers/note-tables.js'
+import { noteTables, notes, tags } from '@tests/helpers/note-tables.js'
 
 let db
-let hub
+let transactions
 let reads
 let run
 let listener
@@ -22,11 +23,17 @@ function watchNotes(...args) {
   return reads.watch({ tables: [notes], run }, { member_id: 'member-a', args }, listener)
 }
 
+function touch(...tables) {
+  return transactions.change(async ({ note }) => {
+    for (const table of tables) note({ verb: 'update', table: getTableName(table), touched: 1 })
+  })
+}
+
 beforeEach(async () => {
   db = openNodeDatabase()
   await db.exec('create table notes (body text)')
-  hub = createTouchedHub()
-  reads = createLiveReads(readOnly(db), hub)
+  transactions = createChangeTransactions(db, noteTables)
+  reads = createLiveReads(readOnly(db), transactions)
   run = vi.fn(async (reader, member_id, ...args) => ({ member_id, args }))
   listener = vi.fn()
 })
@@ -71,7 +78,7 @@ describe('touched tables', () => {
     watchNotes()
     await flushPromises()
 
-    hub.announce([tags, notes])
+    await touch(tags, notes)
     await flushPromises()
 
     expect(run).toHaveBeenCalledTimes(2)
@@ -82,7 +89,7 @@ describe('touched tables', () => {
     watchNotes()
     await flushPromises()
 
-    hub.announce([tags])
+    await touch(tags)
     await flushPromises()
 
     expect(run).toHaveBeenCalledOnce()
@@ -97,8 +104,8 @@ describe('overlapping runs', () => {
     await flushPromises()
     run.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise)
 
-    hub.announce([notes])
-    hub.announce([notes])
+    await touch(notes)
+    await touch(notes)
     newer.resolve(['newer'])
     await flushPromises()
     older.resolve(['older'])
@@ -118,7 +125,7 @@ describe('errors', () => {
     await flushPromises()
     expect(listener).toHaveBeenLastCalledWith({ error: cause })
 
-    hub.announce([notes])
+    await touch(notes)
     await flushPromises()
 
     expect(listener).toHaveBeenLastCalledWith({ data: { member_id: 'member-a', args: [] } })
@@ -131,7 +138,7 @@ describe('unsubscribing', () => {
     await flushPromises()
 
     unsubscribe()
-    hub.announce([notes])
+    await touch(notes)
     await flushPromises()
 
     expect(run).toHaveBeenCalledOnce()

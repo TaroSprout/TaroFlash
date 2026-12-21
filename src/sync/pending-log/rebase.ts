@@ -1,14 +1,11 @@
-import type { Executor } from '@/platform/database'
+import type { ChangeTx } from '../change-transaction'
 import type { WriteRegistry } from '../registry'
-import type { RecordedTx } from '../table-changes'
 import type { ReplayableWrite } from '../write'
 import { readPending, settlePulled, type UnsentChange } from './entries'
 import { journaled } from './journal'
 import { rewindPending, type Restores } from './restore'
 
 export type Lookup = Pick<WriteRegistry, 'find'>
-
-export type PageTx = { tx: Executor; recorded: RecordedTx }
 
 export type Pulled = { pulled_ids: readonly string[]; apply: () => Promise<void> }
 
@@ -24,28 +21,26 @@ function replayable(change: UnsentChange, registry: Lookup): ReplayStep {
   return { write: lookup.write, args: change.args, change_id: change.change_id }
 }
 
-async function replayAll(page_tx: PageTx, member_id: string, steps: readonly ReplayStep[]) {
-  const { tx, recorded } = page_tx
-
+async function replayAll(tx: ChangeTx, member_id: string, steps: readonly ReplayStep[]) {
   for (const { write, args, change_id } of steps) {
-    const apply = () => write.apply(recorded.queries, args, member_id)
+    const apply = () => write.apply(tx.queries, args, member_id)
 
-    await journaled(tx, change_id, apply)
+    await journaled(tx.raw, change_id, apply)
   }
 }
 
-async function replayPending(page_tx: PageTx, member_id: string, registry: Lookup) {
-  const pending = await readPending(page_tx.tx, member_id)
+async function replayPending(tx: ChangeTx, member_id: string, registry: Lookup) {
+  const pending = await readPending(tx.raw, member_id)
   const steps = pending.map((change) => replayable(change, registry))
 
-  await replayAll(page_tx, member_id, steps)
+  await replayAll(tx, member_id, steps)
 }
 
 export function rebaser(ctx: RebaseContext) {
-  return async (page_tx: PageTx, member_id: string, { pulled_ids, apply }: Pulled) => {
-    await rewindPending(page_tx, member_id, ctx.restores)
+  return async (tx: ChangeTx, member_id: string, { pulled_ids, apply }: Pulled) => {
+    await rewindPending(tx, member_id, ctx.restores)
     await apply()
-    await settlePulled(page_tx.tx, member_id, pulled_ids)
-    await replayPending(page_tx, member_id, ctx.registry)
+    await settlePulled(tx.raw, member_id, pulled_ids)
+    await replayPending(tx, member_id, ctx.registry)
   }
 }

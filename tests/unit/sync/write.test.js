@@ -1,22 +1,25 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { flushPromises } from '@vue/test-utils'
 import { count as countOf, eq } from 'drizzle-orm'
 import { integer, sqliteTable } from 'drizzle-orm/sqlite-core'
 import { driverError } from '@/platform/database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { defineWrite } from '@/sync'
+import { createChangeTransactions } from '@/sync/change-transaction'
 import { changeUpgrades } from '@/sync/upgrades'
 import { runWrite } from '@/sync/write'
-import { changeRecorder, NO_TABLE_CHANGES } from '@/sync/table-changes'
 import { noteTables, notes, tags } from '@tests/helpers/note-tables.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
+import { pluck } from '@tests/helpers/pluck.js'
+import { heardTables } from '@tests/helpers/table-names.js'
 import { pendingLog } from '@tests/helpers/unsent-changes.js'
 
 let db
 let log
+let transactions
+let heard
 
 const strays = sqliteTable('strays', { id: integer('id') })
-
-const recorder = changeRecorder(noteTables)
 
 const passArgs = (ctx, input) => input
 
@@ -128,7 +131,7 @@ const clashingWrite = defineWrite({
 })
 
 function run(write, input, member_id = 'member-a') {
-  return runWrite({ db, recorder, log }, write, { member_id, input })
+  return runWrite({ transactions, log }, write, { member_id, input })
 }
 
 async function count(table) {
@@ -145,6 +148,8 @@ beforeEach(async () => {
   )
   await db.exec('create table strays (id integer)')
   log = await pendingLog(db, { tables: noteTables })
+  transactions = createChangeTransactions(db, noteTables)
+  heard = heardTables(transactions)
 })
 
 afterEach(async () => {
@@ -155,12 +160,12 @@ afterEach(async () => {
 
 describe('running a write', () => {
   test('a successful write leaves its rows and one unsent entry', async () => {
-    const result = await run(addNote, { body: 'hello' })
+    await run(addNote, { body: 'hello' })
 
     expect(await count('notes')).toBe(1)
     expect(await log.unsent('member-a')).toEqual([
       {
-        change_id: result.change_id,
+        change_id: expect.any(String),
         member_id: 'member-a',
         write_name: 'add_note',
         format: 1,
@@ -170,33 +175,31 @@ describe('running a write', () => {
   })
 
   test('a write reports the tables its apply changed', async () => {
-    const result = await run(addNoteAndTag, { body: 'note', label: 'tag' })
+    await run(addNoteAndTag, { body: 'note', label: 'tag' })
 
-    expect(result).toEqual({
-      change_id: result.change_id,
-      changes: { changed: [notes, tags], removed: [] }
-    })
+    expect(heard).toEqual([['notes', 'tags']])
   })
 
-  test('a delete reports its table as removed', async () => {
+  test('a delete reports its table as removed, along with the tables that cascade from it', async () => {
     await run(addNote, { body: 'doomed' })
 
-    const result = await run(removeNotes, null)
+    await run(removeNotes, null)
 
-    expect(result.changes).toEqual({ changed: [], removed: [notes] })
+    expect(heard).toEqual([['notes'], ['notes', 'tags']])
   })
 
   test('a statement that touches no row reports nothing and is still logged', async () => {
-    const result = await run(editMissing, null)
+    await run(editMissing, null)
+    await flushPromises()
 
-    expect(result.changes).toEqual(NO_TABLE_CHANGES)
+    expect(heard).toEqual([])
     expect(await count('unsent_changes')).toBe(1)
   })
 
   test('a write made while building is reported too', async () => {
-    const result = await run(addInBuild, { label: 'built' })
+    await run(addInBuild, { label: 'built' })
 
-    expect(result.changes).toEqual({ changed: [tags], removed: [] })
+    expect(heard).toEqual([['tags']])
   })
 
   test('a write hands back the response it declares, worked out from its built args', async () => {
@@ -208,15 +211,16 @@ describe('running a write', () => {
       respond: (args) => ({ stored: args.body })
     })
 
-    const result = await run(answerNote, { body: 'hello' })
+    const response = await run(answerNote, { body: 'hello' })
 
-    expect(result.response).toEqual({ stored: 'hello!' })
+    expect(response).toEqual({ stored: 'hello!' })
   })
 
   test('a write that touches no tables is still logged', async () => {
-    const result = await run(touchNothing, null)
+    await run(touchNothing, null)
+    await flushPromises()
 
-    expect(result.changes).toEqual(NO_TABLE_CHANGES)
+    expect(heard).toEqual([])
     expect(await count('unsent_changes')).toBe(1)
   })
 
@@ -231,10 +235,12 @@ describe('running a write', () => {
   })
 
   test('each run mints its own change id', async () => {
-    const first = await run(addNote, { body: 'one' })
-    const second = await run(addNote, { body: 'two' })
+    await run(addNote, { body: 'one' })
+    await run(addNote, { body: 'two' })
 
-    expect(first.change_id).not.toBe(second.change_id)
+    const change_ids = pluck(await log.unsent('member-a'), 'change_id')
+    expect(change_ids).toHaveLength(2)
+    expect(change_ids[0]).not.toBe(change_ids[1])
   })
 
   test('the write applies and logs under the member it was run for', async () => {
@@ -286,11 +292,15 @@ describe('building args', () => {
 })
 
 describe('failures', () => {
-  test('a failed apply leaves neither rows nor an entry and rethrows', async () => {
+  test('a failed apply leaves neither rows nor an entry, reports nothing and rethrows', async () => {
     await expect(run(failingWrite, { body: 'lost' })).rejects.toBe(write_error)
 
     expect(await count('notes')).toBe(0)
     expect(await count('unsent_changes')).toBe(0)
+
+    await run(addInBuild, { label: 'next' })
+    await vi.waitFor(() => expect(heard).toContainEqual(['tags']))
+    expect(heard).toEqual([['tags']])
   })
 
   test('a failed log append undoes the applied rows and rethrows', async () => {

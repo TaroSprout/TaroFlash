@@ -1,6 +1,6 @@
-import type { Database, Executor, TypedQueries } from '@/platform/database'
+import type { TypedQueries } from '@/platform/database'
+import type { ChangeTransactions, ChangeTx } from './change-transaction'
 import type { PendingLog } from './pending-log'
-import type { ChangeRecorder, TableChanges } from './table-changes'
 
 export type ApplyWrite<Args> = (tx: TypedQueries, args: Args, member_id: string) => Promise<void>
 
@@ -38,13 +38,7 @@ export type ReplayableWrite = Pick<Write<unknown, unknown>, 'name' | 'format' | 
 
 export type WriteCall<Input> = { member_id: string; input: Input }
 
-export type WriteStore = { db: Database; recorder: ChangeRecorder; log: PendingLog }
-
-export type AppliedWrite = {
-  change_id: string
-  changes: TableChanges
-  response: unknown
-}
+export type WriteStore = { transactions: ChangeTransactions; log: PendingLog }
 
 export function defineWrite<Input, Args, Response = void>(
   write: Write<Input, Args, Response>
@@ -57,25 +51,21 @@ export function eraseWrite(write: ErasedWrite): Write<unknown, unknown, unknown>
 }
 
 function buildApplyAndLog<Input, Args, Response>(
-  store: WriteStore,
+  log: PendingLog,
   write: Write<Input, Args, Response>,
   call: WriteCall<Input>
 ) {
-  const { recorder, log } = store
-
-  return async (tx: Executor): Promise<AppliedWrite> => {
+  return async (tx: ChangeTx): Promise<Response | undefined> => {
     const { member_id, input } = call
-    const recorded = recorder.open(tx)
-    const { queries } = recorded
+    const { queries } = tx
     const now = new Date()
 
     const args = await write.build({ tx: queries, member_id, now }, input)
     const apply = () => write.apply(queries, args, member_id)
-    const change_id = await log.record(tx, member_id, { write, args, apply })
 
-    const response = write.respond?.(args)
+    await log.record(tx, member_id, { write, args, apply })
 
-    return { change_id, changes: recorded.changes(), response }
+    return write.respond?.(args)
   }
 }
 
@@ -83,8 +73,8 @@ export function runWrite<Input, Args, Response>(
   store: WriteStore,
   write: Write<Input, Args, Response>,
   call: WriteCall<Input>
-) {
-  const run = buildApplyAndLog(store, write, call)
+): Promise<Response | undefined> {
+  const run = buildApplyAndLog(store.log, write, call)
 
-  return store.db.transaction(run)
+  return store.transactions.change(run)
 }

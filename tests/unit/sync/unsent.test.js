@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { sql } from 'drizzle-orm'
 import { upgradeDatabase } from '@/platform/database/upgrade'
+import { createChangeTransactions } from '@/sync/change-transaction'
 import { createDeviceEngine } from '@/sync/engine'
-import { changeRecorder } from '@/sync/table-changes'
 import { changeUpgrades } from '@/sync/upgrades'
 import { readPragma } from '@tests/helpers/pragma.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
@@ -63,13 +63,10 @@ async function markSent(database, change_ids) {
 
 async function settlePulled(member_id, pulled_ids) {
   const log = await pendingLog(db, { tables: [notes], writes: [replayNothing] })
-  const recorder = changeRecorder([notes])
+  const transactions = createChangeTransactions(db, [notes])
   const apply = async () => {}
 
-  await db.transaction((tx) => {
-    const recorded = recorder.open(tx)
-    return log.rebase({ tx, recorded }, member_id, { pulled_ids, apply })
-  })
+  await transactions.change((tx) => log.rebase(tx, member_id, { pulled_ids, apply }))
 }
 
 beforeEach(async () => {

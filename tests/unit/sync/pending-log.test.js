@@ -7,16 +7,17 @@ import { primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 import { driverError } from '@/platform/database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
+import { createChangeTransactions } from '@/sync/change-transaction'
 import { createDeviceEngine } from '@/sync/engine'
 import { applyPulledPage } from '@/sync/pulled-page'
 import { createWriteRegistry } from '@/sync/registry'
-import { changeRecorder } from '@/sync/table-changes'
 import { changeUpgrades } from '@/sync/upgrades'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { noteTables, notes, tags } from '@tests/helpers/note-tables.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
+import { heardTables } from '@tests/helpers/table-names.js'
 import {
   lastUnsentId,
   pendingLog,
@@ -129,7 +130,8 @@ async function applyDirect(entries) {
   const registry = createWriteRegistry()
   registry.register(Object.values(WRITES))
   const log = await logOf()
-  const store = { db, registry, recorder: changeRecorder(TABLES), log }
+  const transactions = createChangeTransactions(db, TABLES)
+  const store = { transactions, registry, log }
 
   return applyPulledPage(store, MEMBER, entries)
 }
@@ -145,15 +147,16 @@ function snapshot(reader = db) {
 
 async function rebase(member_id = MEMBER, { pulled_ids = [], during = async () => {} } = {}) {
   const log = await logOf()
-  const recorder = changeRecorder(TABLES)
+  const transactions = createChangeTransactions(db, TABLES)
+  const heard = heardTables(transactions)
 
-  return db.transaction(async (tx) => {
-    const recorded = recorder.open(tx)
-    const apply = () => during(tx)
+  await transactions.change((tx) => {
+    const apply = () => during(tx.raw)
 
-    await log.rebase({ tx, recorded }, member_id, { pulled_ids, apply })
-    return recorded.changes()
+    return log.rebase(tx, member_id, { pulled_ids, apply })
   })
+
+  return heard
 }
 
 async function markSent(change_ids) {
@@ -289,9 +292,9 @@ describe('rewinding', () => {
   test('notes each table it restored, with a removed insert noted as a delete', async () => {
     await engine.writes.addNote(MEMBER, { id: 'n1', body: 'a' })
 
-    const changes = await rebase()
+    const heard = await rebase()
 
-    expect(changes.removed).toEqual([notes])
+    expect(heard).toEqual([['notes', 'tags']])
   })
 
   test('a change with no journal rewinds as nothing and still replays', async () => {

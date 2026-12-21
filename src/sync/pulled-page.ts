@@ -1,29 +1,17 @@
 import { eq } from 'drizzle-orm'
-import {
-  driverError,
-  typedQueries,
-  type Database,
-  type Executor,
-  type TypedQueries
-} from '@/platform/database'
+import { driverError, typedQueries, type Executor, type TypedQueries } from '@/platform/database'
+import type { ChangeTransactions, ChangeTx } from './change-transaction'
 import type { PendingLog } from './pending-log'
 import type { WriteRegistry } from './registry'
 import type { PulledEntry } from './remote'
-import {
-  NO_TABLE_CHANGES,
-  type ChangeRecorder,
-  type RecordedTx,
-  type TableChanges
-} from './table-changes'
 import { syncCursors } from './tables/sync-cursors'
 import type { ReplayableWrite } from './write'
 
 type Lookup = Pick<WriteRegistry, 'find'>
 
 export type PulledStore = {
-  db: Database
+  transactions: ChangeTransactions
   registry: Lookup
-  recorder: ChangeRecorder
   log: PendingLog
 }
 
@@ -35,11 +23,7 @@ type Applicable = { ready: ReadyEntry[]; blocked: boolean }
 
 type PullBatch = { member_id: string; ready: ReadyEntry[] }
 
-type PageTx = { tx: Executor; recorded: RecordedTx }
-
-type PageStore = Pick<PulledStore, 'log'>
-
-export type AppliedPage = { changes: TableChanges; blocked: boolean }
+export type AppliedPage = { blocked: boolean }
 
 export async function readCursor(db: Executor, member_id: string): Promise<number> {
   const belongs_to_member = eq(syncCursors.member_id, member_id)
@@ -79,36 +63,28 @@ async function applyAll(queries: TypedQueries, member_id: string, steps: readonl
   for (const { write, args } of steps) await write.apply(queries, args, member_id)
 }
 
-async function applyFresh(page_tx: PageTx, batch: PullBatch, store: PageStore) {
-  const { tx, recorded } = page_tx
+async function applyFresh(tx: ChangeTx, batch: PullBatch, log: PendingLog) {
   const { member_id, ready } = batch
   const pulled_steps = ready.map(({ entry, write }) => ({ write, args: entry.args }))
   const pulled_ids = ready.map(({ entry }) => entry.change_id)
 
-  const apply = () => applyAll(recorded.queries, member_id, pulled_steps)
+  const apply = () => applyAll(tx.queries, member_id, pulled_steps)
 
-  await store.log.rebase(page_tx, member_id, { pulled_ids, apply })
+  await log.rebase(tx, member_id, { pulled_ids, apply })
 
   const last_seq = ready[ready.length - 1].entry.seq
 
-  await writeCursor(tx, member_id, last_seq)
+  await writeCursor(tx.raw, member_id, last_seq)
 }
 
-function applyPage(member_id: string, ready: readonly ReadyEntry[], store: PulledStore) {
-  const { recorder } = store
-
-  return async (tx: Executor): Promise<TableChanges> => {
-    const cursor = await readCursor(tx, member_id)
+function applyPage({ member_id, ready }: PullBatch, log: PendingLog) {
+  return async (tx: ChangeTx): Promise<void> => {
+    const cursor = await readCursor(tx.raw, member_id)
     const fresh = ready.filter(({ entry }) => entry.seq > cursor)
 
-    if (fresh.length === 0) return NO_TABLE_CHANGES
+    if (fresh.length === 0) return
 
-    const recorded = recorder.open(tx)
-    const page_tx = { tx, recorded }
-
-    await applyFresh(page_tx, { member_id, ready: fresh }, store)
-
-    return recorded.changes()
+    await applyFresh(tx, { member_id, ready: fresh }, log)
   }
 }
 
@@ -119,10 +95,11 @@ export async function applyPulledPage(
 ): Promise<AppliedPage> {
   const { ready, blocked } = applicable(entries, store.registry)
 
-  if (ready.length === 0) return { changes: NO_TABLE_CHANGES, blocked }
+  if (ready.length === 0) return { blocked }
 
-  const apply = applyPage(member_id, ready, store)
-  const changes = await store.db.transaction(apply)
+  const apply = applyPage({ member_id, ready }, store.log)
 
-  return { changes, blocked }
+  await store.transactions.change(apply)
+
+  return { blocked }
 }
