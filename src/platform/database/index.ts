@@ -7,13 +7,7 @@ import { workerConnection } from './web-client'
 export type { Database, Executor, Row, SqlValue, Upgrade } from './types'
 export { closeOnFailure } from './close-on-failure'
 export { DanglingForeignKeyError, DatabaseBusyError, DatabaseNewerThanAppError } from './errors'
-export {
-  driverError,
-  recordedQueries,
-  typedQueries,
-  type StatementWrite,
-  type TypedQueries
-} from './typed'
+export { driverError, typedQueries, type TypedQueries } from './typed'
 export { upgradesFromFiles } from './upgrade-files'
 export { readOnly } from './read-only'
 

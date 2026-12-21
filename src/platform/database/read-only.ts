@@ -15,7 +15,7 @@ function codeOf(sql: string) {
   return sql.replace(QUOTED_OR_COMMENT, ' ')
 }
 
-export function isSingleStatement(sql: string): boolean {
+function isSingleStatement(sql: string): boolean {
   const code = codeOf(sql)
 
   return !SECOND_STATEMENT.test(code)

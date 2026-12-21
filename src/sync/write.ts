@@ -1,5 +1,5 @@
-import type { TypedQueries } from '@/platform/database'
-import type { ChangeTransactions, ChangeTx } from './change-transaction'
+import { typedQueries, type Executor, type TypedQueries } from '@/platform/database'
+import type { ChangeTransactions } from './change-transaction'
 import type { MemberLog } from './member-log'
 
 export type ApplyWrite<Args> = (tx: TypedQueries, args: Args, member_id: string) => Promise<void>
@@ -58,11 +58,12 @@ function buildAndRecord<Input, Args, Response>(
   write: Write<Input, Args, Response>,
   call: WriteCall<Input>
 ) {
-  return async (tx: ChangeTx): Promise<Response | undefined> => {
+  return async (tx: Executor): Promise<Response | undefined> => {
     const { member_id, input } = call
     const now = new Date()
+    const queries = typedQueries(tx)
 
-    const args = await write.build({ tx: tx.queries, member_id, now }, input)
+    const args = await write.build({ tx: queries, member_id, now }, input)
 
     await log.record(tx, member_id, { write, args })
 

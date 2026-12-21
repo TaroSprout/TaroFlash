@@ -1,23 +1,17 @@
 import { desc, eq, inArray, sql } from 'drizzle-orm'
-import {
-  driverError,
-  typedQueries,
-  type Executor,
-  type SqlValue,
-  type StatementWrite
-} from '@/platform/database'
+import { driverError, typedQueries, type Executor, type SqlValue } from '@/platform/database'
 import { givenByName } from '@/utils/sync/given-by-name'
-import type { ChangeTx } from '../change-transaction'
 import { unsentChanges } from '../tables/unsent-changes'
 import { unsentUndo } from '../tables/unsent-undo'
 import { pendingIds } from './entries'
-import { literal, quoted, type TableShape } from './journal'
+import { literal, quoted } from '../sql-text'
+import type { TableShape } from './journal'
 
 type Source = 'key' | 'row'
 
 type Fragment = { sql: string; sources: readonly Source[] }
 
-type Restore = { sql: string; sources: readonly Source[]; verb: StatementWrite['verb'] }
+type Restore = Fragment
 
 type TableRestores = { insert: Restore; update: Restore | null; delete: Restore }
 
@@ -55,7 +49,7 @@ function undoInsert(shape: TableShape): Restore {
   const where = keyMatch(shape)
   const text = `DELETE FROM ${quoted(shape.name)} WHERE ${where.sql}`
 
-  return { sql: text, sources: where.sources, verb: 'delete' }
+  return { sql: text, sources: where.sources }
 }
 
 function undoUpdate(shape: TableShape): Restore | null {
@@ -68,7 +62,7 @@ function undoUpdate(shape: TableShape): Restore | null {
   const where = keyMatch(shape)
   const text = `UPDATE ${quoted(shape.name)} SET ${set.sql} WHERE ${where.sql}`
 
-  return { sql: text, sources: [...set.sources, ...where.sources], verb: 'update' }
+  return { sql: text, sources: [...set.sources, ...where.sources] }
 }
 
 function pickedFrom(shape: TableShape) {
@@ -87,7 +81,7 @@ function undoDelete(shape: TableShape): Restore {
   const names = columns.map(quoted).join(', ')
   const text = `INSERT INTO ${quoted(shape.name)} (${names}) VALUES (${value.sql})`
 
-  return { sql: text, sources: value.sources, verb: 'insert' }
+  return { sql: text, sources: value.sources }
 }
 
 function restoresOf(shape: TableShape) {
@@ -140,7 +134,7 @@ function restoreOf(restores: Restores, entry: JournalRow): Restore | null {
   return table[entry.op as keyof TableRestores]
 }
 
-async function restoreRow(tx: ChangeTx, restores: Restores, entry: JournalRow) {
+async function restoreRow(tx: Executor, restores: Restores, entry: JournalRow) {
   const restore = restoreOf(restores, entry)
 
   if (!restore) return
@@ -148,17 +142,15 @@ async function restoreRow(tx: ChangeTx, restores: Restores, entry: JournalRow) {
   const values: Record<Source, SqlValue> = { key: entry.key, row: entry.row }
   const params = restore.sources.map((source) => values[source])
 
-  await tx.raw.exec(restore.sql, params)
-
-  tx.note({ verb: restore.verb, table: entry.table_name, touched: 1 })
+  await tx.exec(restore.sql, params)
 }
 
-export async function rewindPending(tx: ChangeTx, member_id: string, restores: Restores) {
-  await tx.raw.exec('PRAGMA defer_foreign_keys = ON')
+export async function rewindPending(tx: Executor, member_id: string, restores: Restores) {
+  await tx.exec('PRAGMA defer_foreign_keys = ON')
 
-  const journal = await readJournal(tx.raw, member_id)
+  const journal = await readJournal(tx, member_id)
 
   for (const entry of journal) await restoreRow(tx, restores, entry)
 
-  if (journal.length > 0) await clearJournal(tx.raw, member_id)
+  if (journal.length > 0) await clearJournal(tx, member_id)
 }

@@ -1,42 +1,42 @@
+import { getTableName } from 'drizzle-orm'
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
-import type { Database, Executor, StatementWrite, TypedQueries } from '@/platform/database'
+import type { Database, Executor } from '@/platform/database'
 import { createIsolatedHook } from '@/utils/event-hook'
-import { cascadeWidener } from './cascades'
-import { changeRecorder, type ChangeRecorder } from './recorder'
+import { givenByName } from '@/utils/sync/given-by-name'
+import { clearTouched, takeTouched } from './touched'
 
-export type ChangeTx = {
-  queries: TypedQueries
-  raw: Executor
-  note: (write: StatementWrite) => void
-}
+export { markTouched, TOUCHED_TABLE } from './touched'
 
 export type ChangeTransactions = {
-  change: <T>(work: (tx: ChangeTx) => Promise<T>) => Promise<T>
+  change: <T>(work: (tx: Executor) => Promise<T>) => Promise<T>
   on: (listener: (tables: readonly SQLiteTable[]) => void) => () => void
 }
 
-async function recordedWork<T>(
-  recorder: ChangeRecorder,
-  raw: Executor,
-  work: (tx: ChangeTx) => Promise<T>
-) {
-  const { queries, note, changes } = recorder.open(raw)
-  const result = await work({ queries, raw, note })
+function tablesByName(tables: readonly SQLiteTable[]) {
+  const entries = tables.map((table) => [getTableName(table), table] as const)
 
-  return { result, changes: changes() }
+  return new Map(entries)
+}
+
+async function trackedWork<T>(tx: Executor, work: (tx: Executor) => Promise<T>) {
+  await clearTouched(tx)
+
+  const result = await work(tx)
+  const names = await takeTouched(tx)
+
+  return { result, names }
 }
 
 export function createChangeTransactions(
   db: Database,
   tables: readonly SQLiteTable[]
 ): ChangeTransactions {
-  const widen = cascadeWidener(tables)
-  const recorder = changeRecorder(tables)
+  const by_name = tablesByName(tables)
   const touched = createIsolatedHook<readonly SQLiteTable[]>()
 
-  async function change<T>(work: (tx: ChangeTx) => Promise<T>): Promise<T> {
-    const { result, changes } = await db.transaction((raw) => recordedWork(recorder, raw, work))
-    const tables_touched = widen(changes)
+  async function change<T>(work: (tx: Executor) => Promise<T>): Promise<T> {
+    const { result, names } = await db.transaction((tx) => trackedWork(tx, work))
+    const tables_touched = names.map((name) => givenByName(by_name, name, 'a trigger recorded'))
 
     if (tables_touched.length > 0) void touched.emit(tables_touched)
 

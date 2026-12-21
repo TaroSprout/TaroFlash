@@ -1,6 +1,8 @@
 import { getTableName } from 'drizzle-orm'
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
 import type { Database, Executor } from '@/platform/database'
+import { markTouched, TOUCHED_TABLE } from '../change-transaction'
+import { literal, quoted } from '../sql-text'
 
 export type TableShape = { name: string; columns: readonly string[]; key: readonly string[] }
 
@@ -24,14 +26,6 @@ const CONTEXT_ROW =
 const SET_CONTEXT = 'UPDATE temp.undo_context SET change_id = ?'
 
 const ROWID = 'rowid'
-
-export function quoted(name: string): string {
-  return `"${name.replaceAll('"', '""')}"`
-}
-
-export function literal(text: string): string {
-  return `'${text.replaceAll("'", "''")}'`
-}
 
 const COLUMN_INFO = 'SELECT name, pk FROM pragma_table_info(?) ORDER BY cid'
 
@@ -66,11 +60,10 @@ function triggerSql(shape: TableShape, spec: TriggerSpec) {
   const trigger = quoted(`undo_${name}_${spec.op}`)
   const key_json = jsonOf(key, spec.image)
   const row_json = spec.op === 'insert' ? 'NULL' : jsonOf(columns, spec.image)
-  const entry = `SELECT change_id, ${literal(name)}, ${literal(spec.op)}, ${key_json}, ${row_json} FROM undo_context`
+  const entry = `SELECT change_id, ${literal(name)}, ${literal(spec.op)}, ${key_json}, ${row_json} FROM undo_context WHERE change_id IS NOT NULL`
   const record = `INSERT INTO unsent_undo (change_id, table_name, op, key, row) ${entry};`
-  const active = '(SELECT change_id FROM undo_context) IS NOT NULL'
 
-  return `CREATE TEMP TRIGGER IF NOT EXISTS ${trigger} ${spec.timing} ${spec.event} ON ${quoted(name)} WHEN ${active} BEGIN ${record} END`
+  return `CREATE TEMP TRIGGER IF NOT EXISTS ${trigger} ${spec.timing} ${spec.event} ON ${quoted(name)} BEGIN ${markTouched(name)} ${record} END`
 }
 
 function triggersFor(shapes: readonly TableShape[]) {
@@ -89,14 +82,14 @@ async function shapesOf(tx: Executor, tables: readonly SQLiteTable[]) {
   return shapes
 }
 
-export function installJournal(
+export function installTriggers(
   db: Database,
   tables: readonly SQLiteTable[]
 ): Promise<readonly TableShape[]> {
   return db.transaction(async (tx) => {
     const shapes = await shapesOf(tx, tables)
     const triggers = triggersFor(shapes)
-    const statements = [CONTEXT_TABLE, CONTEXT_ROW, ...triggers]
+    const statements = [CONTEXT_TABLE, CONTEXT_ROW, TOUCHED_TABLE, ...triggers]
 
     for (const statement of statements) await tx.exec(statement)
 

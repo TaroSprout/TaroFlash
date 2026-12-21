@@ -1,4 +1,5 @@
-import type { ChangeTransactions, ChangeTx } from '../change-transaction'
+import type { Executor } from '@/platform/database'
+import type { ChangeTransactions } from '../change-transaction'
 import type { WriteRegistry } from '../registry'
 import type { PulledEntry } from '../remote'
 import { applyChange, applyJournaled, resolveChange, type LoggedChange } from './changes'
@@ -40,16 +41,16 @@ function resolvePending(entry: UnsentChange, registry: WriteRegistry): LoggedCha
   return change
 }
 
-async function replayPending(tx: ChangeTx, member_id: string, registry: WriteRegistry) {
-  const pending = await readPending(tx.raw, member_id)
+async function replayPending(tx: Executor, member_id: string, registry: WriteRegistry) {
+  const pending = await readPending(tx, member_id)
   const changes = pending.map((entry) => resolvePending(entry, registry))
 
   for (const change of changes) await applyJournaled(tx, member_id, change)
 }
 
 export function pageApplier({ transactions, registry, restores }: PageContext) {
-  async function land(tx: ChangeTx, member_id: string, ready: readonly PulledChange[]) {
-    const cursor = await readCursor(tx.raw, member_id)
+  async function land(tx: Executor, member_id: string, ready: readonly PulledChange[]) {
+    const cursor = await readCursor(tx, member_id)
     const fresh = ready.filter(({ seq }) => seq > cursor)
 
     if (fresh.length === 0) return
@@ -61,9 +62,9 @@ export function pageApplier({ transactions, registry, restores }: PageContext) {
 
     for (const change of fresh) await applyChange(tx, member_id, change)
 
-    await settlePulled(tx.raw, member_id, pulled_ids)
+    await settlePulled(tx, member_id, pulled_ids)
     await replayPending(tx, member_id, registry)
-    await writeCursor(tx.raw, member_id, last_seq)
+    await writeCursor(tx, member_id, last_seq)
   }
 
   return async (member_id: string, entries: readonly PulledEntry[]): Promise<AppliedPage> => {

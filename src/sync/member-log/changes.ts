@@ -1,4 +1,4 @@
-import type { ChangeTx } from '../change-transaction'
+import { typedQueries, type Executor } from '@/platform/database'
 import type { WriteRegistry } from '../registry'
 import type { OutgoingChange } from '../remote'
 import type { ReplayableWrite } from '../write'
@@ -17,19 +17,21 @@ export function resolveChange(entry: OutgoingChange, registry: WriteRegistry): L
 }
 
 export function applyChange<Args>(
-  tx: ChangeTx,
+  tx: Executor,
   member_id: string,
   { write, args }: Change<Args>
 ): Promise<void> {
-  return write.apply(tx.queries, args, member_id)
+  const queries = typedQueries(tx)
+
+  return write.apply(queries, args, member_id)
 }
 
 export function applyJournaled<Args>(
-  tx: ChangeTx,
+  tx: Executor,
   member_id: string,
   change: LoggedChange<Args>
 ): Promise<void> {
   const apply = () => applyChange(tx, member_id, change)
 
-  return journaled(tx.raw, change.change_id, apply)
+  return journaled(tx, change.change_id, apply)
 }

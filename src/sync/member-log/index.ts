@@ -1,19 +1,19 @@
-import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
-import type { Database } from '@/platform/database'
-import type { ChangeTransactions, ChangeTx } from '../change-transaction'
+import type { Database, Executor } from '@/platform/database'
+import type { ChangeTransactions } from '../change-transaction'
 import type { WriteRegistry } from '../registry'
 import type { PulledEntry } from '../remote'
 import { applyJournaled, type Change } from './changes'
 import { readCursor } from './cursor'
 import { appendUnsent, markSent, readUnsent, type UnsentChange } from './entries'
-import { installJournal } from './journal'
+import type { TableShape } from './journal'
 import { pageApplier, type AppliedPage } from './page'
 import { restoresFor } from './restore'
 
 export type { UnsentChange } from './entries'
+export { installTriggers } from './journal'
 
 export type MemberLog = {
-  record: <Args>(tx: ChangeTx, member_id: string, change: Change<Args>) => Promise<void>
+  record: <Args>(tx: Executor, member_id: string, change: Change<Args>) => Promise<void>
   unsent: (member_id: string, limit?: number) => Promise<UnsentChange[]>
   markSent: (change_ids: readonly string[]) => Promise<void>
   cursor: (member_id: string) => Promise<number>
@@ -21,22 +21,21 @@ export type MemberLog = {
 }
 
 type MemberLogParts = {
-  tables: readonly SQLiteTable[]
+  shapes: readonly TableShape[]
   registry: WriteRegistry
   transactions: ChangeTransactions
 }
 
-async function record<Args>(tx: ChangeTx, member_id: string, change: Change<Args>): Promise<void> {
-  const change_id = await appendUnsent(tx.raw, member_id, change)
+async function record<Args>(tx: Executor, member_id: string, change: Change<Args>): Promise<void> {
+  const change_id = await appendUnsent(tx, member_id, change)
 
   await applyJournaled(tx, member_id, { ...change, change_id })
 }
 
-export async function createMemberLog(
+export function createMemberLog(
   db: Database,
-  { tables, registry, transactions }: MemberLogParts
-): Promise<MemberLog> {
-  const shapes = await installJournal(db, tables)
+  { shapes, registry, transactions }: MemberLogParts
+): MemberLog {
   const restores = restoresFor(shapes)
 
   return {

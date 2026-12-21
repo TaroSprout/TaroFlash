@@ -3,7 +3,7 @@ import { readOnly, type Database } from '@/platform/database'
 import { createIsolatedHook, type EventHook } from '@/utils/event-hook'
 import { createChangeTransactions, type ChangeTransactions } from './change-transaction'
 import { createLiveReads, type ReadListener } from './live-reads'
-import { createMemberLog, type MemberLog } from './member-log'
+import { createMemberLog, installTriggers, type MemberLog } from './member-log'
 import type { Read, ReadCall } from './read'
 import { createWriteRegistry } from './registry'
 import { startMemberSync, type SyncChanges, type SyncSpec } from './sync-loop'
@@ -88,14 +88,15 @@ export async function createDeviceEngine<W extends WriteSet>(
   kinds: DeviceKinds<W>
 ): Promise<DeviceEngine<W>> {
   const { writes, tables } = kinds
-  const transactions = createChangeTransactions(db, tables)
   const registry = createWriteRegistry()
   const logged = createIsolatedHook<string>()
   const erased = Object.values(writes).map(eraseWrite)
 
   registry.register(erased)
 
-  const log = await createMemberLog(db, { tables, registry, transactions })
+  const shapes = await installTriggers(db, tables)
+  const transactions = createChangeTransactions(db, tables)
+  const log = createMemberLog(db, { shapes, registry, transactions })
   const reader = readOnly(db)
   const reads: ReadPort = createLiveReads(reader, transactions)
 
