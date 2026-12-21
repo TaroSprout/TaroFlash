@@ -9,7 +9,7 @@ import { driverError, typedQueries } from '@/platform/database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
 import { createDeviceEngine } from '@/sync/engine'
 import { changeUpgrades } from '@/sync/upgrades'
-import { changeTransactions } from '@tests/helpers/change-transactions.js'
+import { installChangeCapture } from '@/sync/change-capture'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { noteTables, notes, tags } from '@tests/helpers/note-tables.js'
@@ -139,8 +139,8 @@ function pullPage(entries, during = async () => {}) {
   return sync.pass()
 }
 
-function logOf(transactions) {
-  return memberLog(db, { tables: TABLES, writes: Object.values(WRITES), transactions })
+function logOf(capture) {
+  return memberLog(db, { tables: TABLES, writes: Object.values(WRITES), capture })
 }
 
 async function applyDirect(entries) {
@@ -296,9 +296,9 @@ describe('rewinding', () => {
     await engine.writes.addNote(MEMBER, { id: 'n1', body: 'a' })
     await engine.writes.tagNote(MEMBER, { note_id: 'n1', label: 't' })
 
-    const transactions = await changeTransactions(db, TABLES)
-    const heard = heardTables(transactions)
-    const log = await logOf(transactions)
+    const capture = await installChangeCapture(db, TABLES)
+    const heard = heardTables(capture)
+    const log = await logOf(capture)
 
     await pullNothing(log)
 

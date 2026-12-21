@@ -5,13 +5,6 @@ import { createIsolatedHook } from '@/utils/event-hook'
 import { givenByName } from '@/utils/sync/given-by-name'
 import { clearTouched, takeTouched } from './touched'
 
-export { markTouched, TOUCHED_TABLE } from './touched'
-
-export type ChangeTransactions = {
-  change: <T>(work: (tx: Executor) => Promise<T>) => Promise<T>
-  on: (listener: (tables: readonly SQLiteTable[]) => void) => () => void
-}
-
 function tablesByName(tables: readonly SQLiteTable[]) {
   const entries = tables.map((table) => [getTableName(table), table] as const)
 
@@ -27,10 +20,7 @@ async function trackedWork<T>(tx: Executor, work: (tx: Executor) => Promise<T>) 
   return { result, names }
 }
 
-export function createChangeTransactions(
-  db: Database,
-  tables: readonly SQLiteTable[]
-): ChangeTransactions {
+export function trackedChanges(db: Database, tables: readonly SQLiteTable[]) {
   const by_name = tablesByName(tables)
   const touched = createIsolatedHook<readonly SQLiteTable[]>()
 

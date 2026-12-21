@@ -1,16 +1,14 @@
 import type { Database, Executor } from '@/platform/database'
-import type { ChangeTransactions } from '../change-transaction'
+import type { ChangeCapture } from '../change-capture'
 import type { WriteRegistry } from '../registry'
 import type { PulledEntry } from '../remote'
-import { applyJournaled, type Change } from './changes'
+import { journaledApply, type Change } from './changes'
 import { readCursor } from './cursor'
 import { appendUnsent, markSent, readUnsent, type UnsentChange } from './entries'
-import type { TableShape } from './journal'
 import { pageApplier, type AppliedPage } from './page'
 import { restoresFor } from './restore'
 
 export type { UnsentChange } from './entries'
-export { installTriggers } from './journal'
 
 export type MemberLog = {
   record: <Args>(tx: Executor, member_id: string, change: Change<Args>) => Promise<void>
@@ -21,28 +19,28 @@ export type MemberLog = {
 }
 
 type MemberLogParts = {
-  shapes: readonly TableShape[]
+  capture: Pick<ChangeCapture, 'change' | 'journaled' | 'shapes'>
   registry: WriteRegistry
-  transactions: ChangeTransactions
 }
 
-async function record<Args>(tx: Executor, member_id: string, change: Change<Args>): Promise<void> {
-  const change_id = await appendUnsent(tx, member_id, change)
+function recorder(capture: Pick<ChangeCapture, 'journaled'>): MemberLog['record'] {
+  const applyJournaled = journaledApply(capture)
 
-  await applyJournaled(tx, member_id, { ...change, change_id })
+  return async (tx, member_id, change) => {
+    const change_id = await appendUnsent(tx, member_id, change)
+
+    await applyJournaled(tx, member_id, { ...change, change_id })
+  }
 }
 
-export function createMemberLog(
-  db: Database,
-  { shapes, registry, transactions }: MemberLogParts
-): MemberLog {
-  const restores = restoresFor(shapes)
+export function createMemberLog(db: Database, { capture, registry }: MemberLogParts): MemberLog {
+  const restores = restoresFor(capture.shapes)
 
   return {
-    record,
+    record: recorder(capture),
     unsent: (member_id, limit) => readUnsent(db, member_id, limit),
     markSent: (change_ids) => markSent(db, change_ids),
     cursor: (member_id) => readCursor(db, member_id),
-    applyPage: pageApplier({ transactions, registry, restores })
+    applyPage: pageApplier({ capture, registry, restores })
   }
 }

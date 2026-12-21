@@ -5,7 +5,7 @@ import { unsentChanges } from '../tables/unsent-changes'
 import { unsentUndo } from '../tables/unsent-undo'
 import { pendingIds } from './entries'
 import { literal, quoted } from '@/utils/sync/sql-text'
-import type { TableShape } from './journal'
+import type { TableShape } from '../change-capture'
 
 type Source = 'key' | 'row'
 

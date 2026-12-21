@@ -6,7 +6,7 @@ import { upgradeDatabase } from '@/platform/database/upgrade'
 import { defineWrite } from '@/sync'
 import { changeUpgrades } from '@/sync/upgrades'
 import { runWrite } from '@/sync/write'
-import { changeTransactions } from '@tests/helpers/change-transactions.js'
+import { installChangeCapture } from '@/sync/change-capture'
 import { noteTables, notes, tags } from '@tests/helpers/note-tables.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { pluck } from '@tests/helpers/pluck.js'
@@ -15,7 +15,7 @@ import { memberLog } from '@tests/helpers/unsent-changes.js'
 
 let db
 let log
-let transactions
+let capture
 let heard
 
 const passArgs = (ctx, input) => input
@@ -118,7 +118,7 @@ const clashingWrite = defineWrite({
 })
 
 function run(write, input, member_id = 'member-a') {
-  return runWrite({ transactions, log }, write, { member_id, input })
+  return runWrite({ capture, log }, write, { member_id, input })
 }
 
 async function count(table) {
@@ -133,9 +133,9 @@ beforeEach(async () => {
   await db.exec(
     'create table tags (note_id integer references notes(id) on delete cascade, label text)'
   )
-  transactions = await changeTransactions(db, noteTables)
-  log = await memberLog(db, { tables: noteTables, transactions })
-  heard = heardTables(transactions)
+  capture = await installChangeCapture(db, noteTables)
+  log = await memberLog(db, { tables: noteTables, capture })
+  heard = heardTables(capture)
 })
 
 afterEach(async () => {

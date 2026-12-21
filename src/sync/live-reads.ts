@@ -1,14 +1,14 @@
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
 import type { Executor } from '@/platform/database'
 import { settled } from '@/utils/event-hook'
-import type { ChangeTransactions } from './change-transaction'
+import type { ChangeCapture } from './change-capture'
 import type { Read, ReadCall } from './read'
 
 export type ReadOutcome<Result> = { data: Result } | { error: unknown }
 
 export type ReadListener<Result> = (outcome: ReadOutcome<Result>) => void
 
-type TouchedTables = Pick<ChangeTransactions, 'on'>
+type TouchedTables = Pick<ChangeCapture, 'on'>
 
 type Watched<Args extends unknown[], Result> = {
   read: Read<Args, Result>
@@ -30,7 +30,7 @@ async function outcomeOf<Args extends unknown[], Result>(
 
 function subscribe<Args extends unknown[], Result>(
   reader: Executor,
-  transactions: TouchedTables,
+  capture: TouchedTables,
   watched: Watched<Args, Result>
 ) {
   const tables = new Set<SQLiteTable>(watched.read.tables)
@@ -59,7 +59,7 @@ function subscribe<Args extends unknown[], Result>(
     if (affects(touched)) return rerun()
   }
 
-  const detach = transactions.on(onTouched)
+  const detach = capture.on(onTouched)
   void rerun().catch(settled)
 
   return () => {
@@ -68,13 +68,13 @@ function subscribe<Args extends unknown[], Result>(
   }
 }
 
-export function createLiveReads(reader: Executor, transactions: TouchedTables) {
+export function createLiveReads(reader: Executor, capture: TouchedTables) {
   function watch<Args extends unknown[], Result>(
     read: Read<Args, Result>,
     call: ReadCall<Args>,
     listener: ReadListener<Result>
   ) {
-    return subscribe(reader, transactions, { read, call, listener })
+    return subscribe(reader, capture, { read, call, listener })
   }
 
   return { watch }
