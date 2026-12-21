@@ -16,6 +16,7 @@ export const DEALT_CARD = {
   before_interval: 14,
   target_retention: 0.9,
   foil: false,
+  learning: false,
   overdue: false,
   lapsed: false,
   hard: false

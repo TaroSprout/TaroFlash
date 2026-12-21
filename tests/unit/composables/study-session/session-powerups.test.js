@@ -97,7 +97,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const LEARNING = { before_interval: 0 }
+const LEARNING = { learning: true }
 const MATURE = { before_interval: 30 }
 const FOIL = { foil: true }
 const HARD = { hard: true }
@@ -445,14 +445,14 @@ describe('replaying a saved round', () => {
     const { record } = liveSession({ queue: [1, 2, 3, 4, 5, 6] })
     const powerups = startPowerUps(LOADOUT, { draw_again: 1 })
     const first = graded({ ...record, closed: false, round: { ...record.round, powerups } }, 1, {
-      before_interval: 0
+      learning: true
     })
-    const second = graded(first, 2, { before_interval: 0, overdue: true })
+    const second = graded(first, 2, { learning: true, overdue: true })
     const swapped = picked(second, 5)
     const third = graded(swapped, 5, { before_interval: 30 })
-    const fourth = graded(third, 4, { passed: false, before_interval: 0 })
+    const fourth = graded(third, 4, { passed: false, learning: true })
 
-    return graded(fourth, 3, { before_interval: 0 })
+    return graded(fourth, 3, { learning: true })
   }
 
   function savedRound(record) {
@@ -489,9 +489,9 @@ describe('replaying a saved round', () => {
 
   test('rebuilds the live points and Fortune of a foil pass', () => {
     const { record } = liveSession({ queue: [1, 2, 3], loadout: LOADOUT })
-    const foiled = graded({ ...record, closed: false }, 1, { before_interval: 0, foil: true })
-    const plain = graded({ ...record, closed: false }, 1, { before_interval: 0 })
-    const live = graded(foiled, 2, { before_interval: 0 })
+    const foiled = graded({ ...record, closed: false }, 1, { learning: true, foil: true })
+    const plain = graded({ ...record, closed: false }, 1, { learning: true })
+    const live = graded(foiled, 2, { learning: true })
     const saved = savedRound(live)
 
     expect(saved.dealt[1].foil).toBe(true)

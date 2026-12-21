@@ -347,11 +347,34 @@ describe('recall and risk', () => {
     expect(forecastOf(card, SCHEDULER, NOW)).toMatchObject({ before_interval: 0 })
   })
 
-  test('deals an older card whose last fail shortened its interval as learning', () => {
+  test.each([
+    ['a card with no review', { id: 7, deck_id: 1 }],
+    ['a new card', { id: 7, deck_id: 1, review: createEmptyCard(NOW) }]
+  ])('deals %s as learning', (_, card) => {
+    expect(traitsOf(forecastOf(card, SCHEDULER, NOW))).toContain('learning')
+  })
+
+  test.each([
+    [1, true],
+    [2, true],
+    [3, false]
+  ])('deals a card with %i prior reviews as learning: %s', (reps, learning) => {
+    const card = reviewedCard(NOW, { reps, scheduled_days: 14 })
+
+    expect(forecastOf(card, SCHEDULER, NOW).learning).toBe(learning)
+  })
+
+  test('counts fails among the prior reviews', () => {
+    const card = reviewedCard(NOW, { reps: 3, lapses: 2, scheduled_days: 0 })
+
+    expect(forecastOf(card, SCHEDULER, NOW).learning).toBe(false)
+  })
+
+  test('never deals an older card as learning after a fail shortens its interval', () => {
     const card = reviewedCard(NOW, { days: 3, reps: 20, lapses: 1, scheduled_days: 3 })
     const dealt = forecastOf({ ...card, last_rating: Rating.Again }, SCHEDULER, NOW)
 
-    expect(traitsOf(dealt)).toContain('learning')
+    expect(traitsOf(dealt)).not.toContain('learning')
   })
 
   const riskAt = (recall) => (0.95 - recall) / 0.65
@@ -697,7 +720,7 @@ describe('grade with a loadout', () => {
   }
 
   test("Beginner's Luck on a learning pass lifts Fortune to 1.1 and the scored total with it", () => {
-    const score = graded(['beginners_luck'], { before_interval: 13 })
+    const score = graded(['beginners_luck'], { learning: true })
 
     expect(score.fortune).toBe(1.1)
     expect(score.firings).toEqual([{ card_id: 1, key: 'beginners_luck' }])
@@ -712,19 +735,19 @@ describe('grade with a loadout', () => {
     expect(graded(['steady_hand'], { before_interval: 20 }).fortune).toBe(1)
   })
 
-  test("Beginner's Luck does not fire on a pass held 14 days", () => {
-    expect(graded(['beginners_luck'], { before_interval: 14 }).fortune).toBe(1)
+  test("Beginner's Luck does not fire on a pass past learning", () => {
+    expect(graded(['beginners_luck'], { before_interval: 0 }).fortune).toBe(1)
   })
 
   test('both equipped, an overdue learning pass lifts Fortune to 1.2', () => {
-    const score = graded(['beginners_luck', 'redemption'], { before_interval: 0, overdue: true })
+    const score = graded(['beginners_luck', 'redemption'], { learning: true, overdue: true })
 
     expect(score.fortune).toBe(1.2)
     expect(score.points * score.fortune).toBeCloseTo((10000 + POINTS_PER_PASS) * 1.2)
   })
 
   test('a failed learning card leaves Fortune alone', () => {
-    const score = graded(['beginners_luck'], { passed: false, before_interval: 0 })
+    const score = graded(['beginners_luck'], { passed: false, learning: true })
 
     expect(score.fortune).toBe(1)
     expect(score.firings).toEqual([])
@@ -805,7 +828,7 @@ describe('grade with a loadout', () => {
   })
 
   test('an empty loadout keeps Fortune at 1 and scores the whole points', () => {
-    const score = graded([], { before_interval: 0, overdue: true })
+    const score = graded([], { learning: true, overdue: true })
 
     expect(score.fortune).toBe(1)
     expect(score.points).toBe(10000 + POINTS_PER_PASS)

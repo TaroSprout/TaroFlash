@@ -13,7 +13,7 @@ import {
 import { POINTS_PER_PASS, scoreLadder } from '@shared/rewards'
 
 const PLAIN = { risk: 0, hardness: 0, before_interval: 14, target_retention: 0.9 }
-const LEARNING = { before_interval: 0 }
+const LEARNING = { learning: true }
 const MATURE = { before_interval: 30 }
 const ROLLS = [0, 0, 0]
 

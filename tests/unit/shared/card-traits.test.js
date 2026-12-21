@@ -2,27 +2,28 @@ import { describe, test, expect } from 'vite-plus/test'
 import {
   isHard,
   isLearning,
+  isLearningAt,
   isMature,
   isOverdue,
-  LEARNING_DAYS,
   MATURE_DAYS,
   traitsOf
 } from '@shared/card-traits'
 
-const PLAIN = { before_interval: 14, overdue: false, hard: false }
+const PLAIN = { before_interval: 14, learning: false, overdue: false, hard: false }
 
 describe('card traits', () => {
-  test('learning ends at 14 days and mature starts at 21', () => {
-    expect([LEARNING_DAYS, MATURE_DAYS]).toEqual([14, 21])
+  test('mature starts at 21 days', () => {
+    expect(MATURE_DAYS).toBe(21)
   })
 
   test.each([
     [0, true],
-    [13, true],
-    [14, false],
-    [90, false]
-  ])('a card held %i days is learning: %s', (before_interval, learning) => {
-    expect(isLearning({ before_interval })).toBe(learning)
+    [1, true],
+    [2, true],
+    [3, false],
+    [20, false]
+  ])('a card with %i prior reviews is learning: %s', (reviews, learning) => {
+    expect(isLearningAt(reviews)).toBe(learning)
   })
 
   test.each([
@@ -34,10 +35,14 @@ describe('card traits', () => {
     expect(isMature({ before_interval })).toBe(mature)
   })
 
-  test.each([true, false])('reads the dealt hard and overdue flags when they are %s', (flag) => {
-    expect(isHard({ hard: flag })).toBe(flag)
-    expect(isOverdue({ overdue: flag })).toBe(flag)
-  })
+  test.each([true, false])(
+    'reads the dealt learning, hard and overdue flags when they are %s',
+    (flag) => {
+      expect(isLearning({ learning: flag })).toBe(flag)
+      expect(isHard({ hard: flag })).toBe(flag)
+      expect(isOverdue({ overdue: flag })).toBe(flag)
+    }
+  )
 })
 
 describe('traitsOf', () => {
@@ -46,7 +51,7 @@ describe('traitsOf', () => {
   })
 
   test.each([
-    ['learning', { before_interval: 13 }],
+    ['learning', { learning: true }],
     ['mature', { before_interval: 21 }],
     ['hard', { hard: true }],
     ['overdue', { overdue: true }]
@@ -55,10 +60,10 @@ describe('traitsOf', () => {
   })
 
   test.each([
-    [0, 'learning'],
-    [21, 'mature']
-  ])('lists several traits of a card held %i days in order', (before_interval, held) => {
-    const card = { before_interval, overdue: true, hard: true }
+    ['learning', { learning: true }],
+    ['mature', { before_interval: 21 }]
+  ])('lists several traits of a %s card in order', (held, facts) => {
+    const card = { ...PLAIN, ...facts, overdue: true, hard: true }
 
     expect(traitsOf(card)).toEqual([held, 'hard', 'overdue'])
   })

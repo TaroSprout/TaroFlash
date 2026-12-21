@@ -716,7 +716,7 @@ describe('the screen it came from', () => {
 describe('card traits', () => {
   test('lists the traits each card was dealt with', () => {
     const session = liveSession({ queue: [1, 2, 3] })
-    const learning = withDealt(session.record, 1, { before_interval: 13, overdue: true })
+    const learning = withDealt(session.record, 1, { learning: true, overdue: true })
     const record = withDealt(learning, 3, { before_interval: 21, hard: true })
 
     expect(sessionViewOf({ ...session, record }).card_traits).toEqual({
@@ -730,7 +730,7 @@ describe('card traits', () => {
     const bare = liveSession({ queue: [1] })
     const equipped = liveSession({ queue: [1], loadout: ['steady_hand'] })
     const traitsIn = (session) => {
-      const record = withDealt(session.record, 1, { before_interval: 13, hard: true })
+      const record = withDealt(session.record, 1, { learning: true, hard: true })
 
       return sessionViewOf({ ...session, record }).card_traits
     }

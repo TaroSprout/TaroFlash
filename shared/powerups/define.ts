@@ -8,6 +8,7 @@ export type AnswerFacts = {
   before_interval: number
   target_retention: number
   foil: boolean
+  learning: boolean
   overdue: boolean
   lapsed: boolean
   hard: boolean

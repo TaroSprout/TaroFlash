@@ -1,4 +1,5 @@
 import { createEmptyCard, Rating, State, TypeConvert, type FSRS, type Grade } from 'ts-fsrs'
+import { isLearningAt } from '@shared/card-traits'
 import { cardHardness, isHardCard, passRisk, roundRecall } from '@shared/rewards'
 import { answerRound, type AnsweredRound } from './round'
 import { standingOf } from './round-read'
@@ -47,13 +48,15 @@ export function forecastOf(card: Card, scheduler: FSRS, now: Date): DealtCard {
   const prior = priorOf(card, now)
   const recall = recallChanceOf(card, scheduler, now)
   const hardness = hardnessOf(card)
-  const is_new = (prior.reps ?? 0) === 0
+  const reviews = prior.reps ?? 0
+  const is_new = reviews === 0
 
   return {
     recall: roundRecall(recall),
     risk: passRisk(recall),
     hardness,
     foil: foilOf(card),
+    learning: isLearningAt(reviews),
     overdue: !is_new && isOverdue(card, now),
     lapsed: !is_new && isLapsed(card),
     hard: isHardCard(hardness),

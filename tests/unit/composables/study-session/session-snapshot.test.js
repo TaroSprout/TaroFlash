@@ -494,6 +494,7 @@ describe('parseSnapshot', () => {
     ['a measure that is not finite', { 1: { ...DEALT_CARD, risk: Infinity } }],
     ['a missing measure', { 1: { ...DEALT_CARD, target_retention: undefined } }],
     ['a foil flag that is not a boolean', { 1: { ...DEALT_CARD, foil: 1 } }],
+    ['a learning flag that is not a boolean', { 1: { ...DEALT_CARD, learning: 1 } }],
     ['an overdue flag that is not a boolean', { 1: { ...DEALT_CARD, overdue: 'yes' } }],
     ['a lapsed flag that is not a boolean', { 1: { ...DEALT_CARD, lapsed: 1 } }],
     ['a hard flag that is not a boolean', { 1: { ...DEALT_CARD, hard: 'yes' } }]
@@ -521,6 +522,18 @@ describe('parseSnapshot', () => {
     const parsed = parseSnapshot(stored({ dealt: { 1: older } }))
 
     expect(parsed.round.dealt).toEqual({ 1: { ...DEALT_CARD, hard: false } })
+  })
+
+  test('reads a dealt card stored without learning as not learning, keeping it', () => {
+    const { learning: _learning, ...older } = { ...DEALT_CARD, before_interval: 0 }
+    const parsed = parseSnapshot(stored({ dealt: { 1: older } }))
+
+    expect(parsed.round.dealt).toEqual({ 1: { ...older, learning: false } })
+  })
+
+  test('round-trips the learning flag of a dealt card', () => {
+    const dealt = { 1: { ...DEALT_CARD, learning: true } }
+    expect(parseSnapshot(written(record({ dealt }))).round.dealt).toEqual(dealt)
   })
 
   test('round-trips the hard flag of a dealt card', () => {
@@ -628,7 +641,7 @@ describe('a mid-session restore', () => {
         score,
         answers,
         powerups,
-        dealt: { 2: { ...DEALT_CARD, before_interval: 0 }, 3: DEALT_CARD }
+        dealt: { 2: { ...DEALT_CARD, learning: true }, 3: DEALT_CARD }
       })
     }
     const content = new Map([1, 2, 3].map((id) => [id, { id, review: null }]))
