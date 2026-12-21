@@ -1,7 +1,7 @@
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
 import { readOnly, type Database } from '@/platform/database'
 import { createIsolatedHook, type EventHook } from '@/utils/event-hook'
-import { cascadeWidener, type CascadeWidener } from './cascades'
+import { createChangeTransactions, type ChangeTransactions } from './change-transaction'
 import { createLiveReads, type ReadListener } from './live-reads'
 import { createPendingLog, type PendingLog } from './pending-log'
 import { applyPulledPage, readCursor } from './pulled-page'
@@ -9,8 +9,6 @@ import type { Read, ReadCall } from './read'
 import { createWriteRegistry, type WriteRegistry } from './registry'
 import type { PulledEntry } from './remote'
 import { startMemberSync, type SyncChanges, type SyncSpec } from './sync-loop'
-import { changeRecorder, type ChangeRecorder } from './table-changes'
-import { createTouchedHub, type TouchedHub } from './touched'
 import {
   eraseWrite,
   runWrite,
@@ -34,59 +32,42 @@ export type ReadPort = {
 
 export type DeviceKinds<W extends WriteSet> = { writes: W; tables: readonly SQLiteTable[] }
 
-type Hooks = {
-  hub: TouchedHub
-  logged: EventHook<string>
-  widen: CascadeWidener
-}
-
-type Engines = {
+type EngineParts = {
   db: Database
   registry: WriteRegistry
-  recorder: ChangeRecorder
-  hooks: Hooks
+  transactions: ChangeTransactions
   log: Promise<PendingLog>
+  logged: EventHook<string>
 }
 
-type WriteEngine = Pick<Engines, 'db' | 'recorder' | 'hooks' | 'log'>
-
-function writeCall(engine: WriteEngine, write: Write<unknown, unknown, unknown>) {
-  const { db, recorder, hooks } = engine
+function writeCall(parts: EngineParts, write: Write<unknown, unknown, unknown>) {
+  const { transactions, logged } = parts
 
   return async (member_id: string, input: unknown): Promise<unknown> => {
-    const call = { member_id, input }
-    const pending_log = await engine.log
+    const log = await parts.log
+    const response = await runWrite({ transactions, log }, write, { member_id, input })
 
-    const { changes, response } = await runWrite({ db, recorder, log: pending_log }, write, call)
-    const tables = hooks.widen(changes)
-
-    hooks.hub.announce(tables)
-
-    void hooks.logged.emit(member_id)
+    void logged.emit(member_id)
 
     return response
   }
 }
 
-function writePort<W extends WriteSet>(engine: WriteEngine, writes: W) {
+function writePort<W extends WriteSet>(parts: EngineParts, writes: W) {
   const calls = Object.entries(writes).map(([key, write]) => {
     const erased = eraseWrite(write)
 
-    return [key, writeCall(engine, erased)] as const
+    return [key, writeCall(parts, erased)] as const
   })
 
   return Object.fromEntries(calls) as WritePort<W>
 }
 
-function syncChanges({ db, registry, recorder, hooks, log }: Engines): SyncChanges {
+function syncChanges({ db, registry, transactions, log }: EngineParts): SyncChanges {
   async function applyPulled(member_id: string, entries: readonly PulledEntry[]) {
-    const store = { db, registry, recorder, log: await log }
-    const { changes, blocked } = await applyPulledPage(store, member_id, entries)
-    const tables = hooks.widen(changes)
+    const store = { transactions, registry, log: await log }
 
-    hooks.hub.announce(tables)
-
-    return { blocked }
+    return applyPulledPage(store, member_id, entries)
   }
 
   return {
@@ -118,12 +99,9 @@ function syncStarter(changes: SyncChanges, logged: EventHook<string>) {
 
 export function createDeviceEngine<W extends WriteSet>(db: Database, kinds: DeviceKinds<W>) {
   const { writes, tables } = kinds
-  const widen = cascadeWidener(tables)
-  const recorder = changeRecorder(tables)
+  const transactions = createChangeTransactions(db, tables)
   const registry = createWriteRegistry()
-  const hub = createTouchedHub()
   const logged = createIsolatedHook<string>()
-  const hooks = { hub, logged, widen }
   const erased = Object.values(writes).map(eraseWrite)
 
   registry.register(erased)
@@ -135,12 +113,13 @@ export function createDeviceEngine<W extends WriteSet>(db: Database, kinds: Devi
   ready.catch(() => undefined)
 
   const reader = readOnly(db)
-  const reads: ReadPort = createLiveReads(reader, hub)
+  const reads: ReadPort = createLiveReads(reader, transactions)
 
-  const changes = syncChanges({ db, registry, recorder, hooks, log })
+  const parts = { db, registry, transactions, log, logged }
+  const changes = syncChanges(parts)
 
   return {
-    writes: writePort({ db, recorder, hooks, log }, writes),
+    writes: writePort(parts, writes),
     reads,
     startSync: syncStarter(changes, logged),
     ready

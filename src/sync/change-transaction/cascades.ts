@@ -1,6 +1,6 @@
 import { getTableName } from 'drizzle-orm'
 import { getTableConfig, type SQLiteTable } from 'drizzle-orm/sqlite-core'
-import type { TableChanges } from './table-changes'
+import type { TableChanges } from './recorder'
 
 type Dependents = Map<SQLiteTable, SQLiteTable[]>
 
@@ -64,5 +64,3 @@ export function cascadeWidener(tables: readonly SQLiteTable[]) {
     return [...widened]
   }
 }
-
-export type CascadeWidener = ReturnType<typeof cascadeWidener>

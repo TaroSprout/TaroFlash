@@ -6,7 +6,8 @@ import {
   type SqlValue,
   type StatementWrite
 } from '@/platform/database'
-import { givenByName, type RecordedTx } from '../table-changes'
+import type { ChangeTx } from '../change-transaction'
+import { givenByName } from '../given-by-name'
 import { unsentChanges } from '../tables/unsent-changes'
 import { unsentUndo } from '../tables/unsent-undo'
 import { pendingIds } from './entries'
@@ -23,8 +24,6 @@ type TableRestores = { insert: Restore; update: Restore | null; delete: Restore 
 export type Restores = ReadonlyMap<string, TableRestores>
 
 type JournalRow = { table_name: string; op: string; key: string; row: string | null }
-
-type RewindTx = { tx: Executor; recorded: Pick<RecordedTx, 'note'> }
 
 function picked(column: string, source: Source): Fragment {
   const name = quoted(column)
@@ -141,7 +140,7 @@ function restoreOf(restores: Restores, entry: JournalRow): Restore | null {
   return table[entry.op as keyof TableRestores]
 }
 
-async function restoreRow(rewind_tx: RewindTx, restores: Restores, entry: JournalRow) {
+async function restoreRow(tx: ChangeTx, restores: Restores, entry: JournalRow) {
   const restore = restoreOf(restores, entry)
 
   if (!restore) return
@@ -149,19 +148,17 @@ async function restoreRow(rewind_tx: RewindTx, restores: Restores, entry: Journa
   const values: Record<Source, SqlValue> = { key: entry.key, row: entry.row }
   const params = restore.sources.map((source) => values[source])
 
-  await rewind_tx.tx.exec(restore.sql, params)
+  await tx.raw.exec(restore.sql, params)
 
-  rewind_tx.recorded.note({ verb: restore.verb, table: entry.table_name, touched: 1 })
+  tx.note({ verb: restore.verb, table: entry.table_name, touched: 1 })
 }
 
-export async function rewindPending(rewind_tx: RewindTx, member_id: string, restores: Restores) {
-  const { tx } = rewind_tx
+export async function rewindPending(tx: ChangeTx, member_id: string, restores: Restores) {
+  await tx.raw.exec('PRAGMA defer_foreign_keys = ON')
 
-  await tx.exec('PRAGMA defer_foreign_keys = ON')
+  const journal = await readJournal(tx.raw, member_id)
 
-  const journal = await readJournal(tx, member_id)
+  for (const entry of journal) await restoreRow(tx, restores, entry)
 
-  for (const entry of journal) await restoreRow(rewind_tx, restores, entry)
-
-  if (journal.length > 0) await clearJournal(tx, member_id)
+  if (journal.length > 0) await clearJournal(tx.raw, member_id)
 }
