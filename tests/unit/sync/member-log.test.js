@@ -7,9 +7,9 @@ import { primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 import { driverError, typedQueries } from '@/platform/database'
 import { upgradeDatabase } from '@/platform/database/upgrade'
-import { createChangeTransactions } from '@/sync/change-transaction'
 import { createDeviceEngine } from '@/sync/engine'
 import { changeUpgrades } from '@/sync/upgrades'
+import { changeTransactions } from '@tests/helpers/change-transactions.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
 import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { noteTables, notes, tags } from '@tests/helpers/note-tables.js'
@@ -292,10 +292,11 @@ describe('rewinding', () => {
     expect(await undoJournal(db)).toEqual(theirs)
   })
 
-  test('notes each table it restored, with a removed insert noted as a delete', async () => {
+  test('announces each table it restored', async () => {
     await engine.writes.addNote(MEMBER, { id: 'n1', body: 'a' })
+    await engine.writes.tagNote(MEMBER, { note_id: 'n1', label: 't' })
 
-    const transactions = createChangeTransactions(db, TABLES)
+    const transactions = await changeTransactions(db, TABLES)
     const heard = heardTables(transactions)
     const log = await logOf(transactions)
 

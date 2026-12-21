@@ -113,7 +113,9 @@ beforeEach(async () => {
   db = openNodeDatabase()
   await upgradeDatabase(db, changeUpgrades())
   await db.exec('create table notes (id text primary key, body text)')
-  await db.exec('create table tags (note_id text, label text)')
+  await db.exec(
+    'create table tags (note_id text references notes(id) on delete cascade, label text)'
+  )
   engine = await createDeviceEngine(db, {
     writes: { addNote, editNote, appendNote, tagNote, removeNote, failing },
     tables: noteTables
@@ -268,9 +270,9 @@ describe('applying a pulled page', () => {
     expect(await notes()).toEqual([])
     expect(await cursor()).toBeUndefined()
 
-    await apply([entry('tag_note', { id: 'n1' })])
-    await vi.waitFor(() => expect(probes.reruns()).toHaveProperty('tags'))
-    expect(probes.reruns()).toEqual({ tags: 1 })
+    await apply([entry('add_note', { id: 'n2', body: 'b' })])
+    await vi.waitFor(() => expect(probes.reruns()).toHaveProperty('notes'))
+    expect(probes.reruns()).toEqual({ notes: 1 })
   })
 
   test("leaves another member's cursor and unsent log alone", async () => {
@@ -316,7 +318,7 @@ describe('applying a pulled page', () => {
   })
 
   test('a pulled removal re-runs the reads of the tables that cascade from it', async () => {
-    await apply([entry('add_note', { id: 'n1', body: 'a' })])
+    await apply([entry('add_note', { id: 'n1', body: 'a' }), entry('tag_note', { id: 'n1' })])
     probes.reset()
 
     await apply([entry('remove_note', { id: 'n1' })])

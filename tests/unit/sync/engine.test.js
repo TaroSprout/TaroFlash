@@ -154,6 +154,7 @@ describe('touched tables', () => {
 
   test('a removal re-runs the reads of the tables that cascade from it', async () => {
     await engine.writes.addNote('member-a', { body: 'doomed' })
+    await db.exec("insert into tags (note_id, label) select id, 'kept' from notes")
     const probes = watchProbes(engine, [notes, tags])
 
     await engine.writes.removeNotes('member-a', null)
