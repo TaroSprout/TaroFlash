@@ -1,4 +1,5 @@
 import { defineRowWrites, type InputOf } from '@/sync'
+import { defineMove } from '../move'
 import { placement } from '../placement'
 import { decks } from './table'
 
@@ -21,10 +22,18 @@ const deckRows = defineRowWrites({
   placed: deck_placement
 })
 
+const moveDeck = defineMove({
+  name: 'move_deck',
+  format: 1,
+  table: decks,
+  placed: deck_placement
+})
+
 export const deckWrites = {
   createDeck: deckRows.create,
   editDeck: deckRows.edit,
-  deleteDeck: deckRows.delete
+  deleteDeck: deckRows.delete,
+  moveDeck
 }
 
 export type DeckFields = InputOf<typeof deckWrites.editDeck>['fields']
