@@ -29,7 +29,7 @@ type CoverImageEdit = CardImageEdit & {
  */
 export function useCoverImage(
   cover: MaybeRefOrGetter<DeckCover>,
-  deckId: MaybeRefOrGetter<number | undefined>
+  deckId: MaybeRefOrGetter<string | undefined>
 ): CoverImageEdit {
   const { t } = useI18n()
   const upload_mutation = useUploadImageMutation()

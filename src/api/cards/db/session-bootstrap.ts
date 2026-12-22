@@ -1,7 +1,10 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
+import { withTextDeckId, withTextId } from '@/utils/deck/text-ids'
 
-export async function fetchSessionBootstrap(deck_ids: number[]): Promise<SessionBootstrap> {
+const EMPTY_BOOTSTRAP: SessionBootstrap = { decks: [], cards: [], top_up: [] }
+
+export async function fetchSessionBootstrap(deck_ids: string[]): Promise<SessionBootstrap> {
   const { data, error } = await supabase.rpc('get_session_decks_and_cards', {
     p_deck_ids: deck_ids
   })
@@ -11,5 +14,11 @@ export async function fetchSessionBootstrap(deck_ids: number[]): Promise<Session
     throw new Error(error.message)
   }
 
-  return (data as SessionBootstrap | null) ?? { decks: [], cards: [], top_up: [] }
+  const { decks, cards, top_up } = (data as SessionBootstrap | null) ?? EMPTY_BOOTSTRAP
+
+  return {
+    decks: decks.map(withTextId),
+    cards: cards.map(withTextDeckId),
+    top_up: top_up.map(withTextDeckId)
+  }
 }

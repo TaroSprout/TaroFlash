@@ -14,7 +14,7 @@ export type StudySessionEngine = {
   dispose: () => void
 }
 
-type SessionInput = { deck_ids: number[] }
+type SessionInput = { deck_ids: string[] }
 
 export function createStudySession(
   { deck_ids }: SessionInput,

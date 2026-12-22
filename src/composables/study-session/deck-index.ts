@@ -8,9 +8,9 @@ export type DeckAppearance = {
 }
 
 export type DeckIndex = {
-  appearanceFor: (deck_id?: number) => DeckAppearance
-  startingSideFor: (deck_id?: number) => CardStartingSide
-  shuffleFor: (deck_id?: number) => boolean
+  appearanceFor: (deck_id?: string) => DeckAppearance
+  startingSideFor: (deck_id?: string) => CardStartingSide
+  shuffleFor: (deck_id?: string) => boolean
   covers: DeckCover[]
 }
 
@@ -144,7 +144,7 @@ function elapsedStabilityRatio(card: Card, now: Date): number | null {
 }
 
 function buildIndex(decks: readonly SessionDeck[]): DeckIndex {
-  const by_deck = new Map<number, ResolvedDeck>()
+  const by_deck = new Map<string, ResolvedDeck>()
   for (const deck of decks) {
     const resolved = resolveDeck(deck)
     by_deck.set(deck.id, resolved)
@@ -154,7 +154,7 @@ function buildIndex(decks: readonly SessionDeck[]): DeckIndex {
     .map((deck) => deck.cover_config)
     .filter((cover): cover is DeckCover => !!cover)
 
-  const lookup = (deck_id?: number) => (deck_id != null ? by_deck.get(deck_id) : undefined)
+  const lookup = (deck_id?: string) => (deck_id != null ? by_deck.get(deck_id) : undefined)
 
   return {
     appearanceFor: (id) => lookup(id)?.appearance || {},
@@ -205,7 +205,7 @@ function fisherYates<T>(items: T[], random: Random): T[] {
 }
 
 function groupByDeck(cards: Card[]): Card[][] {
-  const groups = new Map<number | undefined, Card[]>()
+  const groups = new Map<string | undefined, Card[]>()
   for (const card of cards) {
     const group = groups.get(card.deck_id)
     if (group) group.push(card)

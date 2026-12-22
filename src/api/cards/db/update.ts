@@ -5,6 +5,7 @@ import { uploadImage, insertMedia } from '@/api/media'
 import { useMemberStore } from '@/stores/member'
 import { hashFile } from '@/utils/hash'
 import { buildCardPayload } from '@/utils/card/payload'
+import { withTextDeckId } from '@/utils/deck/text-ids'
 import { type CardBase } from '@type/card'
 
 /**
@@ -34,7 +35,7 @@ export async function upsertCard(card: Partial<CardBase>): Promise<Card> {
     throw new Error(error.message)
   }
 
-  return data
+  return withTextDeckId(data as Card)
 }
 
 export async function upsertCards(cards: Partial<CardBase>[]): Promise<Card[]> {
@@ -53,7 +54,7 @@ export async function upsertCards(cards: Partial<CardBase>[]): Promise<Card[]> {
     throw new Error(error.message)
   }
 
-  return data
+  return data.map(withTextDeckId)
 }
 
 export async function setCardImage(card_id: number, file: File, side: 'front' | 'back') {

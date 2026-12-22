@@ -5,7 +5,7 @@ type QueryCache = ReturnType<typeof useQueryCache>
 type DeleteContext = Deck[] | undefined
 
 /** Drops the deck from the cached list immediately, so its card leaves the grid without waiting on the write. */
-function removeDeckFromCache(queryCache: QueryCache, id: number): DeleteContext {
+function removeDeckFromCache(queryCache: QueryCache, id: string): DeleteContext {
   const snapshot = queryCache.getQueryData(['decks']) as DeleteContext
 
   if (!snapshot) return undefined
@@ -21,8 +21,8 @@ function removeDeckFromCache(queryCache: QueryCache, id: number): DeleteContext 
 export function useDeleteDeckMutation() {
   const queryCache = useQueryCache()
   return useMutation({
-    mutation: (id: number) => deleteDeck(id),
-    onMutate: (id: number) => ({
+    mutation: (id: string) => deleteDeck(id),
+    onMutate: (id: string) => ({
       snapshot: removeDeckFromCache(queryCache, id)
     }),
     onError: (_error, _id, { snapshot }) => {

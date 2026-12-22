@@ -11,7 +11,7 @@ type InvalidateOptions = {
 
 export function invalidateDeck(
   queryCache: QueryCache,
-  deck_id: number | undefined,
+  deck_id: string | undefined,
   { refetch_inactive = false, card_pages = true }: InvalidateOptions = {}
 ) {
   if (deck_id === undefined) return

@@ -20,13 +20,13 @@ type Args = {
   selection: CardSelection
   mutations: CardMutations
   deck_query: Pick<DeckQuery, 'refetch' | 'data'>
-  deck_id: number
+  deck_id: string
   modes: Pick<DeckModes, 'mode' | 'enter' | 'leave' | 'leaveSilently'>
 }
 
 type ResolvedMove = NonNullable<ReturnType<typeof resolveMoveArgs>>
 
-function buildMoveVars(resolved: ResolvedMove, target_deck_id: number) {
+function buildMoveVars(resolved: ResolvedMove, target_deck_id: string) {
   if (!('card_ids' in resolved.args)) {
     return { target_deck_id, ...resolved.args, count: resolved.count }
   }
@@ -246,7 +246,7 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
 
     if (!resolved) return
 
-    async function move(target_deck_id: number) {
+    async function move(target_deck_id: string) {
       const vars = buildMoveVars(resolved!, target_deck_id)
 
       await mutations.moveCards(vars)

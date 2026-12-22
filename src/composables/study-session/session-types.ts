@@ -34,7 +34,7 @@ export type PersistedSession = Pick<
 }
 
 type Boot = {
-  deck_ids: number[]
+  deck_ids: string[]
   attempt: number
   decks: readonly SessionDeck[]
   climb: RunClimb
@@ -55,7 +55,7 @@ export type StudySession =
   | { status: 'released' }
 
 export type DomainSettlement =
-  | { type: 'opened'; deck_ids: number[]; stored: unknown }
+  | { type: 'opened'; deck_ids: string[]; stored: unknown }
   | {
       type: 'bootstrap-loaded'
       attempt: number
@@ -89,7 +89,7 @@ export type SessionEvent = DomainSettlement | SessionRequest
 export type RoundEffect = Extract<SessionEffect, { kind: 'record-round' }>
 
 export type BootEffect =
-  | { kind: 'fetch-bootstrap'; attempt: number; deck_ids: number[] }
+  | { kind: 'fetch-bootstrap'; attempt: number; deck_ids: string[] }
   | { kind: 'fetch-cards'; attempt: number; card_ids: number[] }
   | { kind: 'notify-load-failed' }
   | { kind: 'clear-snapshot' }

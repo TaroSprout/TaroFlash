@@ -3,15 +3,13 @@ import storage from '@/utils/storage'
 
 const STORAGE_KEY = 'last-deck-id'
 
-function read(): number | null {
-  const saved = storage.get<string>(STORAGE_KEY)
-  const parsed = saved != null ? Number(saved) : NaN
-  return Number.isInteger(parsed) ? parsed : null
+function read(): string | null {
+  return storage.get<string>(STORAGE_KEY) ?? null
 }
 
 // Shared singleton: the term popover's default deck must update the instant the
 // add-card modal saves, even though they're separate component trees.
-const last_deck_id = ref<number | null>(read())
+const last_deck_id = ref<string | null>(read())
 
 /**
  * The deck a card was most recently added to, persisted across sessions.
@@ -19,9 +17,9 @@ const last_deck_id = ref<number | null>(read())
  */
 export function useLastDeck() {
   /** Remember `id` as the most recently used deck and persist it. */
-  function setLastDeck(id: number) {
+  function setLastDeck(id: string) {
     last_deck_id.value = id
-    storage.set(STORAGE_KEY, String(id))
+    storage.set(STORAGE_KEY, id)
   }
 
   return { last_deck_id, setLastDeck }

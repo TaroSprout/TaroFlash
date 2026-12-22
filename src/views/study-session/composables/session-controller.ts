@@ -6,7 +6,7 @@ import { buildDeckResolution } from './deck-resolution'
 import { useRoundLoadout, useStudyRewardsPort } from './use-study-rewards'
 
 type UseStudySessionControllerOptions = {
-  deck_ids: number[]
+  deck_ids: string[]
   onClosed: () => void
 }
 

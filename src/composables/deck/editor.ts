@@ -68,7 +68,7 @@ export function useDeckEditor(deck?: Deck) {
    * routes through `createDeck` for the plan-limit guard + post-create flow.
    */
   async function saveDeck(): Promise<Deck | null> {
-    if (!deck?.id) return deck_actions!.createDeck({ id: deck?.id as number, ...draft })
+    if (!deck?.id) return deck_actions!.createDeck({ id: deck?.id as string, ...draft })
 
     // Uploads a staged cover before persisting cover_config; a failure aborts the save.
     try {

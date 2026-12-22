@@ -16,7 +16,7 @@ import CardFaceField from './card-face-field.vue'
 type AddCardPanelProps = {
   front: string
   back: string
-  deck_id?: number | null
+  deck_id?: string | null
   // Contextual note carried over from the term popover; saved with the card.
   note?: string | null
 }
@@ -42,7 +42,7 @@ const { data: decks_data } = useMemberDecksQuery()
 
 const front_text = ref(front)
 const back_text = ref(back)
-const deck_id = ref<number | null>(initial_deck_id)
+const deck_id = ref<string | null>(initial_deck_id)
 const active_side = ref<'front' | 'back'>('front')
 const saving = ref(false)
 
@@ -99,7 +99,7 @@ function flip() {
 }
 
 function onSelectDeck(option: DropdownOption) {
-  deck_id.value = Number(option.value)
+  deck_id.value = String(option.value)
 }
 
 // Focusing the card editor slides it up, matching the card-editor's focus cue.

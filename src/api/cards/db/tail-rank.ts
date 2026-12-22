@@ -7,7 +7,7 @@ import logger from '@/utils/logger'
  * Needed to add to the end of a deck the caller hasn't loaded — a new position
  * is worked out from its neighbours, and here that neighbour is whatever is last.
  */
-export async function fetchDeckTailRank(deck_id: number): Promise<string | null> {
+export async function fetchDeckTailRank(deck_id: string): Promise<string | null> {
   const { data, error } = await supabase
     .from('cards')
     .select('rank')

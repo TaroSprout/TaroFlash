@@ -16,7 +16,7 @@ export type CardListController = ReturnType<typeof useCardListController>
 export const cardEditorKey = Symbol('cardEditor') as InjectionKey<CardListController>
 
 type Options = {
-  deck_id: number
+  deck_id: string
   shell: Pick<DeckViewShell, 'exitMode' | 'setMode' | 'sort_by'>
   modes: DeckModes
   search_query: Ref<string>

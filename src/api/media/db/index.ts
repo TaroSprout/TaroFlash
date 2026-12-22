@@ -48,7 +48,7 @@ export async function insertMedia(params: Media): Promise<void> {
  * Drops a deck's cover image, doing nothing when it has none. The file itself
  * is cleaned up later, on its own schedule.
  */
-export async function deleteDeckCoverImage(deck_id: number): Promise<void> {
+export async function deleteDeckCoverImage(deck_id: string): Promise<void> {
   const { error } = await supabase
     .from('media')
     .update({ deleted_at: new Date().toISOString() })

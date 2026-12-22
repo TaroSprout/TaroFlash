@@ -9,13 +9,13 @@ export type CardMatch = {
   lo: number
   hi: number
   term: string
-  deck_ids: number[]
+  deck_ids: string[]
   palette?: PaletteName
 }
 
 // Build this once and share it — the matcher, the per-word lookup, and the
 // term panel all read the same map.
-export type CardTermMap = Map<string, number[]>
+export type CardTermMap = Map<string, string[]>
 
 // A ceiling on the scan, not a limit on what a card may say — no real card
 // front runs this long.
@@ -39,7 +39,7 @@ export function buildCardTermMap(index: CardIndexEntry[]): CardTermMap {
 }
 
 /** The decks already holding `term` (normalized), or [] when no card matches. */
-export function decksForTerm(terms: CardTermMap, term: string): number[] {
+export function decksForTerm(terms: CardTermMap, term: string): string[] {
   return terms.get(normalizeForMatch(term)) ?? []
 }
 
@@ -93,7 +93,7 @@ export function normalizeForMatch(text: string): string {
   return cleanTerm(text).replace(/\s+/g, ' ').toLowerCase()
 }
 
-function unionDecks(a: number[], b: number[]): number[] {
+function unionDecks(a: string[], b: string[]): string[] {
   return [...new Set([...a, ...b])]
 }
 
@@ -109,10 +109,10 @@ function longestMatchFrom(
   start: number,
   terms: CardTermMap,
   max_chars: number
-): { end: number; term: string; deck_ids: number[] } | null {
+): { end: number; term: string; deck_ids: string[] } | null {
   const end_cap = Math.min(words.length, start + MAX_SPAN_WORDS)
   let acc = ''
-  let best: { end: number; term: string; deck_ids: number[] } | null = null
+  let best: { end: number; term: string; deck_ids: string[] } | null = null
 
   for (let j = start; j < end_cap; j++) {
     acc += words[j].display

@@ -17,15 +17,15 @@ import { shake } from '@/utils/animations/shake'
 import { useLayerContext } from '@/overlay'
 
 export type MoveCardsModalResponse = {
-  deck_id: number
+  deck_id: string
 }
 
 type MoveCardsModalProps = {
   cards: Card[]
   // Omitted for a multi-deck selection, since no single deck is "current" to disable.
-  current_deck_id?: number
+  current_deck_id?: string
   count?: number
-  move: (deck_id: number) => Promise<void>
+  move: (deck_id: string) => Promise<void>
 }
 
 const { cards, current_deck_id, count, move } = defineProps<MoveCardsModalProps>()
@@ -37,7 +37,7 @@ const SKELETON_ROW_COUNT = 4
 
 const can = useCan()
 const { data: decks, status, refetch } = useMemberDecksQuery()
-const selected_deck_id = ref<number | undefined>(undefined)
+const selected_deck_id = ref<string | undefined>(undefined)
 const moving = ref(false)
 const error_message = useTemplateRef<HTMLElement>('error_message')
 
@@ -62,14 +62,14 @@ function isDeckFull(deck: Deck) {
 
 const entries = computed<OptionsPanelEntry[]>(() =>
   (decks.value ?? []).map((deck) => ({
-    value: String(deck.id),
+    value: deck.id,
     label: deck.title ?? '',
     disabled: deck.id === current_deck_id || isDeckFull(deck)
   }))
 )
 
 function deckFor(value: string) {
-  return (decks.value ?? []).find((deck) => deck.id === Number(value))!
+  return (decks.value ?? []).find((deck) => deck.id === value)!
 }
 
 async function onMove() {
@@ -88,9 +88,7 @@ async function onMove() {
   }
 }
 
-function onSelect(value: string) {
-  const deck_id = Number(value)
-
+function onSelect(deck_id: string) {
   selected_deck_id.value = deck_id === selected_deck_id.value ? undefined : deck_id
 }
 
@@ -179,7 +177,7 @@ watch(status, (current) => {
 
       <template #trailing="{ entry }">
         <span
-          v-if="isDeckFull(deckFor(entry.value)) && Number(entry.value) !== current_deck_id"
+          v-if="isDeckFull(deckFor(entry.value)) && entry.value !== current_deck_id"
           data-testid="move-cards__deck-full-label"
           class="text-sm"
         >
@@ -188,13 +186,11 @@ watch(status, (current) => {
         <ui-radio
           v-else
           class="group-hover/tappable:bg-(--color-accent)!"
-          :class="{ 'opacity-20': Number(entry.value) === current_deck_id }"
+          :class="{ 'opacity-20': entry.value === current_deck_id }"
           data-palette="brand"
           :sfx="{ press: 'ui.press' }"
-          :checked="
-            Number(entry.value) === selected_deck_id || Number(entry.value) === current_deck_id
-          "
-          @click.stop="selected_deck_id = Number(entry.value)"
+          :checked="entry.value === selected_deck_id || entry.value === current_deck_id"
+          @click.stop="selected_deck_id = entry.value"
         />
       </template>
     </ui-options-panel>

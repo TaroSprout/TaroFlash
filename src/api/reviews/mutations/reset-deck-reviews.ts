@@ -4,7 +4,7 @@ import { resetDeckReviews } from '../db'
 export function useResetDeckReviewsMutation() {
   const queryCache = useQueryCache()
   return useMutation({
-    mutation: (deck_id: number) => resetDeckReviews(deck_id),
+    mutation: (deck_id: string) => resetDeckReviews(deck_id),
     onSettled: (_data, error, deck_id) => {
       if (error) return
 

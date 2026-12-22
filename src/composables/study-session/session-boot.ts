@@ -50,7 +50,7 @@ export function release(): SessionTransition {
   return { state: RELEASED, effects: [CLEAR_SNAPSHOT, EXIT], facts: [] }
 }
 
-export function open(state: StudySession, deck_ids: number[], stored: unknown): SessionTransition {
+export function open(state: StudySession, deck_ids: string[], stored: unknown): SessionTransition {
   if (state !== UNOPENED) return unchanged(state)
   if (!deck_ids.length) return release()
 
@@ -232,7 +232,7 @@ function withReview(card: Card, at: Date): Card {
   return { ...card, review }
 }
 
-function isSameDeckSet(left_ids: number[], right_ids: number[]) {
+function isSameDeckSet(left_ids: string[], right_ids: string[]) {
   const left_set = new Set(left_ids)
   const right_set = new Set(right_ids)
 

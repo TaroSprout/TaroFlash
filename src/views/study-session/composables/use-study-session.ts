@@ -71,7 +71,7 @@ export type StudyHandles = ActiveCardHandles &
 
 export type UseStudySession = ReturnType<typeof useStudySession>
 
-export function useStudySession(deck_ids: number[], ports: SessionPorts) {
+export function useStudySession(deck_ids: string[], ports: SessionPorts) {
   const prompts = useSessionPrompts()
   const active_card = useActiveCardRelay()
   const loadout = useLoadoutRelay()
@@ -218,7 +218,7 @@ function useSessionPrompts(): SessionPrompts {
   function pickMoveTarget({ cards, source_deck_ids, current_deck_id }: MoveTargetPrompt) {
     const card_ids = cards.map((card) => card.id)
 
-    function move(target_deck_id: number) {
+    function move(target_deck_id: string) {
       return mutations.moveCards({ target_deck_id, card_ids, source_deck_ids })
     }
 

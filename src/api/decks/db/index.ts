@@ -1,6 +1,7 @@
 import { supabase } from '@/supabase-client'
 import { useMemberStore } from '@/stores/member'
 import logger from '@/utils/logger'
+import { withTextId } from '@/utils/deck/text-ids'
 
 export async function fetchMemberDecks(): Promise<Deck[]> {
   const { data, error } = await supabase
@@ -13,10 +14,10 @@ export async function fetchMemberDecks(): Promise<Deck[]> {
     throw error
   }
 
-  return data
+  return data.map(withTextId)
 }
 
-export async function fetchDeck(id: number): Promise<Deck> {
+export async function fetchDeck(id: string): Promise<Deck> {
   const { data, error } = await supabase.rpc('get_member_decks').select('*').eq('id', id).single()
 
   if (error) {
@@ -24,7 +25,7 @@ export async function fetchDeck(id: number): Promise<Deck> {
     throw error
   }
 
-  return data as Deck
+  return withTextId(data as Deck)
 }
 
 export async function fetchMemberDeckCount(): Promise<number> {
@@ -60,10 +61,12 @@ export async function upsertDeck(deck: Deck): Promise<Deck> {
     throw error
   }
 
-  return (Array.isArray(data) ? data[0] : data) as Deck
+  const saved: Deck = Array.isArray(data) ? data[0] : data
+
+  return withTextId(saved)
 }
 
-export async function deleteDeck(id: number): Promise<void> {
+export async function deleteDeck(id: string): Promise<void> {
   const { error } = await supabase.rpc('delete_deck', { p_deck_id: id })
 
   if (error) {
@@ -73,8 +76,8 @@ export async function deleteDeck(id: number): Promise<void> {
 }
 
 export type MoveDeckParams = {
-  deck_id: number
-  anchor_id: number
+  deck_id: string
+  anchor_id: string
   side: 'before' | 'after'
 }
 

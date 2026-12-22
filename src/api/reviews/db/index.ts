@@ -15,7 +15,7 @@ export type ChooseMoonVars = { session_id: string; moon: AwardableMoonKey }
 
 export type SaveReviewVars = {
   card_id: number
-  deck_id: number
+  deck_id: string
   card: Review
   log: ReviewLog
   play: ReviewPlay | null
@@ -189,7 +189,7 @@ function runRoundOf({ round_stage, round_score, round_target }: RoundRow): RunRo
   return { stage: round_stage, score: round_score, target: round_target }
 }
 
-export async function resetDeckReviews(deck_id: number): Promise<void> {
+export async function resetDeckReviews(deck_id: string): Promise<void> {
   const { error } = await supabase.rpc('reset_deck_reviews', { p_deck_id: deck_id })
 
   if (error) {

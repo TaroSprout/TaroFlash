@@ -6,7 +6,7 @@ import { invalidateDeck } from './_invalidate'
 type QueryCache = ReturnType<typeof useQueryCache>
 
 export type UseMoveCardMutationParams = MoveCardParams & {
-  deck_id: number
+  deck_id: string
 }
 
 type ReorderContext = { pages: CardsPage[]; pageParams: unknown[] } | undefined

@@ -40,11 +40,9 @@ const { id: deck_id } = defineProps<{
   id: string
 }>()
 
-const id = toRef(() => Number(deck_id))
-
 const image_url = ref<string | undefined>()
 
-const deck_query = useDeckQuery(id)
+const deck_query = useDeckQuery(() => deck_id)
 const deck = deck_query.data
 useQueryErrorNotice(deck_query.error, 'deck-view.load-error')
 
@@ -59,7 +57,7 @@ provide(deckViewShellKey, shell)
 // either composable depending on the other.
 const search_query = ref<string>('')
 
-const editor = useCardListController({ deck_id: id.value, shell, modes, search_query })
+const editor = useCardListController({ deck_id, shell, modes, search_query })
 provide(cardEditorKey, editor)
 
 const search = useCardSearch(search_query, editor.list.all_cards, editor.isLoading)
