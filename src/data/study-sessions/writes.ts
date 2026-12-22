@@ -1,8 +1,8 @@
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import { driverError, type TypedQueries } from '@/platform/database'
 import { defineWrite, newDeviceId, ownRow, type WriteContext } from '@/sync'
-import { climbAfter, runs } from '../runs'
-import { studySessions } from './table'
+import { climbAfter } from '../runs'
+import { runs, studySessions } from '../tables'
 
 export type StartSessionInput = Record<string, never>
 

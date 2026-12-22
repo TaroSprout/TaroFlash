@@ -14,7 +14,7 @@ vi.mock('@/utils/logger', () => ({ default: { error: loggerErrorMock } }))
 import { deviceDatabasePlugin } from '@/composables/device-database'
 import { useDecks } from '@/composables/data'
 import { live } from '@/composables/data/live-read'
-import { decks } from '@/data/decks'
+import { decks } from '@/data/tables'
 import { memberState } from '@/stores/member'
 import { defineRead, DeviceUnavailableError } from '@/sync'
 import { openTestDevice } from '@tests/helpers/device-engine.js'

@@ -5,10 +5,9 @@ import type {
   useReviewWrites,
   useStudySessionWrites
 } from '@/composables/data'
-import type { cards } from '@/data/cards'
-import type { decks } from '@/data/decks'
 import type { RateCardInput } from '@/data/reviews'
 import type { RecordRoundInput } from '@/data/study-sessions'
+import type { cards, decks } from '@/data/tables'
 
 type DeckEditable =
   | 'title'

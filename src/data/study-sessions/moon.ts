@@ -3,8 +3,7 @@ import type { AwardableMoonKey } from '@shared/moons'
 import { BOSS_EVERY } from '@shared/run-climb'
 import { driverError, type TypedQueries } from '@/platform/database'
 import { defineWrite, ownRow, type WriteContext } from '@/sync'
-import { runs } from '../runs'
-import { studySessions } from './table'
+import { runs, studySessions } from '../tables'
 
 export type ChooseMoonInput = { session_id: string; moon: AwardableMoonKey }
 

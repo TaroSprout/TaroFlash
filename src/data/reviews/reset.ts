@@ -1,9 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { driverError, type TypedQueries } from '@/platform/database'
 import { defineWrite, type WriteContext } from '@/sync'
-import { cards } from '../cards'
-import { reviewLogs } from '../review-logs'
-import { reviews } from './table'
+import { cards, reviewLogs, reviews } from '../tables'
 
 export type ResetDeckReviewsArgs = { deck_id: string }
 

@@ -3,7 +3,7 @@ import { getTableName, is } from 'drizzle-orm'
 import { SQLiteTable } from 'drizzle-orm/sqlite-core'
 import { deviceTables } from '@/data/device-tables'
 
-const TABLE_MODULES = import.meta.glob('@/data/*/table.ts', { eager: true })
+const TABLE_MODULES = import.meta.glob('@/data/tables/*.ts', { eager: true })
 
 function declaredTables() {
   const exported = Object.values(TABLE_MODULES).flatMap((module) => Object.values(module))

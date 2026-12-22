@@ -1,7 +1,7 @@
 import { defineRowWrites, type InputOf } from '@/sync'
 import { defineMove } from '../move'
 import { placement } from '../placement'
-import { decks } from './table'
+import { decks } from '../tables'
 
 const DECK_EDITABLE = [
   'title',

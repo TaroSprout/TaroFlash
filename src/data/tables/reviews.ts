@@ -1,5 +1,5 @@
 import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
-import { cards } from '../cards'
+import { cards } from './cards'
 
 const card_id = text()
   .primaryKey()

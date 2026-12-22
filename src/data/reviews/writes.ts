@@ -8,9 +8,7 @@ import {
   type OwnedParent,
   type WriteContext
 } from '@/sync'
-import { cards } from '../cards'
-import { reviewLogs } from '../review-logs'
-import { reviews } from './table'
+import { cards, reviewLogs, reviews } from '../tables'
 
 const STATE_COLUMNS = [
   'due',

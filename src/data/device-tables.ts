@@ -1,10 +1,4 @@
-import { cardMods } from './card-mods'
-import { cards } from './cards'
-import { decks } from './decks'
-import { reviewLogs } from './review-logs'
-import { reviews } from './reviews'
-import { runs } from './runs'
-import { studySessions } from './study-sessions'
+import { cardMods, cards, decks, reviewLogs, reviews, runs, studySessions } from './tables'
 
 export const deviceTables = [
   decks,
