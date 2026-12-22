@@ -4,9 +4,9 @@ import { ranksBetween } from '@/data/rank'
 import { fetchDeckTailRank } from './tail-rank'
 
 export type MoveCardsToDeckArgs =
-  | { target_deck_id: number; card_ids: number[] }
+  | { target_deck_id: string; card_ids: number[] }
   // The caller's own tally is enough — only an upper bound is needed, see below.
-  | { target_deck_id: number; source_deck_id: number; except_ids: number[]; count: number }
+  | { target_deck_id: string; source_deck_id: string; except_ids: number[]; count: number }
 
 /**
  * How many positions to mint.

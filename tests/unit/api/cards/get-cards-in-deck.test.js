@@ -16,8 +16,8 @@ beforeEach(() => {
   rpcMock.mockReset()
 })
 
-function row(id) {
-  return { id, rank: `rank-${id}` }
+function row(id, deck_id = 10) {
+  return { id, deck_id, rank: `rank-${id}` }
 }
 
 describe('fetchCardsInDeck', () => {
@@ -60,7 +60,7 @@ describe('fetchCardsInDeck', () => {
       limit: 2
     })
 
-    expect(page.cards).toEqual([row(1), row(2)])
+    expect(page.cards).toEqual([row(1, '10'), row(2, '10')])
   })
 
   test('next_rank is the rank of the extra row past the page', async () => {
@@ -90,7 +90,7 @@ describe('fetchCardsInDeck', () => {
       limit: 2
     })
 
-    expect(page.cards).toEqual([row(1), row(2)])
+    expect(page.cards).toEqual([row(1, '10'), row(2, '10')])
     expect(page.next_rank).toBeNull()
   })
 

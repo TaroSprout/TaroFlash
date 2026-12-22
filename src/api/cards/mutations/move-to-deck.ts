@@ -4,8 +4,8 @@ import { invalidateAllCardCounts, invalidateCardIndex, invalidateDeck } from './
 
 // `source_deck_ids` rides along so the caller never has to touch the cache itself.
 export type MoveCardsToDeckVars =
-  | { target_deck_id: number; card_ids: number[]; source_deck_ids: number[] }
-  | { target_deck_id: number; source_deck_id: number; except_ids: number[]; count: number }
+  | { target_deck_id: string; card_ids: number[]; source_deck_ids: string[] }
+  | { target_deck_id: string; source_deck_id: string; except_ids: number[]; count: number }
 
 function toDbArgs(vars: MoveCardsToDeckVars): MoveCardsToDeckArgs {
   if ('card_ids' in vars) {
@@ -20,7 +20,7 @@ function toDbArgs(vars: MoveCardsToDeckVars): MoveCardsToDeckArgs {
   }
 }
 
-function sourceDeckIds(vars: MoveCardsToDeckVars): number[] {
+function sourceDeckIds(vars: MoveCardsToDeckVars): string[] {
   return 'card_ids' in vars ? vars.source_deck_ids : [vars.source_deck_id]
 }
 

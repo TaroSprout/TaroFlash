@@ -1,6 +1,13 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { signInAsTestUser } from '../setup.js'
-import { fetchMemberDecks, fetchDeck, fetchMemberDeckCount, upsertDeck } from '@/api/decks/db'
+import {
+  fetchMemberDecks,
+  fetchDeck,
+  fetchMemberDeckCount,
+  upsertDeck,
+  deleteDeck,
+  moveDeck
+} from '@/api/decks/db'
 
 let session
 let displayName
@@ -27,7 +34,7 @@ async function insertDeck(overrides = {}) {
     .select()
     .single()
   if (error) throw error
-  return data
+  return { ...data, id: String(data.id) }
 }
 
 describe('fetchMemberDecks (contract)', () => {
@@ -69,7 +76,7 @@ describe('fetchDeck (contract)', () => {
   })
 
   test('rejects when the id does not match a visible deck', async () => {
-    await expect(fetchDeck(-1)).rejects.toBeTruthy()
+    await expect(fetchDeck('-1')).rejects.toBeTruthy()
   })
 })
 
@@ -98,5 +105,30 @@ describe('upsertDeck (contract)', () => {
 
     expect(updated.id).toBe(created.id)
     expect(updated.title).toBe('Renamed')
+  })
+})
+
+describe('moveDeck (contract)', () => {
+  test('places a deck before its anchor', async () => {
+    const first = await insertDeck({ title: 'First' })
+    const second = await insertDeck({ title: 'Second' })
+
+    await moveDeck({ deck_id: second.id, anchor_id: first.id, side: 'before' })
+
+    const decks = await fetchMemberDecks()
+    const in_order = decks.sort((a, b) => a.rank - b.rank).map((deck) => deck.id)
+    expect(in_order).toEqual([second.id, first.id])
+  })
+})
+
+describe('deleteDeck (contract)', () => {
+  test('deletes only the given deck', async () => {
+    const kept = await insertDeck({ title: 'Kept' })
+    const dropped = await insertDeck({ title: 'Dropped' })
+
+    await deleteDeck(dropped.id)
+
+    const decks = await fetchMemberDecks()
+    expect(decks.map((deck) => deck.id)).toEqual([kept.id])
   })
 })

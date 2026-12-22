@@ -23,7 +23,7 @@ import { useReviewSaver } from './review-saver'
 import type { SessionPorts } from '../shell/session-ports'
 
 type SessionPortsDeps = {
-  deck_ids: number[]
+  deck_ids: string[]
   rewards: SessionPorts['rewards']
   exit: () => void
 }
@@ -49,7 +49,7 @@ export function useSessionPorts({ deck_ids, rewards, exit }: SessionPortsDeps): 
   }
 }
 
-function useSessionApi(deck_ids: number[]): SessionPorts['api'] {
+function useSessionApi(deck_ids: string[]): SessionPorts['api'] {
   const bootstrap_query = useSessionBootstrapQuery(() => deck_ids)
   const run_query = useRunQuery()
   const restore_ids = ref<number[]>([])

@@ -11,7 +11,7 @@ import type { PromptIntent } from './study-events'
 
 export type SessionPrompts = {
   confirmDelete: (count: number) => Promise<boolean>
-  pickMoveTarget: (prompt: MoveTargetPrompt) => Promise<{ deck_id: number } | undefined>
+  pickMoveTarget: (prompt: MoveTargetPrompt) => Promise<{ deck_id: string } | undefined>
 }
 
 export function promptStep(session: StudySession, intent: PromptIntent): readonly PromptEffect[] {
@@ -67,7 +67,7 @@ async function moveAnswerOf(
 function movedRequests(
   session: StudySession,
   card_ids: number[],
-  deck_id: number
+  deck_id: string
 ): readonly SessionRequest[] {
   const departed = departedCardsOf(session, card_ids, deck_id)
 
@@ -82,14 +82,14 @@ function confirmDeleteOf(cards: StudyCard[]): PromptEffect {
 
 function moveTargetOf(cards: StudyCard[]): MoveTargetPrompt {
   const deck_ids = cards.map((card) => card.deck_id)
-  const known = deck_ids.filter((id): id is number => id !== undefined)
+  const known = deck_ids.filter((id): id is string => id !== undefined)
   const source_deck_ids = [...new Set(known)]
   const current_deck_id = source_deck_ids.length === 1 ? source_deck_ids[0] : undefined
 
   return { kind: 'pick-move-target', cards, source_deck_ids, current_deck_id }
 }
 
-function departedCardsOf(session: StudySession, card_ids: number[], deck_id: number): StudyCard[] {
+function departedCardsOf(session: StudySession, card_ids: number[], deck_id: string): StudyCard[] {
   const moved = new Set(card_ids)
 
   return cardsOf(session).filter((card) => moved.has(card.id) && card.deck_id !== deck_id)

@@ -27,7 +27,7 @@ export function useCardEditMenu(sources: CardEditMenuSources = {}) {
   const shell = sources.shell ?? inject(deckViewShellKey, null)
   const surface = sources.surface ?? useEditorSurface()
 
-  const deck_query = useDeckQuery(() => editor?.deck_id ?? -1)
+  const deck_query = useDeckQuery(() => editor?.deck_id ?? '-1')
 
   const is_editing = computed(() => shell?.mode.value === 'edit')
   const is_rearranging = computed(() => !!shell?.is_rearranging.value)

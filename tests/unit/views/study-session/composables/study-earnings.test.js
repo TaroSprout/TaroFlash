@@ -93,7 +93,7 @@ function makeSession() {
 
   async function open(stored) {
     mounted = mountSession({
-      deck_ids: [1],
+      deck_ids: ['1'],
       presented,
       rewards: port,
       adapt: storedPorts(stored)

@@ -12,7 +12,7 @@ export function useSaveReviewMutation() {
 
 export function useFlushDeckReviews() {
   const queryCache = useQueryCache()
-  return (deck_ids: number[]) => {
+  return (deck_ids: string[]) => {
     for (const deck_id of deck_ids) {
       queryCache.invalidateQueries({ key: ['deck', deck_id] })
       queryCache.invalidateQueries({ key: ['cards', deck_id] })

@@ -36,14 +36,14 @@ export function useCardPrompts() {
   function openMoveModal(
     cards: Card[],
     count: number,
-    current_deck_id: number | undefined,
-    move: (deck_id: number) => Promise<void>
+    current_deck_id: string | undefined,
+    move: (deck_id: string) => Promise<void>
   ) {
     emitSfx('dialog.open')
 
     const placement = dialogCardPlacement('md')
 
-    const { result } = open<{ deck_id: number } | undefined>(MoveCardsModal, {
+    const { result } = open<{ deck_id: string } | undefined>(MoveCardsModal, {
       placement,
       props: { cards, count, current_deck_id, move }
     })

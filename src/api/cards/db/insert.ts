@@ -4,7 +4,7 @@ import { rankBetween } from '@/data/rank'
 import { fetchDeckTailRank } from './tail-rank'
 
 export type InsertCardParams = {
-  deck_id: number
+  deck_id: string
   // Where in the deck it goes. Omit when there's no list on screen to place it against.
   rank?: string
   front_text: string
@@ -16,7 +16,7 @@ export type InsertCardParams = {
  * Key for a card added at the very end of a deck: the current last card is its
  * only neighbour, and there is nothing on the far side.
  */
-async function lastPositionIn(deck_id: number): Promise<string> {
+async function lastPositionIn(deck_id: string): Promise<string> {
   return rankBetween({ prev: await fetchDeckTailRank(deck_id), next: null })
 }
 

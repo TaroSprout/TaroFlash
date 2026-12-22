@@ -1,5 +1,5 @@
 type SessionDeck = {
-  id: number
+  id: string
   title?: string
   starting_side: CardStartingSide
   shuffle: boolean

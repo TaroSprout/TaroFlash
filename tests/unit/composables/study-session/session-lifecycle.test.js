@@ -54,7 +54,7 @@ vi.mock('@/api/cards', () => ({
 
 const SESSION_ID = 'a1b2c3d4-0000-4000-8000-000000000000'
 
-const IDENTITY = { session_id: SESSION_ID, deck_ids: [1, 2] }
+const IDENTITY = { session_id: SESSION_ID, deck_ids: ['1', '2'] }
 
 const SNAPSHOT = { version: 11, ...IDENTITY, sides: {}, closed: false }
 
@@ -891,7 +891,7 @@ describe('closing the session', () => {
 
     await session.restore([c1], { queue: [c1.id], entries: [], completed: true, closed: true })
 
-    expect(mockFlushDeckReviews).toHaveBeenCalledExactlyOnceWith([1, 2])
+    expect(mockFlushDeckReviews).toHaveBeenCalledExactlyOnceWith(['1', '2'])
     expect(mockCloseSessionMutate).not.toHaveBeenCalled()
   })
 
@@ -930,7 +930,7 @@ describe('closing the session', () => {
 
     session.leave()
 
-    expect(mockFlushDeckReviews).toHaveBeenCalledWith([1, 2])
+    expect(mockFlushDeckReviews).toHaveBeenCalledWith(['1', '2'])
     expect(mockCloseSessionMutate).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
   })
 

@@ -11,8 +11,6 @@ type QueryCache = ReturnType<typeof useQueryCache>
  * instead of the generic error toast. */
 export class DeckLimitError extends Error {}
 
-let temp_id_counter = 0
-
 /**
  * Inserts a not-yet-saved deck into the cached list, dimmed and unopenable
  * until the write confirms. Only for a create (`deck.id` is unset) — an
@@ -24,7 +22,7 @@ function insertPendingDeck(queryCache: QueryCache, deck: Deck): string | undefin
 
   const current = queryCache.getQueryData(['decks']) as Deck[] | undefined
   const client_key = crypto.randomUUID()
-  const pending: Deck = { ...deck, id: --temp_id_counter, pending: true, client_key }
+  const pending: Deck = { ...deck, id: client_key, pending: true, client_key }
 
   queryCache.setQueryData(['decks'], [...(current ?? []), pending])
 

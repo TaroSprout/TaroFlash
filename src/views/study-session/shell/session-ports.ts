@@ -21,10 +21,10 @@ export type SessionBootstrap = {
 
 export type SessionPorts = {
   api: {
-    fetchBootstrap(deck_ids: number[]): Promise<SessionBootstrap>
+    fetchBootstrap(deck_ids: string[]): Promise<SessionBootstrap>
     fetchCards(card_ids: number[]): Promise<Card[]>
     saveReview(vars: SaveReviewVars): Promise<Exclude<SaveStatus, 'pending'>>
-    flushDeckReviews(deck_ids: number[]): void
+    flushDeckReviews(deck_ids: string[]): void
     closeSession(session_id: string): Promise<void>
     recordRound(effect: RoundEffect): Promise<void>
     saveCard(card: Card, values: Partial<Card>): Promise<unknown>

@@ -14,7 +14,7 @@ export async function deleteCards(cards: CardBase[]): Promise<void> {
 }
 
 export type DeleteCardsInDeckParams = {
-  deck_id: number
+  deck_id: string
   except_ids?: number[] | null
 }
 

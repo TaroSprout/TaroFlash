@@ -9,7 +9,7 @@ export const CARDS_PAGE_SIZE = 50
  * combination is kept separately — pass `'default'` and `''` for the plain list.
  */
 export function cardsInDeckQueryKey(
-  deck_id: number | undefined,
+  deck_id: string | undefined,
   sort_by: string = 'default',
   query: string = '',
   page_size: number = CARDS_PAGE_SIZE
@@ -18,7 +18,7 @@ export function cardsInDeckQueryKey(
 }
 
 export function useCardsInDeckInfiniteQuery(
-  deck_id: MaybeRefOrGetter<number | undefined>,
+  deck_id: MaybeRefOrGetter<string | undefined>,
   sort_by: MaybeRefOrGetter<string> = 'default',
   search_query: MaybeRefOrGetter<string> = '',
   page_size: number = CARDS_PAGE_SIZE
@@ -29,7 +29,7 @@ export function useCardsInDeckInfiniteQuery(
     initialPageParam: 0,
     query: ({ pageParam }) =>
       fetchCardsInDeck({
-        deck_id: toValue(deck_id) as number,
+        deck_id: toValue(deck_id) as string,
         sort_by: toValue(sort_by),
         query: toValue(search_query) || null,
         offset: pageParam as number,

@@ -3,7 +3,7 @@ import type { VirtualCardList } from '@/views/deck'
 
 export type DeleteArgs = { except_ids: number[] } | { cards: Card[] }
 
-export type MoveArgs = { card_ids: number[] } | { source_deck_id: number; except_ids: number[] }
+export type MoveArgs = { card_ids: number[] } | { source_deck_id: string; except_ids: number[] }
 
 /**
  * The saved cards the selection covers, of those scrolled into view.
@@ -89,7 +89,7 @@ export function resolveMoveArgs(
     'select_all_mode' | 'selected_count' | 'deselected_ids' | 'filterSelected' | 'isCardSelected'
   >,
   list: Pick<VirtualCardList, 'persisted_cards' | 'findCard'>,
-  source_deck_id: number,
+  source_deck_id: string,
   additional_card_id?: number
 ): { count: number; args: MoveArgs; preview_cards: Card[] } | null {
   if (selection.select_all_mode.value) {

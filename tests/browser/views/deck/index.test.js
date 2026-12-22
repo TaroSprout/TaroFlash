@@ -399,15 +399,17 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     expect(importMode.main.attributes('data-mode')).toBe('import')
   })
 
-  test('passes the parsed numeric deck id to useDeckQuery', () => {
+  test('passes the route deck id to useDeckQuery as text', () => {
     mount()
     const idArg = useDeckQueryMock.mock.calls[0][0]
-    expect(idArg.value).toBe(1)
+    expect(idArg()).toBe('1')
   })
 
-  test('passes the parsed numeric deck id and shell to useCardListController', () => {
+  test('passes the text deck id and shell to useCardListController', () => {
     mount()
-    expect(useCardListControllerMock).toHaveBeenCalledWith(expect.objectContaining({ deck_id: 1 }))
+    expect(useCardListControllerMock).toHaveBeenCalledWith(
+      expect.objectContaining({ deck_id: '1' })
+    )
   })
 
   test('hands the one dock-mode instance to both the shell and the list controller', () => {

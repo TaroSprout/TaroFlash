@@ -9,7 +9,7 @@ import AddCardControl from './add-card-control.vue'
 import AddCardPanel from './add-card-panel.vue'
 import { slideCardIn, slideCardOut, type SlideDirection } from '@/utils/animations/card-slide'
 
-type AddCardDraft = { front: string; back: string; note: string; deck_id: number | null }
+type AddCardDraft = { front: string; back: string; note: string; deck_id: string | null }
 
 const DIFFICULTY_TIERS = [
   {
@@ -50,7 +50,7 @@ const {
   sentence: string
   target_lang: string
   // Decks already holding this term, forwarded to the add-card control.
-  existing_decks?: number[]
+  existing_decks?: string[]
   // False in the compact desktop popover: the term reads first, its actions wait in the footer.
   show_back?: boolean
 }>()
@@ -101,7 +101,7 @@ async function fetchTranslation() {
 // Slide the add-card panel over the translation, pre-filled with the term and
 // its translation. The panel handles the save; closing the term is left to its
 // `saved`/`cancel` outcomes.
-function onAddCard(deck_id: number | null) {
+function onAddCard(deck_id: string | null) {
   if (!result.value) return
 
   const { translation, reading, description } = result.value

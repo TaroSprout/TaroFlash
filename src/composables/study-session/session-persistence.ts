@@ -24,7 +24,7 @@ export function clearPersistedSession() {
   localStorage.removeItem(STORAGE_KEY)
 }
 
-export function readResumableDeckIds(): number[] | undefined {
+export function readResumableDeckIds(): string[] | undefined {
   const stored = readStoredSnapshot()
 
   if (stored === undefined) return undefined

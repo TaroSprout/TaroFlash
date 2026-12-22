@@ -24,10 +24,10 @@ describe('fetchSessionBootstrap', () => {
   test('calls get_session_decks_and_cards with only p_deck_ids', async () => {
     rpcMock.mockResolvedValueOnce({ data: { decks: [], cards: [], top_up: [] }, error: null })
 
-    await fetchSessionBootstrap([1, 2, 3])
+    await fetchSessionBootstrap(['1', '2', '3'])
 
     expect(rpcMock).toHaveBeenCalledWith('get_session_decks_and_cards', {
-      p_deck_ids: [1, 2, 3]
+      p_deck_ids: ['1', '2', '3']
     })
   })
 
@@ -39,7 +39,11 @@ describe('fetchSessionBootstrap', () => {
 
     const result = await fetchSessionBootstrap([1])
 
-    expect(result).toEqual({ decks, cards, top_up })
+    expect(result).toEqual({
+      decks: [{ id: '1', title: 'Deck' }],
+      cards: [{ id: 10, deck_id: '1' }],
+      top_up: [{ id: 11, deck_id: '1' }]
+    })
   })
 
   test('returns an empty { decks: [], cards: [], top_up: [] } shape when data is null', async () => {

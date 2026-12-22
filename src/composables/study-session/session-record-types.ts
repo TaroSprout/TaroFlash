@@ -23,7 +23,7 @@ export type ReviewEntry = {
 
 export type SessionRecord = {
   session_id: string
-  deck_ids: number[]
+  deck_ids: string[]
   queue: number[]
   phase: SessionPhase
   entries: ReviewEntry[]
@@ -36,7 +36,7 @@ export type SessionEffect =
   | { kind: 'save'; vars: SaveReviewVars }
   | { kind: 'notify-save-failed'; card_id: number }
   | { kind: 'hold'; ms: number }
-  | { kind: 'flush'; deck_ids: number[] }
+  | { kind: 'flush'; deck_ids: string[] }
   | { kind: 'close'; session_id: string }
   | { kind: 'roll-power-up'; key: HandKey; card_id: number; count: number }
   | { kind: 'record-round'; session_id: string; round: RoundResult }
@@ -51,7 +51,7 @@ export type SessionStep = (record: SessionRecord) => Transition
 
 export type SeedInput = {
   session_id: string
-  deck_ids: number[]
+  deck_ids: string[]
   queue: number[]
   sides: RolledSides
   round: RoundState

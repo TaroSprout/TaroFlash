@@ -18,7 +18,7 @@ import { useLayerContext } from '@/overlay'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 
 const { deck_ids } = defineProps<{
-  deck_ids: number[]
+  deck_ids: string[]
 }>()
 
 const { close, onCloseRequest } = useLayerContext()

@@ -69,7 +69,7 @@ export function useDeckDangerActions(
       return
     }
 
-    const on_deleted_deck = route.name === 'deck' && Number(route.params.id) === deck.id
+    const on_deleted_deck = route.name === 'deck' && route.params.id === deck.id
     if (on_deleted_deck) router.push({ name: 'dashboard' })
     close(true)
   }

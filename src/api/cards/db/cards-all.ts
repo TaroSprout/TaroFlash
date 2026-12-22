@@ -5,7 +5,7 @@ const FETCH_ALL_PAGE_SIZE = 200
 // Trap: an oversized read comes back short with nothing to say so
 
 /** Every card in a deck, in rank order — paged, never asked for in one request. */
-export async function fetchAllCardsInDeck(deck_id: number): Promise<Card[]> {
+export async function fetchAllCardsInDeck(deck_id: string): Promise<Card[]> {
   const cards: Card[] = []
   let offset = 0
   let next_rank: string | null = ''

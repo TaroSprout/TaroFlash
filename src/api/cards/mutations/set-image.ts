@@ -4,7 +4,7 @@ import { invalidateDeck } from './_invalidate'
 
 type SetCardImageVars = {
   card_id: number
-  deck_id: number
+  deck_id: string
   file: File
   side: 'front' | 'back'
 }

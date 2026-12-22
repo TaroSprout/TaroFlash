@@ -133,8 +133,8 @@ import { AddCardPanel } from '@tests/support/views/reader/sections/add-card-pane
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
 const TEST_DECKS = [
-  { id: 1, title: 'Deck Alpha', card_attributes: { front: { text_size: 6 }, back: {} } },
-  { id: 2, title: 'Deck Beta' }
+  { id: '1', title: 'Deck Alpha', card_attributes: { front: { text_size: 6 }, back: {} } },
+  { id: '2', title: 'Deck Beta' }
 ]
 
 function mountPanel(props = {}) {
@@ -281,14 +281,14 @@ describe('AddCardPanel', () => {
   describe('deck dropdown', () => {
     test('deck_options excludes the currently-selected deck', async () => {
       decksDataRef.value = TEST_DECKS
-      const wrapper = mountPanel({ deck_id: 1 })
+      const wrapper = mountPanel({ deck_id: '1' })
       await flushPromises()
 
       const dropdown = wrapper.dropdown
       const options = dropdown.props('options')
       // deck 1 is selected → only deck 2 should appear
       expect(options).toHaveLength(1)
-      expect(options[0].value).toBe(2)
+      expect(options[0].value).toBe('2')
     })
 
     test('selecting a deck option sets deck_id via onSelectDeck', async () => {
@@ -301,7 +301,7 @@ describe('AddCardPanel', () => {
       // After selection, deck 1 is selected → options list excludes deck 1
       const dropdown = wrapper.dropdown
       const options = dropdown.props('options')
-      expect(options.every((o) => o.value !== 1)).toBe(true)
+      expect(options.every((o) => o.value !== '1')).toBe(true)
     })
 
     test('deck dropdown opens centered below the trigger (position="bottom")', () => {
@@ -372,13 +372,13 @@ describe('AddCardPanel', () => {
 
     test('remembers the saved deck as the last-used deck', async () => {
       decksDataRef.value = TEST_DECKS
-      const wrapper = mountPanel({ deck_id: 1 })
+      const wrapper = mountPanel({ deck_id: '1' })
       await flushPromises()
 
       await saveButton(wrapper).trigger('click')
       await flushPromises()
 
-      expect(setLastDeckMock).toHaveBeenCalledWith(1)
+      expect(setLastDeckMock).toHaveBeenCalledWith('1')
     })
 
     test('emits saved after successful mutateAsync', async () => {
@@ -404,7 +404,7 @@ describe('AddCardPanel', () => {
     test('does not emit saved and calls errorMock when mutateAsync rejects', async () => {
       mutateAsyncMock.mockRejectedValueOnce(new Error('fail'))
       decksDataRef.value = TEST_DECKS
-      const wrapper = mountPanel({ deck_id: 1 })
+      const wrapper = mountPanel({ deck_id: '1' })
       await flushPromises()
 
       await saveButton(wrapper).trigger('click')
@@ -450,7 +450,7 @@ describe('AddCardPanel', () => {
 
     test('pre-selects the deck passed via deck_id prop', async () => {
       decksDataRef.value = TEST_DECKS
-      const wrapper = mountPanel({ deck_id: 2 })
+      const wrapper = mountPanel({ deck_id: '2' })
       await flushPromises()
 
       // Save button should be enabled (deck already selected, both faces have text)
@@ -459,7 +459,7 @@ describe('AddCardPanel', () => {
       await saveButton(wrapper).trigger('click')
       await flushPromises()
 
-      expect(mutateAsyncMock).toHaveBeenCalledWith(expect.objectContaining({ deck_id: 2 }))
+      expect(mutateAsyncMock).toHaveBeenCalledWith(expect.objectContaining({ deck_id: '2' }))
     })
   })
 
@@ -476,7 +476,7 @@ describe('AddCardPanel', () => {
     test('does not call mutateAsync when guardAddCards resolves false', async () => {
       guardAddCardsMock.mockResolvedValue(false)
       decksDataRef.value = TEST_DECKS
-      const wrapper = mountPanel({ deck_id: 1 })
+      const wrapper = mountPanel({ deck_id: '1' })
       await flushPromises()
 
       await saveButton(wrapper).trigger('click')
@@ -490,7 +490,7 @@ describe('AddCardPanel', () => {
       mutateAsyncMock.mockRejectedValueOnce(pt402)
       handleLimitErrorMock.mockReturnValue(true)
       decksDataRef.value = TEST_DECKS
-      const wrapper = mountPanel({ deck_id: 1 })
+      const wrapper = mountPanel({ deck_id: '1' })
       await flushPromises()
 
       await saveButton(wrapper).trigger('click')

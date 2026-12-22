@@ -1,5 +1,6 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
+import { withTextDeckId } from '@/utils/deck/text-ids'
 
 /**
  * Named cards, whether or not they're due. A resumed session rebuilds the pile
@@ -18,5 +19,7 @@ export async function fetchCardsByIds(card_ids: number[]): Promise<Card[]> {
     throw new Error(error.message)
   }
 
-  return data ?? []
+  const cards: Card[] = data ?? []
+
+  return cards.map(withTextDeckId)
 }

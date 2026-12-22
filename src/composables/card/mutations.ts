@@ -28,7 +28,7 @@ type DeleteArgs = { cards: Card[] } | { except_ids: number[] }
  *
  * @param deck_id - Reactive deck id, required for INSERT and bulk-delete.
  */
-export function useCardMutations(deck_id: MaybeRefOrGetter<number | undefined>) {
+export function useCardMutations(deck_id: MaybeRefOrGetter<string | undefined>) {
   const insert_mutation = useInsertCardMutation()
   const save_mutation = useSaveCardMutation()
   const delete_mutation = useDeleteCardsMutation()

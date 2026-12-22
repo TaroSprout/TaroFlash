@@ -6,7 +6,7 @@ import { fetchSessionBootstrap } from '../db'
  * Everything a study session opens with — the decks, and their cards merged
  * into one pile — in a single request.
  */
-export function useSessionBootstrapQuery(deck_ids: MaybeRefOrGetter<number[]>) {
+export function useSessionBootstrapQuery(deck_ids: MaybeRefOrGetter<string[]>) {
   return useQuery({
     key: () => ['cards', 'session-bootstrap', toValue(deck_ids)],
     query: () => fetchSessionBootstrap(toValue(deck_ids)),

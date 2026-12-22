@@ -16,11 +16,11 @@ const {
   full_width?: boolean
   // Decks already holding this term — their option shows a check and can't be
   // re-added, and the primary action is disabled when it targets one of them.
-  existing_decks?: number[]
+  existing_decks?: string[]
 }>()
 
 const emit = defineEmits<{
-  (e: 'add', deck_id: number | null): void
+  (e: 'add', deck_id: string | null): void
 }>()
 
 const { t } = useI18n()
@@ -67,7 +67,7 @@ function onPrimary() {
 }
 
 function onSelect(option: DropdownOption) {
-  const deck_id = Number(option.value)
+  const deck_id = String(option.value)
 
   if (existing.value.has(deck_id)) return
 

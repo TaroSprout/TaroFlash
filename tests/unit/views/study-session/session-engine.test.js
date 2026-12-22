@@ -40,7 +40,7 @@ function snapshot({ score, target, dealt, powerups, ...overrides } = {}) {
     version: 11,
     round: testRound({ score, target, dealt, powerups }),
     session_id: 'sess-1',
-    deck_ids: [1],
+    deck_ids: ['1'],
     queue: [],
     entries: [],
     sides: {},
@@ -125,7 +125,7 @@ function fakePorts({
   }
 }
 
-function makeEngine({ deck_ids = [1], ...options } = {}) {
+function makeEngine({ deck_ids = ['1'], ...options } = {}) {
   const { ports, timers, settleLoadout } = fakePorts(options)
   const engine = createStudySession({ deck_ids }, ports)
 
@@ -184,12 +184,12 @@ function grade(engine, rating = Rating.Good) {
 
 describe('opening', () => {
   test('reads the stored snapshot and fetches the bootstrap for the deck ids', () => {
-    const { engine, ports } = makeEngine({ deck_ids: [1, 2] })
+    const { engine, ports } = makeEngine({ deck_ids: ['1', '2'] })
 
     engine.open()
 
     expect(ports.storage.read).toHaveBeenCalledOnce()
-    expect(ports.api.fetchBootstrap).toHaveBeenCalledExactlyOnceWith([1, 2])
+    expect(ports.api.fetchBootstrap).toHaveBeenCalledExactlyOnceWith(['1', '2'])
     expect(sessionOf(engine).status).toBe('loading')
   })
 
@@ -326,9 +326,9 @@ describe('a refresh-resume', () => {
   })
 
   test('clears a snapshot of other decks and seeds fresh', async () => {
-    const stored = snapshot({ deck_ids: [1, 2], queue: [10] })
+    const stored = snapshot({ deck_ids: ['1', '2'], queue: [10] })
 
-    const { engine, ports } = await openedEngine({ deck_ids: [1, 3], stored })
+    const { engine, ports } = await openedEngine({ deck_ids: ['1', '3'], stored })
 
     expect(ports.storage.clear).toHaveBeenCalledOnce()
     expect(ports.api.fetchCards).not.toHaveBeenCalled()
@@ -423,7 +423,7 @@ describe('cash out', () => {
 
     await flushPromises()
 
-    expect(ports.api.fetchBootstrap).toHaveBeenCalledExactlyOnceWith([1])
+    expect(ports.api.fetchBootstrap).toHaveBeenCalledExactlyOnceWith(['1'])
     expect(recordOf(engine)).toMatchObject({ session_id: 'next-session', phase: 'cover' })
     expect(engine.getState().ui.position).toEqual({
       phase: 'study',
@@ -505,7 +505,7 @@ describe('leave', () => {
     await flushPromises()
 
     expect(recordOf(engine).phase).toBe('summary')
-    expect(ports.api.flushDeckReviews).toHaveBeenCalledExactlyOnceWith([1])
+    expect(ports.api.flushDeckReviews).toHaveBeenCalledExactlyOnceWith(['1'])
     expect(ports.api.closeSession).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
     expect(recordOf(engine).closed).toBe(true)
     expect(ports.host.exit).not.toHaveBeenCalled()

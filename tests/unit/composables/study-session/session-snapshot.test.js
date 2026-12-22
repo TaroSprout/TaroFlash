@@ -19,7 +19,7 @@ const DRAWN = { key: 'draw_again', card_id: 1, picked: 2 }
 function record({ score, answers, powerups, dealt, target, ...overrides } = {}) {
   return {
     session_id: 's1',
-    deck_ids: [1, 2],
+    deck_ids: ['1', '2'],
     queue: [1, 2, 3],
     phase: 'studying',
     entries: [],
@@ -42,7 +42,7 @@ describe('snapshotOf', () => {
     expect(snapshotOf(live)).toEqual({
       version: 11,
       session_id: 's1',
-      deck_ids: [1, 2],
+      deck_ids: ['1', '2'],
       queue: [1, 2, 3],
       entries,
       sides: {},
@@ -87,7 +87,7 @@ describe('restoreInputOf', () => {
       version: 11,
       round: testRound({ score, answers, powerups, dealt, target }),
       session_id: 's1',
-      deck_ids: [2, 1],
+      deck_ids: ['2', '1'],
       queue: [1, 2, 3],
       entries: [entry(1, 'saved', { difficulty: 9 })],
       sides: {},
@@ -135,7 +135,7 @@ describe('restoreInputOf', () => {
 
     expect(input).toMatchObject({
       session_id: 's1',
-      deck_ids: [2, 1],
+      deck_ids: ['2', '1'],
       queue: [1, 2],
       closed: true,
       completed: true
@@ -226,7 +226,7 @@ describe('parseSnapshot', () => {
       version: 11,
       round: testRound({ score, answers, powerups, dealt, target }),
       session_id: 's1',
-      deck_ids: [1],
+      deck_ids: ['1'],
       queue: [1, 2],
       entries: [entry(1, 'saved')],
       sides: {},
@@ -238,6 +238,17 @@ describe('parseSnapshot', () => {
 
   test('accepts a current-shape snapshot as written', () => {
     expect(parseSnapshot(stored())).toEqual(stored())
+  })
+
+  test('loads numeric deck ids as text, keeping the queue, answers and score', () => {
+    const [saved] = stored().entries
+    const answered = (deck_id) => [{ ...saved, result: { ...saved.result, deck_id } }]
+    const round = { score: { points: 20, fortune: 1.1 }, answers: [{ card_id: 1, passed: true }] }
+    const numeric = stored({ ...round, deck_ids: [1, 2], entries: answered(1) })
+
+    expect(parseSnapshot(numeric)).toEqual(
+      stored({ ...round, deck_ids: ['1', '2'], entries: answered('1') })
+    )
   })
 
   test('drops a v3 snapshot that scored in clips', () => {
@@ -265,7 +276,7 @@ describe('parseSnapshot', () => {
     ['no version (v1)', { version: undefined }],
     ['no session id', { session_id: undefined }],
     ['no deck ids', { deck_ids: undefined }],
-    ['deck ids that are not ids', { deck_ids: ['1'] }],
+    ['deck ids that are not ids', { deck_ids: [null] }],
     ['no queue', { queue: undefined }],
     ['a queue that is not ids', { queue: [1, null] }],
     ['no entries', { entries: undefined }],
@@ -631,7 +642,7 @@ describe('a mid-session restore', () => {
     }
     const live = {
       session_id: 's1',
-      deck_ids: [1],
+      deck_ids: ['1'],
       queue: [1, 2, 3],
       phase: 'studying',
       entries: [entry(1, 'saved')],

@@ -11,7 +11,7 @@ export function useDeckGrace(decks: MaybeRefOrGetter<Deck[]>) {
   const in_grace = computed(() => toValue(decks).some((deck) => deck.is_locked))
 
   const lockedIds = computed(() => {
-    if (!in_grace.value) return new Set<number>()
+    if (!in_grace.value) return new Set<string>()
 
     const by_rank = [...toValue(decks)].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
     return new Set(by_rank.slice(FREE_DECK_LIMIT).map((deck) => deck.id))

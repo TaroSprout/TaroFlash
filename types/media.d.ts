@@ -3,7 +3,7 @@ declare type Media = {
   created_at?: string
   deleted_at?: string
   card_id?: number
-  deck_id?: number
+  deck_id?: string
   slot: MediaSlot
   bucket: string
   path: string

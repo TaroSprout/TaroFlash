@@ -32,7 +32,7 @@ function tempPlaceholderId(): number {
  */
 export function useVirtualCardList(
   cards_query: CardsQuery,
-  deck_id: MaybeRefOrGetter<number | undefined>
+  deck_id: MaybeRefOrGetter<string | undefined>
 ) {
   const temp_entries = ref<CardEntry[]>([])
 

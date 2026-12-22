@@ -27,7 +27,7 @@ const FIRST_SEEN = { is_new: true, before_interval: 0, after_interval: 1 }
 const entry = (card_id, overrides = {}) => studyEntry(card_id, { ...FIRST_SEEN, ...overrides })
 const live = (phase, options = {}) => liveSession({ phase, ...options })
 
-const LOADING = { status: 'loading', deck_ids: [1], attempt: 1, decks: [] }
+const LOADING = { status: 'loading', deck_ids: ['1'], attempt: 1, decks: [] }
 const COVER = live('cover')
 const STUDYING_1 = live('studying')
 const STUDYING_2 = live('studying', { entries: [entry(1)], score: bankingScore() })
@@ -189,14 +189,14 @@ describe('step / resuming a stored session', () => {
     version: 11,
     round: testRound(),
     session_id: 'r',
-    deck_ids: [1],
+    deck_ids: ['1'],
     queue: [1, 2],
     entries: [],
     sides: {}
   }
 
   function opened(stored) {
-    return send(INITIAL, { type: 'opened', deck_ids: [1], stored }).state
+    return send(INITIAL, { type: 'opened', deck_ids: ['1'], stored }).state
   }
 
   test('opening without a stored snapshot waits on the loading stage', () => {

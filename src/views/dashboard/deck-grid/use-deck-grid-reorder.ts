@@ -29,7 +29,7 @@ export function useDeckGridReorder(
     const list = toValue(decks)
     const dragged = list[from]
 
-    if (!dragged?.id) return
+    if (!dragged?.id || dragged.pending) return
 
     const without = list.filter((_, i) => i !== from)
     const anchor = resolveReorderAnchor(without, to)

@@ -8,7 +8,7 @@ import type { FlingEffect, PathEffect, ScoreEffect, SfxEffect } from './screen-e
 
 export type PromptAnswer =
   | { type: 'delete-confirmed'; card_ids: number[] }
-  | { type: 'cards-moved'; card_ids: number[]; deck_id: number }
+  | { type: 'cards-moved'; card_ids: number[]; deck_id: string }
 
 export type LoadoutSettled = { type: 'loadout-settled' }
 
@@ -38,8 +38,8 @@ export type LoadoutWaitEffect = { kind: 'await-loadout' }
 export type MoveTargetPrompt = {
   kind: 'pick-move-target'
   cards: StudyCard[]
-  source_deck_ids: number[]
-  current_deck_id: number | undefined
+  source_deck_ids: string[]
+  current_deck_id: string | undefined
 }
 
 export type PromptEffect = { kind: 'confirm-delete'; card_ids: number[] } | MoveTargetPrompt

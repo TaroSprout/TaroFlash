@@ -37,7 +37,7 @@ describe('fetchMemberCardIndex', () => {
     })
   })
 
-  test('returns the RPC data array', async () => {
+  test('returns every term with its deck ids as text', async () => {
     const entries = [
       { term: 'cat', deck_ids: [1] },
       { term: 'dog', deck_ids: [2, 3] }
@@ -46,7 +46,10 @@ describe('fetchMemberCardIndex', () => {
 
     const result = await fetchMemberCardIndex()
 
-    expect(result).toEqual(entries)
+    expect(result).toEqual([
+      { term: 'cat', deck_ids: ['1'] },
+      { term: 'dog', deck_ids: ['2', '3'] }
+    ])
   })
 
   test('returns [] when the RPC returns null data', async () => {

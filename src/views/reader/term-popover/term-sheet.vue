@@ -8,7 +8,7 @@ type TermSheetProps = {
   open: boolean
   targetLang: string
   // Decks already holding the open term, forwarded to the add-card control.
-  existingDecks?: number[]
+  existingDecks?: string[]
   // The reading surface. Clicks inside it are word selection's to settle, so the
   // desktop popover never counts them as outside clicks.
   anchorEl?: HTMLElement | null

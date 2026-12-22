@@ -7,7 +7,7 @@ export async function createDeck(client, member_id, overrides = {}) {
     .select()
     .single()
   if (error) throw error
-  return data
+  return { ...data, id: String(data.id) }
 }
 
 export async function insertCardDirect(client, deck_id, overrides = {}) {
@@ -23,7 +23,7 @@ export async function insertCardDirect(client, deck_id, overrides = {}) {
     .select()
     .single()
   if (error) throw error
-  return data
+  return { ...data, deck_id: String(data.deck_id) }
 }
 
 export async function setMemberDisplayName(client, member_id, suffix) {
