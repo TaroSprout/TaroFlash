@@ -1,8 +1,7 @@
 import { literal, quoted } from '@/utils/sync/sql-text'
+import { JOURNAL_TABLE, type JournaledOp } from './journal'
 import type { TableShape } from './shapes'
 import { markTouched } from './touched'
-
-type JournaledOp = 'insert' | 'update' | 'delete'
 
 type TriggerSpec = { op: JournaledOp; timing: 'BEFORE' | 'AFTER'; event: string; image: string }
 
@@ -24,7 +23,7 @@ function triggerSql(shape: TableShape, spec: TriggerSpec) {
   const key_json = jsonOf(key, spec.image)
   const row_json = spec.op === 'insert' ? 'NULL' : jsonOf(columns, spec.image)
   const entry = `SELECT change_id, ${literal(name)}, ${literal(spec.op)}, ${key_json}, ${row_json} FROM undo_context WHERE change_id IS NOT NULL`
-  const record = `INSERT INTO unsent_undo (change_id, table_name, op, key, row) ${entry};`
+  const record = `INSERT INTO ${quoted(JOURNAL_TABLE)} (change_id, table_name, op, key, row) ${entry};`
 
   return `CREATE TEMP TRIGGER IF NOT EXISTS ${trigger} ${spec.timing} ${spec.event} ON ${quoted(name)} BEGIN ${markTouched(name)} ${record} END`
 }

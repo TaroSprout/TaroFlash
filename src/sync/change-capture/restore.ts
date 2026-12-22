@@ -1,11 +1,9 @@
-import { desc, eq, inArray, sql } from 'drizzle-orm'
-import { driverError, typedQueries, type Executor, type SqlValue } from '@/platform/database'
+import type { SQLWrapper } from 'drizzle-orm'
+import type { Executor, SqlValue } from '@/platform/database'
 import { givenByName } from '@/utils/sync/given-by-name'
-import { unsentChanges } from '../tables/unsent-changes'
-import { unsentUndo } from '../tables/unsent-undo'
-import { pendingIds } from './entries'
 import { literal, quoted } from '@/utils/sync/sql-text'
-import type { TableShape } from '../change-capture'
+import { clearJournal, readJournal, type JournaledOp, type JournalRow } from './journal'
+import type { TableShape } from './shapes'
 
 type Source = 'key' | 'row'
 
@@ -13,11 +11,9 @@ type Fragment = { sql: string; sources: readonly Source[] }
 
 type Restore = Fragment
 
-type TableRestores = { insert: Restore; update: Restore | null; delete: Restore }
+type TableRestores = Record<JournaledOp, Restore | null>
 
 export type Restores = ReadonlyMap<string, TableRestores>
-
-type JournalRow = { table_name: string; op: string; key: string; row: string | null }
 
 function picked(column: string, source: Source): Fragment {
   const name = quoted(column)
@@ -100,38 +96,10 @@ export function restoresFor(shapes: readonly TableShape[]): Restores {
   return new Map(entries)
 }
 
-function readJournal(tx: Executor, member_id: string): Promise<JournalRow[]> {
-  const columns = {
-    table_name: unsentUndo.table_name,
-    op: unsentUndo.op,
-    key: sql<string>`${unsentUndo.key}`,
-    row: sql<string | null>`${unsentUndo.row}`
-  }
-
-  const same_change = eq(unsentUndo.change_id, unsentChanges.change_id)
-  const belongs_to_member = eq(unsentChanges.member_id, member_id)
-  const newest_first = desc(unsentUndo.position)
-
-  return typedQueries(tx)
-    .select(columns)
-    .from(unsentUndo)
-    .innerJoin(unsentChanges, same_change)
-    .where(belongs_to_member)
-    .orderBy(newest_first)
-    .catch(driverError)
-}
-
-function clearJournal(tx: Executor, member_id: string) {
-  const changes = pendingIds(tx, member_id)
-  const of_member = inArray(unsentUndo.change_id, changes)
-
-  return typedQueries(tx).delete(unsentUndo).where(of_member).catch(driverError)
-}
-
 function restoreOf(restores: Restores, entry: JournalRow): Restore | null {
   const table = givenByName(restores, entry.table_name, 'undo journal names')
 
-  return table[entry.op as keyof TableRestores]
+  return table[entry.op]
 }
 
 async function restoreRow(tx: Executor, restores: Restores, entry: JournalRow) {
@@ -145,12 +113,12 @@ async function restoreRow(tx: Executor, restores: Restores, entry: JournalRow) {
   await tx.exec(restore.sql, params)
 }
 
-export async function rewindPending(tx: Executor, member_id: string, restores: Restores) {
+export async function rewindJournal(tx: Executor, pending: SQLWrapper, restores: Restores) {
   await tx.exec('PRAGMA defer_foreign_keys = ON')
 
-  const journal = await readJournal(tx, member_id)
+  const journal = await readJournal(tx, pending)
 
   for (const entry of journal) await restoreRow(tx, restores, entry)
 
-  if (journal.length > 0) await clearJournal(tx, member_id)
+  if (journal.length > 0) await clearJournal(tx, pending)
 }
