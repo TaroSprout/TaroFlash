@@ -69,9 +69,7 @@ function makeAside({ title = '', is_dirty = false, title_error } = {}) {
     description: '',
     study_config: {},
     cover_config: {},
-    card_attributes: { front: {}, back: {} },
-    review_pacing_preset_id: null,
-    pacing_overrides: {}
+    card_attributes: { front: {}, back: {} }
   })
   const editor = {
     draft,

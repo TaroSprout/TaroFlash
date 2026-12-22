@@ -3,7 +3,7 @@ import { FRESH_CLIMB } from '@/utils/run/defaults'
 import { backfillRound, dealRound } from './round'
 import { isDealt } from './round-read'
 import type { DealtCard } from './round-types'
-import { coverPathsOf, indexDecks } from './deck-index'
+import { coverPathsOf, SCHEDULER } from './deck-index'
 import { forecastOf } from './session-grading'
 import { restore, seed, start } from './session-record'
 import { restoreInputOf } from './session-snapshot'
@@ -134,7 +134,7 @@ function seedLive(state: LoadingSession, draft: QueueSeed, at: Date): LiveSeed {
   const cards = contentOf(draft.cards, at)
   const queue = draft.cards.map((card) => card.id)
   const dealing = [...cards.values()]
-  const dealt = dealtOf(state.decks, dealing, at)
+  const dealt = dealtOf(dealing, at)
   const { tier, moons } = draft
   const round = dealRound(dealt, { stage: state.climb.stage, tier, moons })
 
@@ -149,17 +149,11 @@ function seedLive(state: LoadingSession, draft: QueueSeed, at: Date): LiveSeed {
   return liveSeedOf(live, cards, state)
 }
 
-function dealtOf(
-  decks: readonly SessionDeck[],
-  cards: readonly Card[],
-  at: Date
-): Record<number, DealtCard> {
-  const index = indexDecks(decks)
-  const entries = cards.map((card): [number, DealtCard] => {
-    const scheduler = index.schedulerFor(card.deck_id)
-
-    return [card.id, forecastOf(card, scheduler, at)]
-  })
+function dealtOf(cards: readonly Card[], at: Date): Record<number, DealtCard> {
+  const entries = cards.map((card): [number, DealtCard] => [
+    card.id,
+    forecastOf(card, SCHEDULER, at)
+  ])
 
   return Object.fromEntries(entries)
 }
@@ -181,7 +175,7 @@ function restoreLoaded(state: LoadingSession, cards: Card[], at: Date): BootTran
   if (isEmptyHand(input)) return release()
 
   const undealt = undealtOf(input, content)
-  const backfill = dealtOf(state.decks, undealt, at)
+  const backfill = dealtOf(undealt, at)
   const round = backfillRound(input.round, backfill)
   const restored = restore({ ...input, round })
   const live = resume(restored)

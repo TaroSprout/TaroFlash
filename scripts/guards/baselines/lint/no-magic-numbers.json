@@ -27,7 +27,7 @@
   "src/composables/audio-reader/audio-chunker.ts": 3,
   "src/composables/card/face-image-upload.ts": 2,
   "src/composables/deck/cover-image.ts": 3,
-  "src/composables/study-session/deck-index.ts": 2,
+  "src/composables/study-session/deck-index.ts": 1,
   "src/composables/ui/gestures.ts": 3,
   "src/composables/ui/grid-geometry.ts": 2,
   "src/composables/use-reorder-drag.ts": 2,

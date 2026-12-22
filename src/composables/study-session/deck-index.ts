@@ -9,7 +9,6 @@ export type DeckAppearance = {
 
 export type DeckIndex = {
   appearanceFor: (deck_id?: number) => DeckAppearance
-  schedulerFor: (deck_id?: number) => FSRS
   startingSideFor: (deck_id?: number) => CardStartingSide
   shuffleFor: (deck_id?: number) => boolean
   covers: DeckCover[]
@@ -22,7 +21,6 @@ export type QueueDraft = {
 
 type ResolvedDeck = {
   appearance: DeckAppearance
-  fsrs: FSRS
   starting_side: CardStartingSide
   shuffle: boolean
 }
@@ -31,9 +29,19 @@ type Random = () => number
 
 const DAY_MS = 86_400_000
 
-const FALLBACK_PARAMETERS = generatorParameters({ enable_fuzz: true })
+const DESIRED_RETENTION = 0.9
+const LEARNING_STEPS: Steps = ['1m', '10m']
+const RELEARNING_STEPS: Steps = ['10m']
 
-const FALLBACK_FSRS = new FSRS(FALLBACK_PARAMETERS)
+const SCHEDULER_PARAMETERS = generatorParameters({
+  enable_fuzz: true,
+  request_retention: DESIRED_RETENTION,
+  learning_steps: LEARNING_STEPS,
+  relearning_steps: RELEARNING_STEPS,
+  maximum_interval: FSRS_MAX_INTERVAL
+})
+
+export const SCHEDULER = new FSRS(SCHEDULER_PARAMETERS)
 
 const indexes = new WeakMap<readonly SessionDeck[], DeckIndex>()
 
@@ -150,29 +158,15 @@ function buildIndex(decks: readonly SessionDeck[]): DeckIndex {
 
   return {
     appearanceFor: (id) => lookup(id)?.appearance || {},
-    schedulerFor: (id) => lookup(id)?.fsrs || FALLBACK_FSRS,
     startingSideFor: (id) => lookup(id)?.starting_side || 'front',
     shuffleFor: (id) => lookup(id)?.shuffle || false,
     covers
   }
 }
 
-function buildScheduler(deck: SessionDeck): FSRS {
-  const parameters = generatorParameters({
-    enable_fuzz: true,
-    learning_steps: deck.learning_steps as Steps,
-    relearning_steps: deck.relearning_steps as Steps,
-    request_retention: deck.desired_retention / 100,
-    maximum_interval: deck.max_interval ?? FSRS_MAX_INTERVAL
-  })
-
-  return new FSRS(parameters)
-}
-
 function resolveDeck(deck: SessionDeck): ResolvedDeck {
   return {
     appearance: { cover_config: deck.cover_config, card_attributes: deck.card_attributes },
-    fsrs: buildScheduler(deck),
     starting_side: deck.starting_side,
     shuffle: deck.shuffle
   }

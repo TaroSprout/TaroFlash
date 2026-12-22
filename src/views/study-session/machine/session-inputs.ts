@@ -12,7 +12,7 @@ import { editFaceStep } from './card-edit'
 import { answerRequests, isPromptAnswer, promptStep } from './session-prompts'
 import {
   scheduleGrade,
-  indexDecks,
+  SCHEDULER,
   activeCardOf,
   hasPendingChoice,
   lifecycleOf,
@@ -266,8 +266,7 @@ function gradedRequests(
 
   if (!card || session.status !== 'live') return []
 
-  const scheduler = indexDecks(session.decks).schedulerFor(card.deck_id)
-  const scheduled = scheduleGrade(card, scheduler, grade, ctx.at)
+  const scheduled = scheduleGrade(card, SCHEDULER, grade, ctx.at)
 
   return [{ type: 'graded', scheduled: { ...scheduled, play } }]
 }

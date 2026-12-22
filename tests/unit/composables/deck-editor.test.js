@@ -111,8 +111,6 @@ function makeDeck(overrides = {}) {
     updated_at: '2026-01-01T00:00:00Z',
     study_config: { shuffle: false, retry_failed_cards: true },
     cover_config: { color: '#ff0000' },
-    review_pacing_preset_id: null,
-    pacing_overrides: {},
     ...overrides
   }
 }
@@ -207,8 +205,6 @@ describe('useDeckEditor', () => {
       expect(editor.draft.title).toBeUndefined()
       expect(editor.draft.study_config.shuffle).toBe(false)
       expect(editor.draft.cover_config).toEqual({})
-      expect(editor.draft.review_pacing_preset_id).toBeNull()
-      expect(editor.draft.pacing_overrides).toEqual({})
       unmount()
     })
 
@@ -219,40 +215,12 @@ describe('useDeckEditor', () => {
     })
   })
 
-  // ── pacing draft fields ────────────────────────────────────────────────────
-
-  describe('pacing draft fields', () => {
-    test('initializes review_pacing_preset_id and pacing_overrides from the deck', () => {
-      const deck = makeDeck({
-        review_pacing_preset_id: 3,
-        pacing_overrides: { desired_retention: 85, leech_threshold: 12 }
-      })
-      const { editor, unmount } = withDeckEditor(deck)
-
-      expect(editor.draft.review_pacing_preset_id).toBe(3)
-      expect(editor.draft.pacing_overrides).toEqual({ desired_retention: 85, leech_threshold: 12 })
-      unmount()
-    })
-
-    test('defaults review_pacing_preset_id to null and pacing_overrides to {} when the deck has none set', () => {
-      const { editor, unmount } = withDeckEditor(
-        makeDeck({ review_pacing_preset_id: undefined, pacing_overrides: undefined })
-      )
-
-      expect(editor.draft.review_pacing_preset_id).toBeNull()
-      expect(editor.draft.pacing_overrides).toEqual({})
-      unmount()
-    })
-  })
-
   // ── saveDeck ───────────────────────────────────────────────────────────────
 
   describe('saveDeck', () => {
-    test('calls the upsert mutation directly for an existing deck, with study_config/cover_config/pacing folded in', async () => {
+    test('calls the upsert mutation directly for an existing deck, with study_config/cover_config folded in', async () => {
       const deck = makeDeck({
-        study_config: { shuffle: true, retry_failed_cards: false },
-        review_pacing_preset_id: 3,
-        pacing_overrides: { desired_retention: 92 }
+        study_config: { shuffle: true, retry_failed_cards: false }
       })
       const { editor, unmount } = withDeckEditor(deck)
 
@@ -265,8 +233,6 @@ describe('useDeckEditor', () => {
         shuffle: true,
         retry_failed_cards: false
       })
-      expect(arg.review_pacing_preset_id).toBe(3)
-      expect(arg.pacing_overrides).toEqual({ desired_retention: 92 })
       unmount()
     })
 
@@ -385,8 +351,6 @@ describe('useDeckEditor', () => {
   })
 
   // ── rebase ─────────────────────────────────────────────────────────────────
-  // Exposed directly (not just through saveDeck) so preset actions can persist
-  // just the pacing slice on their own and rebase only those keys.
 
   describe('rebase', () => {
     test('exposes the underlying useDraft rebase function', () => {
@@ -400,11 +364,11 @@ describe('useDeckEditor', () => {
       const { editor, unmount } = withDeckEditor(deck)
 
       editor.draft.title = 'Edited title'
-      editor.draft.pacing_overrides.desired_retention = 0.8
+      editor.draft.study_config.shuffle = true
 
-      editor.rebase(['pacing_overrides'])
+      editor.rebase(['study_config'])
 
-      expect(editor.draft.pacing_overrides).toEqual({ desired_retention: 0.8 })
+      expect(editor.draft.study_config.shuffle).toBe(true)
       expect(editor.is_dirty.value).toBe(true)
       expect(editor.draft.title).toBe('Edited title')
       unmount()
@@ -509,13 +473,6 @@ describe('useDeckEditor', () => {
       expect(editor.is_dirty.value).toBe(false)
       unmount()
     })
-
-    test('flips to true when only draft.pacing_overrides is mutated', () => {
-      const { editor, unmount } = withDeckEditor(makeDeck())
-      editor.draft.pacing_overrides.desired_retention = 80
-      expect(editor.is_dirty.value).toBe(true)
-      unmount()
-    })
   })
 
   // ── resetChanges ───────────────────────────────────────────────────────────
@@ -549,7 +506,7 @@ describe('useDeckEditor', () => {
       unmount()
     })
 
-    test('is_dirty is false again after resetChanges, across title/config/cover/card_attributes/pacing edits', () => {
+    test('is_dirty is false again after resetChanges, across title/config/cover/card_attributes edits', () => {
       const deck = makeDeck({
         cover_config: { color: '#ff0000' },
         study_config: { shuffle: false }
@@ -560,7 +517,6 @@ describe('useDeckEditor', () => {
       editor.draft.study_config.shuffle = true
       editor.draft.cover_config.color = '#000000'
       editor.draft.card_attributes.front.text_size = 'huge'
-      editor.draft.pacing_overrides.desired_retention = 80
       expect(editor.is_dirty.value).toBe(true)
 
       editor.resetChanges()

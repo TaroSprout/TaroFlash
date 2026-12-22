@@ -17,8 +17,6 @@ export type DeckDraft = {
   study_config: DeckConfig
   cover_config: DeckCover
   card_attributes: DeckCardAttributes
-  review_pacing_preset_id: number | null
-  pacing_overrides: PacingOverrides
 }
 
 /**
@@ -36,9 +34,7 @@ export function useDeckEditor(deck?: Deck) {
       card_attributes: {
         front: { ...deck?.card_attributes?.front },
         back: { ...deck?.card_attributes?.back }
-      },
-      review_pacing_preset_id: deck?.review_pacing_preset_id ?? null,
-      pacing_overrides: { ...deck?.pacing_overrides }
+      }
     }
   }
 

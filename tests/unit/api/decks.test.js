@@ -115,37 +115,32 @@ describe('fetchMemberDeckCount', () => {
 })
 
 describe('upsertDeck', () => {
-  test('calls the save_deck RPC with the deck id, preset link and pacing overrides bag, and returns the resolved row', async () => {
+  test('calls the save_deck RPC with the deck id and returns the resolved row', async () => {
     const saved = { id: 1, title: 'T' }
     supabase.rpc.mockImplementationOnce((fn, args) => {
       capturedRpcs.push({ fn, args })
       return Promise.resolve({ data: [saved], error: null })
     })
 
-    const result = await upsertDeck({
-      id: 1,
-      title: 'T',
-      review_pacing_preset_id: 7,
-      pacing_overrides: { desired_retention: 85, leech_threshold: 12, max_interval: null }
-    })
+    const result = await upsertDeck({ id: 1, title: 'T' })
 
     expect(capturedRpcs[0].fn).toBe('save_deck')
-    expect(capturedRpcs[0].args).toMatchObject({
-      p_deck_id: 1,
-      p_title: 'T',
-      p_review_pacing_preset_id: 7,
-      p_pacing_overrides: { desired_retention: 85, leech_threshold: 12, max_interval: null }
-    })
+    expect(capturedRpcs[0].args).toMatchObject({ p_deck_id: 1, p_title: 'T' })
     expect(result).toEqual(saved)
   })
 
-  test('defaults the pacing overrides bag to empty when omitted from the deck', async () => {
+  test('sends no pacing choice even when the deck row still carries one', async () => {
     supabase.rpc.mockImplementationOnce((fn, args) => {
       capturedRpcs.push({ fn, args })
       return Promise.resolve({ data: [{ id: 1 }], error: null })
     })
 
-    await upsertDeck({ id: 1, title: 'T' })
+    await upsertDeck({
+      id: 1,
+      title: 'T',
+      review_pacing_preset_id: 7,
+      pacing_overrides: { desired_retention: 85 }
+    })
 
     expect(capturedRpcs[0].args).toMatchObject({
       p_review_pacing_preset_id: null,

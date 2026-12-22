@@ -1,12 +1,6 @@
 import type { MoonKey } from '@shared/moons'
 import type { PayoutFiring } from '@shared/powerups'
 
-/**
- * Per-card snapshot captured at the moment of review, before the card's FSRS
- * state is overwritten. This is the raw material the post-session summary
- * aggregates — the "before" interval is lost otherwise. `deck_id` rides along so
- * the summary can resolve each card's own deck's leech threshold.
- */
 export type CardReviewResult = {
   card_id: number
   deck_id?: number

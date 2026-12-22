@@ -69,11 +69,6 @@ function makeSessionDeck(overrides = {}) {
     shuffle: false,
     cover_config: null,
     card_attributes: null,
-    desired_retention: 90,
-    learning_steps: ['1m', '10m'],
-    relearning_steps: ['10m'],
-    leech_threshold: 8,
-    max_interval: null,
     ...overrides
   }
 }
