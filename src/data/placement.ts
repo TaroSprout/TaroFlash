@@ -11,8 +11,8 @@ type NeighbourKey = 'after' | 'before'
 
 type GroupKey<C> = C extends SQLiteColumn ? C['_']['name'] : never
 
-type PlaceInput<C = undefined> = {
-  [key in NeighbourKey | GroupKey<C>]: key extends NeighbourKey ? string | null : string
+export type PlaceInput<K extends string = never> = {
+  [key in NeighbourKey | K]: key extends NeighbourKey ? string | null : string
 }
 
 type PlaceRequest = { after?: string | null; before?: string | null; [key: string]: unknown }
@@ -29,8 +29,8 @@ type Siblings = {
   request: PlaceRequest
 }
 
-type Placer<C> = {
-  place: (tx: TypedQueries, member_id: string, input: PlaceInput<C>) => Promise<{ rank: string }>
+export type Placer<K extends string = never> = {
+  place: (tx: TypedQueries, member_id: string, input: PlaceInput<K>) => Promise<{ rank: string }>
 }
 
 function siblingsWhere({ spec, member_id, request }: Siblings) {
@@ -71,7 +71,7 @@ function namedRank(ranks: Map<string, string>, id: string | null) {
 
   const rank = ranks.get(id)
 
-  if (rank === undefined) throw new Error(`Neighbour ${id} is not among the new row's siblings`)
+  if (rank === undefined) throw new Error(`Neighbour ${id} is not among the row's siblings`)
 
   return rank
 }
@@ -94,7 +94,7 @@ async function neighbourRanks(tx: TypedQueries, siblings: Siblings): Promise<Ran
 
 export function placement<C extends SQLiteColumn | undefined = undefined>(
   spec: PlacementSpec<C>
-): Placer<C> {
+): Placer<GroupKey<C>> {
   async function place(tx: TypedQueries, member_id: string, request: PlaceRequest) {
     const siblings = { spec, member_id, request }
     const neighbours = await neighbourRanks(tx, siblings)
