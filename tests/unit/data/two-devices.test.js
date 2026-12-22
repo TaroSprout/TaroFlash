@@ -272,6 +272,46 @@ describe('two devices for one member', () => {
     expect(cards).toEqual([expect.objectContaining({ front_text: 'front', back_text: 'back' })])
   })
 
+  test('a card moved on both devices ends where the later-sent move put it on both', async () => {
+    const deck_from_a = await seedDeck(device_a, MEMBER)
+    const deck_from_b = await seedDeck(device_a, MEMBER)
+    const { card_id } = await sharedCard()
+    const last = { id: card_id, after: null, before: null }
+
+    await device_b.engine.writes.moveCard(MEMBER, { ...last, deck_id: deck_from_b })
+    await device_b.pass(MEMBER)
+    await device_a.pullWhile(() =>
+      device_a.engine.writes.moveCard(MEMBER, { ...last, deck_id: deck_from_a })
+    )
+    await sync(device_a, device_b)
+
+    const cards = await bothDevices('cards', 'id')
+    expect(cards).toEqual([expect.objectContaining({ id: card_id, deck_id: deck_from_a })])
+    const moves = server.entries(MEMBER).filter((entry) => entry.write_name === 'move_card')
+    expect(moves.map((entry) => entry.args.deck_id)).toEqual([deck_from_b, deck_from_a])
+  })
+
+  test('an unsent move into an unsent deck keeps the card and its history through a pull', async () => {
+    const { deck_id, card_id } = await sharedCard()
+    await seedCardHistory(device_a.db, card_id, 'moved')
+    const before = await reviewState(device_a)
+
+    await device_b.engine.writes.editDeck(MEMBER, { id: deck_id, fields: { title: 'Edit' } })
+    await device_b.pass(MEMBER)
+    let new_deck
+    await device_a.pullWhile(async () => {
+      new_deck = await seedDeck(device_a, MEMBER)
+      const move = { id: card_id, deck_id: new_deck, after: null, before: null }
+      await device_a.engine.writes.moveCard(MEMBER, move)
+    })
+
+    expect(await rowsOf(device_a, 'cards', 'id')).toEqual([
+      expect.objectContaining({ id: card_id, deck_id: new_deck })
+    ])
+    expect(await reviewState(device_a)).toEqual(before)
+    expect(await rowsOf(device_a, 'card_mods', 'id')).toHaveLength(1)
+  })
+
   test('a card made in a deck the other device deleted is dropped on both, and still sent', async () => {
     const deck_id = await seedDeck(device_a, MEMBER)
     await sync(device_a, device_b)

@@ -363,8 +363,9 @@ describe('registering writes', () => {
   test('one registry from the device writes finds every deck and card write at format 1', () => {
     const registry = createWriteRegistry()
     registry.register(Object.values(deviceWrites))
-    const names = ['create_deck', 'edit_deck', 'delete_deck']
-    const all = [...names, 'create_card', 'edit_card', 'delete_card']
+    const deck_names = ['create_deck', 'edit_deck', 'delete_deck', 'move_deck']
+    const card_names = ['create_card', 'edit_card', 'delete_card', 'move_card']
+    const all = [...deck_names, ...card_names]
 
     const found = all.map((name) => registry.find(name, 1).status)
 
