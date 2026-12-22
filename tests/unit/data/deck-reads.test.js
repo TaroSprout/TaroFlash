@@ -11,8 +11,8 @@ vi.mock('@/stores/member', async () => {
 import { useDeck, useDecks } from '@/composables/data'
 import { rankBetween } from '@/data/rank'
 import { memberState } from '@/stores/member'
-import { devicePlugin, openTestDevice, seedDeck } from '@tests/helpers/device-engine.js'
-import { pulledEntry } from '@tests/helpers/pulled-entry.js'
+import { devicePlugin, openTestDevice, seedCard, seedDeck } from '@tests/helpers/device-engine.js'
+import { pulledEntry, sentLog } from '@tests/helpers/pulled-entry.js'
 import { fakeSync } from '@tests/helpers/fake-sync.js'
 
 const MEMBER = 'member-a'
@@ -32,7 +32,8 @@ function echo(outgoing) {
 }
 
 function pullPage(entries) {
-  pullMock.mockResolvedValueOnce({ entries, has_more: false })
+  const log = sentLog(sendMock)
+  pullMock.mockImplementationOnce(async () => ({ entries: log(entries), has_more: false }))
   return sync.follow(MEMBER)
 }
 
@@ -52,6 +53,19 @@ function editDeck(id, fields) {
 
 function deleteDeck(id) {
   return handle.writes.deleteDeck(MEMBER, { id })
+}
+
+function addCard(deck_id, member_id = MEMBER) {
+  return seedCard(device, member_id, deck_id)
+}
+
+function addStrayCard(deck_id, member_id) {
+  const sql = 'insert into cards (id, deck_id, member_id, created_at, rank) values (?, ?, ?, ?, ?)'
+  return db.exec(sql, ['stray', deck_id, member_id, '2026-12-19T00:00:00.000Z', 'a0'])
+}
+
+function counts(list) {
+  return list.map((deck) => deck.card_count)
 }
 
 function titles(list) {
@@ -187,5 +201,61 @@ describe('useDeck', () => {
     await deleteDeck(id)
     await flushPromises()
     expect(data.value).toBeNull()
+  })
+})
+
+describe('card_count', () => {
+  test('counts each deck own cards, with 0 for an empty deck and none of another member', async () => {
+    const full = await addDeck()
+    const empty = await addDeck()
+    const theirs = await addDeck({}, OTHER)
+    await addCard(full)
+    await addCard(full)
+    await addCard(theirs, OTHER)
+    await addStrayCard(empty, OTHER)
+
+    const { data } = mount(() => useDecks())
+    await flushPromises()
+
+    expect(counts(data.value)).toEqual([2, 0])
+  })
+
+  test('the list follows a card create, move and delete without remounting', async () => {
+    const source = await addDeck()
+    const target = await addDeck()
+    const { data } = mount(() => useDecks())
+    await flushPromises()
+
+    const id = await addCard(source)
+    await flushPromises()
+    expect(counts(data.value)).toEqual([1, 0])
+
+    await handle.writes.moveCard(MEMBER, { id, deck_id: target, after: null, before: null })
+    await flushPromises()
+    expect(counts(data.value)).toEqual([0, 1])
+
+    await handle.writes.deleteCard(MEMBER, { id })
+    await flushPromises()
+    expect(counts(data.value)).toEqual([0, 0])
+  })
+
+  test('a single deck follows a card created here and one pulled from the server', async () => {
+    const deck_id = await addDeck()
+    const { data } = mount(() => useDeck(deck_id))
+    await flushPromises()
+    expect(data.value.card_count).toBe(0)
+
+    await addCard(deck_id)
+    await flushPromises()
+    expect(data.value.card_count).toBe(1)
+
+    const args = {
+      id: '0193b3a0-0000-7000-8000-0000000000a1',
+      created_at: '2026-12-19T00:00:00.000Z',
+      fields: { deck_id, rank: 'a5' }
+    }
+    await pullPage([pulledEntry({ write_name: 'create_card', args })])
+    await flushPromises()
+    expect(data.value.card_count).toBe(2)
   })
 })

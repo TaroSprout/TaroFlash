@@ -1,5 +1,5 @@
 import { index, sqliteTable, text } from 'drizzle-orm/sqlite-core'
-import { decks } from '../decks'
+import { decks } from './decks'
 
 const deck_id = text()
   .notNull()

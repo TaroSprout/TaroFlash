@@ -13,6 +13,9 @@ import { fakeSync } from '@tests/helpers/fake-sync.js'
 import { pulledEntry, sentLog } from '@tests/helpers/pulled-entry.js'
 
 const MEMBER = 'member-a'
+const OTHER = 'member-b'
+const REVIEWED = '2026-12-18T09:00:00.000Z'
+const DUE = '2026-12-20T09:00:00.000Z'
 
 let db
 let handle
@@ -45,6 +48,35 @@ function addDeck() {
 
 function addCard(deck_id, place = {}) {
   return seedCard(device, MEMBER, deck_id, place)
+}
+
+function rating(card_id) {
+  const due = new Date(DUE)
+  const state = { due, stability: 2, difficulty: 5, scheduled_days: 2, state: 2 }
+  const card = { ...state, elapsed_days: 0, reps: 1, lapses: 0 }
+  const log = { ...state, rating: 3 }
+  return { card_id, reviewed_at: new Date(REVIEWED), session_id: null, card, log }
+}
+
+function rate(card_id) {
+  return handle.writes.rateCard(MEMBER, rating(card_id))
+}
+
+function pulledRating(card_id) {
+  const { card, log } = rating(card_id)
+  const args = {
+    card_id,
+    log_id: '0193b3a0-0000-7000-8000-0000000000b1',
+    reviewed_at: REVIEWED,
+    session_id: null,
+    card: { ...card, due: DUE },
+    log: { ...log, due: DUE }
+  }
+  return pulledEntry({ write_name: 'rate_card', args })
+}
+
+function reviewStates(list) {
+  return list.map(({ review }) => review?.due ?? review)
 }
 
 function ids(list) {
@@ -167,5 +199,72 @@ describe('useDeckCards', () => {
     const card_reads = reads.mock.calls.filter(([sql]) => sql.includes('from "cards"'))
     expect(card_reads).toEqual([])
     expect(data.value).toBe(before)
+  })
+})
+
+describe('review', () => {
+  test('is the stored review state, or null for a card never rated, in card order', async () => {
+    const deck_id = await addDeck()
+    const first = await addCard(deck_id)
+    const second = await addCard(deck_id)
+    await rate(second)
+
+    const { data } = mount(deck_id)
+    await flushPromises()
+
+    expect(ids(data.value)).toEqual([first, second])
+    expect(data.value[0].review).toBeNull()
+    expect(data.value[1].review).toMatchObject({
+      card_id: second,
+      due: DUE,
+      last_review: REVIEWED,
+      stability: 2,
+      reps: 1
+    })
+  })
+
+  test('follows a rating and a deck reset without remounting', async () => {
+    const deck_id = await addDeck()
+    const card_id = await addCard(deck_id)
+    const { data } = mount(deck_id)
+    await flushPromises()
+
+    await rate(card_id)
+    await flushPromises()
+    expect(reviewStates(data.value)).toEqual([DUE])
+
+    await handle.writes.resetDeckReviews(MEMBER, { deck_id })
+    await flushPromises()
+    expect(reviewStates(data.value)).toEqual([null])
+  })
+
+  test('picks up a rating pulled from the server', async () => {
+    const deck_id = await addDeck()
+    const card_id = await addCard(deck_id)
+    const { data } = mount(deck_id)
+    await flushPromises()
+
+    await pullPage([pulledRating(card_id)])
+    await flushPromises()
+
+    expect(reviewStates(data.value)).toEqual([DUE])
+  })
+
+  test('another member cards and reviews never appear', async () => {
+    const deck_id = await addDeck()
+    const card_id = await addCard(deck_id)
+    const their_deck = await seedDeck(device, OTHER)
+    await seedCard(device, OTHER, their_deck)
+    const sql = 'insert into reviews (card_id, member_id, created_at, due) values (?, ?, ?, ?)'
+    await db.exec(sql, [card_id, OTHER, REVIEWED, DUE])
+
+    const mine = mount(deck_id)
+    await flushPromises()
+    expect(reviewStates(mine.data.value)).toEqual([null])
+    mounted.unmount()
+
+    const theirs = mount(their_deck)
+    await flushPromises()
+    expect(theirs.data.value).toEqual([])
   })
 })

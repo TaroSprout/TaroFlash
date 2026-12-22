@@ -1,5 +1,5 @@
 import { isBossStage } from '@shared/run-climb'
-import type { runs } from './table'
+import type { runs } from '../tables'
 
 export type RunClimb = Pick<typeof runs.$inferSelect, 'stage' | 'tier' | 'moons'>
 
