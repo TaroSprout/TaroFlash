@@ -1,37 +1,44 @@
-import { and, asc, eq } from 'drizzle-orm'
-import { driverError, typedQueries } from '@/platform/database'
+import { and, asc, count, eq, getTableColumns, sql, type SQL } from 'drizzle-orm'
+import { driverError, typedQueries, type Executor } from '@/platform/database'
 import { defineRead } from '@/sync'
-import { decks } from '../tables'
+import { cards, decks } from '../tables'
+
+function countedDecks(db: Executor, where: SQL | undefined) {
+  const in_deck = eq(cards.deck_id, decks.id)
+  const same_member = eq(cards.member_id, decks.member_id)
+  const own_card = sql`case when ${same_member} then ${cards.id} end`
+  const deck_columns = getTableColumns(decks)
+  const card_count = count(own_card)
+  const by_rank = asc(decks.rank)
+  const by_id = asc(decks.id)
+
+  return typedQueries(db)
+    .select({ ...deck_columns, card_count })
+    .from(decks)
+    .leftJoin(cards, in_deck)
+    .where(where)
+    .groupBy(decks.id)
+    .orderBy(by_rank, by_id)
+    .catch(driverError)
+}
 
 export const deckList = defineRead({
-  tables: [decks],
+  tables: [decks, cards],
   run: (db, member_id) => {
     const belongs_to_member = eq(decks.member_id, member_id)
-    const by_rank = asc(decks.rank)
-    const by_id = asc(decks.id)
 
-    return typedQueries(db)
-      .select()
-      .from(decks)
-      .where(belongs_to_member)
-      .orderBy(by_rank, by_id)
-      .catch(driverError)
+    return countedDecks(db, belongs_to_member)
   }
 })
 
 export const deckById = defineRead({
-  tables: [decks],
+  tables: [decks, cards],
   run: async (db, member_id, id: string) => {
     const belongs_to_member = eq(decks.member_id, member_id)
     const named = eq(decks.id, id)
     const where = and(belongs_to_member, named)
 
-    const rows = await typedQueries(db)
-      .select()
-      .from(decks)
-      .where(where)
-      .limit(1)
-      .catch(driverError)
+    const rows = await countedDecks(db, where)
 
     return rows[0] ?? null
   }
