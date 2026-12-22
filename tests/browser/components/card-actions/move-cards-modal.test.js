@@ -573,6 +573,25 @@ describe('MoveCardsModal', () => {
     expect(items[1].attributes('class')).not.toContain('pointer-events-none')
   })
 
+  test('returns the picked text deck id and disables the deck the cards came from', async () => {
+    mockDecksData.data.value = [
+      { id: '10', title: 'Deck A', card_count: 0 },
+      { id: '30', title: 'Current Deck', card_count: 0 }
+    ]
+    const { wrapper, close, move } = mountModal({ cards: [makeCard()], current_deck_id: '30' })
+    const [target, current] = wrapper.deck_rows
+
+    expect(target.attributes('class')).not.toContain('pointer-events-none')
+    expect(current.attributes('class')).toContain('pointer-events-none')
+
+    await target.trigger('click')
+    await wrapper.move.trigger('click')
+    await flushPromises()
+
+    expect(move).toHaveBeenCalledWith('10')
+    expect(close).toHaveBeenCalledWith({ deck_id: '10' })
+  })
+
   test('disables no deck when current_deck_id is undefined (mixed-deck selection)', () => {
     const cards = [makeCard()]
     const { wrapper } = mountModal({ cards, current_deck_id: undefined })

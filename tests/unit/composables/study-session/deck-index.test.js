@@ -77,6 +77,21 @@ describe('appearanceFor', () => {
   })
 })
 
+describe('text deck ids', () => {
+  test('two decks each keep their own cover, card design, starting side and shuffle', () => {
+    const red = { cover_config: { bg_color: 'red-500' }, card_attributes: { text_size: 4 } }
+    const blue = { cover_config: { bg_color: 'blue-500' }, card_attributes: { text_size: 6 } }
+    const index = indexDecks([
+      makeDeck({ id: '1', ...red, starting_side: 'back', shuffle: false }),
+      makeDeck({ id: '2', ...blue, starting_side: 'random', shuffle: true })
+    ])
+
+    expect(['1', '2'].map(index.appearanceFor)).toEqual([red, blue])
+    expect(['1', '2'].map(index.startingSideFor)).toEqual(['back', 'random'])
+    expect(['1', '2'].map(index.shuffleFor)).toEqual([false, true])
+  })
+})
+
 describe('SCHEDULER', () => {
   test('schedules with the app fixed pacing', () => {
     expect(SCHEDULER.parameters).toMatchObject({

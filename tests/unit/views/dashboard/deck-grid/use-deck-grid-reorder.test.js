@@ -84,8 +84,8 @@ function withSetup(composable) {
   return { result, app, el }
 }
 
-function deck(id) {
-  return { id, title: `Deck ${id}` }
+function deck(id, overrides = {}) {
+  return { id: String(id), title: `Deck ${id}`, ...overrides }
 }
 
 function pointerEvent(type, opts = {}) {
@@ -120,9 +120,9 @@ afterEach(() => {
 // ── reorderDeck (the onReorder callback wired into useReorderDrag) ────────────
 
 describe('useDeckGridReorder — reorderDeck (via the captured onReorder callback)', () => {
-  test('resolves the anchor from the list-without-the-dragged-deck and calls moveDeck mutateAsync', () => {
+  test('anchors to the nearest saved deck in the list-without-the-dragged-deck and calls moveDeck mutateAsync', () => {
     const grid_el = ref(makeGrid())
-    const decks = [deck(1), deck(2), deck(3)]
+    const decks = [deck(1), deck(2), deck(3), deck('new-key', { pending: true })]
     ;({ app } = withSetup(() =>
       useDeckGridReorder(
         () => grid_el.value,
@@ -131,14 +131,17 @@ describe('useDeckGridReorder — reorderDeck (via the captured onReorder callbac
       )
     ))
 
-    reorderDragState.captured_opts.onReorder(0, 2)
+    reorderDragState.captured_opts.onReorder(0, 3)
 
-    expect(mutateAsyncMock).toHaveBeenCalledWith({ deck_id: 1, anchor_id: 3, side: 'after' })
+    expect(mutateAsyncMock).toHaveBeenCalledWith({ deck_id: '1', anchor_id: '3', side: 'after' })
   })
 
-  test('is a no-op when the dragged deck has no id (e.g. a placeholder)', () => {
+  test.each([
+    ['has no id', { title: 'no id' }],
+    ['is pending', deck('new-key', { pending: true })]
+  ])('is a no-op when the dragged deck %s', (_case, dragged) => {
     const grid_el = ref(makeGrid())
-    const decks = [{ title: 'no id' }, deck(2)]
+    const decks = [dragged, deck(2)]
     ;({ app } = withSetup(() =>
       useDeckGridReorder(
         () => grid_el.value,

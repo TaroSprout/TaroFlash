@@ -35,7 +35,7 @@ function confirmResponse(value) {
   mockAlert.warn.mockReturnValueOnce({ response: Promise.resolve(value) })
 }
 
-const deck = { id: 42 }
+const deck = { id: '42' }
 const close = vi.fn()
 
 beforeEach(() => {

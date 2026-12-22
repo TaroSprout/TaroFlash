@@ -88,8 +88,8 @@ import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-prob
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
 const TEST_DECKS = [
-  { id: 1, title: 'Deck Alpha' },
-  { id: 2, title: 'Deck Beta' }
+  { id: '1', title: 'Deck Alpha' },
+  { id: '2', title: 'Deck Beta' }
 ]
 
 function mountControl(props = {}) {
@@ -117,7 +117,7 @@ beforeEach(() => {
 describe('AddCardControl', () => {
   describe('default deck label', () => {
     test('labels the primary button with the remembered last deck', () => {
-      lastDeckState.id = 2
+      lastDeckState.id = '2'
       const wrapper = mountControl()
       expect(SlotProbe.in(wrapper, 'add-card-control__primary').text()).toContain('Deck Beta')
     })
@@ -135,8 +135,8 @@ describe('AddCardControl', () => {
     })
 
     test('a deck with no title falls back to the add-card label', () => {
-      decksDataRef.value = [{ id: 1, title: null }]
-      lastDeckState.id = 1
+      decksDataRef.value = [{ id: '1', title: null }]
+      lastDeckState.id = '1'
       const wrapper = mountControl()
       // No title → primary_label computed falls back to t('audio-reader.popover.add-card-button')
       expect(SlotProbe.in(wrapper, 'add-card-control__primary').text()).toContain('Add flashcard')
@@ -145,18 +145,18 @@ describe('AddCardControl', () => {
 
   describe('emitting add via primary click', () => {
     test('primary click emits add with the default (last-used) deck id', async () => {
-      lastDeckState.id = 2
+      lastDeckState.id = '2'
       const wrapper = mountControl()
       await SlotProbe.in(wrapper, 'add-card-control__primary').trigger('click')
 
-      expect(wrapper.emitted('add')).toEqual([[2]])
+      expect(wrapper.emitted('add')).toEqual([['2']])
     })
 
     test('primary click emits add with the first deck when no last deck', async () => {
       const wrapper = mountControl()
       await SlotProbe.in(wrapper, 'add-card-control__primary').trigger('click')
 
-      expect(wrapper.emitted('add')).toEqual([[1]])
+      expect(wrapper.emitted('add')).toEqual([['1']])
     })
 
     test('primary click emits add with null when there are no decks', async () => {
@@ -180,14 +180,14 @@ describe('AddCardControl', () => {
 
       await options[1].trigger('click')
 
-      expect(wrapper.emitted('add')).toEqual([[2]])
+      expect(wrapper.emitted('add')).toEqual([['2']])
     })
 
     test('selecting the first deck option emits add with that deck id', async () => {
       const wrapper = mountControl()
       await optionButtons(wrapper)[0].trigger('click')
 
-      expect(wrapper.emitted('add')).toEqual([[1]])
+      expect(wrapper.emitted('add')).toEqual([['1']])
     })
   })
 
@@ -210,7 +210,7 @@ describe('AddCardControl', () => {
 
   describe('existing_decks — already-a-card state', () => {
     test('when existing_decks is non-empty, clicking primary does NOT emit add', async () => {
-      const wrapper = mountControl({ existing_decks: [1] })
+      const wrapper = mountControl({ existing_decks: ['1'] })
       await SlotProbe.in(wrapper, 'add-card-control__primary').trigger('click')
       expect(wrapper.emitted('add')).toBeFalsy()
     })
@@ -223,16 +223,16 @@ describe('AddCardControl', () => {
 
     test('selecting a deck NOT in existing_decks emits add with that deck id', async () => {
       // Deck 1 is existing; selecting deck 2 (not existing) should emit
-      const wrapper = mountControl({ existing_decks: [1] })
+      const wrapper = mountControl({ existing_decks: ['1'] })
       const options = optionButtons(wrapper)
       // Deck Beta (id=2) is not in existing_decks
       await options[1].trigger('click')
-      expect(wrapper.emitted('add')).toEqual([[2]])
+      expect(wrapper.emitted('add')).toEqual([['2']])
     })
 
     test('selecting a deck that IS in existing_decks does NOT emit add', async () => {
       // Deck 1 is in existing_decks — selecting it should be a no-op
-      const wrapper = mountControl({ existing_decks: [1] })
+      const wrapper = mountControl({ existing_decks: ['1'] })
       const options = optionButtons(wrapper)
       // Deck Alpha (id=1) is in existing_decks
       await options[0].trigger('click')
@@ -240,20 +240,20 @@ describe('AddCardControl', () => {
     })
 
     test('deck options for existing decks show the check icon', () => {
-      const wrapper = mountControl({ existing_decks: [1] })
+      const wrapper = mountControl({ existing_decks: ['1'] })
       // The UiDropdownButton stub receives options with icon: 'check' for deck 1
       // We verify the options prop passed to the stub
       const stub = wrapper.dropdown
       const opts = stub.props('options')
-      const existing_opt = opts.find((o) => o.value === 1)
+      const existing_opt = opts.find((o) => o.value === '1')
       expect(existing_opt?.icon).toBe('check')
     })
 
     test('deck options for non-existing decks show the card-deck icon', () => {
-      const wrapper = mountControl({ existing_decks: [1] })
+      const wrapper = mountControl({ existing_decks: ['1'] })
       const stub = wrapper.dropdown
       const opts = stub.props('options')
-      const new_opt = opts.find((o) => o.value === 2)
+      const new_opt = opts.find((o) => o.value === '2')
       expect(new_opt?.icon).toBe('card-deck')
     })
   })
@@ -262,21 +262,21 @@ describe('AddCardControl', () => {
 
   describe('primary_deck label — names the owning deck', () => {
     test('when in exactly one deck, primary label is THAT deck title', () => {
-      const wrapper = mountControl({ existing_decks: [2] })
+      const wrapper = mountControl({ existing_decks: ['2'] })
       // primary_deck should be Deck Beta (id=2)
       expect(SlotProbe.in(wrapper, 'add-card-control__primary').text()).toContain('Deck Beta')
     })
 
     test('when in multiple decks, primary label falls back to the default (last-used) deck', () => {
-      lastDeckState.id = 1
-      const wrapper = mountControl({ existing_decks: [1, 2] })
+      lastDeckState.id = '1'
+      const wrapper = mountControl({ existing_decks: ['1', '2'] })
       // Multiple decks → falls back to last-used (Deck Alpha, id=1)
       expect(SlotProbe.in(wrapper, 'add-card-control__primary').text()).toContain('Deck Alpha')
     })
 
     test('when in multiple decks and no last deck, falls back to first deck', () => {
       lastDeckState.id = null
-      const wrapper = mountControl({ existing_decks: [1, 2] })
+      const wrapper = mountControl({ existing_decks: ['1', '2'] })
       expect(SlotProbe.in(wrapper, 'add-card-control__primary').text()).toContain('Deck Alpha')
     })
   })

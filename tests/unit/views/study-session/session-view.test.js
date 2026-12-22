@@ -154,7 +154,7 @@ describe('primed grade', () => {
 
 describe('session reads', () => {
   test('a loading session sits on the cover with the start disabled', () => {
-    const view = sessionViewOf({ status: 'loading', deck_ids: [1], attempt: 1, decks: [] })
+    const view = sessionViewOf({ status: 'loading', deck_ids: ['1'], attempt: 1, decks: [] })
 
     expect(view).toMatchObject({
       cards: [],
@@ -180,7 +180,7 @@ describe('session reads', () => {
   })
 
   test('the session score is absent before the session is live', () => {
-    const view = sessionViewOf({ status: 'loading', deck_ids: [1], attempt: 1, decks: [] })
+    const view = sessionViewOf({ status: 'loading', deck_ids: ['1'], attempt: 1, decks: [] })
 
     expect(view.standing).toBeNull()
     expect(view.round_outcome).toBeNull()
@@ -193,7 +193,7 @@ describe('session reads', () => {
   })
 
   test('the hand left is absent before the session is live', () => {
-    const view = sessionViewOf({ status: 'loading', deck_ids: [1], attempt: 1, decks: [] })
+    const view = sessionViewOf({ status: 'loading', deck_ids: ['1'], attempt: 1, decks: [] })
 
     expect(view.hand_left).toBeNull()
   })
@@ -299,7 +299,7 @@ async function opened(cards, options) {
     sfx: vi.fn(),
     prompts: {}
   }
-  const engine = createStudySession({ deck_ids: [1] }, ports)
+  const engine = createStudySession({ deck_ids: ['1'] }, ports)
 
   engine.open()
   await flushPromises()
@@ -331,7 +331,7 @@ describe('through the real engine', () => {
         version: 11,
         round: testRound(),
         session_id: 's1',
-        deck_ids: [1],
+        deck_ids: ['1'],
         queue: [1, 2],
         sides: {},
         entries: [failedEntry(1, prior, landed)],

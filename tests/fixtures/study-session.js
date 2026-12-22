@@ -125,7 +125,7 @@ export function liveSession({
   const ending = phase === 'ending' || phase === 'summary' ? { played_out } : null
   const record = {
     session_id: 's1',
-    deck_ids: [1],
+    deck_ids: ['1'],
     queue,
     phase,
     entries,
@@ -136,7 +136,7 @@ export function liveSession({
   return { status: 'live', record, cards, decks, climb }
 }
 
-const OPENED = { type: 'opened', deck_ids: [1], stored: undefined }
+const OPENED = { type: 'opened', deck_ids: ['1'], stored: undefined }
 
 export function studyState(session, ui = {}, at = new Date('2026-03-01T12:00:00Z')) {
   const input = { session, event: OPENED, facts: [], at }

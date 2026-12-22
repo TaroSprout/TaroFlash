@@ -63,7 +63,7 @@ describe('fetchMemberDecks', () => {
     expect(capturedRpcs[0].fn).toBe('get_member_decks')
     expect(capturedRpcs[0].args).toBeUndefined()
     expect(queryMock.eq).toHaveBeenCalledWith('member_id', 'member-uuid-1')
-    expect(result).toEqual([{ id: 1 }])
+    expect(result).toEqual([{ id: '1' }])
   })
 
   test('throws when the query errors', async () => {
@@ -77,11 +77,11 @@ describe('fetchDeck', () => {
   test('calls get_member_decks RPC filtered by id and returns the row', async () => {
     const row = { id: 5, title: 'X', member_display_name: 'Alice' }
     queryMock.single.mockResolvedValueOnce({ data: row, error: null })
-    const result = await fetchDeck(5)
+    const result = await fetchDeck('5')
     expect(capturedRpcs[0].fn).toBe('get_member_decks')
     expect(capturedRpcs[0].args).toBeUndefined()
-    expect(queryMock.eq).toHaveBeenCalledWith('id', 5)
-    expect(result).toEqual(row)
+    expect(queryMock.eq).toHaveBeenCalledWith('id', '5')
+    expect(result).toEqual({ ...row, id: '5' })
   })
 
   test('throws when the query errors', async () => {
@@ -122,11 +122,11 @@ describe('upsertDeck', () => {
       return Promise.resolve({ data: [saved], error: null })
     })
 
-    const result = await upsertDeck({ id: 1, title: 'T' })
+    const result = await upsertDeck({ id: '1', title: 'T' })
 
     expect(capturedRpcs[0].fn).toBe('save_deck')
-    expect(capturedRpcs[0].args).toMatchObject({ p_deck_id: 1, p_title: 'T' })
-    expect(result).toEqual(saved)
+    expect(capturedRpcs[0].args).toMatchObject({ p_deck_id: '1', p_title: 'T' })
+    expect(result).toEqual({ id: '1', title: 'T' })
   })
 
   test('sends no pacing choice even when the deck row still carries one', async () => {
@@ -161,14 +161,14 @@ describe('upsertDeck', () => {
 
   test('unwraps a single-row array response', async () => {
     supabase.rpc.mockImplementationOnce(() => Promise.resolve({ data: [{ id: 1 }], error: null }))
-    const result = await upsertDeck({ id: 1 })
-    expect(result).toEqual({ id: 1 })
+    const result = await upsertDeck({ id: '1' })
+    expect(result).toEqual({ id: '1' })
   })
 
   test('returns the data as-is when the RPC does not return an array', async () => {
     supabase.rpc.mockImplementationOnce(() => Promise.resolve({ data: { id: 1 }, error: null }))
-    const result = await upsertDeck({ id: 1 })
-    expect(result).toEqual({ id: 1 })
+    const result = await upsertDeck({ id: '1' })
+    expect(result).toEqual({ id: '1' })
   })
 
   test('throws when the RPC fails', async () => {
@@ -184,9 +184,9 @@ describe('deleteDeck', () => {
       capturedRpcs.push({ fn, args })
       return Promise.resolve({ error: null })
     })
-    await deleteDeck(42)
+    await deleteDeck('42')
     expect(capturedRpcs[0].fn).toBe('delete_deck')
-    expect(capturedRpcs[0].args).toEqual({ p_deck_id: 42 })
+    expect(capturedRpcs[0].args).toEqual({ p_deck_id: '42' })
   })
 
   test('throws when the RPC errors', async () => {
@@ -202,9 +202,9 @@ describe('moveDeck', () => {
       capturedRpcs.push({ fn, args })
       return Promise.resolve({ data: 15, error: null })
     })
-    const result = await moveDeck({ deck_id: 1, anchor_id: 2, side: 'after' })
+    const result = await moveDeck({ deck_id: '1', anchor_id: '2', side: 'after' })
     expect(capturedRpcs[0].fn).toBe('move_deck')
-    expect(capturedRpcs[0].args).toEqual({ p_deck_id: 1, p_anchor_id: 2, p_side: 'after' })
+    expect(capturedRpcs[0].args).toEqual({ p_deck_id: '1', p_anchor_id: '2', p_side: 'after' })
     expect(result).toBe(15)
   })
 

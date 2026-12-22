@@ -209,19 +209,15 @@ describe('useUpsertDeckMutation', () => {
       expect(setQueryDataMock).not.toHaveBeenCalled()
     })
 
-    test('the pending row gets a unique negative temp id, decrementing across concurrent creates', () => {
+    test("a pending row's id is its client_key, unique across concurrent creates", () => {
       getQueryDataMock.mockReturnValue([])
       const { onMutate } = configFrom(useUpsertDeckMutation)
 
-      onMutate({ title: 'first' })
-      const first_pending = setQueryDataMock.mock.calls[0][1].at(-1)
+      const keys = ['first', 'second'].map((title) => onMutate({ title }).client_key)
+      const ids = setQueryDataMock.mock.calls.map(([, decks]) => decks.at(-1).id)
 
-      onMutate({ title: 'second' })
-      const second_pending = setQueryDataMock.mock.calls[1][1].at(-1)
-
-      expect(first_pending.id).toBeLessThan(0)
-      expect(second_pending.id).toBeLessThan(0)
-      expect(first_pending.id).not.toBe(second_pending.id)
+      expect(ids).toEqual(keys)
+      expect(new Set(ids).size).toBe(2)
     })
 
     test('falls back to an empty list when the cache holds nothing yet', () => {
@@ -241,7 +237,7 @@ describe('useUpsertDeckMutation', () => {
     test('replaces the pending row in place, preserving its client_key', () => {
       const client_key = 'pending-key-1'
       getQueryDataMock.mockReturnValue([
-        { id: -1, title: 'brand new', pending: true, client_key },
+        { id: client_key, title: 'brand new', pending: true, client_key },
         { id: 2, title: 'other' }
       ])
       const { onSuccess } = configFrom(useUpsertDeckMutation)
@@ -279,7 +275,7 @@ describe('useUpsertDeckMutation', () => {
     test('removes the pending row when client_key is present', () => {
       const client_key = 'pending-key-2'
       getQueryDataMock.mockReturnValue([
-        { id: -1, title: 'brand new', pending: true, client_key },
+        { id: client_key, title: 'brand new', pending: true, client_key },
         { id: 2, title: 'other' }
       ])
       const { onError } = configFrom(useUpsertDeckMutation)

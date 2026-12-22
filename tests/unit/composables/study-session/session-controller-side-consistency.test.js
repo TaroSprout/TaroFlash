@@ -102,7 +102,7 @@ function landFling(context, grade) {
 
 const mounted_apps = []
 
-function makeController(deck_ids = [1], decks = [makeSessionDeck({ id: 1 })]) {
+function makeController(deck_ids = ['1'], decks = [makeSessionDeck({ id: 1 })]) {
   sessionDecks.value = decks
   const onClosed = vi.fn()
   let controller
@@ -167,7 +167,10 @@ describe('a landed fling — preview flip side agrees with the side the next car
   })
 
   test('holds for a "front"/"back" (non-random) deck as well', async () => {
-    const { controller } = makeController([1], [makeSessionDeck({ id: 1, starting_side: 'back' })])
+    const { controller } = makeController(
+      ['1'],
+      [makeSessionDeck({ id: 1, starting_side: 'back' })]
+    )
     const c1 = makeCard({ id: 1, deck_id: 1 })
     const c2 = makeCard({ id: 2, deck_id: 1 })
 

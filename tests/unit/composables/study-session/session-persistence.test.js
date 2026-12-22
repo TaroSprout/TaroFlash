@@ -17,7 +17,7 @@ function makeSnapshot(overrides = {}) {
   return {
     version: 11,
     session_id: 'a1b2c3d4-0000-4000-8000-000000000000',
-    deck_ids: [1],
+    deck_ids: ['1'],
     queue: [10, 11],
     entries: [],
     sides: {},
@@ -60,13 +60,13 @@ describe('readResumableDeckIds', () => {
   })
 
   test('returns the deck ids of a current-version snapshot', () => {
-    writeStoredSnapshot(makeSnapshot({ deck_ids: [3, 4] }))
+    writeStoredSnapshot(makeSnapshot({ deck_ids: ['3', '4'] }))
 
-    expect(readResumableDeckIds()).toEqual([3, 4])
+    expect(readResumableDeckIds()).toEqual(['3', '4'])
   })
 
   test('clears and returns undefined for a v1 snapshot (no version)', () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ deck_ids: [1], card_ids: [10] }))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ deck_ids: ['1'], card_ids: [10] }))
 
     expect(readResumableDeckIds()).toBeUndefined()
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
@@ -125,7 +125,7 @@ describe('readResumableDeckIds', () => {
   test.each([
     ['missing', undefined],
     ['not a list', 1],
-    ['not ids', ['1']]
+    ['not ids', [null]]
   ])('clears a snapshot whose deck ids are %s', (_name, deck_ids) => {
     writeStoredSnapshot(makeSnapshot({ deck_ids }))
 

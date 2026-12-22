@@ -77,7 +77,7 @@ describe('bulkInsertCardsInDeck', () => {
     ]
     selectMock.mockResolvedValueOnce({ data: inserted, error: null })
     const result = await bulkInsertCardsInDeck({ deck_id: 10, cards: [] })
-    expect(result).toEqual(inserted)
+    expect(result).toEqual(inserted.map((card) => ({ ...card, deck_id: '10' })))
   })
 
   test('throws when the insert errors', async () => {

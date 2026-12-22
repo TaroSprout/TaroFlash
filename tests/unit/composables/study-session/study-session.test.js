@@ -12,7 +12,7 @@ import { DEALT_CARD, bankingScore, dealtFor, testRound } from '@tests/fixtures/s
 
 const AT = new Date('2026-03-01T12:00:00Z')
 
-const SESSION = { session_id: 's1', deck_ids: [1], sides: {} }
+const SESSION = { session_id: 's1', deck_ids: ['1'], sides: {} }
 
 const NEW_CARD_POINTS = passPoints({ risk: 0.2 / 0.65, hardness: 0.25 })
 
@@ -76,7 +76,7 @@ function snapshot({ score, target, dealt, powerups, moons, ...overrides } = {}) 
     version: 11,
     round: testRound({ score, target, dealt, powerups, moons }),
     session_id: 'restored',
-    deck_ids: [1],
+    deck_ids: ['1'],
     queue: [1, 2],
     entries: [entry(1)],
     sides: {},
@@ -86,7 +86,7 @@ function snapshot({ score, target, dealt, powerups, moons, ...overrides } = {}) 
   }
 }
 
-function opened(stored, deck_ids = [1]) {
+function opened(stored, deck_ids = ['1']) {
   return reduce(UNOPENED, { type: 'opened', deck_ids, stored })
 }
 
@@ -509,11 +509,11 @@ describe('card-removed', () => {
 
 describe('opened', () => {
   test('starts loading the deck set with nothing to resume', () => {
-    const { state, effects } = opened(undefined, [1, 2])
+    const { state, effects } = opened(undefined, ['1', '2'])
 
     expect(state).toEqual({
       status: 'loading',
-      deck_ids: [1, 2],
+      deck_ids: ['1', '2'],
       attempt: 1,
       decks: [],
       climb: { stage: 1, rounds: [] }
@@ -522,16 +522,35 @@ describe('opened', () => {
   })
 
   test('holds a snapshot of the same decks, in any order, to resume', () => {
-    const stored = snapshot({ deck_ids: [2, 1] })
+    const stored = snapshot({ deck_ids: ['2', '1'] })
 
-    const { state, effects } = opened(stored, [1, 2])
+    const { state, effects } = opened(stored, ['1', '2'])
 
     expect(state.pending_restore).toEqual(stored)
     expect(effects).toEqual([fetchBootstrapOf(state)])
   })
 
+  test('holds a snapshot stored with numeric deck ids to resume against text ids', () => {
+    const score = { points: 20, fortune: 1.1 }
+    const answered = (deck_id) => {
+      const saved = entry(1)
+      return [{ ...saved, result: { ...saved.result, deck_id } }]
+    }
+    const stored = snapshot({ score, deck_ids: [2, 1], entries: answered(1) })
+    stored.round.answers = [{ card_id: 1, passed: true }]
+
+    const { state, effects } = opened(stored, ['1', '2'])
+
+    expect(state.pending_restore).toEqual({
+      ...stored,
+      deck_ids: ['2', '1'],
+      entries: answered('1')
+    })
+    expect(effects).toEqual([fetchBootstrapOf(state)])
+  })
+
   test('clears a snapshot that belongs to other decks', () => {
-    const { state, effects } = opened(snapshot({ deck_ids: [1, 2] }), [1, 3])
+    const { state, effects } = opened(snapshot({ deck_ids: ['1', '2'] }), ['1', '3'])
 
     expect(state.pending_restore).toBeUndefined()
     expect(effects).toEqual([{ kind: 'clear-snapshot' }, fetchBootstrapOf(state)])
@@ -554,7 +573,7 @@ describe('opened', () => {
   test('opens only once', () => {
     const first = opened(undefined).state
 
-    const { state } = reduce(first, { type: 'opened', deck_ids: [9], stored: undefined })
+    const { state } = reduce(first, { type: 'opened', deck_ids: ['9'], stored: undefined })
 
     expect(state).toBe(first)
   })
@@ -566,7 +585,7 @@ describe('bootstrap-loaded', () => {
 
     expect(state.status).toBe('live')
     expect(state.decks).toBe(DECKS)
-    expect(state.record).toMatchObject({ session_id: 'fresh', deck_ids: [1], queue: [2, 1] })
+    expect(state.record).toMatchObject({ session_id: 'fresh', deck_ids: ['1'], queue: [2, 1] })
     expect(state.record.phase).toBe('cover')
     expect([...state.cards.keys()]).toEqual([2, 1])
     expect(effects).toEqual([NO_COVERS, persistOf(state)])
@@ -1134,7 +1153,7 @@ describe('next-round', () => {
 
     expect(state).toEqual({
       status: 'loading',
-      deck_ids: [1],
+      deck_ids: ['1'],
       attempt: 1,
       decks: DECKS,
       climb: PRIOR_CLIMB

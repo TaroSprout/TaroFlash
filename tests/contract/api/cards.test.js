@@ -8,6 +8,7 @@ import {
   fetchCardsInDeck,
   fetchCardsByIds,
   fetchSessionBootstrap,
+  fetchMemberCardIndex,
   moveCard,
   deleteCards,
   deleteCardsInDeck,
@@ -277,6 +278,34 @@ describe('moveCardsToDeck (contract)', () => {
       limit: 1000
     })
     expect(inTarget.map((c) => c.id)).toContain(card.id)
+  })
+
+  test('moves a whole deck except the listed cards', async () => {
+    const target = await createDeck(session.client, session.userId, { title: 'Target' })
+    const drafts = ['keep', 'move'].map((front_text) => ({ front_text, back_text: '' }))
+    const [keep, move] = await bulkInsertCardsInDeck({ deck_id: deck.id, cards: drafts })
+
+    await moveCardsToDeck({
+      target_deck_id: target.id,
+      source_deck_id: deck.id,
+      except_ids: [keep.id],
+      count: 1
+    })
+
+    const cards = await fetchCardsByIds([keep.id, move.id])
+    const deck_of = Object.fromEntries(cards.map((card) => [card.id, card.deck_id]))
+    expect(deck_of).toEqual({ [keep.id]: deck.id, [move.id]: target.id })
+  })
+})
+
+describe('fetchMemberCardIndex (contract)', () => {
+  test('lists a term with every deck that holds it', async () => {
+    const other = await createDeck(session.client, session.userId, { title: 'Other' })
+    await insertCardDirect(session.client, deck.id, { front_text: 'cat' })
+    await insertCardDirect(session.client, other.id, { front_text: 'cat' })
+
+    const deck_ids = expect.arrayContaining([deck.id, other.id])
+    expect(await fetchMemberCardIndex()).toEqual([{ term: 'cat', deck_ids }])
   })
 })
 
