@@ -70,7 +70,7 @@ function laneOf(end_keys) {
   return { active: computed(() => true), end_keys: shallowRef(end_keys) }
 }
 
-const DECKS = [{ id: 1, cover_config: { palette: 'green' } }]
+const DECKS = [{ id: '1', cover_config: { palette: 'green' } }]
 const DESKTOP = { width: 600, height: 700, start: 0, end: 0 }
 const DUO = { width: 352, height: 560, start: 14, end: 92 }
 
@@ -84,7 +84,7 @@ function host({ width, height, start, end }) {
 }
 
 function handCard(id) {
-  return { id, deck_id: 1 }
+  return { id: String(id), deck_id: '1' }
 }
 
 function mount({ pouch_open = ref(false), lane, cards = [], card_traits = {}, frame } = {}) {

@@ -81,11 +81,11 @@ function scoreOf(state) {
   return testStanding({ score, target })
 }
 
-function offered() {
-  const session = withHand(live({ queue: [1, 2, 3, 4, 5] }))
+function offered(queue = [1, 2, 3, 4, 5]) {
+  const session = withHand(live({ queue }))
   const played = send(studyState(session), PLAY_DRAW_AGAIN)
 
-  return send(played, offerRolled())
+  return send(played, offerRolled(queue[0]))
 }
 
 function arriving(card_id) {
@@ -108,14 +108,14 @@ describe('the score beat', () => {
   })
 
   test('a restored round shows the score it had banked at once', () => {
-    const { session } = send(graded(swept()), BANKED)
+    const { session } = send(graded(swept(['1', '2', '3'])), BANKED)
     const restored = restoredState(session, CTX)
 
     expect(restored.session.record.round.score.points).toBeGreaterThan(0)
     expect(restored.ui.score).toEqual({
       bank: 'still',
       shown: scoreOf(restored),
-      arrival: arriving(2)
+      arrival: arriving('2')
     })
   })
 
@@ -238,13 +238,13 @@ describe('the score beat', () => {
   })
 
   test('a card restored behind an open offer sweeps once it has turned face up', () => {
-    const restored = restoredState(offered().session, CTX)
+    const restored = restoredState(offered(['1', '2', '3', '4', '5']).session, CTX)
     const dismissed = send(restored, DISMISS_OFFER)
     const settled = flippedIn(send(dismissed, { type: 'card-returned' }))
 
-    expect(restored.ui.score.arrival).toEqual(arriving(1))
-    expect(dismissed.ui.score.arrival).toEqual(arriving(1))
-    expect(settled.ui.score.arrival).toEqual({ card_id: 1, beat: 'sweep' })
+    expect(restored.ui.score.arrival).toEqual(arriving('1'))
+    expect(dismissed.ui.score.arrival).toEqual(arriving('1'))
+    expect(settled.ui.score.arrival).toEqual({ card_id: '1', beat: 'sweep' })
   })
 })
 
@@ -439,7 +439,7 @@ describe('the bank crossing the round target', () => {
   })
 
   test('a restored round past its target banks from its own score, without crossing again', () => {
-    const { session } = send(graded(swept()), BANKED)
+    const { session } = send(graded(swept(['1', '2', '3'])), BANKED)
     const restored = restoredState(session, CTX)
     const settled = send(dealtIn(restored), SWEPT)
     const bank = bankOf(settled)

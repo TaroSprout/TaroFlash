@@ -180,15 +180,15 @@ describe('the clock across a Draw Again offer', () => {
     return step(state, event, ctxAt(ms)).state
   }
 
-  function offeredAt(ms) {
-    const cover = studyState(liveSession({ phase: 'cover', queue: [1, 2, 3, 4, 5] }))
+  function offeredAt(ms, queue = [1, 2, 3, 4, 5]) {
+    const cover = studyState(liveSession({ phase: 'cover', queue }))
     const hand = sendAt(cover, 0, intentInput({ kind: 'deal' }))
     const started = sendAt(hand, 0, intentInput({ kind: 'start' }))
     const dealt = sendAt(started, 0, { type: 'deal-in-done' })
     const studying = sendAt(dealt, 0, FACE_UP)
     const played = sendAt(studying, ms, PLAY_DRAW_AGAIN)
 
-    return sendAt(played, ms, offerRolled())
+    return sendAt(played, ms, offerRolled(queue[0]))
   }
 
   test('a chosen card is timed from turning face up', () => {
@@ -212,7 +212,7 @@ describe('the clock across a Draw Again offer', () => {
   })
 
   test('a restored card behind an open offer is timed from turning face up', () => {
-    const restored = restoredState(offeredAt(0).session, ctxAt(0))
+    const restored = restoredState(offeredAt(0, ['1', '2', '3', '4', '5']).session, ctxAt(0))
     const dismissed = sendAt(restored, 2000, DISMISS_OFFER)
     const turning = sendAt(dismissed, 2600, RETURNED)
     const settled = sendAt(turning, 2900, FACE_UP)
@@ -220,7 +220,7 @@ describe('the clock across a Draw Again offer', () => {
     expect(restored.ui.handoff.phase).toBe('stowed')
     expect(restored.ui.play.card).toBeNull()
     expect(turning.ui.play.card).toBeNull()
-    expect(playOf(settled.ui.play, 1, at(3400))).toMatchObject({ think_ms: 500 })
+    expect(playOf(settled.ui.play, '1', at(3400))).toMatchObject({ think_ms: 500 })
   })
 
   test('starting drops the clock armed on the round screen', () => {

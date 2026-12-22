@@ -41,8 +41,8 @@ describe('fetchSessionBootstrap', () => {
 
     expect(result).toEqual({
       decks: [{ id: '1', title: 'Deck' }],
-      cards: [{ id: 10, deck_id: '1' }],
-      top_up: [{ id: 11, deck_id: '1' }]
+      cards: [{ id: '10', deck_id: '1' }],
+      top_up: [{ id: '11', deck_id: '1' }]
     })
   })
 

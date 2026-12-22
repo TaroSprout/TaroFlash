@@ -6,8 +6,8 @@ import { DEALT_CARD, testRound } from '@tests/fixtures/study-session'
 const VALID = testRound({
   score: { points: 12, fortune: 1.2 },
   answers: [
-    { card_id: 1, passed: true },
-    { card_id: 2, passed: false }
+    { card_id: '1', passed: true },
+    { card_id: '2', passed: false }
   ],
   powerups: startPowerUps(['beginners_luck'], { draw_again: 1 }),
   dealt: { 1: DEALT_CARD, 2: { ...DEALT_CARD, foil: true } },
@@ -15,7 +15,7 @@ const VALID = testRound({
   tier: 2,
   boss: true,
   moons: ['eclipse', 'crescent', 'eclipse'],
-  crossed_on: 1,
+  crossed_on: '1',
   ending: { played_out: true }
 })
 
@@ -76,7 +76,7 @@ describe('parseRound', () => {
   test.each([
     ['missing', undefined],
     ['fractional', 1.5],
-    ['not a number', '1']
+    ['empty text', '']
   ])('rejects a crossing card %s', (_, crossed_on) => {
     expect(parseRound({ ...stored(VALID), crossed_on })).toBeUndefined()
   })
@@ -123,7 +123,7 @@ describe('parseRound', () => {
     const answers = [{ card_id: 1, passed: true, points: 4 }]
 
     expect(parseRound({ ...stored(VALID), answers }).answers).toEqual([
-      { card_id: 1, passed: true }
+      { card_id: '1', passed: true }
     ])
   })
 
@@ -155,7 +155,7 @@ describe('parseRound', () => {
   })
 
   test('drops a dealt card stored under a key that is not a card id', () => {
-    const dealt = { ...stored(VALID).dealt, first: DEALT_CARD }
+    const dealt = { ...stored(VALID).dealt, '': DEALT_CARD }
 
     expect(parseRound({ ...stored(VALID), dealt }).dealt).toEqual(VALID.dealt)
   })

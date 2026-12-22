@@ -3,8 +3,8 @@ import { ref } from 'vue'
 import { card } from '@tests/fixtures/card'
 import { useVirtualCardList } from '@/views/deck/composables/virtual-list'
 
-function makeCard(overrides = {}) {
-  return card.one({ overrides })
+function makeCard({ id, ...overrides } = {}) {
+  return card.one({ overrides: { id: String(id), ...overrides } })
 }
 
 function makeCardsQuery(persisted = [], next_rank = null) {
@@ -38,7 +38,7 @@ describe('useVirtualCardList', () => {
         loadNextPage: () => {}
       }
       const list = useVirtualCardList(cards_query, ref(10))
-      expect(list.persisted_cards.value.map((c) => c.id)).toEqual([1, 2, 3])
+      expect(list.persisted_cards.value.map((c) => c.id)).toEqual(['1', '2', '3'])
     })
 
     test('defaults to an empty array when the query has no data yet', () => {
@@ -82,7 +82,7 @@ describe('useVirtualCardList', () => {
       const list = makeList()
       list.addCard()
       expect(list.all_cards.value).toHaveLength(1)
-      expect(list.all_cards.value[0].id).toBeLessThan(0)
+      expect(list.all_cards.value[0].id).toMatch(/^-\d+$/)
     })
 
     test('successive adds yield distinct placeholder ids', () => {
@@ -95,17 +95,17 @@ describe('useVirtualCardList', () => {
 
     test('uses the left neighbor as anchor with side=after', () => {
       const list = makeList([makeCard({ id: 100 }), makeCard({ id: 200 })])
-      list.addCard(100)
+      list.addCard('100')
       const entry = list.temp_entries.value[0]
-      expect(entry.anchor_id).toBe(100)
+      expect(entry.anchor_id).toBe('100')
       expect(entry.side).toBe('after')
     })
 
     test('uses the right neighbor as anchor with side=before when only right is given', () => {
       const list = makeList([makeCard({ id: 200 })])
-      list.addCard(undefined, 200)
+      list.addCard(undefined, '200')
       const entry = list.temp_entries.value[0]
-      expect(entry.anchor_id).toBe(200)
+      expect(entry.anchor_id).toBe('200')
       expect(entry.side).toBe('before')
     })
 
@@ -113,7 +113,7 @@ describe('useVirtualCardList', () => {
       const list = makeList([makeCard({ id: 100 }), makeCard({ id: 200 })])
       list.addCard()
       const entry = list.temp_entries.value[0]
-      expect(entry.anchor_id).toBe(200)
+      expect(entry.anchor_id).toBe('200')
       expect(entry.side).toBe('after')
     })
 
@@ -143,15 +143,15 @@ describe('useVirtualCardList', () => {
   describe('appendCard / prependCard', () => {
     test('appendCard delegates to addCard with the id as left neighbor', () => {
       const list = makeList([makeCard({ id: 50 })])
-      list.appendCard(50)
-      expect(list.temp_entries.value[0].anchor_id).toBe(50)
+      list.appendCard('50')
+      expect(list.temp_entries.value[0].anchor_id).toBe('50')
       expect(list.temp_entries.value[0].side).toBe('after')
     })
 
     test('prependCard delegates to addCard with the id as right neighbor', () => {
       const list = makeList([makeCard({ id: 50 })])
-      list.prependCard(50)
-      expect(list.temp_entries.value[0].anchor_id).toBe(50)
+      list.prependCard('50')
+      expect(list.temp_entries.value[0].anchor_id).toBe('50')
       expect(list.temp_entries.value[0].side).toBe('before')
     })
   })
@@ -166,14 +166,14 @@ describe('useVirtualCardList', () => {
 
     test('appendCard propagates the client_id returned by addCard', () => {
       const list = makeList([makeCard({ id: 50 })])
-      const client_id = list.appendCard(50)
+      const client_id = list.appendCard('50')
       expect(typeof client_id).toBe('string')
       expect(client_id).toBe(list.temp_entries.value[0].client_id)
     })
 
     test('prependCard propagates the client_id returned by addCard', () => {
       const list = makeList([makeCard({ id: 50 })])
-      const client_id = list.prependCard(50)
+      const client_id = list.prependCard('50')
       expect(typeof client_id).toBe('string')
       expect(client_id).toBe(list.temp_entries.value[0].client_id)
     })
@@ -184,7 +184,7 @@ describe('useVirtualCardList', () => {
       const list = makeList([makeCard({ id: 100 }), makeCard({ id: 200 })])
       list.addCardAtTop()
       const entry = list.temp_entries.value[0]
-      expect(entry.anchor_id).toBe(100)
+      expect(entry.anchor_id).toBe('100')
       expect(entry.side).toBe('before')
     })
 
@@ -208,8 +208,8 @@ describe('useVirtualCardList', () => {
     test('renders the new card at index 0 in all_cards', () => {
       const list = makeList([makeCard({ id: 100 })])
       list.addCardAtTop()
-      expect(list.all_cards.value[0].id).toBeLessThan(0)
-      expect(list.all_cards.value[1].id).toBe(100)
+      expect(list.all_cards.value[0].id).toMatch(/^-\d+$/)
+      expect(list.all_cards.value[1].id).toBe('100')
     })
 
     test('returns the stable client_id of the staged card', () => {
@@ -225,31 +225,31 @@ describe('useVirtualCardList', () => {
       list.addCardAtTop() // stages a temp at position 0
       list.addCardAtTop() // second call — first persisted is still id=100
       const latest_entry = list.temp_entries.value[0]
-      expect(latest_entry.anchor_id).toBe(100) // real id, not negative temp placeholder
+      expect(latest_entry.anchor_id).toBe('100')
     })
   })
 
   describe('all_cards merging', () => {
     test('places a side=after temp immediately after its left anchor', () => {
       const list = makeList([makeCard({ id: 100 }), makeCard({ id: 200 })])
-      list.addCard(100)
+      list.addCard('100')
       const ids = list.all_cards.value.map((c) => c.id)
-      expect(ids).toEqual([100, list.all_cards.value[1].id, 200])
-      expect(list.all_cards.value[1].id).toBeLessThan(0)
+      expect(ids).toEqual(['100', list.all_cards.value[1].id, '200'])
+      expect(list.all_cards.value[1].id).toMatch(/^-\d+$/)
     })
 
     test('places a side=before temp immediately before its right anchor', () => {
       const list = makeList([makeCard({ id: 100 })])
-      list.addCard(undefined, 100)
+      list.addCard(undefined, '100')
       const ids = list.all_cards.value.map((c) => c.id)
-      expect(ids).toEqual([list.all_cards.value[0].id, 100])
-      expect(list.all_cards.value[0].id).toBeLessThan(0)
+      expect(ids).toEqual([list.all_cards.value[0].id, '100'])
+      expect(list.all_cards.value[0].id).toMatch(/^-\d+$/)
     })
 
     test('appends a temp whose anchor is not in loaded pages (visual fallback)', () => {
       const list = makeList([makeCard({ id: 100 })])
-      list.addCard(999)
-      expect(list.all_cards.value.at(-1).id).toBeLessThan(0)
+      list.addCard('999')
+      expect(list.all_cards.value.at(-1).id).toMatch(/^-\d+$/)
     })
   })
 
@@ -259,9 +259,9 @@ describe('useVirtualCardList', () => {
       list.addCard()
       const entry = list.temp_entries.value[0]
       const placeholder = entry.card.id
-      list.promoteTemp(placeholder, 5001, 'a5', { front_text: 'Q' })
-      expect(entry.real_id).toBe(5001)
-      expect(entry.card.id).toBe(5001)
+      list.promoteTemp(placeholder, '5001', 'a5', { front_text: 'Q' })
+      expect(entry.real_id).toBe('5001')
+      expect(entry.card.id).toBe('5001')
       expect(entry.card.rank).toBe('a5')
       expect(entry.card.front_text).toBe('Q')
     })
@@ -271,7 +271,7 @@ describe('useVirtualCardList', () => {
       list.addCard()
       const entry = list.temp_entries.value[0]
       const before = list.all_cards.value[0].client_id
-      list.promoteTemp(entry.card.id, 5002, 'a6', {})
+      list.promoteTemp(entry.card.id, '5002', 'a6', {})
       const after = list.all_cards.value[0].client_id
       expect(after).toBe(before)
     })
@@ -288,7 +288,7 @@ describe('useVirtualCardList', () => {
       const entry = list.temp_entries.value[0]
       const placeholder = entry.card.id
       const original_client_id = entry.client_id
-      list.promoteTemp(placeholder, 7000, 'a7', { front_text: 'X' })
+      list.promoteTemp(placeholder, '7000', 'a7', { front_text: 'X' })
 
       cards_query.data.value = {
         pages: [{ cards: [makeCard({ id: 7000, front_text: 'X' })], next_rank: null }],
@@ -296,7 +296,7 @@ describe('useVirtualCardList', () => {
       }
 
       const merged = list.all_cards.value
-      const persisted_view = merged.find((c) => c.id === 7000)
+      const persisted_view = merged.find((c) => c.id === '7000')
       expect(persisted_view?.client_id).toBe(original_client_id)
     })
 
@@ -310,7 +310,7 @@ describe('useVirtualCardList', () => {
       const list = useVirtualCardList(cards_query, ref(10))
       list.addCard()
       const placeholder = list.temp_entries.value[0].card.id
-      list.promoteTemp(placeholder, 7100, 'a8', {})
+      list.promoteTemp(placeholder, '7100', 'a8', {})
 
       cards_query.data.value = {
         pages: [{ cards: [makeCard({ id: 7100 })], next_rank: null }],
@@ -318,12 +318,12 @@ describe('useVirtualCardList', () => {
       }
 
       const ids = list.all_cards.value.map((c) => c.id)
-      expect(ids.filter((id) => id === 7100)).toHaveLength(1)
+      expect(ids.filter((id) => id === '7100')).toHaveLength(1)
     })
 
     test('is a no-op when no matching entry exists', () => {
       const list = makeList()
-      expect(() => list.promoteTemp(-999, 1, 'a0', {})).not.toThrow()
+      expect(() => list.promoteTemp('-999', '1', 'a0', {})).not.toThrow()
     })
   })
 
@@ -359,7 +359,7 @@ describe('useVirtualCardList', () => {
         ]),
         ref(10)
       )
-      list.addCard(1) // stages between id=1 (a0) and id=2 (a2)
+      list.addCard('1')
       const client_id = list.temp_entries.value[0].client_id
 
       const { prev, next } = list.neighbourRanksFor(client_id)
@@ -372,7 +372,7 @@ describe('useVirtualCardList', () => {
         makeCardsQuery([{ ...makeCard({ id: 1 }), rank: 'a0' }], 'z9'),
         ref(10)
       )
-      list.addCard(1) // appends after the only persisted card
+      list.addCard('1')
       const client_id = list.temp_entries.value[0].client_id
 
       const { next } = list.neighbourRanksFor(client_id)
@@ -397,18 +397,18 @@ describe('useVirtualCardList', () => {
       const list = makeList()
       list.addCard()
       const placeholder = list.temp_entries.value[0].card.id
-      list.promoteTemp(placeholder, 8000, 'a1', {})
-      expect(list.findEntryByCardId(8000)?.real_id).toBe(8000)
+      list.promoteTemp(placeholder, '8000', 'a1', {})
+      expect(list.findEntryByCardId('8000')?.real_id).toBe('8000')
     })
 
     test('findEntryByCardId returns undefined for unknown ids', () => {
       const list = makeList()
-      expect(list.findEntryByCardId(-42)).toBeUndefined()
+      expect(list.findEntryByCardId('-42')).toBeUndefined()
     })
 
     test('findCard returns persisted cards', () => {
       const list = makeList([makeCard({ id: 100 })])
-      expect(list.findCard(100)?.id).toBe(100)
+      expect(list.findCard('100')?.id).toBe('100')
     })
 
     test('findCard returns the underlying card for a temp placeholder id', () => {
@@ -420,7 +420,7 @@ describe('useVirtualCardList', () => {
 
     test('findCard returns undefined when the id is not in the merged list', () => {
       const list = makeList([makeCard({ id: 1 })])
-      expect(list.findCard(999)).toBeUndefined()
+      expect(list.findCard('999')).toBeUndefined()
     })
   })
 })

@@ -60,7 +60,7 @@ import { saveCard, upsertCard, upsertCards, setCardImage } from '@/api/cards/db/
 
 function makeCard(overrides = {}) {
   return {
-    id: 1,
+    id: '1',
     deck_id: 10,
     front_text: 'Q',
     back_text: 'A',
@@ -118,9 +118,9 @@ describe('saveCard', () => {
 })
 
 describe('upsertCard', () => {
-  test('returns the saved row with a text deck id', async () => {
+  test('returns the saved row with text ids', async () => {
     mocks.singleMock.mockResolvedValueOnce({ data: { id: 1, deck_id: 10 }, error: null })
-    expect(await upsertCard(makeCard())).toEqual({ id: 1, deck_id: '10' })
+    expect(await upsertCard(makeCard())).toEqual({ id: '1', deck_id: '10' })
   })
 
   test('upserts a single card on the cards table with onConflict: id', async () => {
@@ -143,9 +143,9 @@ describe('upsertCard', () => {
 })
 
 describe('upsertCards', () => {
-  test('returns the saved rows with a text deck id', async () => {
+  test('returns the saved rows with text ids', async () => {
     mocks.selectMock.mockResolvedValueOnce({ data: [{ id: 1, deck_id: 10 }], error: null })
-    expect(await upsertCards([makeCard()])).toEqual([{ id: 1, deck_id: '10' }])
+    expect(await upsertCards([makeCard()])).toEqual([{ id: '1', deck_id: '10' }])
   })
 
   test('stamps updated_at on every card in the batch', async () => {

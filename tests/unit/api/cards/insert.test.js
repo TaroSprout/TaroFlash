@@ -91,7 +91,7 @@ describe('insertCard', () => {
 
     const result = await insertCard({ deck_id: 10, rank: 'a5', front_text: '', back_text: '' })
 
-    expect(result).toEqual({ id: 42, rank: 'a5' })
+    expect(result).toEqual({ id: '42', rank: 'a5' })
   })
 
   test('defaults note to null when not provided', async () => {

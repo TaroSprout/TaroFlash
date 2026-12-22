@@ -96,14 +96,14 @@ describe('useMoveCardMutation — onMutate()', () => {
   })
 
   test('ties on identical rank break by ascending id', () => {
-    cached_data = makeSnapshot([[card(2, 'a0'), card(3, 'a0')]])
+    cached_data = makeSnapshot([[card('10', 'a0'), card('9', 'a0')]])
     const { onMutate } = config()
 
-    onMutate({ deck_id: 10, card_id: 3, rank: 'a0' })
+    onMutate({ deck_id: 10, card_id: '10', rank: 'a0' })
 
     const { pages } = setQueryDataSpy.mock.calls[0][1]
     // Both cards now share rank 'a0' — id ascending breaks the tie
-    expect(pages[0].cards.map((c) => c.id)).toEqual([2, 3])
+    expect(pages[0].cards.map((c) => c.id)).toEqual(['9', '10'])
   })
 
   test('preserves original page sizes when moving a card across page boundaries', () => {

@@ -279,13 +279,13 @@ describe('a refresh-resume', () => {
 
     const { ports } = await openedEngine({ stored })
 
-    expect(ports.api.fetchCards).toHaveBeenCalledExactlyOnceWith([10, 11, 12, 13])
+    expect(ports.api.fetchCards).toHaveBeenCalledExactlyOnceWith(['10', '11', '12', '13'])
   })
 
   test('restores the fetched cards in their stored order, resuming studying', async () => {
     const stored = snapshot({ queue: [10, 11, 12], entries: [studyEntry(10), studyEntry(11)] })
     const { engine, ports } = makeEngine({ stored })
-    ports.api.fetchCards.mockResolvedValue([card(10), card(11), card(12)])
+    ports.api.fetchCards.mockResolvedValue([card('10'), card('11'), card('12')])
 
     engine.open()
     await flushPromises()
@@ -293,7 +293,7 @@ describe('a refresh-resume', () => {
     expect(recordOf(engine)).toMatchObject({
       session_id: 'sess-1',
       phase: 'studying',
-      queue: [10, 11, 12]
+      queue: ['10', '11', '12']
     })
   })
 
@@ -873,7 +873,7 @@ describe('awards', () => {
     const { engine, ports } = makeEngine({
       stored: snapshot({ queue: [10, 11, 12], entries, target: 99 })
     })
-    ports.api.fetchCards.mockResolvedValue([card(10), card(11), card(12)])
+    ports.api.fetchCards.mockResolvedValue([card('10'), card('11'), card('12')])
 
     await openEngine({ engine, ports })
     dealtIn(engine)
@@ -1186,7 +1186,7 @@ describe('the card-served fact', () => {
     'a refresh-resume with an unconfirmed save': async () => {
       const entries = [studyEntry(10), { ...studyEntry(11), save: 'pending' }]
       const made = makeEngine({ stored: snapshot({ queue: [10, 11, 12], entries }) })
-      made.ports.api.fetchCards.mockResolvedValue([card(10), card(11), card(12)])
+      made.ports.api.fetchCards.mockResolvedValue([card('10'), card('11'), card('12')])
       const heard = await opened(made)
       await grades(made.engine, 1)
 

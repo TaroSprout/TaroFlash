@@ -51,10 +51,10 @@ describe('fetchCardsPageByDeckId', () => {
     expect(rangeMock).toHaveBeenCalledWith(100, 149)
   })
 
-  test('returns rows from the response with a text deck id', async () => {
+  test('returns rows from the response with text ids', async () => {
     rangeMock.mockResolvedValueOnce({ data: [{ id: 1, deck_id: 10 }], error: null })
     const result = await fetchCardsPageByDeckId({ deck_id: 10, offset: 0, limit: 50 })
-    expect(result).toEqual([{ id: 1, deck_id: '10' }])
+    expect(result).toEqual([{ id: '1', deck_id: '10' }])
   })
 
   test('throws when the request errors', async () => {

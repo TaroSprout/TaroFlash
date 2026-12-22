@@ -334,13 +334,13 @@ describe('SessionRound', () => {
 
   describe('once the hand is dealt', () => {
     const decks = [
-      { id: 1, cover_config: { palette: 'green' } },
-      { id: 2, cover_config: { palette: 'pink' } }
+      { id: '1', cover_config: { palette: 'green' } },
+      { id: '2', cover_config: { palette: 'pink' } }
     ]
     const cards = [
-      { id: 10, deck_id: 2 },
-      { id: 11, deck_id: 1 },
-      { id: 12, deck_id: 2 }
+      { id: '10', deck_id: '2' },
+      { id: '11', deck_id: '1' },
+      { id: '12', deck_id: '2' }
     ]
 
     test('renders one tile per dealt card', () => {

@@ -70,7 +70,7 @@ describe('saveReview (contract)', () => {
       .eq('card_id', card.id)
       .single()
     expect(review).toMatchObject({
-      card_id: card.id,
+      card_id: Number(card.id),
       stability: card_state.stability,
       difficulty: card_state.difficulty,
       reps: 1

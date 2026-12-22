@@ -323,8 +323,8 @@ describe('through the real engine', () => {
     const prior = createEmptyCard(ACTIVATED)
     const landed = reviewedOnce(prior)
     const cards = [
-      { id: 1, deck_id: 1, review: landed },
-      { id: 2, deck_id: 1, review: null }
+      { id: '1', deck_id: 1, review: landed },
+      { id: '2', deck_id: 1, review: null }
     ]
     const engine = await opened(cards, {
       stored: {
@@ -340,7 +340,7 @@ describe('through the real engine', () => {
       }
     })
 
-    expect(activeCardOf(engine.getState().session)?.id).toBe(2)
+    expect(activeCardOf(engine.getState().session)?.id).toBe('2')
 
     dealIn(engine)
     grade(engine)
@@ -426,7 +426,7 @@ describe('run climb', () => {
   })
 
   test('carries the climb onto a resumed session', async () => {
-    const cards = [{ id: 1, deck_id: 1, review: null }]
+    const cards = [{ id: '1', deck_id: 1, review: null }]
     const fresh = await opened(cards)
     const stored = snapshotOf(fresh.getState().session.record)
 

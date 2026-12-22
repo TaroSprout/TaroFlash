@@ -77,8 +77,8 @@ function snapshot({ score, target, dealt, powerups, moons, ...overrides } = {}) 
     round: testRound({ score, target, dealt, powerups, moons }),
     session_id: 'restored',
     deck_ids: ['1'],
-    queue: [1, 2],
-    entries: [entry(1)],
+    queue: ['1', '2'],
+    entries: [entry('1')],
     sides: {},
     closed: false,
     completed: false,
@@ -107,7 +107,9 @@ function bootstrapped(state, cards = [card(1), card(2)], overrides = {}) {
 }
 
 function restored(state, cards = [card(1), card(2)]) {
-  return reduce(state, { type: 'restore-loaded', attempt: state.attempt, cards, at: AT })
+  const fetched = cards.map((row) => ({ ...row, id: String(row.id) }))
+
+  return reduce(state, { type: 'restore-loaded', attempt: state.attempt, cards: fetched, at: AT })
 }
 
 function fetchBootstrapOf(state) {
@@ -533,11 +535,11 @@ describe('opened', () => {
   test('holds a snapshot stored with numeric deck ids to resume against text ids', () => {
     const score = { points: 20, fortune: 1.1 }
     const answered = (deck_id) => {
-      const saved = entry(1)
+      const saved = entry('1')
       return [{ ...saved, result: { ...saved.result, deck_id } }]
     }
     const stored = snapshot({ score, deck_ids: [2, 1], entries: answered(1) })
-    stored.round.answers = [{ card_id: 1, passed: true }]
+    stored.round.answers = [{ card_id: '1', passed: true }]
 
     const { state, effects } = opened(stored, ['1', '2'])
 
@@ -719,7 +721,7 @@ describe('bootstrap-loaded', () => {
     expect(state.status).toBe('loading')
     expect(state.decks).toBe(DECKS)
     expect(state.pending_restore.session_id).toBe('restored')
-    expect(effects).toEqual([{ kind: 'fetch-cards', attempt: 1, card_ids: [1, 2] }])
+    expect(effects).toEqual([{ kind: 'fetch-cards', attempt: 1, card_ids: ['1', '2'] }])
   })
 
   test('restores at once when the snapshot queue is empty', () => {
@@ -763,7 +765,7 @@ describe('restore-loaded', () => {
     const loaded = bootstrapped(opened(stored).state, undefined, { draft }).state
 
     const { state } = restored(loaded)
-    const { state: graded } = reduce(state, { type: 'graded', scheduled: scheduledFor(2) })
+    const { state: graded } = reduce(state, { type: 'graded', scheduled: scheduledFor('2') })
 
     expect(state.record.round.moons).toEqual(['crescent'])
     expect(graded.record.round.score.points).toBe(1 + 60)
@@ -784,11 +786,12 @@ describe('restore-loaded', () => {
 
     expect(state.status).toBe('live')
     expect(state.decks).toBe(DECKS)
-    expect(state.record).toMatchObject({ session_id: 'restored', queue: [1, 2], phase: 'studying' })
-    expect(state.record.entries).toMatchObject([{ card_id: 1, save: 'saved' }])
-    expect([...state.cards.keys()]).toEqual([1, 2])
+    expect(state.record).toMatchObject({ session_id: 'restored', phase: 'studying' })
+    expect(state.record.queue).toEqual(['1', '2'])
+    expect(state.record.entries).toMatchObject([{ card_id: '1', save: 'saved' }])
+    expect([...state.cards.keys()]).toEqual(['1', '2'])
     expect(effects).toEqual([NO_COVERS, persistOf(state)])
-    expect(facts).toEqual([served(2), { kind: 'study-started', card_id: 2 }])
+    expect(facts).toEqual([served('2'), { kind: 'study-started', card_id: '2' }])
   })
 
   test('restores a hand holding a not-yet-due top-up card in its stored order', () => {
@@ -800,9 +803,9 @@ describe('restore-loaded', () => {
 
     const { state } = restored(loading.state, [top_up, card(1), card(2)])
 
-    expect(loading.effects).toMatchObject([{ kind: 'fetch-cards', card_ids: [3, 1, 2] }])
-    expect(state.record.queue).toEqual([3, 1, 2])
-    expect(state.cards.get(3).review.due).toEqual(top_up.review.due)
+    expect(loading.effects).toMatchObject([{ kind: 'fetch-cards', card_ids: ['3', '1', '2'] }])
+    expect(state.record.queue).toEqual(['3', '1', '2'])
+    expect(state.cards.get('3').review.due).toEqual(top_up.review.due)
   })
 
   test("keeps the snapshot target whatever the run's stage", () => {
@@ -852,9 +855,9 @@ describe('restore-loaded', () => {
 
     const { state, facts } = restored(resuming, [card(1), card(2), card(3)])
 
-    expect(state.record.queue).toEqual([1, 2, 3])
-    expect(state.record.entries).toMatchObject([{ card_id: 1, save: 'failed' }])
-    expect(facts).toEqual([served(2), { kind: 'study-started', card_id: 2 }])
+    expect(state.record.queue).toEqual(['1', '2', '3'])
+    expect(state.record.entries).toMatchObject([{ card_id: '1', save: 'failed' }])
+    expect(facts).toEqual([served('2'), { kind: 'study-started', card_id: '2' }])
   })
 
   test('stays on the summary of a completed session, flushing and closing it', () => {
@@ -1040,6 +1043,16 @@ describe('hold', () => {
 })
 
 describe('save-settled', () => {
+  test('confirms a rating on a card restored from number card ids', () => {
+    const stored = snapshot({ queue: [1, 2], entries: [] })
+    const { state: resumed } = restored(bootstrapped(opened(stored).state).state)
+    const { state: rated } = reduce(resumed, { type: 'graded', scheduled: scheduledFor('1') })
+
+    const { state } = reduce(rated, { type: 'save-settled', card_id: '1', outcome: 'saved' })
+
+    expect(state.record.entries).toMatchObject([{ card_id: '1', save: 'saved' }])
+  })
+
   function pendingLive() {
     const before = live([1, 2])
 

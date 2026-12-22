@@ -148,7 +148,7 @@ function makeSession({ draft = (cards) => cards, loadout = [] } = {}) {
     const stored = { ...SNAPSHOT, round: testRound({ score, target, dealt, powerups }), ...rest }
     connect({
       bootstrap: () => bootstrapOf([]),
-      cards,
+      cards: cards.map((row) => ({ ...row, id: String(row.id) })),
       stored
     })
     await settleMicrotasks()
@@ -227,7 +227,7 @@ function savedEntry(card_id, overrides = {}) {
 }
 
 function stateOf(store, card_id) {
-  return store.cards.value.find((c) => c.id === card_id).state
+  return store.cards.value.find((c) => String(c.id) === String(card_id)).state
 }
 
 beforeEach(() => {
@@ -488,9 +488,9 @@ describe('saving', () => {
     session.start()
 
     expect(stateOf(store, 543)).toBe('failed')
-    expect(store.active_card.value?.id).toBe(544)
-    expect(store.next_card.value?.id).toBe(545)
-    expect(store.results.value.map((r) => r.card_id)).toEqual([543])
+    expect(store.active_card.value?.id).toBe('544')
+    expect(store.next_card.value?.id).toBe('545')
+    expect(store.results.value.map((r) => r.card_id)).toEqual(['543'])
     expect(store.record.value.round.score).toEqual(snapshot.round.score)
     expect(store.record.value.round.score.points).toBeGreaterThan(0)
 
@@ -499,7 +499,7 @@ describe('saving', () => {
     await flushPromises()
 
     expect(store.state.value).toBe('summary')
-    expect(store.results.value.filter((r) => r.card_id === 543)).toHaveLength(1)
+    expect(store.results.value.filter((r) => r.card_id === '543')).toHaveLength(1)
   })
 
   test('re-rating a card re-served on resume keeps a single result for it', async () => {
@@ -512,11 +512,11 @@ describe('saving', () => {
       completed: false
     })
 
-    expect(store.active_card.value?.id).toBe(c1.id)
+    expect(store.active_card.value?.id).toBe(String(c1.id))
     session.start()
     session.review(Rating.Good)
 
-    expect(store.results.value.filter((r) => r.card_id === c1.id)).toHaveLength(1)
+    expect(store.results.value.filter((r) => r.card_id === String(c1.id))).toHaveLength(1)
   })
 
   test('holds the summary until a slow save resolves, then opens it', async () => {
@@ -594,7 +594,7 @@ describe('restoring', () => {
       completed: false
     })
 
-    expect(store.cards.value.find((c) => c.id === c1.id)).toMatchObject({
+    expect(store.cards.value.find((c) => c.id === String(c1.id))).toMatchObject({
       state: 'saved',
       back_text: 'Full back text',
       back_image_path: 'img.png'
@@ -611,7 +611,7 @@ describe('restoring', () => {
       completed: false
     })
 
-    expect(store.active_card.value?.id).toBe(c2.id)
+    expect(store.active_card.value?.id).toBe(String(c2.id))
     expect(stateOf(store, c1.id)).toBe('saved')
 
     session.start()
@@ -646,7 +646,7 @@ describe('restoring', () => {
 
     await session.restore([c1], { queue: [c1.id, 999], entries: [], completed: false })
 
-    expect(store.cards.value.map((c) => c.id)).toEqual([c1.id])
+    expect(store.cards.value.map((c) => c.id)).toEqual([String(c1.id)])
   })
 
   test('excludes a fetched card the snapshot never queued', async () => {
@@ -656,7 +656,7 @@ describe('restoring', () => {
 
     await session.restore([c1, leaked], { queue: [c1.id], entries: [], completed: false })
 
-    expect(store.cards.value.map((c) => c.id)).toEqual([c1.id])
+    expect(store.cards.value.map((c) => c.id)).toEqual([String(c1.id)])
   })
 })
 
