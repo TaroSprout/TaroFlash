@@ -28,7 +28,7 @@ export function decksOf(session: StudySession): readonly SessionDeck[] {
   return session.status === 'released' ? NO_DECKS : session.decks
 }
 
-export function entryOf(record: SessionRecord, card_id: number): ReviewEntry | undefined {
+export function entryOf(record: SessionRecord, card_id: string): ReviewEntry | undefined {
   return record.entries.find((entry) => entry.card_id === card_id)
 }
 
@@ -36,7 +36,7 @@ export function isServing(record: SessionRecord): boolean {
   return record.phase === 'cover' || record.phase === 'studying'
 }
 
-export function activeId(record: SessionRecord): number | null {
+export function activeId(record: SessionRecord): string | null {
   return record.queue.find((id) => isUnserved(record, id)) ?? null
 }
 
@@ -48,18 +48,18 @@ export function currentIndex(record: SessionRecord): number {
   return record.queue.indexOf(active)
 }
 
-export function nextId(record: SessionRecord): number | null {
+export function nextId(record: SessionRecord): string | null {
   return laterIds(record)[0] ?? null
 }
 
-export function laterIds(record: SessionRecord): number[] {
+export function laterIds(record: SessionRecord): string[] {
   const start = currentIndex(record) + 1
   const after = record.queue.slice(start)
 
   return after.filter((id) => isUnserved(record, id))
 }
 
-function isUnserved(record: SessionRecord, card_id: number): boolean {
+function isUnserved(record: SessionRecord, card_id: string): boolean {
   return entryOf(record, card_id) === undefined
 }
 

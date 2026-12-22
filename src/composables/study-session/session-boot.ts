@@ -24,7 +24,7 @@ type LoadEvent = Extract<SessionEvent, { attempt: number }>
 
 export type LiveSeed = {
   live: Transition
-  cards: ReadonlyMap<number, Card>
+  cards: ReadonlyMap<string, Card>
   decks: readonly SessionDeck[]
   climb: RunClimb
   warm: BootEffect
@@ -149,8 +149,8 @@ function seedLive(state: LoadingSession, draft: QueueSeed, at: Date): LiveSeed {
   return liveSeedOf(live, cards, state)
 }
 
-function dealtOf(cards: readonly Card[], at: Date): Record<number, DealtCard> {
-  const entries = cards.map((card): [number, DealtCard] => [
+function dealtOf(cards: readonly Card[], at: Date): Record<string, DealtCard> {
+  const entries = cards.map((card): [string, DealtCard] => [
     card.id,
     forecastOf(card, SCHEDULER, at)
   ])
@@ -158,7 +158,7 @@ function dealtOf(cards: readonly Card[], at: Date): Record<number, DealtCard> {
   return Object.fromEntries(entries)
 }
 
-function undealtOf(input: RestoreInput, content: ReadonlyMap<number, Card>): Card[] {
+function undealtOf(input: RestoreInput, content: ReadonlyMap<string, Card>): Card[] {
   const undealt = input.queue.filter((id) => !isDealt(input.round, id))
 
   return undealt.flatMap((id) => content.get(id) ?? [])
@@ -189,7 +189,7 @@ function isEmptyHand({ completed, entries, queue }: RestoreInput): boolean {
 
 function liveSeedOf(
   live: Transition,
-  cards: ReadonlyMap<number, Card>,
+  cards: ReadonlyMap<string, Card>,
   { decks, climb }: LoadingSession
 ): LiveSeed {
   const warm = warmCovers(live.record.queue, cards, decks)
@@ -198,8 +198,8 @@ function liveSeedOf(
 }
 
 function warmCovers(
-  queue: readonly number[],
-  cards: ReadonlyMap<number, Card>,
+  queue: readonly string[],
+  cards: ReadonlyMap<string, Card>,
   decks: readonly SessionDeck[]
 ): BootEffect {
   const dealt = queue.flatMap((id) => cards.get(id) ?? [])
@@ -220,8 +220,8 @@ function resume(restored: Transition): Transition {
   }
 }
 
-function contentOf(cards: readonly Card[], at: Date): ReadonlyMap<number, Card> {
-  const entries = cards.map((card): [number, Card] => [card.id, withReview(card, at)])
+function contentOf(cards: readonly Card[], at: Date): ReadonlyMap<string, Card> {
+  const entries = cards.map((card): [string, Card] => [card.id, withReview(card, at)])
 
   return new Map(entries)
 }

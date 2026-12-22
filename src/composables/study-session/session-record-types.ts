@@ -10,10 +10,10 @@ export type SaveStatus = 'pending' | 'saved' | 'failed'
 
 export type FaceSide = 'front' | 'back'
 
-export type RolledSides = Readonly<Record<number, FaceSide>>
+export type RolledSides = Readonly<Record<string, FaceSide>>
 
 export type ReviewEntry = {
-  card_id: number
+  card_id: string
   result: CardReviewResult
   review: Review
   prior: Review
@@ -24,7 +24,7 @@ export type ReviewEntry = {
 export type SessionRecord = {
   session_id: string
   deck_ids: string[]
-  queue: number[]
+  queue: string[]
   phase: SessionPhase
   entries: ReviewEntry[]
   sides: RolledSides
@@ -34,11 +34,11 @@ export type SessionRecord = {
 
 export type SessionEffect =
   | { kind: 'save'; vars: SaveReviewVars }
-  | { kind: 'notify-save-failed'; card_id: number }
+  | { kind: 'notify-save-failed'; card_id: string }
   | { kind: 'hold'; ms: number }
   | { kind: 'flush'; deck_ids: string[] }
   | { kind: 'close'; session_id: string }
-  | { kind: 'roll-power-up'; key: HandKey; card_id: number; count: number }
+  | { kind: 'roll-power-up'; key: HandKey; card_id: string; count: number }
   | { kind: 'record-round'; session_id: string; round: RoundResult }
 
 export type Transition = {
@@ -52,7 +52,7 @@ export type SessionStep = (record: SessionRecord) => Transition
 export type SeedInput = {
   session_id: string
   deck_ids: string[]
-  queue: number[]
+  queue: string[]
   sides: RolledSides
   round: RoundState
 }

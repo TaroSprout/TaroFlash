@@ -3,7 +3,7 @@ import { deleteCardImage } from '../db'
 import { invalidateDeck } from './_invalidate'
 
 type DeleteCardImageVars = {
-  card_id: number
+  card_id: string
   deck_id: string
   side: 'front' | 'back'
 }

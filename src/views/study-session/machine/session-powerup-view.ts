@@ -15,7 +15,7 @@ import {
 } from '@/composables/study-session'
 
 export type OfferedCard = {
-  card_id: number
+  card_id: string
   deck_id: Card['deck_id']
 }
 

@@ -11,7 +11,7 @@ import type { Handoff } from './session-handoff'
 import { isBanking, type ScoreBeat } from './score-beat'
 import { isBareStage, isStage } from './study-stage'
 
-export type StudyOverlay = { kind: 'edit'; card_id: number } | { kind: 'pouch'; card_id: number }
+export type StudyOverlay = { kind: 'edit'; card_id: string } | { kind: 'pouch'; card_id: string }
 
 type HandOverlay = { kind: 'pouch' }
 
@@ -104,7 +104,7 @@ function studyPosition(
 
 function liveStudyOverlay(
   overlay: StudyOverlay | null,
-  active_card_id: number | undefined
+  active_card_id: string | undefined
 ): StudyOverlay | null {
   return overlay?.card_id === active_card_id ? overlay : null
 }
@@ -123,7 +123,7 @@ export function dismissFrom(position: SessionPosition): NavStep {
 
 export function editFrom(
   position: SessionPosition,
-  active_card_id: number | undefined
+  active_card_id: string | undefined
 ): NavStep | null {
   if (!isBareStage(position, 'studying') || active_card_id === undefined) return null
 
@@ -136,7 +136,7 @@ export function stopEditFrom(position: SessionPosition): NavStep | null {
   return { overlay: null }
 }
 
-export function editCardOf(position: SessionPosition): number | undefined {
+export function editCardOf(position: SessionPosition): string | undefined {
   if (position.phase !== 'study' || position.overlay?.kind !== 'edit') return undefined
 
   return position.overlay.card_id

@@ -146,7 +146,7 @@ function liveSession({ live, cards, decks, climb, warm }: LiveSeed): SessionTran
 
 function requestSave(
   state: StudySession,
-  card_id: number,
+  card_id: string,
   values: Partial<Card>
 ): SessionTransition {
   const card = state.status === 'live' ? state.cards.get(card_id) : undefined
@@ -170,7 +170,7 @@ function settleCardSave(state: StudySession, settled: CardSaveSettled): SessionT
   return unchanged(edited)
 }
 
-function editCard(state: LiveSession, card_id: number, values: Partial<Card>): LiveSession {
+function editCard(state: LiveSession, card_id: string, values: Partial<Card>): LiveSession {
   const card = state.cards.get(card_id)
 
   if (!card) return state
@@ -181,7 +181,7 @@ function editCard(state: LiveSession, card_id: number, values: Partial<Card>): L
   return { ...state, cards }
 }
 
-function requestDelete(state: StudySession, card_ids: number[]): SessionTransition {
+function requestDelete(state: StudySession, card_ids: string[]): SessionTransition {
   if (state.status !== 'live') return unchanged(state)
 
   const cards = card_ids.flatMap((card_id) => state.cards.get(card_id) ?? [])
@@ -197,7 +197,7 @@ function settleDelete(state: StudySession, { card_ids, ok }: DeleteSettled): Ses
   return dropCards(state, card_ids)
 }
 
-function dropCards(state: StudySession, card_ids: number[]): SessionTransition {
+function dropCards(state: StudySession, card_ids: string[]): SessionTransition {
   const removals = card_ids.map((card_id): SessionEvent => ({ type: 'card-removed', card_id }))
 
   const untouched = unchanged(state)
@@ -205,7 +205,7 @@ function dropCards(state: StudySession, card_ids: number[]): SessionTransition {
   return removals.reduce(routeAfter, untouched)
 }
 
-function removeCard(state: StudySession, card_id: number): SessionTransition {
+function removeCard(state: StudySession, card_id: string): SessionTransition {
   const record = recordOf(state)
 
   if (record && emptiesHand(record, card_id)) return release()
@@ -213,7 +213,7 @@ function removeCard(state: StudySession, card_id: number): SessionTransition {
   return stepLive(state, (live) => drop(live, card_id))
 }
 
-function emptiesHand(record: SessionRecord, card_id: number): boolean {
+function emptiesHand(record: SessionRecord, card_id: string): boolean {
   const is_unanswered = isServing(record) && record.entries.length === 0
 
   return is_unanswered && record.queue.every((id) => id === card_id)

@@ -2,7 +2,7 @@ import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
 
 export type MoveCardParams = {
-  card_id: number
+  card_id: string
   rank: string
 }
 

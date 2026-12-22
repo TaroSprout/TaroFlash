@@ -16,7 +16,7 @@ import {
 } from '@/composables/study-session'
 import type { Handoff } from './session-handoff'
 
-export type ScoreArrival = { card_id: number; beat: 'arriving' | 'sweep' | 'swept' }
+export type ScoreArrival = { card_id: string; beat: 'arriving' | 'sweep' | 'swept' }
 
 export type ScoreBeat = {
   bank: 'counting' | 'firing' | 'still'
@@ -159,7 +159,7 @@ function banking(prev: ScoreBeat, { passed, payout, standing: to }: ScoredFact):
   return { state: { ...prev, bank }, effects: [play] }
 }
 
-function sweeping(prev: ScoreBeat, record: SessionRecord, card_id: number): ScoreStep {
+function sweeping(prev: ScoreBeat, record: SessionRecord, card_id: string): ScoreStep {
   const preview = arrivalPreviewOf(record)
   const { points, steps } = preview?.card_id === card_id ? preview : NO_PAYOUT
   const play: ScoreEffect = {
@@ -206,7 +206,7 @@ function isSameShown(a: RoundStanding, b: RoundStanding): boolean {
   return a.points === b.points && a.fortune === b.fortune && a.target === b.target
 }
 
-function servedOf(facts: readonly SessionFact[]): number | null {
+function servedOf(facts: readonly SessionFact[]): string | null {
   const served = facts.flatMap((fact) => (isArrival(fact) ? [fact.card_id] : []))
 
   return served.at(-1) ?? null

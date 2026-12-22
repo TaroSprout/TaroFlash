@@ -52,7 +52,7 @@ export function useSessionPorts({ deck_ids, rewards, exit }: SessionPortsDeps): 
 function useSessionApi(deck_ids: string[]): SessionPorts['api'] {
   const bootstrap_query = useSessionBootstrapQuery(() => deck_ids)
   const run_query = useRunQuery()
-  const restore_ids = ref<number[]>([])
+  const restore_ids = ref<string[]>([])
   const restore_query = useCardsByIdsQuery(restore_ids)
   const saver = useReviewSaver()
   const flushDeckReviews = useFlushDeckReviews()
@@ -77,7 +77,7 @@ function useSessionApi(deck_ids: string[]): SessionPorts['api'] {
     }
   }
 
-  async function fetchCards(card_ids: number[]) {
+  async function fetchCards(card_ids: string[]) {
     restore_ids.value = card_ids
     const fetched = await restore_query.refetch()
 

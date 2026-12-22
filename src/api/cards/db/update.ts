@@ -5,7 +5,7 @@ import { uploadImage, insertMedia } from '@/api/media'
 import { useMemberStore } from '@/stores/member'
 import { hashFile } from '@/utils/hash'
 import { buildCardPayload } from '@/utils/card/payload'
-import { withTextDeckId } from '@/utils/deck/text-ids'
+import { withTextCardIds } from '@/utils/card/text-ids'
 import { type CardBase } from '@type/card'
 
 /**
@@ -35,7 +35,7 @@ export async function upsertCard(card: Partial<CardBase>): Promise<Card> {
     throw new Error(error.message)
   }
 
-  return withTextDeckId(data as Card)
+  return withTextCardIds(data as Card)
 }
 
 export async function upsertCards(cards: Partial<CardBase>[]): Promise<Card[]> {
@@ -54,10 +54,10 @@ export async function upsertCards(cards: Partial<CardBase>[]): Promise<Card[]> {
     throw new Error(error.message)
   }
 
-  return data.map(withTextDeckId)
+  return data.map(withTextCardIds)
 }
 
-export async function setCardImage(card_id: number, file: File, side: 'front' | 'back') {
+export async function setCardImage(card_id: string, file: File, side: 'front' | 'back') {
   const member_id = useMemberStore().id
 
   if (!member_id) throw new Error('Not authenticated')

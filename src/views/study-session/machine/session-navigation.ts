@@ -19,7 +19,7 @@ type StepFrom = (position: SessionPosition) => NavStep | null
 
 type ActiveStepFrom = (
   position: SessionPosition,
-  active_card_id: number | undefined
+  active_card_id: string | undefined
 ) => NavStep | null
 
 const POSITION_STEPS: Record<PositionIntent['kind'], StepFrom> = {

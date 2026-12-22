@@ -7,8 +7,8 @@ import type {
 import type { FlingEffect, PathEffect, ScoreEffect, SfxEffect } from './screen-effects'
 
 export type PromptAnswer =
-  | { type: 'delete-confirmed'; card_ids: number[] }
-  | { type: 'cards-moved'; card_ids: number[]; deck_id: string }
+  | { type: 'delete-confirmed'; card_ids: string[] }
+  | { type: 'cards-moved'; card_ids: string[]; deck_id: string }
 
 export type LoadoutSettled = { type: 'loadout-settled' }
 
@@ -42,7 +42,7 @@ export type MoveTargetPrompt = {
   current_deck_id: string | undefined
 }
 
-export type PromptEffect = { kind: 'confirm-delete'; card_ids: number[] } | MoveTargetPrompt
+export type PromptEffect = { kind: 'confirm-delete'; card_ids: string[] } | MoveTargetPrompt
 
 export type InteractionEffect = FlingEffect | SfxEffect | ScoreEffect | PathEffect | PromptEffect
 

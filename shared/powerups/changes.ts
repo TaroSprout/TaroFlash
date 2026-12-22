@@ -2,36 +2,36 @@ import type { HandChange } from './define.ts'
 import type { HandKey } from './registry.ts'
 
 export type PlayContext = {
-  card_id: number | null
-  pool: readonly number[]
+  card_id: string | null
+  pool: readonly string[]
 }
 
 export type PendingChoice = {
   key: HandKey
   kind: HandChange['kind']
-  card_id: number
-  options: readonly number[]
+  card_id: string
+  options: readonly string[]
   open: boolean
 }
 
-export type Roll = { key: HandKey; card_id: number; count: number }
+export type Roll = { key: HandKey; card_id: string; count: number }
 
-export type Swap = { from: number; to: number }
+export type Swap = { from: string; to: string }
 
-export type HandPlay = { key: HandKey; card_id: number; picked: number }
+export type HandPlay = { key: HandKey; card_id: string; picked: string }
 
 export type ChangeStep = {
   pending?: PendingChoice
   roll?: Roll
   swap?: Swap
-  served?: number
+  served?: string
   played?: HandPlay
 }
 
 export type Opening<Change extends HandChange> = {
   change: Change
   key: HandKey
-  card_id: number
+  card_id: string
   ctx: PlayContext
 }
 
@@ -42,7 +42,7 @@ export type Resolving<Change extends HandChange> = Opening<Change> & {
 export type HandChangeRule<Change extends HandChange> = {
   open: (opening: Opening<Change>) => ChangeStep | null
   resolve: (resolving: Resolving<Change>) => ChangeStep | null
-  choose: (pending: PendingChoice, option: number) => ChangeStep | null
+  choose: (pending: PendingChoice, option: string) => ChangeStep | null
 }
 
 type HandChangeRules = {
@@ -51,11 +51,11 @@ type HandChangeRules = {
 
 type TradeCard = Extract<HandChange, { kind: 'trade-card' }>
 
-function offered({ key, card_id }: Opening<TradeCard>, options: readonly number[]): ChangeStep {
+function offered({ key, card_id }: Opening<TradeCard>, options: readonly string[]): ChangeStep {
   return { pending: { key, kind: 'trade-card', card_id, options, open: true } }
 }
 
-function drawn(pool: readonly number[], rolls: readonly number[]): number[] {
+function drawn(pool: readonly string[], rolls: readonly number[]): string[] {
   const left = [...pool]
 
   return rolls.flatMap((roll) => {

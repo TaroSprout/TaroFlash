@@ -14,7 +14,7 @@ export type RecordRoundVars = { session_id: string; round: RoundResult }
 export type ChooseMoonVars = { session_id: string; moon: AwardableMoonKey }
 
 export type SaveReviewVars = {
-  card_id: number
+  card_id: string
   deck_id: string
   card: Review
   log: ReviewLog

@@ -15,18 +15,18 @@ import { NO_EFFECTS, type SliceInput, type Step } from './step'
 export type Handoff =
   | { phase: 'idle' }
   | { phase: 'flinging'; outgoing: StudyCard; side: FaceSide }
-  | { phase: 'dealing-in'; incoming_id: number; side: FaceSide }
-  | { phase: 'held'; incoming_id: number; side: FaceSide }
-  | { phase: 'flipping-in'; incoming_id: number; side: FaceSide }
+  | { phase: 'dealing-in'; incoming_id: string; side: FaceSide }
+  | { phase: 'held'; incoming_id: string; side: FaceSide }
+  | { phase: 'flipping-in'; incoming_id: string; side: FaceSide }
   | { phase: 'stowed' }
   | { phase: 'returning' }
-  | { phase: 'turning-up'; incoming_id: number; side: FaceSide }
+  | { phase: 'turning-up'; incoming_id: string; side: FaceSide }
 
 export type Stage = { handoff: Handoff }
 
 export type StageStep = Step<Stage, SfxEffect>
 
-type Incoming = Extract<Handoff, { incoming_id: number }>
+type Incoming = Extract<Handoff, { incoming_id: string }>
 
 type Away = Extract<Handoff, { phase: 'stowed' | 'returning' | 'turning-up' }>
 
@@ -36,7 +36,7 @@ type Landing = { held: boolean }
 
 type Waiting = 'held' | 'dealing-in'
 
-type Arrival = { incoming_id: number; phase: 'held' | 'flipping-in' }
+type Arrival = { incoming_id: string; phase: 'held' | 'flipping-in' }
 
 export const IDLE: Handoff = { phase: 'idle' }
 
@@ -115,7 +115,7 @@ function cardReturned(stage: Stage, session: StudySession): StageStep {
   return withHandoff(stage, turning, [RETURN_FLIP_SFX])
 }
 
-function dealingIn(stage: Stage, session: StudySession, incoming_id: number): StageStep {
+function dealingIn(stage: Stage, session: StudySession, incoming_id: string): StageStep {
   const dealing = incomingHandoff('dealing-in', session, incoming_id)
 
   return reconciled({ ...stage, handoff: dealing }, session)
@@ -178,7 +178,7 @@ function isWaitingIn(handoff: Handoff, waiting: Waiting): handoff is Incoming {
 function incomingHandoff(
   phase: Incoming['phase'],
   session: StudySession,
-  incoming_id: number
+  incoming_id: string
 ): Handoff {
   const incoming = activeCardOf(session)
   const side = startingSideOf(session, incoming)
@@ -186,7 +186,7 @@ function incomingHandoff(
   return { phase, incoming_id, side }
 }
 
-function startedOf(facts: readonly SessionFact[]): number | null {
+function startedOf(facts: readonly SessionFact[]): string | null {
   const started = facts.flatMap((fact) => (fact.kind === 'study-started' ? [fact.card_id] : []))
 
   return started.at(-1) ?? null

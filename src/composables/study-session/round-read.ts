@@ -41,6 +41,6 @@ export function cardTraitsOf(round: RoundState): CardTraits {
   return Object.fromEntries(traits)
 }
 
-export function isDealt(round: RoundState, card_id: number): boolean {
+export function isDealt(round: RoundState, card_id: string): boolean {
   return card_id in round.dealt
 }

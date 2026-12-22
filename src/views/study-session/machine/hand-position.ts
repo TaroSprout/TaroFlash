@@ -21,7 +21,7 @@ export function handPositionAfter(position: SessionPosition, step: HandStep): Se
 
 export function pouchFrom(
   position: SessionPosition,
-  active_card_id: number | undefined
+  active_card_id: string | undefined
 ): NavStep | null {
   if (position.phase !== 'study') return null
   if (position.stage === 'hand') return { pouch: position.overlay === null }

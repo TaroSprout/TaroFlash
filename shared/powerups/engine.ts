@@ -35,8 +35,8 @@ export type PowerUpState = {
 
 export type PlayAct =
   | { kind: 'play'; key: HandKey }
-  | { kind: 'rolled'; key: HandKey; card_id: number; rolls: readonly number[] }
-  | { kind: 'choose'; option: number }
+  | { kind: 'rolled'; key: HandKey; card_id: string; rolls: readonly number[] }
+  | { kind: 'choose'; option: string }
   | { kind: 'dismiss' }
 
 export type SpendAt = { kind: 'finish' } | { kind: 'play'; play: number; charge: number }
@@ -47,7 +47,7 @@ export type PlayOutcome = {
   state: PowerUpState
   roll?: Roll
   swap?: Swap
-  served?: number
+  served?: string
   spends: readonly Spend[]
 }
 
@@ -154,7 +154,7 @@ function resolved(
   return stepped(state, step)
 }
 
-function chosen(state: PowerUpState, option: number, ctx: PlayContext): PlayOutcome {
+function chosen(state: PowerUpState, option: string, ctx: PlayContext): PlayOutcome {
   const pending = pendingOf(state, ctx)
 
   if (!pending) return withState(state)

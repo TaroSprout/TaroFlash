@@ -9,15 +9,15 @@ export type AwardFact =
 
 export type ScoredFact = {
   kind: 'scored'
-  card_id: number
+  card_id: string
   passed: boolean
   payout: Payout
   standing: RoundStanding
 }
 
 export type SessionFact =
-  | { kind: 'card-served'; card_id: number }
-  | { kind: 'study-started'; card_id: number }
+  | { kind: 'card-served'; card_id: string }
+  | { kind: 'study-started'; card_id: string }
   | ScoredFact
   | AwardFact
 

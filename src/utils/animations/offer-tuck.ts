@@ -1,5 +1,5 @@
 export type TuckCard = {
-  card_id: number
+  card_id: string
   shift: number
   jitter_x: number
   tilt: number
@@ -11,8 +11,8 @@ export type TuckSize = {
 }
 
 export type Restack = {
-  before: number[]
-  after: number[]
+  before: string[]
+  after: string[]
 }
 
 type Pair = [number, number]
@@ -24,7 +24,7 @@ export function tuckOffsets(
   cards: TuckCard[],
   restack: Restack,
   size: TuckSize
-): Map<number, number> {
+): Map<string, number> {
   const pairs = flippedPairs(cards, restack)
   const clearances = pairs.map((pair) => clearanceOf(cards, pair, size))
   const spread = Math.max(0, ...clearances) * TUCK_SHARE
@@ -46,7 +46,7 @@ function flippedPairs(cards: TuckCard[], restack: Restack): Pair[] {
   return pairs.filter(([i, j]) => j > i && flipped([cards[i].card_id, cards[j].card_id], restack))
 }
 
-function flipped([a, b]: Pair, { before, after }: Restack): boolean {
+function flipped([a, b]: [string, string], { before, after }: Restack): boolean {
   const was_below = before.indexOf(a) < before.indexOf(b)
   const is_below = after.indexOf(a) < after.indexOf(b)
 

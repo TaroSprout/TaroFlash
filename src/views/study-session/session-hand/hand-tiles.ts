@@ -2,7 +2,7 @@ import type { CardTrait } from '@shared/card-traits'
 import type { CardTraits } from '@/composables/study-session'
 
 export type HandTile = {
-  card_id: number
+  card_id: string
   cover?: DeckCover
 }
 
@@ -32,6 +32,8 @@ const JITTER_Y_SALT = 0x7f4a7c15
 const HASH_MAX = 0xffffffff
 const MIX_FIRST = 0x85ebca6b
 const MIX_SECOND = 0xc2b2ae35
+const TEXT_HASH_START = 0x811c9dc5
+const TEXT_HASH_PRIME = 0x01000193
 const NO_TRAITS: readonly CardTrait[] = []
 
 export function handTilesOf(cards: readonly TileCard[], decks: readonly TileDeck[]): HandTile[] {
@@ -69,15 +71,16 @@ export function offerCardsOf<C extends Card>(
   return offer.flatMap(({ card_id }) => by_id.get(card_id) ?? [])
 }
 
-export function tileTiltOf(card_id: number): number {
-  const hash = fmix32(card_id)
+export function tileTiltOf(card_id: string): number {
+  const seed = textHash(card_id)
+  const hash = fmix32(seed)
   const unit = (hash >>> 1) / UNIT_SCALE
   const magnitude = MIN_TILT_DEG + TILT_SPAN_DEG * unit
 
   return hash & 1 ? -magnitude : magnitude
 }
 
-export function tileJitterOf(card_id: number): TileJitter {
+export function tileJitterOf(card_id: string): TileJitter {
   return {
     x: jitterOf(card_id, { salt: JITTER_X_SALT, reach: JITTER_X_PX }),
     y: jitterOf(card_id, { salt: JITTER_Y_SALT, reach: JITTER_Y_PX })
@@ -92,11 +95,24 @@ export function readingOrderOf(index: number, count: number): number {
   return row * cols + col
 }
 
-function jitterOf(card_id: number, { salt, reach }: { salt: number; reach: number }): number {
-  const hash = fmix32(card_id ^ salt)
+function jitterOf(card_id: string, { salt, reach }: { salt: number; reach: number }): number {
+  const seed = textHash(card_id)
+  const hash = fmix32(seed ^ salt)
   const unit = hash / HASH_MAX
 
   return Math.round((unit * 2 - 1) * reach)
+}
+
+function textHash(text: string): number {
+  let hash = TEXT_HASH_START
+
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index)
+
+    hash = Math.imul(hash ^ code, TEXT_HASH_PRIME)
+  }
+
+  return hash
 }
 
 function fmix32(seed: number): number {

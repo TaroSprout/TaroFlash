@@ -17,3 +17,7 @@ export function isString(value: unknown): value is string {
 export function isNonEmptyString(value: unknown): value is string {
   return isString(value) && value.length > 0
 }
+
+export function isStoredId(value: unknown): value is string | number {
+  return Number.isInteger(value) || isNonEmptyString(value)
+}

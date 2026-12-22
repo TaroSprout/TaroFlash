@@ -1,9 +1,9 @@
 import type { CardSelection } from '@/composables/card'
 import type { VirtualCardList } from '@/views/deck'
 
-export type DeleteArgs = { except_ids: number[] } | { cards: Card[] }
+export type DeleteArgs = { except_ids: string[] } | { cards: Card[] }
 
-export type MoveArgs = { card_ids: number[] } | { source_deck_id: string; except_ids: number[] }
+export type MoveArgs = { card_ids: string[] } | { source_deck_id: string; except_ids: string[] }
 
 /**
  * The saved cards the selection covers, of those scrolled into view.
@@ -32,7 +32,7 @@ export function loadedSelectedCards(
 export function collectCards(
   selection: Pick<CardSelection, 'filterSelected' | 'isCardSelected'>,
   list: Pick<VirtualCardList, 'persisted_cards' | 'findCard'>,
-  additional_card_id: number | undefined
+  additional_card_id: string | undefined
 ): Card[] {
   const selected = loadedSelectedCards(selection, list)
 
@@ -60,7 +60,7 @@ export function resolveDeleteArgs(
     'select_all_mode' | 'selected_count' | 'deselected_ids' | 'filterSelected' | 'isCardSelected'
   >,
   list: Pick<VirtualCardList, 'persisted_cards' | 'findCard'>,
-  additional_card_id?: number
+  additional_card_id?: string
 ): { count: number; args: DeleteArgs } | null {
   if (selection.select_all_mode.value) {
     return {
@@ -90,7 +90,7 @@ export function resolveMoveArgs(
   >,
   list: Pick<VirtualCardList, 'persisted_cards' | 'findCard'>,
   source_deck_id: string,
-  additional_card_id?: number
+  additional_card_id?: string
 ): { count: number; args: MoveArgs; preview_cards: Card[] } | null {
   if (selection.select_all_mode.value) {
     if (selection.selected_count.value === 0) return null

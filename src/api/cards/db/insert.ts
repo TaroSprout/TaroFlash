@@ -1,5 +1,6 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
+import { withTextId } from '@/utils/deck/text-ids'
 import { rankBetween } from '@/data/rank'
 import { fetchDeckTailRank } from './tail-rank'
 
@@ -26,7 +27,7 @@ async function lastPositionIn(deck_id: string): Promise<string> {
  * Owner and the per-deck card limit are both the database's to enforce; going
  * over the limit comes back as `PT402`.
  */
-export async function insertCard(params: InsertCardParams): Promise<{ id: number; rank: string }> {
+export async function insertCard(params: InsertCardParams): Promise<{ id: string; rank: string }> {
   const rank = params.rank ?? (await lastPositionIn(params.deck_id))
 
   const { data, error } = await supabase
@@ -46,5 +47,5 @@ export async function insertCard(params: InsertCardParams): Promise<{ id: number
     throw error
   }
 
-  return data
+  return withTextId(data)
 }

@@ -61,8 +61,8 @@ const { view, dispatch } = useStudySessionContext()
 const { cards, decks, card_traits } = view
 const { t } = useI18n()
 const motion = useMotionStore()
-const chosen_id = ref<number | null>(null)
-const stacked_by = ref<number | null>(null)
+const chosen_id = ref<string | null>(null)
+const stacked_by = ref<string | null>(null)
 const root = useTemplateRef<HTMLElement>('root')
 const choose_swap = motionTransition(
   (el) => offerChooseEnter(el, { instant: motion.prefers_reduced_motion }),
@@ -98,7 +98,7 @@ function isDimmed(card: OfferCardView): boolean {
   return chosen_id.value !== null && card.card_id !== chosen_id.value
 }
 
-function stackFor(top_id: number | null): OfferCardView[] {
+function stackFor(top_id: string | null): OfferCardView[] {
   const chosen_at = offered.value.findIndex((card) => card.card_id === top_id)
 
   if (chosen_at < 0) return [...offered.value].reverse()
@@ -124,7 +124,7 @@ function placementOf(card: OfferCardView): Record<string, string | number> {
   }
 }
 
-function choose(card_id: number) {
+function choose(card_id: string) {
   chosen_id.value = card_id
 
   const offsets = tuckOffsetsFor(card_id)
@@ -140,7 +140,7 @@ function choose(card_id: number) {
   restack = offerCardsRestack(risers, { apart, onBottom: applyStack, onDone: settleStack })
 }
 
-function tuckOffsetsFor(card_id: number): Map<number, number> {
+function tuckOffsetsFor(card_id: string): Map<string, number> {
   const tucks = offered.value.map((card) => ({ ...card, jitter_x: card.jitter.x }))
   const before = stackIds(stacked.value)
   const next = stackFor(card_id)
@@ -150,7 +150,7 @@ function tuckOffsetsFor(card_id: number): Map<number, number> {
   return tuckOffsets(tucks, { before, after }, size)
 }
 
-function dippingWith(offsets: Map<number, number>): HTMLElement[] {
+function dippingWith(offsets: Map<string, number>): HTMLElement[] {
   const ids = [...offsets.keys()]
   const tucked = ids.flatMap((id) => riserOf(id) ?? [])
   const all = [...dipping, ...tucked]
@@ -158,13 +158,13 @@ function dippingWith(offsets: Map<number, number>): HTMLElement[] {
   return [...new Set(all)]
 }
 
-function apartOf(riser: HTMLElement, offsets: Map<number, number>): number {
-  const card_id = cardIdOf(riser)
+function apartOf(riser: HTMLElement, offsets: Map<string, number>): number {
+  const card_id = riser.closest<HTMLElement>(OFFER_CARD)?.dataset.cardId
 
-  return offsets.get(card_id) ?? 0
+  return card_id === undefined ? 0 : (offsets.get(card_id) ?? 0)
 }
 
-function stackIds(stack: OfferCardView[]): number[] {
+function stackIds(stack: OfferCardView[]): string[] {
   return stack.map((card) => card.card_id)
 }
 
@@ -172,10 +172,6 @@ function cardSize(): TuckSize {
   const card = root.value?.querySelector<HTMLElement>(OFFER_CARD)
 
   return { width: card?.offsetWidth ?? 0, height: card?.offsetHeight ?? 0 }
-}
-
-function cardIdOf(riser: HTMLElement): number {
-  return Number(riser.closest<HTMLElement>(OFFER_CARD)?.dataset.cardId)
 }
 
 function applyStack() {
@@ -194,7 +190,7 @@ function settleStack() {
   dipping = []
 }
 
-function riserOf(card_id: number): HTMLElement | null {
+function riserOf(card_id: string): HTMLElement | null {
   const selector = `[data-card-id="${card_id}"] [data-offer-rise]`
 
   return root.value?.querySelector<HTMLElement>(selector) ?? null

@@ -129,12 +129,12 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
    * The promoted placeholders a deck-wide write clears: everything created
    * this session that the write wasn't told to leave alone.
    */
-  function promotedTempIdsExcept(except_ids: number[]): number[] {
+  function promotedTempIdsExcept(except_ids: string[]): string[] {
     const kept = new Set(except_ids)
 
     return list.temp_entries.value
       .map((entry) => entry.real_id)
-      .filter((id): id is number => id !== null && !kept.has(id))
+      .filter((id): id is string => id !== null && !kept.has(id))
   }
 
   function dropSelection() {
@@ -163,7 +163,7 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
    *
    * No-op when there's nothing to delete or the user dismisses the alert.
    */
-  async function onDeleteCards(additional_card_id?: number) {
+  async function onDeleteCards(additional_card_id?: string) {
     const resolved = resolveDeleteArgs(selection, list, additional_card_id)
 
     if (!resolved) return
@@ -200,7 +200,7 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
    * grid uses, so the card visibly leaves and the survivors slide into the gap
    * it opens rather than jumping across it. No-op when the card isn't found.
    */
-  async function onDeleteCardImmediate(card_id: number, card_el: HTMLElement) {
+  async function onDeleteCardImmediate(card_id: string, card_el: HTMLElement) {
     const card = list.findCard(card_id)
 
     if (!card) return
@@ -228,7 +228,7 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
    * both the row checkbox click and the "select" item-options action — the
    * latter passes no id to enter selection mode without altering anything.
    */
-  function onSelectCard(id?: number) {
+  function onSelectCard(id?: string) {
     if (modes.mode.value === 'select') emitSfx('ui.select')
     else modes.enter('select')
 
@@ -241,7 +241,7 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
    * destination deck. Select-all mode routes through the deck-wide BE path
    * so cards on unloaded pages still move.
    */
-  async function onMoveCards(additional_card_id?: number) {
+  async function onMoveCards(additional_card_id?: string) {
     const resolved = resolveMoveArgs(selection, list, deck_id, additional_card_id)
 
     if (!resolved) return

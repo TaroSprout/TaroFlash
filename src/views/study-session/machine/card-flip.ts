@@ -13,7 +13,7 @@ import {
 import type { SfxEffect } from './screen-effects'
 import { NO_EFFECTS, type SliceInput, type Step } from './step'
 
-export type Flip = { card_id: number; side: FaceSide }
+export type Flip = { card_id: string; side: FaceSide }
 
 type FlipStep = Step<Flip | null, SfxEffect>
 

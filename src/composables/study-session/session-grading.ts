@@ -94,11 +94,11 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
   }
 }
 
-export function saveConfirmed(record: SessionRecord, card_id: number): Transition {
+export function saveConfirmed(record: SessionRecord, card_id: string): Transition {
   return settleSave(record, card_id, 'saved')
 }
 
-export function saveFailed(record: SessionRecord, card_id: number): Transition {
+export function saveFailed(record: SessionRecord, card_id: string): Transition {
   const settled = settleSave(record, card_id, 'failed')
 
   if (settled.record === record) return settled
@@ -167,7 +167,7 @@ function targetOf(scheduler: FSRS): number {
   return Number.isFinite(target) ? target : FALLBACK_TARGET
 }
 
-function canGrade(record: SessionRecord, card_id: number): boolean {
+function canGrade(record: SessionRecord, card_id: string): boolean {
   return isServing(record) && activeId(record) === card_id
 }
 
@@ -204,7 +204,7 @@ function saveEffects(record: SessionRecord, scheduled: ScheduledGrade): SessionE
   return [{ kind: 'save', vars }]
 }
 
-function settleSave(record: SessionRecord, card_id: number, save: SaveStatus): Transition {
+function settleSave(record: SessionRecord, card_id: string, save: SaveStatus): Transition {
   if (entryOf(record, card_id)?.save !== 'pending') return noChange(record)
 
   const entries = record.entries.map((entry) =>
