@@ -115,7 +115,7 @@ describe('a database that did not open', () => {
     const write = decks.createDeck({ title: 'Early' })
     open(db)
 
-    await expect(write).resolves.toBeUndefined()
+    await expect(write).resolves.toEqual({ id: expect.any(String) })
     expect(await deckOwners()).toEqual([['Early', 'member-a']])
   })
 })
@@ -179,7 +179,9 @@ describe('what a write hands back', () => {
   test('a write that declares no response resolves to nothing', async () => {
     const { decks } = mountReady()
 
-    await expect(decks.createDeck({ title: 'Deck' })).resolves.toBeUndefined()
+    const edit = decks.editDeck({ id: 'missing', fields: { title: 'Deck' } })
+
+    await expect(edit).resolves.toBeUndefined()
   })
 
   test('closing a session and recording its round reach their writes', async () => {

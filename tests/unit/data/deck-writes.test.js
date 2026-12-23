@@ -75,6 +75,13 @@ afterEach(async () => {
 })
 
 describe('creating a deck', () => {
+  test('hands back the id of the deck it saved', async () => {
+    const created = await writes.createDeck(MEMBER, { title: 'Spanish' })
+
+    expect(created).toEqual({ id: expect.any(String) })
+    expect(await deckRow(created.id)).toMatchObject({ title: 'Spanish', member_id: MEMBER })
+  })
+
   test('inserts the member deck with its time and a rank key after the member highest', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(CREATED))

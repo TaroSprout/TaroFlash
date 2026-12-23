@@ -197,6 +197,10 @@ function buildCreate<
   }
 }
 
+function createdRow({ id }: { id: string }) {
+  return { id }
+}
+
 function buildEdit<T extends RowTable, E extends Column<T>>(editable: readonly E[]) {
   return ({ now }: WriteContext, input: EditRowInput<T, E>): EditRowArgs<T, E> => {
     const updated_at = now.toISOString()
@@ -228,7 +232,8 @@ export function defineRowWrites<
     name: names.create,
     format,
     build: build_create,
-    apply: apply_create
+    apply: apply_create,
+    respond: createdRow
   })
   const edit = defineWrite({ name: names.edit, format, build: build_edit, apply: apply_edit })
   const remove = defineWrite({
