@@ -4,15 +4,11 @@ import { ref } from 'vue'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { mockAlertWarn, mockNoticeError, mockRouterPush, mockDeleteDeck } = vi.hoisted(() => ({
+const { mockAlertWarn, mockNoticeError, mockDeleteDeck } = vi.hoisted(() => ({
   mockAlertWarn: vi.fn(),
   mockNoticeError: vi.fn(),
-  mockRouterPush: vi.fn(),
   mockDeleteDeck: vi.fn()
 }))
-
-// Created at module level (not inside vi.hoisted) so Vue's ref() is available.
-const mockDeletingRef = ref(false)
 
 vi.mock('@/composables/alert', () => ({
   useAlert: () => ({ warn: mockAlertWarn })
@@ -22,18 +18,8 @@ vi.mock('@/stores/notice-store', () => ({
   useNoticeStore: () => ({ error: mockNoticeError, success: vi.fn() })
 }))
 
-vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: mockRouterPush }),
-  useRoute: () => ({ name: 'dashboard', params: {} })
-}))
-
-vi.mock('@/composables/deck/editor', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useDeckEditor: () => ({
-    deleting: mockDeletingRef,
-    resetting_reviews: ref(false),
-    deleteDeck: mockDeleteDeck
-  })
+vi.mock('@/composables/data', () => ({
+  useDeckWrites: () => ({ deleteDeck: mockDeleteDeck })
 }))
 
 vi.mock('@/platform/media-query', () => ({
@@ -84,13 +70,11 @@ function confirmResponse(value) {
 beforeEach(() => {
   mockAlertWarn.mockReset()
   mockNoticeError.mockReset()
-  mockRouterPush.mockReset()
   mockDeleteDeck.mockReset()
-  mockDeleteDeck.mockResolvedValue(true)
-  mockDeletingRef.value = false
+  mockDeleteDeck.mockResolvedValue(undefined)
 })
 
-describe('DeckGridDeleteButton — press calls danger_actions.onDelete', () => {
+describe('DeckGridDeleteButton — press', () => {
   test('confirming the alert deletes the deck', async () => {
     confirmResponse(true)
     const wrapper = mountButton()
@@ -98,7 +82,7 @@ describe('DeckGridDeleteButton — press calls danger_actions.onDelete', () => {
     await wrapper.button.trigger('click')
     await flushPromises()
 
-    expect(mockDeleteDeck).toHaveBeenCalledTimes(1)
+    expect(mockDeleteDeck).toHaveBeenCalledExactlyOnceWith({ id: DECK.id })
   })
 
   test('cancelling the alert does not delete the deck', async () => {
@@ -113,27 +97,12 @@ describe('DeckGridDeleteButton — press calls danger_actions.onDelete', () => {
 
   test('a failed delete shows an error notice', async () => {
     confirmResponse(true)
-    mockDeleteDeck.mockResolvedValue(false)
+    mockDeleteDeck.mockRejectedValueOnce(new Error('write failed'))
     const wrapper = mountButton()
 
     await wrapper.button.trigger('click')
     await flushPromises()
 
     expect(mockNoticeError).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe('DeckGridDeleteButton — loading state', () => {
-  test('reflects danger_actions.deleting as the loading prop', () => {
-    mockDeletingRef.value = true
-    const wrapper = mountButton()
-    // UiButton renders the loading-dots icon only while loading is true.
-    expect(wrapper.loading_dots.exists()).toBe(true)
-  })
-
-  test('does not render the loading-dots icon when not deleting', () => {
-    mockDeletingRef.value = false
-    const wrapper = mountButton()
-    expect(wrapper.loading_dots.exists()).toBe(false)
   })
 })

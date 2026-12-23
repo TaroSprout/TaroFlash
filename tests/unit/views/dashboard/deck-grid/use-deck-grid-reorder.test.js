@@ -1,5 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { createApp, nextTick, ref } from 'vue'
+import { flushPromises } from '@vue/test-utils'
 
 // jsdom does not implement PointerEvent; shim it as a MouseEvent subclass so
 // clientX/clientY/pointerType/button are readable.
@@ -15,19 +16,17 @@ if (!globalThis.PointerEvent) {
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
 const {
-  mutateAsyncMock,
-  useMoveDeckMutationMock,
+  moveDeckMock,
   warnMock,
   useNoticeStoreMock,
   liftListItemMock,
   dropListItemMock,
   reorderDragState
 } = vi.hoisted(() => {
-  const mutateAsyncMock = vi.fn().mockResolvedValue(undefined)
+  const moveDeckMock = vi.fn()
   const warnMock = vi.fn()
   return {
-    mutateAsyncMock,
-    useMoveDeckMutationMock: vi.fn(() => ({ mutateAsync: mutateAsyncMock })),
+    moveDeckMock,
     warnMock,
     useNoticeStoreMock: vi.fn(() => ({ warn: warnMock })),
     liftListItemMock: vi.fn(),
@@ -39,7 +38,7 @@ const {
   }
 })
 
-vi.mock('@/api/decks', () => ({ useMoveDeckMutation: useMoveDeckMutationMock }))
+vi.mock('@/composables/data', () => ({ useDeckWrites: () => ({ moveDeck: moveDeckMock }) }))
 vi.mock('@/stores/notice-store', () => ({ useNoticeStore: useNoticeStoreMock }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key) => key }) }))
 vi.mock('@/utils/animations/list-item', () => ({
@@ -103,8 +102,18 @@ function makeGrid() {
 
 let app
 
+function mountReorder(decks) {
+  const mounted = withSetup(() => useDeckGridReorder(ref(makeGrid()), decks, ref(true)))
+  app = mounted.app
+  return mounted.result
+}
+
+function shownIds(reorder) {
+  return reorder.order.value.map(({ id }) => id)
+}
+
 beforeEach(() => {
-  mutateAsyncMock.mockReset().mockResolvedValue(undefined)
+  moveDeckMock.mockReset().mockResolvedValue(undefined)
   warnMock.mockClear()
   liftListItemMock.mockClear()
   dropListItemMock.mockClear()
@@ -120,75 +129,50 @@ afterEach(() => {
 // ── reorderDeck (the onReorder callback wired into useReorderDrag) ────────────
 
 describe('useDeckGridReorder — reorderDeck (via the captured onReorder callback)', () => {
-  test('anchors to the nearest saved deck in the list-without-the-dragged-deck and calls moveDeck mutateAsync', () => {
-    const grid_el = ref(makeGrid())
-    const decks = [deck(1), deck(2), deck(3), deck('new-key', { pending: true })]
-    ;({ app } = withSetup(() =>
-      useDeckGridReorder(
-        () => grid_el.value,
-        () => decks,
-        () => true
-      )
-    ))
+  test.each([
+    ['in the middle', 0, 1, { after: '2', before: '3' }, ['2', '1', '3']],
+    ['first', 2, 0, { after: null, before: '1' }, ['3', '1', '2']],
+    ['last', 0, 2, { after: '3', before: null }, ['2', '3', '1']]
+  ])('a deck dropped %s moves between its new neighbours', (_case, from, to, place, shown) => {
+    const decks = [deck(1), deck(2), deck(3)]
+    const reorder = mountReorder(() => decks)
 
-    reorderDragState.captured_opts.onReorder(0, 3)
+    reorderDragState.captured_opts.onReorder(from, to)
 
-    expect(mutateAsyncMock).toHaveBeenCalledWith({ deck_id: '1', anchor_id: '3', side: 'after' })
+    expect(moveDeckMock).toHaveBeenCalledExactlyOnceWith({ id: decks[from].id, ...place })
+    expect(shownIds(reorder)).toEqual(shown)
   })
 
-  test.each([
-    ['has no id', { title: 'no id' }],
-    ['is pending', deck('new-key', { pending: true })]
-  ])('is a no-op when the dragged deck %s', (_case, dragged) => {
-    const grid_el = ref(makeGrid())
-    const decks = [dragged, deck(2)]
-    ;({ app } = withSetup(() =>
-      useDeckGridReorder(
-        () => grid_el.value,
-        () => decks,
-        () => true
-      )
-    ))
+  test('a second drop before the list updates works from the order on screen', () => {
+    const decks = [deck(1), deck(2), deck(3)]
+    const reorder = mountReorder(() => decks)
 
+    reorderDragState.captured_opts.onReorder(0, 2)
     reorderDragState.captured_opts.onReorder(0, 1)
 
-    expect(mutateAsyncMock).not.toHaveBeenCalled()
+    expect(moveDeckMock).toHaveBeenLastCalledWith({ id: '2', after: '3', before: '1' })
+    expect(shownIds(reorder)).toEqual(['3', '2', '1'])
   })
 
-  test('is a no-op when resolveReorderAnchor cannot find a persisted neighbour', () => {
-    // Single deck — after removing the dragged deck, "without" is empty.
-    const grid_el = ref(makeGrid())
-    const decks = [deck(1)]
-    ;({ app } = withSetup(() =>
-      useDeckGridReorder(
-        () => grid_el.value,
-        () => decks,
-        () => true
-      )
-    ))
+  test('a lone deck is not moved', () => {
+    mountReorder(() => [deck(1)])
 
     reorderDragState.captured_opts.onReorder(0, 0)
 
-    expect(mutateAsyncMock).not.toHaveBeenCalled()
+    expect(moveDeckMock).not.toHaveBeenCalled()
   })
 
-  test('shows a warning toast when the mutation rejects', async () => {
-    mutateAsyncMock.mockRejectedValueOnce(new Error('network'))
-    const grid_el = ref(makeGrid())
+  test('a failed move shows a warning toast and puts the deck back', async () => {
+    moveDeckMock.mockRejectedValueOnce(new Error('write failed'))
     const decks = [deck(1), deck(2)]
-    ;({ app } = withSetup(() =>
-      useDeckGridReorder(
-        () => grid_el.value,
-        () => decks,
-        () => true
-      )
-    ))
+    const reorder = mountReorder(() => decks)
 
     reorderDragState.captured_opts.onReorder(0, 1)
-    await Promise.resolve()
-    await Promise.resolve()
+    expect(shownIds(reorder)).toEqual(['2', '1'])
+    await flushPromises()
 
-    expect(warnMock).toHaveBeenCalledWith('toast.warn.reorder-failed')
+    expect(warnMock).toHaveBeenCalledExactlyOnceWith('toast.warn.reorder-failed')
+    expect(shownIds(reorder)).toEqual(['1', '2'])
   })
 })
 

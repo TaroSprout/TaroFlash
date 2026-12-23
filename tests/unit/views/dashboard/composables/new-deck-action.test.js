@@ -1,12 +1,17 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 
-const { mockCreateDeck, mockEmitSfx } = vi.hoisted(() => ({
+const { mockCreateDeck, mockEmitSfx, mockNoticeError } = vi.hoisted(() => ({
   mockCreateDeck: vi.fn(),
-  mockEmitSfx: vi.fn()
+  mockEmitSfx: vi.fn(),
+  mockNoticeError: vi.fn()
 }))
 
-vi.mock('@/composables/deck/actions', () => ({
-  useDeckActions: () => ({ createDeck: mockCreateDeck })
+vi.mock('@/composables/data', () => ({
+  useDeckWrites: () => ({ createDeck: mockCreateDeck })
+}))
+
+vi.mock('@/stores/notice-store', () => ({
+  useNoticeStore: () => ({ error: mockNoticeError })
 }))
 
 vi.mock('@/sfx/bus', () => ({
@@ -29,18 +34,39 @@ async function loadUseNewDeckAction() {
 describe('useNewDeckAction', () => {
   beforeEach(() => {
     mockCreateDeck.mockReset()
-    mockCreateDeck.mockResolvedValue({ id: 1, title: 'New Deck' })
+    mockCreateDeck.mockResolvedValue(undefined)
     mockEmitSfx.mockClear()
+    mockNoticeError.mockClear()
   })
 
-  test('calls deck_actions.createDeck with a single argument, no options object', async () => {
+  test('writes the default deck to the device with no neighbours', async () => {
     const useNewDeckAction = await loadUseNewDeckAction()
     const { createNewDeck } = useNewDeckAction()
 
     await createNewDeck()
 
-    expect(mockCreateDeck).toHaveBeenCalledTimes(1)
-    expect(mockCreateDeck.mock.calls[0]).toHaveLength(1)
+    expect(mockCreateDeck).toHaveBeenCalledExactlyOnceWith({
+      title: 'deck.default-title',
+      study_config: {},
+      cover_config: expect.any(Object),
+      after: null,
+      before: null
+    })
+    expect(mockNoticeError).not.toHaveBeenCalled()
+  })
+
+  test('a failed create shows an error toast and lets the next one through', async () => {
+    mockCreateDeck.mockRejectedValueOnce(new Error('write failed'))
+    const useNewDeckAction = await loadUseNewDeckAction()
+    const { creating_deck, createNewDeck } = useNewDeckAction()
+
+    await createNewDeck()
+
+    expect(mockNoticeError).toHaveBeenCalledExactlyOnceWith('toast.error.deck-create-failed')
+    expect(creating_deck.value).toBe(false)
+
+    await createNewDeck()
+    expect(mockCreateDeck).toHaveBeenCalledTimes(2)
   })
 
   test('sets creating_deck to true while the create is in flight, then back to false', async () => {
@@ -56,7 +82,7 @@ describe('useNewDeckAction', () => {
     const pending = createNewDeck()
     expect(creating_deck.value).toBe(true)
 
-    resolveCreate({ id: 1, title: 'New Deck' })
+    resolveCreate()
     await pending
 
     expect(creating_deck.value).toBe(false)
@@ -77,7 +103,7 @@ describe('useNewDeckAction', () => {
 
     const second = createNewDeck()
 
-    resolveCreate({ id: 1, title: 'New Deck' })
+    resolveCreate()
     await Promise.all([first, second])
 
     expect(mockCreateDeck).toHaveBeenCalledTimes(1)
@@ -111,7 +137,7 @@ describe('useNewDeckAction', () => {
       await mobile_footer_instance.createNewDeck()
       expect(mockCreateDeck).toHaveBeenCalledTimes(1)
 
-      resolveCreate({ id: 1, title: 'New Deck' })
+      resolveCreate()
       await first
     })
 

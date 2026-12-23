@@ -19,16 +19,9 @@ const decksDataRef = ref([])
 const decksErrorRef = ref(null)
 const useAudioReaderRef = ref(false)
 
-vi.mock('@/api/decks', () => ({
-  useMemberDecksQuery: () => ({ data: decksDataRef, error: decksErrorRef }),
-  // Not exercised here (DeckGrid is stubbed by name below) — only needs to
-  // exist so the real deck-grid module graph (statically imported for the
-  // stub-by-name resolution) can resolve this named import. That graph now
-  // reaches deck-grid/delete-button.vue -> composables/deck/editor.ts, which
-  // imports useDeleteDeckMutation.
-  useMoveDeckMutation: () => ({ mutateAsync: () => Promise.resolve() }),
-  useDeleteDeckMutation: () => ({ mutateAsync: () => Promise.resolve() }),
-  useUpsertDeckMutation: () => ({ mutateAsync: () => Promise.resolve() })
+vi.mock('@/composables/data', () => ({
+  useDecks: () => ({ data: decksDataRef, error: decksErrorRef }),
+  useDeckWrites: () => ({})
 }))
 
 vi.mock('@/sfx/bus', () => ({
@@ -62,10 +55,6 @@ vi.mock('vue-router', () => ({
 vi.mock('@/composables/dock/declarations', async (importOriginal) => ({
   ...(await importOriginal()),
   useDockDeclaration: mockUseDockDeclaration
-}))
-
-vi.mock('@/composables/deck/actions', () => ({
-  useDeckActions: () => ({ createDeck: vi.fn() })
 }))
 
 vi.mock('@/overlay/modals', async (importOriginal) => ({
@@ -167,8 +156,8 @@ import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
-function makeDeck(id, { card_count = 1, rank = id, created_at, updated_at, pending = false } = {}) {
-  return { id, title: `Deck ${id}`, card_count, rank, created_at, updated_at, pending }
+function makeDeck(id, { card_count = 1, created_at, updated_at } = {}) {
+  return { id, title: `Deck ${id}`, card_count, created_at, updated_at }
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -201,14 +190,10 @@ beforeEach(() => {
 })
 
 describe('DashboardIndex — deck ordering', () => {
-  test('sorts decks by rank ascending before passing to DeckGrid', () => {
-    decksDataRef.value = [
-      makeDeck(3, { rank: 30 }),
-      makeDeck(1, { rank: 10 }),
-      makeDeck(2, { rank: 20 })
-    ]
+  test('custom order hands DeckGrid the decks as read', () => {
+    decksDataRef.value = [makeDeck(3), makeDeck(1), makeDeck(2)]
     const wrapper = mountDashboard()
-    expect(wrapper.deck_grid.props('decks').map((d) => d.id)).toEqual([1, 2, 3])
+    expect(wrapper.deck_grid.props('decks').map((d) => d.id)).toEqual([3, 1, 2])
   })
 
   test('sorts decks by created_at descending when sort-options emits date-created', async () => {
@@ -238,57 +223,12 @@ describe('DashboardIndex — deck ordering', () => {
   })
 })
 
-describe('DashboardIndex — pending decks always sort last', () => {
-  test('a pending deck sits after every settled deck under rank sort, regardless of its own rank', () => {
-    decksDataRef.value = [
-      makeDeck(1, { rank: 10 }),
-      makeDeck(2, { rank: 20, pending: true }),
-      makeDeck(3, { rank: 30 })
-    ]
-    const wrapper = mountDashboard()
-    expect(wrapper.deck_grid.props('decks').map((d) => d.id)).toEqual([1, 3, 2])
-  })
-
-  test('a pending deck sits last under date-created sort too, regardless of its own created_at', async () => {
+describe('DashboardIndex — edit mode forces rank order', () => {
+  test('entering edit mode returns the grid to the order as read regardless of the chosen sort, and leaving restores it', async () => {
     decksDataRef.value = [
       makeDeck(1, { created_at: '2026-01-01' }),
-      makeDeck(2, { created_at: '2026-05-01', pending: true }),
-      makeDeck(3, { created_at: '2026-02-01' })
-    ]
-    const wrapper = mountDashboard()
-    wrapper.sort_options.vm.$emit('select', 'date-created')
-    await nextTick()
-
-    expect(wrapper.deck_grid.props('decks').map((d) => d.id)).toEqual([3, 1, 2])
-  })
-
-  test('a pending deck still sits last while in edit mode (custom/rank sort)', async () => {
-    decksDataRef.value = [makeDeck(1, { rank: 10, pending: true }), makeDeck(2, { rank: 20 })]
-    const wrapper = mountDashboard()
-    await wrapper.deck_grid.trigger('contextmenu')
-
-    expect(wrapper.deck_grid.props('decks').map((d) => d.id)).toEqual([2, 1])
-  })
-
-  test('multiple pending decks all land after the settled ones', () => {
-    decksDataRef.value = [
-      makeDeck(1, { rank: 10, pending: true }),
-      makeDeck(2, { rank: 20 }),
-      makeDeck(3, { rank: 5, pending: true })
-    ]
-    const wrapper = mountDashboard()
-    const ids = wrapper.deck_grid.props('decks').map((d) => d.id)
-    expect(ids.at(-1)).not.toBe(2)
-    expect(ids.indexOf(2)).toBe(0)
-  })
-})
-
-describe('DashboardIndex — edit mode forces rank order', () => {
-  test('entering edit mode reorders the grid to rank ascending regardless of the chosen sort, and leaving restores it', async () => {
-    decksDataRef.value = [
-      makeDeck(3, { rank: 30, created_at: '2026-03-01' }),
-      makeDeck(1, { rank: 10, created_at: '2026-01-01' }),
-      makeDeck(2, { rank: 20, created_at: '2026-02-01' })
+      makeDeck(3, { created_at: '2026-03-01' }),
+      makeDeck(2, { created_at: '2026-02-01' })
     ]
     const wrapper = mountDashboard()
 
@@ -297,7 +237,7 @@ describe('DashboardIndex — edit mode forces rank order', () => {
     expect(wrapper.deck_grid.props('decks').map((d) => d.id)).toEqual([3, 2, 1])
 
     await wrapper.deck_grid.trigger('contextmenu')
-    expect(wrapper.deck_grid.props('decks').map((d) => d.id)).toEqual([1, 2, 3])
+    expect(wrapper.deck_grid.props('decks').map((d) => d.id)).toEqual([1, 3, 2])
 
     await pressEsc()
     expect(wrapper.deck_grid.props('decks').map((d) => d.id)).toEqual([3, 2, 1])
@@ -412,16 +352,16 @@ describe('DashboardIndex — audio-reader-section gated on useAudioReader', () =
 })
 
 describe('DashboardIndex — decks error watch', () => {
-  test('calls notice.error when decks query returns an error', async () => {
+  test.each(['query', 'busy', 'newer', 'failed'])('only query toasts: %s', async (reason) => {
     mountDashboard()
-    decksErrorRef.value = { message: 'Network error' }
+    decksErrorRef.value = { reason }
     await Promise.resolve()
-    expect(noticeErrorMock).toHaveBeenCalledWith('dashboard.decks-load-error')
+    expect(noticeErrorMock.mock.calls.length > 0).toBe(reason === 'query')
   })
 })
 
 describe('DashboardIndex — skeleton gating', () => {
-  test('renders dashboard-skeleton while useMemberDecksQuery data is undefined', () => {
+  test('renders dashboard-skeleton until the first deck list arrives', () => {
     decksDataRef.value = undefined
     const wrapper = mountDashboard()
     expect(SlotProbe.in(wrapper, 'dashboard-skeleton-stub').exists).toBe(true)
@@ -444,7 +384,7 @@ describe('DashboardIndex — skeleton gating', () => {
     decksDataRef.value = undefined
     const wrapper = mountDashboard()
 
-    decksErrorRef.value = { message: 'Network error' }
+    decksErrorRef.value = { reason: 'query' }
     await Promise.resolve()
 
     expect(noticeErrorMock).toHaveBeenCalledWith('dashboard.decks-load-error')

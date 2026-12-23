@@ -71,10 +71,6 @@ describe('deck defaults', () => {
       expect(buildNewDeckPayload('My Deck').title).toBe('My Deck')
     })
 
-    test('applies the is_public default', () => {
-      expect(buildNewDeckPayload('My Deck').is_public).toBe(DECK_SETTINGS_DEFAULTS.is_public)
-    })
-
     test('applies an empty study_config default', () => {
       expect(buildNewDeckPayload('My Deck').study_config).toEqual({})
     })

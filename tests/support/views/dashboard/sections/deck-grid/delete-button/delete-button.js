@@ -9,8 +9,4 @@ export class DeckGridDeleteButton extends Section {
   get button() {
     return this.el('deck-delete-button')
   }
-
-  get loading_dots() {
-    return this.root.find('[data-testid="ui-kit-icon"][alt="loading-dots"]')
-  }
 }
