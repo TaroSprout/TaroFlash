@@ -25,10 +25,6 @@ export class MoveCardsSkeletonRow extends Section {
 export class MoveCardsDeckRow extends Section {
   static map = MOVE_CARDS_PARTS
 
-  get full_label() {
-    return this.el('deck-full-label')
-  }
-
   get radio() {
     return this.root.findComponent({ name: 'UiRadio' })
   }

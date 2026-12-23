@@ -71,11 +71,6 @@ describe('deck-hero/study-button', () => {
     expect(studyBtn(wrapper).attributes('disabled')).toBeDefined()
   })
 
-  test('study button is disabled when the deck is locked', () => {
-    const wrapper = mount({ is_locked: true })
-    expect(studyBtn(wrapper).attributes('disabled')).toBeDefined()
-  })
-
   test('study button is disabled when the disabled prop is set', () => {
     const wrapper = DeckHeroStudyButton.mount({
       shallow: true,

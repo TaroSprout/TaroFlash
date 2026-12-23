@@ -152,40 +152,6 @@ describe('useMemberStore', () => {
     expect(store.preferences.accessibility).toEqual({ left_hand: false })
   })
 
-  // ── deck_limit / cards_per_deck_limit — null-safe against the plans embed
-
-  describe('deck_limit / cards_per_deck_limit', () => {
-    test('reads limits from the embedded plans object when present', () => {
-      sessionUser.value = { id: 'user-1' }
-      memberRef.value = { id: 'user-1', plans: { deck_limit: 5, cards_per_deck_limit: 200 } }
-
-      const store = useMemberStore()
-
-      expect(store.deck_limit).toBe(5)
-      expect(store.cards_per_deck_limit).toBe(200)
-    })
-
-    test('falls back to null when plans is null (e.g. inactive plan row)', () => {
-      sessionUser.value = { id: 'user-1' }
-      memberRef.value = { id: 'user-1', plans: null }
-
-      const store = useMemberStore()
-
-      expect(store.deck_limit).toBeNull()
-      expect(store.cards_per_deck_limit).toBeNull()
-    })
-
-    test('falls back to null when plans is undefined (e.g. member query has no data yet)', () => {
-      sessionUser.value = { id: 'user-1' }
-      memberRef.value = null
-
-      const store = useMemberStore()
-
-      expect(store.deck_limit).toBeNull()
-      expect(store.cards_per_deck_limit).toBeNull()
-    })
-  })
-
   // ── profile_missing — deleted account with a still-valid JWT ───────────────
 
   describe('profile_missing', () => {

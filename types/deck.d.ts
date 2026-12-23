@@ -28,9 +28,6 @@ type Deck = {
   has_image?: boolean
   card_count?: number
   rank?: number
-  is_locked?: boolean
-  // Scheduled deletion date for a locked deck; null outside grace.
-  locked_delete_at?: string | null
   // Client-only: true while an optimistically-created deck's write is still
   // in flight. Never set by the server, never sent to it.
   pending?: boolean

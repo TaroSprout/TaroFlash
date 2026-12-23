@@ -8,8 +8,6 @@ import UiButton from '@/components/ui-kit/button/index.vue'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
 import { DialogCardHeader, DialogCardToolbar } from '@/components/layout-kit/dialog-card'
 import UiOptionsPanel, { type OptionsPanelEntry } from '@/components/ui-kit/options-panel/index.vue'
-import { useCardLimitGate } from '@/composables/card'
-import { useCan } from '@/composables/can'
 import { useNoticeStore } from '@/stores/notice-store'
 import { emitSfx } from '@/sfx/bus'
 import { SKELETON_COVER } from '@/utils/cover'
@@ -35,7 +33,6 @@ const { close } = useLayerContext()
 
 const SKELETON_ROW_COUNT = 4
 
-const can = useCan()
 const { data: decks, status, refetch } = useMemberDecksQuery()
 const selected_deck_id = ref<string | undefined>(undefined)
 const moving = ref(false)
@@ -51,20 +48,13 @@ const title = computed(() => {
 /** The real count of cards being moved — the title's count may read 0 for a blank placeholder card. */
 const moving_count = computed(() => count ?? cards.length)
 
-const target_deck = computed(() => decks.value?.find((deck) => deck.id === selected_deck_id.value))
-const { guardAddCards, handleLimitError } = useCardLimitGate(target_deck)
 const notice = useNoticeStore()
-
-/** True when moving `moving_count` cards here would exceed the plan's per-deck cap. */
-function isDeckFull(deck: Deck) {
-  return !can.addCards(deck.card_count ?? 0, moving_count.value)
-}
 
 const entries = computed<OptionsPanelEntry[]>(() =>
   (decks.value ?? []).map((deck) => ({
     value: deck.id,
     label: deck.title ?? '',
-    disabled: deck.id === current_deck_id || isDeckFull(deck)
+    disabled: deck.id === current_deck_id
   }))
 )
 
@@ -74,15 +64,14 @@ function deckFor(value: string) {
 
 async function onMove() {
   if (!selected_deck_id.value) return
-  if (!(await guardAddCards(moving_count.value))) return
 
   moving.value = true
   try {
     await move(selected_deck_id.value)
     notice.success({ key: 'toast.success.cards-moved', params: { count: moving_count.value } })
     close({ deck_id: selected_deck_id.value })
-  } catch (error) {
-    if (!handleLimitError(error)) notice.error('toast.error.move-cards-failed')
+  } catch {
+    notice.error('toast.error.move-cards-failed')
   } finally {
     moving.value = false
   }
@@ -176,15 +165,7 @@ watch(status, (current) => {
       </template>
 
       <template #trailing="{ entry }">
-        <span
-          v-if="isDeckFull(deckFor(entry.value)) && entry.value !== current_deck_id"
-          data-testid="move-cards__deck-full-label"
-          class="text-sm"
-        >
-          {{ t('move-cards-modal.deck-full-label') }}
-        </span>
         <ui-radio
-          v-else
           class="group-hover/tappable:bg-(--color-accent)!"
           :class="{ 'opacity-20': entry.value === current_deck_id }"
           data-palette="brand"

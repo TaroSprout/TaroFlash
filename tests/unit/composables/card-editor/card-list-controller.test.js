@@ -19,9 +19,7 @@ const {
   modalOpenMock,
   alertWarnMock,
   emitSfxMock,
-  useInfiniteScrollMock,
-  guardAddCardsMock,
-  handleLimitErrorMock
+  useInfiniteScrollMock
 } = vi.hoisted(() => ({
   cardsInfiniteQueryMock: vi.fn(),
   allCardsRefetchMock: vi.fn().mockResolvedValue({ data: [] }),
@@ -37,9 +35,7 @@ const {
   modalOpenMock: vi.fn(),
   alertWarnMock: vi.fn(),
   emitSfxMock: vi.fn(),
-  useInfiniteScrollMock: vi.fn(),
-  guardAddCardsMock: vi.fn().mockResolvedValue(true),
-  handleLimitErrorMock: vi.fn().mockReturnValue(false)
+  useInfiniteScrollMock: vi.fn()
 }))
 
 vi.mock('@/api/cards', () => ({
@@ -75,13 +71,6 @@ vi.mock('@/composables/alert', () => ({
 
 vi.mock('@/overlay/open', () => ({
   useOverlay: () => ({ open: modalOpenMock })
-}))
-
-vi.mock('@/composables/card/limit-gate', () => ({
-  useCardLimitGate: () => ({
-    guardAddCards: guardAddCardsMock,
-    handleLimitError: handleLimitErrorMock
-  })
 }))
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
@@ -162,13 +151,9 @@ function makeController(
     ...controller.list,
     ...controller.selection,
     ...controller.actions,
-    // Re-expose gated wrappers after the list spread so tests can call the
-    // gated versions (addCard/appendCard/prependCard with the limit gate) via
-    // ctrl.gated_addCard etc. The list spread above overwrites the ungated
-    // versions onto the same keys — these aliases preserve the gated surface.
-    gated_addCard: controller.addCard,
-    gated_appendCard: controller.appendCard,
-    gated_prependCard: controller.prependCard,
+    controller_addCard: controller.addCard,
+    controller_appendCard: controller.appendCard,
+    controller_prependCard: controller.prependCard,
     // Expose controller-level addCardAtTop and claimFocus (not spread from list)
     addCardAtTop: controller.addCardAtTop,
     claimFocus: controller.claimFocus,
@@ -201,10 +186,6 @@ describe('useCardListController', () => {
     alertWarnMock.mockReset()
     emitSfxMock.mockReset()
     useInfiniteScrollMock.mockReset()
-    guardAddCardsMock.mockReset()
-    guardAddCardsMock.mockResolvedValue(true)
-    handleLimitErrorMock.mockReset()
-    handleLimitErrorMock.mockReturnValue(false)
     mockNotice.warn.mockReset()
   })
 
@@ -297,84 +278,40 @@ describe('useCardListController', () => {
       expect(ids[0]).not.toBe(ids[1])
     })
 
-    // Gate tests use the controller's gated addCard/appendCard/prependCard directly
-    // (not the spread-in list.addCard) so the guardAddCards call path is exercised.
-    // Gate tests use gated_addCard/appendCard/prependCard — aliases preserved in
-    // makeController after the list spread (list spread overwrites the same keys).
-    test('does not stage a temp card when guardAddCards resolves false', async () => {
-      const { gated_addCard, all_cards } = makeController()
-      guardAddCardsMock.mockResolvedValue(false)
-      await gated_addCard()
-      expect(all_cards.value).toHaveLength(0)
-    })
-
-    test('stages a temp card when guardAddCards resolves true', async () => {
-      const { gated_addCard, all_cards } = makeController()
-      guardAddCardsMock.mockResolvedValue(true)
-      await gated_addCard()
-      expect(all_cards.value).toHaveLength(1)
-    })
-
-    test('appendCard calls list.addCard with the target as left neighbor when gate passes', async () => {
-      const { gated_appendCard, all_cards } = makeController([
+    test('appendCard calls list.addCard with the target as left neighbor', () => {
+      const { controller_appendCard, all_cards } = makeController([
         makeCard({ id: 100 }),
         makeCard({ id: 200 })
       ])
-      guardAddCardsMock.mockResolvedValue(true)
-      await gated_appendCard(100)
+      controller_appendCard(100)
       expect(all_cards.value.map((c) => c.id)).toEqual([100, all_cards.value[1].id, 200])
     })
 
-    test('prependCard calls list.addCard with the target as right neighbor when gate passes', async () => {
-      const { gated_prependCard, all_cards } = makeController([
+    test('prependCard calls list.addCard with the target as right neighbor', () => {
+      const { controller_prependCard, all_cards } = makeController([
         makeCard({ id: 100 }),
         makeCard({ id: 200 })
       ])
-      guardAddCardsMock.mockResolvedValue(true)
-      await gated_prependCard(200)
+      controller_prependCard(200)
       expect(all_cards.value.map((c) => c.id)).toEqual([100, all_cards.value[1].id, 200])
-    })
-
-    test('appendCard does not stage a card when guardAddCards resolves false', async () => {
-      const { gated_appendCard, all_cards } = makeController([makeCard({ id: 100 })])
-      guardAddCardsMock.mockResolvedValue(false)
-      await gated_appendCard(100)
-      expect(all_cards.value).toHaveLength(1)
-    })
-
-    test('prependCard does not stage a card when guardAddCards resolves false', async () => {
-      const { gated_prependCard, all_cards } = makeController([makeCard({ id: 100 })])
-      guardAddCardsMock.mockResolvedValue(false)
-      await gated_prependCard(100)
-      expect(all_cards.value).toHaveLength(1)
     })
   })
 
   // ── addCardAtTop ──────────────────────────────────────────────────────────
 
   describe('addCardAtTop', () => {
-    test('stages a card at the top of all_cards when gate passes', async () => {
+    test('stages a card at the top of all_cards', () => {
       const { addCardAtTop, all_cards } = makeController([makeCard({ id: 100 })])
-      guardAddCardsMock.mockResolvedValue(true)
-      await addCardAtTop()
+      addCardAtTop()
       expect(all_cards.value[0].id).toMatch(/^-\d+$/)
       expect(all_cards.value[1].id).toBe(100)
-    })
-
-    test('does not stage a card when guardAddCards resolves false', async () => {
-      const { addCardAtTop, all_cards } = makeController([makeCard({ id: 100 })])
-      guardAddCardsMock.mockResolvedValue(false)
-      await addCardAtTop()
-      expect(all_cards.value).toHaveLength(1)
-      expect(all_cards.value[0].id).toBe(100)
     })
 
     test('sets pending_focus_client_id in the same synchronous block as staging', async () => {
       // Verify claimFocus returns true for the staged card immediately after addCardAtTop
       // (no await between staging and target assignment in the source — this test pins that)
       const { addCardAtTop, claimFocus, all_cards } = makeController([makeCard({ id: 100 })])
-      guardAddCardsMock.mockResolvedValue(true)
-      await addCardAtTop()
+      addCardAtTop()
       const staged_client_id = all_cards.value[0].client_id
       expect(claimFocus(staged_client_id)).toBe(true)
     })
@@ -388,20 +325,18 @@ describe('useCardListController', () => {
       expect(claimFocus('some-id')).toBe(false)
     })
 
-    test('returns true exactly once for the staged card client_id', async () => {
+    test('returns true exactly once for the staged card client_id', () => {
       const { addCardAtTop, claimFocus, all_cards } = makeController([makeCard({ id: 100 })])
-      guardAddCardsMock.mockResolvedValue(true)
-      await addCardAtTop()
+      addCardAtTop()
       const staged_client_id = all_cards.value[0].client_id
       expect(claimFocus(staged_client_id)).toBe(true)
       // Second call for the same id must return false (one-shot)
       expect(claimFocus(staged_client_id)).toBe(false)
     })
 
-    test('returns false for a different client_id than the one staged', async () => {
+    test('returns false for a different client_id than the one staged', () => {
       const { addCardAtTop, claimFocus } = makeController([makeCard({ id: 100 })])
-      guardAddCardsMock.mockResolvedValue(true)
-      await addCardAtTop()
+      addCardAtTop()
       expect(claimFocus('other-id')).toBe(false)
     })
   })
@@ -409,10 +344,9 @@ describe('useCardListController', () => {
   // ── claimGrow — the reveal target, staged only by addCardAtTop ──────────────
 
   describe('claimGrow', () => {
-    test('returns true once for a card staged by addCardAtTop (freshly added)', async () => {
+    test('returns true once for a card staged by addCardAtTop (freshly added)', () => {
       const { addCardAtTop, claimGrow, all_cards } = makeController([makeCard({ id: 100 })])
-      guardAddCardsMock.mockResolvedValue(true)
-      await addCardAtTop()
+      addCardAtTop()
       const staged_client_id = all_cards.value[0].client_id
       expect(claimGrow(staged_client_id)).toBe(true)
       // One-shot: a second claim returns false
@@ -450,30 +384,34 @@ describe('useCardListController', () => {
   // ── create seam — every desktop add path requests autofocus + grow-in ────────
 
   describe('create seam autofocus', () => {
-    test('gated appendCard flags the staged card for autofocus', async () => {
-      const { gated_appendCard, claimFocus, all_cards } = makeController([makeCard({ id: 100 })])
-      await gated_appendCard(100)
+    test('controller appendCard flags the staged card for autofocus', () => {
+      const { controller_appendCard, claimFocus, all_cards } = makeController([
+        makeCard({ id: 100 })
+      ])
+      controller_appendCard(100)
       const staged_client_id = all_cards.value.find((c) => c.id < 0).client_id
       expect(claimFocus(staged_client_id)).toBe(true)
     })
 
-    test('gated prependCard flags the staged card for autofocus', async () => {
-      const { gated_prependCard, claimFocus, all_cards } = makeController([makeCard({ id: 100 })])
-      await gated_prependCard(100)
+    test('controller prependCard flags the staged card for autofocus', () => {
+      const { controller_prependCard, claimFocus, all_cards } = makeController([
+        makeCard({ id: 100 })
+      ])
+      controller_prependCard(100)
       const staged_client_id = all_cards.value.find((c) => c.id < 0).client_id
       expect(claimFocus(staged_client_id)).toBe(true)
     })
 
-    test('addCardAtTop (empty-state / toolbar path) flags the staged card for autofocus', async () => {
+    test('addCardAtTop (empty-state / toolbar path) flags the staged card for autofocus', () => {
       const { addCardAtTop, claimFocus, all_cards } = makeController()
-      await addCardAtTop()
+      addCardAtTop()
       const staged_client_id = all_cards.value[0].client_id
       expect(claimFocus(staged_client_id)).toBe(true)
     })
 
-    test('gated addCard (mobile path) does NOT flag the staged card — the dock owns focus', async () => {
-      const { gated_addCard, claimFocus, all_cards } = makeController([makeCard({ id: 100 })])
-      await gated_addCard()
+    test('controller addCard (mobile path) does NOT flag the staged card — the dock owns focus', () => {
+      const { controller_addCard, claimFocus, all_cards } = makeController([makeCard({ id: 100 })])
+      controller_addCard()
       const staged_client_id = all_cards.value.find((c) => c.id < 0).client_id
       expect(claimFocus(staged_client_id)).toBe(false)
     })
@@ -534,54 +472,23 @@ describe('useCardListController', () => {
       expect(saving.value).toBe(false)
     })
 
+    test('an insert rejection propagates, clears saving, and leaves the temp staged', async () => {
+      insertCardMock.mockRejectedValueOnce(new Error('boom'))
+      const { addCard, all_cards, updateCard, saving } = makeController()
+      addCard()
+      const temp_id = all_cards.value[0].id
+      await expect(updateCard(temp_id, { front_text: 'X' })).rejects.toThrow('boom')
+      expect(saving.value).toBe(false)
+      expect(all_cards.value.find((c) => c.id === temp_id)).toBeDefined()
+    })
+
     test('resets saving even if saveCard rejects', async () => {
       saveCardMock.mockRejectedValueOnce(new Error('boom'))
       const { updateCard, saving } = makeController([makeCard({ id: 1 })])
       await expect(updateCard(1, { front_text: 'X' })).rejects.toThrow('boom')
       expect(saving.value).toBe(false)
     })
-
-    // A staged temp can slip past the stage-time guardAddCards check (stale
-    // card_count, concurrent edits on another device) and get rejected by the
-    // backend's enforce_deck_card_limit on the INSERT. The insert path routes
-    // that rejection through handleLimitError so the upgrade alert still fires.
-    test('routes a card-limit insert rejection through handleLimitError instead of throwing', async () => {
-      const limit_error = { code: 'PT402' }
-      insertCardMock.mockRejectedValueOnce(limit_error)
-      handleLimitErrorMock.mockReturnValueOnce(true)
-      const { addCard, all_cards, updateCard, saving } = makeController()
-      addCard()
-      const temp_id = all_cards.value[0].id
-      await updateCard(temp_id, { front_text: 'X' })
-      expect(handleLimitErrorMock).toHaveBeenCalledWith(limit_error)
-      expect(saving.value).toBe(false)
-    })
-
-    test('leaves the temp card staged when the insert is rejected by the card limit', async () => {
-      insertCardMock.mockRejectedValueOnce({ code: 'PT402' })
-      handleLimitErrorMock.mockReturnValueOnce(true)
-      const { addCard, all_cards, updateCard } = makeController()
-      addCard()
-      const temp_id = all_cards.value[0].id
-      await updateCard(temp_id, { front_text: 'X' })
-      // Still a temp (real_id null) so an upgrade-then-retry re-runs the INSERT.
-      expect(all_cards.value.find((c) => c.id === temp_id)).toBeDefined()
-    })
-
-    test('rethrows a non-limit insert rejection so generic error handling still runs', async () => {
-      insertCardMock.mockRejectedValueOnce(new Error('boom'))
-      handleLimitErrorMock.mockReturnValueOnce(false)
-      const { addCard, all_cards, updateCard, saving } = makeController()
-      addCard()
-      const temp_id = all_cards.value[0].id
-      await expect(updateCard(temp_id, { front_text: 'X' })).rejects.toThrow('boom')
-      expect(saving.value).toBe(false)
-    })
   })
-
-  // ── persistEdit's vanished-entry guard — a staged entry can leave the list
-  // mid-flight either because it was retired (real_id already set) or refused
-  // by the cap (real_id still null); only the latter is a true no-op. ───────
 
   describe('persistEdit — a staged entry vanishing from the list mid-edit', () => {
     // the entry is gone by the time persistEdit re-reads it — the
@@ -620,75 +527,38 @@ describe('useCardListController', () => {
       expect(insertCardMock).not.toHaveBeenCalled()
       expect(saveCardMock).toHaveBeenCalledOnce()
     })
-
-    // complementary case: the staged entry vanished because the
-    // eager insert was refused by the cap, so real_id is still null — nothing
-    // was ever created server-side, and the edit stays a no-op.
-    test('a keystroke landing after the cap refuses the eager insert still bails, not a second insert', async () => {
-      let rejectInsert
-      insertCardMock.mockReturnValueOnce(
-        new Promise((_resolve, reject) => {
-          rejectInsert = () => reject({ code: 'PT402' })
-        })
-      )
-      handleLimitErrorMock.mockReturnValueOnce(true)
-
-      const { addCardAtTop, all_cards, updateCard } = makeController()
-      guardAddCardsMock.mockResolvedValue(true)
-      await addCardAtTop()
-
-      const temp_id = all_cards.value[0].id
-      const update_promise = updateCard(temp_id, { front_text: 'typed before rejection' })
-
-      rejectInsert()
-      await update_promise
-
-      expect(insertCardMock).toHaveBeenCalledOnce()
-      expect(saveCardMock).not.toHaveBeenCalled()
-      expect(all_cards.value).toHaveLength(0)
-    })
   })
 
   // ── eager insert — stageCard fires the INSERT before any keystroke ─────────
 
   describe('eager insert on create', () => {
     test('addFocusedCard (desktop appendCard) fires the INSERT immediately, before any text is entered', async () => {
-      const { gated_appendCard } = makeController([makeCard({ id: 100 })])
-      await gated_appendCard(100)
+      const { controller_appendCard } = makeController([makeCard({ id: 100 })])
+      controller_appendCard(100)
       await flushPromises()
       expect(insertCardMock).toHaveBeenCalledOnce()
     })
 
     test('addCard (mobile dock editor) fires the INSERT immediately, before any text is entered', async () => {
-      const { gated_addCard } = makeController([makeCard({ id: 100 })])
-      await gated_addCard()
+      const { controller_addCard } = makeController([makeCard({ id: 100 })])
+      controller_addCard()
       await flushPromises()
       expect(insertCardMock).toHaveBeenCalledOnce()
     })
 
-    test('only the desktop seam (addFocusedCard) sets the autofocus target, not the mobile seam', async () => {
-      const { gated_appendCard, gated_addCard, claimFocus, all_cards } = makeController([
+    test('only the desktop seam (addFocusedCard) sets the autofocus target, not the mobile seam', () => {
+      const { controller_appendCard, controller_addCard, claimFocus, all_cards } = makeController([
         makeCard({ id: 100 })
       ])
-      await gated_appendCard(100)
+      controller_appendCard(100)
       const desktop_client_id = all_cards.value.find((c) => c.id < 0).client_id
       expect(claimFocus(desktop_client_id)).toBe(true)
 
-      await gated_addCard()
+      controller_addCard()
       const mobile_client_id = all_cards.value.find(
         (c) => c.id < 0 && c.client_id !== desktop_client_id
       ).client_id
       expect(claimFocus(mobile_client_id)).toBe(false)
-    })
-
-    test('guardAddCards resolving false stages nothing AND fires no insert', async () => {
-      guardAddCardsMock.mockResolvedValue(false)
-      const { gated_appendCard, gated_addCard, all_cards } = makeController([makeCard({ id: 100 })])
-      await gated_appendCard(100)
-      await gated_addCard()
-      await flushPromises()
-      expect(all_cards.value).toHaveLength(1)
-      expect(insertCardMock).not.toHaveBeenCalled()
     })
 
     // high-value regression: `neighbourRanksFor` skips unranked
@@ -700,7 +570,6 @@ describe('useCardListController', () => {
       insertCardMock.mockImplementation(async (args) => ({ id: next_id++, rank: args.rank }))
 
       const { addCardAtTop, all_cards } = makeController([makeCard({ id: 1 })])
-      guardAddCardsMock.mockResolvedValue(true)
 
       // Fire both creates back to back, without awaiting the first's insert.
       addCardAtTop()
@@ -732,8 +601,7 @@ describe('useCardListController', () => {
       )
 
       const { addCardAtTop, all_cards, updateCard } = makeController()
-      guardAddCardsMock.mockResolvedValue(true)
-      await addCardAtTop()
+      addCardAtTop()
 
       const client_id = all_cards.value[0].client_id
       const temp_id = all_cards.value[0].id
@@ -749,46 +617,11 @@ describe('useCardListController', () => {
       expect(all_cards.value.filter((c) => c.client_id === client_id)).toHaveLength(1)
     })
 
-    // a PT402 rejection on the eager insert rolls the staged row
-    // back out of the list — contrast with the updateCard→insertTemp path
-    // (see the `updateCard` describe above), which deliberately leaves the
-    // temp staged because it may carry user-typed text.
-    test('a PT402 rejection on the eager insert removes the staged card from the list', async () => {
-      insertCardMock.mockRejectedValueOnce({ code: 'PT402' })
-      handleLimitErrorMock.mockReturnValueOnce(true)
-
-      const { addCardAtTop, all_cards } = makeController()
-      guardAddCardsMock.mockResolvedValue(true)
-      await addCardAtTop()
-      await flushPromises()
-      await flushPromises()
-
-      expect(all_cards.value).toHaveLength(0)
-    })
-
-    test('a PT402 rejection on the eager insert surfaces the upgrade alert via handleLimitError', async () => {
-      const limit_error = { code: 'PT402' }
-      insertCardMock.mockRejectedValueOnce(limit_error)
-      handleLimitErrorMock.mockReturnValueOnce(true)
-
-      const { addCardAtTop } = makeController()
-      guardAddCardsMock.mockResolvedValue(true)
-      await addCardAtTop()
-      await flushPromises()
-      await flushPromises()
-
-      expect(handleLimitErrorMock).toHaveBeenCalledWith(limit_error)
-    })
-
-    // a non-limit failure of the eager insert is swallowed: the
-    // insert only ever carries an empty card, so nothing typed can be lost.
-    // No toast, the entry stays a temp, and the next edit re-inserts it.
-    test('a non-limit failure of the eager insert is swallowed — no toast, entry stays a temp', async () => {
+    test('a failure of the eager insert is swallowed — no toast, entry stays a temp', async () => {
       insertCardMock.mockRejectedValueOnce(new Error('network down'))
 
       const { addCardAtTop, all_cards } = makeController()
-      guardAddCardsMock.mockResolvedValue(true)
-      await addCardAtTop()
+      addCardAtTop()
       await flushPromises()
       await flushPromises()
 
@@ -798,13 +631,12 @@ describe('useCardListController', () => {
       expect(mockNotice.error).not.toHaveBeenCalled()
     })
 
-    test('the next edit re-inserts a temp whose eager insert failed non-limit', async () => {
+    test('the next edit re-inserts a temp whose eager insert failed', async () => {
       insertCardMock.mockRejectedValueOnce(new Error('network down'))
       insertCardMock.mockResolvedValueOnce({ id: 300, rank: 'm9' })
 
       const { addCardAtTop, all_cards, updateCard } = makeController()
-      guardAddCardsMock.mockResolvedValue(true)
-      await addCardAtTop()
+      addCardAtTop()
       await flushPromises()
       await flushPromises()
 
@@ -820,8 +652,7 @@ describe('useCardListController', () => {
     // leaving the deck — a successfully-inserted, still-empty card just stays.
     test('a successfully eager-inserted, still-empty card is never auto-removed', async () => {
       const { addCardAtTop, all_cards } = makeController()
-      guardAddCardsMock.mockResolvedValue(true)
-      await addCardAtTop()
+      addCardAtTop()
       await flushPromises()
       await flushPromises()
 
@@ -838,8 +669,7 @@ describe('useCardListController', () => {
       insertCardMock.mockResolvedValueOnce({ id: 400, rank: 'm7' })
 
       const { addCardAtTop, all_cards, updateCard } = makeController()
-      guardAddCardsMock.mockResolvedValue(true)
-      await addCardAtTop()
+      addCardAtTop()
       await flushPromises()
       await flushPromises()
 
@@ -1108,15 +938,6 @@ describe('useCardListController', () => {
       await ctrl.newCard()
       expect(ctrl.list.all_cards.value[0].id).toMatch(/^-\d+$/)
       expect(ctrl.list.all_cards.value[1].id).toBe(100)
-    })
-
-    test('does not stage a card when guardAddCards blocks (limit reached)', async () => {
-      guardAddCardsMock.mockResolvedValue(false)
-      const setMode = vi.fn().mockReturnValue(new Promise(() => {}))
-      const ctrl = makeController([], [], undefined, makeShell({ setMode }))
-      await ctrl.newCard()
-      // setMode is still called (gate check happens inside addCardAtTop)
-      expect(ctrl.list.all_cards.value).toHaveLength(0)
     })
   })
 

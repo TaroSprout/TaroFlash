@@ -279,15 +279,6 @@ export function useVirtualCardList(
   }
 
   /**
-   * Drop a staged entry out of the list. The rollback for an insert the backend
-   * refused (the deck's card cap) — the row never reached the server, so
-   * nothing is orphaned by removing it.
-   */
-  function removeTemp(client_id: string) {
-    temp_entries.value = temp_entries.value.filter((e) => e.client_id !== client_id)
-  }
-
-  /**
    * Take the placeholders standing in for `real_ids` back out of the list —
    * the cards they were promoted against have left the deck. A card created
    * blank this session never reaches the persisted list at all (its insert
@@ -370,7 +361,6 @@ export function useVirtualCardList(
     findEntryByCardId,
     findEntryByClientId,
     patchTemp,
-    removeTemp,
     retireTemps,
     restoreTemps,
     findCard,

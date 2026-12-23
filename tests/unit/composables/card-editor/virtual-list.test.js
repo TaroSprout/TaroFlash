@@ -67,41 +67,9 @@ describe('useVirtualCardList', () => {
     })
   })
 
-  // ── removeTemp ─────────────────────────────────────────────────────────────
-
-  describe('removeTemp', () => {
-    test('drops the staged entry out of all_cards', () => {
-      const client_id = list.addCard()
-      expect(list.all_cards.value).toHaveLength(1)
-
-      list.removeTemp(client_id)
-
-      expect(list.all_cards.value).toHaveLength(0)
-    })
-
-    test('is a no-op when the client_id matches nothing', () => {
-      list.addCard()
-      list.removeTemp('missing')
-      expect(list.all_cards.value).toHaveLength(1)
-    })
-
-    test('only removes the matching entry, leaving siblings intact', () => {
-      const first = list.addCard()
-      list.addCard()
-
-      list.removeTemp(first)
-
-      expect(list.all_cards.value).toHaveLength(1)
-      expect(list.all_cards.value[0].client_id).not.toBe(first)
-    })
-  })
-
   // ── addCard eager-insert regression seam — persisted refetch never arrives ──
 
   describe('eager-created entries', () => {
-    // negative: nothing in the composable removes a staged temp
-    // just because it stays empty. Removal only ever happens via explicit
-    // removeTemp — never a side effect of reading the list.
     test('a staged, never-edited temp is never auto-removed by reading all_cards', () => {
       const client_id = list.addCard()
       // Read the list repeatedly, as a render loop would.

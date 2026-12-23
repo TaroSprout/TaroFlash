@@ -100,10 +100,10 @@ describe('paid-features — structure', () => {
 // ── Feature filtering ────────────────────────────────────────────
 
 describe('paid-features — upgradeHighlight filtering', () => {
-  test('renders exactly 4 feature items (one per upgradeHighlight feature)', () => {
+  test('renders exactly 2 feature items (one per upgradeHighlight feature)', () => {
     const wrapper = mountPaidFeatures()
     const items = wrapper.items
-    expect(items).toHaveLength(4)
+    expect(items).toHaveLength(2)
   })
 
   test('deck-images feature (not upgradeHighlight) does NOT appear in the list', () => {
@@ -116,18 +116,6 @@ describe('paid-features — upgradeHighlight filtering', () => {
     const wrapper = mountPaidFeatures()
     const listText = wrapper.list.text()
     expect(listText).not.toContain('Cancel anytime')
-  })
-
-  test('no-deck-limit feature (upgradeHighlight) appears in the list', () => {
-    const wrapper = mountPaidFeatures()
-    const listText = wrapper.list.text()
-    expect(listText).toContain('No deck limit')
-  })
-
-  test('no-card-limit feature (upgradeHighlight) appears in the list', () => {
-    const wrapper = mountPaidFeatures()
-    const listText = wrapper.list.text()
-    expect(listText).toContain('No card limit per Deck')
   })
 
   test('card-images feature (upgradeHighlight) appears in the list', () => {

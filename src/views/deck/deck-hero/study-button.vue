@@ -14,7 +14,7 @@ const { deck, disabled = false } = defineProps<StudyButtonProps>()
 const { t } = useI18n()
 
 const has_cards = computed(() => (deck.card_count ?? 0) > 0)
-const is_disabled = computed(() => disabled || deck.is_locked === true || !has_cards.value)
+const is_disabled = computed(() => disabled || !has_cards.value)
 
 function onStudyClicked() {
   openModal('study-session', { deck_ids: [deck.id] })

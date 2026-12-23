@@ -28,20 +28,6 @@ export async function fetchDeck(id: string): Promise<Deck> {
   return withTextId(data as Deck)
 }
 
-export async function fetchMemberDeckCount(): Promise<number> {
-  const { count, error } = await supabase
-    .from('decks')
-    .select('*', { count: 'exact', head: true })
-    .eq('member_id', useMemberStore().id)
-
-  if (error) {
-    logger.error(error.message)
-    throw error
-  }
-
-  return count ?? 0
-}
-
 // Trap: public means read-only, not shared study
 export async function upsertDeck(deck: Deck): Promise<Deck> {
   const { data, error } = await supabase.rpc('save_deck', {

@@ -25,14 +25,10 @@ moving anything under `src/composables/`.
 - **A capability composable (`useCan`) exposes `ComputedRef` values and sources its own reactive
   inputs** — stores and queries pulled in inside the composable, not passed as arguments. A
   function-call capability can't react to a plan flipping free→paid mid-session.
+  - Bad: `can.useCardImages(plan)`
+  - Good: `can.useCardImages.value`
 
-```ts
-can.createDeck.value // re-evaluates when plan / deck count changes
-can.createDeck(count) // wrong — stale by construction
-```
-
-- **Take params only when the check is genuinely per-instance against a live value the caller owns**
-  (see `addCards` in `src/composables/can.ts`).
+- **Take params only when the check is genuinely per-instance against a live value the caller owns.**
 
 ## Don't merge a real domain split
 

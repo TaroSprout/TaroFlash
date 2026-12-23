@@ -1,13 +1,9 @@
 import { computed } from 'vue'
 import { useMemberStore } from '@/stores/member'
-import { useMemberDeckCountQuery } from '@/api/decks'
 import { useCapabilities } from '@/api/capabilities'
 
 /**
  * Capability checks for the current member.
- *
- * Every capability is a ComputedRef so templates and computeds downstream
- * re-evaluate automatically when member/plan/deck-count state changes.
  *
  * Name capabilities by the feature, not by the role that currently has access.
  *
@@ -20,16 +16,9 @@ import { useCapabilities } from '@/api/capabilities'
  */
 export function useCan() {
   const member = useMemberStore()
-  const deckCount = useMemberDeckCountQuery()
   const { isLive } = useCapabilities()
 
   const useProFeature = computed(() => member.plan === 'paid')
-
-  const createDeck = computed(() => {
-    const limit = member.deck_limit
-    const count = deckCount.data.value ?? 0
-    return limit === null || count < limit
-  })
 
   const useCardImages = computed(() => member.plan === 'paid')
 
@@ -49,23 +38,11 @@ export function useCan() {
     () => member.role === 'admin' || member.role === 'moderator' || import.meta.env.DEV
   )
 
-  /**
-   * True when a deck currently at `count` cards has room for `adding` more
-   * under the member's plan cap. Takes params (not a ComputedRef) since the
-   * cap is evaluated per-deck, against a live count the caller supplies.
-   */
-  function addCards(count: number, adding = 1): boolean {
-    const limit = member.cards_per_deck_limit
-    return limit === null || count + adding <= limit
-  }
-
   return {
     useProFeature,
-    createDeck,
     useCardImages,
     useAudioReader,
     manageCapabilities,
-    moderateFeedback,
-    addCards
+    moderateFeedback
   }
 }

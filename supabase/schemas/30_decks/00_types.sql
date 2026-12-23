@@ -29,9 +29,7 @@ CREATE TYPE public.member_deck AS (
     relearning_steps              text[],
     leech_threshold               integer,
     max_interval                  integer,
-    pacing_overrides              jsonb,
-    is_locked                     boolean,
-    locked_delete_at              timestamp with time zone
+    pacing_overrides              jsonb
 );
 
 

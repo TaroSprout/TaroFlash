@@ -11,9 +11,7 @@ CREATE TABLE public.plans (
     id text NOT NULL,
     stripe_price_id text,
     is_active boolean DEFAULT true NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    cards_per_deck_limit integer,
-    deck_limit integer
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 

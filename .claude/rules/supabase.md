@@ -141,8 +141,6 @@ It compares a subset of the catalog. Two blind spots have already shipped bugs:
   a garbled body instead of a clean error the client can branch on.
 - When raising a code the client matches on, pick a non-`PT` SQLSTATE, or use `PTxyz` with a valid
   three-digit HTTP status.
-- The deck card-limit gate uses `PT402` (Payment Required, "upgrade your plan"), matched client-side
-  in `useCardLimitGate`.
 
 ## `INSERT … RETURNING` re-checks the SELECT policy
 

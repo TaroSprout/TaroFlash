@@ -16,9 +16,6 @@ export type BulkInsertCardsParams = {
 
 /**
  * Adds a batch of cards to the end of a deck, in the order given.
- *
- * A batch that would take the deck over its card limit is refused whole — it
- * never fills up to the limit and stops part-way.
  */
 export async function bulkInsertCardsInDeck({
   deck_id,

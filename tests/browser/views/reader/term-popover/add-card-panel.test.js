@@ -4,25 +4,15 @@ import { defineComponent, h, nextTick } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 
-const {
-  mutateAsyncMock,
-  decksDataRef,
-  successMock,
-  errorMock,
-  setLastDeckMock,
-  guardAddCardsMock,
-  handleLimitErrorMock,
-  emitSfxMock
-} = vi.hoisted(() => ({
-  mutateAsyncMock: vi.fn().mockResolvedValue({ id: 99 }),
-  decksDataRef: { value: [] },
-  successMock: vi.fn(),
-  errorMock: vi.fn(),
-  setLastDeckMock: vi.fn(),
-  guardAddCardsMock: vi.fn().mockResolvedValue(true),
-  handleLimitErrorMock: vi.fn().mockReturnValue(false),
-  emitSfxMock: vi.fn()
-}))
+const { mutateAsyncMock, decksDataRef, successMock, errorMock, setLastDeckMock, emitSfxMock } =
+  vi.hoisted(() => ({
+    mutateAsyncMock: vi.fn().mockResolvedValue({ id: 99 }),
+    decksDataRef: { value: [] },
+    successMock: vi.fn(),
+    errorMock: vi.fn(),
+    setLastDeckMock: vi.fn(),
+    emitSfxMock: vi.fn()
+  }))
 
 vi.mock('@/api/decks', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -40,14 +30,6 @@ vi.mock('@/stores/notice-store', () => ({
 
 vi.mock('@/composables/last-deck', () => ({
   useLastDeck: () => ({ last_deck_id: { value: null }, setLastDeck: setLastDeckMock })
-}))
-
-vi.mock('@/composables/card', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useCardLimitGate: () => ({
-    guardAddCards: guardAddCardsMock,
-    handleLimitError: handleLimitErrorMock
-  })
 }))
 
 vi.mock('@/sfx/bus', () => ({
@@ -176,10 +158,6 @@ beforeEach(() => {
   successMock.mockClear()
   errorMock.mockClear()
   setLastDeckMock.mockClear()
-  guardAddCardsMock.mockClear()
-  guardAddCardsMock.mockResolvedValue(true)
-  handleLimitErrorMock.mockClear()
-  handleLimitErrorMock.mockReturnValue(false)
   emitSfxMock.mockClear()
 })
 
@@ -469,35 +447,6 @@ describe('AddCardPanel', () => {
       await wrapper.back.trigger('click')
 
       expect(wrapper.emitted('cancel')).toBeTruthy()
-    })
-  })
-
-  describe('card-limit gate', () => {
-    test('does not call mutateAsync when guardAddCards resolves false', async () => {
-      guardAddCardsMock.mockResolvedValue(false)
-      decksDataRef.value = TEST_DECKS
-      const wrapper = mountPanel({ deck_id: '1' })
-      await flushPromises()
-
-      await saveButton(wrapper).trigger('click')
-      await flushPromises()
-
-      expect(mutateAsyncMock).not.toHaveBeenCalled()
-    })
-
-    test('calls handleLimitError on a failed save and skips the generic toast when it returns true', async () => {
-      const pt402 = { code: 'PT402', message: 'limit exceeded' }
-      mutateAsyncMock.mockRejectedValueOnce(pt402)
-      handleLimitErrorMock.mockReturnValue(true)
-      decksDataRef.value = TEST_DECKS
-      const wrapper = mountPanel({ deck_id: '1' })
-      await flushPromises()
-
-      await saveButton(wrapper).trigger('click')
-      await flushPromises()
-
-      expect(handleLimitErrorMock).toHaveBeenCalledWith(pt402)
-      expect(errorMock).not.toHaveBeenCalled()
     })
   })
 })

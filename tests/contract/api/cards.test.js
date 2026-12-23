@@ -72,6 +72,19 @@ describe('bulkInsertCardsInDeck (contract)', () => {
     expect(cards.map((c) => c.front_text)).toEqual(['F1', 'F2'])
     expect(cards[1].rank > cards[0].rank).toBe(true)
   })
+
+  test('lands every card of an import that takes the deck past 500', async () => {
+    const drafts = Array.from({ length: 502 }, (_, i) => ({ front_text: `F${i}`, back_text: 'B' }))
+    await bulkInsertCardsInDeck({ deck_id: deck.id, cards: drafts.slice(0, 499) })
+
+    await bulkInsertCardsInDeck({ deck_id: deck.id, cards: drafts.slice(499) })
+
+    const { count } = await session.client
+      .from('cards')
+      .select('id', { count: 'exact', head: true })
+      .eq('deck_id', deck.id)
+    expect(count).toBe(502)
+  })
 })
 
 describe('fetchCardsPageByDeckId (contract)', () => {

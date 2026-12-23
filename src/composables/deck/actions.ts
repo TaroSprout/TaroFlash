@@ -1,55 +1,15 @@
-import { useUpsertDeckMutation, DeckLimitError } from '@/api/decks'
-import { useAlert } from '@/composables/alert'
-import { dialogCardPlacement, useOverlay } from '@/overlay'
-import { useCan } from '@/composables/can'
+import { useUpsertDeckMutation } from '@/api/decks'
 import { useNoticeStore } from '@/stores/notice-store'
-import { CheckoutModal as Checkout } from '@/components/billing'
 
 export function useDeckActions() {
-  const alert = useAlert()
-  const { open } = useOverlay()
-  const can = useCan()
   const notice = useNoticeStore()
   const upsert_mutation = useUpsertDeckMutation()
 
-  /**
-   * Shows the deck-limit alert (and Checkout on confirm) when the member is
-   * at their plan's deck cap. UX only — enforcement lives server-side.
-   */
-  async function guardCreateDeck(): Promise<void> {
-    const confirmed = await alert.warn({
-      title: 'errors.deck-limit-reached.title',
-      message: 'errors.deck-limit-reached.message',
-      confirmLabel: 'errors.deck-limit-reached.upgrade-cta'
-    }).response
-
-    if (!confirmed) return
-
-    const placement = dialogCardPlacement('md')
-
-    open(Checkout, { placement })
-  }
-
-  /**
-   * Create a new deck. Renders it into the grid immediately (pending, dimmed)
-   * on the cached deck-limit check; a member already known to be at their cap
-   * never sees it. Returns null if the plan's deck limit blocks it (before or
-   * after the authoritative re-check) or the write fails.
-   */
   async function createDeck(deck: Deck): Promise<Deck | null> {
-    if (!can.createDeck.value) {
-      await guardCreateDeck()
-      return null
-    }
-
     try {
       return await upsert_mutation.mutateAsync(deck)
-    } catch (error) {
-      if (error instanceof DeckLimitError) {
-        await guardCreateDeck()
-      } else {
-        notice.error('toast.error.deck-create-failed')
-      }
+    } catch {
+      notice.error('toast.error.deck-create-failed')
       return null
     }
   }
@@ -63,5 +23,5 @@ export function useDeckActions() {
     }
   }
 
-  return { guardCreateDeck, createDeck, updateDeck }
+  return { createDeck, updateDeck }
 }

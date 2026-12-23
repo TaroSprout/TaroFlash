@@ -4,7 +4,7 @@ import { useCardsInDeckInfiniteQuery } from '@/api/cards'
 import { useDeckQuery } from '@/api/decks'
 import { useVirtualCardList, type CardEntry } from './virtual-list'
 import { useCardActions } from './actions'
-import { useCardSelection, useCardMutations, useCardLimitGate } from '@/composables/card'
+import { useCardSelection, useCardMutations } from '@/composables/card'
 import { useNoticeStore } from '@/stores/notice-store'
 import { rankBetween, resolveRankNeighbours } from '@/data/rank'
 import { emitSfx } from '@/sfx/bus'
@@ -45,7 +45,6 @@ export function useCardListController(opts: Options) {
   const list = useVirtualCardList(cards_query, opts.deck_id)
   const selection = useCardSelection(card_count)
   const mutations = useCardMutations(opts.deck_id)
-  const limit_gate = useCardLimitGate(() => deck_query.data.value)
 
   const saving = ref(false)
 
@@ -79,19 +78,11 @@ export function useCardListController(opts: Options) {
   }))
 
   /**
-   * The single create seam every "add card" intent funnels through — desktop
-   * toolbar, per-row append / prepend, the empty-state CTA, the mobile dock
-   * editor. Stages the temp via `insert`, optionally marks it as the focus
-   * target, then fires its INSERT in the background. No-op past the plan cap.
-   *
    * @param focus - Off for the mobile dock editor, which opens its own
    *   focused surface over the staged card and would fight the row's own
    *   autofocus.
-   * @returns The staged `client_id`, or `undefined` when the cap vetoes staging.
    */
-  async function stageCard(insert: () => string, focus = false): Promise<string | undefined> {
-    if (!(await limit_gate.guardAddCards())) return
-
+  function stageCard(insert: () => string, focus = false): string {
     const client_id = insert()
 
     // Assign in the same tick as the insert; the row mounts before any later microtask.
@@ -129,12 +120,6 @@ export function useCardListController(opts: Options) {
     return addFocusedCard(() => list.prependCard(card_id))
   }
 
-  /**
-   * Stage a focused new card at the very top of the deck, so the toolbar's "new
-   * card" intent (and the editor empty-state CTA) drops the user straight into
-   * typing. Anchors before the first persisted card; on an empty deck it appends
-   * (the lone card is still the top). No-op past the plan cap.
-   */
   function addCardAtTop() {
     return addFocusedCard(() => list.addCardAtTop())
   }
@@ -243,40 +228,21 @@ export function useCardListController(opts: Options) {
    * Insert the staged temp at its rendered position and promote it on success.
    * The key is minted here, not at stage time, so it reflects the temp's
    * neighbours as of the actual save.
-   *
-   * @returns `false` when a race let the write reach the plan cap after
-   *   `guardAddCards` already passed it — `handleLimitError` re-surfaces the
-   *   upgrade alert and the entry is left staged. Any other rejection propagates.
    */
-  async function insertTemp(
-    temp_id: string,
-    entry: CardEntry,
-    values: Partial<Card>
-  ): Promise<boolean> {
-    try {
-      const inserted = await mutations.insertCard({
-        deck_id: opts.deck_id,
-        rank: rankBetween(list.neighbourRanksFor(entry.client_id)),
-        front_text: values.front_text ?? entry.card.front_text ?? '',
-        back_text: values.back_text ?? entry.card.back_text ?? ''
-      })
+  async function insertTemp(temp_id: string, entry: CardEntry, values: Partial<Card>) {
+    const inserted = await mutations.insertCard({
+      deck_id: opts.deck_id,
+      rank: rankBetween(list.neighbourRanksFor(entry.client_id)),
+      front_text: values.front_text ?? entry.card.front_text ?? '',
+      back_text: values.back_text ?? entry.card.back_text ?? ''
+    })
 
-      list.promoteTemp(temp_id, inserted.id, inserted.rank, values)
-      return true
-    } catch (error) {
-      if (!limit_gate.handleLimitError(error)) throw error
-
-      return false
-    }
+    list.promoteTemp(temp_id, inserted.id, inserted.rank, values)
   }
 
   /**
    * Fire the eager INSERT for a just-staged card, queued behind any insert
    * already in flight so successive creates mint their keys in render order.
-   *
-   * Failures are swallowed — the staged card is still empty, so nothing the
-   * user typed is lost and the next edit re-inserts it. A cap rejection is
-   * the exception: the row comes back out of the list.
    */
   function insertStaged(client_id: string) {
     const entry = list.findEntryByClientId(client_id)
@@ -286,10 +252,7 @@ export function useCardListController(opts: Options) {
     const temp_id = entry.card.id
 
     const run = insert_queue
-      .then(async () => {
-        const inserted = await insertTemp(temp_id, entry, {})
-        if (!inserted) list.removeTemp(client_id)
-      })
+      .then(() => insertTemp(temp_id, entry, {}))
       .catch(() => {})
       .finally(() => pending_inserts.delete(client_id))
 
@@ -299,15 +262,10 @@ export function useCardListController(opts: Options) {
 
   /**
    * Route a resolved edit to INSERT or UPDATE.
-   *
-   * @param staged - The card's entry before any in-flight eager insert
-   *   resolved, re-read by client_id since that insert may have promoted it
-   *   or, at the cap, rolled it out of the list.
    */
   function persistEdit(id: string, staged: CardEntry | undefined, values: Partial<Card>) {
     const entry = staged && list.findEntryByClientId(staged.client_id)
 
-    // An entry that left mid-insert was either capped or superseded by the server's copy.
     if (staged && !entry && staged.real_id === null) return
 
     if (entry?.real_id === null) return insertTemp(id, entry, values)
@@ -352,8 +310,6 @@ export function useCardListController(opts: Options) {
     pending_focus_client_id,
     registerScroller,
     editCard,
-    guardAddCards: limit_gate.guardAddCards,
-    handleLimitError: limit_gate.handleLimitError,
     saving,
     updateCard,
     card_attributes,

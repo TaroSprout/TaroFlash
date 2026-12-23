@@ -1,13 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { signInAsTestUser } from '../setup.js'
-import {
-  fetchMemberDecks,
-  fetchDeck,
-  fetchMemberDeckCount,
-  upsertDeck,
-  deleteDeck,
-  moveDeck
-} from '@/api/decks/db'
+import { fetchMemberDecks, fetchDeck, upsertDeck, deleteDeck, moveDeck } from '@/api/decks/db'
 
 let session
 let displayName
@@ -80,15 +73,6 @@ describe('fetchDeck (contract)', () => {
   })
 })
 
-describe('fetchMemberDeckCount (contract)', () => {
-  test('counts only the current member’s decks', async () => {
-    expect(await fetchMemberDeckCount()).toBe(0)
-    await insertDeck()
-    await insertDeck({ title: 'Second' })
-    expect(await fetchMemberDeckCount()).toBe(2)
-  })
-})
-
 describe('upsertDeck (contract)', () => {
   test('creates a new deck via save_deck and returns the resolved shape', async () => {
     const deck = await upsertDeck({ title: 'Brand New Deck' })
@@ -96,6 +80,14 @@ describe('upsertDeck (contract)', () => {
     expect(deck).toMatchObject({ title: 'Brand New Deck', member_id: session.userId })
     expect(deck).toHaveProperty('card_count')
     expect(deck).not.toHaveProperty('max_reviews_per_day')
+  })
+
+  test('creates an 11th deck for a free member', async () => {
+    for (let i = 1; i <= 10; i++) await insertDeck({ title: `Deck ${i}` })
+
+    await upsertDeck({ title: 'Deck 11' })
+
+    expect(await fetchMemberDecks()).toHaveLength(11)
   })
 
   test('updates an existing deck via save_deck', async () => {

@@ -33,7 +33,7 @@ SELECT bag_eq(
       ('rank'),
       ('review_pacing_preset_id'), ('desired_retention'), ('learning_steps'), ('relearning_steps'),
       ('leech_threshold'), ('max_interval'),
-      ('pacing_overrides'), ('is_locked'), ('locked_delete_at') $$,
+      ('pacing_overrides') $$,
   'get_member_decks (via public.member_deck) exposes the columns the FE consumes [obligation]'
 );
 

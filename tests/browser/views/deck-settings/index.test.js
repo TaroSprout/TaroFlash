@@ -54,19 +54,11 @@ vi.mock('@/composables/alert', () => ({
   useAlert: () => ({ warn: mockAlertWarn })
 }))
 
-// Spied so a regression test can assert that opening settings for an
-// existing deck never mounts the member-deck-count query — useDeckEditor is
-// mocked below, so this pins DeckSettings' own contract: it never reaches
-// for either of these directly, only through the editor composable
-//.
-const { mockUseMemberDeckCountQuery, mockUseDeckActions } = vi.hoisted(() => ({
-  mockUseMemberDeckCountQuery: vi.fn(() => ({ data: { value: 0 } })),
+const { mockUseDeckActions } = vi.hoisted(() => ({
   mockUseDeckActions: vi.fn(() => ({ createDeck: vi.fn() }))
 }))
 
 vi.mock('@/api/decks', () => ({
-  DeckLimitError: class DeckLimitError extends Error {},
-  useMemberDeckCountQuery: mockUseMemberDeckCountQuery,
   useMemberDecksQuery: () => ({ data: { value: [] } })
 }))
 
@@ -708,12 +700,9 @@ describe('DeckSettings — body and footer span the rail while it is retracted',
   })
 })
 
-// ── Deck-count query never fires for an existing deck ────────────
-
-describe('DeckSettings — opening settings for an existing deck never mounts the member-deck-count query', () => {
-  test('useMemberDeckCountQuery and useDeckActions are not called when mounting for a deck with an id', () => {
+describe('DeckSettings — opening settings for an existing deck', () => {
+  test('useDeckActions is not called when mounting for a deck with an id', () => {
     makeWrapper({ deck: deckFixture.one({ overrides: { id: 1 } }) })
-    expect(mockUseMemberDeckCountQuery).not.toHaveBeenCalled()
     expect(mockUseDeckActions).not.toHaveBeenCalled()
   })
 })

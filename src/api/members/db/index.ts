@@ -8,7 +8,7 @@ import logger from '@/utils/logger'
  * pending deletion.
  */
 const MEMBER_COLUMNS =
-  'id, display_name, description, created_at, email, avatar_url, role, plan, preferences, cover_config, delete_at, plans(deck_limit, cards_per_deck_limit)' as const
+  'id, display_name, description, created_at, email, avatar_url, role, plan, preferences, cover_config, delete_at' as const
 
 export async function fetchMemberById(id: string): Promise<Member | null> {
   const { data, error } = await supabase
@@ -24,7 +24,7 @@ export async function fetchMemberById(id: string): Promise<Member | null> {
     throw error
   }
 
-  return data as unknown as Member // the plan comes back as one object; the client library can only guess a list
+  return data as Member
 }
 
 /**

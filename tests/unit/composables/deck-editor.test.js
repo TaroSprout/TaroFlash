@@ -65,10 +65,6 @@ vi.mock('@/api/decks', () => ({
   })
 }))
 
-// Spied factory (not just the returned methods) so tests can assert
-// useDeckActions itself is never invoked for an existing deck — mounting it
-// mounts useCan() -> useMemberDeckCountQuery(), which an existing-deck edit
-// must never fire.
 const { mockUseDeckActions } = vi.hoisted(() => ({
   mockUseDeckActions: vi.fn()
 }))
@@ -653,9 +649,6 @@ describe('useDeckEditor', () => {
   })
 
   // ── useDeckActions instantiation ────────────────────────────────────────────
-  // useDeckActions() mounts useCan() -> useMemberDeckCountQuery(); an existing
-  // deck's edit must never fire that request, so it's only instantiated when
-  // there's no deck id yet (the create path).
 
   describe('useDeckActions instantiation', () => {
     test('is NOT invoked when a deck with an id is passed', () => {

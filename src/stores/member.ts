@@ -22,8 +22,6 @@ export const useMemberStore = defineStore('member', () => {
   const avatar_url = computed(() => member.value?.avatar_url)
   const role = computed(() => member.value?.role)
   const plan = computed(() => member.value?.plan)
-  const deck_limit = computed(() => member.value?.plans?.deck_limit ?? null)
-  const cards_per_deck_limit = computed(() => member.value?.plans?.cards_per_deck_limit ?? null)
   const preferences = computed(() => withMemberPreferencesDefaults(member.value?.preferences))
   const cover = computed(() => withMemberCardCoverDefaults(member.value?.cover_config))
 
@@ -52,8 +50,6 @@ export const useMemberStore = defineStore('member', () => {
     avatar_url,
     role,
     plan,
-    deck_limit,
-    cards_per_deck_limit,
     preferences,
     cover,
     error

@@ -34,7 +34,6 @@ CREATE FUNCTION public.get_session_decks_and_cards(p_deck_ids bigint[]) RETURNS 
         ) AS deck_json
         FROM public.decks dk
         WHERE dk.id = d.deck_id
-          AND public.deck_lock_deadline(dk.id) IS NULL
       ) AS deck_row
     ) AS decks,
 
@@ -100,7 +99,6 @@ CREATE FUNCTION public.get_session_decks_and_cards(p_deck_ids bigint[]) RETURNS 
             FROM public.cards c
             JOIN public.reviews rv ON rv.card_id = c.id
             WHERE c.deck_id = ANY(p_deck_ids)
-              AND public.deck_lock_deadline(c.deck_id) IS NULL
               AND rv.due > now()
           ) AS ranked
         ) AS banded
