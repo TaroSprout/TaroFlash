@@ -17,10 +17,6 @@ export type StripeLike = Pick<Stripe, 'webhooks' | 'subscriptions' | 'invoices' 
 
 export type Deps = {
   stripe: StripeLike
-  // Service role — bypasses RLS, which is essential here because the
-  // self-update policy deliberately blocks the client from touching
-  // `plan` / `stripe_*` / `downgrade_delete_at`. This is the ONLY writer for
-  // those columns in normal flow.
   supabase: SupabaseClient
   cryptoProvider: Stripe.CryptoProvider
   webhookSecret: string
@@ -128,39 +124,16 @@ async function syncSubscription(deps: Deps, subscription: Stripe.Subscription) {
     return
   }
 
-  const { data: member, error } = await supabase
+  const { error } = await supabase
     .from('members')
     .update({
       plan: active ? plan.id : 'free',
       stripe_subscription_id: active ? subscription.id : null
     })
     .eq('stripe_customer_id', customerId)
-    .select('id')
-    .maybeSingle()
 
   if (error) {
     console.error('members update failed', error)
-    throw error
-  }
-
-  if (!member) return
-
-  // Reconcile the downgrade lock. Upgrading (active) clears any grace deadline,
-  // unlocking every deck at once; a sync that lands the member on free stamps
-  // the 15-day grace when they are over their deck_limit. Both are idempotent.
-  await reconcileDowngradeGrace(deps, member.id, active)
-}
-
-// Stamp or clear the free-downgrade grace deadline on the member. Locking is
-// derived from rank + plan + this deadline, so this single write is the whole
-// lock/unlock — no per-deck state to touch. Both RPCs are service_role-only and
-// idempotent (begin keeps the original deadline, clear no-ops when already clear).
-async function reconcileDowngradeGrace(deps: Deps, memberId: string, active: boolean) {
-  const rpc = active ? 'clear_downgrade_grace' : 'begin_downgrade_grace'
-  const { error } = await deps.supabase.rpc(rpc, { p_member_id: memberId })
-
-  if (error) {
-    console.error(`${rpc} failed for member ${memberId}`, error)
     throw error
   }
 }
@@ -226,23 +199,15 @@ async function reassertCancellation(stripe: StripeLike, subscriptionId: string |
 
 async function markFree(deps: Deps, customerId: string) {
   const { supabase } = deps
-  const { data: member, error } = await supabase
+  const { error } = await supabase
     .from('members')
     .update({ plan: 'free', stripe_subscription_id: null })
     .eq('stripe_customer_id', customerId)
-    .select('id')
-    .maybeSingle()
 
   if (error) {
     console.error('members downgrade failed', error)
     throw error
   }
-
-  if (!member) return
-
-  // Lock over-limit decks and schedule their deletion. Idempotent: a re-fired
-  // deletion event keeps the original 15-day deadline.
-  await reconcileDowngradeGrace(deps, member.id, false)
 }
 
 if (import.meta.main) {
