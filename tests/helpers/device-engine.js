@@ -61,13 +61,13 @@ export function placeCard(engine, member_id, deck_id, place = {}) {
 }
 
 export async function seedDeck(device, member_id, fields = {}) {
-  await device.engine.writes.createDeck(member_id, fields)
-  return createdId(device, member_id)
+  const { id } = await device.engine.writes.createDeck(member_id, fields)
+  return id
 }
 
 export async function seedCard(device, member_id, deck_id, place = {}) {
-  await placeCard(device.engine, member_id, deck_id, place)
-  return createdId(device, member_id)
+  const { id } = await placeCard(device.engine, member_id, deck_id, place)
+  return id
 }
 
 export async function replayEntries(db, entries) {

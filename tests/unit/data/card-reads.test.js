@@ -76,7 +76,7 @@ function pulledRating(card_id) {
 }
 
 function reviewStates(list) {
-  return list.map(({ review }) => review?.due ?? review)
+  return list.map((card) => ('review' in card ? card.review.due : 'unrated'))
 }
 
 function ids(list) {
@@ -202,8 +202,41 @@ describe('useDeckCards', () => {
   })
 })
 
+describe('card shape', () => {
+  test('leaves out empty fields and keeps blank text', async () => {
+    const deck_id = await addDeck()
+    const id = await addCard(deck_id, { front_text: '' })
+    const { data } = mount(deck_id)
+    await flushPromises()
+
+    expect(data.value).toStrictEqual([
+      {
+        id,
+        deck_id,
+        member_id: MEMBER,
+        front_text: '',
+        rank: 'a0',
+        created_at: expect.any(String)
+      }
+    ])
+  })
+
+  test('leaves out the empty fields of a review and keeps its zeros', async () => {
+    const deck_id = await addDeck()
+    const card_id = await addCard(deck_id)
+    const sql =
+      'insert into reviews (card_id, member_id, created_at, due, lapses) values (?, ?, ?, ?, ?)'
+    await db.exec(sql, [card_id, MEMBER, REVIEWED, DUE, 0])
+    const { data } = mount(deck_id)
+    await flushPromises()
+
+    const stored = { card_id, member_id: MEMBER, created_at: REVIEWED, due: DUE, lapses: 0 }
+    expect(data.value[0].review).toStrictEqual({ ...stored, state: 2 })
+  })
+})
+
 describe('review', () => {
-  test('is the stored review state, or null for a card never rated, in card order', async () => {
+  test('is the stored review state, and left out for a card never rated, in card order', async () => {
     const deck_id = await addDeck()
     const first = await addCard(deck_id)
     const second = await addCard(deck_id)
@@ -213,7 +246,7 @@ describe('review', () => {
     await flushPromises()
 
     expect(ids(data.value)).toEqual([first, second])
-    expect(data.value[0].review).toBeNull()
+    expect(data.value[0]).not.toHaveProperty('review')
     expect(data.value[1].review).toMatchObject({
       card_id: second,
       due: DUE,
@@ -235,7 +268,7 @@ describe('review', () => {
 
     await handle.writes.resetDeckReviews(MEMBER, { deck_id })
     await flushPromises()
-    expect(reviewStates(data.value)).toEqual([null])
+    expect(reviewStates(data.value)).toEqual(['unrated'])
   })
 
   test('picks up a rating pulled from the server', async () => {
@@ -260,7 +293,7 @@ describe('review', () => {
 
     const mine = mount(deck_id)
     await flushPromises()
-    expect(reviewStates(mine.data.value)).toEqual([null])
+    expect(reviewStates(mine.data.value)).toEqual(['unrated'])
     mounted.unmount()
 
     const theirs = mount(their_deck)

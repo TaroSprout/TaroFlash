@@ -175,6 +175,15 @@ describe('placing a new card', () => {
 })
 
 describe('creating a card', () => {
+  test('hands back the id of the card it saved', async () => {
+    const deck_id = await addDeck()
+
+    const created = await createCard(deck_id)
+
+    expect(await cardRows()).toEqual([expect.objectContaining({ id: created.id, deck_id })])
+    expect(created).toEqual({ id: (await lastArgs()).id })
+  })
+
   test('saves the deck, text, worked-out rank and time and logs the rank only', async () => {
     const deck_id = await addDeck()
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -217,16 +226,17 @@ describe('creating a card', () => {
     expect(await cardRow(args.id)).toMatchObject({ front_text: null, rank: 'a0' })
   })
 
-  test('into a deck that is gone saves nothing and is still logged', async () => {
+  test('into a deck that is gone saves nothing, is still logged and hands back the logged id', async () => {
     const deck_id = await addDeck()
     await writes.deleteDeck(MEMBER, { id: deck_id })
     const touched = watchDeviceTables()
 
-    await createCard(deck_id)
+    const created = await createCard(deck_id)
 
     expect(touched.names()).toEqual([])
     expect(await cardRows()).toEqual([])
     expect(await unsentIds(db, MEMBER)).toHaveLength(3)
+    expect(created).toEqual({ id: (await lastArgs()).id })
   })
 
   test('into another member deck saves nothing and is still logged', async () => {
