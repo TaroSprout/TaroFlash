@@ -1,5 +1,6 @@
 import { expectTypeOf } from 'vite-plus/test'
 import type {
+  useCardBatches,
   useCardWrites,
   useDeckWrites,
   useReviewWrites,
@@ -30,6 +31,10 @@ type CardPlace = { deck_id: string; after: string | null; before: string | null 
 type DeckCalls = ReturnType<typeof useDeckWrites>
 
 type CardCalls = ReturnType<typeof useCardWrites>
+
+type CardBatches = ReturnType<typeof useCardBatches>
+
+type CardInput<K extends keyof CardCalls> = Parameters<CardCalls[K]>[0]
 
 type ReviewCalls = ReturnType<typeof useReviewWrites>
 
@@ -72,3 +77,21 @@ expectTypeOf<CardCalls['deleteCard']>().returns.resolves.toEqualTypeOf<void>()
 expectTypeOf<CardCalls['moveCard']>().returns.resolves.toEqualTypeOf<void>()
 expectTypeOf<ReviewCalls['rateCard']>().returns.resolves.toEqualTypeOf<void>()
 expectTypeOf<ReviewCalls['resetDeckReviews']>().returns.resolves.toEqualTypeOf<void>()
+
+expectTypeOf<CardBatches['createCard']>()
+  .parameter(0)
+  .toEqualTypeOf<readonly CardInput<'createCard'>[]>()
+expectTypeOf<CardBatches['editCard']>()
+  .parameter(0)
+  .toEqualTypeOf<readonly CardInput<'editCard'>[]>()
+expectTypeOf<CardBatches['deleteCard']>()
+  .parameter(0)
+  .toEqualTypeOf<readonly CardInput<'deleteCard'>[]>()
+expectTypeOf<CardBatches['moveCard']>()
+  .parameter(0)
+  .toEqualTypeOf<readonly CardInput<'moveCard'>[]>()
+
+expectTypeOf<CardBatches['createCard']>().returns.resolves.toEqualTypeOf<{ id: string }[]>()
+expectTypeOf<CardBatches['editCard']>().returns.resolves.toEqualTypeOf<void[]>()
+expectTypeOf<CardBatches['deleteCard']>().returns.resolves.toEqualTypeOf<void[]>()
+expectTypeOf<CardBatches['moveCard']>().returns.resolves.toEqualTypeOf<void[]>()

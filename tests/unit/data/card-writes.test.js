@@ -69,6 +69,10 @@ function addCard(deck_id, place = {}, member_id = MEMBER) {
   return seedCard(device, member_id, deck_id, place)
 }
 
+function newCards(deck_id, texts) {
+  return texts.map((front_text) => ({ deck_id, front_text, after: null, before: null }))
+}
+
 function cardProbes() {
   const tables = deviceTables.filter((table) => CARD_AND_HISTORY.includes(getTableName(table)))
   return watchProbes(engine, tables)
@@ -330,6 +334,101 @@ describe('deleting a card', () => {
   })
 })
 
+describe('saving many cards at once', () => {
+  test('creates land after the last card in list order and hand back the ids of their rows', async () => {
+    const deck_id = await addDeck()
+    const last = await addCard(deck_id)
+    const inputs = newCards(deck_id, ['One', 'Two', 'Three'])
+
+    const created = await engine.batches.createCard(MEMBER, inputs)
+
+    const ids = created.map(({ id }) => id)
+    const rows = await Promise.all(ids.map(cardRow))
+    expect(await deckOrder(deck_id)).toEqual([last, ...ids])
+    expect(rows.map((row) => row.front_text)).toEqual(['One', 'Two', 'Three'])
+  })
+
+  test('moves into another deck land last in list order', async () => {
+    const source = await addDeck()
+    const target = await addDeck()
+    const first = await addCard(source)
+    const second = await addCard(source)
+    const present = await addCard(target)
+    const place = { deck_id: target, after: null, before: null }
+
+    await engine.batches.moveCard(MEMBER, [
+      { id: second, ...place },
+      { id: first, ...place }
+    ])
+
+    expect(await deckOrder(source)).toEqual([])
+    expect(await deckOrder(target)).toEqual([present, second, first])
+  })
+
+  test('edits apply to every listed card', async () => {
+    const deck_id = await addDeck()
+    const first = await addCard(deck_id, { front_text: 'Old' })
+    const second = await addCard(deck_id, { front_text: 'Old' })
+    const kept = await addCard(deck_id, { front_text: 'Old' })
+
+    await engine.batches.editCard(MEMBER, [
+      { id: first, fields: { front_text: 'One' } },
+      { id: second, fields: { front_text: 'Two' } }
+    ])
+
+    expect(await cardRow(first)).toMatchObject({ front_text: 'One' })
+    expect(await cardRow(second)).toMatchObject({ front_text: 'Two' })
+    expect(await cardRow(kept)).toMatchObject({ front_text: 'Old' })
+  })
+
+  test('deletes remove every listed card', async () => {
+    const deck_id = await addDeck()
+    const first = await addCard(deck_id)
+    const kept = await addCard(deck_id)
+    const last = await addCard(deck_id)
+
+    await engine.batches.deleteCard(MEMBER, [{ id: first }, { id: last }])
+
+    expect(await deckOrder(deck_id)).toEqual([kept])
+  })
+
+  test('a move list whose second item names a missing neighbour changes nothing', async () => {
+    const deck_id = await addDeck()
+    const first = await addCard(deck_id)
+    const second = await addCard(deck_id)
+    const before_rows = await cardRows()
+    const before_unsent = await unsentIds(db, MEMBER)
+
+    const moves = engine.batches.moveCard(MEMBER, [
+      { id: first, deck_id, after: second, before: null },
+      { id: second, deck_id, after: 'missing', before: null }
+    ])
+
+    await expect(moves).rejects.toThrow('is not among')
+    expect(await cardRows()).toEqual(before_rows)
+    expect(await unsentIds(db, MEMBER)).toEqual(before_unsent)
+  })
+
+  test('replaying the logged entries on an empty cards table gives the same rows', async () => {
+    const deck_id = await addDeck()
+    const inputs = newCards(deck_id, ['One', 'Two', 'Three'])
+    const [first, second, third] = await engine.batches.createCard(MEMBER, inputs)
+    await engine.batches.editCard(MEMBER, [{ id: first.id, fields: { front_text: 'Edited' } }])
+    await engine.batches.moveCard(MEMBER, [
+      { id: first.id, deck_id, after: third.id, before: null }
+    ])
+    await engine.batches.deleteCard(MEMBER, [{ id: second.id }])
+    const entries = await unsentEntries(db, MEMBER)
+    const before = await cardRows()
+    await db.exec('delete from cards')
+
+    await replayEntries(db, entries)
+
+    expect(before).toHaveLength(2)
+    expect(await cardRows()).toEqual(before)
+  })
+})
+
 describe('replaying the log', () => {
   test('creates, an edit and a delete applied again land the same rows, on this device or an empty one', async () => {
     const deck_id = await addDeck()
@@ -397,5 +496,15 @@ describe('sending card writes', () => {
       format: 1,
       args
     })
+  })
+  test('a batch of creates is sent as separate create_card changes', async () => {
+    const deck_id = await addDeck()
+    const created = await engine.batches.createCard(MEMBER, newCards(deck_id, ['One', 'Two']))
+
+    await startSync().follow(MEMBER)
+
+    const sent = sendMock.mock.calls[0][0].filter((change) => change.write_name === 'create_card')
+    expect(sent.map((change) => change.args.id)).toEqual(created.map(({ id }) => id))
+    expect(new Set(sent.map((change) => change.change_id)).size).toBe(2)
   })
 })

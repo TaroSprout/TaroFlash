@@ -12,6 +12,7 @@ vi.mock('@/stores/member', async () => {
 import { DatabaseBusyError, DatabaseNewerThanAppError } from '@/platform/database'
 import {
   NoMemberError,
+  useCardBatches,
   useCardWrites,
   useDeckWrites,
   useReviewWrites,
@@ -37,6 +38,7 @@ function mountWith(open) {
   const hooks = () => ({
     decks: useDeckWrites(),
     cards: useCardWrites(),
+    card_batches: useCardBatches(),
     reviews: useReviewWrites(),
     sessions: useStudySessionWrites()
   })
@@ -162,6 +164,55 @@ describe('the kind write hooks', () => {
       'delete_card',
       'delete_deck'
     ])
+  })
+})
+
+describe('the card batch hook', () => {
+  async function newCard() {
+    const { id: deck_id } = await mounted.result.decks.createDeck({ title: 'Deck' })
+    return { deck_id, after: null, before: null }
+  }
+
+  test('each call reaches its write', async () => {
+    const { card_batches } = mountReady()
+    const place = await newCard()
+
+    const [first, second] = await card_batches.createCard([place, place])
+    await card_batches.editCard([{ id: first.id, fields: { front_text: 'Front' } }])
+    await card_batches.moveCard([{ ...place, id: first.id, after: second.id }])
+    await card_batches.deleteCard([{ id: second.id }])
+
+    const entries = await unsentEntries(db, 'member-a')
+    expect(entries.map((entry) => entry.write_name)).toEqual([
+      'create_deck',
+      'create_card',
+      'create_card',
+      'edit_card',
+      'move_card',
+      'delete_card'
+    ])
+  })
+
+  test('saves as the member signed in when the call is made', async () => {
+    const { card_batches } = mountReady()
+    memberState.id = 'member-b'
+    const place = await newCard()
+
+    await card_batches.createCard([place, place])
+
+    const rows = await db.query('select member_id from cards')
+    expect(rows).toEqual([{ member_id: 'member-b' }, { member_id: 'member-b' }])
+  })
+
+  test('no signed-in member rejects with NoMemberError and writes nothing, even for an empty list', async () => {
+    const { card_batches } = mountReady()
+    const place = await newCard()
+    memberState.id = undefined
+
+    await expect(card_batches.createCard([place])).rejects.toBeInstanceOf(NoMemberError)
+    await expect(card_batches.createCard([])).rejects.toBeInstanceOf(NoMemberError)
+
+    expect(await db.query('select id from cards')).toEqual([])
   })
 })
 

@@ -6,13 +6,19 @@ function settledWith(status) {
   return Promise.resolve(status)
 }
 
-export function fakeDevice({ status = 'ready', writes = {}, watch = vi.fn(() => vi.fn()) } = {}) {
+export function fakeDevice({
+  status = 'ready',
+  writes = {},
+  batches = {},
+  watch = vi.fn(() => vi.fn())
+} = {}) {
   let current = 'opening'
   const settled = settledWith(status).then((terminal) => (current = terminal))
 
   return {
     status: { now: () => current, settled },
     writes,
+    batches,
     reads: { watch },
     close: vi.fn()
   }
