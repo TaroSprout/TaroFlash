@@ -30,7 +30,7 @@ export function useDeviceDatabaseNotice(): void {
       notice.warn('device-database.busy.heading', options)
     }
 
-    if (current === 'newer') {
+    if (current === 'newer' || current === 'failed') {
       const options = blockingPanel('device-database.newer.message')
       notice.error('device-database.newer.heading', options)
     }

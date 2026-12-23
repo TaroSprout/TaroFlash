@@ -44,8 +44,8 @@ describe('useDeviceDatabaseNotice', () => {
     expect(noticeErrorMock).not.toHaveBeenCalled()
   })
 
-  test('a newer database raises a blocking error panel', async () => {
-    await settleAs('newer')
+  test.each(['newer', 'failed'])('a %s database raises a blocking error panel', async (status) => {
+    await settleAs(status)
 
     expect(noticeErrorMock).toHaveBeenCalledWith('device-database.newer.heading', blocking_panel)
     expect(noticeErrorMock.mock.calls[0][1].subMessage).toBe('device-database.newer.message')
@@ -71,8 +71,8 @@ describe('useDeviceDatabaseNotice', () => {
     vi.unstubAllGlobals()
   })
 
-  test.each(['ready', 'failed'])('%s raises no notice', async (status) => {
-    await settleAs(status)
+  test('ready raises no notice', async () => {
+    await settleAs('ready')
 
     expect(noticeWarnMock).not.toHaveBeenCalled()
     expect(noticeErrorMock).not.toHaveBeenCalled()
