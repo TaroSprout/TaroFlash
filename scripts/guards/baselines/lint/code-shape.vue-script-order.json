@@ -1,6 +1,6 @@
 {
   "src/App.vue": 2,
-  "src/components/card-actions/move-cards-modal.vue": 2,
+  "src/components/card-actions/move-cards-modal.vue": 1,
   "src/components/card/card-cover.vue": 1,
   "src/components/card/face-editor.vue": 1,
   "src/components/card/text-editor.vue": 2,
@@ -25,8 +25,8 @@
   "src/views/deck/card-editor/list.vue": 3,
   "src/views/deck/card-grid/grid-item.vue": 3,
   "src/views/deck/card-grid/scroll-grid.vue": 2,
-  "src/views/deck/composables/list-controller.ts": 8,
-  "src/views/deck/composables/virtual-list.ts": 23,
+  "src/views/deck/composables/list-controller.ts": 7,
+  "src/views/deck/composables/virtual-list.ts": 22,
   "src/views/deck/mobile-editor/editor-header.vue": 1,
   "src/views/reader/book-measure.vue": 4,
   "src/views/reader/composables/book-measure.ts": 12,
