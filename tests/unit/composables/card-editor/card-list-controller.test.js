@@ -232,7 +232,7 @@ describe('useCardListController', () => {
       const { all_cards, addCard } = makeController()
       addCard()
       expect(all_cards.value).toHaveLength(1)
-      expect(all_cards.value[0].id).toBeLessThan(0)
+      expect(all_cards.value[0].id).toMatch(/^-\d+$/)
     })
 
     test('mints a rank after the last persisted card when no neighbors are passed', async () => {
@@ -272,14 +272,14 @@ describe('useCardListController', () => {
       const { all_cards, addCard } = makeController([makeCard({ id: 100 }), makeCard({ id: 200 })])
       addCard(100)
       expect(all_cards.value.map((c) => c.id)).toEqual([100, all_cards.value[1].id, 200])
-      expect(all_cards.value[1].id).toBeLessThan(0)
+      expect(all_cards.value[1].id).toMatch(/^-\d+$/)
     })
 
     test('positions a temp card before its right anchor in the merged list', () => {
       const { all_cards, addCard } = makeController([makeCard({ id: 200 })])
       addCard(undefined, 200)
       expect(all_cards.value.map((c) => c.id)).toEqual([all_cards.value[0].id, 200])
-      expect(all_cards.value[0].id).toBeLessThan(0)
+      expect(all_cards.value[0].id).toMatch(/^-\d+$/)
     })
 
     test('initializes new temp cards with empty front/back text', () => {
@@ -357,7 +357,7 @@ describe('useCardListController', () => {
       const { addCardAtTop, all_cards } = makeController([makeCard({ id: 100 })])
       guardAddCardsMock.mockResolvedValue(true)
       await addCardAtTop()
-      expect(all_cards.value[0].id).toBeLessThan(0)
+      expect(all_cards.value[0].id).toMatch(/^-\d+$/)
       expect(all_cards.value[1].id).toBe(100)
     })
 
@@ -793,7 +793,7 @@ describe('useCardListController', () => {
       await flushPromises()
 
       expect(all_cards.value).toHaveLength(1)
-      expect(all_cards.value[0].id).toBeLessThan(0)
+      expect(all_cards.value[0].id).toMatch(/^-\d+$/)
       expect(mockNotice.warn).not.toHaveBeenCalled()
       expect(mockNotice.error).not.toHaveBeenCalled()
     })
@@ -1061,7 +1061,7 @@ describe('useCardListController', () => {
       // newCard must complete (not hang) and stage a card
       await ctrl.newCard()
       expect(ctrl.list.all_cards.value).toHaveLength(1)
-      expect(ctrl.list.all_cards.value[0].id).toBeLessThan(0)
+      expect(ctrl.list.all_cards.value[0].id).toMatch(/^-\d+$/)
     })
 
     test('with cards present, awaits setMode before staging (setMode resolves first)', async () => {
@@ -1078,7 +1078,7 @@ describe('useCardListController', () => {
       setModeResolve()
       await promise
       // After setMode resolves, the new card is staged at the top
-      expect(ctrl.list.all_cards.value[0].id).toBeLessThan(0)
+      expect(ctrl.list.all_cards.value[0].id).toMatch(/^-\d+$/)
     })
 
     test('emits the add chime in both paths', async () => {
@@ -1106,7 +1106,7 @@ describe('useCardListController', () => {
         makeShell({ setMode })
       )
       await ctrl.newCard()
-      expect(ctrl.list.all_cards.value[0].id).toBeLessThan(0)
+      expect(ctrl.list.all_cards.value[0].id).toMatch(/^-\d+$/)
       expect(ctrl.list.all_cards.value[1].id).toBe(100)
     })
 

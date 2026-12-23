@@ -5,7 +5,7 @@ import { parseSnapshot } from '@/composables/study-session/session-snapshot-pars
 import { grade } from '@/composables/study-session/session-grading'
 import { DEALT_CARD, scheduledGrade, testRound } from '@tests/fixtures/study-session'
 import { restore, start, stop } from '@/composables/study-session/session-record'
-import { pendingChoiceOf } from '@/composables/study-session/session-powerups'
+import { pendingChoiceOf, playPowerUp } from '@/composables/study-session/session-powerups'
 import { activeId } from '@/composables/study-session/session-progress'
 
 const NOW = new Date('2026-01-01T00:00:00Z')
@@ -14,13 +14,15 @@ function entry(card_id, save, review = { difficulty: 1 }) {
   return { card_id, result: { card_id, passed: true }, review, prior: { reps: 0 }, save }
 }
 
-const DRAWN = { key: 'draw_again', card_id: 1, picked: 2 }
+const DRAWN = { key: 'draw_again', card_id: '1', picked: '2' }
+
+const asNumber = (_, v) => (typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : v)
 
 function record({ score, answers, powerups, dealt, target, ...overrides } = {}) {
   return {
     session_id: 's1',
     deck_ids: ['1', '2'],
-    queue: [1, 2, 3],
+    queue: ['1', '2', '3'],
     phase: 'studying',
     entries: [],
     sides: {},
@@ -30,8 +32,8 @@ function record({ score, answers, powerups, dealt, target, ...overrides } = {}) 
   }
 }
 
-function written(live) {
-  return JSON.parse(JSON.stringify(snapshotOf(live)))
+function written(live, revive) {
+  return JSON.parse(JSON.stringify(snapshotOf(live)), revive)
 }
 
 describe('snapshotOf', () => {
@@ -43,7 +45,7 @@ describe('snapshotOf', () => {
       version: 11,
       session_id: 's1',
       deck_ids: ['1', '2'],
-      queue: [1, 2, 3],
+      queue: ['1', '2', '3'],
       entries,
       sides: {},
       closed: false,
@@ -118,7 +120,7 @@ describe('restoreInputOf', () => {
 
   test('keeps the points and foil answer of a card whose foil has since cleared', () => {
     const score = { ...SCORE, points: 30 }
-    const answers = [{ card_id: 1, passed: true }]
+    const answers = [{ card_id: '1', passed: true }]
     const dealt = { 1: { ...DEALT_CARD, foil: true } }
     const refetched = new Map([[1, { id: 1, review: { difficulty: 4 }, mods: [] }]])
 
@@ -227,8 +229,8 @@ describe('parseSnapshot', () => {
       round: testRound({ score, answers, powerups, dealt, target }),
       session_id: 's1',
       deck_ids: ['1'],
-      queue: [1, 2],
-      entries: [entry(1, 'saved')],
+      queue: ['1', '2'],
+      entries: [entry('1', 'saved')],
       sides: {},
       closed: false,
       completed: false,
@@ -240,17 +242,6 @@ describe('parseSnapshot', () => {
     expect(parseSnapshot(stored())).toEqual(stored())
   })
 
-  test('loads numeric deck ids as text, keeping the queue, answers and score', () => {
-    const [saved] = stored().entries
-    const answered = (deck_id) => [{ ...saved, result: { ...saved.result, deck_id } }]
-    const round = { score: { points: 20, fortune: 1.1 }, answers: [{ card_id: 1, passed: true }] }
-    const numeric = stored({ ...round, deck_ids: [1, 2], entries: answered(1) })
-
-    expect(parseSnapshot(numeric)).toEqual(
-      stored({ ...round, deck_ids: ['1', '2'], entries: answered('1') })
-    )
-  })
-
   test('drops a v3 snapshot that scored in clips', () => {
     const score = { base: 0.2, fortune: 1, scored: [1], firings: [] }
 
@@ -259,8 +250,8 @@ describe('parseSnapshot', () => {
 
   test('round-trips a live record through its snapshot and storage', () => {
     const score = { points: 20, fortune: 1 }
-    const answers = [{ card_id: 1, passed: true }]
-    const live = record({ entries: [entry(1, 'saved')], sides: { 2: 'back' }, score, answers })
+    const answers = [{ card_id: '1', passed: true }]
+    const live = record({ entries: [entry('1', 'saved')], sides: { 2: 'back' }, score, answers })
 
     expect(parseSnapshot(written(live))).toEqual(snapshotOf(live))
   })
@@ -332,8 +323,8 @@ describe('parseSnapshot', () => {
 
   test('round-trips the answers in the order they were given', () => {
     const answers = [
-      { card_id: 2, passed: false },
-      { card_id: 1, passed: true }
+      { card_id: '2', passed: false },
+      { card_id: '1', passed: true }
     ]
 
     expect(parseSnapshot(written(record({ answers }))).round.answers).toEqual(answers)
@@ -341,16 +332,17 @@ describe('parseSnapshot', () => {
 
   test('keeps only the card id and pass flag of an answer', () => {
     const answers = [{ card_id: 1, passed: true, weight: 1 }]
+    const { round } = parseSnapshot(stored({ answers }))
 
-    expect(parseSnapshot(stored({ answers })).round.answers).toEqual([{ card_id: 1, passed: true }])
+    expect(round.answers).toEqual([{ card_id: '1', passed: true }])
   })
 
   describe('the power-ups', () => {
     const PENDING = {
       key: 'draw_again',
       kind: 'trade-card',
-      card_id: 1,
-      options: [2, 3],
+      card_id: '1',
+      options: ['2', '3'],
       open: true
     }
     const POWERUPS = {
@@ -363,6 +355,17 @@ describe('parseSnapshot', () => {
       const live = record({ powerups: POWERUPS })
 
       expect(parseSnapshot(written(live)).round.powerups).toEqual(POWERUPS)
+    })
+
+    test('loads number deck and card ids as text, with queue, ratings, score and plays intact', () => {
+      const saved = entry('1', 'saved')
+      const entries = [{ ...saved, result: { ...saved.result, deck_id: '1' } }]
+      const powerups = { ...POWERUPS, firings: [{ card_id: '1', key: 'beginners_luck' }] }
+      const answered = { answers: [{ card_id: '1', passed: true }], crossed_on: '1' }
+      const round = testRound({ ...answered, score: SCORE, powerups, dealt: { 1: DEALT_CARD } })
+      const live = record({ entries, sides: { 2: 'back' }, round })
+
+      expect(parseSnapshot(written(live, asNumber))).toEqual(snapshotOf(live))
     })
 
     test('restores a round without power-ups as none started', () => {
@@ -408,7 +411,7 @@ describe('parseSnapshot', () => {
       ['an unknown key', { ...PENDING, key: 'beginners_luck' }],
       ['an unknown change kind', { ...PENDING, kind: 'raise-fortune' }],
       ['no card id', { ...PENDING, card_id: undefined }],
-      ['options that are not ids', { ...PENDING, options: ['2'] }],
+      ['options that are not ids', { ...PENDING, options: ['2', ''] }],
       ['no open flag', { ...PENDING, open: undefined }]
     ])('drops a pending choice with %s', (_name, pending) => {
       const powerups = { ...POWERUPS, pending }
@@ -467,7 +470,7 @@ describe('parseSnapshot', () => {
   })
 
   test('keeps the rolled sides by card id, dropping anything that is not a side', () => {
-    const sides = { 1: 'back', 2: 'front', 3: 'sideways', x: 'back' }
+    const sides = { 1: 'back', 2: 'front', 3: 'sideways', '': 'back' }
 
     expect(parseSnapshot(stored({ sides })).sides).toEqual({ 1: 'back', 2: 'front' })
   })
@@ -501,7 +504,7 @@ describe('parseSnapshot', () => {
   })
 
   test.each([
-    ['a key that is not a card id', { x: DEALT_CARD }],
+    ['a key that is not a card id', { '': DEALT_CARD }],
     ['a measure that is not finite', { 1: { ...DEALT_CARD, risk: Infinity } }],
     ['a missing measure', { 1: { ...DEALT_CARD, target_retention: undefined } }],
     ['a foil flag that is not a boolean', { 1: { ...DEALT_CARD, foil: 1 } }],
@@ -578,8 +581,8 @@ describe('parseSnapshot', () => {
 
   test('keeps the firings', () => {
     const firings = [
-      { card_id: 1, key: 'beginners_luck' },
-      { card_id: 1, key: 'steady_hand' }
+      { card_id: '1', key: 'beginners_luck' },
+      { card_id: '1', key: 'steady_hand' }
     ]
 
     expect(firingsOf(withFirings(firings))).toEqual(firings)
@@ -589,14 +592,14 @@ describe('parseSnapshot', () => {
     const firings = [
       { card_id: 1, key: 'retired' },
       { card_id: 1, key: 'draw_again' },
-      { card_id: '1', key: 'beginners_luck' },
+      { card_id: '', key: 'beginners_luck' },
       { key: 'beginners_luck' },
       'beginners_luck',
       null,
       { card_id: 2, key: 'beginners_luck' }
     ]
 
-    expect(firingsOf(withFirings(firings))).toEqual([{ card_id: 2, key: 'beginners_luck' }])
+    expect(firingsOf(withFirings(firings))).toEqual([{ card_id: '2', key: 'beginners_luck' }])
   })
 
   test('keeps each card and power-up firing once', () => {
@@ -607,8 +610,8 @@ describe('parseSnapshot', () => {
     ]
 
     expect(firingsOf(withFirings(firings))).toEqual([
-      { card_id: 1, key: 'beginners_luck' },
-      { card_id: 2, key: 'beginners_luck' }
+      { card_id: '1', key: 'beginners_luck' },
+      { card_id: '2', key: 'beginners_luck' }
     ])
   })
 
@@ -628,7 +631,7 @@ describe('a mid-session restore', () => {
 
   function finished(from) {
     const started = start(from, { equipped: [], charges: {} })
-    const graded = grade(started.record, newPass(2), true)
+    const graded = grade(started.record, newPass('2'), true)
 
     return stop(graded.record)
   }
@@ -638,7 +641,7 @@ describe('a mid-session restore', () => {
     const answers = [{ card_id: 1, passed: true }]
     const powerups = {
       ...startPowerUps(['beginners_luck'], {}),
-      firings: [{ card_id: 1, key: 'beginners_luck' }]
+      firings: [{ card_id: '1', key: 'beginners_luck' }]
     }
     const live = {
       session_id: 's1',
@@ -655,7 +658,7 @@ describe('a mid-session restore', () => {
         dealt: { 2: { ...DEALT_CARD, learning: true }, 3: DEALT_CARD }
       })
     }
-    const content = new Map([1, 2, 3].map((id) => [id, { id, review: null }]))
+    const content = new Map(['1', '2', '3'].map((id) => [id, { id, review: null }]))
 
     const input = restoreInputOf(parseSnapshot(written(live)), content, NOW)
     const restored = restore(input)
@@ -675,26 +678,28 @@ describe('a mid-session restore', () => {
 })
 
 describe('a mid-session restore of a hand', () => {
-  test('keeps Fortune, the plays and an open offer through restore and start', () => {
+  test.each([['text'], ['number', asNumber]])('restores an open offer from %s ids', (_, revive) => {
     const score = { points: 0, fortune: 1.4 }
     const pending = {
       key: 'draw_again',
       kind: 'trade-card',
-      card_id: 1,
-      options: [2, 3],
+      card_id: '1',
+      options: ['2', '3'],
       open: true
     }
     const powerups = { ...startPowerUps([], { draw_again: 3 }), played: [DRAWN], pending }
     const live = record({ score, powerups })
-    const content = new Map([1, 2, 3].map((id) => [id, { id, review: null }]))
+    const content = new Map(['1', '2', '3'].map((id) => [id, { id, review: null }]))
 
-    const input = restoreInputOf(parseSnapshot(written(live)), content, NOW)
+    const input = restoreInputOf(parseSnapshot(written(live, revive)), content, NOW)
     const restored = restore(input)
     const started = start(restored.record, { equipped: [], charges: { draw_again: 9 } })
+    const chosen = playPowerUp(started.record, { kind: 'choose', option: '3' })
 
     expect(started.record.phase).toBe('studying')
     expect(started.record.round.score.fortune).toBe(1.4)
     expect(started.record.round.powerups).toEqual(powerups)
+    expect(activeId(chosen.record)).toBe('3')
   })
   test('lapses an offer held on a card whose save failed, serving the next card', () => {
     const pending = {
@@ -706,13 +711,13 @@ describe('a mid-session restore of a hand', () => {
     }
     const powerups = { ...startPowerUps([], { draw_again: 1 }), pending }
     const live = record({ entries: [entry(1, 'failed')], powerups })
-    const content = new Map([1, 2, 3].map((id) => [id, { id, review: null }]))
+    const content = new Map(['1', '2', '3'].map((id) => [id, { id, review: null }]))
 
     const input = restoreInputOf(parseSnapshot(written(live)), content, NOW)
     const restored = restore(input)
     const started = start(restored.record, { equipped: [], charges: {} })
 
-    expect(activeId(started.record)).toBe(2)
+    expect(activeId(started.record)).toBe('2')
     expect(pendingChoiceOf(started.record)).toBeNull()
   })
 })

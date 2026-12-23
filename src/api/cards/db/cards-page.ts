@@ -1,6 +1,6 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
-import { withTextDeckId } from '@/utils/deck/text-ids'
+import { withTextCardIds } from '@/utils/card/text-ids'
 
 export type FetchCardsPageArgs = {
   deck_id: string
@@ -26,5 +26,5 @@ export async function fetchCardsPageByDeckId({
     throw new Error(error.message)
   }
 
-  return data.map(withTextDeckId)
+  return data.map(withTextCardIds)
 }

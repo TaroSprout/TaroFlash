@@ -40,7 +40,7 @@ export type FinishedRound = {
 }
 
 export function dealRound(
-  dealt: Readonly<Record<number, DealtCard>>,
+  dealt: Readonly<Record<string, DealtCard>>,
   { stage, tier, moons }: DealtRun
 ): RoundState {
   const forecasts = Object.values(dealt)
@@ -63,7 +63,7 @@ export function dealRound(
 
 export function backfillRound(
   round: RoundState,
-  dealt: Readonly<Record<number, DealtCard>>
+  dealt: Readonly<Record<string, DealtCard>>
 ): RoundState {
   return { ...round, dealt: { ...dealt, ...round.dealt } }
 }
@@ -102,7 +102,7 @@ export function endRound(round: RoundState, ending: RoundEnding): RoundState {
   return { ...round, ending }
 }
 
-export function previewRound(round: RoundState, card_id: number): ArrivalPreview | null {
+export function previewRound(round: RoundState, card_id: string): ArrivalPreview | null {
   if (!round.dealt[card_id]) return null
 
   const { payout } = answerRound(round, { card_id, passed: true })
@@ -136,7 +136,7 @@ export function historyOf(round: RoundState): ScoredAnswerFacts[] {
   })
 }
 
-function crossedOn(round: RoundState, score: RoundScore, card_id: number): number | null {
+function crossedOn(round: RoundState, score: RoundScore, card_id: string): string | null {
   if (round.crossed_on !== null) return round.crossed_on
 
   const before = standingOf(round)
@@ -145,6 +145,6 @@ function crossedOn(round: RoundState, score: RoundScore, card_id: number): numbe
   return !before.reached && after.reached ? card_id : null
 }
 
-function isAnswered(round: RoundState, card_id: number): boolean {
+function isAnswered(round: RoundState, card_id: string): boolean {
   return round.answers.some((answered) => answered.card_id === card_id)
 }

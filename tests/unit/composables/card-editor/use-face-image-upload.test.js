@@ -88,7 +88,9 @@ vi.mock('@/composables/card/image-dropzone', () => ({
 import { useFaceImageUpload } from '@/composables/card/face-image-upload'
 
 function makeCard(overrides = {}) {
-  return { id: 1, deck_id: 10, front_image_path: null, back_image_path: null, ...overrides }
+  const paths = { front_image_path: null, back_image_path: null }
+
+  return { id: '1', deck_id: '10', rank: 'a0', ...paths, ...overrides }
 }
 
 // Mount the composable inside a Vue app (needs i18n for toast strings).
@@ -285,20 +287,20 @@ describe('useFaceImageUpload — image_url / has_image computed', () => {
 })
 
 describe('useFaceImageUpload — can_upload', () => {
-  test('can_upload is true when card.id > 0', () => {
-    const { result, unmount } = withUpload({ card: makeCard({ id: 5 }) })
+  test('can_upload is true when the card has a rank', () => {
+    const { result, unmount } = withUpload({ card: makeCard({ rank: 'a5' }) })
     expect(result.can_upload.value).toBe(true)
     unmount()
   })
 
-  test('can_upload is false when card.id is 0 (temp card)', () => {
-    const { result, unmount } = withUpload({ card: makeCard({ id: 0 }) })
+  test('can_upload is false when the card has no rank (temp card)', () => {
+    const { result, unmount } = withUpload({ card: makeCard({ rank: undefined }) })
     expect(result.can_upload.value).toBe(false)
     unmount()
   })
 
-  test('can_upload is false when card.id is null', () => {
-    const { result, unmount } = withUpload({ card: makeCard({ id: null }) })
+  test('can_upload is false when the rank is null', () => {
+    const { result, unmount } = withUpload({ card: makeCard({ rank: null }) })
     expect(result.can_upload.value).toBe(false)
     unmount()
   })
@@ -462,7 +464,7 @@ describe('useFaceImageUpload — uploadFile via onFile callback', () => {
   })
 
   test('uploadFile is a no-op when can_upload is false (temp card)', async () => {
-    const { result, onFile, unmount } = withUpload({ card: makeCard({ id: 0 }) })
+    const { result, onFile, unmount } = withUpload({ card: makeCard({ rank: undefined }) })
 
     await onFile(new File(['x'], 'img.png', { type: 'image/png' }))
     await flushPromises()
@@ -471,13 +473,27 @@ describe('useFaceImageUpload — uploadFile via onFile callback', () => {
     expect(result.pending.value).toBe(false)
     unmount()
   })
+
+  test('an image is refused without a rank and accepted once the same card gains one', async () => {
+    const file = new File(['x'], 'img.png', { type: 'image/png' })
+    const { onFile, cardRef, unmount } = withUpload({ card: makeCard({ rank: undefined }) })
+
+    await onFile(file)
+    expect(mockSetCardImage).not.toHaveBeenCalled()
+
+    cardRef.value.rank = 'a0'
+    await onFile(file)
+
+    expect(mockSetCardImage).toHaveBeenCalledExactlyOnceWith('1', 'front', file)
+    unmount()
+  })
 })
 
 describe('useFaceImageUpload — image_path watcher sets reveal_pending', () => {
   test('revealFaceImage is called when image_path changes after a successful upload', async () => {
     // The reveal fires from the flush:post watcher on image_path when reveal_pending is set.
     // After a successful upload, reveal_pending=true; then when image_path changes, reveal fires.
-    const { onFile, cardRef, unmount } = withUpload({ card: makeCard({ id: 1 }) })
+    const { onFile, cardRef, unmount } = withUpload({ card: makeCard({ id: '1' }) })
 
     // Upload sets reveal_pending=true
     await onFile(new File(['x'], 'img.png', { type: 'image/png' }))
@@ -534,14 +550,14 @@ describe('useFaceImageUpload — file_error watcher (document pointerdown listen
 
 describe('useFaceImageUpload — dragCue wiring to useImageDropzone', () => {
   test('passes a dragCue that resolves true when the card can accept an upload', () => {
-    const { unmount } = withUpload({ card: makeCard({ id: 1 }) })
+    const { unmount } = withUpload({ card: makeCard({ id: '1' }) })
 
     expect(toValue(capturedDropzoneOpts.dragCue)).toBe(true)
     unmount()
   })
 
-  test('passes a dragCue that resolves false when the card is unpersisted (id <= 0)', () => {
-    const { unmount } = withUpload({ card: makeCard({ id: 0 }) })
+  test('passes a dragCue that resolves false when the card is unpersisted (no rank)', () => {
+    const { unmount } = withUpload({ card: makeCard({ rank: undefined }) })
 
     expect(toValue(capturedDropzoneOpts.dragCue)).toBe(false)
     unmount()

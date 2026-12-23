@@ -5,7 +5,7 @@ import UiButton from '@/components/ui-kit/button/index.vue'
 import { cardEditorKey } from '@/views/deck/composables'
 
 type CardGridDeleteButtonProps = {
-  card_id: number
+  card_id: string
 }
 
 const { card_id } = defineProps<CardGridDeleteButtonProps>()

@@ -11,9 +11,9 @@ type CardsQuery = ReturnType<typeof useCardsInDeckInfiniteQuery>
 export type CardEntry = {
   client_id: string
   card: Card
-  anchor_id: number | null
+  anchor_id: string | null
   side: 'before' | 'after' | null
-  real_id: number | null
+  real_id: string | null
 }
 
 /** A placeholder taken out of the list, with the slot it held. */
@@ -22,8 +22,10 @@ export type RetiredTemp = { index: number; entry: CardEntry }
 let next_temp_id = 0
 
 /** Mint a placeholder id for a temp card — diagnostics only, branching reads `entry.real_id`. */
-function tempPlaceholderId(): number {
-  return --next_temp_id
+function tempPlaceholderId(): string {
+  next_temp_id -= 1
+
+  return String(next_temp_id)
 }
 
 /**
@@ -37,13 +39,13 @@ export function useVirtualCardList(
   const temp_entries = ref<CardEntry[]>([])
 
   // Stable client_id per persisted real id, so v-for keys survive a refetch.
-  const client_id_by_real_id = new Map<number, string>()
+  const client_id_by_real_id = new Map<string, string>()
 
   /**
    * Memoised lookup: client_id for a given persisted-card real id. First call
    * for an id mints and stores a uid; subsequent calls return the same value.
    */
-  function clientIdFor(real_id: number): string {
+  function clientIdFor(real_id: string): string {
     let cid = client_id_by_real_id.get(real_id)
 
     if (!cid) {
@@ -66,7 +68,7 @@ export function useVirtualCardList(
   )
 
   const persisted_id_set = computed(() => {
-    const set = new Set<number>()
+    const set = new Set<string>()
 
     for (const c of persisted_cards.value) {
       if (c.id !== undefined) set.add(c.id)
@@ -146,9 +148,9 @@ export function useVirtualCardList(
    * (`anchor_id: null`) when the deck is empty.
    */
   function resolveAnchor(
-    left_card_id?: number,
-    right_card_id?: number
-  ): { anchor_id: number | null; side: 'before' | 'after' | null } {
+    left_card_id?: string,
+    right_card_id?: string
+  ): { anchor_id: string | null; side: 'before' | 'after' | null } {
     if (left_card_id !== undefined) {
       return { anchor_id: left_card_id, side: 'after' }
     }
@@ -185,7 +187,7 @@ export function useVirtualCardList(
    *
    * @returns The stable `client_id` of the staged card.
    */
-  function addCard(left_card_id?: number, right_card_id?: number): string {
+  function addCard(left_card_id?: string, right_card_id?: string): string {
     const { anchor_id, side } = resolveAnchor(left_card_id, right_card_id)
     const client_id = uid()
 
@@ -201,12 +203,12 @@ export function useVirtualCardList(
   }
 
   /** Stage a new temp card immediately after the card with `card_id`. */
-  function appendCard(card_id: number) {
+  function appendCard(card_id: string) {
     return addCard(card_id)
   }
 
   /** Stage a new temp card immediately before the card with `card_id`. */
-  function prependCard(card_id: number) {
+  function prependCard(card_id: string) {
     return addCard(undefined, card_id)
   }
 
@@ -251,7 +253,7 @@ export function useVirtualCardList(
    * layer to decide whether a save should INSERT (entry exists, `real_id`
    * still null) or UPDATE (no entry, or `real_id` already set).
    */
-  function findEntryByCardId(id: number): CardEntry | undefined {
+  function findEntryByCardId(id: string): CardEntry | undefined {
     return temp_entries.value.find((e) => e.card.id === id)
   }
 
@@ -294,7 +296,7 @@ export function useVirtualCardList(
    *
    * @returns Each removed entry with the slot it held, for `restoreTemps`.
    */
-  function retireTemps(real_ids: Iterable<number>): RetiredTemp[] {
+  function retireTemps(real_ids: Iterable<string>): RetiredTemp[] {
     const ids = new Set(real_ids)
     const retired: RetiredTemp[] = []
 
@@ -326,7 +328,7 @@ export function useVirtualCardList(
    * underlying Card (no `client_id` wrapper) so callers can spread it into
    * write payloads without leaking the render-only field.
    */
-  function findCard(id: number): Card | undefined {
+  function findCard(id: string): Card | undefined {
     const persisted = persisted_cards.value.find((c) => c.id === id)
 
     if (persisted) return persisted
@@ -342,7 +344,7 @@ export function useVirtualCardList(
    *
    * @param temp_id - The negative placeholder id the temp was minted with.
    */
-  function promoteTemp(temp_id: number, real_id: number, real_rank: string, values: Partial<Card>) {
+  function promoteTemp(temp_id: string, real_id: string, real_rank: string, values: Partial<Card>) {
     const entry = findEntryByCardId(temp_id)
 
     if (!entry) return

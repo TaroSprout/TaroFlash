@@ -4,7 +4,7 @@ import type { SessionFact } from '@/composables/study-session'
 import type { Handoff } from './session-handoff'
 
 export type CardPlay = {
-  card_id: number
+  card_id: string
   active_ms: number
   resumed_at: number | null
   revealed_ms: number | null
@@ -15,7 +15,7 @@ export type PlayClock = { hidden: boolean; card: CardPlay | null }
 
 export type PlayTiming = Omit<ReviewPlay, 'swipe'>
 
-export type PlayFlip = { card_id: number; to_starting_side: boolean }
+export type PlayFlip = { card_id: string; to_starting_side: boolean }
 
 type HandoffMove = { from: Handoff; to: Handoff }
 
@@ -45,7 +45,7 @@ function playFlippedIn(clock: PlayClock, from: Handoff, at: Date): PlayClock {
   return playArmed(clock, from.incoming_id, at)
 }
 
-function playArmed(clock: PlayClock, card_id: number, at: Date): PlayClock {
+function playArmed(clock: PlayClock, card_id: string, at: Date): PlayClock {
   const resumed_at = clock.hidden ? null : at.getTime()
   const card: CardPlay = { card_id, active_ms: 0, resumed_at, revealed_ms: null, flip_backs: 0 }
 
@@ -82,7 +82,7 @@ function playShown(clock: PlayClock, at: Date): PlayClock {
   return { hidden: false, card }
 }
 
-export function playOf(clock: PlayClock, card_id: number, at: Date): PlayTiming | null {
+export function playOf(clock: PlayClock, card_id: string, at: Date): PlayTiming | null {
   const { card } = clock
 
   if (!card || card.card_id !== card_id) return null
@@ -94,7 +94,7 @@ export function playOf(clock: PlayClock, card_id: number, at: Date): PlayTiming 
   return { think_ms: revealed_ms ?? total, answer_ms, flip_backs, help_used: false }
 }
 
-function servedIdOf(facts: readonly SessionFact[]): number | null {
+function servedIdOf(facts: readonly SessionFact[]): string | null {
   const served = facts
     .filter((fact) => fact.kind === 'card-served' || fact.kind === 'study-started')
     .at(-1)

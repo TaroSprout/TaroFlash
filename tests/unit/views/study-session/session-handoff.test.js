@@ -300,7 +300,7 @@ describe('a card stepping aside for an offer', () => {
   function offeredFrom(state) {
     const played = send(state, PLAY_DRAW_AGAIN).state
 
-    return send(played, offerRolled()).state
+    return send(played, offerRolled(viewOf(played).active_card.id)).state
   }
 
   function stowed(options) {
@@ -462,7 +462,8 @@ describe('a card stepping aside for an offer', () => {
   })
 
   test('a session restored with its offer open starts stowed, its late deal-in ignored', () => {
-    const state = restoredState(stowed().session, CTX)
+    const at = stateAt(withHand(live('studying', { queue: ['1', '2', '3', '4', '5'] })))
+    const state = restoredState(offeredFrom(at).session, CTX)
 
     expect(viewOf(state).pending_choice?.key).toBe('draw_again')
     expect(state.ui.handoff).toEqual(STOWED)

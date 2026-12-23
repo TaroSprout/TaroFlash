@@ -39,7 +39,7 @@ describe('insertCard (contract)', () => {
       front_text: 'Front',
       back_text: 'Back'
     })
-    expect(result.id).toEqual(expect.any(Number))
+    expect(result.id).toEqual(expect.any(String))
     expect(result.rank).toBe('a0')
   })
 

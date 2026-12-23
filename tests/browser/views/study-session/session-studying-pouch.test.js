@@ -49,7 +49,7 @@ const RaisedCardStageStub = defineComponent({
 })
 
 const NOW = new Date()
-const DECKS = [{ id: 1, cover_config: { palette: 'green' } }]
+const DECKS = [{ id: '1', cover_config: { palette: 'green' } }]
 const CARD_TRAITS = {
   1: ['learning', 'hard', 'overdue'],
   2: ['mature', 'hard'],
@@ -80,9 +80,9 @@ afterEach(() => {
 })
 
 function studyCard(id) {
-  const card = reviewedCard(NOW, { id, lapses: 3, reps: 6 })
+  const card = reviewedCard(NOW, { id: String(id), lapses: 3, reps: 6 })
 
-  return { ...card, deck_id: 1, front_text: `front ${id}`, back_text: ANSWER }
+  return { ...card, deck_id: '1', front_text: `front ${id}`, back_text: ANSWER }
 }
 
 const CARDS = [1, 2, 3, 4, 5].map(studyCard)
@@ -95,7 +95,7 @@ function hostOf({ width, height }) {
 }
 
 function offerOf(...card_ids) {
-  const cards = card_ids.map((card_id) => ({ card_id, deck_id: 1 }))
+  const cards = card_ids.map((id) => ({ card_id: String(id), deck_id: '1' }))
 
   return { key: 'draw_again', kind: 'trade-card', cards }
 }
@@ -295,7 +295,7 @@ describe('SessionStudying offer', () => {
       tile.root.element.style.getPropertyValue('--hand-tile-tilt')
     )
 
-    expect(tilts).toEqual([`${tileTiltOf(2) * 2}deg`, `${tileTiltOf(4) * 2}deg`])
+    expect(tilts).toEqual([`${tileTiltOf('2') * 2}deg`, `${tileTiltOf('4') * 2}deg`])
   })
 
   test.each([
@@ -324,7 +324,7 @@ describe('SessionStudying offer', () => {
       element.style.getPropertyValue('--offer-jitter-x'),
       element.style.getPropertyValue('--offer-jitter-y')
     ])
-    const expected = [2, 4].map(tileJitterOf).map(({ x, y }) => [`${x}px`, `${y}px`])
+    const expected = ['2', '4'].map(tileJitterOf).map(({ x, y }) => [`${x}px`, `${y}px`])
 
     expect(nudges).toEqual(expected)
   })
@@ -468,7 +468,7 @@ describe('SessionStudying offer', () => {
     ['shows', false, true],
     ['hides', true, false]
   ])('%s the pending card score with card_away=%s', (_, card_away, visible) => {
-    const { card_score } = mount({ card_away, arrival: { card_id: 1, beat: 'swept' } })
+    const { card_score } = mount({ card_away, arrival: { card_id: '1', beat: 'swept' } })
 
     expect(card_score.visible).toBe(visible)
   })
@@ -482,7 +482,7 @@ describe('SessionStudying offer', () => {
 
     await vi.waitFor(() =>
       expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(
-        intent({ kind: 'power-up', act: { kind: 'choose', option: 2 } })
+        intent({ kind: 'power-up', act: { kind: 'choose', option: '2' } })
       )
     )
   })

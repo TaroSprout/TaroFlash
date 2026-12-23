@@ -15,13 +15,13 @@ export type AnswerFacts = {
 }
 
 export type ScoredAnswerFacts = AnswerFacts & {
-  card_id: number
+  card_id: string
   recall: number
   risk: number
   hardness: number
 }
 
-export type Firing = { card_id: number; key: SlottedKey }
+export type Firing = { card_id: string; key: SlottedKey }
 
 export type Raise = { fortune: number; points: number }
 

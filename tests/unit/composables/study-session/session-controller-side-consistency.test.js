@@ -74,8 +74,8 @@ function makeSessionDeck(overrides = {}) {
   }
 }
 
-function makeCard(overrides = {}) {
-  return { id: 1, deck_id: 1, front_text: 'Q', back_text: 'A', review: null, ...overrides }
+function makeCard({ id = 1, ...overrides } = {}) {
+  return { id: String(id), deck_id: 1, front_text: 'Q', back_text: 'A', review: null, ...overrides }
 }
 
 async function bootSession(cards) {

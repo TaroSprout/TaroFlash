@@ -15,7 +15,7 @@ export async function deleteCards(cards: CardBase[]): Promise<void> {
 
 export type DeleteCardsInDeckParams = {
   deck_id: string
-  except_ids?: number[] | null
+  except_ids?: string[] | null
 }
 
 export async function deleteCardsInDeck(params: DeleteCardsInDeckParams): Promise<number> {
@@ -32,7 +32,7 @@ export async function deleteCardsInDeck(params: DeleteCardsInDeckParams): Promis
   return data
 }
 
-export async function deleteCardImage(card_id: number, side: 'front' | 'back') {
+export async function deleteCardImage(card_id: string, side: 'front' | 'back') {
   const { error } = await supabase
     .from('media')
     .update({ deleted_at: new Date().toISOString() })

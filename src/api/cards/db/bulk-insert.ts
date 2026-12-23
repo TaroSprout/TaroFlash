@@ -1,6 +1,6 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
-import { withTextDeckId } from '@/utils/deck/text-ids'
+import { withTextCardIds } from '@/utils/card/text-ids'
 import { ranksBetween } from '@/data/rank'
 import { fetchDeckTailRank } from './tail-rank'
 
@@ -37,5 +37,5 @@ export async function bulkInsertCardsInDeck({
     throw error
   }
 
-  return data.map(withTextDeckId)
+  return data.map(withTextCardIds)
 }

@@ -1,6 +1,6 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
-import { withTextDeckId } from '@/utils/deck/text-ids'
+import { withTextCardIds } from '@/utils/card/text-ids'
 
 export type FetchCardsInDeckArgs = {
   deck_id: string
@@ -43,7 +43,7 @@ export async function fetchCardsInDeck({
   }
 
   const rows = data as unknown as Card[]
-  const cards = rows.slice(0, limit).map(withTextDeckId)
+  const cards = rows.slice(0, limit).map(withTextCardIds)
 
   return { cards, next_rank: rows[limit]?.rank ?? null }
 }

@@ -4,6 +4,7 @@ import {
   isFiniteNumber,
   isNonEmptyString,
   isPlainObject,
+  isStoredId,
   isString
 } from '@shared/guards.ts'
 
@@ -75,5 +76,12 @@ describe('isNonEmptyString', () => {
     expect(isNonEmptyString('')).toBe(false)
     expect(isNonEmptyString(1)).toBe(false)
     expect(isNonEmptyString(null)).toBe(false)
+  })
+})
+
+describe('isStoredId', () => {
+  test('accepts a whole number and non-empty text, and rejects anything else', () => {
+    expect([1, '1', 'a1b2'].map(isStoredId)).toEqual([true, true, true])
+    expect(['', null, 1.5].map(isStoredId)).toEqual([false, false, false])
   })
 })

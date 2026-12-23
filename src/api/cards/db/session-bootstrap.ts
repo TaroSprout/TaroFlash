@@ -1,6 +1,7 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
-import { withTextDeckId, withTextId } from '@/utils/deck/text-ids'
+import { withTextCardIds } from '@/utils/card/text-ids'
+import { withTextId } from '@/utils/deck/text-ids'
 
 const EMPTY_BOOTSTRAP: SessionBootstrap = { decks: [], cards: [], top_up: [] }
 
@@ -18,7 +19,7 @@ export async function fetchSessionBootstrap(deck_ids: string[]): Promise<Session
 
   return {
     decks: decks.map(withTextId),
-    cards: cards.map(withTextDeckId),
-    top_up: top_up.map(withTextDeckId)
+    cards: cards.map(withTextCardIds),
+    top_up: top_up.map(withTextCardIds)
   }
 }

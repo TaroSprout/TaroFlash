@@ -44,7 +44,7 @@ export function answerOf(prompts: SessionPrompts, prompt: PromptEffect) {
 
 async function deleteAnswerOf(
   prompts: SessionPrompts,
-  card_ids: number[]
+  card_ids: string[]
 ): Promise<PromptAnswer | null> {
   const confirmed = await prompts.confirmDelete(card_ids.length)
 
@@ -66,7 +66,7 @@ async function moveAnswerOf(
 
 function movedRequests(
   session: StudySession,
-  card_ids: number[],
+  card_ids: string[],
   deck_id: string
 ): readonly SessionRequest[] {
   const departed = departedCardsOf(session, card_ids, deck_id)
@@ -89,7 +89,7 @@ function moveTargetOf(cards: StudyCard[]): MoveTargetPrompt {
   return { kind: 'pick-move-target', cards, source_deck_ids, current_deck_id }
 }
 
-function departedCardsOf(session: StudySession, card_ids: number[], deck_id: string): StudyCard[] {
+function departedCardsOf(session: StudySession, card_ids: string[], deck_id: string): StudyCard[] {
   const moved = new Set(card_ids)
 
   return cardsOf(session).filter((card) => moved.has(card.id) && card.deck_id !== deck_id)

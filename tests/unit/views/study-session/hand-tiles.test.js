@@ -10,6 +10,7 @@ import {
 
 const GREEN = { palette: 'green' }
 const PINK = { palette: 'pink' }
+const ids = [...Array(200).keys(), '3f2b8c1e-5d47-4a9b-8e60-1c7f92d4ab35'].map(String)
 
 const decks = [
   { id: 1, cover_config: GREEN },
@@ -48,7 +49,6 @@ describe('handTilesOf', () => {
 })
 
 describe('tileJitterOf', () => {
-  const ids = Array.from({ length: 200 }, (_, index) => index + 1)
   const jitters = ids.map(tileJitterOf)
 
   test('nudges every card at most 4px across and 36px up or down', () => {
@@ -70,7 +70,6 @@ describe('tileJitterOf', () => {
 })
 
 describe('tileTiltOf', () => {
-  const ids = Array.from({ length: 200 }, (_, index) => index + 1)
   const tilts = ids.map(tileTiltOf)
 
   test('tilts every tile between 0.3 and 1 degree either way', () => {
@@ -107,17 +106,14 @@ describe('readingOrderOf', () => {
 })
 
 describe('handTileViewsOf', () => {
-  const cards = [
-    { id: 1, deck_id: 1 },
-    { id: 2, deck_id: 2 }
-  ]
+  const cards = ['1', '2'].map((id, index) => ({ id, deck_id: index + 1 }))
 
   test('dresses each tile with its cover, tilt, reading order and traits', () => {
     const views = handTileViewsOf(cards, decks, { 1: ['mature', 'hard'], 2: ['learning'] })
 
     expect(views).toEqual([
-      { card_id: 1, cover: GREEN, tilt: tileTiltOf(1), order: 0, traits: ['mature', 'hard'] },
-      { card_id: 2, cover: PINK, tilt: tileTiltOf(2), order: 1, traits: ['learning'] }
+      { card_id: '1', cover: GREEN, tilt: tileTiltOf('1'), order: 0, traits: ['mature', 'hard'] },
+      { card_id: '2', cover: PINK, tilt: tileTiltOf('2'), order: 1, traits: ['learning'] }
     ])
   })
 

@@ -5,22 +5,22 @@ import type { PayoutStep, RoundScore } from '@type/study-session'
 
 export type DealtCard = Omit<ScoredAnswerFacts, 'card_id' | 'passed'>
 
-export type CardTraits = Readonly<Record<number, readonly CardTrait[]>>
+export type CardTraits = Readonly<Record<string, readonly CardTrait[]>>
 
 export type RoundStanding = RoundScore & { target: number; score: number; reached: boolean }
 
-export type RoundAnswer = { card_id: number; passed: boolean }
+export type RoundAnswer = { card_id: string; passed: boolean }
 
 export type RoundState = {
   score: RoundScore
   answers: readonly RoundAnswer[]
   powerups: PowerUpState | null
-  dealt: Readonly<Record<number, DealtCard>>
+  dealt: Readonly<Record<string, DealtCard>>
   target: number
   tier: number
   boss: boolean
   moons: readonly MoonKey[]
-  crossed_on: number | null
+  crossed_on: string | null
   ending: RoundEnding | null
 }
 
@@ -38,7 +38,7 @@ export type Payout = {
   total: RoundScore
 }
 
-export type ArrivalPreview = Payout & { card_id: number }
+export type ArrivalPreview = Payout & { card_id: string }
 
 export type RoundLoadout = {
   equipped: readonly SlottedKey[]

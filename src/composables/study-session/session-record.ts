@@ -81,7 +81,7 @@ export function holdExpired(record: SessionRecord): Transition {
   return { record: ended.record, effects: [...notices, ...ended.effects], facts: ended.facts }
 }
 
-export function drop(record: SessionRecord, card_id: number): Transition {
+export function drop(record: SessionRecord, card_id: string): Transition {
   if (!record.queue.includes(card_id)) return noChange(record)
 
   const was_active = activeId(record) === card_id

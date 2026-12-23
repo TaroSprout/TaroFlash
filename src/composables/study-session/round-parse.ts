@@ -1,8 +1,10 @@
-import { isCount } from '@shared/guards'
+import { isCount, isStoredId } from '@shared/guards'
 import { knownMoons } from '@shared/moons'
 import { parsePowerUps } from '@shared/powerups'
 import type { RoundScore } from '@type/study-session'
 import type { DealtCard, RoundAnswer, RoundDepth, RoundEnding, RoundState } from './round-types'
+
+type StoredRoundAnswer = { card_id: string | number; passed: boolean }
 
 type ParsedProgress = RoundDepth & Pick<RoundState, 'crossed_on' | 'ending'>
 
@@ -19,7 +21,7 @@ export function parseRound(value: unknown): RoundState | undefined {
 
   return {
     score,
-    answers: answers.map(({ card_id, passed }) => ({ card_id, passed })),
+    answers: answers.map(roundAnswerOf),
     powerups: parsePowerUps(value.powerups) ?? null,
     dealt,
     target,
@@ -35,7 +37,7 @@ function parsedProgress(value: Record<string, unknown>): ParsedProgress | undefi
   if (!isCount(tier, 0) || typeof boss !== 'boolean') return undefined
   if (!isCrossedOn(crossed_on) || ending === undefined) return undefined
 
-  return { tier, boss, crossed_on, ending }
+  return { tier, boss, crossed_on: crossed_on === null ? null : String(crossed_on), ending }
 }
 
 function parsedEnding(ending: unknown): RoundEnding | null | undefined {
@@ -55,19 +57,21 @@ function parsedScore(score: unknown): RoundScore | undefined {
   return { points, fortune }
 }
 
-export function isRoundAnswer(value: unknown): value is RoundAnswer {
-  return isObject(value) && Number.isInteger(value.card_id) && typeof value.passed === 'boolean'
+function roundAnswerOf({ card_id, passed }: StoredRoundAnswer): RoundAnswer {
+  return { card_id: String(card_id), passed }
 }
 
-function parsedDealt(dealt: unknown): Record<number, DealtCard> | undefined {
+export function isRoundAnswer(value: unknown): value is StoredRoundAnswer {
+  return isObject(value) && isStoredId(value.card_id) && typeof value.passed === 'boolean'
+}
+
+function parsedDealt(dealt: unknown): Record<string, DealtCard> | undefined {
   if (!isObject(dealt) || Array.isArray(dealt)) return undefined
 
-  const parsed: Record<number, DealtCard> = {}
+  const parsed: Record<string, DealtCard> = {}
 
-  for (const [key, card] of Object.entries(dealt)) {
-    const card_id = Number(key)
-
-    if (Number.isInteger(card_id) && isDealtCard(card)) parsed[card_id] = dealtCardOf(card)
+  for (const [card_id, card] of Object.entries(dealt)) {
+    if (isStoredId(card_id) && isDealtCard(card)) parsed[card_id] = dealtCardOf(card)
   }
 
   return parsed
@@ -115,8 +119,8 @@ function dealtCardOf({
   }
 }
 
-function isCrossedOn(value: unknown): value is number | null {
-  return value === null || Number.isInteger(value)
+function isCrossedOn(value: unknown): value is string | number | null {
+  return value === null || isStoredId(value)
 }
 
 function isOptionalFlag(value: unknown): boolean {

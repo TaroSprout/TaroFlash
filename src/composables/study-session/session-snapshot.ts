@@ -23,7 +23,7 @@ export function snapshotOf(record: SessionRecord): PersistedSession {
 
 export function restoreInputOf(
   snapshot: PersistedSession,
-  content: ReadonlyMap<number, Card>,
+  content: ReadonlyMap<string, Card>,
   now: Date
 ): RestoreInput {
   const queue = snapshot.queue.filter((id) => content.has(id))
@@ -43,7 +43,7 @@ export function restoreInputOf(
 
 function restoredEntry(
   entry: PersistedEntry,
-  content: ReadonlyMap<number, Card>,
+  content: ReadonlyMap<string, Card>,
   now: Date
 ): ReviewEntry {
   const fetched = content.get(entry.card_id)

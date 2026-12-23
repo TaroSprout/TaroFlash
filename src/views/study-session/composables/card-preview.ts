@@ -1,12 +1,12 @@
 import { computed, shallowRef } from 'vue'
 
 type CardPreviewOptions = {
-  previewed_id: () => number | undefined
+  previewed_id: () => string | undefined
   revealed: () => boolean
 }
 
 type PreviewReveal = {
-  card_id: number | undefined
+  card_id: string | undefined
   progress: number
   duration: number
 }

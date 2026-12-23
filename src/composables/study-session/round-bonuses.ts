@@ -29,7 +29,7 @@ function isLastCard(round: RoundState, { played_out }: RoundEnding): boolean {
 
 function bestSynergyOf(round: RoundState): number {
   const firings = round.powerups?.firings ?? []
-  const keys_by_card = new Map<number, Set<string>>()
+  const keys_by_card = new Map<string, Set<string>>()
 
   for (const { card_id, key } of firings) {
     const keys = keys_by_card.get(card_id) ?? new Set<string>()

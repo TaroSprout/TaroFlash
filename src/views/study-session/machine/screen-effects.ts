@@ -9,7 +9,7 @@ export type SfxEffect = { kind: 'sfx'; id: SfxRole }
 
 export type SweepPlay = {
   beat: 'sweep'
-  card_id: number
+  card_id: string
   points: number
   steps: readonly PayoutStep[]
 }

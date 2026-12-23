@@ -2,7 +2,7 @@ import type { MoonKey } from '@shared/moons'
 import type { PayoutFiring } from '@shared/powerups'
 
 export type CardReviewResult = {
-  card_id: number
+  card_id: string
   deck_id?: string
   is_new: boolean
   before_interval: number

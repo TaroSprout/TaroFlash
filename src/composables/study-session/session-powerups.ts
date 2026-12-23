@@ -58,7 +58,7 @@ function rollEffects({ roll }: PlayedRound): SessionEffect[] {
   return roll ? [{ kind: 'roll-power-up', ...roll }] : []
 }
 
-function swapped(queue: readonly number[], { from, to }: { from: number; to: number }): number[] {
+function swapped(queue: readonly string[], { from, to }: { from: string; to: string }): string[] {
   return queue.map((id) => {
     if (id === from) return to
     if (id === to) return from

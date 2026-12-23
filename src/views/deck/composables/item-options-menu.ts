@@ -23,7 +23,7 @@ export function useCardItemOptionsMenu() {
   ])
 
   /** Dispatch a chosen option against `card_id`. */
-  function onSelect(option: DropdownOption, card_id: number) {
+  function onSelect(option: DropdownOption, card_id: string) {
     if (option.value === 'select') actions.onSelectCard(card_id)
     else if (option.value === 'move') actions.onMoveCards(card_id)
     else if (option.value === 'delete') actions.onDeleteCards(card_id)

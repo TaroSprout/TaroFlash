@@ -15,7 +15,7 @@ import {
 
 export type CardMutations = ReturnType<typeof useCardMutations>
 
-type DeleteArgs = { cards: Card[] } | { except_ids: number[] }
+type DeleteArgs = { cards: Card[] } | { except_ids: string[] }
 
 /**
  * Persistence wrappers for card writes. A thin layer over `@/api/cards`
@@ -39,7 +39,7 @@ export function useCardMutations(deck_id: MaybeRefOrGetter<string | undefined>) 
   const delete_image_mutation = useDeleteCardImageMutation()
 
   /** Insert a new card at the key described by `params`, or append without one. */
-  function insertCard(params: InsertCardParams): Promise<{ id: number; rank: string }> {
+  function insertCard(params: InsertCardParams): Promise<{ id: string; rank: string }> {
     return insert_mutation.mutateAsync(params)
   }
 
@@ -84,12 +84,12 @@ export function useCardMutations(deck_id: MaybeRefOrGetter<string | undefined>) 
   }
 
   /** Upload and attach an image to one face of a card. */
-  function setCardImage(card_id: number, side: 'front' | 'back', file: File): Promise<unknown> {
+  function setCardImage(card_id: string, side: 'front' | 'back', file: File): Promise<unknown> {
     return set_image_mutation.mutateAsync({ card_id, deck_id: toValue(deck_id)!, file, side })
   }
 
   /** Remove the image from one face of a card. */
-  function deleteCardImage(card_id: number, side: 'front' | 'back'): Promise<unknown> {
+  function deleteCardImage(card_id: string, side: 'front' | 'back'): Promise<unknown> {
     return delete_image_mutation.mutateAsync({ card_id, deck_id: toValue(deck_id)!, side })
   }
 

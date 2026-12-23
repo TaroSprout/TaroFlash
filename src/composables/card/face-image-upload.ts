@@ -79,8 +79,7 @@ export function useFaceImageUpload({ card, side }: UseFaceImageUploadOptions): F
   })
   const image_url = computed(() => (image_path.value ? cardImageUrl(image_path.value) : undefined))
   const has_image = computed(() => !!image_path.value)
-  // Temp cards (id <= 0) aren't persisted yet, and image RPCs need a real row.
-  const can_upload = computed(() => (toValue(card)?.id ?? 0) > 0)
+  const can_upload = computed(() => !!toValue(card)?.rank)
   // Also true on an error, so the image stays in its hover state behind the error scrim.
   const active = computed(
     () => ((hovered.value || dragging.value) && !hover_suppressed.value) || !!file_error.value

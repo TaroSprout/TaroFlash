@@ -110,7 +110,7 @@ export function useCardListController(opts: Options) {
    * @param left_card_id  - If given, the new card is placed `after` this id.
    * @param right_card_id - If given (and `left_card_id` is not), `before` it.
    */
-  function addCard(left_card_id?: number, right_card_id?: number) {
+  function addCard(left_card_id?: string, right_card_id?: string) {
     return stageCard(() => list.addCard(left_card_id, right_card_id))
   }
 
@@ -120,12 +120,12 @@ export function useCardListController(opts: Options) {
   }
 
   /** Stage a focused new temp card immediately after the card with `card_id`. */
-  function appendCard(card_id: number) {
+  function appendCard(card_id: string) {
     return addFocusedCard(() => list.appendCard(card_id))
   }
 
   /** Stage a focused new temp card immediately before the card with `card_id`. */
-  function prependCard(card_id: number) {
+  function prependCard(card_id: string) {
     return addFocusedCard(() => list.prependCard(card_id))
   }
 
@@ -178,7 +178,7 @@ export function useCardListController(opts: Options) {
   }
 
   /** The grid dropdown's "Edit" intent: switch to edit mode, then scroll the chosen card into view. */
-  async function editCard(card_id: number) {
+  async function editCard(card_id: string) {
     const entry = list.all_cards.value.find((c) => c.id === card_id)
 
     if (!entry) return
@@ -249,7 +249,7 @@ export function useCardListController(opts: Options) {
    *   upgrade alert and the entry is left staged. Any other rejection propagates.
    */
   async function insertTemp(
-    temp_id: number,
+    temp_id: string,
     entry: CardEntry,
     values: Partial<Card>
   ): Promise<boolean> {
@@ -304,7 +304,7 @@ export function useCardListController(opts: Options) {
    *   resolved, re-read by client_id since that insert may have promoted it
    *   or, at the cap, rolled it out of the list.
    */
-  function persistEdit(id: number, staged: CardEntry | undefined, values: Partial<Card>) {
+  function persistEdit(id: string, staged: CardEntry | undefined, values: Partial<Card>) {
     const entry = staged && list.findEntryByClientId(staged.client_id)
 
     // An entry that left mid-insert was either capped or superseded by the server's copy.
@@ -325,7 +325,7 @@ export function useCardListController(opts: Options) {
    * flight, so typing into a brand-new card yields exactly one card carrying
    * the text. No-op when the id matches nothing.
    */
-  function updateCard(id: number, values: Partial<Card>) {
+  function updateCard(id: string, values: Partial<Card>) {
     const staged = list.findEntryByCardId(id)
     const pending = staged && pending_inserts.get(staged.client_id)
 

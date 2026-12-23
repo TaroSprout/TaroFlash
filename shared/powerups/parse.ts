@@ -1,3 +1,4 @@
+import { isCount, isStoredId } from '@shared/guards.ts'
 import { LOADOUT_SLOTS, type Firing, type HandChange } from './define.ts'
 import type { PowerUpState } from './engine.ts'
 import { HAND_CHANGES, type HandPlay, type PendingChoice } from './changes.ts'
@@ -8,6 +9,12 @@ import {
   type HandKey,
   type SlottedKey
 } from './registry.ts'
+
+type StoredId = string | number
+
+type StoredHandPlay = { key: HandKey; card_id: StoredId; picked: StoredId }
+
+type StoredFiring = { card_id: StoredId; key: SlottedKey }
 
 export function parsePowerUps(powerups: unknown): PowerUpState | undefined {
   if (!isObject(powerups) || !Array.isArray(powerups.played)) return undefined
@@ -27,27 +34,33 @@ export function parsePowerUps(powerups: unknown): PowerUpState | undefined {
   }
 }
 
-function isHandPlay(value: unknown): value is HandPlay {
-  return isObject(value) && isHandKey(value.key) && isId(value.card_id) && isId(value.picked)
+function isHandPlay(value: unknown): value is StoredHandPlay {
+  if (!isObject(value) || !isHandKey(value.key)) return false
+
+  return isStoredId(value.card_id) && isStoredId(value.picked)
 }
 
-function handPlayOf({ key, card_id, picked }: HandPlay): HandPlay {
-  return { key, card_id, picked }
+function handPlayOf({ key, card_id, picked }: StoredHandPlay): HandPlay {
+  return { key, card_id: String(card_id), picked: String(picked) }
 }
 
 function knownFirings(firings: unknown[]): Firing[] {
-  const known = firings.filter(isFiring).map(({ card_id, key }): Firing => ({ card_id, key }))
+  const known = firings.filter(isFiring).map(firingOf)
   const keyed = known.map((firing): [string, Firing] => [`${firing.card_id}:${firing.key}`, firing])
   const unique = new Map(keyed)
 
   return [...unique.values()]
 }
 
+function firingOf({ card_id, key }: StoredFiring): Firing {
+  return { card_id: String(card_id), key }
+}
+
 function parsedCharges(charges: unknown): HandCharges | undefined {
   if (!isObject(charges) || Array.isArray(charges)) return undefined
 
   const known = Object.entries(charges).filter(
-    (entry): entry is [HandKey, number] => isHandKey(entry[0]) && isCount(entry[1])
+    (entry): entry is [HandKey, number] => isHandKey(entry[0]) && isCount(entry[1], 0)
   )
 
   return Object.fromEntries(known)
@@ -58,22 +71,15 @@ function parsedPending(pending: unknown): PendingChoice | null {
 
   const { key, kind, card_id, options, open } = pending
 
-  if (!isHandKey(key) || !isChangeKind(kind) || !isId(card_id) || !isIdList(options)) return null
+  if (!isHandKey(key) || !isChangeKind(kind) || !isStoredId(card_id) || !isIdList(options))
+    return null
   if (typeof open !== 'boolean') return null
 
-  return { key, kind, card_id, options, open }
+  return { key, kind, card_id: String(card_id), options: options.map(String), open }
 }
 
 function isChangeKind(value: unknown): value is HandChange['kind'] {
   return typeof value === 'string' && Object.hasOwn(HAND_CHANGES, value)
-}
-
-function isCount(value: unknown): value is number {
-  return isId(value) && value >= 0
-}
-
-function isId(value: unknown): value is number {
-  return Number.isInteger(value)
 }
 
 function knownKeys(keys: unknown[]): SlottedKey[] {
@@ -82,12 +88,12 @@ function knownKeys(keys: unknown[]): SlottedKey[] {
   return [...new Set(known)]
 }
 
-function isFiring(value: unknown): value is Firing {
-  return isObject(value) && Number.isInteger(value.card_id) && isSlottedKey(value.key)
+function isFiring(value: unknown): value is StoredFiring {
+  return isObject(value) && isStoredId(value.card_id) && isSlottedKey(value.key)
 }
 
-function isIdList(value: unknown): value is number[] {
-  return Array.isArray(value) && value.every(Number.isInteger)
+function isIdList(value: unknown): value is StoredId[] {
+  return Array.isArray(value) && value.every(isStoredId)
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

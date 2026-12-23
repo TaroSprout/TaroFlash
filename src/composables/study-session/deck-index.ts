@@ -185,7 +185,7 @@ function rollSides(
   startingSideFor: DeckIndex['startingSideFor'],
   random: Random
 ): RolledSides {
-  const rolled: Record<number, FaceSide> = {}
+  const rolled: Record<string, FaceSide> = {}
 
   for (const card of cards) {
     if (startingSideFor(card.deck_id) === 'random')

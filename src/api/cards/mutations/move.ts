@@ -9,11 +9,13 @@ export type UseMoveCardMutationParams = MoveCardParams & {
   deck_id: string
 }
 
+const ID_ORDER = new Intl.Collator('en', { numeric: true })
+
 type ReorderContext = { pages: CardsPage[]; pageParams: unknown[] } | undefined
 
 /** The order a deck reads in, matching the server's exactly. */
 function byRank(a: Card, b: Card): number {
-  if (a.rank === b.rank) return (a.id ?? 0) - (b.id ?? 0)
+  if (a.rank === b.rank) return ID_ORDER.compare(a.id, b.id)
 
   return (a.rank ?? '') < (b.rank ?? '') ? -1 : 1
 }

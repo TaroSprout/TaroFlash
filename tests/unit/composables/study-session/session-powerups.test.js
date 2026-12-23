@@ -430,25 +430,25 @@ describe('replaying a saved round', () => {
   const LOADOUT = ['beginners_luck', 'steady_hand', 'redemption']
 
   function graded(record, card_id, { passed, ...facts }) {
-    return grade(withDealt(record, card_id, facts), scheduledGrade(card_id, { passed })).record
+    return grade(withDealt(record, card_id, facts), scheduledGrade(`${card_id}`, { passed })).record
   }
 
   function picked(record, card_id) {
     const played = playPowerUp(record, { kind: 'play', key: 'draw_again' }).record
-    const rolled = { kind: 'rolled', key: 'draw_again', card_id: 3, rolls: [0, 0, 0] }
+    const rolled = { kind: 'rolled', key: 'draw_again', card_id: '3', rolls: [0, 0, 0] }
     const dealt = playPowerUp(played, rolled).record
 
     return playPowerUp(dealt, { kind: 'choose', option: card_id }).record
   }
 
   function played() {
-    const { record } = liveSession({ queue: [1, 2, 3, 4, 5, 6] })
+    const { record } = liveSession({ queue: ['1', '2', '3', '4', '5', '6'] })
     const powerups = startPowerUps(LOADOUT, { draw_again: 1 })
     const first = graded({ ...record, closed: false, round: { ...record.round, powerups } }, 1, {
       learning: true
     })
     const second = graded(first, 2, { learning: true, overdue: true })
-    const swapped = picked(second, 5)
+    const swapped = picked(second, '5')
     const third = graded(swapped, 5, { before_interval: 30 })
     const fourth = graded(third, 4, { passed: false, learning: true })
 
@@ -480,7 +480,7 @@ describe('replaying a saved round', () => {
     const saved = savedRound(live)
     const replay = replayed(saved)
 
-    expect(saved.answers.map(({ card_id }) => card_id)).toEqual([1, 2, 5, 4, 3])
+    expect(saved.answers.map(({ card_id }) => card_id)).toEqual(['1', '2', '5', '4', '3'])
     expect(live.round.score.fortune).toBe(1.5)
     expect(replay.score).toEqual(live.round.score)
     expect(replay.answers).toEqual(live.round.answers)
@@ -488,7 +488,7 @@ describe('replaying a saved round', () => {
   })
 
   test('rebuilds the live points and Fortune of a foil pass', () => {
-    const { record } = liveSession({ queue: [1, 2, 3], loadout: LOADOUT })
+    const { record } = liveSession({ queue: ['1', '2', '3'], loadout: LOADOUT })
     const foiled = graded({ ...record, closed: false }, 1, { learning: true, foil: true })
     const plain = graded({ ...record, closed: false }, 1, { learning: true })
     const live = graded(foiled, 2, { learning: true })

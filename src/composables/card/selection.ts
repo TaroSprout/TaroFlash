@@ -12,8 +12,8 @@ export type CardSelection = ReturnType<typeof useCardSelection>
  *   this stays independent of the decks query.
  */
 export function useCardSelection(total_card_count: MaybeRefOrGetter<number>) {
-  const selected_card_ids = ref<number[]>([])
-  const deselected_ids = ref<number[]>([])
+  const selected_card_ids = ref<string[]>([])
+  const deselected_ids = ref<string[]>([])
   const select_all_mode = ref(false)
   const is_selecting = ref(false)
 
@@ -43,13 +43,13 @@ export function useCardSelection(total_card_count: MaybeRefOrGetter<number>) {
     clearSelectedCards()
   }
 
-  function isCardSelected(id: number): boolean {
+  function isCardSelected(id: string): boolean {
     if (select_all_mode.value) return !deselected_ids.value.includes(id)
 
     return selected_card_ids.value.includes(id)
   }
 
-  function selectCard(id: number) {
+  function selectCard(id: string) {
     if (select_all_mode.value) {
       const i = deselected_ids.value.indexOf(id)
       if (i !== -1) deselected_ids.value.splice(i, 1)
@@ -59,7 +59,7 @@ export function useCardSelection(total_card_count: MaybeRefOrGetter<number>) {
     if (!selected_card_ids.value.includes(id)) selected_card_ids.value.push(id)
   }
 
-  function deselectCard(id: number) {
+  function deselectCard(id: string) {
     if (select_all_mode.value) {
       if (!deselected_ids.value.includes(id)) deselected_ids.value.push(id)
       return
@@ -69,7 +69,7 @@ export function useCardSelection(total_card_count: MaybeRefOrGetter<number>) {
     if (i !== -1) selected_card_ids.value.splice(i, 1)
   }
 
-  function toggleSelectCard(id: number) {
+  function toggleSelectCard(id: string) {
     if (isCardSelected(id)) deselectCard(id)
     else selectCard(id)
   }

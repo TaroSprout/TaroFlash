@@ -11,7 +11,7 @@ import { useCardScoreSweep, type CardScoreTargets } from './use-card-score-sweep
 
 const SHOWN_BEATS: ReadonlySet<string> = new Set(['sweep', 'swept'])
 
-export function useCardScoreMotion(targets: CardScoreTargets, held_card_id: () => number | null) {
+export function useCardScoreMotion(targets: CardScoreTargets, held_card_id: () => string | null) {
   const { view, dispatch, handles } = useStudySessionContext()
   const {
     score_beat,

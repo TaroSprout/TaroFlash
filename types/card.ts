@@ -8,7 +8,7 @@ export type CardMod = { key: CardModKey; temporary: boolean }
 
 export type CardBase = {
   // Persisted columns on the `cards` table.
-  id: number
+  id: string
   deck_id?: string
   front_text?: string
   back_text?: string
