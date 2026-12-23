@@ -4,8 +4,6 @@ import { handler, type Deps } from './index.ts'
 import { STRIPE_API_VERSION } from '../_shared/stripe.ts'
 
 type FakeOpts = {
-  // members.update(...).eq(...).select('id').maybeSingle() result
-  updatedMember?: { id: string } | null
   // members.select(...).eq(...).maybeSingle() result (refundIfPendingDeletion)
   deleteState?: {
     id: string
@@ -15,10 +13,9 @@ type FakeOpts = {
   // plans.select('id').eq(...).single() result
   planRow?: { id: string } | null
   invoice?: any
-  rpcError?: { message: string } | null
+  updateError?: { message: string } | null
 }
 
-const DEFAULT_MEMBER = { id: 'member_1' }
 const DEFAULT_PLAN = { id: 'paid' }
 const DEFAULT_INVOICE = {
   id: 'in_1',
@@ -30,13 +27,11 @@ const DEFAULT_INVOICE = {
 function makeDeps(opts: FakeOpts = {}) {
   const calls = {
     membersUpdate: [] as any[],
-    rpc: [] as { fn: string; args: any }[],
     subscriptionsCancel: [] as string[],
     invoicesRetrieve: [] as string[],
     creditNotesCreate: [] as any[]
   }
 
-  const updatedMember = opts.updatedMember === undefined ? DEFAULT_MEMBER : opts.updatedMember
   const planRow = opts.planRow === undefined ? DEFAULT_PLAN : opts.planRow
 
   const supabase = {
@@ -59,11 +54,7 @@ function makeDeps(opts: FakeOpts = {}) {
         update: (vals: any) => {
           calls.membersUpdate.push(vals)
           return {
-            eq: () => ({
-              select: () => ({
-                maybeSingle: () => Promise.resolve({ data: updatedMember, error: null })
-              })
-            })
+            eq: () => Promise.resolve({ error: opts.updateError ?? null })
           }
         },
         select: () => ({
@@ -76,10 +67,6 @@ function makeDeps(opts: FakeOpts = {}) {
           })
         })
       }
-    },
-    rpc: (fn: string, args: any) => {
-      calls.rpc.push({ fn, args })
-      return Promise.resolve({ error: opts.rpcError ?? null })
     }
   } as any
 
@@ -160,16 +147,15 @@ Deno.test('returns 400 Invalid signature when constructEventAsync rejects', asyn
   assertStringIncludes(await res.text(), 'Invalid signature:')
 })
 
-Deno.test('customer.subscription.deleted (markFree) calls begin_downgrade_grace(member.id) [obligation]', async () => {
+Deno.test('customer.subscription.deleted moves the member to free [obligation]', async () => {
   const { deps, calls } = makeDeps()
   const res = await handler(req(subscriptionEvent('customer.subscription.deleted')), deps)
 
   assertEquals(res.status, 200)
   assertEquals(calls.membersUpdate, [{ plan: 'free', stripe_subscription_id: null }])
-  assertEquals(calls.rpc, [{ fn: 'begin_downgrade_grace', args: { p_member_id: 'member_1' } }])
 })
 
-Deno.test('active syncSubscription (upgrade) calls clear_downgrade_grace(member.id) [obligation]', async () => {
+Deno.test('an active subscription moves the member to its plan [obligation]', async () => {
   const { deps, calls } = makeDeps()
   const res = await handler(
     req(subscriptionEvent('customer.subscription.updated', { status: 'active' })),
@@ -178,10 +164,9 @@ Deno.test('active syncSubscription (upgrade) calls clear_downgrade_grace(member.
 
   assertEquals(res.status, 200)
   assertEquals(calls.membersUpdate, [{ plan: 'paid', stripe_subscription_id: 'sub_1' }])
-  assertEquals(calls.rpc, [{ fn: 'clear_downgrade_grace', args: { p_member_id: 'member_1' } }])
 })
 
-Deno.test('an inactive syncSubscription (not active/trialing) also calls begin_downgrade_grace', async () => {
+Deno.test('a subscription that is neither active nor trialing moves the member to free', async () => {
   const { deps, calls } = makeDeps()
   const res = await handler(
     req(subscriptionEvent('customer.subscription.updated', { status: 'canceled' })),
@@ -190,25 +175,14 @@ Deno.test('an inactive syncSubscription (not active/trialing) also calls begin_d
 
   assertEquals(res.status, 200)
   assertEquals(calls.membersUpdate, [{ plan: 'free', stripe_subscription_id: null }])
-  assertEquals(calls.rpc, [{ fn: 'begin_downgrade_grace', args: { p_member_id: 'member_1' } }])
 })
 
-Deno.test('no plan matching the price_id skips the members update and the downgrade-grace reconcile', async () => {
+Deno.test('no plan matching the price_id skips the members update', async () => {
   const { deps, calls } = makeDeps({ planRow: null })
   const res = await handler(req(subscriptionEvent('customer.subscription.updated')), deps)
 
   assertEquals(res.status, 200)
   assertEquals(calls.membersUpdate.length, 0)
-  assertEquals(calls.rpc.length, 0)
-})
-
-Deno.test('no matching member row skips the downgrade-grace reconcile', async () => {
-  const { deps, calls } = makeDeps({ updatedMember: null })
-  const res = await handler(req(subscriptionEvent('customer.subscription.deleted')), deps)
-
-  assertEquals(res.status, 200)
-  assertEquals(calls.membersUpdate.length, 1)
-  assertEquals(calls.rpc.length, 0)
 })
 
 Deno.test('invoice.payment_succeeded refunds and re-cancels when the member is pending deletion', async () => {
@@ -263,12 +237,11 @@ Deno.test('an unhandled event type acks 200 with no side effects', async () => {
 
   assertEquals(res.status, 200)
   assertEquals(await res.json(), { received: true })
-  assertEquals(calls.rpc.length, 0)
   assertEquals(calls.membersUpdate.length, 0)
 })
 
-Deno.test('returns 500 Handler error when the downstream RPC throws', async () => {
-  const { deps } = makeDeps({ rpcError: { message: 'rpc boom' } })
+Deno.test('returns 500 Handler error when the members update fails', async () => {
+  const { deps } = makeDeps({ updateError: { message: 'update boom' } })
   const res = await handler(req(subscriptionEvent('customer.subscription.deleted')), deps)
 
   assertEquals(res.status, 500)
