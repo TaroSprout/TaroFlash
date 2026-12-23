@@ -1,6 +1,6 @@
 export { DeviceUnavailableError, openDevice } from './boot'
 export type { BlockedStatus, DeviceDatabaseStatus, DeviceHandle, DeviceSpec } from './boot'
-export type { DeviceKinds, ReadPort, WritePort } from './engine'
+export type { BatchPort, DeviceKinds, ReadPort, WritePort } from './engine'
 export type { SyncSpec } from './sync-loop'
 export { createRetryPolicy } from './retry-policy'
 export { defineRead } from './read'

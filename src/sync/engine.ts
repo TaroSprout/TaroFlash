@@ -10,6 +10,7 @@ import { startMemberSync, type SyncChanges, type SyncSpec } from './sync-loop'
 import {
   eraseWrite,
   runWrite,
+  runWriteList,
   type InputOf,
   type ResponseOf,
   type Write,
@@ -18,6 +19,13 @@ import {
 
 export type WritePort<W extends WriteSet> = {
   [K in keyof W]: (member_id: string, input: InputOf<W[K]>) => Promise<ResponseOf<W[K]>>
+}
+
+export type BatchPort<W extends WriteSet> = {
+  [K in keyof W]: (
+    member_id: string,
+    inputs: readonly InputOf<W[K]>[]
+  ) => Promise<ResponseOf<W[K]>[]>
 }
 
 export type ReadPort = {
@@ -32,6 +40,7 @@ export type DeviceKinds<W extends WriteSet> = { writes: W; tables: readonly SQLi
 
 export type DeviceEngine<W extends WriteSet> = {
   writes: WritePort<W>
+  batches: BatchPort<W>
   reads: ReadPort
   startSync: (spec: SyncSpec) => () => void
 }
@@ -42,7 +51,9 @@ type EngineParts = {
   logged: EventHook<string>
 }
 
-function writeCall(parts: EngineParts, write: Write<unknown, unknown, unknown>) {
+type AnyWrite = Write<unknown, unknown, unknown>
+
+function writeCall(parts: EngineParts, write: AnyWrite) {
   const { capture, log, logged } = parts
 
   return async (member_id: string, input: unknown): Promise<unknown> => {
@@ -54,14 +65,36 @@ function writeCall(parts: EngineParts, write: Write<unknown, unknown, unknown>) 
   }
 }
 
-function writePort<W extends WriteSet>(parts: EngineParts, writes: W) {
+function batchCall(parts: EngineParts, write: AnyWrite) {
+  const { capture, log, logged } = parts
+
+  return async (member_id: string, inputs: readonly unknown[]): Promise<unknown[]> => {
+    if (inputs.length === 0) return []
+
+    const responses = await runWriteList({ capture, log }, write, { member_id, inputs })
+
+    void logged.emit(member_id)
+
+    return responses
+  }
+}
+
+function callPerWrite<Call>(writes: WriteSet, callFor: (write: AnyWrite) => Call) {
   const calls = Object.entries(writes).map(([key, write]) => {
     const erased = eraseWrite(write)
 
-    return [key, writeCall(parts, erased)] as const
+    return [key, callFor(erased)] as const
   })
 
-  return Object.fromEntries(calls) as WritePort<W>
+  return Object.fromEntries(calls)
+}
+
+function writePort<W extends WriteSet>(parts: EngineParts, writes: W) {
+  return callPerWrite(writes, (write) => writeCall(parts, write)) as WritePort<W>
+}
+
+function batchPort<W extends WriteSet>(parts: EngineParts, writes: W) {
+  return callPerWrite(writes, (write) => batchCall(parts, write)) as BatchPort<W>
 }
 
 function syncStarter(changes: SyncChanges, logged: EventHook<string>) {
@@ -103,6 +136,7 @@ export async function createDeviceEngine<W extends WriteSet>(
 
   return {
     writes: writePort(parts, writes),
+    batches: batchPort(parts, writes),
     reads,
     startSync: syncStarter(log, logged)
   }

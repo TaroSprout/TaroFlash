@@ -1,4 +1,4 @@
-export { useDeckCards, useCardWrites } from './cards'
+export { useCardBatches, useCardWrites, useDeckCards } from './cards'
 export { useDeck, useDecks, useDeckWrites } from './decks'
 export type { LiveReadError } from './live-read'
 export { useReviewWrites } from './reviews'

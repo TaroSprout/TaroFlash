@@ -41,6 +41,8 @@ export type ReplayableWrite<Args = unknown> = Pick<
 
 export type WriteCall<Input> = { member_id: string; input: Input }
 
+export type WriteListCall<Input> = { member_id: string; inputs: readonly Input[] }
+
 export type WriteStore = { capture: Pick<ChangeCapture, 'change'>; log: Pick<MemberLog, 'record'> }
 
 export function defineWrite<Input, Args, Response = void>(
@@ -77,6 +79,36 @@ export function runWrite<Input, Args, Response>(
   call: WriteCall<Input>
 ): Promise<Response | undefined> {
   const run = buildAndRecord(store.log, write, call)
+
+  return store.capture.change(run)
+}
+
+function recordEach<Input, Args, Response>(
+  log: WriteStore['log'],
+  write: Write<Input, Args, Response>,
+  call: WriteListCall<Input>
+) {
+  return async (tx: Executor): Promise<(Response | undefined)[]> => {
+    const { member_id, inputs } = call
+    const responses: (Response | undefined)[] = []
+
+    for (const input of inputs) {
+      const run = buildAndRecord(log, write, { member_id, input })
+      const response = await run(tx)
+
+      responses.push(response)
+    }
+
+    return responses
+  }
+}
+
+export function runWriteList<Input, Args, Response>(
+  store: WriteStore,
+  write: Write<Input, Args, Response>,
+  call: WriteListCall<Input>
+): Promise<(Response | undefined)[]> {
+  const run = recordEach(store.log, write, call)
 
   return store.capture.change(run)
 }
