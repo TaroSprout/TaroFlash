@@ -6,6 +6,8 @@
 
 import { randomCoverConfig } from '@/utils/cover'
 
+type NewDeckPayload = Pick<Deck, 'title' | 'study_config' | 'cover_config'>
+
 export const DECK_SETTINGS_DEFAULTS = {
   is_public: true
 } as const
@@ -40,11 +42,10 @@ export function withDeckConfigDefaults(partial?: Partial<DeckConfig>): Required<
 }
 
 /** Payload for a freshly created deck: given title, default settings, a random cover. */
-export function buildNewDeckPayload(title: string): Deck {
+export function buildNewDeckPayload(title: string): NewDeckPayload {
   return {
     title,
-    is_public: DECK_SETTINGS_DEFAULTS.is_public,
     study_config: {},
     cover_config: randomCoverConfig()
-  } as Deck
+  }
 }

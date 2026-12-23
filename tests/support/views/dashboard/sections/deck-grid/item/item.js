@@ -23,8 +23,4 @@ export class DeckGridItem extends Section {
   get options_button() {
     return new DashboardElements(this).deck_options_button
   }
-
-  get pending() {
-    return this.el('pending')
-  }
 }

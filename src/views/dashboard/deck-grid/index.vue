@@ -32,8 +32,6 @@ const reorder = useDeckGridReorder(
 const { reflowing } = useGridReflow(() => decks.length)
 
 function onDeckClicked(deck: Deck) {
-  if (deck.pending) return
-
   router.push({ name: 'deck', params: { id: deck.id } })
 }
 
@@ -70,16 +68,16 @@ function onCreateDeckClicked() {
     @leave="onDeckLeave"
   >
     <div
-      v-for="(deck, index) in decks"
-      :key="deck.client_key ?? deck.id"
+      v-for="(deck, index) in reorder.order.value"
+      :key="deck.id"
       data-testid="deck-grid__item"
       :data-deck-id="deck.id"
       :class="{
         'z-30': index === reorder.dragging_index.value,
         'cursor-grabbing': index === reorder.dragging_index.value,
-        'cursor-grab': editing && !deck.pending && index !== reorder.dragging_index.value
+        'cursor-grab': editing && index !== reorder.dragging_index.value
       }"
-      @pointerdown="!deck.pending && reorder.onItemPointerdown(index, $event)"
+      @pointerdown="reorder.onItemPointerdown(index, $event)"
     >
       <div
         :class="{ 'transition-transform duration-150 ease-out': reorder.shouldTransition(index) }"
@@ -87,8 +85,7 @@ function onCreateDeckClicked() {
       >
         <DeckGridItem
           :deck="deck"
-          :pending="!!deck.pending"
-          :rearranging="editing && !deck.pending"
+          :rearranging="editing"
           :dragging="index === reorder.dragging_index.value"
           :style="reorder.jiggleStyle(index)"
           @press="onDeckClicked(deck)"

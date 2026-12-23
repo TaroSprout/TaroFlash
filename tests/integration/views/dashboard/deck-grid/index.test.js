@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { computed, defineComponent, h, nextTick, ref } from 'vue'
 import { popDeckOut } from '@/utils/animations/deck-grid'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -23,13 +23,7 @@ const reorderState = {
 }
 
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: routerPushMock }),
-  // DeckGridDeleteButton (rendered inside DeckGridItem, which is stubbed by
-  // name below) still gets statically imported through item.vue -> its own
-  // module graph reaches composables/deck/danger-actions.ts, which calls
-  // useRoute() at setup — needs a resolvable named export even though the
-  // stub means it's never actually invoked here.
-  useRoute: () => ({ name: 'dashboard', params: {} })
+  useRouter: () => ({ push: routerPushMock })
 }))
 
 vi.mock('@/views/dashboard/composables/new-deck-action', () => ({
@@ -50,7 +44,8 @@ vi.mock('@/utils/animations/deck-grid', () => ({
 // call) is covered directly in use-deck-grid-reorder.test.js — this component
 // test only needs to confirm the template wires its return values through.
 vi.mock('@/views/dashboard/deck-grid/use-deck-grid-reorder', () => ({
-  useDeckGridReorder: () => ({
+  useDeckGridReorder: (_grid, decks) => ({
+    order: computed(decks),
     dragging_index: reorderState.dragging_index,
     shouldTransition: () => false,
     dragTransform: () => 'translate(0px, 0px)',
@@ -63,7 +58,7 @@ vi.mock('@/views/dashboard/deck-grid/use-deck-grid-reorder', () => ({
 
 const DeckGridItemStub = defineComponent({
   name: 'DeckGridItem',
-  props: ['deck', 'rearranging', 'dragging', 'pending'],
+  props: ['deck', 'rearranging', 'dragging'],
   emits: ['press', 'rearrange'],
   setup(props, { emit }) {
     return () =>
@@ -99,8 +94,8 @@ import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-prob
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
-function makeDeck(id, { rank = id, pending = false, client_key } = {}) {
-  return { id, title: `Deck ${id}`, rank, pending, client_key }
+function makeDeck(id) {
+  return { id, title: `Deck ${id}` }
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -182,58 +177,6 @@ describe('DeckGrid — create deck', () => {
   test('passes disabled=false to new-deck-card when neither creating nor editing', () => {
     const wrapper = mount([], false)
     expect(wrapper.new_deck_card.attributes('data-disabled')).toBe('false')
-  })
-})
-
-describe('DeckGrid — pending deck guards', () => {
-  test("a pending deck is keyed by client_key, not id — re-keying it doesn't replay the pop-in", () => {
-    const pending_deck = makeDeck(-1, { pending: true, client_key: 'temp-key-1' })
-    const wrapper = mount([pending_deck])
-    const item_wrapper = wrapper.item
-    expect(item_wrapper.exists()).toBe(true)
-  })
-
-  test('clicking a pending deck does not navigate', async () => {
-    const pending_deck = makeDeck(-1, { pending: true, client_key: 'temp-key-1' })
-    const wrapper = mount([pending_deck])
-    await SlotProbe.in(wrapper, 'deck-grid-item').trigger('click')
-    expect(routerPushMock).not.toHaveBeenCalled()
-  })
-
-  test('a settled deck still navigates on click', async () => {
-    const wrapper = mount([makeDeck(1)])
-    await SlotProbe.in(wrapper, 'deck-grid-item').trigger('click')
-    expect(routerPushMock).toHaveBeenCalledWith({ name: 'deck', params: { id: 1 } })
-  })
-
-  test('pointerdown on a pending deck does not start a reorder drag', async () => {
-    const pending_deck = makeDeck(-1, { pending: true, client_key: 'temp-key-1' })
-    const wrapper = mount([pending_deck], true)
-    await wrapper.item.trigger('pointerdown')
-    expect(onItemPointerdownMock).not.toHaveBeenCalled()
-  })
-
-  test('a pending deck does not get cursor-grab even while editing', () => {
-    const pending_deck = makeDeck(-1, { pending: true, client_key: 'temp-key-1' })
-    const wrapper = mount([pending_deck], true)
-    expect(wrapper.item.classes()).not.toContain('cursor-grab')
-  })
-
-  test('a pending deck is not marked rearranging on DeckGridItem, even in edit mode', () => {
-    const pending_deck = makeDeck(-1, { pending: true, client_key: 'temp-key-1' })
-    const wrapper = mount([pending_deck], true)
-    expect(wrapper.deck_item.props('rearranging')).toBe(false)
-  })
-
-  test('forwards pending=true to DeckGridItem for a pending row', () => {
-    const pending_deck = makeDeck(-1, { pending: true, client_key: 'temp-key-1' })
-    const wrapper = mount([pending_deck])
-    expect(wrapper.deck_item.props('pending')).toBe(true)
-  })
-
-  test('forwards pending=false to DeckGridItem for a settled row', () => {
-    const wrapper = mount([makeDeck(1)])
-    expect(wrapper.deck_item.props('pending')).toBe(false)
   })
 })
 

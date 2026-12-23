@@ -19,7 +19,7 @@ type Deck = {
   description?: string
   is_public?: boolean
   title?: string
-  member_id?: number
+  member_id?: string
   member_display_name?: string
   tags?: string[]
   study_config?: DeckConfig
@@ -27,7 +27,7 @@ type Deck = {
   card_attributes?: DeckCardAttributes
   has_image?: boolean
   card_count?: number
-  rank?: number
+  rank?: string
   // Client-only: true while an optimistically-created deck's write is still
   // in flight. Never set by the server, never sent to it.
   pending?: boolean

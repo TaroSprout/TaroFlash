@@ -33,7 +33,7 @@ vi.mock('@/stores/member', () => ({
 vi.mock('@/utils/logger', () => ({ default: { error: vi.fn() } }))
 
 import { supabase } from '@/supabase-client'
-import { fetchMemberDecks, fetchDeck, upsertDeck, deleteDeck, moveDeck } from '@/api/decks/db'
+import { fetchMemberDecks, fetchDeck, upsertDeck, deleteDeck } from '@/api/decks/db'
 
 beforeEach(() => {
   Object.values(queryMock).forEach((fn) => fn.mockReset?.())
@@ -163,24 +163,5 @@ describe('deleteDeck', () => {
     const err = new Error('denied')
     supabase.rpc.mockImplementationOnce(() => Promise.resolve({ error: err }))
     await expect(deleteDeck(42)).rejects.toBe(err)
-  })
-})
-
-describe('moveDeck', () => {
-  test('calls the move_deck RPC with the deck/anchor/side params and returns the new rank', async () => {
-    supabase.rpc.mockImplementationOnce((fn, args) => {
-      capturedRpcs.push({ fn, args })
-      return Promise.resolve({ data: 15, error: null })
-    })
-    const result = await moveDeck({ deck_id: '1', anchor_id: '2', side: 'after' })
-    expect(capturedRpcs[0].fn).toBe('move_deck')
-    expect(capturedRpcs[0].args).toEqual({ p_deck_id: '1', p_anchor_id: '2', p_side: 'after' })
-    expect(result).toBe(15)
-  })
-
-  test('throws when the RPC errors', async () => {
-    const err = new Error('denied')
-    supabase.rpc.mockImplementationOnce(() => Promise.resolve({ data: null, error: err }))
-    await expect(moveDeck({ deck_id: 1, anchor_id: 2, side: 'before' })).rejects.toBe(err)
   })
 })

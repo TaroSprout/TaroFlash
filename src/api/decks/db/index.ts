@@ -60,24 +60,3 @@ export async function deleteDeck(id: string): Promise<void> {
     throw error
   }
 }
-
-export type MoveDeckParams = {
-  deck_id: string
-  anchor_id: string
-  side: 'before' | 'after'
-}
-
-export async function moveDeck(params: MoveDeckParams): Promise<number> {
-  const { data, error } = await supabase.rpc('move_deck', {
-    p_deck_id: params.deck_id,
-    p_anchor_id: params.anchor_id,
-    p_side: params.side
-  })
-
-  if (error) {
-    logger.error(error.message)
-    throw error
-  }
-
-  return data
-}

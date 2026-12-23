@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { signInAsTestUser } from '../setup.js'
-import { fetchMemberDecks, fetchDeck, upsertDeck, deleteDeck, moveDeck } from '@/api/decks/db'
+import { fetchMemberDecks, fetchDeck, upsertDeck, deleteDeck } from '@/api/decks/db'
 
 let session
 let displayName
@@ -97,19 +97,6 @@ describe('upsertDeck (contract)', () => {
 
     expect(updated.id).toBe(created.id)
     expect(updated.title).toBe('Renamed')
-  })
-})
-
-describe('moveDeck (contract)', () => {
-  test('places a deck before its anchor', async () => {
-    const first = await insertDeck({ title: 'First' })
-    const second = await insertDeck({ title: 'Second' })
-
-    await moveDeck({ deck_id: second.id, anchor_id: first.id, side: 'before' })
-
-    const decks = await fetchMemberDecks()
-    const in_order = decks.sort((a, b) => a.rank - b.rank).map((deck) => deck.id)
-    expect(in_order).toEqual([second.id, first.id])
   })
 })
 
