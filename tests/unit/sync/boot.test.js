@@ -156,8 +156,9 @@ describe('opening', () => {
   test('the handle never exposes the raw database', () => {
     const device = openWith(openUpgraded)
 
-    expect(Object.keys(device).sort()).toEqual(['close', 'reads', 'status', 'writes'])
+    expect(Object.keys(device).sort()).toEqual(['batches', 'close', 'reads', 'status', 'writes'])
     expect(Object.keys(device.writes)).toEqual(['addNote'])
+    expect(Object.keys(device.batches)).toEqual(['addNote'])
   })
 
   test('a fresh database ends at the latest version with the unsent log', async () => {
@@ -186,6 +187,18 @@ describe('writes and reads while the database opens', () => {
     expect(listener).toHaveBeenLastCalledWith({ data: ['early'] })
   })
 
+  test('a batch made before the open lands once it opens', async () => {
+    const opening = deferredOpen()
+    const device = openWith(opening.open)
+
+    const batch = device.batches.addNote('member-a', [{ body: 'first' }, { body: 'second' }])
+    opening.resolve()
+    await batch
+
+    expect(await readBodies.run(opened)).toEqual(['first', 'second'])
+    expect(await unsentIds(opened)).toHaveLength(2)
+  })
+
   test('a watch unsubscribed before the open never attaches or fires', async () => {
     const opening = deferredOpen()
     const device = openWith(opening.open)
@@ -212,6 +225,21 @@ describe('a database that did not open', () => {
 
       await expect(write).rejects.toBeInstanceOf(DeviceUnavailableError)
       await expect(write).rejects.toMatchObject({ status })
+    }
+  )
+
+  test.each(BLOCKED)(
+    'a batch, even an empty one, rejects with DeviceUnavailableError for %s',
+    async (status, error) => {
+      const device = openWith(reject(error))
+
+      const filled = device.batches.addNote('member-a', [{ body: 'lost' }])
+      await expect(filled).rejects.toBeInstanceOf(DeviceUnavailableError)
+      await expect(filled).rejects.toMatchObject({ status })
+
+      const empty = device.batches.addNote('member-a', [])
+      await expect(empty).rejects.toBeInstanceOf(DeviceUnavailableError)
+      await expect(empty).rejects.toMatchObject({ status })
     }
   )
 
