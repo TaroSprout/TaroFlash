@@ -12,10 +12,6 @@ DECLARE
   v_new_take         int;
   v_review_take      int;
 BEGIN
-  IF public.deck_lock_deadline(p_deck_id) IS NOT NULL THEN
-    RETURN;
-  END IF;
-
   SELECT count(*)::int
   INTO v_new_available
   FROM public.cards c

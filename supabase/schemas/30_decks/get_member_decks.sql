@@ -37,16 +37,12 @@ CREATE FUNCTION public.get_member_decks() RETURNS SETOF public.member_deck
     rp.leech_threshold,
     rp.max_interval,
 
-    dp.overrides AS pacing_overrides,
-
-    (lock.deadline IS NOT NULL) AS is_locked,
-    lock.deadline AS locked_delete_at
+    dp.overrides AS pacing_overrides
 
   FROM public.decks d
   LEFT JOIN LATERAL public.member_public_profile(d.member_id) m ON true
   LEFT JOIN public.deck_review_pacing dp ON dp.deck_id = d.id
-  CROSS JOIN LATERAL public.resolve_deck_pacing(d.id) AS rp
-  CROSS JOIN LATERAL (SELECT public.deck_lock_deadline(d.id) AS deadline) AS lock;
+  CROSS JOIN LATERAL public.resolve_deck_pacing(d.id) AS rp;
 $$;
 
 
