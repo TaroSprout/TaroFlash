@@ -22,7 +22,6 @@ SELECT plan(2);
 CREATE TEMP TABLE reviewed_anon_definer (proname text PRIMARY KEY, reason text);
 INSERT INTO reviewed_anon_definer VALUES
   ('active_member_id',        'reads the current session; returns null for anon'),
-  ('assert_deck_card_limits', 'no-ops when auth.uid() has no member row; raises or returns void'),
   ('auth_plan',               'reads the current session; returns null for anon'),
   ('auth_role',               'reads the current session; returns null for anon'),
   ('is_display_name_available','intentionally public — signup runs before a session exists'),

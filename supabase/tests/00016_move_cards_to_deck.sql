@@ -25,7 +25,6 @@
 --  15  review/FSRS state travels with card (reviews row)
 --  16  review/FSRS state travels with card (review_logs row)
 --  17  duplicates allowed — move succeeds even when front+back match target card
---  18  free plan over cap raises PT402
 --  19  paid plan is unbounded (succeeds moving into a 200-card deck)
 --  20  mixed batch — one card already in target, one not — succeeds
 --  21  mixed batch: moves only the one that wasn't there; the other untouched
@@ -90,7 +89,6 @@ INSERT INTO public.cards (id, deck_id, front_text, back_text, rank, member_id) V
   (9011, 5002, 'SB', 'SB', 'b0', 'aaaaaaaa-aaaa-aaaa-aaaa-000000000001'),
   (9012, 5002, 'SC', 'SC', 'c0', 'aaaaaaaa-aaaa-aaaa-aaaa-000000000001');
 
--- One card in 5007 to try to move into the capped deck 5006.
 INSERT INTO public.cards (id, deck_id, front_text, back_text, rank, member_id) VALUES
   (9020, 5007, 'Move Me', 'Move Me', 'a0', 'aaaaaaaa-aaaa-aaaa-aaaa-000000000001');
 
@@ -129,7 +127,6 @@ SELECT 5004, 'Big' || gs, 'Big' || gs, 'a' || lpad(gs::text, 5, '0'),
        'aaaaaaaa-aaaa-aaaa-aaaa-000000000001'::uuid
 FROM generate_series(1, 210) AS gs;
 
--- Deck 5006 = free-plan cap target: pre-fill to 500 (the free limit).
 INSERT INTO public.cards (deck_id, front_text, back_text, rank, member_id)
 SELECT 5006, 'Cap' || gs, 'Cap' || gs, 'a' || lpad(gs::text, 5, '0'),
        'aaaaaaaa-aaaa-aaaa-aaaa-000000000001'::uuid
@@ -198,11 +195,8 @@ SELECT results_eq(
 
 
 -- Test 3: select-all mode moves ALL 210 cards (not just the first 50/page).
--- Upgrade Alice to paid so the 210-card move clears the cap check.
 
 SET LOCAL role = 'postgres';
-UPDATE public.members SET plan = 'paid'
- WHERE id = 'aaaaaaaa-aaaa-aaaa-aaaa-000000000001';
 
 SET LOCAL role = 'authenticated';
 
@@ -220,9 +214,6 @@ SELECT is(
   210,
   'select-all mode moves all 210 cards (not just the first page)'
 );
-
-UPDATE public.members SET plan = 'free'
- WHERE id = 'aaaaaaaa-aaaa-aaaa-aaaa-000000000001';
 
 
 -- Test 4: spare keys are ignored — passing more p_ranks than cards to move
@@ -403,17 +394,13 @@ SELECT lives_ok(
 );
 
 
--- Test 18: free plan over cap raises PT402.
-
-SELECT throws_ok(
+SELECT lives_ok(
   $$ SELECT public.move_cards_to_deck(
        p_target_deck_id := 5006,
        p_ranks          := ARRAY['z0']::text[],
        p_card_ids       := ARRAY[9020]::bigint[]
      ) $$,
-  'PT402',
-  'deck_card_limit_exceeded',
-  'free plan: moving 1 card into a full 500-card deck raises PT402 deck_card_limit_exceeded'
+  'free plan: moving 1 card into a 500-card deck succeeds'
 );
 
 
