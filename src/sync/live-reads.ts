@@ -34,33 +34,40 @@ function subscribe<Args extends unknown[], Result>(
   watched: Watched<Args, Result>
 ) {
   const tables = new Set<SQLiteTable>(watched.read.tables)
-  let latest = 0
+  let running = false
+  let stale = false
   let open = true
 
   function affects(touched: readonly SQLiteTable[]) {
     return touched.some((table) => tables.has(table))
   }
 
-  function deliver(ticket: number, outcome: ReadOutcome<Result>) {
-    if (!open || ticket !== latest) return
+  async function run() {
+    let outcome: ReadOutcome<Result>
+    running = true
 
-    watched.listener(outcome)
+    do {
+      stale = false
+      outcome = await outcomeOf(reader, watched)
+    } while (stale && open)
+
+    running = false
+
+    if (open) watched.listener(outcome)
   }
 
-  async function rerun() {
-    latest += 1
-    const ticket = latest
+  function refresh() {
+    if (!running) return run()
 
-    const outcome = await outcomeOf(reader, watched)
-    deliver(ticket, outcome)
+    stale = true
   }
 
   function onTouched(touched: readonly SQLiteTable[]) {
-    if (affects(touched)) return rerun()
+    if (affects(touched)) return refresh()
   }
 
   const detach = capture.on(onTouched)
-  void rerun().catch(settled)
+  void run().catch(settled)
 
   return () => {
     open = false
