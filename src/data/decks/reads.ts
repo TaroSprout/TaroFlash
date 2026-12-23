@@ -2,22 +2,9 @@ import { and, asc, count, eq, getTableColumns, sql, type SQL } from 'drizzle-orm
 import { driverError, typedQueries, type Executor } from '@/platform/database'
 import { defineRead } from '@/sync'
 import { cards, decks } from '../tables'
-
-type NullableKey<Row> = {
-  [K in keyof Row]: null extends Row[K] ? K : never
-}[keyof Row]
-
-type WithoutNulls<Row> = Omit<Row, NullableKey<Row>> & {
-  [K in NullableKey<Row>]?: NonNullable<Row[K]>
-}
+import { withoutNulls } from '../without-nulls'
 
 type CountedDeck = Awaited<ReturnType<typeof countedDecks>>[number]
-
-function withoutNulls<Row extends object>(row: Row) {
-  const entries = Object.entries(row).filter(([, value]) => value !== null)
-
-  return Object.fromEntries(entries) as WithoutNulls<Row>
-}
 
 function toDeck(row: CountedDeck): Deck {
   return withoutNulls(row)
