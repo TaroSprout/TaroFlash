@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
 import { DeckThumbnail } from '@/components/deck'
-import UiIcon from '@/components/ui-kit/icon.vue'
 import UiDropdownButton, {
   type DropdownOption
 } from '@/components/ui-kit/dropdown-button/index.vue'
@@ -15,16 +14,9 @@ type DeckGridItemProps = {
   rearranging?: boolean
   /** This card is the one currently being dragged — opts out of the idle jiggle. */
   dragging?: boolean
-  /** An optimistic create still in flight — dimmed, unopenable, no options. */
-  pending?: boolean
 }
 
-const {
-  deck,
-  rearranging = false,
-  dragging = false,
-  pending = false
-} = defineProps<DeckGridItemProps>()
+const { deck, rearranging = false, dragging = false } = defineProps<DeckGridItemProps>()
 
 const emit = defineEmits<{
   press: []
@@ -38,7 +30,7 @@ const dropdown = useTemplateRef<InstanceType<typeof UiDropdownButton>>('dropdown
 const options_hold = usePressHold()
 
 function onPress() {
-  if (rearranging || pending) return
+  if (rearranging) return
 
   emit('press')
 }
@@ -49,7 +41,7 @@ function onPress() {
  * pickup), and mouse holds stay inert — desktop opens the menu from the button.
  */
 function onPointerdown(event: PointerEvent) {
-  if (rearranging || pending || event.pointerType === 'mouse') return
+  if (rearranging || event.pointerType === 'mouse') return
 
   options_hold.arm(event, () => dropdown.value?.show())
 }
@@ -73,10 +65,9 @@ function onOptionSelect(option: DropdownOption) {
       :active="!!dropdown?.open"
       :sfx="{ press: 'ui.press' }"
       class="w-full"
-      :class="{ 'opacity-40 pointer-events-none': pending }"
       @press="onPress"
     >
-      <template v-if="!pending" #corner-action>
+      <template #corner-action>
         <DeckGridDeleteButton v-if="rearranging" :deck="deck" @pointerdown.stop />
         <div v-else data-testid="deck-grid-item__options-stop" @pointerdown.stop @click.stop>
           <ui-dropdown-button
@@ -92,13 +83,5 @@ function onOptionSelect(option: DropdownOption) {
         </div>
       </template>
     </DeckThumbnail>
-
-    <div
-      v-if="pending"
-      data-testid="deck-grid-item__pending"
-      class="absolute inset-0 z-30 flex items-center justify-center pointer-events-none"
-    >
-      <ui-icon src="loading-dots" class="size-12 text-ink-muted" />
-    </div>
   </div>
 </template>

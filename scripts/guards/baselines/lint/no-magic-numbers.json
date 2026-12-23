@@ -7,7 +7,6 @@
   "scripts/lint-rules/code-shape.js": 1,
   "shared/powerups/define.ts": 2,
   "src/api/cards/db/member-card-index.ts": 1,
-  "src/api/decks/mutations/move.ts": 2,
   "src/api/lessons/db/audio.ts": 9,
   "src/api/lessons/queries/audio-url.ts": 1,
   "src/api/session.ts": 3,

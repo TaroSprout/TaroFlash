@@ -3,6 +3,26 @@ import { driverError, typedQueries, type Executor } from '@/platform/database'
 import { defineRead } from '@/sync'
 import { cards, decks } from '../tables'
 
+type NullableKey<Row> = {
+  [K in keyof Row]: null extends Row[K] ? K : never
+}[keyof Row]
+
+type WithoutNulls<Row> = Omit<Row, NullableKey<Row>> & {
+  [K in NullableKey<Row>]?: NonNullable<Row[K]>
+}
+
+type CountedDeck = Awaited<ReturnType<typeof countedDecks>>[number]
+
+function withoutNulls<Row extends object>(row: Row) {
+  const entries = Object.entries(row).filter(([, value]) => value !== null)
+
+  return Object.fromEntries(entries) as WithoutNulls<Row>
+}
+
+function toDeck(row: CountedDeck): Deck {
+  return withoutNulls(row)
+}
+
 function countedDecks(db: Executor, where: SQL | undefined) {
   const in_deck = eq(cards.deck_id, decks.id)
   const same_member = eq(cards.member_id, decks.member_id)
@@ -24,10 +44,12 @@ function countedDecks(db: Executor, where: SQL | undefined) {
 
 export const deckList = defineRead({
   tables: [decks, cards],
-  run: (db, member_id) => {
+  run: async (db, member_id) => {
     const belongs_to_member = eq(decks.member_id, member_id)
 
-    return countedDecks(db, belongs_to_member)
+    const rows = await countedDecks(db, belongs_to_member)
+
+    return rows.map(toDeck)
   }
 })
 
@@ -38,8 +60,8 @@ export const deckById = defineRead({
     const named = eq(decks.id, id)
     const where = and(belongs_to_member, named)
 
-    const rows = await countedDecks(db, where)
+    const [row] = await countedDecks(db, where)
 
-    return rows[0] ?? null
+    return row ? toDeck(row) : null
   }
 })

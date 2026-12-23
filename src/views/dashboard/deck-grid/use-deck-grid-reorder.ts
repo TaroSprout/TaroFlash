@@ -1,10 +1,10 @@
 import { computed, onBeforeUnmount, watch, type MaybeRefOrGetter, toValue } from 'vue'
-import { useMoveDeckMutation } from '@/api/decks'
+import { useDeckWrites } from '@/composables/data'
 import { useNoticeStore } from '@/stores/notice-store'
 import { liftListItem, dropListItem } from '@/utils/animations/list-item'
 import { useReorderDrag } from '@/composables/use-reorder-drag'
 import { gridReorderGeometry, useGridGeometry, usePressHold } from '@/composables/ui'
-import { resolveReorderAnchor } from '@/utils/reorder'
+import { useHeldOrder } from './held-order'
 
 /**
  * Touch picks a card up on a press-and-hold (like iOS), so a plain swipe still
@@ -19,30 +19,36 @@ export function useDeckGridReorder(
   editing: MaybeRefOrGetter<boolean>
 ) {
   const notice = useNoticeStore()
-  const move_deck_mutation = useMoveDeckMutation()
+  const { moveDeck } = useDeckWrites()
+  const { order, hold } = useHeldOrder(decks)
   const press_hold = usePressHold({ duration: HOLD_MS, tolerance: HOLD_TOLERANCE })
 
   const grid_geometry = useGridGeometry(grid_el)
 
   /** Reposition `deck_id` relative to its neighbours, resolved from a drag drop index. */
   function reorderDeck(from: number, to: number) {
-    const list = toValue(decks)
+    const list = order.value
     const dragged = list[from]
 
-    if (!dragged?.id || dragged.pending) return
+    if (!dragged) return
 
     const without = list.filter((_, i) => i !== from)
-    const anchor = resolveReorderAnchor(without, to)
+    const after = without[to - 1]?.id ?? null
+    const before = without[to]?.id ?? null
 
-    if (!anchor) return
+    if (after === null && before === null) return
 
-    move_deck_mutation
-      .mutateAsync({ deck_id: dragged.id, ...anchor })
-      .catch(() => notice.warn('toast.warn.reorder-failed'))
+    const dropped = [...without.slice(0, to), dragged, ...without.slice(to)]
+    const release = hold(dropped)
+
+    moveDeck({ id: dragged.id, after, before }).catch(() => {
+      release()
+      notice.warn('toast.warn.reorder-failed')
+    })
   }
 
   const reorder = useReorderDrag({
-    count: () => toValue(decks).length,
+    count: () => order.value.length,
     enabled: () => toValue(editing),
     onReorder: reorderDeck,
     geometry: gridReorderGeometry(grid_geometry)
@@ -110,6 +116,7 @@ export function useDeckGridReorder(
   )
 
   return {
+    order,
     dragging_index: computed(() => reorder.dragging_index.value),
     shouldTransition: reorder.shouldTransition,
     dragTransform,

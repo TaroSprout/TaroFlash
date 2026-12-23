@@ -1,10 +1,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useAlert } from '@/composables/alert'
-import { useNoticeStore } from '@/stores/notice-store'
-import { useDeleteDeckMutation } from '@/api/decks'
 import { openModal } from '@/overlay'
 import type { DropdownOption } from '@/components/ui-kit/dropdown-button/index.vue'
+import { useDeleteDeck } from './delete-deck'
 
 export type DeckOptionsMenu = ReturnType<typeof useDeckOptionsMenu>
 
@@ -22,9 +20,7 @@ type DeckOptionsMenuConfig = {
  */
 export function useDeckOptionsMenu({ onRearrange }: DeckOptionsMenuConfig) {
   const { t } = useI18n()
-  const alert = useAlert()
-  const notice = useNoticeStore()
-  const delete_mutation = useDeleteDeckMutation()
+  const { deleteDeck } = useDeleteDeck()
 
   const options = computed<DropdownOption[]>(() => [
     { label: t('dashboard.deck-options.settings'), value: 'settings', icon: 'build' },
@@ -37,25 +33,6 @@ export function useDeckOptionsMenu({ onRearrange }: DeckOptionsMenuConfig) {
     if (option.value === 'settings') openModal('deck-settings', { deck })
     else if (option.value === 'rearrange') onRearrange()
     else if (option.value === 'delete') deleteDeck(deck)
-  }
-
-  /** Confirm-then-delete, mirroring the danger-zone delete flow (no post-delete
-   *  nav — the dashboard is never on the deleted deck's page). */
-  async function deleteDeck(deck: Deck) {
-    const confirmed = await alert.warn({
-      title: 'alert.delete-deck.title',
-      message: 'alert.delete-deck.message',
-      confirmLabel: 'alert.delete-deck.confirm',
-      confirmAudio: 'card.delete'
-    }).response
-
-    if (!confirmed) return
-
-    try {
-      await delete_mutation.mutateAsync(deck.id)
-    } catch {
-      notice.error('toast.error.deck-delete-failed')
-    }
   }
 
   return { options, onSelect }

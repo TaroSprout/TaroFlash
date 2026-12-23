@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useMemberDecksQuery } from '@/api/decks'
 import { useCan } from '@/composables/can'
+import { useDecks } from '@/composables/data'
 import { useQueryErrorNotice } from '@/composables/query-error-notice'
 import { useLocalRef } from '@/composables/storage'
 import { useDockMode } from '@/composables/dock-mode'
@@ -17,8 +17,9 @@ import DeckGridSortOptions, { type SortOption } from './deck-grid/sort-options.v
 import AudioReaderSection from './audio-reader-section.vue'
 import DashboardTipCard from './tip-card/index.vue'
 
-const DECK_SORT_COMPARATORS: Record<SortOption, (a: Deck, b: Deck) => number> = {
-  custom: (a, b) => (a.rank ?? 0) - (b.rank ?? 0),
+type DateSort = Exclude<SortOption, 'custom'>
+
+const DECK_SORT_COMPARATORS: Record<DateSort, (a: Deck, b: Deck) => number> = {
   'date-created': (a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''),
   'last-updated': (a, b) => (b.updated_at ?? '').localeCompare(a.updated_at ?? '')
 }
@@ -26,8 +27,7 @@ const DECK_SORT_COMPARATORS: Record<SortOption, (a: Deck, b: Deck) => number> = 
 const { t } = useI18n()
 const can = useCan()
 
-const { data: decks_data, error: decks_error } = useMemberDecksQuery()
-useQueryErrorNotice(decks_error, 'dashboard.decks-load-error')
+const { data: decks_data, error: decks_error } = useDecks()
 const sort_by = useLocalRef<SortOption>('dashboard-deck-sort', 'custom')
 const edit_decks_mode = editDecksMode()
 const dock_mode = useDockMode<'edit_decks'>({ edit_decks: edit_decks_mode }, () => 'dialog.close')
@@ -35,9 +35,7 @@ const editing_decks = toRef(() => dock_mode.mode.value === 'edit_decks')
 const effective_sort = toRef(() => (editing_decks.value ? 'custom' : sort_by.value))
 const show_skeleton = toRef(() => !decks_data.value)
 const has_decks = toRef(() => (decks_data.value ?? []).length > 0)
-const study_decks = toRef(() =>
-  orderedDecks().filter((deck) => !deck.pending && (deck.card_count ?? 0) > 0)
-)
+const study_decks = toRef(() => orderedDecks().filter((deck) => (deck.card_count ?? 0) > 0))
 
 useDashboardDock({
   study_decks,
@@ -48,18 +46,21 @@ useDashboardDock({
 })
 
 const decks = computed(orderedDecks)
+const load_error = computed(() =>
+  decks_error.value?.reason === 'query' ? decks_error.value : null
+)
+
+useQueryErrorNotice(load_error, 'dashboard.decks-load-error')
 
 function orderedDecks() {
-  // Pending creates sit outside every sort, always last (→ new-deck-action.ts,
-  // deck-grid/index.vue) — none of the comparators above have a real
-  // created_at/updated_at/rank to place them by.
   const all = decks_data.value ?? []
-  const settled = all
-    .filter((deck) => !deck.pending)
-    .sort(DECK_SORT_COMPARATORS[effective_sort.value])
-  const pending = all.filter((deck) => deck.pending)
+  const sort = effective_sort.value
 
-  return [...settled, ...pending]
+  if (sort === 'custom') return all
+
+  const comparator = DECK_SORT_COMPARATORS[sort]
+
+  return [...all].sort(comparator)
 }
 
 function onEnterEditDecks() {
