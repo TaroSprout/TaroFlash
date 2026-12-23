@@ -1,10 +1,8 @@
 import { useCancelSubscriptionMutation, useResumeSubscriptionMutation } from '@/api/billing'
-import { useMemberDeckCountQuery } from '@/api/decks'
 import { useAlert } from '@/composables/alert'
 import { useNoticeStore } from '@/stores/notice-store'
 import { dialogCardPlacement, useOverlay } from '@/overlay'
 import { CheckoutModal as Checkout } from '@/components/billing'
-import { FREE_DECK_LIMIT } from '@/config/plans'
 
 /**
  * Subscription lifecycle orchestrators for the billing plan section: upgrade a
@@ -19,7 +17,6 @@ export function useSubscriptionActions() {
   const { open } = useOverlay()
   const cancelMutation = useCancelSubscriptionMutation()
   const resumeMutation = useResumeSubscriptionMutation()
-  const { data: deckCount } = useMemberDeckCountQuery()
 
   async function onUpgrade() {
     const placement = dialogCardPlacement('md')
@@ -29,15 +26,9 @@ export function useSubscriptionActions() {
   }
 
   async function onCancel() {
-    // Over the free deck limit, cancelling starts the 15-day downgrade grace.
-    const over_limit = (deckCount.value ?? 0) > FREE_DECK_LIMIT
-    const message = over_limit
-      ? 'settings.subscription.plan.cancel-over-limit'
-      : 'settings.subscription.plan.cancel-confirm'
-
     const { response } = alert.warn({
       title: 'settings.subscription.plan.cancel-confirm-title',
-      message,
+      message: 'settings.subscription.plan.cancel-confirm',
       confirmLabel: 'settings.subscription.plan.cancel-confirm-button',
       cancelLabel: 'settings.subscription.plan.cancel-abort'
     })

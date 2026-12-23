@@ -62,10 +62,8 @@ export function useMobileCardEditor(controller: CardListController) {
   }
 
   /** The mobile "new card" intent: stage through the shared controller, then open focused on it. */
-  async function openNewCard() {
-    const client_id = await controller.addCard()
-
-    if (!client_id) return
+  function openNewCard() {
+    const client_id = controller.addCard()
 
     open_at(client_id)
   }

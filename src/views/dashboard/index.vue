@@ -32,16 +32,11 @@ const sort_by = useLocalRef<SortOption>('dashboard-deck-sort', 'custom')
 const edit_decks_mode = editDecksMode()
 const dock_mode = useDockMode<'edit_decks'>({ edit_decks: edit_decks_mode }, () => 'dialog.close')
 const editing_decks = toRef(() => dock_mode.mode.value === 'edit_decks')
-/**
- * Edit mode always shows rank order — reorder curation only makes sense
- * against the ranking it edits. Grace on its own does not override the
- * chosen sort.
- */
 const effective_sort = toRef(() => (editing_decks.value ? 'custom' : sort_by.value))
 const show_skeleton = toRef(() => !decks_data.value)
 const has_decks = toRef(() => (decks_data.value ?? []).length > 0)
 const study_decks = toRef(() =>
-  orderedDecks().filter((deck) => !deck.pending && !deck.is_locked && (deck.card_count ?? 0) > 0)
+  orderedDecks().filter((deck) => !deck.pending && (deck.card_count ?? 0) > 0)
 )
 
 useDashboardDock({

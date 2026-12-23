@@ -6,7 +6,6 @@ import { NewDeckCard } from '@/components/deck'
 import { useGridReflow } from '@/composables/ui'
 import { popDeckIn, popDeckOut } from '@/utils/animations/deck-grid'
 import { useDeckGridReorder } from './use-deck-grid-reorder'
-import { useDeckGrace } from '@/composables/deck'
 import { useNewDeckAction } from '../composables/new-deck-action'
 
 type DeckGridProps = {
@@ -29,12 +28,6 @@ const reorder = useDeckGridReorder(
   () => decks,
   () => editing
 )
-
-/**
- * Locked-deck ids during downgrade grace, recomputed from local rank so a
- * reorder across the 10th position updates the dim/lock optimistically.
- */
-const { lockedIds } = useDeckGrace(() => decks)
 
 const { reflowing } = useGridReflow(() => decks.length)
 
@@ -94,7 +87,6 @@ function onCreateDeckClicked() {
       >
         <DeckGridItem
           :deck="deck"
-          :locked="lockedIds.has(deck.id)"
           :pending="!!deck.pending"
           :rearranging="editing && !deck.pending"
           :dragging="index === reorder.dragging_index.value"

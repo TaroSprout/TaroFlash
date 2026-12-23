@@ -3,12 +3,6 @@ import { useAlert } from '@/composables/alert'
 import { dialogCardPlacement, useOverlay } from '@/overlay'
 import { useCan } from '@/composables/can'
 
-/**
- * Gate for the paid-only card-image feature. Mirrors
- * `useDeckActions.guardCreateDeck`: the FE check is UX only — the real boundary
- * is the `media` INSERT RLS policy. Free members get an upgrade alert that opens
- * the subscription Checkout modal on confirm.
- */
 export function useCardImageGate() {
   const alert = useAlert()
   const { open } = useOverlay()

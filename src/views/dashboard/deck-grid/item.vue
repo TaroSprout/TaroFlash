@@ -15,8 +15,6 @@ type DeckGridItemProps = {
   rearranging?: boolean
   /** This card is the one currently being dragged — opts out of the idle jiggle. */
   dragging?: boolean
-  /** Downgrade-grace lock, rank-recomputed by the grid — dims and lock-badges the deck. */
-  locked?: boolean
   /** An optimistic create still in flight — dimmed, unopenable, no options. */
   pending?: boolean
 }
@@ -25,7 +23,6 @@ const {
   deck,
   rearranging = false,
   dragging = false,
-  locked = false,
   pending = false
 } = defineProps<DeckGridItemProps>()
 
@@ -70,7 +67,6 @@ function onOptionSelect(option: DropdownOption) {
   >
     <DeckThumbnail
       :deck="deck"
-      :locked="locked"
       :corner_action_always_visible="rearranging"
       :rearranging="rearranging"
       :dragging="dragging"

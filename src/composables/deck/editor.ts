@@ -62,11 +62,6 @@ export function useDeckEditor(deck?: Deck) {
 
   const has_title = computed(() => !!draft.title?.trim())
 
-  /**
-   * Persist the draft. Existing decks flush straight through the upsert
-   * mutation (rebasing on success so the dirty flag clears); a brand-new deck
-   * routes through `createDeck` for the plan-limit guard + post-create flow.
-   */
   async function saveDeck(): Promise<Deck | null> {
     if (!deck?.id) return deck_actions!.createDeck({ id: deck?.id as string, ...draft })
 

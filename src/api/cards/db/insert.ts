@@ -23,9 +23,6 @@ async function lastPositionIn(deck_id: string): Promise<string> {
 
 /**
  * Creates a card at an already-decided position, or at the end of the deck.
- *
- * Owner and the per-deck card limit are both the database's to enforce; going
- * over the limit comes back as `PT402`.
  */
 export async function insertCard(params: InsertCardParams): Promise<{ id: string; rank: string }> {
   const rank = params.rank ?? (await lastPositionIn(params.deck_id))

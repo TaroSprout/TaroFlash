@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n'
 import { useMemberDecksQuery } from '@/api/decks'
 import { useInsertCardMutation } from '@/api/cards'
 import { useLastDeck } from '@/composables/last-deck'
-import { useCardLimitGate } from '@/composables/card'
 import { useNoticeStore } from '@/stores/notice-store'
 import { emitSfx } from '@/sfx/bus'
 import UiButton from '@/components/ui-kit/button/index.vue'
@@ -45,10 +44,6 @@ const back_text = ref(back)
 const deck_id = ref<string | null>(initial_deck_id)
 const active_side = ref<'front' | 'back'>('front')
 const saving = ref(false)
-
-const { guardAddCards, handleLimitError } = useCardLimitGate(() =>
-  decks_data.value?.find((deck) => deck.id === deck_id.value)
-)
 
 const decks = computed(() => decks_data.value ?? [])
 const selected_deck = computed(() => decks.value.find((deck) => deck.id === deck_id.value))
@@ -114,7 +109,6 @@ function onEditActive(value: string) {
 
 async function onSave() {
   if (!can_save.value || deck_id.value === null) return
-  if (!(await guardAddCards())) return
 
   saving.value = true
   try {
@@ -128,8 +122,8 @@ async function onSave() {
     setLastDeck(deck_id.value)
     notice.success('audio-reader.add-card-modal.success')
     emit('saved')
-  } catch (error) {
-    if (!handleLimitError(error)) notice.error('audio-reader.add-card-modal.error')
+  } catch {
+    notice.error('audio-reader.add-card-modal.error')
   } finally {
     saving.value = false
   }

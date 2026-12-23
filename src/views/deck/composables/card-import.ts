@@ -41,7 +41,7 @@ function emptyResult(): SourceResult {
 export const cardImportKey = Symbol('cardImport') as InjectionKey<CardImport>
 
 type Options = {
-  editor: Pick<CardListController, 'deck_id' | 'guardAddCards' | 'handleLimitError'>
+  editor: Pick<CardListController, 'deck_id'>
   modes: Pick<DeckModes, 'mode' | 'leave'>
 }
 
@@ -181,21 +181,17 @@ export function useCardImport({ editor, modes }: Options) {
 
   /**
    * Add the previewed cards to the end of the deck.
-   *
-   * A batch that would take the deck past its card limit is refused whole, so
-   * a member never lands with part of their file imported.
    */
   async function commit() {
     if (!has_cards.value || importing.value) return
-    if (!(await editor.guardAddCards(cards.value.length))) return
 
     const count = cards.value.length
     importing.value = true
 
     try {
       await bulk_insert.mutateAsync({ deck_id: editor.deck_id, cards: cards.value })
-    } catch (error) {
-      if (!editor.handleLimitError(error)) notice.error('deck-view.card-import.error')
+    } catch {
+      notice.error('deck-view.card-import.error')
       return
     } finally {
       importing.value = false

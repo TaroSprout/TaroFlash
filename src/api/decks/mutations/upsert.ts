@@ -1,15 +1,7 @@
 import { useMutation, useQueryCache } from '@pinia/colada'
 import { upsertDeck } from '../db'
-import { MEMBER_DECK_COUNT_QUERY } from '../queries/count'
-import { useMemberStore } from '@/stores/member'
 
 type QueryCache = ReturnType<typeof useQueryCache>
-
-/** Thrown when the deck-limit re-check (run right before the write) finds the
- * member is actually over their plan's cap — distinguishes a limit refusal
- * from an ordinary write failure so the caller can show the limit alert
- * instead of the generic error toast. */
-export class DeckLimitError extends Error {}
 
 /**
  * Inserts a not-yet-saved deck into the cached list, dimmed and unopenable
@@ -42,7 +34,6 @@ function confirmPendingDeck(queryCache: QueryCache, client_key: string, deck: De
   )
 }
 
-/** Drops the pending row — a failed create, or the limit re-check pulling it back. */
 function removePendingDeck(queryCache: QueryCache, client_key: string) {
   const current = queryCache.getQueryData(['decks']) as Deck[] | undefined
 
@@ -56,24 +47,9 @@ function removePendingDeck(queryCache: QueryCache, client_key: string) {
 
 export function useUpsertDeckMutation() {
   const queryCache = useQueryCache()
-  const member = useMemberStore()
 
   return useMutation({
-    mutation: async (deck: Deck) => {
-      if (deck.id === undefined) {
-        // Reach the entry through the cache: mounting a query here would overwrite the live reader's options.
-        const count_entry = queryCache.ensure(MEMBER_DECK_COUNT_QUERY)
-        await queryCache.fetch(count_entry)
-        // Mirrors useCan().createDeck — duplicated rather than imported, since
-        // that composable pulls in this module's own barrel.
-        const limit = member.deck_limit
-        const count = count_entry.state.value.data ?? 0
-
-        if (limit !== null && count >= limit) throw new DeckLimitError()
-      }
-
-      return upsertDeck(deck)
-    },
+    mutation: (deck: Deck) => upsertDeck(deck),
     onMutate: (deck: Deck) => ({ client_key: insertPendingDeck(queryCache, deck) }),
     onSuccess: (created, _deck, { client_key }) => {
       if (client_key) confirmPendingDeck(queryCache, client_key, created)
