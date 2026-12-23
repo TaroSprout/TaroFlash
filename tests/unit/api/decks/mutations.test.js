@@ -5,39 +5,16 @@ const {
   invalidateSpy,
   upsertDeckMock,
   deleteDeckMock,
-  fetchMock,
-  ensureMock,
-  deckCountData,
-  deckLimit,
   getQueryDataMock,
-  setQueryDataMock,
-  MEMBER_DECK_COUNT_QUERY
+  setQueryDataMock
 } = vi.hoisted(() => {
-  const deckCountData = { value: 0 }
-  const MEMBER_DECK_COUNT_QUERY = { key: ['decks', 'count'] }
-  // Mirrors the shape `queryCache.ensure(...)` returns — `upsert.ts` reads
-  // the freshly-fetched count off `count_entry.state.value.data`.
-  const count_entry = {
-    state: {
-      value: {
-        get data() {
-          return deckCountData.value
-        }
-      }
-    }
-  }
   return {
     useMutationSpy: vi.fn((cfg) => cfg),
     invalidateSpy: vi.fn(),
     upsertDeckMock: vi.fn().mockResolvedValue(undefined),
     deleteDeckMock: vi.fn().mockResolvedValue(undefined),
-    fetchMock: vi.fn().mockResolvedValue(undefined),
-    ensureMock: vi.fn(() => count_entry),
-    deckCountData,
-    deckLimit: { value: null },
     getQueryDataMock: vi.fn(),
-    setQueryDataMock: vi.fn(),
-    MEMBER_DECK_COUNT_QUERY
+    setQueryDataMock: vi.fn()
   }
 })
 
@@ -46,9 +23,7 @@ vi.mock('@pinia/colada', () => ({
   useQueryCache: () => ({
     invalidateQueries: invalidateSpy,
     getQueryData: getQueryDataMock,
-    setQueryData: setQueryDataMock,
-    ensure: ensureMock,
-    fetch: fetchMock
+    setQueryData: setQueryDataMock
   })
 }))
 
@@ -57,21 +32,7 @@ vi.mock('@/api/decks/db', () => ({
   deleteDeck: deleteDeckMock
 }))
 
-vi.mock('@/api/decks/queries/count', () => ({
-  MEMBER_DECK_COUNT_QUERY
-}))
-
-vi.mock('@/stores/member', () => ({
-  // Pinia unwraps a store's computed refs, so the real `member.deck_limit`
-  // reads a plain value, not a ref — mirror that here with a getter.
-  useMemberStore: () => ({
-    get deck_limit() {
-      return deckLimit.value
-    }
-  })
-}))
-
-import { useUpsertDeckMutation, DeckLimitError } from '@/api/decks/mutations/upsert'
+import { useUpsertDeckMutation } from '@/api/decks/mutations/upsert'
 import { useDeleteDeckMutation } from '@/api/decks/mutations/delete'
 
 beforeEach(() => {
@@ -79,12 +40,8 @@ beforeEach(() => {
   invalidateSpy.mockClear()
   upsertDeckMock.mockClear()
   deleteDeckMock.mockClear()
-  fetchMock.mockClear()
-  ensureMock.mockClear()
   getQueryDataMock.mockReset()
   setQueryDataMock.mockReset()
-  deckCountData.value = 0
-  deckLimit.value = null
 })
 
 function configFrom(hook) {
@@ -93,24 +50,13 @@ function configFrom(hook) {
 }
 
 describe('useUpsertDeckMutation', () => {
-  // useDeckEditor calls useUpsertDeckMutation() unconditionally,
-  // for both an existing deck's edit and a new deck's create. The mutation
-  // must never mount its own `useMemberDeckCountQuery` — that would overwrite
-  // the live reader's options on the shared entry ().
-  // Instead the create-only re-check reaches the entry through
-  // `queryCache.ensure`/`fetch`, from the same exported options object the
-  // live reader uses.
-  test('reaches the count entry via queryCache.ensure(MEMBER_DECK_COUNT_QUERY), never a second useQuery mount', async () => {
+  test.each([
+    ['create', { title: 'brand new' }],
+    ['update', { id: 1, title: 'new' }]
+  ])('mutation delegates to upsertDeck for a deck %s', async (_kind, deck) => {
     const { mutation } = configFrom(useUpsertDeckMutation)
-    await mutation({ title: 'brand new' })
-    expect(ensureMock).toHaveBeenCalledWith(MEMBER_DECK_COUNT_QUERY)
-  })
-
-  test('mutation delegates to upsertDeck for an update (id present), skipping the count refresh', async () => {
-    const { mutation } = configFrom(useUpsertDeckMutation)
-    await mutation({ id: 1, title: 'new' })
-    expect(upsertDeckMock).toHaveBeenCalledWith({ id: 1, title: 'new' })
-    expect(fetchMock).not.toHaveBeenCalled()
+    await mutation(deck)
+    expect(upsertDeckMock).toHaveBeenCalledWith(deck)
   })
 
   test('the deck payload handed to upsertDeck carries no pending or client_key field', async () => {
@@ -120,67 +66,6 @@ describe('useUpsertDeckMutation', () => {
     const sent = upsertDeckMock.mock.calls.at(-1)[0]
     expect(sent).not.toHaveProperty('pending')
     expect(sent).not.toHaveProperty('client_key')
-  })
-
-  describe('deck-limit re-check on create', () => {
-    test('awaits queryCache.fetch(count_entry) before writing, only when deck.id is undefined', async () => {
-      const { mutation } = configFrom(useUpsertDeckMutation)
-      await mutation({ title: 'brand new' })
-      expect(fetchMock).toHaveBeenCalledTimes(1)
-      expect(upsertDeckMock).toHaveBeenCalledWith({ title: 'brand new' })
-    })
-
-    test('throws DeckLimitError when the member is at or over a non-null limit', async () => {
-      deckLimit.value = 5
-      deckCountData.value = 5
-      const { mutation } = configFrom(useUpsertDeckMutation)
-
-      await expect(mutation({ title: 'brand new' })).rejects.toBeInstanceOf(DeckLimitError)
-      expect(upsertDeckMock).not.toHaveBeenCalled()
-    })
-
-    test('throws when the count is already over the limit', async () => {
-      deckLimit.value = 5
-      deckCountData.value = 9
-      const { mutation } = configFrom(useUpsertDeckMutation)
-
-      await expect(mutation({ title: 'brand new' })).rejects.toBeInstanceOf(DeckLimitError)
-    })
-
-    test('does not throw when under the limit', async () => {
-      deckLimit.value = 5
-      deckCountData.value = 4
-      const { mutation } = configFrom(useUpsertDeckMutation)
-
-      await expect(mutation({ title: 'brand new' })).resolves.toBeUndefined()
-      expect(upsertDeckMock).toHaveBeenCalledWith({ title: 'brand new' })
-    })
-
-    test('a count_entry with no data yet falls back to 0, so a positive limit still allows the create', async () => {
-      deckLimit.value = 5
-      deckCountData.value = undefined
-      const { mutation } = configFrom(useUpsertDeckMutation)
-
-      await expect(mutation({ title: 'brand new' })).resolves.toBeUndefined()
-      expect(upsertDeckMock).toHaveBeenCalledWith({ title: 'brand new' })
-    })
-
-    test('a null limit (unlimited) never throws, whatever the count', async () => {
-      deckLimit.value = null
-      deckCountData.value = 999
-      const { mutation } = configFrom(useUpsertDeckMutation)
-
-      await expect(mutation({ title: 'brand new' })).resolves.toBeUndefined()
-    })
-
-    test('an update (id defined) skips the re-check entirely, even over the limit', async () => {
-      deckLimit.value = 1
-      deckCountData.value = 99
-      const { mutation } = configFrom(useUpsertDeckMutation)
-
-      await expect(mutation({ id: 3, title: 'existing' })).resolves.toBeUndefined()
-      expect(fetchMock).not.toHaveBeenCalled()
-    })
   })
 
   describe('onMutate — pending insert', () => {

@@ -11,7 +11,6 @@ const useCardImagesRef = ref(false)
 vi.mock('@/composables/can', () => ({
   useCan: () => ({
     useProFeature: computed(() => false),
-    createDeck: computed(() => true),
     useCardImages: computed(() => useCardImagesRef.value)
   })
 }))

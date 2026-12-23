@@ -184,18 +184,6 @@ describe('DeckGridItem — forwards rearranging/dragging to DeckThumbnail', () =
   })
 })
 
-describe('DeckGridItem — forwards locked to DeckThumbnail', () => {
-  test('forwards locked=true from its own locked prop', () => {
-    const wrapper = mount({ deck: DECK, locked: true })
-    expect(wrapper.thumbnail_component.props('locked')).toBe(true)
-  })
-
-  test('defaults locked to false when not provided', () => {
-    const wrapper = mount({ deck: DECK })
-    expect(wrapper.thumbnail_component.props('locked')).toBe(false)
-  })
-})
-
 describe('DeckGridItem — testid rename to dashboard__deck-options-button', () => {
   test('renders the options dropdown with the new testid', () => {
     const wrapper = mount({ deck: DECK })

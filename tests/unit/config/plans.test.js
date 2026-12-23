@@ -1,12 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { PLANS, FREE_DECK_LIMIT } from '@/config/plans'
-
-describe('FREE_DECK_LIMIT', () => {
-  test('PLANS.free decks feature count mirrors FREE_DECK_LIMIT', () => {
-    const decks_feature = PLANS.free.features.find((f) => f.key === 'decks')
-    expect(decks_feature.count).toBe(FREE_DECK_LIMIT)
-  })
-})
+import { PLANS } from '@/config/plans'
 
 describe('PLANS', () => {
   // ── Display names ──────────────────────────────────────────────────────────
@@ -52,18 +45,16 @@ describe('PLANS', () => {
 
   // ── upgradeHighlight filter ───────────────────────────────────
 
-  test('PLANS.paid.features filtered by upgradeHighlight yields exactly 4 items', () => {
+  test('upgradeHighlight features are exactly card-images and review-history', () => {
     const highlighted = PLANS.paid.features.filter((f) => f.upgradeHighlight)
-    expect(highlighted).toHaveLength(4)
+    expect(highlighted.map((f) => f.key)).toEqual(['card-images', 'review-history'])
   })
 
-  test('upgradeHighlight features are no-deck-limit, no-card-limit, card-images, review-history', () => {
-    const highlighted = PLANS.paid.features.filter((f) => f.upgradeHighlight)
-    const keys = highlighted.map((f) => f.key)
-    expect(keys).toContain('no-deck-limit')
-    expect(keys).toContain('no-card-limit')
-    expect(keys).toContain('card-images')
-    expect(keys).toContain('review-history')
+  test('no plan lists a deck or card limit', () => {
+    const keys = Object.values(PLANS).flatMap((plan) => plan.features.map((f) => f.key))
+    for (const removed of ['decks', 'cards', 'no-deck-limit', 'no-card-limit']) {
+      expect(keys).not.toContain(removed)
+    }
   })
 
   test('deck-images is NOT in the upgradeHighlight set', () => {

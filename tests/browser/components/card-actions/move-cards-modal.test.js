@@ -11,14 +11,10 @@ import '@/styles/main.css'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 
-const { guardAddCardsMock, handleLimitErrorMock, emitSfxMock, gsapTimelineMock } = vi.hoisted(
-  () => ({
-    guardAddCardsMock: vi.fn(),
-    handleLimitErrorMock: vi.fn(),
-    emitSfxMock: vi.fn(),
-    gsapTimelineMock: vi.fn()
-  })
-)
+const { emitSfxMock, gsapTimelineMock } = vi.hoisted(() => ({
+  emitSfxMock: vi.fn(),
+  gsapTimelineMock: vi.fn()
+}))
 
 vi.mock('@/sfx/bus', () => ({
   emitSfx: emitSfxMock
@@ -30,9 +26,6 @@ vi.mock('@/sfx/bus', () => ({
 // retry-succeeds case, and one that leaves status at 'error' models a
 // same-error repeat failure without fabricating a status transition.
 const mockDecksData = { data: ref([]), status: ref('success'), refetch: vi.fn() }
-// `cardsPerDeckLimitRef` mirrors usePlanLimits().cardsPerDeckLimit: 200 for
-// free, null (unlimited) for paid — drives useCan().addCards' cap math.
-const cardsPerDeckLimitRef = ref(200)
 
 vi.mock('@/api/decks', () => ({
   useMemberDecksQuery: () => mockDecksData
@@ -58,22 +51,6 @@ vi.mock('gsap', () => {
 // Keep the driver on the full tier with reduced-motion off so shake() actually
 // runs and the spy above records the call.
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
-
-vi.mock('@/composables/can', () => ({
-  useCan: () => ({
-    addCards: (count, adding = 1) => {
-      const limit = cardsPerDeckLimitRef.value
-      return limit === null || count + adding <= limit
-    }
-  })
-}))
-
-vi.mock('@/composables/card/limit-gate', () => ({
-  useCardLimitGate: () => ({
-    guardAddCards: guardAddCardsMock,
-    handleLimitError: handleLimitErrorMock
-  })
-}))
 
 // ── Component stubs (render functions only — no runtime compiler) ──────────────
 
@@ -307,11 +284,8 @@ describe('MoveCardsModal', () => {
   })
 
   beforeEach(() => {
-    guardAddCardsMock.mockReset().mockResolvedValue(true)
-    handleLimitErrorMock.mockReset().mockReturnValue(false)
     emitSfxMock.mockReset()
     gsapTimelineMock.mockReset()
-    cardsPerDeckLimitRef.value = 200
     mockDecksData.status.value = 'success'
     mockDecksData.refetch.mockReset()
     mockDecksData.data.value = [
@@ -573,6 +547,19 @@ describe('MoveCardsModal', () => {
     expect(items[1].attributes('class')).not.toContain('pointer-events-none')
   })
 
+  test('a 500-card deck shows its radio and can be picked', async () => {
+    mockDecksData.data.value = [{ id: 10, title: 'Deck A', card_count: 500 }]
+    const { wrapper, close } = mountModal({ cards: [makeCard()], count: 200 })
+
+    expect(wrapper.deck_row(0).radio.exists()).toBe(true)
+
+    await wrapper.deck_rows[0].trigger('click')
+    await wrapper.move.trigger('click')
+    await flushPromises()
+
+    expect(close).toHaveBeenCalledWith({ deck_id: 10 })
+  })
+
   test('returns the picked text deck id and disables the deck the cards came from', async () => {
     mockDecksData.data.value = [
       { id: '10', title: 'Deck A', card_count: 0 },
@@ -633,117 +620,6 @@ describe('MoveCardsModal', () => {
     expect(titleText).toContain('2')
   })
 
-  test('moving_count (guard math) uses count, not cards.length, even with a single blank preview card', async () => {
-    // A single blank placeholder card zeroes out the title's effective_count,
-    // but the authoritative moving_count must still drive the limit guard —
-    // resolveMoveArgs' count (200, from select-all mode), not cards.length (1).
-    const blank_preview = [makeCard({ front_text: '', back_text: '' })]
-    const { wrapper } = mountModal({ cards: blank_preview, count: 200 })
-
-    await wrapper.deck_rows[1].trigger('click')
-    await wrapper.move.trigger('click')
-    await flushPromises()
-
-    expect(guardAddCardsMock).toHaveBeenCalledWith(200)
-  })
-
-  // ── Guard 1: onMove calls guardAddCards before closing ───────────────────────
-
-  describe('Guard 1 — guardAddCards', () => {
-    test('calls guardAddCards with moving_count against the selected deck', async () => {
-      const cards = [makeCard()]
-      const { wrapper } = mountModal({ cards, current_deck_id: 30 })
-      await wrapper.deck_rows[1].trigger('click')
-      await wrapper.move.trigger('click')
-      await flushPromises()
-      expect(guardAddCardsMock).toHaveBeenCalledWith(1)
-    })
-
-    test('does not close the modal when guardAddCards resolves false', async () => {
-      guardAddCardsMock.mockResolvedValue(false)
-      const cards = [makeCard()]
-      const { wrapper, close } = mountModal({ cards, current_deck_id: 30 })
-      await wrapper.deck_rows[1].trigger('click')
-      await wrapper.move.trigger('click')
-      await flushPromises()
-      expect(close).not.toHaveBeenCalled()
-    })
-
-    test('closes the modal with the selected deck_id when guardAddCards resolves true', async () => {
-      guardAddCardsMock.mockResolvedValue(true)
-      const cards = [makeCard()]
-      const { wrapper, close } = mountModal({ cards, current_deck_id: 30 })
-      await wrapper.deck_rows[1].trigger('click')
-      await wrapper.move.trigger('click')
-      await flushPromises()
-      expect(close).toHaveBeenCalledWith({ deck_id: 20 })
-    })
-  })
-
-  // ── Guard 2: isDeckFull ───────────────────────────────────────────────────────
-
-  describe('Guard 2 — full deck rows', () => {
-    test('shows the "Full" label instead of a radio for a full deck', () => {
-      mockDecksData.data.value = [
-        { id: 10, title: 'Deck A', card_count: 200 },
-        { id: 20, title: 'Deck B', card_count: 0 },
-        { id: 30, title: 'Current Deck', card_count: 0 }
-      ]
-      const cards = [makeCard()]
-      const { wrapper } = mountModal({ cards, current_deck_id: 30 })
-      expect(wrapper.deck_row(0).full_label.exists()).toBe(true)
-      expect(wrapper.deck_row(0).radio.exists()).toBe(false)
-    })
-
-    test('clicking a full deck row does not change selected_deck_id', async () => {
-      mockDecksData.data.value = [
-        { id: 10, title: 'Deck A', card_count: 200 },
-        { id: 20, title: 'Deck B', card_count: 0 },
-        { id: 30, title: 'Current Deck', card_count: 0 }
-      ]
-      const cards = [makeCard()]
-      const { wrapper } = mountModal({ cards, current_deck_id: 30 })
-      await wrapper.deck_rows[0].trigger('click')
-      // Move button stays disabled — no deck got selected via the full row's tap
-      expect(wrapper.move.attributes('disabled')).toBeDefined()
-    })
-
-    test('a non-full deck keeps its radio and is not marked full', () => {
-      mockDecksData.data.value = [
-        { id: 10, title: 'Deck A', card_count: 200 },
-        { id: 20, title: 'Deck B', card_count: 0 },
-        { id: 30, title: 'Current Deck', card_count: 0 }
-      ]
-      const cards = [makeCard()]
-      const { wrapper } = mountModal({ cards, current_deck_id: 30 })
-      expect(wrapper.deck_row(1).full_label.exists()).toBe(false)
-      expect(wrapper.deck_row(1).radio.exists()).toBe(true)
-    })
-
-    test('paid plan (null cardsPerDeckLimit) never marks a deck full', () => {
-      cardsPerDeckLimitRef.value = null
-      mockDecksData.data.value = [{ id: 10, title: 'Deck A', card_count: 999999 }]
-      const cards = [makeCard()]
-      const { wrapper } = mountModal({ cards, current_deck_id: 30 })
-      expect(wrapper.deck_row(0).full_label.exists()).toBe(false)
-    })
-
-    test('the current deck row never shows the "Full" label even when its math would flag it full', () => {
-      mockDecksData.data.value = [
-        { id: 10, title: 'Deck A', card_count: 0 },
-        { id: 20, title: 'Deck B', card_count: 0 },
-        { id: 30, title: 'Current Deck', card_count: 200 }
-      ]
-      const cards = [makeCard()]
-      const { wrapper } = mountModal({ cards, current_deck_id: 30 })
-      const items = wrapper.deck_rows
-      // Current deck is index 2 — stays radio-based disabled treatment, no "Full" label
-      expect(wrapper.deck_row(2).full_label.exists()).toBe(false)
-      expect(wrapper.deck_row(2).radio.exists()).toBe(true)
-      expect(items[2].attributes('class')).toContain('pointer-events-none')
-    })
-  })
-
   // ── Selection ─────────────────────────────────────────────────────────────
 
   test('move button is disabled when no deck is selected', () => {
@@ -773,7 +649,6 @@ describe('MoveCardsModal', () => {
     await wrapper.move.trigger('click')
     await flushPromises()
     expect(close).not.toHaveBeenCalled()
-    expect(guardAddCardsMock).not.toHaveBeenCalled()
   })
 
   // ── onMove failure handling ──────────────────────────────────────────────────
@@ -819,32 +694,14 @@ describe('MoveCardsModal', () => {
       expect(notice.notices[0].state).toBe('success')
     })
 
-    test('when move rejects with a plan-limit error, does not close, calls handleLimitError, and does not show the generic notice', async () => {
-      const error = { code: 'PT402' }
-      const move = vi.fn().mockRejectedValue(error)
-      handleLimitErrorMock.mockReturnValue(true)
+    test('any failed move shows the move-failed notice and does not close', async () => {
+      const move = vi.fn().mockRejectedValue(new Error('network down'))
       const { wrapper, close } = mountModal({ cards: [makeCard()], move })
       await wrapper.deck_rows[1].trigger('click')
       await wrapper.move.trigger('click')
       await flushPromises()
 
       expect(close).not.toHaveBeenCalled()
-      expect(handleLimitErrorMock).toHaveBeenCalledWith(error)
-      const notice = useNoticeStore()
-      expect(notice.notices).toHaveLength(0)
-    })
-
-    test('when move rejects and handleLimitError returns false, shows the generic move-failed notice and does not close', async () => {
-      const error = new Error('network down')
-      const move = vi.fn().mockRejectedValue(error)
-      handleLimitErrorMock.mockReturnValue(false)
-      const { wrapper, close } = mountModal({ cards: [makeCard()], move })
-      await wrapper.deck_rows[1].trigger('click')
-      await wrapper.move.trigger('click')
-      await flushPromises()
-
-      expect(close).not.toHaveBeenCalled()
-      expect(handleLimitErrorMock).toHaveBeenCalledWith(error)
       const notice = useNoticeStore()
       expect(notice.notices).toHaveLength(1)
       expect(notice.notices[0].state).toBe('error')

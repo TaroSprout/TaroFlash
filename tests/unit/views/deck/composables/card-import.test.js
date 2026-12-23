@@ -42,9 +42,7 @@ import { useCardImport } from '@/views/deck/composables/card-import'
 
 function makeEditor(opts = {}) {
   return {
-    deck_id: opts.deck_id ?? 10,
-    guardAddCards: opts.guardAddCards ?? vi.fn().mockResolvedValue(true),
-    handleLimitError: opts.handleLimitError ?? vi.fn().mockReturnValue(false)
+    deck_id: opts.deck_id ?? 10
   }
 }
 
@@ -268,48 +266,16 @@ describe('useCardImport — commit', () => {
     draft.loadText('seed')
   }
 
-  test('calls guardAddCards(cards.length) and writes nothing when it resolves false', async () => {
-    const guardAddCards = vi.fn().mockResolvedValue(false)
-    const editor = makeEditor({ guardAddCards })
-    const { draft } = setup({ editor })
-    primeCards(draft, [
-      { front_text: 'a', back_text: 'b' },
-      { front_text: 'c', back_text: 'd' }
-    ])
+  test('any failed import shows the error toast and stays in the import', async () => {
+    bulkInsertMock.mockRejectedValueOnce(new Error('boom'))
+    const { draft, modes } = setup()
+    primeCards(draft)
 
     await draft.commit()
 
-    expect(guardAddCards).toHaveBeenCalledWith(2)
-    expect(bulkInsertMock).not.toHaveBeenCalled()
+    expect(mockNotice.error).toHaveBeenCalledWith('deck-view.card-import.error')
     expect(mockNotice.success).not.toHaveBeenCalled()
-  })
-
-  test('a thrown PT402 routes through handleLimitError rather than the generic toast', async () => {
-    const pt402 = { code: 'PT402' }
-    bulkInsertMock.mockRejectedValueOnce(pt402)
-    const handleLimitError = vi.fn().mockReturnValue(true)
-    const editor = makeEditor({ handleLimitError })
-    const { draft } = setup({ editor })
-    primeCards(draft)
-
-    await draft.commit()
-
-    expect(handleLimitError).toHaveBeenCalledWith(pt402)
-    expect(mockNotice.error).not.toHaveBeenCalled()
-  })
-
-  test('a non-PT402 error falls back to the generic error toast', async () => {
-    const generic = new Error('boom')
-    bulkInsertMock.mockRejectedValueOnce(generic)
-    const handleLimitError = vi.fn().mockReturnValue(false)
-    const editor = makeEditor({ handleLimitError })
-    const { draft } = setup({ editor })
-    primeCards(draft)
-
-    await draft.commit()
-
-    expect(handleLimitError).toHaveBeenCalledWith(generic)
-    expect(mockNotice.error).toHaveBeenCalled()
+    expect(modes.leave).not.toHaveBeenCalled()
   })
 
   test('toasts cards-imported with the real count, then leaves the mode', async () => {

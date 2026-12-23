@@ -63,7 +63,7 @@ vi.mock('@/views/dashboard/deck-grid/use-deck-grid-reorder', () => ({
 
 const DeckGridItemStub = defineComponent({
   name: 'DeckGridItem',
-  props: ['deck', 'rearranging', 'dragging', 'locked', 'pending'],
+  props: ['deck', 'rearranging', 'dragging', 'pending'],
   emits: ['press', 'rearrange'],
   setup(props, { emit }) {
     return () =>
@@ -72,7 +72,6 @@ const DeckGridItemStub = defineComponent({
         'data-deck-id': props.deck.id,
         'data-rearranging': String(!!props.rearranging),
         'data-dragging': String(!!props.dragging),
-        'data-locked': String(!!props.locked),
         onClick: () => emit('press'),
         onContextmenu: () => emit('rearrange')
       })
@@ -100,8 +99,8 @@ import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-prob
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
-function makeDeck(id, { rank = id, is_locked = false, pending = false, client_key } = {}) {
-  return { id, title: `Deck ${id}`, rank, is_locked, pending, client_key }
+function makeDeck(id, { rank = id, pending = false, client_key } = {}) {
+  return { id, title: `Deck ${id}`, rank, pending, client_key }
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -342,26 +341,5 @@ describe('DeckGrid — pointerdown wiring', () => {
     const item_wrapper = wrapper.item
     await item_wrapper.trigger('pointerdown')
     expect(onItemPointerdownMock).toHaveBeenCalledWith(0, expect.anything())
-  })
-})
-
-describe('DeckGrid — downgrade-grace lock forwarding', () => {
-  test('forwards locked=true to decks ranked below the top 10, false to the rest, while in grace', () => {
-    const decks = Array.from({ length: 12 }, (_, i) =>
-      makeDeck(i + 1, { rank: i + 1, is_locked: i === 11 })
-    )
-    const wrapper = mount(decks)
-    const items = wrapper.deck_items
-
-    for (let i = 0; i < 10; i++) expect(items[i].props('locked')).toBe(false)
-    expect(items[10].props('locked')).toBe(true)
-    expect(items[11].props('locked')).toBe(true)
-  })
-
-  test('forwards locked=false to every deck when not in grace, even with more than 10 decks', () => {
-    const decks = Array.from({ length: 12 }, (_, i) => makeDeck(i + 1))
-    const wrapper = mount(decks)
-    const items = wrapper.deck_items
-    expect(items.every((item) => item.props('locked') === false)).toBe(true)
   })
 })

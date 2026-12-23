@@ -8,10 +8,6 @@ export class DeckThumbnail extends Section {
   static map = DECK_THUMBNAIL
   static component = DeckThumbnailComponent
 
-  get lock() {
-    return this.el('lock')
-  }
-
   get corner_action() {
     return this.el('corner-action')
   }

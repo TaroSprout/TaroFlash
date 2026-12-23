@@ -46,7 +46,7 @@ function makeController(cards = []) {
   const updateCard = vi.fn().mockResolvedValue(undefined)
   const onMoveCards = vi.fn().mockResolvedValue(undefined)
   const onDeleteCards = vi.fn().mockResolvedValue(undefined)
-  const addCard = vi.fn().mockResolvedValue(undefined)
+  const addCard = vi.fn()
   return {
     list: { all_cards },
     card_attributes: { front: {}, back: {} },
@@ -160,25 +160,16 @@ describe('useMobileCardEditor — open_at', () => {
 })
 
 describe('useMobileCardEditor — openNewCard', () => {
-  test('openNewCard stages via controller.addCard and opens the editor on the returned client_id', async () => {
+  test('openNewCard stages via controller.addCard and opens the editor on the returned client_id', () => {
     const card = makeCard({ client_id: 'cid-new' })
     const { editor, controller } = makeEditor([card])
-    controller.addCard.mockResolvedValue('cid-new')
+    controller.addCard.mockReturnValue('cid-new')
 
-    await editor.openNewCard()
+    editor.openNewCard()
 
     expect(controller.addCard).toHaveBeenCalledOnce()
     expect(editor.current.value?.client_id).toBe('cid-new')
     expect(mockOpen).toHaveBeenCalledOnce()
-  })
-
-  test('openNewCard is a no-op when addCard stages nothing (plan cap gated)', async () => {
-    const { editor, controller } = makeEditor([])
-    controller.addCard.mockResolvedValue(undefined)
-
-    await editor.openNewCard()
-
-    expect(mockOpen).not.toHaveBeenCalled()
   })
 })
 

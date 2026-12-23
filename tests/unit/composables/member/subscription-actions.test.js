@@ -1,6 +1,5 @@
 import { dialogCardPlacement } from '@/overlay/placement/dialog-card'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { ref } from 'vue'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
 
@@ -26,10 +25,6 @@ const {
   modalOpenMock: vi.fn()
 }))
 
-// Reactive state read by the deck-count query mock. Created at module level
-// (not inside vi.hoisted) so Vue's ref() is available.
-const deckCountRef = ref(0)
-
 vi.mock('@/api/billing', () => ({
   useCancelSubscriptionMutation: () => ({
     mutateAsync: cancelMutateMock,
@@ -39,10 +34,6 @@ vi.mock('@/api/billing', () => ({
     mutateAsync: resumeMutateMock,
     isLoading: resumeLoadingState
   })
-}))
-
-vi.mock('@/api/decks', () => ({
-  useMemberDeckCountQuery: () => ({ data: deckCountRef })
 }))
 
 vi.mock('@/composables/alert', () => ({
@@ -94,7 +85,6 @@ beforeEach(() => {
   modalOpenMock.mockReset()
   cancelLoadingState.value = false
   resumeLoadingState.value = false
-  deckCountRef.value = 0
 })
 
 // ── onUpgrade ─────────────────────────────────────────────────────────────────
@@ -124,6 +114,20 @@ describe('useSubscriptionActions — onCancel', () => {
 
     expect(alertWarnMock).toHaveBeenCalledOnce()
     expect(cancelMutateMock).toHaveBeenCalledWith(true)
+  })
+
+  test('the confirm alert shows the cancel-confirm message', async () => {
+    alertWarnMock.mockReturnValue({ response: Promise.resolve(false) })
+
+    const { onCancel } = withSetup(() => useSubscriptionActions())
+    await onCancel()
+
+    expect(alertWarnMock).toHaveBeenCalledWith({
+      title: 'settings.subscription.plan.cancel-confirm-title',
+      message: 'settings.subscription.plan.cancel-confirm',
+      confirmLabel: 'settings.subscription.plan.cancel-confirm-button',
+      cancelLabel: 'settings.subscription.plan.cancel-abort'
+    })
   })
 
   test('is a NO-OP when the alert is dismissed (response=false)', async () => {
@@ -162,38 +166,6 @@ describe('useSubscriptionActions — onCancel', () => {
 
     expect(noticeErrorMock).toHaveBeenCalledOnce()
     expect(noticeSuccessMock).not.toHaveBeenCalled()
-  })
-
-  // ── deck-count boundary — over-limit copy swap ────────────────
-  // FREE_DECK_LIMIT is 10; only STRICTLY more than that swaps in the fuller
-  // downgrade-grace warning. 10 itself still gets the base confirm copy.
-
-  test('shows the base cancel-confirm copy at exactly the free deck limit (10)', async () => {
-    deckCountRef.value = 10
-    alertWarnMock.mockReturnValue({ response: Promise.resolve(false) })
-
-    const { onCancel } = withSetup(() => useSubscriptionActions())
-    await onCancel()
-
-    expect(alertWarnMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: 'settings.subscription.plan.cancel-confirm'
-      })
-    )
-  })
-
-  test('shows the over-limit copy once above the free deck limit (11)', async () => {
-    deckCountRef.value = 11
-    alertWarnMock.mockReturnValue({ response: Promise.resolve(false) })
-
-    const { onCancel } = withSetup(() => useSubscriptionActions())
-    await onCancel()
-
-    expect(alertWarnMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: 'settings.subscription.plan.cancel-over-limit'
-      })
-    )
   })
 })
 

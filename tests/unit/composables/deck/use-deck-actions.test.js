@@ -1,11 +1,7 @@
-import { dialogCardPlacement } from '@/overlay/placement/dialog-card'
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 
-const { upsertMock, canCreateDeck, mockWarn, mockModalOpen, mockNoticeError } = vi.hoisted(() => ({
+const { upsertMock, mockNoticeError } = vi.hoisted(() => ({
   upsertMock: vi.fn(),
-  canCreateDeck: { value: true },
-  mockWarn: vi.fn(),
-  mockModalOpen: vi.fn(),
   mockNoticeError: vi.fn()
 }))
 
@@ -17,24 +13,8 @@ vi.mock('@/api/decks', async (importOriginal) => {
   }
 })
 
-vi.mock('@/composables/can', () => ({
-  useCan: () => ({ createDeck: canCreateDeck })
-}))
-
-vi.mock('@/composables/alert', () => ({
-  useAlert: () => ({ warn: mockWarn })
-}))
-
-vi.mock('@/overlay/open', () => ({
-  useOverlay: () => ({ open: mockModalOpen })
-}))
-
 vi.mock('@/stores/notice-store', () => ({
   useNoticeStore: () => ({ error: mockNoticeError })
-}))
-
-vi.mock('@/components/billing/checkout-modal/index.vue', () => ({
-  default: { name: 'Checkout' }
 }))
 
 vi.mock('vue-i18n', () => ({
@@ -42,60 +22,16 @@ vi.mock('vue-i18n', () => ({
 }))
 
 import { useDeckActions } from '@/composables/deck/actions'
-import { DeckLimitError } from '@/api/decks/mutations/upsert'
-
-function makeAlertResponse(promise = Promise.resolve(undefined)) {
-  return { response: promise }
-}
 
 describe('useDeckActions', () => {
   beforeEach(() => {
     upsertMock.mockReset()
     upsertMock.mockResolvedValue({ id: 1, title: 'Saved Deck' })
-    mockWarn.mockReset()
-    mockWarn.mockReturnValue(makeAlertResponse())
-    mockModalOpen.mockClear()
     mockNoticeError.mockClear()
-    canCreateDeck.value = true
-  })
-
-  describe('guardCreateDeck', () => {
-    test('shows the upgrade alert, returns nothing (Promise<void>)', async () => {
-      const { guardCreateDeck } = useDeckActions()
-      const result = await guardCreateDeck()
-
-      expect(result).toBeUndefined()
-      expect(mockWarn).toHaveBeenCalledWith({
-        title: 'errors.deck-limit-reached.title',
-        message: 'errors.deck-limit-reached.message',
-        confirmLabel: 'errors.deck-limit-reached.upgrade-cta'
-      })
-    })
-
-    test('opens the checkout overlay (placement) when the member confirms upgrade', async () => {
-      mockWarn.mockReturnValue(makeAlertResponse(Promise.resolve(true)))
-
-      const { guardCreateDeck } = useDeckActions()
-      await guardCreateDeck()
-
-      expect(mockModalOpen).toHaveBeenCalledWith(expect.objectContaining({ name: 'Checkout' }), {
-        placement: dialogCardPlacement('md')
-      })
-    })
-
-    test('opens nothing when the member dismisses the alert', async () => {
-      mockWarn.mockReturnValue(makeAlertResponse(Promise.resolve(false)))
-
-      const { guardCreateDeck } = useDeckActions()
-      await guardCreateDeck()
-
-      expect(mockModalOpen).not.toHaveBeenCalled()
-    })
   })
 
   describe('createDeck', () => {
-    test('upserts the deck and returns the saved row when the cached check passes', async () => {
-      canCreateDeck.value = true
+    test('upserts the deck and returns the saved row', async () => {
       upsertMock.mockResolvedValueOnce({ id: 7, title: 'New Deck' })
       const { createDeck } = useDeckActions()
       const result = await createDeck({ title: 'New Deck' })
@@ -112,72 +48,23 @@ describe('useDeckActions', () => {
       expect(upsertMock).toHaveBeenCalledWith({ title: 'New Deck' })
     })
 
-    describe('cached can.createDeck is false — sync precheck branch', () => {
-      test('calls guardCreateDeck (alert only) and returns null, without calling the mutation', async () => {
-        canCreateDeck.value = false
-        const { createDeck } = useDeckActions()
-        const result = await createDeck({ title: 'Blocked Deck' })
+    test('shows the deck-create-failed notice and returns null when the write fails', async () => {
+      upsertMock.mockRejectedValueOnce(new Error('boom'))
+      const { createDeck } = useDeckActions()
 
-        expect(upsertMock).not.toHaveBeenCalled()
-        expect(mockWarn).toHaveBeenCalledTimes(1)
-        expect(result).toBeNull()
-      })
+      const result = await createDeck({ title: 'New Deck' })
 
-      test('does not fire the generic error notice', async () => {
-        canCreateDeck.value = false
-        const { createDeck } = useDeckActions()
-        await createDeck({ title: 'Blocked Deck' })
-
-        expect(mockNoticeError).not.toHaveBeenCalled()
-      })
-    })
-
-    describe('cached check passes but the mutation throws DeckLimitError — recheck-throw branch', () => {
-      test('calls guardCreateDeck again and returns null', async () => {
-        canCreateDeck.value = true
-        upsertMock.mockRejectedValueOnce(new DeckLimitError())
-        const { createDeck } = useDeckActions()
-
-        const result = await createDeck({ title: 'New Deck' })
-
-        expect(result).toBeNull()
-        expect(mockWarn).toHaveBeenCalledTimes(1)
-      })
-
-      test('does NOT fire the generic deck-create-failed notice', async () => {
-        canCreateDeck.value = true
-        upsertMock.mockRejectedValueOnce(new DeckLimitError())
-        const { createDeck } = useDeckActions()
-
-        await createDeck({ title: 'New Deck' })
-
-        expect(mockNoticeError).not.toHaveBeenCalled()
-      })
-    })
-
-    describe('any other throw', () => {
-      test('fires the generic error notice and does NOT call guardCreateDeck', async () => {
-        canCreateDeck.value = true
-        upsertMock.mockRejectedValueOnce(new Error('boom'))
-        const { createDeck } = useDeckActions()
-
-        const result = await createDeck({ title: 'New Deck' })
-
-        expect(result).toBeNull()
-        expect(mockNoticeError).toHaveBeenCalledWith('toast.error.deck-create-failed')
-        expect(mockWarn).not.toHaveBeenCalled()
-      })
+      expect(result).toBeNull()
+      expect(mockNoticeError).toHaveBeenCalledWith('toast.error.deck-create-failed')
     })
   })
 
   describe('updateDeck', () => {
-    test('upserts without running the guard and returns the saved row', async () => {
-      canCreateDeck.value = false // guard would block create — prove update bypasses it
+    test('upserts and returns the saved row', async () => {
       upsertMock.mockResolvedValueOnce({ id: 1, title: 'Updated' })
       const { updateDeck } = useDeckActions()
       const result = await updateDeck({ id: 1, title: 'Updated' })
 
-      expect(mockWarn).not.toHaveBeenCalled()
       expect(upsertMock).toHaveBeenCalledWith({ id: 1, title: 'Updated' })
       expect(result).toEqual({ id: 1, title: 'Updated' })
     })

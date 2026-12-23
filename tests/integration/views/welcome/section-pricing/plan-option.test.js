@@ -67,7 +67,7 @@ describe('PlanOption — feature list', () => {
   test('renders one list item per feature', () => {
     const option = PlanOption.mount(
       options({
-        features: [{ key: 'decks', count: 10 }, { key: 'deck-images' }]
+        features: [{ key: 'review-history', count: 1 }, { key: 'deck-images' }]
       })
     )
     expect(option.items).toHaveLength(2)
@@ -77,10 +77,10 @@ describe('PlanOption — feature list', () => {
     const option = PlanOption.mount(
       options({
         planId: 'free',
-        features: [{ key: 'decks', count: 10 }]
+        features: [{ key: 'review-history', count: 1 }]
       })
     )
-    expect(option.text()).toContain('Up to 10 decks')
+    expect(option.text()).toContain('1 month of review history')
   })
 
   test('omits the count arg when feature.count is null', () => {

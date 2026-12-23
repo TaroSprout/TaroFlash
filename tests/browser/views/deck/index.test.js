@@ -58,17 +58,9 @@ vi.mock('@/composables/dock/declarations', async (importOriginal) => ({
 }))
 vi.mock('@/stores/notice-store', () => ({ useNoticeStore: () => mockNotice }))
 
-// card-face-uploader (reached statically via mode-stack → list-item-card) now
-// imports useCan, which pulls useMemberDeckCountQuery from this barrel. The
-// edit/import panes (mode-stack → modes.ts) are also statically bundled
-// now (no more defineAsyncComponent boundary), so their own deck/actions and
-// deck/editor composables pull useUpsertDeckMutation and useDeleteDeckMutation
-// from this same barrel too — the mock must expose all of it or ESM linking of
-// the graph fails.
 vi.mock('@/api/decks', async (importOriginal) => ({
   ...(await importOriginal()),
   useDeckQuery: useDeckQueryMock,
-  useMemberDeckCountQuery: () => ({ data: { value: 0 }, refresh: vi.fn() }),
   useMemberDecksQuery: () => ({ data: { value: [] }, refresh: vi.fn() }),
   useUpsertDeckMutation: () => ({ mutate: vi.fn(), mutateAsync: vi.fn() }),
   useDeleteDeckMutation: () => ({ mutate: vi.fn(), mutateAsync: vi.fn() })

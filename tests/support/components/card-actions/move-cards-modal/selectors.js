@@ -14,7 +14,6 @@ export const MOVE_CARDS_PARTS = {
     'deck-list-error-message',
     'retry',
     'deck-list',
-    'deck-full-label',
     'actions',
     'move'
   ]

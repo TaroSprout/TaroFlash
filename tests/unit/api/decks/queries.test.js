@@ -1,16 +1,9 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 
-const {
-  useQuerySpy,
-  fetchMemberDecksMock,
-  fetchDeckMock,
-  fetchMemberDeckCountMock,
-  getQueryDataMock
-} = vi.hoisted(() => ({
+const { useQuerySpy, fetchMemberDecksMock, fetchDeckMock, getQueryDataMock } = vi.hoisted(() => ({
   useQuerySpy: vi.fn((cfg) => cfg),
   fetchMemberDecksMock: vi.fn(),
   fetchDeckMock: vi.fn(),
-  fetchMemberDeckCountMock: vi.fn(),
   getQueryDataMock: vi.fn()
 }))
 
@@ -21,13 +14,11 @@ vi.mock('@pinia/colada', () => ({
 
 vi.mock('@/api/decks/db', () => ({
   fetchMemberDecks: fetchMemberDecksMock,
-  fetchDeck: fetchDeckMock,
-  fetchMemberDeckCount: fetchMemberDeckCountMock
+  fetchDeck: fetchDeckMock
 }))
 
 import { useMemberDecksQuery } from '@/api/decks/queries/list'
 import { useDeckQuery } from '@/api/decks/queries/by-id'
-import { useMemberDeckCountQuery, MEMBER_DECK_COUNT_QUERY } from '@/api/decks/queries/count'
 
 beforeEach(() => {
   useQuerySpy.mockClear()
@@ -117,40 +108,5 @@ describe('useDeckQuery', () => {
     const result = await query()
     expect(fetchDeckMock).toHaveBeenCalledWith(7)
     expect(result).toEqual({ id: 7, title: 'x' })
-  })
-})
-
-describe('useMemberDeckCountQuery', () => {
-  test('uses ["decks", "count"] — sits under the decks prefix so deck mutations invalidate it', () => {
-    const { key } = configFrom(useMemberDeckCountQuery)
-    expect(key).toEqual(['decks', 'count'])
-  })
-
-  test('delegates to fetchMemberDeckCount', () => {
-    const { query } = configFrom(useMemberDeckCountQuery)
-    expect(query).toBe(fetchMemberDeckCountMock)
-  })
-
-  // useCan() instantiates this query and is mounted per card face
-  // editor, so the default 5s staleTime made every newly rendered card row
-  // refetch the member deck count. Explicit ['decks'] invalidation on deck
-  // create/delete/move carries the freshness; this is only the backstop.
-  test('staleTime is 5 minutes, well past a card row mount', () => {
-    const { staleTime } = configFrom(useMemberDeckCountQuery)
-    expect(staleTime).toBe(1000 * 60 * 5)
-  })
-
-  // useMemberDeckCountQuery(), useCan(), and the upsert
-  // mutation's create-time re-check (via `queryCache.ensure`) must all reach
-  // the exact same options object — a second, differently-configured
-  // definition of this key would silently overwrite the first mount's
-  // options on the shared cache entry.
-  test('useMemberDeckCountQuery() delegates straight to the exported MEMBER_DECK_COUNT_QUERY options object', () => {
-    const config = configFrom(useMemberDeckCountQuery)
-    expect(config).toBe(MEMBER_DECK_COUNT_QUERY)
-  })
-
-  test('takes no arguments — every caller mounts with identical options', () => {
-    expect(useMemberDeckCountQuery).toHaveLength(0)
   })
 })

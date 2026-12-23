@@ -1,10 +1,7 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
 
 let planRef
-let deckCountRef
 let roleRef
-let deckLimitRef
-let cardsPerDeckLimitRef
 let audioReaderLive
 
 vi.mock('@/api/capabilities', () => ({
@@ -17,8 +14,6 @@ vi.mock('@/stores/member', async () => {
   const { ref } = await vi.importActual('vue')
   planRef = ref(null)
   roleRef = ref(null)
-  deckLimitRef = ref(5)
-  cardsPerDeckLimitRef = ref(200)
   return {
     useMemberStore: () => ({
       get plan() {
@@ -26,22 +21,8 @@ vi.mock('@/stores/member', async () => {
       },
       get role() {
         return roleRef.value
-      },
-      get deck_limit() {
-        return deckLimitRef.value
-      },
-      get cards_per_deck_limit() {
-        return cardsPerDeckLimitRef.value
       }
     })
-  }
-})
-
-vi.mock('@/api/decks', async () => {
-  const { ref } = await vi.importActual('vue')
-  deckCountRef = ref(0)
-  return {
-    useMemberDeckCountQuery: () => ({ data: deckCountRef })
   }
 })
 
@@ -50,10 +31,7 @@ const { useCan } = await import('@/composables/can')
 describe('useCan', () => {
   beforeEach(() => {
     planRef.value = null
-    deckCountRef.value = 0
     roleRef.value = null
-    deckLimitRef.value = 5
-    cardsPerDeckLimitRef.value = 200
     audioReaderLive = true
   })
 
@@ -78,65 +56,6 @@ describe('useCan', () => {
       expect(can.useProFeature.value).toBe(false)
       planRef.value = 'paid'
       expect(can.useProFeature.value).toBe(true)
-    })
-  })
-
-  describe('createDeck', () => {
-    test('allows a user under the deckLimit', () => {
-      const can = useCan()
-      deckCountRef.value = 0
-      expect(can.createDeck.value).toBe(true)
-      deckCountRef.value = 4
-      expect(can.createDeck.value).toBe(true)
-    })
-
-    test('blocks a user at the deckLimit', () => {
-      const can = useCan()
-      deckCountRef.value = 5
-      expect(can.createDeck.value).toBe(false)
-      deckCountRef.value = 99
-      expect(can.createDeck.value).toBe(false)
-    })
-
-    test('allows a user regardless of count when deckLimit is null (unlimited)', () => {
-      deckLimitRef.value = null
-      const can = useCan()
-      deckCountRef.value = 0
-      expect(can.createDeck.value).toBe(true)
-      deckCountRef.value = 1_000_000
-      expect(can.createDeck.value).toBe(true)
-    })
-
-    test('reactively updates when deckLimit flips from a number to null', () => {
-      const can = useCan()
-      deckCountRef.value = 10
-      expect(can.createDeck.value).toBe(false)
-      deckLimitRef.value = null
-      expect(can.createDeck.value).toBe(true)
-    })
-  })
-
-  describe('addCards', () => {
-    test('always true when cardsPerDeckLimit is null (unlimited)', () => {
-      cardsPerDeckLimitRef.value = null
-      expect(useCan().addCards(999)).toBe(true)
-    })
-
-    test('true when count + adding is under the limit', () => {
-      expect(useCan().addCards(100, 1)).toBe(true)
-    })
-
-    test('true when count + adding equals the limit exactly (boundary)', () => {
-      expect(useCan().addCards(199, 1)).toBe(true)
-    })
-
-    test('false when count + adding exceeds the limit', () => {
-      expect(useCan().addCards(199, 2)).toBe(false)
-    })
-
-    test('defaults adding to 1 when not supplied', () => {
-      expect(useCan().addCards(200)).toBe(false)
-      expect(useCan().addCards(199)).toBe(true)
     })
   })
 

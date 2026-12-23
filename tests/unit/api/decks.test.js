@@ -33,14 +33,7 @@ vi.mock('@/stores/member', () => ({
 vi.mock('@/utils/logger', () => ({ default: { error: vi.fn() } }))
 
 import { supabase } from '@/supabase-client'
-import {
-  fetchMemberDecks,
-  fetchDeck,
-  fetchMemberDeckCount,
-  upsertDeck,
-  deleteDeck,
-  moveDeck
-} from '@/api/decks/db'
+import { fetchMemberDecks, fetchDeck, upsertDeck, deleteDeck, moveDeck } from '@/api/decks/db'
 
 beforeEach(() => {
   Object.values(queryMock).forEach((fn) => fn.mockReset?.())
@@ -88,29 +81,6 @@ describe('fetchDeck', () => {
     const err = new Error('missing')
     queryMock.single.mockResolvedValueOnce({ data: null, error: err })
     await expect(fetchDeck(5)).rejects.toBe(err)
-  })
-})
-
-describe('fetchMemberDeckCount', () => {
-  test('returns the exact count for the current member', async () => {
-    queryMock.eq.mockResolvedValueOnce({ count: 3, error: null })
-    const n = await fetchMemberDeckCount()
-    expect(capturedTables[0]).toBe('decks')
-    expect(queryMock.select).toHaveBeenCalledWith('*', { count: 'exact', head: true })
-    expect(queryMock.eq).toHaveBeenCalledWith('member_id', 'member-uuid-1')
-    expect(n).toBe(3)
-  })
-
-  test('returns 0 when count is null', async () => {
-    queryMock.eq.mockResolvedValueOnce({ count: null, error: null })
-    const n = await fetchMemberDeckCount()
-    expect(n).toBe(0)
-  })
-
-  test('throws when the query errors', async () => {
-    const err = new Error('boom')
-    queryMock.eq.mockResolvedValueOnce({ count: null, error: err })
-    await expect(fetchMemberDeckCount()).rejects.toBe(err)
   })
 })
 

@@ -167,11 +167,8 @@ import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
-function makeDeck(
-  id,
-  { card_count = 1, is_locked = false, rank = id, created_at, updated_at, pending = false } = {}
-) {
-  return { id, title: `Deck ${id}`, card_count, is_locked, rank, created_at, updated_at, pending }
+function makeDeck(id, { card_count = 1, rank = id, created_at, updated_at, pending = false } = {}) {
+  return { id, title: `Deck ${id}`, card_count, rank, created_at, updated_at, pending }
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -474,13 +471,9 @@ describe('DashboardIndex — dock declaration', () => {
 
   const mainKey = (declaration) => slotOfKind(declaration.bottom_dock, 'key').key
 
-  test('the main key studies every unlocked deck that has cards', () => {
-    decksDataRef.value = [
-      makeDeck(1),
-      makeDeck(2, { card_count: 0 }),
-      makeDeck(3, { is_locked: true }),
-      makeDeck(4)
-    ]
+  test('the main key studies every deck that has cards', () => {
+    const with_cards = Array.from({ length: 12 }, (_, i) => makeDeck(i + 1))
+    decksDataRef.value = [...with_cards, makeDeck(13, { card_count: 0 })]
     mountDashboard()
 
     const key = mainKey(dashboardDeclaration())
@@ -488,11 +481,13 @@ describe('DashboardIndex — dock declaration', () => {
 
     expect(key.badge).toBeUndefined()
     expect(key.disabled).toBe(false)
-    expect(openModal).toHaveBeenCalledWith('study-session', { deck_ids: [1, 4] })
+    expect(openModal).toHaveBeenCalledWith('study-session', {
+      deck_ids: with_cards.map((deck) => deck.id)
+    })
   })
 
   test('the main key is disabled when no deck is studyable', () => {
-    decksDataRef.value = [makeDeck(1, { card_count: 0 }), makeDeck(2, { is_locked: true })]
+    decksDataRef.value = [makeDeck(1, { card_count: 0 })]
     mountDashboard()
 
     expect(mainKey(dashboardDeclaration()).disabled).toBe(true)
