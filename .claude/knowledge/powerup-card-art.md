@@ -15,34 +15,35 @@ previous moons.
 
 ## The set
 
-| Card         | Item key in `shared/items` | Eye     | Field     | Accent                     |
-| ------------ | -------------------------- | ------- | --------- | -------------------------- |
-| The Fool     | `beginnersLuckItem`        | Open    | Violet    | Confetti around the hat    |
-| Old Willow   | `steadyHandItem`           | Open    | Teal      | Leaves on the wind         |
-| The Lotus    | `redemptionItem`           | Open    | Blue      | Ripples under the stem     |
-| The Ram      | `longShotItem`             | Open    | Teal      | Laurel above the horns     |
-| The Torch    | `hotHandItem`              | Closed  | Raspberry | Rays around the flame      |
-| The Mountain | `gritItem`                 | Closed  | Blue      | Birds beside the peak      |
-| Lantern      | `consolationItem`          | Weeping | Raspberry | Glow marks around the body |
-| The Wheel    | `drawAgainItem`            | Cat     | Violet    | None                       |
+| Card         | Item key in `shared/items` | Eye     | Accent                     |
+| ------------ | -------------------------- | ------- | -------------------------- |
+| The Fool     | `beginnersLuckItem`        | Open    | Confetti around the hat    |
+| Old Willow   | `steadyHandItem`           | Open    | Leaves on the wind         |
+| The Lotus    | `redemptionItem`           | Open    | Ripples under the stem     |
+| The Ram      | `longShotItem`             | Open    | Laurel above the horns     |
+| The Torch    | `hotHandItem`              | Closed  | Rays around the flame      |
+| The Mountain | `gritItem`                 | Closed  | Birds beside the peak      |
+| Lantern      | `consolationItem`          | Weeping | Glow marks around the body |
+| The Wheel    | `drawAgainItem`            | Cat     | None                       |
 
 - **Name a card after a tarot-like object, being, or force, never after its effect.**
 - **Use "The" only for a character, or where the bare word falls flat.**
 - **Settle a name with me before it reaches `src/locales/`** — the names above are approved for
   mocks only.
 
-## Eyes
+## Suits
 
-The eye is the card's suit: it says what sets the card off.
+The suit says what sets the card off. The eye and the field colour both show it.
 
-| Eye     | Meaning                     |
-| ------- | --------------------------- |
-| Open    | Watches for a kind of card  |
-| Closed  | Builds over several answers |
-| Weeping | Softens a fail              |
-| Cat     | Bends the rules             |
+| Eye     | Meaning                     | Field  | Base      | Blob      |
+| ------- | --------------------------- | ------ | --------- | --------- |
+| Open    | Watches for a kind of card  | Teal   | `#036d6d` | `#2c8585` |
+| Closed  | Builds over several answers | Red    | `#9a3244` | `#b54c5c` |
+| Weeping | Softens a fail              | Blue   | `#2b5992` | `#4271ab` |
+| Cat     | Bends the rules             | Violet | `#634591` | `#795caa` |
 
-- **Give a new card its eye by its effect, never by its art or colour.**
+- **Give a new card its suit by its effect, never by its art.**
+- **Take the field from the suit**, never picked for the art or for variety.
 - **Show the eye once, in the top-left corner, where it takes the place of the frame's scoop.**
 - **Keep every eye recognisable by its outline alone at card size**, not by its pupil.
 
@@ -63,19 +64,21 @@ The eye is the card's suit: it says what sets the card off.
 
 ## Colour
 
-| Field     | Base      | Blob      |
-| --------- | --------- | --------- |
-| Raspberry | `#973452` | `#b24c68` |
-| Blue      | `#2b5992` | `#4271ab` |
-| Teal      | `#036d6d` | `#2c8585` |
-| Violet    | `#634591` | `#795caa` |
-
-- **Pick the field for the art and for variety in the set** — colour carries no game meaning.
-- **Never use a brown, maroon, orange, or yellow field**: the first two look muddy, the last two
-  swallow the light.
-- **Put the shared yellow `#fbc56f` on one focal part of the hero or its sun**, and nowhere else.
+- **Draw each hero in three inks: lighter and darker shades of its field, gold, and cream.**
+- **Allow one dark accent outside those inks where the drawing needs it** — Old Willow's `#3b2047`
+  trunk and the Ram's `#8a5518` horn ridges are the only two.
+- **Use `#fbc56f` as the main gold and `#fff4e2` as the main cream**, stepping either darker only to
+  separate neighbouring parts.
+- **Keep deeper golds bright, never brown** — brown petals turned the Lotus autumnal.
+- **Mix the inks differently on cards sharing a field**, so they differ at a glance.
+- **Keep the red clear of purple.**
 - **Paint the line, eye, and name in `#fff4e2`.**
 - **Keep the same colours in dark mode.**
+
+## Card types
+
+- **Give each card type its own background and frame**, so a new type never needs a spare hue.
+- **Keep the near-black sky and the gold frame for moons only.**
 
 ## Composition
 
@@ -98,8 +101,8 @@ The eye is the card's suit: it says what sets the card off.
 
 ## Moons
 
-Moons are their own set: they keep the power-ups' size, name style, cream line, and flat shapes, and
-swap the eye, the scooped frame, and the blobs for an arch, a phase row, and clouds.
+Moons are their own, rarer set: they keep the power-ups' size, cream name, and flat shapes, and swap
+the suit, the scooped cream frame, and the blobs for a night sky, a gold arch, a phase row, and clouds.
 
 | Card        | Moon                                                                 |
 | ----------- | -------------------------------------------------------------------- |
@@ -107,23 +110,26 @@ swap the eye, the scooped frame, and the blobs for an arch, a phase row, and clo
 | Crescent    | Lit on the right, its inner edge a true circle, with long points     |
 | Full Moon   | Fully lit                                                            |
 | Waning Moon | Lit on the left, its shadow line a half ellipse from pole to pole    |
-| Eclipse     | `#1b1539` disc inside a lit ring with uneven flames curling off it   |
+| Eclipse     | `#0f0b22` disc inside a lit ring with uneven flames curling off it   |
 | Blue Moon   | Full disc in `#6f7cc4`, the same periwinkle as its phase on any card |
 
 - **Make the moon the first thing the eye lands on, the frame second, and the clouds third.**
 - **Tell moons apart by the moon and its lit phase, never by the clouds.**
 - **Draw every moon 178px across, centred at (140, 148), lit in `#fbc56f`.**
-- **Paint a moon's dark side `#2b2a62`.**
-- **Ring every part-lit moon and New Moon with one unbroken 1.8px `#7d6fc0` line, the lit shape wholly
+- **Paint a moon's dark side `#26234f`**, so the lit part leads.
+- **Ring every part-lit moon and New Moon with one unbroken 1.8px `#8b7cd0` line, the lit shape wholly
   inside it** — a line that tapers or breaks at the lit tips spoils the circle.
-- **Keep the sky one flat `#2f2757`, inside the arch and out** — an arch fill boxes the moon in, and a
+- **Keep the sky one flat `#17122e`, inside the arch and out** — an arch fill boxes the moon in, and a
   glow behind the moon was rejected.
+- **Fan 40 even 1.4px `#2b2452` rays out from the moon's centre, the same on every card.**
+- **Run each ray unbroken from the moon to the card's edge, behind everything else** — rays trimmed
+  around the phases read as tick marks.
 - **Put two `#bfa3e6` stars in open sky**, clear of clouds, phases, and arch.
 - **Never give a moon a face, craters, hills, or an eye.**
 
 ### Moon frame
 
-- **Draw one arch on every card, in the power-ups' `#fff4e2` at 3.1px**: a true half circle of radius
+- **Draw one arch on every card, in gold `#e9ad50` at 3.1px**: a true half circle of radius
   113.5 centred on the moon, on vertical sides, ending in two lower scoops and 6.5px stubs beside the
   name.
 - **Set the six phases on the arch line itself, evenly spaced, and break the line 5.5px short of
@@ -137,8 +143,8 @@ swap the eye, the scooped frame, and the blobs for an arch, a phase row, and clo
 
 | Bank  | Fill      | Outline   |
 | ----- | --------- | --------- |
-| Front | `#6b4fa3` | `#8d74c2` |
-| Back  | `#4b3a82` | `#6552a0` |
+| Front | `#3d2f6b` | `#5a4a90` |
+| Back  | `#2a2150` | `#43367a` |
 
 - **Grow clouds in from the card's edges as solid banks**: a heavy one along the bottom, smaller ones
   in the top corners.
@@ -185,8 +191,9 @@ overlaps itself.
 
 ## Figma
 
-- File `tWBcRFMLCNaxmAN1gudaQl`, page `4963:8706`, section `4963:10450` ("Card Study").
-- `Card universe / study v8` (`5044:8231`) — the current set (`5044:8456`), the shared line
-  (`5044:8233`), and the eyes (`5044:8259`).
-- `Moons / full set v3, no pattern` (`5133:8254`) — the current six moons.
+- File `tWBcRFMLCNaxmAN1gudaQl`, page `4963:8706`; older studies sit in section `4963:10450`
+  ("Card Study").
+- `Minor Arcana / colour test` (`5151:8246`) — the current power-ups and moons.
+- `Minor Arcana` (`5149:8246`) — the previous colours, plus the large eyes (`5044:8258`) and the shared
+  line on a blank card (`5044:8278`).
 - `PU card / division study` (`4506:5362`) — the previous style's divisions.
