@@ -15,16 +15,16 @@ previous moons.
 
 ## The set
 
-| Card         | Item key in `shared/items` | Eye     | Accent                      |
-| ------------ | -------------------------- | ------- | --------------------------- |
-| The Fool     | `beginnersLuckItem`        | Open    | Confetti around the hat     |
-| Old Willow   | `steadyHandItem`           | Open    | Leaves on the wind          |
-| The Lotus    | `redemptionItem`           | Open    | Ripples under the stem      |
-| The Ram      | `longShotItem`             | Open    | Laurel above the horns      |
-| The Torch    | `hotHandItem`              | Closed  | Embers thrown off the flame |
-| The Mountain | `gritItem`                 | Closed  | Birds beside the peak       |
-| Lantern      | `consolationItem`          | Weeping | Small paper lanterns afloat |
-| The Wheel    | `drawAgainItem`            | Cat     | None                        |
+| Card        | Item key in `shared/items` | Eye      | Accent                      |
+| ----------- | -------------------------- | -------- | --------------------------- |
+| The Fool    | `beginnersLuckItem`        | Open     | Confetti around the hat     |
+| Old Willow  | `steadyHandItem`           | Open     | Leaves on the wind          |
+| Lotus       | `redemptionItem`           | Open     | Ripples under the stem      |
+| The Ram     | `longShotItem`             | Open     | Laurel above the horns      |
+| The Torch   | `hotHandItem`              | Closed   | Embers thrown off the flame |
+| Mountain    | `gritItem`                 | Closed   | Birds beside the peak       |
+| The Lantern | `consolationItem`          | Guardian | Small paper lanterns afloat |
+| The Wheel   | `drawAgainItem`            | Cat      | None                        |
 
 - **Name a card after a tarot-like object, being, or force, never after its effect.**
 - **Use "The" only for a character, or where the bare word falls flat.**
@@ -35,17 +35,28 @@ previous moons.
 
 The suit says what sets the card off. The eye and the field colour both show it.
 
-| Eye     | Meaning                     | Field  | Base      | Blob      |
-| ------- | --------------------------- | ------ | --------- | --------- |
-| Open    | Watches for a kind of card  | Teal   | `#036d6d` | `#2c8585` |
-| Closed  | Builds over several answers | Red    | `#8f2737` | `#a83647` |
-| Weeping | Softens a fail              | Blue   | `#2b5992` | `#4271ab` |
-| Cat     | Bends the rules             | Violet | `#634591` | `#795caa` |
+| Eye      | Meaning                     | Field  | Base      | Blob      |
+| -------- | --------------------------- | ------ | --------- | --------- |
+| Open     | Watches for a kind of card  | Teal   | `#036d6d` | `#2c8585` |
+| Closed   | Builds over several answers | Red    | `#8f2737` | `#a83647` |
+| Guardian | Softens a fail              | Blue   | `#2b5992` | `#4271ab` |
+| Cat      | Bends the rules             | Violet | `#634591` | `#795caa` |
 
 - **Give a new card its suit by its effect, never by its art.**
 - **Take the field from the suit**, never picked for the art or for variety.
 - **Show the eye once, in the top-left corner, where it takes the place of the frame's scoop.**
+- **Draw each eye as one connected shape that reads as an eye first** — a loose tear under the eye and
+  an eye shaped like a teardrop were both rejected.
 - **Keep every eye recognisable by its outline alone at card size**, not by its pupil.
+- **Draw Open and Closed as one eye, open and shut**: Open's upper lid and five lashes are Closed's,
+  flipped upward.
+- **Draw Cat as a tilted almond with a sharp, raised outer corner and one tall slit**, without lashes.
+- **Draw Guardian as a simplified Eye of Horus**: an almond with one tapered mark falling from under the
+  iris and a tail curling out on the right, without a brow.
+- **Keep Guardian's mark and tail well apart**, so they never read as the letter R.
+- **Make every eye's body 28.6px wide, its almond or lid centred 46px in from the card's left edge.**
+- **Centre each eye's whole shape within about 2px of 46px from the top**, nudged by eye so none seems
+  to jump from card to card.
 
 ## Frame
 
@@ -206,7 +217,6 @@ overlaps itself.
 
 - File `tWBcRFMLCNaxmAN1gudaQl`, page `4963:8706`; older studies sit in section `4963:10450`
   ("Card Study").
-- `Minor Arcana / colour test` (`5151:8246`) — the current power-ups and moons.
-- `Minor Arcana` (`5149:8246`) — the previous colours, plus the large eyes (`5044:8258`) and the shared
-  line on a blank card (`5044:8278`).
+- `Minor Arcana` (`5149:8246`) — the current power-ups and moons, the suit eyes (`5044:8258`), and the
+  shared line on a blank card (`5044:8278`).
 - `PU card / division study` (`4506:5362`) — the previous style's divisions.
