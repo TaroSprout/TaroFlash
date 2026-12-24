@@ -1,107 +1,114 @@
 ---
-lastUpdated: 2026-12-10T00:00:00Z
+lastUpdated: 2026-12-23T00:00:00Z
 ---
 
 # Power-up card art
 
-**Owns how a power-up card's art is designed — its frame, inks, composition, and the Figma process
-that produces it.** No `paths:`: designing a card starts in Figma, not in a file, so read it by name
-before designing or restyling a power-up. Where an item's icon and palette are declared:
+**Owns how a power-up card's art is designed — its frame, eye, colour, composition, and the Figma
+process that produces it.** No `paths:`: designing a card starts in Figma, not in a file, so read it
+by name before designing or restyling a power-up. Where an item's icon and palette are declared:
 [`items`](../rules/items.md). Shared principles: [`authoring`](../rules/authoring.md).
+
+⚠️ This is the design target, not what ships: `src/components/items/powerup-card/` still draws the
+previous white-bordered division cards, under the previous names.
+
+## The set
+
+| Card         | Item key in `shared/items` | Eye     | Field     | Accent                     |
+| ------------ | -------------------------- | ------- | --------- | -------------------------- |
+| The Fool     | `beginnersLuckItem`        | Open    | Violet    | Confetti around the hat    |
+| Old Willow   | `steadyHandItem`           | Open    | Teal      | Leaves on the wind         |
+| The Lotus    | `redemptionItem`           | Open    | Blue      | Ripples under the stem     |
+| The Ram      | `longShotItem`             | Open    | Teal      | Laurel above the horns     |
+| The Torch    | `hotHandItem`              | Closed  | Raspberry | Rays around the flame      |
+| The Mountain | `gritItem`                 | Closed  | Blue      | Birds beside the peak      |
+| Lantern      | `consolationItem`          | Weeping | Raspberry | Glow marks around the body |
+| The Wheel    | `drawAgainItem`            | Cat     | Violet    | None                       |
+
+- **Name a card after a tarot-like object, being, or force, never after its effect.**
+- **Use "The" only for a character, or where the bare word falls flat.**
+- **Settle a name with me before it reaches `src/locales/`** — the names above are approved for
+  mocks only.
+
+## Eyes
+
+The eye is the card's suit: it says what sets the card off.
+
+| Eye     | Meaning                     |
+| ------- | --------------------------- |
+| Open    | Watches for a kind of card  |
+| Closed  | Builds over several answers |
+| Weeping | Softens a fail              |
+| Cat     | Bends the rules             |
+
+- **Give a new card its eye by its effect, never by its art or colour.**
+- **Show the eye once, in the top-left corner, where it takes the place of the frame's scoop.**
+- **Keep every eye recognisable by its outline alone at card size**, not by its pupil.
 
 ## Frame
 
-- **Every power-up is a playing card: a white border around one full-bleed art panel, at the app's
-  card aspect (`--aspect-card`, 7:8).**
-- **Take the outer radius and border width from the card face in `src/components/card/index.vue`** —
-  `--face-radius` is `clamp(14px, 22cqi, 70px)`; the border is 16px, or 6px at 72px wide and under.
-- **Give the panel the outer radius minus the border, so the white frame is one even width.**
-- **Design at these two Figma target sizes:**
+- **Draw every card at 280 × 320 (`--aspect-card`, 7:8) with an outer radius of 61.6, the art
+  running full bleed.**
+- **Use the one shared line component on every card, never a redrawn copy.**
+- **Draw the line 3.1px wide, 24px in from the card edge.**
+- **Scoop the other three corners identically, at radius 38.**
+- **End the line in plain tapers short of the eye**, equally far from it on both sides.
+- **Keep the line close to straight, with an even weight and no visible wobble.**
+- **Turn each lower scoop into a 14px stub of bottom line** — the line never ends on a scoop.
+- **Centre the name between the two stubs**, in Tilt Warp at 18px on every card.
+- **Let the art cross in front of the line where it does so clearly, and otherwise keep it well
+  inside** — art that runs along the line reads as a mistake.
+- **Keep art, accents, and blob edges off the eye, the name, and the scoops.**
 
-  | Size         | Card       | Border | Panel      | Outer / panel radius |
-  | ------------ | ---------- | ------ | ---------- | -------------------- |
-  | Shop detail  | 280 × 320  | 16     | 248 × 288  | 61.6 / 45.6          |
-  | Loadout tile | 64 × 73.14 | 6      | 52 × 61.14 | 14.08 / 8.08         |
+## Colour
 
-## Inks
+| Field     | Base      | Blob      |
+| --------- | --------- | --------- |
+| Raspberry | `#973452` | `#b24c68` |
+| Blue      | `#2b5992` | `#4271ab` |
+| Teal      | `#036d6d` | `#2c8585` |
+| Violet    | `#634591` | `#795caa` |
 
-- **Paint a card in exactly four inks: its palette's base, its palette's deep, white, and the shared
-  yellow `#fbc56f`.**
-- **Use the base and deep inks selected below from `src/styles/main.css`:**
-
-  | Palette | Base            | Deep            |
-  | ------- | --------------- | --------------- |
-  | blue    | `#11b7d4` (500) | `#0a7588` (650) |
-  | purple  | `#ad89d8` (500) | `#675694` (700) |
-  | pink    | `#f388a5` (500) | `#d4577a` (700) |
-  | green   | `#89b197` (500) | `#467d60` (800) |
-  | teal    | `#14a690` (500) | `#0b7566` (700) |
-  | orange  | `#cf6e19` (700) | `#9a4c0c` (800) |
-  | red     | `#e66061` (500) | `#ad3a3c` (700) |
-
-- **Use yellow once per card, on one shape** — a disc, a sun, one chevron — never spread across the
-  field.
-- **Ink the icon white on base or deep, and deep on yellow or a white badge.**
-- **Keep the same four inks in dark mode** — the palette theme roles swap base and deep there, which
-  inverts the art.
+- **Pick the field for the art and for variety in the set** — colour carries no game meaning.
+- **Never use a brown, maroon, orange, or yellow field**: the first two look muddy, the last two
+  swallow the light.
+- **Put the shared yellow `#fbc56f` on one focal part of the hero or its sun**, and nowhere else.
+- **Paint the line, eye, and name in `#fff4e2`.**
+- **Keep the same colours in dark mode.**
 
 ## Composition
 
-- **Divide the panel with one large, intentional shape system from the catalogue below** — the
-  division carries the card's identity, not the frame or the icon.
-- **Pick the division that echoes what the power-up does.**
-- **Size and place the icon on purpose against the division** — centred on a disc or badge, or set in
-  the open field opposite a cropped shape, never floating loose over a split.
-- **Never let one band cut the panel in half with the icon parked above it** — the field reads as
-  two cards.
-- **Keep shapes flat and simple: no outlines, no texture, no hand-drawn detail.**
+- **Build each card around one bold hero that fills the frame.**
+- **Set the hero on two soft, lopsided blobs: one ground and one floating.**
+- **Keep each blob about .08 OKLCH lightness above its field**, so it shows at a glance.
+- **Compose the blobs differently on every card, above all on cards sharing a field.**
+- **Give each card at most one accent, and one that belongs to its hero**, in short tapered strokes
+  or small shapes.
+- **Draw the hero with organic, slightly uneven curves**, never assembled from circles and pills.
+- **Line up the parts of an object on one axis**, even when the object is tilted.
 
 ## Never
 
-- **No shadows.**
+- **No gradients, shadows, outlines, texture, or foil** — foil is a gameplay mod in the Session
+  Game epic, not a power-up marker.
+- **No ornament on the frame** — stars, dots, double lines, and corner motifs were all rejected.
+- **No plate or pill behind the name.**
 - **No pips or charge counts in the art** — a count chip sits on top, outside this design.
-- **No gradients of any kind** — every shape is flat, the yellow included.
-- **No patterned border around a plain centre** — that is the paperclip reward card's layout.
-- **No foil finish** — foil is a gameplay mod in the Session Game epic, not a power-up marker.
-- **No sunburst rays and no multiply-blended overlaps** — both rejected as too loud for the loadout.
-
-## Division catalogue
-
-Every division built and judged so far, with the power-up it carries today. Sunburst and Overlap
-were studied and rejected (see Never).
-
-| Division                  | Shape                                                                             | Carries                              |
-| ------------------------- | --------------------------------------------------------------------------------- | ------------------------------------ |
-| Horizon                   | Deep ground under a base sky, yellow sun half-sunk on the line                    | Fail rescue — a new dawn             |
-| Vertical mirror           | Base and deep halves, icon twice, the second turned 180°                          | Draw Again — the flip                |
-| Concentric rings          | Alternating base/deep rings, yellow centre disc                                   | Steady Hand — tree rings, age        |
-| Cropped disc              | Deep-ringed yellow disc entering from the top-right corner, icon bottom-left      | Beginner's Luck — something arriving |
-| Chevron field             | Upward base/deep chevrons over the whole panel, one yellow, icon on a white badge | Streak — momentum, rank-up           |
-| Harlequin                 | 3 × 4 deep diamonds on base, one yellow, icon centred on the grid                 | —                                    |
-| Quadrants                 | Base/deep checker of four                                                         | —                                    |
-| Throw arc                 | One deep band arcing from the bottom-left corner onto a yellow disc top-right     | Long Shot — a reach over the arc     |
-| Stripes                   | Vertical base/deep stripes, icon on a white badge                                 | —                                    |
-| Zigzag                    | Deep mountain-range ground, one yellow peak in front, icon in the sky above       | Grit — a climb                       |
-| Wave                      | Deep wave ground with one yellow swell, icon above it                             | Consolation — a soft landing         |
-| Card stack / one new cell | Fanned card shapes, or a grid of card cells with one yellow                       | —                                    |
-
-- **Never give two cards in one loadout the same division.**
 
 ## Process
 
-- **Build every card in Figma as one component set on the shared grid, never as separately drawn
-  frames.**
-- **Explore with the placeholder icon (`PU icon / placeholder`), then swap in the app's icon from
-  `src/assets/icons/`** once the composition is chosen.
-- **Judge every card inside a mixed loadout strip of all five tiles at 64px, never on its own.**
-- **Lay a card's art out on the panel coordinates, scaling to the small size with a floor on every
-  shape and icon** so the tile still reads.
+- **Mock a new card in Figma beside the current set, and judge it among the others, never alone.**
+- **Redraw a hero that isn't working from a blank card**, never by patching the old drawing.
+- **Draw paths by hand; ask me before spending Figma AI credits.**
+
+## Open
+
+- The 64px loadout tile has no design in this style yet.
+- Moon and round cards have not been brought into this style.
 
 ## Figma
 
-- File `tWBcRFMLCNaxmAN1gudaQl`, page "App", section `2741:905` ("study-session").
-- `PU card / deck v1` (`4507:5914`) — the chosen five, `Power-up` × `Size`; review frame
-  `4507:5915`.
-- `PU icon / *` (`4507:5794`–`4507:5806`) — the five app icons as recolourable components.
-- `PU card / division study` (`4506:5362`) — the twelve divisions in pink.
-- `PU card spec` — the visual spec of this doc, beside the deck.
+- File `tWBcRFMLCNaxmAN1gudaQl`, page `4963:8706`, section `4963:10450` ("Card Study").
+- `Card universe / study v8` (`5044:8231`) — the current set (`5044:8456`), the shared line
+  (`5044:8233`), and the eyes (`5044:8259`).
+- `PU card / division study` (`4506:5362`) — the previous style's divisions.
