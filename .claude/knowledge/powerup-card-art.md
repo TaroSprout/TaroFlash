@@ -15,16 +15,16 @@ previous moons.
 
 ## The set
 
-| Card         | Item key in `shared/items` | Eye     | Accent                     |
-| ------------ | -------------------------- | ------- | -------------------------- |
-| The Fool     | `beginnersLuckItem`        | Open    | Confetti around the hat    |
-| Old Willow   | `steadyHandItem`           | Open    | Leaves on the wind         |
-| The Lotus    | `redemptionItem`           | Open    | Ripples under the stem     |
-| The Ram      | `longShotItem`             | Open    | Laurel above the horns     |
-| The Torch    | `hotHandItem`              | Closed  | Rays around the flame      |
-| The Mountain | `gritItem`                 | Closed  | Birds beside the peak      |
-| Lantern      | `consolationItem`          | Weeping | Glow marks around the body |
-| The Wheel    | `drawAgainItem`            | Cat     | None                       |
+| Card         | Item key in `shared/items` | Eye     | Accent                      |
+| ------------ | -------------------------- | ------- | --------------------------- |
+| The Fool     | `beginnersLuckItem`        | Open    | Confetti around the hat     |
+| Old Willow   | `steadyHandItem`           | Open    | Leaves on the wind          |
+| The Lotus    | `redemptionItem`           | Open    | Ripples under the stem      |
+| The Ram      | `longShotItem`             | Open    | Laurel above the horns      |
+| The Torch    | `hotHandItem`              | Closed  | Embers thrown off the flame |
+| The Mountain | `gritItem`                 | Closed  | Birds beside the peak       |
+| Lantern      | `consolationItem`          | Weeping | Small paper lanterns afloat |
+| The Wheel    | `drawAgainItem`            | Cat     | None                        |
 
 - **Name a card after a tarot-like object, being, or force, never after its effect.**
 - **Use "The" only for a character, or where the bare word falls flat.**
@@ -38,7 +38,7 @@ The suit says what sets the card off. The eye and the field colour both show it.
 | Eye     | Meaning                     | Field  | Base      | Blob      |
 | ------- | --------------------------- | ------ | --------- | --------- |
 | Open    | Watches for a kind of card  | Teal   | `#036d6d` | `#2c8585` |
-| Closed  | Builds over several answers | Red    | `#9a3244` | `#b54c5c` |
+| Closed  | Builds over several answers | Red    | `#8f2737` | `#a83647` |
 | Weeping | Softens a fail              | Blue   | `#2b5992` | `#4271ab` |
 | Cat     | Bends the rules             | Violet | `#634591` | `#795caa` |
 
@@ -61,6 +61,9 @@ The suit says what sets the card off. The eye and the field colour both show it.
 - **Let the art cross in front of the line where it does so clearly, and otherwise keep it well
   inside** — art that runs along the line reads as a mistake.
 - **Keep art, accents, and blob edges off the eye, the name, and the scoops.**
+- **Make one exception for the name: a single plain dark shape running behind it and off the card's
+  bottom edge**, as the Torch's handle does.
+- **Set that shape's edges beside or between the words**, never through a letter.
 
 ## Colour
 
@@ -71,7 +74,7 @@ The suit says what sets the card off. The eye and the field colour both show it.
   separate neighbouring parts.
 - **Keep deeper golds bright, never brown** — brown petals turned the Lotus autumnal.
 - **Mix the inks differently on cards sharing a field**, so they differ at a glance.
-- **Keep the red clear of purple.**
+- **Keep the red clear of purple and of salmon.**
 - **Paint the line, eye, and name in `#fff4e2`.**
 - **Keep the same colours in dark mode.**
 
@@ -83,12 +86,22 @@ The suit says what sets the card off. The eye and the field colour both show it.
 ## Composition
 
 - **Build each card around one bold hero that fills the frame.**
-- **Set the hero on two soft, lopsided blobs: one ground and one floating.**
+- **Put two soft, lopsided blobs behind the hero: one low and one floating.**
+- **Keep blobs as pure backdrop, behind the frame line and all art** — a blob never hides part of the
+  hero or acts as its ground.
 - **Keep each blob about .08 OKLCH lightness above its field**, so it shows at a glance.
 - **Compose the blobs differently on every card, above all on cards sharing a field.**
 - **Give each card at most one accent, and one that belongs to its hero**, in short tapered strokes
   or small shapes.
-- **Draw the hero with organic, slightly uneven curves**, never assembled from circles and pills.
+- **Build the hero's curves from a few long circle arcs that join smoothly** — chains of short arcs turn
+  lumpy.
+- **Give a hero life through contrast in the size, width, and direction of its parts**, never through
+  wavy edges.
+- **Give each nested layer its own gesture**, never a scaled copy of the shape around it — the Torch's
+  core stands nearly upright while its outer flame blows.
+- **Spread loose accent pieces around the hero with uneven gaps**, never clumped in one spot.
+- **Vary loose pieces in size without shrinking them with distance** — a shrinking trail adds depth to a
+  flat card.
 - **Line up the parts of an object on one axis**, even when the object is tilted.
 
 ## Never
