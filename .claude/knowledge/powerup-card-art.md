@@ -98,54 +98,79 @@ The eye is the card's suit: it says what sets the card off.
 
 ## Moons
 
-Moons are their own set: they keep the power-ups' size, name style, and flat hand-drawn shapes, and
+Moons are their own set: they keep the power-ups' size, name style, cream line, and flat shapes, and
 swap the eye, the scooped frame, and the blobs for an arch, a phase row, and clouds.
 
-| Card        | Moon                                                                |
-| ----------- | ------------------------------------------------------------------- |
-| New Moon    | Dark disc, a pale `#e4d6f7` sliver on its upper-left edge           |
-| Crescent    | Lit on the right, its inner edge a true circle, with long points    |
-| Full Moon   | Fully lit                                                           |
-| Waning Moon | Lit on the left, its shadow line a half ellipse from pole to pole   |
-| Eclipse     | `#1b1539` disc inside a lit ring with uneven flames curling off it  |
-| Blue Moon   | Full disc in `#7d6fc0`, the colour of the other moons' outline ring |
+| Card        | Moon                                                                 |
+| ----------- | -------------------------------------------------------------------- |
+| New Moon    | Dark disc, a cream `#fff4e2` sliver on its upper-left edge           |
+| Crescent    | Lit on the right, its inner edge a true circle, with long points     |
+| Full Moon   | Fully lit                                                            |
+| Waning Moon | Lit on the left, its shadow line a half ellipse from pole to pole    |
+| Eclipse     | `#1b1539` disc inside a lit ring with uneven flames curling off it   |
+| Blue Moon   | Full disc in `#6f7cc4`, the same periwinkle as its phase on any card |
 
-- **Make the moon the first thing the eye lands on, the clouds second, and the arch third.**
+- **Make the moon the first thing the eye lands on, the frame second, and the clouds third.**
 - **Tell moons apart by the moon and its lit phase, never by the clouds.**
-- **Draw every moon 156px across, centred at (140, 148), lit in `#fbc56f`.**
+- **Draw every moon 178px across, centred at (140, 148), lit in `#fbc56f`.**
 - **Paint a moon's dark side `#2b2a62`.**
 - **Ring every part-lit moon and New Moon with one unbroken 1.8px `#7d6fc0` line, the lit shape wholly
   inside it** — a line that tapers or breaks at the lit tips spoils the circle.
-- **Round Eclipse's flame tips slightly and let the upper flames rise between the phases**, never
-  touching one.
-- **Frame the card with one unbroken arch and two lower scoops, identical on every card**: `#b888ca`,
-  3.1px, ending in 6.5px stubs beside the name.
-- **Fill the arch to its line with `#3a3169`, over a `#2f2757` sky.**
-- **Set all six phases just inside the arch, the card's own lit and larger**: 20px against 12.4px.
-- **Match the lit phase to the big moon's look.**
+- **Keep the sky one flat `#2f2757`, inside the arch and out** — an arch fill boxes the moon in, and a
+  glow behind the moon was rejected.
 - **Put two `#bfa3e6` stars in open sky**, clear of clouds, phases, and arch.
 - **Never give a moon a face, craters, hills, or an eye.**
 
+### Moon frame
+
+- **Draw one arch on every card, in the power-ups' `#fff4e2` at 3.1px**: a true half circle of radius
+  113.5 centred on the moon, on vertical sides, ending in two lower scoops and 6.5px stubs beside the
+  name.
+- **Set the six phases on the arch line itself, evenly spaced, and break the line 5.5px short of
+  each** — phases inside the arch crowd the moon and leave the top of the card empty.
+- **Keep a clear stretch of line between every two phases**, so the arch still reads as one line.
+- **Draw the card's own phase lit and larger, 28px against 18px, and match it to the big moon's look.**
+- **Let Eclipse's flames cross in front of the arch and past it**, with softly rounded tips that never
+  touch a phase. No other moon crosses it.
+
 ### Moon clouds
 
-| Bank         | Fill      | Waves     | Edge      |
-| ------------ | --------- | --------- | --------- |
-| Purple, main | `#6b4fa3` | `#7a5fb1` | `#ab97d8` |
-| Blue, behind | `#46708f` | `#557e9c` | `#8fb2ca` |
+| Bank  | Fill      | Outline   |
+| ----- | --------- | --------- |
+| Front | `#6b4fa3` | `#8d74c2` |
+| Back  | `#4b3a82` | `#6552a0` |
 
-- **Grow clouds in from the card's edges as solid banks**: a heavy one along the bottom, a smaller one
-  in a top corner.
-- **Scallop each bank with smooth, true arcs of clearly different sizes**, never thin arms, ribbons, or
-  runs of tiny bumps.
-- **Keep blue behind purple everywhere** — a background colour in front stops reading as background.
-- **Let blue show off to the sides along the bottom**, never centred under the moon.
-- **Let blue peek from one spot behind a corner cloud**, never along its whole edge.
-- **Keep the bottom bank low enough that nearly the whole moon shows.**
-- **Keep the lit part of the moon clear enough that its phase never misreads.**
-- **Draw the edge at 1.6px, dimmer than the moon** — near-white lines upstage it.
-- **Draw no lines inside a cloud besides the waves.**
-- **Fill clouds with the quiet overlapping-arc wave pattern, at an arc radius of about 28.**
+- **Grow clouds in from the card's edges as solid banks**: a heavy one along the bottom, smaller ones
+  in the top corners.
+- **Build every puff from one perfect circle, the small ones included** — the outline exposes any arc
+  that isn't true.
+- **Keep a bottom bank to 6 or 7 puffs of clearly different sizes**, mostly large, never a row of equal
+  humps or tiny bumps.
+- **Outline clouds at 1.6px in a tone close to their fill** — pale outlines compete with the moon.
+- **Fill clouds flat, with no pattern** — waves bury the cloud lines.
+- **Keep the darker bank behind the lighter one everywhere** — sky, back, and front read as three steps of one purple.
+- **Keep blue out of the clouds**, so Blue Moon and its phase are the only blue in the set.
+- **Tuck a back cloud behind the middle of a front puff at a clear angle**, never at the notch between two
+  puffs or along a matching arc, where the outlines merge.
+- **Let back clouds show off to the sides along the bottom**, never centred under the moon.
+- **Keep the bottom bank low enough that nearly the whole moon shows**, and the lit part clear enough
+  that its phase never misreads.
+- **Keep the area around the name plain.**
 - **Arrange the clouds differently on every card**, never as a mirrored copy.
+
+### Cloud lines
+
+A cloud line carries a puff's outline on past the notch and into the cloud, so the cloud looks like it
+overlaps itself.
+
+- **Continue the puff's own circle in one stroke, in the outline's colour and width**, with a round
+  end inside the cloud.
+- **Draw 2 or 3 lines in a bottom bank, on its bigger puffs, with a plain puff between any two** —
+  lines on both sides of a small puff look cartoonish.
+- **Give a corner cloud one line at most, and none where the card's edge would cut it off.**
+- **Branch at most one line per card into another puff**: a second perfect circle tucked behind the
+  first, met at the line's end or anywhere along its arch.
+- **Vary where the branch meets and which way it curves**, and leave some cards without one.
 
 ## Process
 
@@ -163,5 +188,5 @@ swap the eye, the scooped frame, and the blobs for an arch, a phase row, and clo
 - File `tWBcRFMLCNaxmAN1gudaQl`, page `4963:8706`, section `4963:10450` ("Card Study").
 - `Card universe / study v8` (`5044:8231`) — the current set (`5044:8456`), the shared line
   (`5044:8233`), and the eyes (`5044:8259`).
-- `Moons / full set v2` (`5121:8246`) — the current six moons.
+- `Moons / full set v3, no pattern` (`5133:8254`) — the current six moons.
 - `PU card / division study` (`4506:5362`) — the previous style's divisions.
