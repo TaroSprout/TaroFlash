@@ -1,16 +1,17 @@
 ---
-lastUpdated: 2026-12-23T00:00:00Z
+lastUpdated: 2026-12-24T00:00:00Z
 ---
 
-# Power-up card art
+# Power-up and moon card art
 
-**Owns how a power-up card's art is designed — its frame, eye, colour, composition, and the Figma
+**Owns how a power-up or moon card's art is designed — its frame, colour, composition, and the Figma
 process that produces it.** No `paths:`: designing a card starts in Figma, not in a file, so read it
-by name before designing or restyling a power-up. Where an item's icon and palette are declared:
+by name before designing or restyling either. Sections cover power-ups unless they name moons. Where an item's icon and palette are declared:
 [`items`](../rules/items.md). Shared principles: [`authoring`](../rules/authoring.md).
 
 ⚠️ This is the design target, not what ships: `src/components/items/powerup-card/` still draws the
-previous white-bordered division cards, under the previous names.
+previous white-bordered division cards, under the previous names, and `src/components/moon-card/` the
+previous moons.
 
 ## The set
 
@@ -95,6 +96,48 @@ The eye is the card's suit: it says what sets the card off.
 - **No plate or pill behind the name.**
 - **No pips or charge counts in the art** — a count chip sits on top, outside this design.
 
+## Moons
+
+Moons are their own set: they keep the power-ups' size, name style, and flat hand-drawn shapes, and
+swap the eye, the scooped frame, and the blobs for an arch, a phase row, and clouds.
+
+| Card        | Moon                                                           |
+| ----------- | -------------------------------------------------------------- |
+| New Moon    | Dark disc, a pale `#e4d6f7` sliver on its upper-left edge      |
+| Crescent    | Lit on the right                                               |
+| Full Moon   | Fully lit                                                      |
+| Waning Moon | Lit on the left                                                |
+| Eclipse     | `#1b1539` disc inside a lit ring of smooth, curling flames     |
+| Blue Moon   | Full disc in `#a6d3f2`, pale enough to stand off the blue bank |
+
+- **Make the moon the first thing the eye lands on, the clouds second, and the arch third.**
+- **Tell moons apart by the moon and its lit phase, never by the clouds.**
+- **Draw every moon 156px across, centred at (140, 148), lit in `#fbc56f`.**
+- **Paint a moon's dark side `#2b2a62` with a thin, soft edge line**, so the whole disc shows.
+- **Frame the card with one unbroken arch and two lower scoops, identical on every card**: `#b888ca`,
+  3.1px, ending in 6.5px stubs beside the name.
+- **Fill the arch to its line with `#3a3169`, over a `#2f2757` sky.**
+- **Set all six phases just inside the arch, the card's own lit and larger**: 20px against 12.4px.
+- **Match the lit phase to the big moon's look.**
+- **Put two `#bfa3e6` stars in open sky**, clear of clouds, phases, and arch.
+- **Never give a moon a face, craters, hills, or an eye.**
+
+### Moon clouds
+
+| Bank         | Fill      | Waves     | Edge      | Spiral    |
+| ------------ | --------- | --------- | --------- | --------- |
+| Purple, main | `#6b4fa3` | `#7a5fb1` | `#ab97d8` | `#9179c6` |
+| Blue, behind | `#46708f` | `#557e9c` | `#8fb2ca` | `#7199b4` |
+
+- **Grow clouds in from the card's edges as solid banks**: a heavy one along the bottom, a smaller one
+  in a top corner.
+- **Scallop each bank with bumps of clearly different sizes**, never thin arms, ribbons, or points.
+- **Keep the lit part of the moon clear enough that its phase never misreads.**
+- **Draw the edge at 1.6px, dimmer than the moon** — near-white lines upstage it.
+- **Give a bank at most one or two open spirals, each drawn differently, and a corner cloud none.**
+- **Fill clouds with the quiet overlapping-arc wave pattern, at an arc radius of about 28.**
+- **Arrange the clouds differently on every card**, never as a mirrored copy.
+
 ## Process
 
 - **Mock a new card in Figma beside the current set, and judge it among the others, never alone.**
@@ -104,11 +147,12 @@ The eye is the card's suit: it says what sets the card off.
 ## Open
 
 - The 64px loadout tile has no design in this style yet.
-- Moon and round cards have not been brought into this style.
+- Round cards have not been brought into this style.
 
 ## Figma
 
 - File `tWBcRFMLCNaxmAN1gudaQl`, page `4963:8706`, section `4963:10450` ("Card Study").
 - `Card universe / study v8` (`5044:8231`) — the current set (`5044:8456`), the shared line
   (`5044:8233`), and the eyes (`5044:8259`).
+- `Moons / full set` (`5101:8248`) — the current six moons.
 - `PU card / division study` (`4506:5362`) — the previous style's divisions.
