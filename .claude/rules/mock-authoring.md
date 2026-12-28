@@ -62,6 +62,11 @@ its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
 - **In portrait, keep the fixtures in the top-right corner, below the 82px the system status takes.**
 - **Centre the content in the space beside the sidebar**, not across the whole screen.
 
+## Mobile
+
+- **Draw the iPhone's status bar across the top 59px of every mobile mock** — clock, camera, battery.
+- **Keep the fixtures in the top-right corner, below the status bar.**
+
 ## Building
 
 - **Create a mock's frame in its final spot first, then build inside it in small visible steps.**
