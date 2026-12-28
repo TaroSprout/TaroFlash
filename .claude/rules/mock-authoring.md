@@ -16,9 +16,12 @@ its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
 
 - **Lay out a section's mocks as a grid: one row per screen size, one column per variant.**
 - **Order the rows desktop, tablet, mobile, from top to bottom.**
+- **Order the columns left to right by when their moment happens in the game.**
+- **Order columns that share a moment, or have no clear order, widest first.**
 - **Make each column as wide as its widest mock.**
 - **Align every mock to the left edge of its column.**
 - **Make each section exactly as tall as its content.**
+- **Never add a label above a mock** — Figma already shows the frame's name there, and the two clash.
 
 ## Building
 
