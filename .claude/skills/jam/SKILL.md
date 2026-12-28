@@ -33,6 +33,16 @@ lastUpdated: 2026-12-28T00:00:00Z
 - **Say so when a message conflicts with the epic**, naming the item, before acting on it.
 - **The conversation has no fixed end** — no sign-off steps, and no PR until the user asks for one.
 
+## Shipping code
+
+When the user asks for a PR of code the conversation changed:
+
+1. **Create the build record** per
+   [`epic-authoring`](../../rules/epic-authoring.md#build-records) and read it back.
+2. **Open the PR and move the record to `Review`** per
+   [`plan-build`'s Review step](../plan-build/core.md#step-3--review), with the change as
+   `<proposal>` and the record as `<record>`.
+
 ## Keep the epic up to date
 
 Follow [Keep the epic in sync](../build/SKILL.md#keep-the-epic-in-sync) for the whole conversation,
