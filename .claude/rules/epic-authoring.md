@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-20T00:00:00Z
+lastUpdated: 2026-12-28T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 paths:
   - '.claude/rules/task-board-schema.md'
@@ -15,7 +15,7 @@ any epic or board work; the board's fields and Notion mechanics live in
 
 - **An epic is the running description of one feature — the only plan it has.**
 - **Work is never cut into tickets ahead of time;** each build is scoped from the epic when it
-  starts (`/build --epic`).
+  starts (`/build <epic>`).
 - **Write an epic's sections into its Notion page body as tabs of one tab view**, in this order:
 
 ```markdown
@@ -74,8 +74,8 @@ Graveyard
 
 ## Build records
 
-- **A build record is a Task Board row created only by `/build --epic` on scope sign-off or by
-  `/refactor --epic` on proposal sign-off** — never cut by hand or ahead of the build.
+- **A build record is a Task Board row created only by `/build <epic>` on scope sign-off or by
+  `/refactor <epic>` on proposal sign-off** — never cut by hand or ahead of the build.
 - **Its fields are `Epic` (the scoped epic) and `Status` `In Progress`**; every other field stays
   unset.
 - **Its title is the signed-off scope's or proposal's one-line build, in product terms.**

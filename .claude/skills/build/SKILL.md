@@ -1,26 +1,29 @@
 ---
 name: build
-description: Plan, build, and open a PR for a change that is already agreed — either settled in this conversation, or the next bite of a Notion epic, which this skill scopes first to one reviewable PR (≤600 added lines with tests) and keeps in sync through the build. When the epic's next piece waits on undecided or unspecified items, it settles them with the user first, one at a time, measured against the epic's `Shape`. Stops for sign-off after the scope (epic only), the plan, and the build. Trigger on `/build`, "build what we discussed", "build that", "next bite of <epic>", "what's next on <epic>". `/refactor` wins when the refactor itself still has to be found, and `/refactor --epic` reshapes what an epic has already built where `/build --epic` builds its next planned bite; `/architect` wins for an ideal-shape audit or greenfield design. User-invoked only.
+description: Plan, build, and open a PR for the next bite of a Notion epic, which this skill scopes first to one reviewable PR (≤600 added lines with tests) and keeps in sync through the build — or, with `--chat`, for a change already settled in this conversation. When the epic's next piece waits on undecided or unspecified items, it settles them with the user first, one at a time, measured against the epic's `Shape`. Stops for sign-off after the scope (epic only), the plan, and the build. Trigger on `/build <epic>`, "next bite of <epic>", "what's next on <epic>", and on `/build --chat`, "build what we discussed", "build that". `/refactor` wins when the refactor itself still has to be found, and `/refactor <epic>` reshapes what an epic has already built where `/build <epic>` builds its next planned bite; `/jam` wins for open-ended work on an epic; `/architect` wins for an ideal-shape audit or greenfield design. User-invoked only.
 disable-model-invocation: true
-argument-hint: '[--epic <epic>] [--w [--m | --b <branch>]]'
+argument-hint: '<epic> | --chat [--w [--m | --b <branch>]]'
 arguments:
-  - name: --epic
-    description: The Epic Board epic, by name or URL, to scope the next build from. Without it, the change comes from this conversation.
+  - name: epic
+    description: The Epic Board epic, by name or URL, to scope the next build from. Required without `--chat`.
+  - name: --chat
+    description: Build the change this conversation settled, instead of scoping one from an epic.
   - name: --w
     description: Build on a new branch in a fresh worktree instead of on the current branch in the user's checkout.
   - name: --m
     description: Cut a new branch from `master` and build on it — in the user's checkout, or in a fresh worktree with `--w`.
   - name: --b
     description: Check out `<branch>` in the user's checkout and build on it; with `--w`, cut a new branch from it in a fresh worktree.
-lastUpdated: 2026-12-20T00:00:00Z
+lastUpdated: 2026-12-28T00:00:00Z
 ---
 
 ## Args
 
-- **`--epic <epic>`**: scope the next build from this epic. Resolve a name against the Epic Board
+- **`<epic>`**: scope the next build from this epic. Resolve a name against the Epic Board
   (→ [`task-board-schema`](../../rules/task-board-schema.md)); more than one match stops and asks.
-- **No `--epic`**: the change this conversation discussed and the user agreed to. Nothing settled in
+- **`--chat`**: the change this conversation discussed and the user agreed to. Nothing settled in
   the conversation is an error, not a guess.
+- **Neither, or both**: stop and ask which one.
 - **`--w` / `--m` / `--b <branch>`**: where the build happens → [`plan-build`](../plan-build/core.md#where).
 
 ## From the conversation
@@ -65,7 +68,7 @@ Write the agreed change up as `<proposal>` in the conversation's own terms, then
 
 ## Keep the epic in sync
 
-With `--epic`, you own the epic from the first step through the last follow-up. Whenever a scope,
+With an `<epic>`, you own the epic from the first step through the last follow-up. Whenever a scope,
 plan, build, sign-off, or feedback settles something, write it to the epic per
 [`epic-authoring`](../../rules/epic-authoring.md) before the next step:
 
