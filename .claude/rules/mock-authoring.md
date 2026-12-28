@@ -28,8 +28,6 @@ its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
 
 - **Lay out a section's mocks as a grid: one column per moment, its screen sizes stacked in rows.**
 - **Never nest a section inside another** — its label covers the names of the mocks inside it.
-- **Put a plain, locked rectangle behind each column**, filled `#2E2E2E`, so the columns stand apart.
-  Figma shows no label for a rectangle.
 - **Name each mock by its screen size, then its moment** (`Duo closed / Filling slots`) — Figma cuts
   long names off at the end, so the part that differs goes first.
 - **Arrange every full column the same way**, so each size is always in the same place:
@@ -43,8 +41,9 @@ its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
 
 - **In a column missing some sizes, pair two mocks on a row only when they're next to each other in
   that order and both fit the column's existing width.**
-- **Leave 80px between mocks in a column, and three times that, 240px, between the mocks of
-  neighbouring columns**: 80px of padding inside each rectangle and 80px between them.
+- **Leave 80px between mocks in a column, and three times that, 240px, between columns.** The gap alone
+  divides the columns — no background or box behind them.
+- **Leave 160px between the section's edge and its mocks.**
 - **Order the columns left to right by when their moment happens in the game.**
 - **Order columns that share a moment, or have no clear order, widest first.**
 - **Make each column as wide as its widest mock.**
