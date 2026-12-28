@@ -14,19 +14,24 @@ its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
 
 ## Screen sizes
 
-**Mock on these four sizes and no others:**
+**Mock on these five sizes and no others:**
 
 | Screen                 | Size     |
 | ---------------------- | -------- |
 | Desktop                | 1440×900 |
 | Duo open, in landscape | 951×669  |
+| Duo open, in portrait  | 669×951  |
 | Duo closed             | 466×678  |
 | Mobile                 | 390×844  |
 
 ## Layout
 
-- **Lay out a section's mocks as a grid: one row per screen size, one column per variant.**
-- **Order the rows desktop, Duo open, Duo closed, mobile, from top to bottom.**
+- **Lay out a section's mocks as a grid: one column per variant, its screen sizes stacked in rows.**
+- **Put two mocks on one row whenever both fit in the column's existing width** — never widen a column
+  to fit a pair. In a desktop-wide column that gives desktop, then Duo landscape with mobile, then Duo
+  portrait with Duo closed.
+- **Otherwise order the rows desktop, Duo landscape, Duo portrait, Duo closed, mobile, from top to
+  bottom.**
 - **Order the columns left to right by when their moment happens in the game.**
 - **Order columns that share a moment, or have no clear order, widest first.**
 - **Make each column as wide as its widest mock.**
@@ -42,6 +47,7 @@ its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
   holds the system status. It shows when the Duo is closed or open in landscape, not open in portrait.
 - **Draw the sidebar 84px wide, with the system status at its top**: 152px tall when closed, 98px when
   open. Fixtures go below the status.
+- **In portrait, keep the fixtures in the top-right corner, below the 82px the system status takes.**
 - **Centre the content in the space beside the sidebar**, not across the whole screen.
 
 ## Building
