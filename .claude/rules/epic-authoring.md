@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-20T00:00:00Z
+lastUpdated: 2026-12-28T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 paths:
   - '.claude/rules/task-board-schema.md'
@@ -15,7 +15,7 @@ any epic or board work; the board's fields and Notion mechanics live in
 
 - **An epic is the running description of one feature — the only plan it has.**
 - **Work is never cut into tickets ahead of time;** each build is scoped from the epic when it
-  starts (`/build --epic`).
+  starts (`/build <epic>`).
 - **Write an epic's sections into its Notion page body as tabs of one tab view**, in this order:
 
 ```markdown
@@ -74,12 +74,14 @@ Graveyard
 
 ## Build records
 
-- **A build record is a Task Board row created only by `/build --epic` on scope sign-off or by
-  `/refactor --epic` on proposal sign-off** — never cut by hand or ahead of the build.
+- **A build record is a Task Board row created only by `/build <epic>` on scope sign-off, by
+  `/refactor <epic>` on proposal sign-off, or by `/jam` when the user asks for a PR of its code** —
+  never cut by hand or ahead of the build.
 - **Its fields are `Epic` (the scoped epic) and `Status` `In Progress`**; every other field stays
   unset.
-- **Its title is the signed-off scope's or proposal's one-line build, in product terms.**
-- **Its body is the signed-off `Done when` lines, as a bulleted list, then a `### Delivers`
+- **Its title is the build in one line, in product terms** — the signed-off scope's or proposal's, or
+  what the jam changed.
+- **Its body is the `Done when` lines — signed off, or for a jam, what the conversation agreed — as a bulleted list, then a `### Delivers`
   heading listing each `Decided` item the build delivers in full, checked or not, verbatim, then a
   `### Reshapes` heading listing each `Shape` edit the build makes, as the new text and the text it
   replaces,** and nothing else.
