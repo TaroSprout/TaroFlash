@@ -16,22 +16,34 @@ its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
 
 **Mock on these five sizes and no others:**
 
-| Screen                 | Size     |
-| ---------------------- | -------- |
-| Desktop                | 1440×900 |
-| Duo open, in landscape | 951×669  |
-| Duo open, in portrait  | 669×951  |
-| Duo closed             | 466×678  |
-| Mobile                 | 390×844  |
+| Screen               | Size     |
+| -------------------- | -------- |
+| Desktop              | 1440×900 |
+| Duo landscape (open) | 951×669  |
+| Duo portrait (open)  | 669×951  |
+| Duo closed           | 466×678  |
+| Mobile               | 390×844  |
 
 ## Layout
 
-- **Lay out a section's mocks as a grid: one column per variant, its screen sizes stacked in rows.**
-- **Put two mocks on one row whenever both fit in the column's existing width** — never widen a column
-  to fit a pair. In a desktop-wide column that gives desktop, then Duo landscape with mobile, then Duo
-  portrait with Duo closed.
-- **Otherwise order the rows desktop, Duo landscape, Duo portrait, Duo closed, mobile, from top to
-  bottom.**
+- **Lay out a section's mocks as a grid: one column per moment, its screen sizes stacked in rows.**
+- **Put each column in its own nested section, named after the moment** (`Filling slots`) and filled
+  `#2E2E2E`, darker than the section around it, so the columns stand apart.
+- **Name each mock by its screen size only** (`Duo closed`) — the sections already say the rest, and
+  Figma cuts long names off.
+- **Arrange every full column the same way**, so each size is always in the same place:
+
+  | Row | Mocks                    |
+  | --- | ------------------------ |
+  | 1   | Desktop                  |
+  | 2   | Duo landscape            |
+  | 3   | Duo portrait, Duo closed |
+  | 4   | Mobile                   |
+
+- **In a column missing some sizes, pair two mocks on a row only when they're next to each other in
+  that order and both fit the column's existing width.**
+- **Leave 80px between mocks in a column, and three times that, 240px, between the mocks of
+  neighbouring columns**: 80px of padding inside each nested section and 80px between them.
 - **Order the columns left to right by when their moment happens in the game.**
 - **Order columns that share a moment, or have no clear order, widest first.**
 - **Make each column as wide as its widest mock.**
