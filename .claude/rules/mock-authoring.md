@@ -23,6 +23,14 @@ its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
 - **Make each section exactly as tall as its content.**
 - **Never add a label above a mock** — Figma already shows the frame's name there, and the two clash.
 
+## iPhone Duo
+
+- **Consider the Duo in every screen's design, and say where each fixture goes on it.** A fixture is
+  UI that stays put on the screen, like the pause button or the currency counts.
+- **Move the fixtures into the Duo's sidebar whenever it shows** — the strip down the right side that
+  holds the system status. It shows when the Duo is closed or open in landscape, not open in portrait.
+- **Centre the content in the space beside the sidebar**, not across the whole screen.
+
 ## Building
 
 - **Create a mock's frame in its final spot first, then build inside it in small visible steps.**
