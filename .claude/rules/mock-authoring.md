@@ -65,7 +65,7 @@ its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
 ## Mobile
 
 - **Leave the iPhone's status bar off every session mock** — sessions hide it. Draw only the camera
-  cutout, 126×37 and 11px from the top, and keep content clear of it.
+  cutout, 126×37 and 11px from the top, and keep text and controls clear of it.
 
 ## Building
 
