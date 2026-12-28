@@ -64,8 +64,8 @@ its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
 
 ## Mobile
 
-- **Draw the iPhone's status bar across the top 59px of every mobile mock** — clock, camera, battery.
-- **Keep the fixtures in the top-right corner, below the status bar.**
+- **Leave the iPhone's status bar off every session mock** — sessions hide it. Draw only the camera
+  cutout, 126×37 and 11px from the top, and keep content clear of it.
 
 ## Building
 
