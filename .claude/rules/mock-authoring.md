@@ -12,10 +12,21 @@ What a card looks like: [`powerup-card-art`](../knowledge/powerup-card-art.md). 
 its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
 [`authoring`](./authoring.md).
 
+## Screen sizes
+
+**Mock on these four sizes and no others:**
+
+| Screen                 | Size     |
+| ---------------------- | -------- |
+| Desktop                | 1440×900 |
+| Duo open, in landscape | 951×669  |
+| Duo closed             | 466×678  |
+| Mobile                 | 390×844  |
+
 ## Layout
 
 - **Lay out a section's mocks as a grid: one row per screen size, one column per variant.**
-- **Order the rows desktop, tablet, mobile, from top to bottom.**
+- **Order the rows desktop, Duo open, Duo closed, mobile, from top to bottom.**
 - **Order the columns left to right by when their moment happens in the game.**
 - **Order columns that share a moment, or have no clear order, widest first.**
 - **Make each column as wide as its widest mock.**
@@ -29,6 +40,8 @@ its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
   UI that stays put on the screen, like the pause button or the currency counts.
 - **Move the fixtures into the Duo's sidebar whenever it shows** — the strip down the right side that
   holds the system status. It shows when the Duo is closed or open in landscape, not open in portrait.
+- **Draw the sidebar 84px wide, with the system status at its top**: 152px tall when closed, 98px when
+  open. Fixtures go below the status.
 - **Centre the content in the space beside the sidebar**, not across the whole screen.
 
 ## Building
