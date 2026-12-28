@@ -1,0 +1,46 @@
+---
+name: jam
+description: Open-ended working conversation about one Notion epic — reads the epic, looks at whatever code and mocks the prompt touches, works through the prompt with the user, and writes each decision to the epic as it is made. The prompt can ask for anything — a question, a rethink, a new mock, a code change. Trigger on `/jam <epic> <prompt>`, "jam on <epic>", "let's talk about <epic>". `/build <epic>` wins when the ask is to scope and ship the epic's next build, `/refactor <epic>` when it is to find the best refactor of what the epic has built, and `/architect` for an ideal-shape audit or greenfield design. User-invoked only.
+disable-model-invocation: true
+argument-hint: '<epic> [<prompt>]'
+arguments:
+  - name: epic
+    description: The Epic Board epic, by name or URL, to work on and keep up to date. Required.
+  - name: prompt
+    description: What to work on — anything. Without it, the skill reads the epic and asks.
+lastUpdated: 2026-12-28T00:00:00Z
+---
+
+## Args
+
+- **`<epic>`**: a leading URL, or the longest run of leading words that names an epic. Resolve it the
+  way [`/build`](../build/SKILL.md#args) does; no match stops and asks.
+- **`<prompt>`**: everything after the epic. When there is none, read the epic, then ask what to work
+  on.
+
+## Start
+
+1. **Read every tab of the epic page**, per
+   [`task-board-schema`](../../rules/task-board-schema.md) and
+   [`epic-authoring`](../../rules/epic-authoring.md).
+2. **Read the code and mocks the prompt touches**, and none when the epic alone answers it.
+3. **Answer the prompt.**
+
+## The conversation
+
+- **Do what each message asks, and no more** — a question gets an answer, a request for a mock gets a
+  mock, a request for code gets code.
+- **Read more code or mocks whenever the conversation reaches something you haven't read.**
+- **Say so when a message conflicts with the epic**, naming the item, before acting on it.
+- **Make code changes on the current branch in the user's checkout.**
+- **Create no build record**, even when the conversation changes code.
+- **The conversation has no fixed end** — no sign-off steps, and no PR until the user asks for one.
+
+## Keep the epic up to date
+
+Follow [Keep the epic in sync](../build/SKILL.md#keep-the-epic-in-sync) for the whole conversation,
+writing each decision before you reply to the message that settled it. Also:
+
+- **A new or changed mock** → `Mock`, its link and its values.
+- **An in-scope question the conversation raises and leaves open** → `Not specified`.
+- **An idea the user is still weighing is not a decision** — leave it out of `Decided`.
