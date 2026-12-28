@@ -30,6 +30,7 @@ lastUpdated: 2026-12-28T00:00:00Z
 
 - **Do what each message asks**
 - **Read more code or mocks whenever the conversation reaches something you haven't read.**
+- **Read [`mock-authoring`](../../rules/mock-authoring.md) before making or changing a mock.**
 - **Say so when a message conflicts with the epic**, naming the item, before acting on it.
 - **The conversation has no fixed end** — no sign-off steps, and no PR until the user asks for one.
 
