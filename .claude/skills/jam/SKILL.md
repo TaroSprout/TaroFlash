@@ -28,12 +28,9 @@ lastUpdated: 2026-12-28T00:00:00Z
 
 ## The conversation
 
-- **Do what each message asks, and no more** — a question gets an answer, a request for a mock gets a
-  mock, a request for code gets code.
+- **Do what each message asks**
 - **Read more code or mocks whenever the conversation reaches something you haven't read.**
 - **Say so when a message conflicts with the epic**, naming the item, before acting on it.
-- **Make code changes on the current branch in the user's checkout.**
-- **Create no build record**, even when the conversation changes code.
 - **The conversation has no fixed end** — no sign-off steps, and no PR until the user asks for one.
 
 ## Keep the epic up to date
