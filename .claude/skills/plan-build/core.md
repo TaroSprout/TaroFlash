@@ -9,6 +9,7 @@ purpose — nothing invokes it except a head.
 - **`<proposal>`**: the signed-off change, in the conversation's own terms.
 - **`<record>`** (optional): the build record's `TARO-<ID>` and Notion URL, when the head created
   one (→ [`epic-authoring`](../../rules/epic-authoring.md#build-records)).
+- **`<epic-url>`** (optional): the epic the change is one build of, when the head scoped it from one.
 - **Where**: the head's `--w` / `--m` / `--b` flags, resolved per [Where](#where).
 
 Pass each brief file in this folder to its subagent verbatim, filling only its placeholders. Add no
@@ -30,8 +31,10 @@ framing of your own, and never mention a later step to a subagent.
 ## Step 1 — Plan
 
 Dispatch one subagent with [`plan.md`](./plan.md), filling `<proposal>` and `<plan-path>` with a new
-file path outside the repo. Read its summary and the plan file, then present your own summary of
-the plan per [`response-authoring`](../../rules/response-authoring.md).
+file path outside the repo. With an `<epic-url>`, dispatch [`plan-epic.md`](./plan-epic.md) instead,
+filling that too. Read its summary and the plan file, then present your own summary of the plan per
+[`response-authoring`](../../rules/response-authoring.md), naming each choice its `What's to come`
+section makes for a later build.
 
 Then list every new or changed user-facing string the plan needs and ask for each one's wording per
 [`CLAUDE.md`](../../../CLAUDE.md). Stop for sign-off on the plan and the copy together.
