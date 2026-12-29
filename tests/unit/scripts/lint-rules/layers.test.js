@@ -105,6 +105,34 @@ describe('layers/one-way', () => {
     expect(lint(`const a = 1\nexport { a }`, 'src/stores/x.js')).toEqual([])
   })
 
+  test.each([
+    '@/views/dashboard',
+    '@/components/card',
+    '@/components/ui-kit/button',
+    '@/overlay',
+    '@/modals/deck'
+  ])('reports the game importing %s', (source) => {
+    const messages = lint(`import a from '${source}'`, 'src/game/stage/x.js')
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('(old app screens)')
+  })
+
+  test.each(['@/stores/motion', '@/layout-context', '@/composables/data', '../scenes/table'])(
+    'allows the game to import %s',
+    (source) => {
+      expect(lint(`import a from '${source}'`, 'src/game/stage/x.js')).toEqual([])
+    }
+  )
+
+  test.each(['utils', 'stores', 'composables', 'components/card', 'views/dashboard', 'modals'])(
+    'reports %s importing the game',
+    (layer) => {
+      const messages = lint(`import a from '@/game/stage'`, `src/${layer}/x.js`)
+      expect(messages).toHaveLength(1)
+      expect(messages[0]).toContain('(the game)')
+    }
+  )
+
   test('skips test files', () => {
     expect(lint(`import a from '@/composables/use-x'`, 'src/stores/x.test.js')).toEqual([])
   })
