@@ -1,11 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import {
-  answerCard,
-  currentCard,
-  dealRound,
-  payoutOf,
-  standingOf
-} from '@/game/scenes/session/round'
+import { answerCard, currentCard, dealRound, payoutOf, standingOf } from '@/game/session/round'
 
 const NOW = new Date(2026, 0, 10, 12)
 const MOONS = ['new_moon', 'crescent']

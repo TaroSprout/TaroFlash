@@ -23,6 +23,7 @@ const RANKS = {
 }
 
 const GAME = 'game'
+const GAME_SESSION = 'game/session'
 
 const SHARED_COMPONENTS = new Set(['components/ui-kit', 'components/layout-kit'])
 const CHECK_TYPE_ONLY_IMPORTS = true
@@ -41,6 +42,7 @@ function moduleOf(srcPath) {
     if (parts.length < 2) return null
     return `${top}/${parts[1].replace(/\.[^.]+$/, '')}`
   }
+  if (top === GAME && parts[1] === 'session') return GAME_SESSION
   return top
 }
 
@@ -67,10 +69,15 @@ function isOldScreenLayer(moduleName) {
   )
 }
 
+function isGame(moduleName) {
+  return moduleName === GAME || moduleName === GAME_SESSION
+}
+
 function violationOf(from, to) {
   if (from === to) return null
-  if (from === GAME) return isOldScreenLayer(to) ? 'old app screens' : null
-  if (to === GAME) return rankOf(from) === null ? null : 'the game'
+  if (from === GAME_SESSION && to === GAME) return 'the screens that show it'
+  if (isGame(from)) return isOldScreenLayer(to) ? 'old app screens' : null
+  if (isGame(to)) return rankOf(from) === null ? null : 'the game'
 
   const fromRank = rankOf(from)
   const toRank = rankOf(to)
