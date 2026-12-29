@@ -26,7 +26,7 @@ const REWARDS_RESTRICTED_IMPORT_PATHS = [
 ]
 
 const FRAMEWORK_FREE_MESSAGE =
-  'The study-session domain and machine run without Vue or Pinia so they stay pure and testable. Expose plain state and let a composable in views/study-session/composables bind it.'
+  "The session's rules and machine run without Vue or Pinia so they stay pure and testable. Expose plain state and let a composable outside this folder bind it."
 
 const FRAMEWORK_FREE_PATHS = [
   ...RESTRICTED_IMPORT_PATHS,
@@ -38,7 +38,7 @@ const FRAMEWORK_FREE_PATHS = [
 const NO_COMPONENTS_PATTERN = {
   group: ['@/components/*'],
   message:
-    'The study-session domain and machine never import a component. Declare the type or value they need on their own side and let the view bind the two.'
+    "The session's rules and machine never import a component. Declare the type or value they need on their own side and let the code that renders it bind the two."
 }
 
 const NO_SHELL_PATTERN = {

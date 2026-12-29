@@ -23,7 +23,7 @@ export function standingAt(target: number, { points, fortune }: RoundScore): Rou
   return { points, fortune, target, score, reached: target > 0 && score >= target }
 }
 
-function stageFactor(stage: number): number {
+export function stageFactor(stage: number): number {
   const groups_cleared = Math.floor((stage - 1) / BOSS_EVERY)
   const opener = OPENING_FACTOR * GROUP_GROWTH ** groups_cleared
 
