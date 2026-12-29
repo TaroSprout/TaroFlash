@@ -29,7 +29,7 @@ lastUpdated: 2026-12-28T00:00:00Z
 ## From the conversation
 
 Write the agreed change up as `<proposal>` in the conversation's own terms, then go to
-[Then](#then) with no `<record>`.
+[Then](#then) with no `<record>` or `<epic-url>`.
 
 ## From an epic
 
@@ -63,8 +63,8 @@ Write the agreed change up as `<proposal>` in the conversation's own terms, then
    build delivers in full, checked or not, each verbatim, and what it leaves for later builds, one
    line each with why it waits, then create the build record per
    [`epic-authoring`](../../rules/epic-authoring.md#build-records) and read it back.
-5. **Hand over** the signed-off scope, with its leaves-for-later lines, as `<proposal>` and the
-   record as `<record>`.
+5. **Hand over** the signed-off scope, with its leaves-for-later lines, as `<proposal>`, the
+   record as `<record>`, and the epic's URL as `<epic-url>`.
 
 ## Keep the epic in sync
 
@@ -94,5 +94,5 @@ Write without asking, then name each edit in one line in your next report.
 
 ## Then
 
-Read [`plan-build/core.md`](../plan-build/core.md) and run it with `<proposal>`, `<record>`, and this
-invocation's where-flags, keeping the epic in sync through every step it runs.
+Read [`plan-build/core.md`](../plan-build/core.md) and run it with `<proposal>`, `<record>`,
+`<epic-url>`, and this invocation's where-flags, keeping the epic in sync through every step it runs.
