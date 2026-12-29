@@ -195,13 +195,13 @@ export default defineConfig({
         }
       },
       {
-        files: ['src/composables/study-session/**', 'src/game/scenes/session/round/**'],
+        files: ['src/composables/study-session/**', 'src/game/session/round/**'],
         rules: {
           'no-restricted-imports': ['error', sessionDomainRestrictedImports]
         }
       },
       {
-        files: ['src/views/study-session/machine/**', 'src/game/scenes/session/machine/**'],
+        files: ['src/views/study-session/machine/**', 'src/game/session/machine/**'],
         rules: {
           'no-restricted-imports': ['error', sessionMachineRestrictedImports]
         }

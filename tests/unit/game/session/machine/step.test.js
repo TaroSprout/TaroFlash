@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { openSession, step } from '@/game/scenes/session/machine'
-import { currentCard, dealRound, payoutOf, standingOf } from '@/game/scenes/session/round'
+import { openSession, step } from '@/game/session/machine'
+import { currentCard, dealRound, payoutOf, standingOf } from '@/game/session/round'
 
 const NOW = new Date(2026, 0, 10, 12)
 const START = { type: 'start' }

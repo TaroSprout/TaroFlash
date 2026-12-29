@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { payoutOf } from '@/game/scenes/session/round'
-import { basePoints } from '@/game/scenes/session/round/points'
+import { payoutOf } from '@/game/session/round'
+import { basePoints } from '@/game/session/round/points'
 
 const SIX_POINTS = {
   card_id: 'a',

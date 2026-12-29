@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { dealRound, payoutOf } from '@/game/scenes/session/round'
+import { dealRound, payoutOf } from '@/game/session/round'
 import { reviewedCard } from '@tests/helpers/reviewed-card'
 
 const NOW = new Date(2026, 0, 10, 12)
