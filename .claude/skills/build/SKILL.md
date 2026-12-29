@@ -14,7 +14,7 @@ arguments:
     description: Cut a new branch from `master` and build on it — in the user's checkout, or in a fresh worktree with `--w`.
   - name: --b
     description: Check out `<branch>` in the user's checkout and build on it; with `--w`, cut a new branch from it in a fresh worktree.
-lastUpdated: 2026-12-28T00:00:00Z
+lastUpdated: 2026-12-29T00:00:00Z
 ---
 
 ## Args
@@ -87,8 +87,11 @@ plan, build, sign-off, or feedback settles something, write it to the epic per
   - **A merged item stays checked only when every item it replaces was checked and it adds
     nothing**; a merge that changes meaning goes in unchecked.
 - **A change to how the feature hangs together** → `Shape`.
+- **A difference between the app and `Shape` found or closed** → `Current state`.
+- **A product name or term** → `Naming`.
+- **A limit every future idea has to fit** → `Principles`.
 - **Work ruled past the epic's goal** → `Graveyard`.
-- **A cleared patch of fog** → delete its `Not specified` bullet.
+- **A cleared patch of fog** → delete its `Fog` bullet.
 
 Write without asking, then name each edit in one line in your next report.
 

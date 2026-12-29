@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-28T00:00:00Z
+lastUpdated: 2026-12-29T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 paths:
   - '.claude/rules/task-board-schema.md'
@@ -23,7 +23,19 @@ any epic or board work; the board's fields and Notion mechanics live in
 
 <tabs>
 <tab>
+Overview
+</tab>
+<tab>
 Shape
+</tab>
+<tab>
+Current state
+</tab>
+<tab>
+Naming
+</tab>
+<tab>
+Principles
 </tab>
 <tab>
 Mock
@@ -32,7 +44,7 @@ Mock
 Decided
 </tab>
 <tab>
-Not specified
+Fog
 </tab>
 <tab>
 Graveyard
@@ -44,25 +56,38 @@ Graveyard
   replacing it,** then reads the page back to confirm the template's content survived.
 - **Edit a body with targeted `update_content` operations, never `replace_content`.**
 - **Use bullets, never numbered lists,** for anything ordered.
+- **Only `Decided` is a checklist;** every other tab is plain bullets.
 
 ## Tabs
 
+- **`Overview`**: why the feature exists, and the whole of it in a few lines.
 - **`Shape`**: how the whole feature hangs together, in product terms.
+  - **Group `Shape` under headings, never in tabs of its own.**
   - **When a build merges, each `Reshapes` line its record holds is applied to `Shape`.**
+- **`Current state`**: where the feature is built, and where the app still differs from `Shape`.
+  - **When a build closes a difference, its bullet is deleted.**
+- **`Naming`**: one bullet per product name or term the epic settles.
+- **`Principles`**: one bullet per limit every future idea has to fit, stated here and nowhere else.
+- **An epic with nothing for `Overview`, `Current state`, `Naming`, or `Principles` leaves that tab
+  out.**
 - **`Mock`**: the mock's link and files, then a `### Values` heading holding every pixel size, ink,
   and duration, grouped by surface — no other page restates a value.
 - **`Decided`**: one to-do per decision, its text the decision alone — no question, options, or
   rationale.
   - **A checked item is approved; an unchecked one is proposed and waits on the user.**
   - **Only the user checks an item.**
+  - **A checked item no single build could finish moves out of `Decided`** — to `Shape`,
+    `Current state`, `Naming`, or `Principles`, or to a repo rule when it holds beyond the epic.
+    - Bad: `The dealer never says "I"` stays in `Decided`, where no build ever retires it.
+    - Good: it moves to [`dealer-voice`](./dealer-voice.md).
   - **`Decided` holds only what is not yet built.** When a build merges, each item its record
     delivers is deleted — after folding it into `Shape` first, if `Shape` doesn't already state it.
-- **`Not specified`**: one question-shaped bullet per patch of in-scope fog, saying why it's still
+- **`Fog`**: one question-shaped bullet per patch of in-scope fog, saying why it's still
   fog where you know.
   - **A settled patch's bullet is deleted** once it lands as a `Decided` item or a scoped build.
 - **`Graveyard`**: one line plus why per piece of work ruled past the epic's goal; it never returns.
 - **Never resolve a taste decision on the user's behalf** — copy, an icon, a feel, a layout goes to
-  `Decided` unchecked or `Not specified`.
+  `Decided` unchecked or `Fog`.
 
 ## New epics
 

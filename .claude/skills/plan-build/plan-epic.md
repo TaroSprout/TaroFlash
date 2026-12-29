@@ -5,9 +5,9 @@ Plan this change:
 Answer the brief in `.claude/skills/plan-build/plan.md` with this change as its proposal and
 <plan-path> as its plan path.
 
-The change is one build of the epic at <epic-url>. Before planning, read the epic page's `Shape`,
-`Mock`, `Decided`, `Not specified`, and `Graveyard` tabs, then every Task Board row whose `Epic` is
-this epic. Notion access and field meanings: `.claude/rules/task-board-schema.md`.
+The change is one build of the epic at <epic-url>. Before planning, read every tab of the epic
+page, then every Task Board row whose `Epic` is this epic. Notion access and
+field meanings: `.claude/rules/task-board-schema.md`.
 
 - **Design for the whole epic, build only the proposal.** Choose boundaries, names, data shapes, and
   file locations that the epic's later builds extend without rework.
@@ -17,7 +17,7 @@ this epic. Notion access and field meanings: `.claude/rules/task-board-schema.md
     the same payout.
   - Good: a payout helper this build's view calls, holding no option only the later views need.
 - **Only `Shape`, `Mock`, and checked `Decided` items justify a shared unit.** An unchecked `Decided`
-  item or a `Not specified` bullet is unsettled: name any choice in the plan that would close it off,
+  item or a `Fog` bullet is unsettled: name any choice in the plan that would close it off,
   and never design toward one answer. Nothing in `Graveyard` is coming.
 - **Add a `What's to come` section to the plan**: each choice made for a later build, the epic line
   that calls for it, and what this build leaves out of it. Write `None` when no later build bears on
