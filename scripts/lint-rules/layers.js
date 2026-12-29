@@ -22,6 +22,8 @@ const RANKS = {
   modals: 13
 }
 
+const GAME = 'game'
+
 const SHARED_COMPONENTS = new Set(['components/ui-kit', 'components/layout-kit'])
 const CHECK_TYPE_ONLY_IMPORTS = true
 const SRC_MARKER = '/src/'
@@ -56,8 +58,20 @@ function resolveSource(filename, source) {
   return null
 }
 
+function isOldScreenLayer(moduleName) {
+  return (
+    moduleName === 'overlay' ||
+    moduleName === 'modals' ||
+    moduleName.startsWith('components/') ||
+    moduleName.startsWith('views/')
+  )
+}
+
 function violationOf(from, to) {
   if (from === to) return null
+  if (from === GAME) return isOldScreenLayer(to) ? 'old app screens' : null
+  if (to === GAME) return rankOf(from) === null ? null : 'the game'
+
   const fromRank = rankOf(from)
   const toRank = rankOf(to)
   if (fromRank === null || toRank === null) return null

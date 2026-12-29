@@ -35,6 +35,7 @@ jobs:
               - 'shared/**'
               - 'public/**'
               - 'index.html'
+              - 'game.html'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'tsconfig*.json'

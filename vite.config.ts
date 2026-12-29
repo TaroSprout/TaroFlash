@@ -22,6 +22,14 @@ import {
 } from './scripts/lint-config/restricted-imports.ts'
 
 export default defineConfig({
+  build: {
+    rolldownOptions: {
+      input: {
+        index: fileURLToPath(new URL('./index.html', import.meta.url)),
+        game: fileURLToPath(new URL('./game.html', import.meta.url))
+      }
+    }
+  },
   optimizeDeps: {
     exclude: ['@sqlite.org/sqlite-wasm']
   },
