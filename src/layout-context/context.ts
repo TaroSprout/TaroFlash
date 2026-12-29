@@ -187,9 +187,9 @@ export function openPaintGate(): void {
   context?.measurer.openPaintGate?.()
 }
 
-export async function openPaintGateAfterFirstRender(router: Router): Promise<void> {
+export async function openPaintGateAfterFirstRender(router?: Router): Promise<void> {
   try {
-    await router.isReady()
+    await router?.isReady()
   } catch {}
 
   await nextTick()

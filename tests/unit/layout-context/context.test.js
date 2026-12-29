@@ -426,6 +426,20 @@ describe('openPaintGateAfterFirstRender', () => {
     expect(native_sentinel.openPaintGate).toHaveBeenCalledTimes(1)
   })
 
+  test('without a router the gate opens after the first frame', async () => {
+    activeNative()
+
+    const done = mod.openPaintGateAfterFirstRender()
+    await frameRequested()
+
+    expect(native_sentinel.openPaintGate).not.toHaveBeenCalled()
+
+    runFrames()
+    await done
+
+    expect(native_sentinel.openPaintGate).toHaveBeenCalledTimes(1)
+  })
+
   test('the gate opens exactly once', async () => {
     activeNative()
     const ready = deferred()
