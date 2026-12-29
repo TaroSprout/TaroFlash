@@ -1,13 +1,13 @@
 Choose the next build from the epic at <epic-url>.
 
-Read the epic page's `Shape`, `Mock`, `Decided`, `Not specified`, and `Graveyard` tabs, then every
-Task Board row whose `Epic` is this epic, then the code on branch `<base>` — read it with
-`git show <base>:<path>` and `git grep <pattern> <base>`, never from the working tree. Notion
-access and field meanings: `.claude/rules/task-board-schema.md`.
+Read every tab of the epic page, then every Task Board row whose `Epic` is this epic, then the code
+on branch `<base>` — read it with `git show <base>:<path>` and `git grep <pattern> <base>`, never
+from the working tree. Notion access and field meanings: `.claude/rules/task-board-schema.md`.
 
-- **Buildable** means described by `Shape`, `Mock`, or a checked `Decided` item, and not yet on `<base>`. An unchecked `Decided` item, a `Not specified` bullet, and anything in `Graveyard` are not
-  buildable.
-- **Fog** is an unchecked `Decided` item, a `Not specified` bullet, a place where `Shape` and the
+- **Buildable** means described by `Shape`, `Mock`, or a checked `Decided` item, and not yet on
+  `<base>`. An unchecked `Decided` item, and anything in `Fog` or `Graveyard`, is not buildable.
+- **Scope nothing that breaks `Principles`**, and name things as `Naming` does.
+- **Fog** is an unchecked `Decided` item, a bullet in the `Fog` tab, a place where `Shape` and the
   code on `<base>` disagree, or two epic items that contradict each other. Two conflicting
   `Decided` items are not fog: `Decided` is append-only, so the later one wins.
 - **Pick the piece that has to land before the most other remaining work**, fog-blocked work

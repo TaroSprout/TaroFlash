@@ -8,7 +8,7 @@ arguments:
     description: The Epic Board epic, by name or URL, to work on and keep up to date. Required.
   - name: prompt
     description: What to work on — anything. Without it, the skill reads the epic and asks.
-lastUpdated: 2026-12-28T00:00:00Z
+lastUpdated: 2026-12-29T00:00:00Z
 ---
 
 ## Args
@@ -50,5 +50,5 @@ Follow [Keep the epic in sync](../build/SKILL.md#keep-the-epic-in-sync) for the 
 writing each decision before you reply to the message that settled it. Also:
 
 - **A new or changed mock** → `Mock`, its link and its values.
-- **An in-scope question the conversation raises and leaves open** → `Not specified`.
+- **An in-scope question the conversation raises and leaves open** → `Fog`.
 - **An idea the user is still weighing is not a decision** — leave it out of `Decided`.
