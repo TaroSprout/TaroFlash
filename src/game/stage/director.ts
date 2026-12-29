@@ -46,7 +46,7 @@ export function useDirector() {
     const travels = previous && !motion.prefers_reduced_motion
     const move = travels ? defaultMove(el, placement) : place(el, placement)
 
-    held.set(el, { placement, move })
+    held.set(el, { placement: { ...placement }, move })
   }
 
   function direct(arrangement: Arrangement) {

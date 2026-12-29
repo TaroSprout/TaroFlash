@@ -80,6 +80,18 @@ describe('game stage', () => {
     expect(stage.pose_of('box')).toEqual(poseFrom({ ...HOME, x: 0 }))
   })
 
+  test('an object whose placement was edited in place still moves in the next arrangement', async () => {
+    const box = objectAt('box')
+    const stage = stageOf(box)
+
+    box.placement.x = AWAY.x
+    await rearrange(stage, box)
+
+    const [move] = stage.moves_of('box')
+    move.progress(1)
+    expect(stage.pose_of('box')).toEqual(poseFrom({ ...HOME, x: AWAY.x }))
+  })
+
   test('an arrangement repeating an object mid-move leaves its move running', async () => {
     const stage = stageOf(objectAt('box'))
     await rearrange(stage, objectAt('box', AWAY))
