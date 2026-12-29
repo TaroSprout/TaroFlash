@@ -51,21 +51,25 @@ its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
 - **Make each section exactly as tall as its content.**
 - **Never add a label above a mock** — Figma already shows the frame's name there, and the two clash.
 
+## Status bar
+
+- **Leave the system status bar off every mock** — the whole game hides it. Draw only the camera
+  cutout, and keep text and controls clear of it:
+
+  | Screen     | Camera cutout                            |
+  | ---------- | ---------------------------------------- |
+  | Mobile     | 126×37, centred, 11px from the top       |
+  | Duo closed | 37×37, in the sidebar, 30px from the top |
+  | Duo open   | None                                     |
+
 ## iPhone Duo
 
 - **Consider the Duo in every screen's design, and say where each fixture goes on it.** A fixture is
   UI that stays put on the screen, like the pause button or the currency counts.
-- **Move the fixtures into the Duo's sidebar whenever it shows** — the strip down the right side that
-  holds the system status. It shows when the Duo is closed or open in landscape, not open in portrait.
-- **Draw the sidebar 84px wide, with the system status at its top**: 152px tall when closed, 98px when
-  open. Fixtures go below the status.
-- **In portrait, keep the fixtures in the top-right corner, below the 82px the system status takes.**
-- **Centre the content in the space beside the sidebar**, not across the whole screen.
-
-## Mobile
-
-- **Leave the iPhone's status bar off every session mock** — sessions hide it. Draw only the camera
-  cutout, 126×37 and 11px from the top, and keep text and controls clear of it.
+- **When the Duo is closed, put the fixtures in its sidebar, below the camera** — an 84px strip down
+  the right side. Centre the content in the space beside it, not across the whole screen.
+- **When the Duo is open, either way round, lay it out like desktop** — it has no sidebar, so fixtures
+  go in the top-right corner and content is centred on the full width.
 
 ## Building
 
