@@ -201,7 +201,7 @@ export default defineConfig({
         }
       },
       {
-        files: ['src/views/study-session/machine/**'],
+        files: ['src/views/study-session/machine/**', 'src/game/scenes/session/machine/**'],
         rules: {
           'no-restricted-imports': ['error', sessionMachineRestrictedImports]
         }
