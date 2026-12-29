@@ -1,0 +1,33 @@
+import { gsap } from 'gsap'
+import { GameStage as GameStageComponent } from '@/game/stage'
+import { Section } from '@tests/support/vtu/section'
+import { GAME_STAGE } from './selectors.js'
+
+export class GameStage extends Section {
+  static map = GAME_STAGE
+  static component = GameStageComponent
+
+  get objects() {
+    return this.all('object')
+  }
+
+  get order() {
+    return this.objects.map((object) => object.text())
+  }
+
+  object(name) {
+    return this.objects.find((object) => object.text() === name).element
+  }
+
+  pose_of(name) {
+    const read = gsap.getProperty(this.object(name))
+
+    return { x: read('x'), y: read('y'), tilt: read('rotation'), scale: read('scale') }
+  }
+
+  moves_of(name) {
+    const el = this.object(name)
+
+    return gsap.getTweensOf(el).filter((tween) => tween.isActive() || tween.progress() < 1)
+  }
+}
