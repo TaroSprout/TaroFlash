@@ -1,4 +1,5 @@
 import type { Component } from 'vue'
+import type { SwipeDirection } from './swipe'
 
 export type Placement = {
   x: number
@@ -13,6 +14,8 @@ export type StageObject = {
   component: Component
   props?: Record<string, unknown>
   placement: Placement
+  onTap?: () => void
+  onSwipe?: (direction: SwipeDirection) => void
 }
 
 export type Arrangement = readonly StageObject[]
