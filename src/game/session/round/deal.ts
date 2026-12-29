@@ -5,7 +5,13 @@ import type { Deal, DealtCard, Round } from './types'
 export function dealRound({ cards, stage, moons, now }: Deal): Round {
   const dealt = cards.map((card) => dealtCard(card, now))
 
-  return { cards: dealt, moons: [...moons], target: targetOf(dealt, stage), history: [] }
+  return {
+    cards: dealt,
+    moons: [...moons],
+    loadout: [],
+    target: targetOf(dealt, stage),
+    history: []
+  }
 }
 
 function dealtCard(card: Card, now: Date): DealtCard {
