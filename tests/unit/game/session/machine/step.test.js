@@ -6,8 +6,11 @@ const NOW = new Date(2026, 0, 10, 12)
 const START = { type: 'start' }
 const FLIP = { type: 'flip' }
 const LEAVE = { type: 'leave' }
+const FOOL = { key: 'the_fool', level: 1 }
+const RAM = { key: 'the_ram', level: 2 }
 const UNSEEN = { side: 'prompt', revealed: false }
 
+const slot = (...loadout) => ({ type: 'slot', loadout })
 const pass = (card_id) => ({ type: 'answer', card_id, passed: true })
 const fail = (card_id) => ({ type: 'answer', card_id, passed: false })
 
@@ -39,6 +42,62 @@ function expectNothing(session, input) {
   expect(next.session).toBe(session)
   expect(next.effects).toEqual([])
 }
+
+describe('slot', () => {
+  test('sets the loadout before the start and stays dealt', () => {
+    const { session, effects } = play([slot(FOOL, RAM)])
+
+    expect(session.phase).toBe('dealt')
+    expect(session.round.loadout).toEqual([FOOL, RAM])
+    expect(effects).toEqual([])
+  })
+
+  test('keeps the last loadout when slotted twice', () => {
+    const { session, effects } = play([slot(FOOL), slot(RAM)])
+
+    expect(session.round.loadout).toEqual([RAM])
+    expect(effects).toEqual([])
+  })
+
+  test('clears the loadout with an empty list', () => {
+    const { session, effects } = play([slot(FOOL), slot()])
+
+    expect(session.round.loadout).toEqual([])
+    expect(effects).toEqual([])
+  })
+
+  test('works on an empty round, even after a start that did nothing', () => {
+    const { session, effects } = play([START, slot(FOOL)], deal([]))
+
+    expect(session.phase).toBe('dealt')
+    expect(session.round.loadout).toEqual([FOOL])
+    expect(effects).toEqual([])
+  })
+
+  test.each([
+    ['studying', [slot(FOOL), START]],
+    ['played out', [slot(FOOL), ...PLAYED_OUT]],
+    ['stopped', [slot(FOOL), ...STOPPED]],
+    ['left', [slot(FOOL), LEAVE]]
+  ])('changes nothing once %s', (_name, inputs) => {
+    const { session } = play(inputs)
+
+    expectNothing(session, slot(RAM))
+    expect(session.round.loadout).toEqual([FOOL])
+  })
+
+  test.each([
+    ['played out', PLAYED_OUT],
+    ['stopped', STOPPED]
+  ])('counts towards the score recorded for a round %s', (_ending, inputs) => {
+    const plain = deal()
+    const { session, effects } = play([slot(FOOL), ...inputs], plain)
+    const score = payoutOf(plain, currentCard(plain)) * 1.5
+
+    expect(session.result.score).toBeCloseTo(score, 12)
+    expect(effects.at(-1)).toEqual({ kind: 'record-round', ...session.result })
+  })
+})
 
 describe('start', () => {
   test('puts the first card up on its prompt side, not revealed', () => {
@@ -176,6 +235,7 @@ describe.each([
   ['left', [START, LEAVE]]
 ])('once %s', (_name, inputs) => {
   test.each([
+    ['slot', slot(RAM)],
     ['start', START],
     ['flip', FLIP],
     ['answer', pass('b')],
@@ -187,6 +247,7 @@ describe.each([
 
 describe('step', () => {
   test.each([
+    ['slot', [slot(FOOL)], slot(RAM)],
     ['start', [], START],
     ['flip', [START], FLIP],
     ['answer', [START], pass('a')],

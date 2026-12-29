@@ -1,4 +1,4 @@
-import { answerCard, currentCard, standingOf, type Round } from '../round'
+import { answerCard, currentCard, slotPowerUps, standingOf, type Round } from '../round'
 import type {
   AnswerInput,
   CardFace,
@@ -6,7 +6,8 @@ import type {
   Session,
   SessionEffect,
   SessionInput,
-  SessionStep
+  SessionStep,
+  SlotInput
 } from './types'
 
 const UNSEEN: CardFace = { side: 'prompt', revealed: false }
@@ -17,6 +18,8 @@ export function openSession(round: Round): Session {
 
 export function step(session: Session, input: SessionInput): SessionStep {
   switch (input.type) {
+    case 'slot':
+      return slot(session, input)
     case 'start':
       return start(session)
     case 'flip':
@@ -26,6 +29,14 @@ export function step(session: Session, input: SessionInput): SessionStep {
     case 'leave':
       return leave(session)
   }
+}
+
+function slot(session: Session, { loadout }: SlotInput): SessionStep {
+  if (session.phase !== 'dealt') return quiet(session)
+
+  const round = slotPowerUps(session.round, loadout)
+
+  return quiet({ ...session, round })
 }
 
 function start(session: Session): SessionStep {

@@ -1,5 +1,5 @@
 import type { RoundResult } from '@type/study-session'
-import type { Answer, Round } from '../round'
+import type { Answer, Loadout, Round } from '../round'
 
 export type CardFace = Readonly<{ side: 'prompt' | 'answer'; revealed: boolean }>
 
@@ -13,7 +13,9 @@ export type Session =
 
 export type AnswerInput = Readonly<Answer & { type: 'answer' }>
 
-export type SessionInput = Readonly<{ type: 'start' | 'flip' | 'leave' }> | AnswerInput
+export type SlotInput = Readonly<{ type: 'slot'; loadout: Loadout }>
+
+export type SessionInput = Readonly<{ type: 'start' | 'flip' | 'leave' }> | AnswerInput | SlotInput
 
 export type SessionEffect =
   | Readonly<Answer & { kind: 'save-review' }>

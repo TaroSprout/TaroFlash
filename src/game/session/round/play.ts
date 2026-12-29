@@ -1,10 +1,16 @@
 import { payoutOf } from './points'
-import type { Answer, DealtCard, Round, RoundEvent, RoundStanding } from './types'
+import type { Answer, DealtCard, Loadout, Round, RoundEvent, RoundStanding } from './types'
 
 export function currentCard({ cards, history }: Round): DealtCard | undefined {
   const answered = history.map(({ card_id }) => card_id)
 
   return cards.find(({ card_id }) => !answered.includes(card_id))
+}
+
+export function slotPowerUps(round: Round, loadout: Loadout): Round {
+  const slotted = loadout.map((power_up) => ({ ...power_up }))
+
+  return { ...round, loadout: slotted }
 }
 
 export function answerCard(round: Round, { card_id, passed }: Answer): Round {

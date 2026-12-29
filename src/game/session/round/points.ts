@@ -1,4 +1,5 @@
 import { moonPercent } from '@shared/moons'
+import { firingsOn } from './firings'
 import type { DealtCard, Round } from './types'
 
 const BASE_POINTS = 5
@@ -9,8 +10,10 @@ export function basePoints({ risk, hardness }: Pick<DealtCard, 'risk' | 'hardnes
   return Math.round(BASE_POINTS * (1 + risk + hardness))
 }
 
-export function payoutOf(round: Pick<Round, 'moons'>, card: DealtCard): number {
-  const percent = moonPercent({ ...card, foil: false }, round.moons)
+export function payoutOf(round: Pick<Round, 'moons' | 'loadout'>, card: DealtCard): number {
+  const moons = moonPercent({ ...card, foil: false }, round.moons)
+  const power_ups = firingsOn(round, card).reduce((sum, { percent }) => sum + percent, 0)
+  const raised = basePoints(card) * (WHOLE_PERCENT + moons) * (WHOLE_PERCENT + power_ups)
 
-  return (basePoints(card) * (WHOLE_PERCENT + percent)) / WHOLE_PERCENT
+  return raised / WHOLE_PERCENT ** 2
 }

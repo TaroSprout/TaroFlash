@@ -79,6 +79,10 @@ describe('dealRound — cards', () => {
   test('starts with no history', () => {
     expect(deal().history).toEqual([])
   })
+
+  test('starts with an empty loadout', () => {
+    expect(deal().loadout).toEqual([])
+  })
 })
 
 describe('dealRound — target', () => {

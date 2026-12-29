@@ -1,4 +1,16 @@
 export { dealRound } from './deal'
-export { answerCard, currentCard, standingOf } from './play'
+export { firingsOn } from './firings'
+export { answerCard, currentCard, slotPowerUps, standingOf } from './play'
 export { payoutOf } from './points'
-export type { Answer, Deal, DealtCard, Round, RoundEvent, RoundStanding } from './types'
+export type { PowerUpKey, PowerUpLevel } from './power-ups'
+export type {
+  Answer,
+  Deal,
+  DealtCard,
+  Firing,
+  Loadout,
+  Round,
+  RoundEvent,
+  RoundStanding,
+  SlottedPowerUp
+} from './types'

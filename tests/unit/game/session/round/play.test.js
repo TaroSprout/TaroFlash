@@ -1,8 +1,17 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { answerCard, currentCard, dealRound, payoutOf, standingOf } from '@/game/session/round'
+import {
+  answerCard,
+  currentCard,
+  dealRound,
+  payoutOf,
+  slotPowerUps,
+  standingOf
+} from '@/game/session/round'
 
 const NOW = new Date(2026, 0, 10, 12)
 const MOONS = ['new_moon', 'crescent']
+const FOOL = { key: 'the_fool', level: 2 }
+const RAM = { key: 'the_ram', level: 1 }
 
 function deal() {
   const cards = ['a', 'b', 'c'].map((id) => ({ id, deck_id: 'deck' }))
@@ -63,6 +72,34 @@ describe('answerCard', () => {
   })
 })
 
+describe('slotPowerUps', () => {
+  test('leaves the target and the round it was given unchanged', () => {
+    const before = deal()
+    const after = slotPowerUps(before, [FOOL])
+
+    expect(after.loadout).toEqual([FOOL])
+    expect(after.target).toBe(before.target)
+    expect(before).toEqual(deal())
+  })
+
+  test('replaces the loadout rather than adding to it', () => {
+    const round = slotPowerUps(deal(), [FOOL])
+
+    expect(slotPowerUps(round, [RAM]).loadout).toEqual([RAM])
+  })
+
+  test('ignores a later change to the list or its entries', () => {
+    const entry = { ...FOOL }
+    const loadout = [entry]
+    const round = slotPowerUps(deal(), loadout)
+
+    entry.level = 3
+    loadout.push(RAM)
+
+    expect(round.loadout).toEqual([FOOL])
+  })
+})
+
 describe('standingOf', () => {
   test('starts at zero against the dealt target', () => {
     const round = deal()
@@ -81,6 +118,21 @@ describe('standingOf', () => {
     const round = deal()
 
     expect(payoutOf(round, currentCard(round))).toBeGreaterThan(0)
+    expect(standingOf(answerCard(round, fail('a'))).score).toBe(0)
+  })
+
+  test('banks exactly the payout read before the pass with a matching power-up', () => {
+    const plain = deal()
+    const round = slotPowerUps(plain, [FOOL])
+    const shown = payoutOf(round, currentCard(round))
+
+    expect(shown).toBe(payoutOf(plain, currentCard(plain)) * 2)
+    expect(standingOf(answerCard(round, pass('a'))).score).toBe(shown)
+  })
+
+  test('banks nothing on a fail with a matching power-up', () => {
+    const round = slotPowerUps(deal(), [FOOL])
+
     expect(standingOf(answerCard(round, fail('a'))).score).toBe(0)
   })
 
@@ -106,6 +158,15 @@ describe('standingOf', () => {
   test('is the same when the history is replayed on a fresh deal', () => {
     const played = answerAll(deal(), [pass('a'), fail('b'), pass('c')])
     const replayed = answerAll(deal(), played.history)
+
+    expect(standingOf(replayed)).toEqual(standingOf(played))
+  })
+
+  test('is the same when the history is replayed with the same loadout', () => {
+    const loadout = [FOOL, RAM]
+    const answers = [pass('a'), fail('b'), pass('c')]
+    const played = answerAll(slotPowerUps(deal(), loadout), answers)
+    const replayed = answerAll(slotPowerUps(deal(), loadout), played.history)
 
     expect(standingOf(replayed)).toEqual(standingOf(played))
   })
