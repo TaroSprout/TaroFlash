@@ -27,10 +27,10 @@ export {
   pendingChoiceOf,
   playContextOf
 } from './session-powerups'
-export { scheduleGrade } from './session-grading'
+export { forecastOf, scheduleGrade } from './session-grading'
 export { canPlayRound, cardTraitsOf, roundCharges, roundLoadout, standingOf } from './round-read'
 export { NO_PAYOUT, startScore } from './round-score'
-export { standingAt } from './round-target'
+export { stageFactor, standingAt } from './round-target'
 export type { ArrivalPreview, CardTraits, RoundLoadout, RoundStanding } from './round-types'
 export { draftQueue, indexDecks, SCHEDULER, type DeckIndex } from './deck-index'
 export {
