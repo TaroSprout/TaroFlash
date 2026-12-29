@@ -124,6 +124,38 @@ describe('layers/one-way', () => {
     }
   )
 
+  test.each(['@/game/stage', '@/game/components/card', '../../scenes/session'])(
+    'reports the session importing %s',
+    (source) => {
+      const messages = lint(`import a from '${source}'`, 'src/game/session/machine/x.js')
+      expect(messages).toHaveLength(1)
+      expect(messages[0]).toContain('(the screens that show it)')
+    }
+  )
+
+  test.each(['../round', '@/composables/study-session'])(
+    'allows the session to import %s',
+    (source) => {
+      expect(lint(`import a from '${source}'`, 'src/game/session/machine/x.js')).toEqual([])
+    }
+  )
+
+  test('allows a scene to import the session', () => {
+    expect(lint(`import a from '@/game/session'`, 'src/game/scenes/session/x.js')).toEqual([])
+  })
+
+  test('reports the session importing old app screens', () => {
+    const messages = lint(`import a from '@/overlay'`, 'src/game/session/x.js')
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('(old app screens)')
+  })
+
+  test('reports an old layer importing the session', () => {
+    const messages = lint(`import a from '@/game/session'`, 'src/stores/x.js')
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('(the game)')
+  })
+
   test.each(['utils', 'stores', 'composables', 'components/card', 'views/dashboard', 'modals'])(
     'reports %s importing the game',
     (layer) => {
