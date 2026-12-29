@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-28T00:00:00Z
+lastUpdated: 2026-12-29T00:00:00Z
 # Mocks live in Figma, so no repo path triggers this — scoped so it loads only for card art.
 paths:
   - '.claude/knowledge/powerup-card-art.md'
@@ -81,5 +81,6 @@ its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
 ## Building
 
 - **Create a mock's frame in its final spot first, then build inside it in small visible steps.**
+- **Read [`dealer-voice`](./dealer-voice.md) before drafting a line for the dealer.**
 - **Fill every text layer with a real, plausible string** — who signs off copy is in
   [`CLAUDE.md`](../../CLAUDE.md).
