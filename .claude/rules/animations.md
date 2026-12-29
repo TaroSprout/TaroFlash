@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-30T00:00:00Z
+lastUpdated: 2026-12-29T00:00:00Z
 paths:
   - 'src/**/*.{ts,vue}'
 ---
@@ -71,6 +71,8 @@ scale-75`) — a GSAP tween writes the whole inline `transform` style and leaves
 
 - **Put animation functions in `src/utils/animations/`**, named after the element or effect they
   animate (`modal.ts`, `phone.ts`, `blur.ts`).
+- **Put the game's own animation functions in `src/game/` instead** — a move every object shares in
+  `stage/`, a scene's custom move in that scene's folder.
 
 ## Transitions
 
