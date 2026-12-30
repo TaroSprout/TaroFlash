@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import Game from '@/game/game.vue'
 import type { Place } from '@/game/place'
+import { pileRight } from '@/game/scenes/session/pile'
 import { useSessionScene } from '@/game/scenes/session/session-scene'
 import type { Session, SessionEffect } from '@/game/session/machine'
 import { loadoutOf, type LiveRun } from '@/game/session/run'
@@ -63,7 +64,8 @@ function missedLine({ run, session }: LiveRun, space: TableSpace | null): SceneL
       [{ text: `${name} asked ` }, { text: target, tone: 'target' }, { text: '.' }],
       [{ text: `It got ${score}.` }]
     ],
-    over: centreSpot(space, { has_loadout: false }).x
+    over: centreSpot(space, { has_loadout: false }).x,
+    cards_right: pileRight(space)
   }
 }
 
