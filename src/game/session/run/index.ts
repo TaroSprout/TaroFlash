@@ -1,3 +1,4 @@
+export type { AnimalKey } from './animals'
 export { openRun, runAfter } from './climb'
 export { dealFrom } from './deal'
 export { gainFortune, gainMoon, gainPowerUp, gainSlot } from './gains'

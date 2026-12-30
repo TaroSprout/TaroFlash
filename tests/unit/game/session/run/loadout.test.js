@@ -1,6 +1,8 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { gainPowerUp, gainSlot, loadoutOf, openRun } from '@/game/session/run'
 
+const FIXED_RANDOM = () => 0
+
 const FOOL = { key: 'the_fool', level: 1 }
 const STRONG_FOOL = { key: 'the_fool', level: 3 }
 const RAM = { key: 'the_ram', level: 2 }
@@ -13,7 +15,7 @@ const LOTUS_ID = 4
 const UNKNOWN_ID = 99
 
 function collected() {
-  return [FOOL, STRONG_FOOL, RAM, LOTUS].reduce(gainPowerUp, openRun())
+  return [FOOL, STRONG_FOOL, RAM, LOTUS].reduce(gainPowerUp, openRun(FIXED_RANDOM))
 }
 
 describe('loadoutOf', () => {
