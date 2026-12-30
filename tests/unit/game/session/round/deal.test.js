@@ -86,25 +86,25 @@ describe('dealRound — cards', () => {
 })
 
 describe('dealRound — target', () => {
-  test('asks a never-reviewed card for half its base points, eased at stage 1', () => {
-    expect(deal().target).toBeCloseTo(0.72 * 4, 12)
+  test('asks a never-reviewed card for half its base points, eased at stage 1 and rounded up', () => {
+    expect(deal().target).toBe(3)
   })
 
-  test('sums every dealt card', () => {
-    const cards = [newCard('a'), newCard('b'), newCard('c')]
+  test('sums every dealt card before rounding up', () => {
+    const cards = Array(10).fill(newCard())
 
-    expect(deal({ cards }).target).toBeCloseTo(deal().target * 3, 12)
+    expect(deal({ cards }).target).toBe(29)
   })
 
   test.each([
-    [1, 0.72],
-    [2, 0.8064],
-    [3, 0.9504],
-    [4, 0.9504],
-    [5, 1.064448],
-    [6, 1.254528]
-  ])('scales the expected points at stage %i by %f', (stage, factor) => {
-    expect(deal({ stage }).target).toBeCloseTo(factor * 0.5 * NEW_CARD_POINTS, 12)
+    [1, 288],
+    [2, 323],
+    [3, 381],
+    [4, 381],
+    [5, 426],
+    [6, 502]
+  ])('asks a hundred new cards at stage %i for %i points', (stage, target) => {
+    expect(deal({ cards: Array(100).fill(newCard()), stage }).target).toBe(target)
   })
 
   test('is the same with and without moons', () => {
