@@ -428,6 +428,25 @@ describe('useGestures', () => {
     vi.useRealTimers()
   })
 
+  test('a reset leaves no suppression timer or listener behind', () => {
+    vi.useFakeTimers()
+    const onClick = vi.fn()
+    document.addEventListener('click', onClick)
+
+    const { register } = useGestures()
+    register(el, {})
+
+    pointerDown(el, 100, 100)
+    pointerUp(110, 100)
+    _resetGestureState()
+
+    expect(vi.getTimerCount()).toBe(0)
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(onClick).toHaveBeenCalledOnce()
+    document.removeEventListener('click', onClick)
+    vi.useRealTimers()
+  })
+
   test('register() called from a watch callback still auto-unregisters on unmount', async () => {
     const onEnd = vi.fn()
     const target = ref(null)

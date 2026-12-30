@@ -42,6 +42,7 @@ let _next_id = 0
 const _registry = new Map<number, Registration>()
 let _tracking: Tracking | null = null
 let _listener_count = 0
+const _click_swallows = new Set<() => void>()
 
 function onPointerDown(e: PointerEvent): void {
   if (_tracking) return
@@ -96,19 +97,29 @@ function onPointerUp(e: PointerEvent): void {
   // A drag past this threshold swallows the trailing click the browser still fires on release.
   if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
     const elements = active.map((r) => r.element)
-    const handler = (clickEvent: Event) => {
-      const target = clickEvent.target as Node | null
-      if (target && elements.some((el) => el.contains(target))) {
-        clickEvent.stopPropagation()
-      }
-      document.removeEventListener('click', handler, { capture: true })
-      clearTimeout(timer)
-    }
-    const timer = window.setTimeout(() => {
-      document.removeEventListener('click', handler, { capture: true })
-    }, 350)
-    document.addEventListener('click', handler, { capture: true })
+    swallowNextClick(elements)
   }
+}
+
+function swallowNextClick(elements: Element[]): void {
+  const timer = window.setTimeout(stop, 350)
+
+  function handler(clickEvent: Event) {
+    const target = clickEvent.target as Node | null
+    if (target && elements.some((el) => el.contains(target))) {
+      clickEvent.stopPropagation()
+    }
+    stop()
+  }
+
+  function stop() {
+    document.removeEventListener('click', handler, { capture: true })
+    clearTimeout(timer)
+    _click_swallows.delete(stop)
+  }
+
+  document.addEventListener('click', handler, { capture: true })
+  _click_swallows.add(stop)
 }
 
 function onPointerCancel(e: PointerEvent): void {
@@ -136,6 +147,7 @@ function detachListeners(): void {
 /** Reset all module-level state. Call in beforeEach in tests. */
 export function _resetGestureState(): void {
   if (_listener_count > 0) detachListeners()
+  for (const stop of _click_swallows) stop()
   _registry.clear()
   _tracking = null
   _listener_count = 0
