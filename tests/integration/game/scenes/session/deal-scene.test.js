@@ -22,7 +22,7 @@ const PHONE = { width: 400, height: 800, sidebar: 0 }
 const ROTATED = { width: 800, height: 400, sidebar: 0 }
 const RESTING = { x: 200, y: 400, tilt: 2.5, scale: 1 }
 const RAISED = { ...RESTING, y: 376, tilt: 0 }
-const PLAYED = { x: 0, y: -359, tilt: 0, scale: 1 }
+const PLAYED = { x: 84, y: -10, tilt: 0.8, scale: expect.closeTo(134 / 314) }
 const PIKE = 'The Pike'
 
 let stage, scene, space, live
@@ -114,7 +114,7 @@ describe('deal scene', () => {
     expect(firstArgs(emitSfx)).toEqual([])
   })
 
-  test('Play sends it off the top left, then brings the first card down', async () => {
+  test('Play sends it straight to the pile at medium size, then brings the first card down', async () => {
     await tapPike()
     finish(PIKE)
 

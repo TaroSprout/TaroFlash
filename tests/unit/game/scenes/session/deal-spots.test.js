@@ -25,11 +25,10 @@ describe('dealPlacementOf', () => {
     expect(playSpot(space, SLOTTED)).toEqual({ x, y: y.play })
   })
 
-  test.each([
-    ['starts out of sight, straight above where it rests', 'above', { x: 195, tilt: 2.5 }],
-    ['once played is wholly off the top at the left', 'played', { x: 0, tilt: 0 }]
-  ])('%s', (_, spot, place) => {
-    expect(dealPlacementOf(spot, MOBILE, SLOTTED)).toEqual({ ...place, y: -359, scale: 1 })
+  test('starts out of sight, straight above where it rests', () => {
+    const above = dealPlacementOf('above', MOBILE, SLOTTED)
+
+    expect(above).toEqual({ x: 195, y: -359, tilt: 2.5, scale: 1 })
   })
 })
 

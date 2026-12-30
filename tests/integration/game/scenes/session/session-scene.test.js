@@ -9,6 +9,7 @@ import { useRun } from '@/game/session/use-run'
 import { registerMotionEases } from '@/utils/motion/eases'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { pointerDown } from '@tests/helpers/pointer'
+import { AnimalCard } from '@tests/support/game/components/animal-card/animal-card'
 import { FlashcardCover } from '@tests/support/game/components/flashcard-cover/flashcard-cover'
 import { Tally } from '@tests/support/game/components/tally/tally'
 import { GameStage } from '@tests/support/game/stage/stage'
@@ -115,6 +116,20 @@ describe('session scene', () => {
     await swipe('b', dx)
     expect(score.text()).toBe(`${midway}`)
     expect(await countTo(1)).toBe(total())
+  })
+
+  test('covers land on top of the animal until three of them bury it', async () => {
+    const [animal] = stage.holding(AnimalCard)
+    await swipe('a', 80)
+    finish(animal)
+    expect(stage.pose_of(animal)).toMatchObject({ x: 85.5, y: -8, tilt: expect.closeTo(-1.2) })
+
+    await swipe('b', -80)
+    finish(animal)
+    expect(stage.pose_of(animal)).toMatchObject({ x: 87, y: -6, tilt: expect.closeTo(1.6) })
+
+    await swipe('c', 80)
+    expect(stage.holding(AnimalCard)).toEqual([])
   })
 
   test('the end of the round takes the score off the screen and leaves the pile', async () => {
