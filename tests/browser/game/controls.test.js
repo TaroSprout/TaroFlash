@@ -223,6 +223,17 @@ describe('the width of the dealer’s bubble', () => {
     await expect.poll(() => thought.element.clientHeight).toBe(25)
     expect(offBy(spareWidth(), 0)).toBeLessThanOrEqual(3)
   })
+
+  test('follows its words when their font finishes loading', async () => {
+    await say(SHORT)
+    const [thought] = game.controls.bubble.thoughts
+    thought.element.style.fontFamily = 'monospace'
+    expect(offBy(spareWidth(), 0)).toBeGreaterThan(3)
+
+    document.fonts.dispatchEvent(new Event('loadingdone'))
+
+    expect(offBy(spareWidth(), 0)).toBeLessThanOrEqual(3)
+  })
 })
 
 describe('an object under the dealer’s bubble', () => {

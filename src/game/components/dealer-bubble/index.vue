@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUpdated, useTemplateRef } from 'vue'
+import { useEventListener } from '@/composables/ui'
 import { readInlineWidth } from '@/layout-context'
 import type { Thought } from './line'
 import tail from './tail.svg?url'
@@ -13,6 +14,8 @@ const { thoughts, max_width } = defineProps<DealerBubbleProps>()
 
 const words = useTemplateRef('words')
 const lines = useTemplateRef<HTMLElement[]>('lines')
+
+useEventListener(() => document.fonts, 'loadingdone', hugWords)
 
 onMounted(hugWords)
 onUpdated(hugWords)
