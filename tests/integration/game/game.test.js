@@ -20,6 +20,7 @@ const Label = {
 const START = { at: 'start' }
 const TABLE = { at: 'table' }
 const BOX = { at: 'box', box_id: 'spanish' }
+const SESSION = { at: 'session', box_id: 'spanish' }
 const HOME = { x: 100, y: 200, tilt: 0, scale: 1 }
 const AWAY = { x: 300, y: 400, tilt: 10, scale: 0.5 }
 const FIRST_CARD = 'Capital of Japan'
@@ -203,10 +204,10 @@ describe('going to another place', () => {
 })
 
 describe('the layers', () => {
-  test('are the cloth, then the objects', () => {
+  test('are the cloth, then the objects, then the controls', () => {
     openMeasured(TABLE, doorsBetween([], []))
 
-    expect(game.layers).toEqual(['cloth', 'game-stage'])
+    expect(game.layers).toEqual(['cloth', 'game-stage', 'game-controls'])
   })
 
   test('keep the same cloth in another place', async () => {
@@ -218,12 +219,27 @@ describe('the layers', () => {
     expect(game.cloth.root.element).toBe(cloth)
   })
 
+  test('show the pouch only for as long as the user is in a session', async () => {
+    openMeasured(TABLE, {
+      table: (goTo) => sceneOf([doorTo(SESSION, goTo)]),
+      session: (goTo) => sceneOf([doorTo(TABLE, goTo)])
+    })
+    expect(game.controls.pouch.exists).toBe(false)
+
+    await tap('door')
+    expect(game.controls.pouch.exists).toBe(true)
+
+    await tap('door')
+    expect(game.controls.pouch.exists).toBe(false)
+  })
+
   test('show only cloth when the app opens with nothing made yet', () => {
     const warn = vi.spyOn(console, 'warn')
     openMeasured(START, {})
 
     expect(game.cloth.exists).toBe(true)
     expect(stage.order).toEqual([])
+    expect(game.controls.pouch.exists).toBe(false)
     expect(warn).not.toHaveBeenCalled()
   })
 })
