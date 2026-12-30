@@ -1,0 +1,46 @@
+import { computed, effectScope, onScopeDispose, shallowRef, type EffectScope, type Ref } from 'vue'
+import type { Place } from './place'
+import type { Arrangement } from './stage'
+
+export type Scene = { arrangement: Readonly<Ref<Arrangement>>; onDrawn?: () => void }
+
+export type GoTo = (place: Place) => void
+
+export type OpenScene = (place: Place, goTo: GoTo) => Scene | null
+
+type OpenPlace = { place: Place; scene: Scene | null; scope: EffectScope }
+
+const EMPTY_TABLE: Arrangement = []
+
+export function useGame(first: Place, openScene: OpenScene) {
+  const opened = open(first)
+  const current = shallowRef<OpenPlace>(opened)
+  let is_drawn = false
+
+  const place = computed(() => current.value.place)
+  const arrangement = computed(() => current.value.scene?.arrangement.value ?? EMPTY_TABLE)
+
+  onScopeDispose(() => current.value.scope.stop())
+
+  function open(place: Place): OpenPlace {
+    const scope = effectScope(true)
+    const scene = scope.run(() => openScene(place, goTo)) ?? null
+
+    return { place, scene, scope }
+  }
+
+  function goTo(place: Place) {
+    current.value.scope.stop()
+    is_drawn = false
+    current.value = open(place)
+  }
+
+  function markDrawn() {
+    if (is_drawn) return
+
+    is_drawn = true
+    current.value.scene?.onDrawn?.()
+  }
+
+  return { place, arrangement, goTo, markDrawn }
+}
