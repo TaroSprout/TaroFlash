@@ -450,7 +450,7 @@ describe('the sample session', () => {
     move.progress(1)
 
     expect(above.y).toBeLessThan(0)
-    expect(stage.pose_of(FIRST_CARD)).toEqual({ x: 200, y: 346.5, tilt: 0, scale: 1 })
+    expect(stage.pose_of(FIRST_CARD)).toEqual({ x: 200, y: 369.7, tilt: 0, scale: 1 })
     expect(stage.order).toEqual(expect.arrayContaining(['The Fool', 'Old Willow', 'Lotus']))
   })
 
@@ -477,6 +477,7 @@ describe('the sample session', () => {
 
     const said = game.controls.bubble.thoughts.map((thought) => thought.text())
     expect(said).toEqual([`${name} asked ${formatCount(target)}.`, 'It got 0.'])
+    expect(game.controls.line_place.attributes('style')).toContain('166px')
   })
 
   test('has the dealer say nothing when the round is cleared', async () => {

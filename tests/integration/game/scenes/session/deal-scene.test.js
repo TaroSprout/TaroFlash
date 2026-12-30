@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { gsap } from 'gsap'
-import { h, nextTick, shallowRef } from 'vue'
+import { effectScope, h, nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
 import { useSessionScene } from '@/game/scenes/session/session-scene'
 import { openRun } from '@/game/session/run'
@@ -17,7 +17,7 @@ const motion = vi.hoisted(() => ({ prefers_reduced_motion: false }))
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub(motion) }))
 
-const CARDS = [{ id: 'a', front_text: 'a front', back_text: 'a back' }]
+const CARDS = [{ id: 'a', front_text: 'a front', back_text: 'a back', cover: 'teal' }]
 const PHONE = { width: 400, height: 800, sidebar: 0 }
 const ROTATED = { width: 800, height: 400, sidebar: 0 }
 const RESTING = { x: 200, y: 400, tilt: 2.5, scale: 1 }
@@ -32,7 +32,7 @@ async function deal() {
   const opened = useRun(run, { cards: CARDS, now: new Date(2026, 0, 10) }, vi.fn())
   live = opened.live
   space = shallowRef(PHONE)
-  scene = useSessionScene({ ...opened, cards: CARDS, space })
+  scene = effectScope().run(() => useSessionScene({ ...opened, cards: CARDS, space }))
   const Table = () => h(GameStage.component, { arrangement: scene.arrangement.value })
 
   stage = GameStage.mount_within(Table, { attachTo: document.body })
@@ -128,7 +128,7 @@ describe('deal scene', () => {
     finish(PIKE)
     finish('a front')
     expect(stage.pose_of(PIKE)).toEqual(PLAYED)
-    expect(stage.pose_of('a front')).toEqual({ ...RESTING, tilt: 0 })
+    expect(stage.pose_of('a front')).toEqual({ ...RESTING, y: 423.2, tilt: 0 })
   })
 
   test('a resize puts it in its new place at once', async () => {
