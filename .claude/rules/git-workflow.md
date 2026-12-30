@@ -4,7 +4,7 @@
 [`commit-authoring`](./commit-authoring.md). Always in context; a branch has no file path to trigger
 on.
 
-1. **Only cut a new branch off `master`, or when I ask for one.** Already on a feature branch?
+1. **Only cut a new branch off `master`, or when I ask for one — except item 9.** Already on a feature branch?
    **Stay on it** — and if the scope widens past its name, rename in place (`git branch -m <old> <new>`)
    rather than branching again. Small unrelated prior commits riding along is fine; a proliferation
    of branches is not.
