@@ -65,10 +65,6 @@ function spotsOf(names) {
   })
 }
 
-function finish(name) {
-  for (const move of stage.moves_of(name)) move.progress(1)
-}
-
 function drag(name, dx, dy = 0) {
   return dragBy(stage.object(name), { x: dx, y: dy })
 }
@@ -116,7 +112,7 @@ describe('study scene', () => {
     expect(stage.pose_of('a front')).toEqual(ABOVE)
     expect(move.delay()).toBe(0.25)
 
-    finish('a front')
+    stage.finish('a front')
 
     expect(stage.pose_of('a front')).toEqual(CENTRE)
     expect(stage.pose_of('b front')).toEqual(ABOVE)
@@ -124,7 +120,7 @@ describe('study scene', () => {
   })
 
   test('a tap flips the card and another flips it back, each with its sound', async () => {
-    finish('a front')
+    stage.finish('a front')
     emitSfx.mockClear()
 
     await tap('a front', 'a back')
@@ -138,7 +134,7 @@ describe('study scene', () => {
     ['right', 80, true, PASSED, 'card.grade-good'],
     ['left', -80, false, FAILED, 'card.grade-again']
   ])('a swipe %s answers and sends the card off that side', async (_, dx, passed, spot, sound) => {
-    finish('a front')
+    stage.finish('a front')
     const card = stage.object('a front')
     emitSfx.mockClear()
 
@@ -149,8 +145,8 @@ describe('study scene', () => {
     expect(stage.moves_of('a front')[0].duration()).toBe(0.25)
     expect(stage.moves_of('b front')[0].delay()).toBe(0.25)
 
-    finish('a front')
-    finish('b front')
+    stage.finish('a front')
+    stage.finish('b front')
     expect(stage.object('a front')).toBe(card)
     expect(stage.pose_of('a front')).toEqual(spot)
     expect(stage.pose_of('b front')).toEqual(CENTRE)
@@ -158,7 +154,7 @@ describe('study scene', () => {
   })
 
   test('a flipped card can be answered, and leaves with its answer showing', async () => {
-    finish('a front')
+    stage.finish('a front')
     await tap('a front', 'a back')
 
     await swipe('a back', -80)
@@ -172,10 +168,10 @@ describe('study scene', () => {
     ['short', 50, 0, 'up'],
     ['cancelled', 80, 0, 'cancel']
   ])('a %s drag answers nothing, and the card returns', (_, dx, dy, release) => {
-    finish('a front')
+    stage.finish('a front')
 
     drag('a front', dx, dy)[release]()
-    finish('a front')
+    stage.finish('a front')
 
     expect(answers()).toEqual([])
     expect(stage.pose_of('a front')).toEqual(CENTRE)
@@ -186,7 +182,7 @@ describe('study scene', () => {
     await swipe('a front', 80)
     await swipe('b front', -80)
     await swipe('c front', 80)
-    CARDS.forEach(({ front_text }) => finish(front_text))
+    CARDS.forEach(({ front_text }) => stage.finish(front_text))
 
     expect(answers()).toEqual([
       ['a', true],
@@ -200,7 +196,7 @@ describe('study scene', () => {
   })
 
   test('a resize puts every card in its new place at once', async () => {
-    finish('a front')
+    stage.finish('a front')
     await swipe('a front', 80)
     emitSfx.mockClear()
 
@@ -261,7 +257,7 @@ describe('study scene with power-ups slotted', () => {
   ])('the studied card rests above them, %s', async (_, screen, x, y) => {
     stage.unmount()
     await openTable({ screen, loadout: LOADOUT })
-    finish('a front')
+    stage.finish('a front')
 
     expect(stage.pose_of('a front')).toEqual({ x, y, tilt: 0, scale: 1 })
   })
@@ -270,12 +266,12 @@ describe('study scene with power-ups slotted', () => {
     await start()
     await swipe('a front', 80)
     await swipe('b front', 80)
-    finish('c front')
+    stage.finish('c front')
     expect(spotsOf(SLOTTED)).toEqual(TUCKED)
 
     await swipe('c front', 80)
     emitSfx.mockClear()
-    SLOTTED.forEach(finish)
+    SLOTTED.forEach((name) => stage.finish(name))
 
     expect(spotsOf(SLOTTED)).toEqual([
       [73, 997],
@@ -290,7 +286,7 @@ describe('study scene with power-ups slotted', () => {
 
     space.value = DUO_CLOSED
     await nextTick()
-    SLOTTED.forEach(finish)
+    SLOTTED.forEach((name) => stage.finish(name))
 
     expect(spotsOf(SLOTTED)).toEqual([
       [73, 650],

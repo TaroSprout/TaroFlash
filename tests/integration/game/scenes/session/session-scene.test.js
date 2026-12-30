@@ -35,10 +35,6 @@ async function openTable() {
   await nextTick()
 }
 
-function finish(name) {
-  for (const move of stage.moves_of(name)) move.progress(1)
-}
-
 async function swipe(name, dx) {
   dragBy(stage.object(name), { x: dx, y: 0 }).up()
   await nextTick()
@@ -83,7 +79,7 @@ describe('session scene', () => {
       )
       expect([landing.delay(), landing.duration()]).toEqual([0, leaving.duration()])
       expect(arriving.delay()).toBe(landing.duration())
-      ;['a', cover].forEach(finish)
+      ;['a', cover].forEach((name) => stage.finish(name))
 
       expect(stage.pose_of('a').x).toBe(x)
       expect(stage.pose_of(cover)).toEqual(TOP_OF_PILE)
@@ -93,7 +89,7 @@ describe('session scene', () => {
 
   test('the score is 0 over the target before the first answer', () => {
     expect(stage.moves_of(score)[0].delay()).toBe(0.25)
-    ;[score, target].forEach(finish)
+    ;[score, target].forEach((name) => stage.finish(name))
 
     expect(stage.pose_of(score)).toEqual(SCORE)
     expect(stage.pose_of(target)).toEqual({ ...SCORE, y: 120 })
@@ -139,11 +135,11 @@ describe('session scene', () => {
   test('covers land on top of the animal until three of them bury it', async () => {
     const [animal] = stage.holding(AnimalCard)
     await swipe('a', 80)
-    finish(animal)
+    stage.finish(animal)
     expect(stage.pose_of(animal)).toMatchObject({ x: 85.5, y: -8, tilt: expect.closeTo(-1.2) })
 
     await swipe('b', -80)
-    finish(animal)
+    stage.finish(animal)
     expect(stage.pose_of(animal)).toMatchObject({ x: 87, y: -6, tilt: expect.closeTo(1.6) })
 
     await swipe('c', 80)
@@ -153,7 +149,7 @@ describe('session scene', () => {
   test('the end of the round takes the score off the screen and leaves the pile', async () => {
     for (const { id } of CARDS) await swipe(id, 80)
     const pile = stage.holding(FlashcardCover)
-    ;[score, target, ...pile].forEach(finish)
+    ;[score, target, ...pile].forEach((name) => stage.finish(name))
 
     expect([score, target].map((tally) => stage.pose_of(tally).y)).toEqual([-52, -30])
     expect(pile.map((held) => stage.pose_of(held).y).sort()).toEqual([-10, -6, -8])

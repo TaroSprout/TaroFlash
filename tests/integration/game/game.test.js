@@ -120,7 +120,7 @@ function answerSounds() {
 }
 
 function headingOf(name) {
-  for (const move of stage.moves_of(name)) move.progress(1)
+  stage.finish(name)
 
   return stage.pose_of(name)
 }
