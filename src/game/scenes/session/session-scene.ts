@@ -1,13 +1,27 @@
 import { computed } from 'vue'
 import type { Scene } from '@/game/use-game'
 import { useDealScene, type DealScene } from './deal-scene'
-import { useStudyScene, type StudyScene } from './study-scene'
+import { pileCovers, type CoveredCard } from './pile'
+import { useScoreScene, type ScoreScene } from './score-scene'
+import { useStudyScene } from './study-scene'
 
-export function useSessionScene(table: DealScene & StudyScene): Scene {
-  const studied = useStudyScene(table)
+type SessionTable = DealScene & ScoreScene & { cards: readonly CoveredCard[] }
+
+export function useSessionScene(table: SessionTable): Scene {
+  const { session, cards, space } = table
+
+  const score = useScoreScene(table)
+  const studied = useStudyScene({ ...table, send: score.send })
   const dealt = useDealScene(table)
 
-  const arrangement = computed(() => [...studied.value, ...dealt.arrangement.value])
+  const pile = computed(() => (space.value ? pileCovers(session.value, cards, space.value) : []))
+
+  const arrangement = computed(() => [
+    ...score.arrangement.value,
+    ...studied.value,
+    ...pile.value,
+    ...dealt.arrangement.value
+  ])
 
   return { ...dealt, arrangement }
 }

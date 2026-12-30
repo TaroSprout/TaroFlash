@@ -25,3 +25,10 @@ export function pointerDown(target, at = { x: 0, y: 0 }, { button = 0 } = {}) {
     cancel: () => send(document, 'pointercancel', at, { pointerId })
   }
 }
+
+export function dragBy(target, by) {
+  const pointer = pointerDown(target)
+  pointer.move(by)
+
+  return pointer
+}

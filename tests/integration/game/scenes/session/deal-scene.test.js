@@ -1,41 +1,33 @@
 import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { gsap } from 'gsap'
-import { h, nextTick, shallowRef } from 'vue'
+import { nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
-import { useSessionScene } from '@/game/scenes/session/session-scene'
-import { openRun } from '@/game/session/run'
-import { useRun } from '@/game/session/use-run'
 import { emitSfx } from '@/sfx/bus'
 import { registerMotionEases } from '@/utils/motion/eases'
 import { formatCount } from '@/utils/number'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { pointerDown } from '@tests/helpers/pointer'
+import { laySessionTable } from '@tests/helpers/session-table'
 import { firstArgs } from '@tests/helpers/spies'
-import { GameStage } from '@tests/support/game/stage/stage'
 
 const motion = vi.hoisted(() => ({ prefers_reduced_motion: false }))
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub(motion) }))
 
-const CARDS = [{ id: 'a', front_text: 'a front', back_text: 'a back' }]
+const CARDS = [{ id: 'a', front_text: 'a front', back_text: 'a back', cover: 'teal' }]
 const PHONE = { width: 400, height: 800, sidebar: 0 }
 const ROTATED = { width: 800, height: 400, sidebar: 0 }
 const RESTING = { x: 200, y: 400, tilt: 2.5, scale: 1 }
 const RAISED = { ...RESTING, y: 376, tilt: 0 }
-const PLAYED = { x: 0, y: -359, tilt: 0, scale: 1 }
+const PLAYED = { x: 84, y: -10, tilt: 0.8, scale: expect.closeTo(134 / 314) }
 const PIKE = 'The Pike'
 
 let stage, scene, space, live
 
 async function deal() {
-  const run = { ...openRun(), dealt: [{ kind: 'animal', animal: 'the_pike' }] }
-  const opened = useRun(run, { cards: CARDS, now: new Date(2026, 0, 10) }, vi.fn())
-  live = opened.live
+  const dealt = [{ kind: 'animal', animal: 'the_pike' }]
   space = shallowRef(PHONE)
-  scene = useSessionScene({ ...opened, cards: CARDS, space })
-  const Table = () => h(GameStage.component, { arrangement: scene.arrangement.value })
-
-  stage = GameStage.mount_within(Table, { attachTo: document.body })
+  ;({ stage, scene, live } = laySessionTable({ dealt }, { cards: CARDS, space }))
   scene.onDrawn()
   await nextTick()
 }
@@ -114,7 +106,7 @@ describe('deal scene', () => {
     expect(firstArgs(emitSfx)).toEqual([])
   })
 
-  test('Play sends it off the top left, then brings the first card down', async () => {
+  test('Play sends it straight to the pile at medium size, then brings the first card down', async () => {
     await tapPike()
     finish(PIKE)
 
@@ -128,7 +120,7 @@ describe('deal scene', () => {
     finish(PIKE)
     finish('a front')
     expect(stage.pose_of(PIKE)).toEqual(PLAYED)
-    expect(stage.pose_of('a front')).toEqual({ ...RESTING, tilt: 0 })
+    expect(stage.pose_of('a front')).toEqual({ ...RESTING, y: 423.2, tilt: 0 })
   })
 
   test('a resize puts it in its new place at once', async () => {

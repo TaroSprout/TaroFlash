@@ -15,8 +15,12 @@ export class GameStage extends Section {
     return this.objects.map((object) => object.text())
   }
 
+  holding(SectionClass) {
+    return this.objects.filter((object) => new SectionClass(object).exists)
+  }
+
   object(name) {
-    return this.objects.find((object) => object.text() === name).element
+    return name.element ?? this.objects.find((object) => object.text() === name).element
   }
 
   pose_of(name) {

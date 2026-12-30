@@ -8,7 +8,7 @@ import {
   type TableSpace
 } from '@/game/stage'
 
-export type DealSpot = 'above' | 'centre' | 'raised' | 'played'
+export type DealSpot = 'above' | 'centre' | 'raised'
 
 const DEALT_TILT = 2.5
 const RISE = 24
@@ -28,8 +28,6 @@ export function dealPlacementOf(
       return centre
     case 'raised':
       return { ...centre, y: centre.y - RISE, tilt: 0 }
-    case 'played':
-      return { ...centre, x: 0, y: -LARGE_CARD.height, tilt: 0 }
   }
 }
 
