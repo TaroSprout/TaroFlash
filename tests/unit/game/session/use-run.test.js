@@ -1,6 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { dealRound } from '@/game/session/round'
-import { useSession } from '@/game/session/use-session'
+import { openRun } from '@/game/session/run'
+import { useRun } from '@/game/session/use-run'
 
 const NOW = new Date(2026, 0, 10, 12)
 
@@ -9,13 +9,12 @@ const fail = (card_id) => ({ type: 'answer', card_id, passed: false })
 
 function openRound() {
   const cards = ['a', 'b'].map((id) => ({ id, deck_id: 'deck' }))
-  const round = dealRound({ cards, stage: 1, moons: [], now: NOW })
   const runEffect = vi.fn()
 
-  return { ...useSession(round, runEffect), runEffect }
+  return { ...useRun(openRun(), { cards, now: NOW }, runEffect), runEffect }
 }
 
-describe('useSession', () => {
+describe('useRun', () => {
   test('opens on the dealt round and moves on with each input', () => {
     const { session, send } = openRound()
     expect(session.value.phase).toBe('dealt')
