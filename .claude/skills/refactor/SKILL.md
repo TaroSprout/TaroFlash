@@ -14,13 +14,13 @@ arguments:
     description: Cut a new branch from `master` and build on it — in the user's checkout, or in a fresh worktree with `--w`.
   - name: --b
     description: Check out `<branch>` in the user's checkout and build on it; with `--w`, cut a new branch from it in a fresh worktree.
-lastUpdated: 2026-12-28T00:00:00Z
+lastUpdated: 2026-12-30T00:00:00Z
 ---
 
 ## Args
 
-- **`<epic>`**: scope is what the epic has already built, as `step-1-epic.md` defines it. Resolve
-  the epic the way [`/build`](../build/SKILL.md#args) does.
+- **`<epic>`**: scope is what the epic has already built, as `step-1-epic.md` defines it
+  → [Resolve the epic](../epic/core.md#resolve-the-epic).
 - **`--feature <feature>`**: without an epic, scope is the feature's full bounds, not just the files
   named; with one, it narrows the epic's scope to that feature.
 - **Neither**: stop and ask for one.
@@ -30,9 +30,9 @@ lastUpdated: 2026-12-28T00:00:00Z
 
 Without an `<epic>`, dispatch one subagent with `step-1.md` verbatim, filling only `<feature>`.
 
-With an `<epic>`, first run `/build`'s [Close merged builds](../build/SKILL.md#from-an-epic) step on
-the epic. Then dispatch one subagent with `step-1-epic.md` verbatim, filling only `<epic-url>`,
-`<feature>` — the feature as given, or `none` — and `<base>`, the build's base branch resolved per
+With an `<epic>`, first [close its merged builds](../epic/core.md#close-merged-builds). Then dispatch
+one subagent with `step-1-epic.md` verbatim, filling only `<epic-url>`, `<feature>` — the feature as
+given, or `none` — and `<base>`, the build's base branch resolved per
 [`plan-build`](../plan-build/core.md#where).
 
 Never mention a later step to the subagent. Present its proposal unedited and stop for sign-off.

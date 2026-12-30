@@ -5,9 +5,8 @@ Plan this change:
 Answer the brief in `.claude/skills/plan-build/plan.md` with this change as its proposal and
 <plan-path> as its plan path.
 
-The change is one build of the epic at <epic-url>. Before planning, read every tab of the epic
-page, then every Task Board row whose `Epic` is this epic. Notion access and
-field meanings: `.claude/rules/task-board-schema.md`.
+The change is one build of the epic at <epic-url>. Before planning, read the epic per
+`.claude/skills/epic/read.md` and follow its `Ownership` rules.
 
 - **Design for the whole epic, build only the proposal.** Choose boundaries, names, data shapes, and
   file locations that the epic's later builds extend without rework.
@@ -20,6 +19,8 @@ field meanings: `.claude/rules/task-board-schema.md`.
   `Decided` items justify a shared unit.** An unchecked `Decided` item, any other mock, or a `Fog`
   bullet is unsettled: name any choice in the plan that would close it off, and never design toward
   one answer. Nothing in `Graveyard` is coming.
+- **When the change can't be built without changing a neighbour's part, say so first in your
+  summary**, naming the part and its epic.
 - **Add a `What's to come` section to the plan**: each choice made for a later build, the epic line
   that calls for it, and what this build leaves out of it. Write `None` when no later build bears on
   this one.

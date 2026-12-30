@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-29T00:00:00Z
+lastUpdated: 2026-12-30T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 paths:
   - '.claude/rules/task-board-schema.md'
@@ -24,6 +24,9 @@ any epic or board work; the board's fields and Notion mechanics live in
 <tabs>
 <tab>
 Overview
+</tab>
+<tab>
+Owns
 </tab>
 <tab>
 Shape
@@ -61,6 +64,16 @@ Graveyard
 ## Tabs
 
 - **`Overview`**: why the feature exists, and the whole of it in a few lines.
+- **`Owns`**: one bullet per part only this epic builds and changes, then a `### Neighbours` heading
+  with one bare page mention per epic it shares a boundary with.
+  - **A part is named in exactly one epic's `Owns`.**
+  - **Never state what a neighbour owns** — its own `Owns` tab does.
+  - **A neighbour link goes both ways**, added to both epics in the same edit.
+  - **Every other tab states only how this epic uses a neighbour's part**, never how the part looks,
+    moves, or works.
+    - Bad: Session Game says how far the dealer's bubble slides, when Game Rebuild owns the bubble.
+    - Good: Session Game says when the dealer speaks and what they say.
+  - **An epic with no neighbours leaves the tab out.**
 - **`Shape`**: how the whole feature hangs together, in product terms.
   - **Group `Shape` under headings, never in tabs of its own.**
   - **When a build merges, each `Reshapes` line its record holds is applied to `Shape`.**

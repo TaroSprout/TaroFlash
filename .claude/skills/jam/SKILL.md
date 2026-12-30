@@ -8,20 +8,19 @@ arguments:
     description: The Epic Board epic, by name or URL, to work on and keep up to date. Required.
   - name: prompt
     description: What to work on — anything. Without it, the skill reads the epic and asks.
-lastUpdated: 2026-12-29T00:00:00Z
+lastUpdated: 2026-12-30T00:00:00Z
 ---
 
 ## Args
 
-- **`<epic>`**: a leading URL, or the longest run of leading words that names an epic. Resolve it the
-  way [`/build`](../build/SKILL.md#args) does; no match stops and asks.
+- **`<epic>`**: a leading URL, or the longest run of leading words that names an epic. →
+  [Resolve the epic](../epic/core.md#resolve-the-epic).
 - **`<prompt>`**: everything after the epic. When there is none, read the epic, then ask what to work
   on.
 
 ## Start
 
-1. **Read every tab of the epic page**, per
-   [`task-board-schema`](../../rules/task-board-schema.md) and
+1. **Read the epic** per [`read.md`](../epic/read.md) and
    [`epic-authoring`](../../rules/epic-authoring.md).
 2. **Read the code and mocks the prompt touches**, and none when the epic alone answers it.
 3. **Answer the prompt.**
@@ -32,6 +31,8 @@ lastUpdated: 2026-12-29T00:00:00Z
 - **Read more code or mocks whenever the conversation reaches something you haven't read.**
 - **Read [`mock-authoring`](../../rules/mock-authoring.md) before making or changing a mock.**
 - **Say so when a message conflicts with the epic**, naming the item, before acting on it.
+- **Say so when a message asks to change a neighbour's part**, naming the epic that owns it, before
+  changing it.
 - **The conversation has no fixed end** — no sign-off steps, and no PR until the user asks for one.
 
 ## Shipping code
@@ -39,15 +40,16 @@ lastUpdated: 2026-12-29T00:00:00Z
 When the user asks for a PR of code the conversation changed:
 
 1. **Create the build record** per
-   [`epic-authoring`](../../rules/epic-authoring.md#build-records) and read it back.
+   [`epic-authoring`](../../rules/epic-authoring.md#build-records) and read it back. Its `Epic` is the
+   one that owns what the code changes; when that is two epics, ask which.
 2. **Open the PR and move the record to `Review`** per
    [`plan-build`'s Review step](../plan-build/core.md#step-3--review), with the change as
    `<proposal>` and the record as `<record>`.
 
 ## Keep the epic up to date
 
-Follow [Keep the epic in sync](../build/SKILL.md#keep-the-epic-in-sync) for the whole conversation,
-writing each decision before you reply to the message that settled it. Also:
+Follow [Keep the epic in sync](../epic/core.md#keep-the-epic-in-sync) for the whole
+conversation. Also:
 
 - **A new mock, or one newly marked `Ready for dev`** → `Mock`.
 - **An in-scope question the conversation raises and leaves open** → `Fog`.
