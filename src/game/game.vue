@@ -14,7 +14,10 @@ type GameProps = {
 const { opens_at, openScene } = defineProps<GameProps>()
 
 const space = useTableSpace()
-const { place, arrangement, action, line, action_set, markDrawn } = useGame(opens_at, openScene)
+const { place, arrangement, action, line, counts, action_set, markDrawn } = useGame(
+  opens_at,
+  openScene
+)
 
 useKeyboard(() => action_set.value)
 </script>
@@ -28,6 +31,7 @@ useKeyboard(() => action_set.value)
       :has_pouch="place.at === 'session'"
       :action="action"
       :line="line"
+      :counts="counts"
     />
   </div>
 </template>

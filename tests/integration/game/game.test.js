@@ -63,6 +63,14 @@ function saying(line, objects = []) {
   return { ...sceneOf(objects), line }
 }
 
+function counting(counts, objects = []) {
+  return { ...sceneOf(objects), counts }
+}
+
+function shownCounts() {
+  return game.controls.counts.map((count) => count.text())
+}
+
 function mountStage(Host) {
   game = Game.mount_within(Host, { attachTo: document.body })
   stage = game.stage
@@ -417,6 +425,41 @@ describe('the line a place offers', () => {
     line.value = lineOf('It got 300.')
     await nextTick()
     expect(game.controls.bubble.exists).toBe(false)
+  })
+})
+
+describe('the counts a place offers', () => {
+  test('are on screen for as long as the place offers them, and follow them', async () => {
+    const counts = shallowRef(null)
+    openMeasured(TABLE, { table: () => counting(counts) })
+    expect(stage.exists).toBe(true)
+    expect(shownCounts()).toEqual([])
+
+    counts.value = { beads: 1234, fortune: 12 }
+    await nextTick()
+    expect(shownCounts()).toEqual(['1,234', '12'])
+
+    counts.value = { beads: 1234, fortune: 15 }
+    await nextTick()
+    expect(shownCounts()).toEqual(['1,234', '15'])
+
+    counts.value = null
+    await nextTick()
+    expect(shownCounts()).toEqual([])
+  })
+
+  test('go with the place, even if the place left behind offers them again', async () => {
+    const counts = shallowRef({ beads: 1234, fortune: 12 })
+    openMeasured(TABLE, { table: (goTo) => counting(counts, [doorTo(BOX, goTo)]) })
+    expect(shownCounts()).toEqual(['1,234', '12'])
+
+    await tap('door')
+    expect(stage.exists).toBe(true)
+    expect(shownCounts()).toEqual([])
+
+    counts.value = { beads: 1300, fortune: 15 }
+    await nextTick()
+    expect(shownCounts()).toEqual([])
   })
 })
 

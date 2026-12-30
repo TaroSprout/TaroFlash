@@ -21,6 +21,8 @@ const Block = {
 
 const SCREEN = { width: 390, height: 844 }
 const DESKTOP = { width: 1440, height: 900 }
+const DUO_LANDSCAPE = { width: 951, height: 669 }
+const DUO_PORTRAIT = { width: 669, height: 951 }
 const DUO_CLOSED = { width: 466, height: 678 }
 const DUO_SIDEBAR = { right: 84 }
 const POUCH_ART_LEFT = 18
@@ -31,6 +33,9 @@ const UNDER_BUBBLE = { x: 150, y: 50 }
 const LEFT_OF_BUBBLE = { x: 40, y: 60 }
 const UNDER_POUCH = { x: 350, y: 60 }
 const LEFT_OF_POUCH = { x: 150, y: 100 }
+const UNDER_COUNT = { x: 330, y: 142 }
+const LEFT_OF_COUNT = { x: 150, y: 142 }
+const COUNTS = { beads: 1234, fortune: 12 }
 const FOOT = { x: 195, y: 780 }
 const CLEAR_OF_BUTTON = { x: 20, y: 600 }
 
@@ -49,13 +54,14 @@ async function measure(screen, insets = {}) {
   createLayoutContext({ start, stop: vi.fn() })
 }
 
-function openSession(spot, { action = null, line = null, screen = SCREEN } = {}) {
+function openSession(spot, { action = null, line = null, counts = null, screen = SCREEN } = {}) {
   const placement = { ...spot, tilt: 0, scale: 1, depth: 0 }
   const card = { id: 'card', component: Block, props: { name: 'card' }, placement, onTap, onSwipe }
   const scene = {
     arrangement: shallowRef([card]),
     action: shallowRef(action),
-    line: shallowRef(line)
+    line: shallowRef(line),
+    counts: shallowRef(counts)
   }
   const openScene = () => scene
   const opens_at = { at: 'session', box_id: 'spanish' }
@@ -70,6 +76,11 @@ async function say(text, { over, cards_right, screen = SCREEN, insets } = {}) {
   await measure(screen, insets)
   const line = { thoughts: [[{ text }]], over: over ?? screen.width / 2, cards_right }
   openSession(FOOT, { line, screen })
+}
+
+async function showCounts(counts, { screen = SCREEN, insets } = {}) {
+  await measure(screen, insets)
+  openSession(FOOT, { counts, screen })
 }
 
 function widestLine() {
@@ -142,6 +153,68 @@ describe('an object under the pouch', () => {
   test('is swiped by a real drag that starts on it', async () => {
     await userEvent.dragAndDrop(game.stage.object('card'), game.stage.root.element, {
       targetPosition: LEFT_OF_POUCH,
+      steps: 5
+    })
+
+    expect(onSwipe.mock.calls).toEqual([['left']])
+    expect(onTap).not.toHaveBeenCalled()
+  })
+})
+
+describe('the counts', () => {
+  test.each([
+    ['desktop', DESKTOP, {}],
+    ['the open Duo in landscape', DUO_LANDSCAPE, {}],
+    ['the open Duo in portrait', DUO_PORTRAIT, {}],
+    ['the closed Duo', DUO_CLOSED, DUO_SIDEBAR],
+    ['a phone', SCREEN, {}]
+  ])('line up under the pouch on %s', async (_, screen, insets) => {
+    await showCounts(COUNTS, { screen, insets })
+    const { counts, pouch } = game.controls
+    const { top } = rectOf(pouch.root)
+    const icons = counts.map(({ drawing }) => middleOf(drawing.element))
+    const number_ends = counts.map(({ number }) => rectOf(number).right)
+
+    expect(icons).toHaveLength(2)
+    expect(offBy(icons[0].y - top, 170)).toBeLessThanOrEqual(1)
+    expect(offBy(icons[1].y - top, 204)).toBeLessThanOrEqual(1)
+    for (const { x } of icons) expect(offBy(screen.width - x, 24)).toBeLessThanOrEqual(1)
+    for (const end of number_ends) expect(offBy(screen.width - end, 46)).toBeLessThanOrEqual(1)
+  })
+
+  test('grow to the left as a number gets longer', async () => {
+    await showCounts({ beads: 1234567, fortune: 12 })
+    const [beads, fortune] = game.controls.counts.map(({ number }) => rectOf(number))
+
+    expect(offBy(beads.right, fortune.right)).toBeLessThanOrEqual(1)
+    expect(beads.left).toBeLessThan(fortune.left)
+  })
+})
+
+describe('an object under a count', () => {
+  beforeEach(() => openSession(UNDER_COUNT, { counts: COUNTS }))
+
+  test('has its middle covered by it', () => {
+    const { x, y } = middleOf(game.stage.object('card'))
+    const [beads] = game.controls.counts
+    const { left, right, top, bottom } = rectOf(beads.root)
+
+    expect(x).toBeGreaterThan(left)
+    expect(x).toBeLessThan(right)
+    expect(y).toBeGreaterThan(top)
+    expect(y).toBeLessThan(bottom)
+  })
+
+  test('is tapped by a real click through it', async () => {
+    await userEvent.click(game.stage.object('card'))
+
+    expect(onTap).toHaveBeenCalledTimes(1)
+    expect(onSwipe).not.toHaveBeenCalled()
+  })
+
+  test('is swiped by a real drag that starts on it', async () => {
+    await userEvent.dragAndDrop(game.stage.object('card'), game.stage.root.element, {
+      targetPosition: LEFT_OF_COUNT,
       steps: 5
     })
 
