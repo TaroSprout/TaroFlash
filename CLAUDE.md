@@ -27,7 +27,14 @@
 - **Delete every code comment on a line your diff adds — new, moved, or carried over with relocated
   code alike.** Exempt (not comments): a machine directive (`eslint-`, `@ts-`/`@ts-expect-error`,
   `istanbul ignore`, `c8 ignore`) and `COPY-TBD`. A comment on a line the diff doesn't add stays put.
-- Confirm this file loaded by printing message to console on startup.
+- `.claude/**` and this file **are always in scope, whatever the task.** What triggers the edit decides
+  how much you check with me first:
+  - I show intent to change a rule or skill: make the change.
+  - A rule or skill conflicts with another, or clearly caused what I'm commenting on: name the file
+    and line, propose the fix, and wait for my go-ahead.
+  - The fix is small and doesn't change what a rule asks for (typo, dead link, stale path): make it
+    and tell me.
+  - How the change ships: [`git-workflow`](.claude/rules/git-workflow.md).
 
 # Where the knowledge lives
 
