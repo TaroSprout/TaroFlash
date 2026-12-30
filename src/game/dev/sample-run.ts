@@ -1,4 +1,4 @@
-import { gainPowerUp, openRun, type HeldPowerUp, type Run } from '@/game/session/run'
+import { gainFortune, gainPowerUp, openRun, type HeldPowerUp, type Run } from '@/game/session/run'
 
 const SAMPLE_POWER_UPS: Omit<HeldPowerUp, 'id'>[] = [
   { key: 'the_fool', level: 1 },
@@ -6,8 +6,11 @@ const SAMPLE_POWER_UPS: Omit<HeldPowerUp, 'id'>[] = [
   { key: 'lotus', level: 1 }
 ]
 
+const SAMPLE_FORTUNE = 12
+
 export function sampleRun(): Run {
   const opened = openRun()
+  const funded = gainFortune(opened, SAMPLE_FORTUNE)
 
-  return SAMPLE_POWER_UPS.reduce(gainPowerUp, opened)
+  return SAMPLE_POWER_UPS.reduce(gainPowerUp, funded)
 }

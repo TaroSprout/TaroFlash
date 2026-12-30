@@ -572,6 +572,30 @@ describe('the sample session', () => {
   })
 })
 
+describe('the counts in the sample session', () => {
+  test('show the beads and the run’s Fortune on the deal and while studying', async () => {
+    const expected = ['1,234', formatCount(sampleRun().fortune)]
+    const name = await openSampleRound()
+    expect(shownCounts()).toEqual(expected)
+
+    await tap(name)
+    await game.controls.action.trigger('click')
+
+    expect(stage.order).toContain(FIRST_CARD)
+    expect(shownCounts()).toEqual(expected)
+  })
+
+  test.each([
+    ['cleared', 80, 'Collect'],
+    ['missed', -80, 'Leave']
+  ])('are gone once the round is %s', async (_, dx, label) => {
+    await playSampleRound(dx)
+
+    expect(game.controls.action.label.text()).toBe(label)
+    expect(shownCounts()).toEqual([])
+  })
+})
+
 describe('studying by keyboard', () => {
   test('stops with the place, before the next one is even drawn', () => {
     const run = spies('flip', 'pass', 'fail')
