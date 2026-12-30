@@ -49,6 +49,6 @@ When the user asks for a PR of code the conversation changed:
 Follow [Keep the epic in sync](../build/SKILL.md#keep-the-epic-in-sync) for the whole conversation,
 writing each decision before you reply to the message that settled it. Also:
 
-- **A new mock, or one the user calls settled** → `Mock`.
+- **A new mock, or one newly marked `Ready for dev`** → `Mock`.
 - **An in-scope question the conversation raises and leaves open** → `Fog`.
 - **An idea the user is still weighing is not a decision** — leave it out of `Decided`.

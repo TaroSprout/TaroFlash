@@ -16,9 +16,10 @@ field meanings: `.claude/rules/task-board-schema.md`.
   - Bad: the payout maths inline in the one view this build adds, when `Shape` gives two more views
     the same payout.
   - Good: a payout helper this build's view calls, holding no option only the later views need.
-- **Only `Shape`, `Mock`, and checked `Decided` items justify a shared unit.** An unchecked `Decided`
-  item or a `Fog` bullet is unsettled: name any choice in the plan that would close it off,
-  and never design toward one answer. Nothing in `Graveyard` is coming.
+- **Only `Shape`, mocks marked `Ready for dev` (`.claude/rules/mock-authoring.md`), and checked
+  `Decided` items justify a shared unit.** An unchecked `Decided` item, any other mock, or a `Fog`
+  bullet is unsettled: name any choice in the plan that would close it off, and never design toward
+  one answer. Nothing in `Graveyard` is coming.
 - **Add a `What's to come` section to the plan**: each choice made for a later build, the epic line
   that calls for it, and what this build leaves out of it. Write `None` when no later build bears on
   this one.
