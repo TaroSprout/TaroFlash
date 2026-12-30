@@ -1,5 +1,6 @@
 import { FSRS, generatorParameters, type Steps } from 'ts-fsrs'
 import { FSRS_MAX_INTERVAL, HAND_SIZE, NEW_CARD_SLOTS } from '@/utils/review-pacing/defaults'
+import { shuffle, type Random } from '@/utils/shuffle'
 import type { FaceSide, RolledSides } from './session-record-types'
 
 export type DeckAppearance = {
@@ -24,8 +25,6 @@ type ResolvedDeck = {
   starting_side: CardStartingSide
   shuffle: boolean
 }
-
-type Random = () => number
 
 const DAY_MS = 86_400_000
 
@@ -86,7 +85,7 @@ export function draftQueue(
 
 function scatterTopUp(pile: Card[], top_up: Card[], random: Random): Card[] {
   const open_slots = top_up.slice(0, HAND_SIZE - pile.length)
-  const extra = fisherYates(open_slots, random)
+  const extra = shuffle(open_slots, random)
 
   if (!extra.length) return pile
 
@@ -174,7 +173,7 @@ function resolveDeck(deck: SessionDeck): ResolvedDeck {
 
 function orderCards(cards: Card[], index: DeckIndex, random: Random): Card[] {
   const groups = groupByDeck(cards).map((group) =>
-    index.shuffleFor(group[0]?.deck_id) ? fisherYates(group, random) : group
+    index.shuffleFor(group[0]?.deck_id) ? shuffle(group, random) : group
   )
 
   return randomMerge(groups, random)
@@ -195,15 +194,6 @@ function rollSides(
   return rolled
 }
 
-function fisherYates<T>(items: T[], random: Random): T[] {
-  const result = [...items]
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1))
-    ;[result[i], result[j]] = [result[j], result[i]]
-  }
-  return result
-}
-
 function groupByDeck(cards: Card[]): Card[][] {
   const groups = new Map<string | undefined, Card[]>()
   for (const card of cards) {
@@ -216,7 +206,7 @@ function groupByDeck(cards: Card[]): Card[][] {
 
 function randomMerge(groups: Card[][], random: Random): Card[] {
   const deck_tokens = groups.flatMap((group, index) => group.map(() => index))
-  const tokens = fisherYates(deck_tokens, random)
+  const tokens = shuffle(deck_tokens, random)
   const pointers = groups.map(() => 0)
   return tokens.map((index) => groups[index][pointers[index]++])
 }
