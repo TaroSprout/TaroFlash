@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-29T00:00:00Z
+lastUpdated: 2026-12-30T00:00:00Z
 # Mocks live in Figma, so no repo path triggers this — scoped so it loads only for card art.
 paths:
   - '.claude/knowledge/powerup-card-art.md'
@@ -91,6 +91,12 @@ its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
   the right side. Centre the content in the space beside it, not across the whole screen.
 - **When the Duo is open, either way round, lay it out like desktop** — it has no sidebar, so fixtures
   go in the top-right corner and content is centred on the full width.
+
+## Focused states
+
+- **For each moment in a section, show every item that can take focus in its focused state, in at
+  least one of that moment's mocks** — controller support is coming.
+- **Let any of the moment's mocks carry a focused state** — no single mock has to show them all.
 
 ## Building
 
