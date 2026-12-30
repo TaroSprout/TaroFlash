@@ -182,6 +182,8 @@
   --color-cover-rust-blob: #a8563a;
   --color-cover-plum: #7a4a86;
   --color-cover-plum-blob: #8a5b96;
+  --color-round-score: #f3e6cf;
+  --color-round-target: #b8b0cc;
   --color-cloth: #1c2143;
 
   --color-glass: color-mix(in srgb, var(--color-white) 85%, transparent);
