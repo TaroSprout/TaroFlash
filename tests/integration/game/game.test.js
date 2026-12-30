@@ -9,10 +9,13 @@ import GameComponent from '@/game/game.vue'
 import { dealFrom, openRun } from '@/game/session/run'
 import { t } from '@/i18n'
 import { createLayoutContext } from '@/layout-context'
+import { emitSfx } from '@/sfx/bus'
 import { registerMotionEases } from '@/utils/motion/eases'
 import { formatCount } from '@/utils/number'
+import { pressKey } from '@tests/helpers/keyboard'
 import { measurementOf } from '@tests/helpers/layout-measurement'
 import { pointerDown } from '@tests/helpers/pointer'
+import { firstArgs, spies } from '@tests/helpers/spies'
 import { Game } from '@tests/support/game/game'
 
 const Label = {
@@ -29,6 +32,8 @@ const SESSION = { at: 'session', box_id: 'spanish' }
 const HOME = { x: 100, y: 200, tilt: 0, scale: 1 }
 const AWAY = { x: 300, y: 400, tilt: 10, scale: 0.5 }
 const FIRST_CARD = 'Capital of Japan'
+const SECOND_CARD = 'Largest planet'
+const STUDY_KEYS = [' ', 'ArrowRight', 'ArrowLeft']
 
 let game, stage, measureScreen
 
@@ -90,13 +95,49 @@ async function swipe(name, dx) {
   await nextTick()
 }
 
-async function startSampleRound() {
+async function press(key) {
+  const event = pressKey(key)
+  await nextTick()
+
+  return event
+}
+
+async function expectKeysIgnored() {
+  const order = stage.order
+  emitSfx.mockClear()
+
+  for (const key of STUDY_KEYS) {
+    const event = await press(key)
+    expect(event.defaultPrevented).toBe(false)
+  }
+
+  expect(stage.order).toEqual(order)
+  expect(emitSfx).not.toHaveBeenCalled()
+}
+
+function answerSounds() {
+  return firstArgs(emitSfx).filter((sound) => sound.startsWith('card.grade'))
+}
+
+function headingOf(name) {
+  for (const move of stage.moves_of(name)) move.progress(1)
+
+  return stage.pose_of(name)
+}
+
+async function openSampleRound() {
   vi.spyOn(Math, 'random').mockReturnValue(0)
   const [{ animal }] = openRun().dealt
   const name = t(`animal-card.${animal}.name`)
   mountStage(SampleRound)
   measureScreen()
   await nextTick()
+
+  return name
+}
+
+async function startSampleRound() {
+  const name = await openSampleRound()
 
   await tap(name)
   await game.controls.action.trigger('click')
@@ -485,5 +526,87 @@ describe('the sample session', () => {
 
     expect(game.controls.action.exists).toBe(true)
     expect(game.controls.bubble.exists).toBe(false)
+  })
+})
+
+describe('studying by keyboard', () => {
+  test('stops with the place, before the next one is even drawn', () => {
+    const run = spies('flip', 'pass', 'fail')
+    let leave
+    const table = (goTo) => {
+      leave = goTo
+      return { ...sceneOf([]), action_set: shallowRef({ kind: 'studying', run }) }
+    }
+    openMeasured(TABLE, { table })
+    pressKey(' ')
+    expect(run.flip).toHaveBeenCalledTimes(1)
+
+    leave(BOX)
+    for (const key of STUDY_KEYS) pressKey(key)
+
+    expect(run.flip).toHaveBeenCalledTimes(1)
+    expect(run.pass).not.toHaveBeenCalled()
+    expect(run.fail).not.toHaveBeenCalled()
+  })
+
+  test('flips the card with Space, and flips it back', async () => {
+    const [{ back_text }] = SAMPLE_CARDS
+    await startSampleRound()
+
+    await press(' ')
+    expect(stage.order).toContain(back_text)
+    expect(stage.order).not.toContain(FIRST_CARD)
+
+    await press(' ')
+    expect(stage.order).toContain(FIRST_CARD)
+    expect(stage.order).not.toContain(back_text)
+  })
+
+  test.each([
+    ['ArrowRight', 'Collect'],
+    ['ArrowLeft', 'Leave']
+  ])('answers every card with %s, unflipped, and ends on %s', async (key, label) => {
+    await startSampleRound()
+    emitSfx.mockClear()
+
+    for (const { front_text } of SAMPLE_CARDS) {
+      expect(game.controls.action.exists).toBe(false)
+      expect(stage.order).toContain(front_text)
+      await press(key)
+    }
+
+    expect(game.controls.action.label.text()).toBe(label)
+    expect(answerSounds()).toHaveLength(SAMPLE_CARDS.length)
+    expect(firstArgs(emitSfx)).not.toContain('card.flip-away')
+  })
+
+  test.each([
+    ['ArrowRight', 'right', 80, 'card.grade-good'],
+    ['ArrowLeft', 'left', -80, 'card.grade-again']
+  ])('sends a card off with %s just as a swipe %s does', async (key, _, dx, sound) => {
+    await startSampleRound()
+    emitSfx.mockClear()
+
+    await press(key)
+    const pressed = headingOf(FIRST_CARD)
+    await swipe(SECOND_CARD, dx)
+    const swiped = headingOf(SECOND_CARD)
+
+    expect(pressed).toEqual(swiped)
+    expect(Math.sign(pressed.tilt)).toBe(Math.sign(dx))
+    expect(answerSounds()).toEqual([sound, sound])
+  })
+
+  test('does nothing before Play, or once the round is over', async () => {
+    const name = await openSampleRound()
+    await expectKeysIgnored()
+
+    await tap(name)
+    await expectKeysIgnored()
+
+    await game.controls.action.trigger('click')
+    for (const _ of SAMPLE_CARDS) await press('ArrowRight')
+    expect(game.controls.action.label.text()).toBe('Collect')
+    await expectKeysIgnored()
   })
 })
