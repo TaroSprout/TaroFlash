@@ -51,6 +51,8 @@ Write the agreed change up as `<proposal>` in the conversation's own terms, then
      each moves the feature toward `Shape`, and your recommendation set apart from the options. Fog
      about copy follows the copy rule in [`CLAUDE.md`](../../../CLAUDE.md).
    - **An unchecked `Decided` item comes up only when it is in the blocking fog.**
+   - **Never settle a mock that is missing or isn't `Ready for dev` in chat** — name it and what waits
+     on it, and leave it to the user. When only mocks still block, end the run.
    - **Write each answer to the epic** per [Keep the epic in sync](#keep-the-epic-in-sync) before
      the next item.
    - **Stop settling** once every blocking item has an answer. Ask the user to check the new

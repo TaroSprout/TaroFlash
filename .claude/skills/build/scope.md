@@ -4,12 +4,16 @@ Read every tab of the epic page, then every Task Board row whose `Epic` is this 
 on branch `<base>` — read it with `git show <base>:<path>` and `git grep <pattern> <base>`, never
 from the working tree. Notion access and field meanings: `.claude/rules/task-board-schema.md`.
 
-- **Buildable** means described by `Shape`, a settled mock, or a checked `Decided` item, and not
-  yet on `<base>`. An unchecked `Decided` item, a mock marked `in progress`, and anything in `Fog`
-  or `Graveyard` are not buildable.
+- **Read every linked mock's status from Figma**, per `Ready for dev` in
+  `.claude/rules/mock-authoring.md`.
+- **Buildable** means described by `Shape`, a `Ready for dev` mock, or a checked `Decided` item, and
+  not yet on `<base>`. An unchecked `Decided` item, a mock that isn't `Ready for dev`, and anything in
+  `Fog` or `Graveyard` are not buildable.
+- **Work that puts something on screen is buildable only from a `Ready for dev` mock of it**, even
+  when `Shape`, `Values`, or a checked `Decided` item describes it.
 - **Scope nothing that breaks `Principles`**, and name things as `Naming` does.
-- **Fog** is an unchecked `Decided` item, a mock marked `in progress`, a bullet in the
-  `Fog` tab, a place where `Shape` and the code on `<base>` disagree, or two epic items that
+- **Fog** is an unchecked `Decided` item, a missing mock or one that isn't `Ready for dev`, a bullet
+  in the `Fog` tab, a place where `Shape` and the code on `<base>` disagree, or two epic items that
   contradict each other. Two conflicting `Decided` items are not fog: `Decided` is append-only, so
   the later one wins.
 - **Pick the piece that has to land before the most other remaining work**, fog-blocked work
@@ -17,6 +21,7 @@ from the working tree. Notion access and field meanings: `.claude/rules/task-boa
 - **When that piece waits on fog, scope no build.** List the fog it waits on, most remaining work
   blocked first. For each item: what is undecided and why the piece needs it, 2–3 options that each
   say how they move the feature toward `Shape`, and your recommendation set apart from the options.
+  For a mock that is missing or isn't `Ready for dev`, name only the mock and what waits on it.
 - **Scope a design the app's guards already pass.** For every file the build touches, read each
   check in `scripts/guards/checks/` whose files cover it, with its `why` and `fix`, and each rule
   the `lint` section of `vite.config.ts` applies to it, custom rules from `scripts/lint-rules/`

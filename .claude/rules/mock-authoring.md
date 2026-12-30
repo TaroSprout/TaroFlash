@@ -65,6 +65,13 @@ its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
 - **Put sections that belong together in one group, 200px apart, and leave 1600px between groups** —
   the space alone tells the groups apart.
 
+## Ready for dev
+
+- **A mock is settled only when its frame, or the section holding it, is marked `Ready for dev` in
+  Figma.** Any other mock is still changing, and nothing is built from it.
+- **Read the status with the Figma `use_figma` tool**: `node.devStatus?.type === 'READY_FOR_DEV'`.
+- **Only the user sets or clears it.**
+
 ## Status bar
 
 - **Leave the system status bar off every mock** — the whole game hides it. Draw only the camera
