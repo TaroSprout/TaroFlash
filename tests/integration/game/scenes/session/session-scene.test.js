@@ -4,16 +4,20 @@ import { nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
 import { standingOf } from '@/game/session/round'
 import { registerMotionEases } from '@/utils/motion/eases'
-import { motionStoreStub } from '@tests/fixtures/motion'
 import { dragBy } from '@tests/helpers/pointer'
 import { laySessionTable } from '@tests/helpers/session-table'
 import { AnimalCard } from '@tests/support/game/components/animal-card/animal-card'
 import { FlashcardCover } from '@tests/support/game/components/flashcard-cover/flashcard-cover'
 import { Tally } from '@tests/support/game/components/tally/tally'
 
-const motion = vi.hoisted(() => ({ prefers_reduced_motion: false }))
+const motion = await vi.hoisted(async () => {
+  const { reactive } = await import('vue')
+  const { motionStoreStub } = await import('@tests/fixtures/motion')
 
-vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub(motion) }))
+  return reactive(motionStoreStub())
+})
+
+vi.mock('@/stores/motion', () => ({ useMotionStore: () => motion }))
 
 const CARDS = ['a', 'b', 'c'].map((id) => ({ id, front_text: id, cover: 'teal' }))
 const PHONE = shallowRef({ width: 400, height: 800, sidebar: 0 })
@@ -40,9 +44,12 @@ async function swipe(name, dx) {
   await nextTick()
 }
 
+function countsRunning() {
+  return gsap.globalTimeline.getChildren().filter(({ vars }) => 'beat' in vars)
+}
+
 async function countTo(progress) {
-  const counts = gsap.globalTimeline.getChildren().filter(({ vars }) => 'beat' in vars)
-  for (const count of counts) count.progress(progress)
+  for (const count of countsRunning()) count.progress(progress)
   await nextTick()
 
   return Number(score.text())
@@ -106,6 +113,27 @@ describe('session scene', () => {
     await swipe('b', dx)
     expect(score.text()).toBe(`${midway}`)
     expect(await countTo(1)).toBe(total())
+  })
+
+  test('turning reduced motion on mid-count shows the whole total at once, and for later passes', async () => {
+    await swipe('a', 80)
+    await countTo(0.5)
+
+    motion.prefers_reduced_motion = true
+    await nextTick()
+    expect(score.text()).toBe(`${total()}`)
+
+    await swipe('b', 80)
+    expect(await countTo(0.8)).toBe(total())
+  })
+
+  test('leaving the table stops the count', async () => {
+    await swipe('a', 80)
+    expect(countsRunning()).toHaveLength(1)
+
+    stage.unmount()
+
+    expect(countsRunning()).toEqual([])
   })
 
   test('covers land on top of the animal until three of them bury it', async () => {
