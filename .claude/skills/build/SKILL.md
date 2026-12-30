@@ -86,6 +86,7 @@ plan, build, sign-off, or feedback settles something, write it to the epic per
     item**, and the originals are deleted.
   - **A merged item stays checked only when every item it replaces was checked and it adds
     nothing**; a merge that changes meaning goes in unchecked.
+- **Feedback on how a mock looks** → follow [`epic-authoring`](../../rules/epic-authoring.md#tabs).
 - **A change to how the feature hangs together** → `Shape`.
 - **A difference between the app and `Shape` found or closed** → `Current state`.
 - **A product name or term** → `Naming`.
