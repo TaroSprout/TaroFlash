@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import Game from '@/game/game.vue'
+import type { ActionSet } from '@/game/input'
 import type { Place } from '@/game/place'
 import { pileRight } from '@/game/scenes/session/pile'
 import { useSessionScene } from '@/game/scenes/session/session-scene'
 import type { Session, SessionEffect } from '@/game/session/machine'
 import { loadoutOf, type LiveRun } from '@/game/session/run'
 import { useRun } from '@/game/session/use-run'
-import { centreSpot, footSpot, useTableSpace, type TableSpace } from '@/game/stage'
+import {
+  centreSpot,
+  footSpot,
+  useTableSpace,
+  type Arrangement,
+  type TableSpace
+} from '@/game/stage'
 import type { GoTo, Scene, SceneAction, SceneLine } from '@/game/use-game'
 import { t } from '@/i18n'
 import logger from '@/utils/logger'
@@ -34,10 +41,26 @@ function openSampleSession(goTo: GoTo): Scene {
     () => scene.action?.value ?? endingAction(session.value, space.value, goTo)
   )
   const line = computed(() => scene.line?.value ?? missedLine(live.value, space.value))
+  const action_set = computed(() => studyActions(scene.arrangement.value))
 
   send({ type: 'slot', loadout })
 
-  return { ...scene, action, line }
+  return { ...scene, action, line, action_set }
+}
+
+function studyActions(arrangement: Arrangement): ActionSet | null {
+  const current = arrangement.find(({ onSwipe }) => onSwipe)
+
+  if (!current) return null
+
+  return {
+    kind: 'studying',
+    run: {
+      flip: () => current.onTap?.(),
+      pass: () => current.onSwipe?.('right'),
+      fail: () => current.onSwipe?.('left')
+    }
+  }
 }
 
 function endingAction(session: Session, space: TableSpace | null, goTo: GoTo): SceneAction | null {
