@@ -57,11 +57,12 @@ on.
    subagent inherits the dispatcher's own worktree sandbox and is hard-blocked from writing to any
    other worktree — including one it creates itself with `git worktree add`, or one handed to it by
    path in its prompt.
-9. A `.claude/**` or `CLAUDE.md` change **stays out of the current branch by default.** A background
-   subagent with `isolation: worktree` makes it on a fresh branch off `master`, opens the PR through
-   `prepare-pr`, addresses review comments, and removes its worktree and local branch once the PR
-   merges. Use judgment: a rule that only makes sense with the current branch's code ships on that
-   branch.
+9. A `.claude/**` or `CLAUDE.md` change **stays out of the current branch by default.**
+   - A background subagent with `isolation: worktree` makes it on a fresh branch off `master`.
+   - The subagent opens the PR through `prepare-pr`.
+   - It addresses review comments on that PR.
+   - It removes its worktree and local branch once the PR merges.
+   - Use judgment: a rule that only makes sense with the current branch's code ships on that branch.
 
 ## Branch names
 
