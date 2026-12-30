@@ -19,7 +19,7 @@ const FAN = [
   { dx: 3, dy: 4, tilt: 1.6 }
 ]
 
-const PILE_SIZE = FAN.length
+export const PILE_SIZE = FAN.length
 
 export function pileCovers(
   { round }: Session,
@@ -39,6 +39,12 @@ export function pileRight(space: TableSpace): number {
   const { x } = cornerOf(space)
 
   return x + MEDIUM_CARD.width / 2 + FAN[PILE_SIZE - 1].dx
+}
+
+export function pilePlacement(slot: number, x: number): Placement {
+  const { dx, dy, tilt } = FAN[slot]
+
+  return { x: x + dx, y: PILE_TOP + dy, tilt, scale: 1, depth: PILE_SIZE - slot }
 }
 
 function pileSpotOf(round: Round, card_id: string): PileSpot | null {
@@ -65,9 +71,7 @@ function placementAt(spot: PileSpot, x: number): Placement {
     return { x, y: -MEDIUM_CARD.height, tilt: FAN[0].tilt, scale: 1, depth: PILE_SIZE }
   }
 
-  const { dx, dy, tilt } = FAN[spot]
-
-  return { x: x + dx, y: PILE_TOP + dy, tilt, scale: 1, depth: PILE_SIZE - spot }
+  return pilePlacement(spot, x)
 }
 
 function journeyTo(spot: PileSpot): Journey {

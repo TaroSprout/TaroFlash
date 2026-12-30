@@ -1,14 +1,17 @@
 import { computed, ref, shallowRef, type Ref } from 'vue'
 import AnimalCard from '@/game/components/animal-card/index.vue'
+import { LARGE_CARD, MEDIUM_CARD } from '@/game/components/card-size'
 import type { SessionInput } from '@/game/session/machine'
 import type { LiveRun, RoundCard } from '@/game/session/run'
 import { centreSpot, type Arrangement, type StageObject, type TableSpace } from '@/game/stage'
 import type { SceneAction, SceneLine } from '@/game/use-game'
 import { t } from '@/i18n'
 import { emitSfx } from '@/sfx/bus'
+import { cornerOf } from './corner-spots'
 import { dealLine } from './deal-line'
-import { dealJourneyTo } from './deal-moves'
+import { dealJourneyTo, pileJourneyTo } from './deal-moves'
 import { dealPlacementOf, playSpot, type DealSpot } from './deal-spots'
+import { PILE_SIZE, pilePlacement } from './pile'
 
 export type DealScene = {
   live: Readonly<Ref<LiveRun>>
@@ -17,6 +20,7 @@ export type DealScene = {
 }
 
 const ABOVE_FLASHCARDS = 1
+const MEDIUM_SCALE = MEDIUM_CARD.width / LARGE_CARD.width
 
 export function useDealScene({ live, send, space }: DealScene) {
   const is_drawn = ref(false)
@@ -25,14 +29,19 @@ export function useDealScene({ live, send, space }: DealScene) {
   const dealt = computed(() => live.value.run.dealt[0])
   const options = computed(() => ({ has_loadout: live.value.session.round.loadout.length > 0 }))
 
-  const spot = computed<DealSpot>(() => {
+  const spot = computed<DealSpot | 'played'>(() => {
     if (live.value.session.phase !== 'dealt') return 'played'
     if (!is_drawn.value) return 'above'
 
     return selected.value === dealt.value ? 'raised' : 'centre'
   })
 
-  const arrangement = computed<Arrangement>(() => (space.value ? [animalCard(space.value)] : []))
+  const arrangement = computed<Arrangement>(() => {
+    if (!space.value) return []
+    if (spot.value === 'played') return playedCard(space.value)
+
+    return [animalCard(spot.value, space.value)]
+  })
 
   const action = computed<SceneAction | null>(() => {
     if (!space.value || spot.value !== 'raised') return null
@@ -53,18 +62,31 @@ export function useDealScene({ live, send, space }: DealScene) {
     return dealLine(dealt.value.animal, target, x)
   })
 
-  function animalCard(table: TableSpace): StageObject {
-    const placement = dealPlacementOf(spot.value, table, options.value)
-    const is_raised = spot.value === 'raised' || spot.value === 'played'
+  function animalCard(at: DealSpot, table: TableSpace): StageObject {
+    const placement = dealPlacementOf(at, table, options.value)
 
     return {
-      id: `round-card-${live.value.run.stage}`,
-      component: AnimalCard,
-      props: { animal: dealt.value.animal, is_raised },
+      ...roundCard(at === 'raised'),
       placement: { ...placement, depth: ABOVE_FLASHCARDS },
-      journey: dealJourneyTo(spot.value),
-      onTap: spot.value === 'centre' ? select : undefined
+      journey: dealJourneyTo(at),
+      onTap: at === 'centre' ? select : undefined
     }
+  }
+
+  function playedCard(table: TableSpace): Arrangement {
+    const slot = live.value.session.round.history.length
+
+    if (slot >= PILE_SIZE) return []
+
+    const placement = { ...pilePlacement(slot, cornerOf(table).x), scale: MEDIUM_SCALE }
+
+    return [{ ...roundCard(false), placement, journey: pileJourneyTo(slot) }]
+  }
+
+  function roundCard(is_raised: boolean) {
+    const props = { animal: dealt.value.animal, is_raised }
+
+    return { id: `round-card-${live.value.run.stage}`, component: AnimalCard, props }
   }
 
   function select() {
