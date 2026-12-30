@@ -13,7 +13,7 @@ const DEBOUNCE_MS = 120
  * Mobile Chrome's URL bar shrinks the viewport exactly the way a keyboard does,
  * so a shrink only counts when something typeable holds focus.
  */
-function hasEditableFocus(): boolean {
+export function hasEditableFocus(): boolean {
   const el = document.activeElement as HTMLElement | null
 
   if (!el) return false

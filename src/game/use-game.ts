@@ -1,5 +1,6 @@
 import { computed, effectScope, onScopeDispose, shallowRef, type EffectScope, type Ref } from 'vue'
 import type { Thought } from './components/dealer-bubble/line'
+import type { ActionSet } from './input'
 import type { Place } from './place'
 import type { Arrangement, Spot } from './stage'
 
@@ -11,6 +12,7 @@ export type Scene = {
   arrangement: Readonly<Ref<Arrangement>>
   action?: Readonly<Ref<SceneAction | null>>
   line?: Readonly<Ref<SceneLine | null>>
+  action_set?: Readonly<Ref<ActionSet | null>>
   onDrawn?: () => void
 }
 
@@ -31,6 +33,7 @@ export function useGame(first: Place, openScene: OpenScene) {
   const arrangement = computed(() => current.value.scene?.arrangement.value ?? EMPTY_TABLE)
   const action = computed(() => current.value.scene?.action?.value ?? null)
   const line = computed(() => current.value.scene?.line?.value ?? null)
+  const action_set = computed(() => current.value.scene?.action_set?.value ?? null)
 
   onScopeDispose(() => current.value.scope.stop())
 
@@ -54,5 +57,5 @@ export function useGame(first: Place, openScene: OpenScene) {
     current.value.scene?.onDrawn?.()
   }
 
-  return { place, arrangement, action, line, goTo, markDrawn }
+  return { place, arrangement, action, line, action_set, goTo, markDrawn }
 }

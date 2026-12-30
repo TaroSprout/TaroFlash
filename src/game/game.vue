@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import GameCloth from './components/cloth/index.vue'
 import GameControls from './controls.vue'
+import { useKeyboard } from './input'
 import type { Place } from './place'
 import { GameStage, useTableSpace } from './stage'
 import { useGame, type OpenScene } from './use-game'
@@ -13,7 +14,9 @@ type GameProps = {
 const { opens_at, openScene } = defineProps<GameProps>()
 
 const space = useTableSpace()
-const { place, arrangement, action, line, markDrawn } = useGame(opens_at, openScene)
+const { place, arrangement, action, line, action_set, markDrawn } = useGame(opens_at, openScene)
+
+useKeyboard(() => action_set.value)
 </script>
 
 <template>
