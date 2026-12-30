@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-24T00:00:00Z
+lastUpdated: 2026-12-29T00:00:00Z
 ---
 
 # Power-up and moon card art
@@ -11,7 +11,8 @@ by name before designing or restyling either. Sections cover power-ups unless th
 
 ⚠️ This is the design target, not what ships: `src/components/items/powerup-card/` still draws the
 previous white-bordered division cards, under the previous names, and `src/components/moon-card/` the
-previous moons.
+previous moons. The exception is `src/game/components/minor-arcana-card/`, which draws The Fool, Old
+Willow, Lotus, and The Ram in this style.
 
 ## The set
 
@@ -28,8 +29,8 @@ previous moons.
 
 - **Name a card after a tarot-like object, being, or force, never after its effect.**
 - **Use "The" only for a character, or where the bare word falls flat.**
-- **Settle a name with me before it reaches `src/locales/`** — the names above are approved for
-  mocks only.
+- **Settle a name with me before it reaches `src/locales/`** — the four open-eye names are approved for
+  the app, the other four for mocks only.
 
 ## Suits
 
@@ -148,6 +149,7 @@ Each card picks its background to suit its scene, and no two power-ups share one
 - **No cream panel or white card behind the art.**
 - **No gradients, shadows, outlines, texture, or foil** — foil is a gameplay mod in the Session
   Game epic, not a power-up marker.
+- **Cast a card's shadow outside its art, never in it**: hard-edged, 4px left and 4px down, black at 25%.
 - **No ornament on the frame** — stars, dots, double lines, and corner motifs were all rejected.
 - **No plate or pill behind the name.**
 - **No pips or charge counts in the art** — a count chip sits on top, outside this design.
