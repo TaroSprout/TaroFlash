@@ -15,7 +15,7 @@ import {
   type Arrangement,
   type TableSpace
 } from '@/game/stage'
-import type { GoTo, Scene, SceneAction, SceneLine } from '@/game/use-game'
+import type { GoTo, Scene, SceneAction, SceneCounts, SceneLine } from '@/game/use-game'
 import { t } from '@/i18n'
 import logger from '@/utils/logger'
 import { formatCount } from '@/utils/number'
@@ -23,6 +23,7 @@ import { SAMPLE_CARDS } from './sample-cards'
 import { sampleRun } from './sample-run'
 
 const SAMPLE_SESSION: Place = { at: 'session', box_id: 'sample' }
+const SAMPLE_BEADS = 1234
 
 function openScene({ at }: Place, goTo: GoTo): Scene | null {
   return at === 'session' ? openSampleSession(goTo) : null
@@ -41,11 +42,12 @@ function openSampleSession(goTo: GoTo): Scene {
     () => scene.action?.value ?? endingAction(session.value, space.value, goTo)
   )
   const line = computed(() => scene.line?.value ?? missedLine(live.value, space.value))
+  const counts = computed(() => sampleCounts(live.value))
   const action_set = computed(() => studyActions(scene.arrangement.value))
 
   send({ type: 'slot', loadout })
 
-  return { ...scene, action, line, action_set }
+  return { ...scene, action, line, counts, action_set }
 }
 
 function studyActions(arrangement: Arrangement): ActionSet | null {
@@ -90,6 +92,12 @@ function missedLine({ run, session }: LiveRun, space: TableSpace | null): SceneL
     over: centreSpot(space, { has_loadout: false }).x,
     cards_right: pileRight(space)
   }
+}
+
+function sampleCounts({ run, session }: LiveRun): SceneCounts | null {
+  if (session.phase === 'ended' || session.phase === 'left') return null
+
+  return { beads: SAMPLE_BEADS, fortune: run.fortune }
 }
 
 function logEffect(effect: SessionEffect) {

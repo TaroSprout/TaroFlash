@@ -1,4 +1,5 @@
 import { computed, effectScope, onScopeDispose, shallowRef, type EffectScope, type Ref } from 'vue'
+import type { CountKind } from './components/count/icons'
 import type { Thought } from './components/dealer-bubble/line'
 import type { ActionSet } from './input'
 import type { Place } from './place'
@@ -8,10 +9,13 @@ export type SceneAction = { label: string; spot: Spot; onPress: () => void }
 
 export type SceneLine = { thoughts: readonly Thought[]; over: number; cards_right?: number }
 
+export type SceneCounts = Readonly<Record<CountKind, number>>
+
 export type Scene = {
   arrangement: Readonly<Ref<Arrangement>>
   action?: Readonly<Ref<SceneAction | null>>
   line?: Readonly<Ref<SceneLine | null>>
+  counts?: Readonly<Ref<SceneCounts | null>>
   action_set?: Readonly<Ref<ActionSet | null>>
   onDrawn?: () => void
 }
@@ -33,6 +37,7 @@ export function useGame(first: Place, openScene: OpenScene) {
   const arrangement = computed(() => current.value.scene?.arrangement.value ?? EMPTY_TABLE)
   const action = computed(() => current.value.scene?.action?.value ?? null)
   const line = computed(() => current.value.scene?.line?.value ?? null)
+  const counts = computed(() => current.value.scene?.counts?.value ?? null)
   const action_set = computed(() => current.value.scene?.action_set?.value ?? null)
 
   onScopeDispose(() => current.value.scope.stop())
@@ -57,5 +62,5 @@ export function useGame(first: Place, openScene: OpenScene) {
     current.value.scene?.onDrawn?.()
   }
 
-  return { place, arrangement, action, line, action_set, goTo, markDrawn }
+  return { place, arrangement, action, line, counts, action_set, goTo, markDrawn }
 }

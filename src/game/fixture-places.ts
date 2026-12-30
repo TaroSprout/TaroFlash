@@ -1,3 +1,4 @@
+import { COUNT_ICON_WIDTH, type CountKind } from './components/count/icons'
 import { POUCH_ART_LEFT, POUCH_SIZE } from './components/pouch/size'
 import type { TableSpace } from './stage'
 import type { SceneLine } from './use-game'
@@ -6,6 +7,9 @@ const POUCH_RIGHT = -65
 const POUCH_TOP = -28
 const POUCH_TOP_BESIDE_SIDEBAR = 58
 
+const COUNT_ICONS_FROM_RIGHT = 24
+const COUNT_BELOW_POUCH_TOP: Record<CountKind, number> = { beads: 170, fortune: 204 }
+
 const EDGE_GAP = 8
 const CARDS_GAP = 12
 const POUCH_GAP = 8
@@ -13,10 +17,19 @@ const LEAN = 2
 const TIP_FROM_TOP = 7
 const TIP_BELOW_CUTOUT = 2
 
-export function pouchPlace({ sidebar }: TableSpace) {
-  const top = sidebar > 0 ? POUCH_TOP_BESIDE_SIDEBAR : POUCH_TOP
+function pouchTop({ sidebar }: TableSpace) {
+  return sidebar > 0 ? POUCH_TOP_BESIDE_SIDEBAR : POUCH_TOP
+}
 
-  return { right: `${POUCH_RIGHT}px`, top: `${top}px` }
+export function pouchPlace(space: TableSpace) {
+  return { right: `${POUCH_RIGHT}px`, top: `${pouchTop(space)}px` }
+}
+
+export function countPlace(kind: CountKind, space: TableSpace) {
+  const right = COUNT_ICONS_FROM_RIGHT - COUNT_ICON_WIDTH / 2
+  const top = pouchTop(space) + COUNT_BELOW_POUCH_TOP[kind]
+
+  return { right: `${right}px`, top: `${top}px` }
 }
 
 function lineRight({ width }: TableSpace) {

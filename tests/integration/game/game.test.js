@@ -63,6 +63,14 @@ function saying(line, objects = []) {
   return { ...sceneOf(objects), line }
 }
 
+function counting(counts, objects = []) {
+  return { ...sceneOf(objects), counts }
+}
+
+function shownCounts() {
+  return game.controls.counts.map((count) => count.text())
+}
+
 function mountStage(Host) {
   game = Game.mount_within(Host, { attachTo: document.body })
   stage = game.stage
@@ -420,6 +428,41 @@ describe('the line a place offers', () => {
   })
 })
 
+describe('the counts a place offers', () => {
+  test('are on screen for as long as the place offers them, and follow them', async () => {
+    const counts = shallowRef(null)
+    openMeasured(TABLE, { table: () => counting(counts) })
+    expect(stage.exists).toBe(true)
+    expect(shownCounts()).toEqual([])
+
+    counts.value = { beads: 1234, fortune: 12 }
+    await nextTick()
+    expect(shownCounts()).toEqual(['1,234', '12'])
+
+    counts.value = { beads: 1234, fortune: 15 }
+    await nextTick()
+    expect(shownCounts()).toEqual(['1,234', '15'])
+
+    counts.value = null
+    await nextTick()
+    expect(shownCounts()).toEqual([])
+  })
+
+  test('go with the place, even if the place left behind offers them again', async () => {
+    const counts = shallowRef({ beads: 1234, fortune: 12 })
+    openMeasured(TABLE, { table: (goTo) => counting(counts, [doorTo(BOX, goTo)]) })
+    expect(shownCounts()).toEqual(['1,234', '12'])
+
+    await tap('door')
+    expect(stage.exists).toBe(true)
+    expect(shownCounts()).toEqual([])
+
+    counts.value = { beads: 1300, fortune: 15 }
+    await nextTick()
+    expect(shownCounts()).toEqual([])
+  })
+})
+
 describe('opening a place', () => {
   test('straight away has everything settled', () => {
     openMeasured(BOX, doorsBetween([], [objectAt('book', HOME)]))
@@ -526,6 +569,30 @@ describe('the sample session', () => {
 
     expect(game.controls.action.exists).toBe(true)
     expect(game.controls.bubble.exists).toBe(false)
+  })
+})
+
+describe('the counts in the sample session', () => {
+  test('show the beads and the run’s Fortune on the deal and while studying', async () => {
+    const expected = ['1,234', formatCount(sampleRun().fortune)]
+    const name = await openSampleRound()
+    expect(shownCounts()).toEqual(expected)
+
+    await tap(name)
+    await game.controls.action.trigger('click')
+
+    expect(stage.order).toContain(FIRST_CARD)
+    expect(shownCounts()).toEqual(expected)
+  })
+
+  test.each([
+    ['cleared', 80, 'Collect'],
+    ['missed', -80, 'Leave']
+  ])('are gone once the round is %s', async (_, dx, label) => {
+    await playSampleRound(dx)
+
+    expect(game.controls.action.label.text()).toBe(label)
+    expect(shownCounts()).toEqual([])
   })
 })
 
