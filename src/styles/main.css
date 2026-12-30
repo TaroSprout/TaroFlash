@@ -171,6 +171,7 @@
   --color-moon-dim-blue: #5f68aa;
 
   --color-minor-arcana-name: #fff4e2;
+  --color-animal-card-name: #17283f;
   --color-cloth: #1c2143;
 
   --color-glass: color-mix(in srgb, var(--color-white) 85%, transparent);
