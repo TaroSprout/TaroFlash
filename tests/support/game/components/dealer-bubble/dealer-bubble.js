@@ -6,6 +6,10 @@ export class DealerBubble extends Section {
   static map = DEALER_BUBBLE
   static component = DealerBubbleComponent
 
+  get tail() {
+    return this.el('tail')
+  }
+
   get body() {
     return this.el('body')
   }

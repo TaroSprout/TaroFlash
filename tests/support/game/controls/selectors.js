@@ -1,4 +1,4 @@
 export const GAME_CONTROLS = {
   block: 'game-controls',
-  elements: ['pouch', 'action']
+  elements: ['pouch', 'line', 'action']
 }

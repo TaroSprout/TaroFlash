@@ -1,27 +1,23 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import DealerBubble from './components/dealer-bubble/index.vue'
 import InkedButton from './components/inked-button/index.vue'
 import Pouch from './components/pouch/index.vue'
+import { linePlace, pouchPlace } from './fixture-places'
 import type { TableSpace } from './stage'
-import type { SceneAction } from './use-game'
+import type { SceneAction, SceneLine } from './use-game'
 
 type GameControlsProps = {
   space: TableSpace
   has_pouch: boolean
   action: SceneAction | null
+  line: SceneLine | null
 }
 
-const { space, has_pouch, action } = defineProps<GameControlsProps>()
+const { space, has_pouch, action, line } = defineProps<GameControlsProps>()
 
-const POUCH_RIGHT = -65
-const POUCH_TOP = -28
-const POUCH_TOP_BESIDE_SIDEBAR = 58
-
-const pouch_style = computed(() => {
-  const top = space.sidebar > 0 ? POUCH_TOP_BESIDE_SIDEBAR : POUCH_TOP
-
-  return { right: `${POUCH_RIGHT}px`, top: `${top}px` }
-})
+const pouch_style = computed(() => pouchPlace(space))
+const line_style = computed(() => (line ? linePlace(line, space) : undefined))
 
 const action_style = computed(() => {
   if (!action) return undefined
@@ -34,6 +30,14 @@ const action_style = computed(() => {
   <div data-testid="game-controls" class="pointer-events-none absolute inset-0">
     <div v-if="has_pouch" data-testid="game-controls__pouch" class="absolute" :style="pouch_style">
       <pouch />
+    </div>
+    <div
+      v-if="line"
+      data-testid="game-controls__line"
+      class="absolute left-0 w-max"
+      :style="line_style"
+    >
+      <dealer-bubble :thoughts="line.thoughts" />
     </div>
     <div
       v-if="action"

@@ -13,13 +13,18 @@ type GameProps = {
 const { opens_at, openScene } = defineProps<GameProps>()
 
 const space = useTableSpace()
-const { place, arrangement, action, markDrawn } = useGame(opens_at, openScene)
+const { place, arrangement, action, line, markDrawn } = useGame(opens_at, openScene)
 </script>
 
 <template>
   <div v-if="space" data-testid="game" class="relative h-full overflow-hidden">
     <game-cloth :width="space.width" :height="space.height" />
     <game-stage :arrangement="arrangement" @vue:mounted="markDrawn" @vue:updated="markDrawn" />
-    <game-controls :space="space" :has_pouch="place.at === 'session'" :action="action" />
+    <game-controls
+      :space="space"
+      :has_pouch="place.at === 'session'"
+      :action="action"
+      :line="line"
+    />
   </div>
 </template>

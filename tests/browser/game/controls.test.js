@@ -20,6 +20,14 @@ const Block = {
 }
 
 const SCREEN = { width: 390, height: 844 }
+const DESKTOP = { width: 1440, height: 900 }
+const DUO_CLOSED = { width: 466, height: 678 }
+const DUO_SIDEBAR = { right: 84 }
+const POUCH_ART_LEFT = 18
+const SHORT = 'It got 120.'
+const LONG = 'The Toad asked for a great deal more than anyone at this table could have given.'
+const UNDER_BUBBLE = { x: 150, y: 50 }
+const LEFT_OF_BUBBLE = { x: 40, y: 60 }
 const UNDER_POUCH = { x: 350, y: 60 }
 const LEFT_OF_POUCH = { x: 150, y: 100 }
 const FOOT = { x: 195, y: 780 }
@@ -27,16 +35,45 @@ const CLEAR_OF_BUTTON = { x: 20, y: 600 }
 
 let game, onTap, onSwipe, onPress
 
-function openSession(spot, action = null) {
+async function measure(screen, insets = {}) {
+  await page.viewport(screen.width, screen.height)
+  const measurement = measurementOf(screen.width, insets, { viewport_height: screen.height })
+  createLayoutContext({ start: (report) => report(measurement), stop: vi.fn() })
+}
+
+function openSession(spot, { action = null, line = null, screen = SCREEN } = {}) {
   const placement = { ...spot, tilt: 0, scale: 1, depth: 0 }
   const card = { id: 'card', component: Block, props: { name: 'card' }, placement, onTap, onSwipe }
-  const openScene = () => ({ arrangement: shallowRef([card]), action: shallowRef(action) })
+  const scene = {
+    arrangement: shallowRef([card]),
+    action: shallowRef(action),
+    line: shallowRef(line)
+  }
+  const openScene = () => scene
   const opens_at = { at: 'session', box_id: 'spanish' }
-  const style = { width: `${SCREEN.width}px`, height: `${SCREEN.height}px` }
+  const style = { width: `${screen.width}px`, height: `${screen.height}px` }
 
   game = Game.mount_within(() => h('div', { style }, h(GameComponent, { opens_at, openScene })), {
     attachTo: document.body
   })
+}
+
+async function say(text, { over, cards_right, screen = SCREEN, insets } = {}) {
+  await measure(screen, insets)
+  const line = { thoughts: [[{ text }]], over: over ?? screen.width / 2, cards_right }
+  openSession(FOOT, { line, screen })
+}
+
+function rectOf(section) {
+  return section.element.getBoundingClientRect()
+}
+
+function drawnPouchLeft() {
+  return rectOf(game.controls.pouch.root).left + POUCH_ART_LEFT
+}
+
+function offBy(actual, expected) {
+  return Math.abs(actual - expected)
 }
 
 function middleOf(el) {
@@ -48,9 +85,7 @@ function middleOf(el) {
 beforeAll(registerMotionEases)
 
 beforeEach(async () => {
-  await page.viewport(SCREEN.width, SCREEN.height)
-  const measurement = measurementOf(SCREEN.width, {}, { viewport_height: SCREEN.height })
-  createLayoutContext({ start: (report) => report(measurement), stop: vi.fn() })
+  await measure(SCREEN)
 
   onTap = vi.fn()
   onSwipe = vi.fn()
@@ -93,8 +128,93 @@ describe('an object under the pouch', () => {
   })
 })
 
+describe('the dealer’s bubble', () => {
+  test.each([
+    ['a short line on desktop', SHORT, DESKTOP, {}],
+    ['a long line on desktop', LONG, DESKTOP, {}],
+    ['a short line on the closed Duo', SHORT, DUO_CLOSED, DUO_SIDEBAR],
+    ['a long line on the closed Duo', LONG, DUO_CLOSED, DUO_SIDEBAR]
+  ])('has the top of its tail 7px down for %s', async (_, text, screen, insets) => {
+    await say(text, { screen, insets })
+
+    expect(offBy(rectOf(game.controls.bubble.tail).top, 7)).toBeLessThanOrEqual(1)
+  })
+
+  test('has its body start 16px below the camera cutout', async () => {
+    await say(SHORT, { insets: { top: 59 } })
+
+    expect(offBy(rectOf(game.controls.bubble.body).top, 64)).toBeLessThanOrEqual(1)
+  })
+
+  test('is centred over its card when there is room', async () => {
+    await say(SHORT, { screen: DESKTOP, over: 600, cards_right: 300 })
+    const { x } = middleOf(game.controls.bubble.body.element)
+
+    expect(offBy(x, 600)).toBeLessThanOrEqual(1)
+  })
+
+  test('moves right to stay 12px clear of the cards at the top left', async () => {
+    await say(SHORT, { screen: DESKTOP, over: 600, cards_right: 590 })
+
+    expect(offBy(rectOf(game.controls.bubble.body).left, 602)).toBeLessThanOrEqual(1)
+  })
+
+  test('stops 8px short of the drawn pouch, even when that covers the cards', async () => {
+    const cards_right = 280
+    await say(SHORT, { cards_right })
+    const { left, right } = rectOf(game.controls.bubble.body)
+
+    expect(offBy(drawnPouchLeft() - right, 8)).toBeLessThanOrEqual(1)
+    expect(left).toBeLessThan(cards_right)
+  })
+
+  test('wraps a long line on a phone, between the screen’s edge and the pouch', async () => {
+    await say(LONG)
+    const { left, right } = rectOf(game.controls.bubble.body)
+    const [thought] = game.controls.bubble.thoughts
+
+    expect(thought.element.clientHeight).toBeGreaterThan(25)
+    expect(left).toBeGreaterThanOrEqual(8)
+    expect(offBy(drawnPouchLeft() - right, 8)).toBeLessThanOrEqual(1)
+  })
+})
+
+describe('an object under the dealer’s bubble', () => {
+  beforeEach(() => {
+    const line = { thoughts: [[{ text: SHORT }]], over: UNDER_BUBBLE.x }
+    openSession(UNDER_BUBBLE, { line })
+  })
+
+  test('has its middle covered by it', () => {
+    const { x, y } = middleOf(game.stage.object('card'))
+    const { left, right, top, bottom } = rectOf(game.controls.bubble.body)
+
+    expect(x).toBeGreaterThan(left)
+    expect(x).toBeLessThan(right)
+    expect(y).toBeGreaterThan(top)
+    expect(y).toBeLessThan(bottom)
+  })
+
+  test('is tapped by a real click through it', async () => {
+    await userEvent.click(game.stage.object('card'))
+
+    expect(onTap).toHaveBeenCalledTimes(1)
+    expect(onSwipe).not.toHaveBeenCalled()
+  })
+
+  test('is swiped by a real drag that starts on it', async () => {
+    await userEvent.dragAndDrop(game.stage.object('card'), game.stage.root.element, {
+      targetPosition: LEFT_OF_BUBBLE,
+      steps: 5
+    })
+
+    expect(onSwipe.mock.calls).toEqual([['left']])
+    expect(onTap).not.toHaveBeenCalled()
+  })
+})
+
 describe('the action’s button', () => {
-  beforeEach(() => openSession(FOOT, { label: 'Collect', spot: FOOT, onPress }))
+  beforeEach(() => openSession(FOOT, { action: { label: 'Collect', spot: FOOT, onPress } }))
 
   test('is one 44px line centred on its spot, at its full width', () => {
     const button = game.controls.action.root.element

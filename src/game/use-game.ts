@@ -1,12 +1,16 @@
 import { computed, effectScope, onScopeDispose, shallowRef, type EffectScope, type Ref } from 'vue'
+import type { Thought } from './components/dealer-bubble/line'
 import type { Place } from './place'
 import type { Arrangement, Spot } from './stage'
 
 export type SceneAction = { label: string; spot: Spot; onPress: () => void }
 
+export type SceneLine = { thoughts: readonly Thought[]; over: number; cards_right?: number }
+
 export type Scene = {
   arrangement: Readonly<Ref<Arrangement>>
   action?: Readonly<Ref<SceneAction | null>>
+  line?: Readonly<Ref<SceneLine | null>>
   onDrawn?: () => void
 }
 
@@ -26,6 +30,7 @@ export function useGame(first: Place, openScene: OpenScene) {
   const place = computed(() => current.value.place)
   const arrangement = computed(() => current.value.scene?.arrangement.value ?? EMPTY_TABLE)
   const action = computed(() => current.value.scene?.action?.value ?? null)
+  const line = computed(() => current.value.scene?.line?.value ?? null)
 
   onScopeDispose(() => current.value.scope.stop())
 
@@ -49,5 +54,5 @@ export function useGame(first: Place, openScene: OpenScene) {
     current.value.scene?.onDrawn?.()
   }
 
-  return { place, arrangement, action, goTo, markDrawn }
+  return { place, arrangement, action, line, goTo, markDrawn }
 }

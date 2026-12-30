@@ -18,6 +18,7 @@ const { thoughts } = defineProps<DealerBubbleProps>()
       :src="tail"
       alt=""
       draggable="false"
+      data-testid="dealer-bubble__tail"
       class="mr-14 -mb-1 h-[19.37px] w-[18px] shrink-0 self-end"
     />
     <div data-testid="dealer-bubble__body" class="rounded-7 bg-dealer-bubble px-6.5 pt-3.25 pb-3.5">

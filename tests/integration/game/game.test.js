@@ -46,6 +46,14 @@ function offering(action, objects = []) {
   return { ...sceneOf(objects), action }
 }
 
+function lineOf(text) {
+  return { thoughts: [[{ text }]], over: HOME.x }
+}
+
+function saying(line, objects = []) {
+  return { ...sceneOf(objects), line }
+}
+
 function mountStage(Host) {
   game = Game.mount_within(Host, { attachTo: document.body })
   stage = game.stage
@@ -319,6 +327,37 @@ describe('the action a place offers', () => {
 
     await game.controls.action.trigger('click')
     expect(onPress).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the line a place offers', () => {
+  test('is in the bubble for as long as the place offers it', async () => {
+    const line = shallowRef(null)
+    openMeasured(TABLE, { table: () => saying(line) })
+    expect(stage.exists).toBe(true)
+    expect(game.controls.bubble.exists).toBe(false)
+
+    line.value = lineOf('It got 120.')
+    await nextTick()
+    expect(game.controls.bubble.text()).toBe('It got 120.')
+
+    line.value = null
+    await nextTick()
+    expect(game.controls.bubble.exists).toBe(false)
+  })
+
+  test('goes with the place, even if the place left behind offers it again', async () => {
+    const line = shallowRef(lineOf('It got 120.'))
+    openMeasured(TABLE, { table: (goTo) => saying(line, [doorTo(BOX, goTo)]) })
+    expect(game.controls.bubble.exists).toBe(true)
+
+    await tap('door')
+    expect(stage.exists).toBe(true)
+    expect(game.controls.bubble.exists).toBe(false)
+
+    line.value = lineOf('It got 300.')
+    await nextTick()
+    expect(game.controls.bubble.exists).toBe(false)
   })
 })
 
