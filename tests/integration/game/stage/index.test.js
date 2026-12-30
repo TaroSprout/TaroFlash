@@ -162,6 +162,19 @@ describe('journeys', () => {
     expect(first.onStart).not.toHaveBeenCalled()
   })
 
+  test('an object that leaves before setting off never plays its cue', async () => {
+    const leaving = journeyTo('current')
+    const staying = journeyTo('current')
+    const book = { ...objectAt('book', AWAY), journey: staying }
+    const stage = stageOf(travellerAt(HOME, journeyTo('waiting')), objectAt('book'))
+    await rearrange(stage, travellerAt(AWAY, leaving), book)
+
+    await rearrange(stage, book)
+    await vi.waitFor(() => expect(staying.onStart).toHaveBeenCalledTimes(1))
+
+    expect(leaving.onStart).not.toHaveBeenCalled()
+  })
+
   test.each([
     ['the same destination elsewhere is placed with no cue', false, 'current', 0],
     ['with reduced motion a new destination is placed and still cues', true, 'waiting', 1]

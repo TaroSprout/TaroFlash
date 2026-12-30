@@ -61,7 +61,14 @@ export function useDirector() {
 
   function keepEl(id: string, el: unknown) {
     if (el instanceof HTMLElement) els.set(id, el)
-    else els.delete(id)
+    else remove(id)
+  }
+
+  function remove(id: string) {
+    const el = els.get(id)
+    if (el) held.get(el)?.animation.kill()
+
+    els.delete(id)
   }
 
   function perform(el: HTMLElement, placement: Placement, move: Move | null) {

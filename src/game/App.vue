@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
-import { GameStage } from './stage'
+import Game from './game.vue'
 
 const SampleRound = import.meta.env.DEV
   ? defineAsyncComponent(() => import('./dev/sample-round.vue'))
@@ -9,5 +9,5 @@ const SampleRound = import.meta.env.DEV
 
 <template>
   <component :is="SampleRound" v-if="SampleRound" />
-  <game-stage v-else :arrangement="[]" />
+  <game v-else :opens_at="{ at: 'start' }" :open-scene="() => null" />
 </template>
