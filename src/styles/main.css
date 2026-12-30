@@ -170,6 +170,19 @@
   --color-moon-dim-new: #5a4e92;
   --color-moon-dim-blue: #5f68aa;
 
+  --color-moon-card-sky: #17122e;
+  --color-moon-card-dark: #26234f;
+  --color-moon-card-edge: #8b7cd0;
+  --color-moon-card-lit: var(--color-yellow-500);
+  --color-moon-card-sliver: #fff4e2;
+  --color-moon-card-blue: #6f7cc4;
+  --color-moon-card-void: #0f0b22;
+  --color-moon-card-ring: #e9ad50;
+  --color-moon-card-phase-new: #7466b4;
+  --color-moon-card-phase-dark: #5f529b;
+  --color-moon-card-phase-lit: #b09fd8;
+  --color-moon-card-name: #ddd0f5;
+
   --color-minor-arcana-name: #fff4e2;
   --color-inked-word: #f3e6cf;
   --color-dealer-bubble: #fff4e2;
