@@ -40,9 +40,8 @@ lastUpdated: 2026-12-30T00:00:00Z
 When the user asks for a PR of code the conversation changed, split code that changes parts of more
 than one epic into one PR per owning epic, stacking a PR on another it needs. For each PR:
 
-1. **Create the build record** per
-   [`epic-authoring`](../../rules/epic-authoring.md#build-records) and read it back. Its `Epic` is the
-   one that owns what the PR changes, and its `Delivers` and `Reshapes` hold only that epic's lines.
+1. **Have [the epic agent](../epic/core.md#the-epic-agent) create the build record**, and wait for its
+   ID. Its `Epic` is the one that owns what the PR changes, and its `Delivers` and `Reshapes` hold only that epic's lines.
 2. **Open the PR and move the record to `Review`** per
    [`plan-build`'s Review step](../plan-build/core.md#step-3--review), with the change as
    `<proposal>` and the record as `<record>`.
@@ -50,8 +49,7 @@ than one epic into one PR per owning epic, stacking a PR on another it needs. Fo
 ## Keep the epic up to date
 
 Follow [Keep the epic in sync](../epic/core.md#keep-the-epic-in-sync) for the whole
-conversation. Also:
+conversation. Send these as settled lines too:
 
-- **A new mock, or one newly marked `Ready for dev`** → `Mock`.
-- **An in-scope question the conversation raises and leaves open** → `Fog`.
-- **An idea the user is still weighing is not a decision** — leave it out of `Decided`.
+- **A new mock, or one newly marked `Ready for dev`.**
+- **An in-scope question the conversation raises and leaves open**, marked as open.

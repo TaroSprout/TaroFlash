@@ -30,7 +30,8 @@ lastUpdated: 2026-12-30T00:00:00Z
 
 Without an `<epic>`, dispatch one subagent with `step-1.md` verbatim, filling only `<feature>`.
 
-With an `<epic>`, first [close its merged builds](../epic/core.md#close-merged-builds). Then dispatch
+With an `<epic>`, first have [the epic agent](../epic/core.md#the-epic-agent) close its merged
+builds, and wait for it. Then dispatch
 one subagent with `step-1-epic.md` verbatim, filling only `<epic-url>`, `<feature>` — the feature as
 given, or `none` — and `<base>`, the build's base branch resolved per
 [`plan-build`](../plan-build/core.md#where).
@@ -40,11 +41,10 @@ Send any question about the proposal to that same subagent.
 
 ## Record — `<epic>` only
 
-On sign-off, create the build record per
-[`epic-authoring`](../../rules/epic-authoring.md#build-records) from the proposal's one-line
-refactor, its `Done when` lines, and its `Shape` edits as `Reshapes`, then read it back. When a
-later step changes what the refactor does to `Shape`, update the record's `Reshapes` and read it
-back.
+On sign-off, have [the epic agent](../epic/core.md#the-epic-agent) create the build record from the
+proposal's one-line refactor, its `Done when` lines, and its `Shape` edits as `Reshapes`, and wait for
+its ID. When a later step changes what the refactor does to `Shape`, send the change as a settled line
+marked `Reshape`.
 
 ## Then
 

@@ -58,8 +58,8 @@ On sign-off of the build:
   `--acceptance <path>` pointing at a file of the record's `Done when` lines. When `<proposal>`
   names work it leaves for later builds, add `--out-of-scope <path>` pointing at a file of those
   lines, one per line with why each waits.
-- **Move the record**: set the `<record>`'s `Status` to `Review` and read it back
-  (→ [`task-board-schema`](../../rules/task-board-schema.md)).
+- **Move the record**: when a `<record>` exists, have
+  [the epic agent](../epic/core.md#the-epic-agent) set its `Status` to `Review`.
 - **Report** the PR link, then stop.
 
 ## Follow-ups
