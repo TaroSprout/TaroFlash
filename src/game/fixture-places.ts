@@ -1,0 +1,36 @@
+import { POUCH_ART_LEFT, POUCH_SIZE } from './components/pouch/size'
+import type { TableSpace } from './stage'
+import type { SceneLine } from './use-game'
+
+const POUCH_RIGHT = -65
+const POUCH_TOP = -28
+const POUCH_TOP_BESIDE_SIDEBAR = 58
+
+const EDGE_GAP = 8
+const CARDS_GAP = 12
+const POUCH_GAP = 8
+const LEAN = 2
+const TIP_FROM_TOP = 7
+const TIP_BELOW_CUTOUT = 2
+
+export function pouchPlace({ sidebar }: TableSpace) {
+  const top = sidebar > 0 ? POUCH_TOP_BESIDE_SIDEBAR : POUCH_TOP
+
+  return { right: `${POUCH_RIGHT}px`, top: `${top}px` }
+}
+
+export function linePlace(
+  { over, cards_right }: Pick<SceneLine, 'over' | 'cards_right'>,
+  { width, cutout }: TableSpace
+) {
+  const pouch_left = width - POUCH_RIGHT - POUCH_SIZE + POUCH_ART_LEFT
+  const right = pouch_left - POUCH_GAP - LEAN
+  const left = cards_right === undefined ? EDGE_GAP : Math.max(EDGE_GAP, cards_right + CARDS_GAP)
+  const top = cutout > 0 ? cutout + TIP_BELOW_CUTOUT : TIP_FROM_TOP
+
+  return {
+    top: `${top}px`,
+    maxWidth: `${right - EDGE_GAP}px`,
+    transform: `translateX(min(max(${over}px - 50%, ${left}px), ${right}px - 100%))`
+  }
+}

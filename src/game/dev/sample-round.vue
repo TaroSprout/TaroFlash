@@ -4,11 +4,13 @@ import Game from '@/game/game.vue'
 import type { Place } from '@/game/place'
 import { useStudyScene } from '@/game/scenes/session/study-scene'
 import type { Session, SessionEffect } from '@/game/session/machine'
-import { loadoutOf } from '@/game/session/run'
+import { loadoutOf, type LiveRun } from '@/game/session/run'
 import { useRun } from '@/game/session/use-run'
-import { footSpot, useTableSpace, type TableSpace } from '@/game/stage'
-import type { GoTo, Scene, SceneAction } from '@/game/use-game'
+import { centreSpot, footSpot, useTableSpace, type TableSpace } from '@/game/stage'
+import type { GoTo, Scene, SceneAction, SceneLine } from '@/game/use-game'
+import { t } from '@/i18n'
 import logger from '@/utils/logger'
+import { formatCount } from '@/utils/number'
 import { SAMPLE_CARDS } from './sample-cards'
 import { sampleRun } from './sample-run'
 
@@ -24,13 +26,14 @@ function openSampleSession(goTo: GoTo): Scene {
   const held_ids = run.power_ups.map(({ id }) => id)
   const loadout = loadoutOf(run, held_ids)
   const space = useTableSpace()
-  const { session, send } = useRun(run, { cards: SAMPLE_CARDS, now }, logEffect)
+  const { live, session, send } = useRun(run, { cards: SAMPLE_CARDS, now }, logEffect)
   const arrangement = useStudyScene({ session, send, cards: SAMPLE_CARDS, space })
   const action = computed(() => endingAction(session.value, space.value, goTo))
+  const line = computed(() => missedLine(live.value, space.value))
 
   send({ type: 'slot', loadout })
 
-  return { arrangement, action, onDrawn: () => send({ type: 'start' }) }
+  return { arrangement, action, line, onDrawn: () => send({ type: 'start' }) }
 }
 
 function endingAction(session: Session, space: TableSpace | null, goTo: GoTo): SceneAction | null {
@@ -40,6 +43,24 @@ function endingAction(session: Session, space: TableSpace | null, goTo: GoTo): S
     label: session.result.cleared ? 'Collect' : 'Leave',
     spot: footSpot(space),
     onPress: () => goTo({ at: 'table' })
+  }
+}
+
+function missedLine({ run, session }: LiveRun, space: TableSpace | null): SceneLine | null {
+  if (!space || session.phase !== 'ended' || session.result.cleared) return null
+
+  const [{ animal }] = run.dealt
+  const name = t(`animal-card.${animal}.name`)
+  const target = formatCount(session.result.target)
+  const whole_score = Math.floor(session.result.score)
+  const score = formatCount(whole_score)
+
+  return {
+    thoughts: [
+      [{ text: `${name} asked ` }, { text: target, tone: 'target' }, { text: '.' }],
+      [{ text: `It got ${score}.` }]
+    ],
+    over: centreSpot(space, { has_loadout: false }).x
   }
 }
 

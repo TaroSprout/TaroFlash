@@ -27,5 +27,5 @@ function dealtCard(card: Card, now: Date): DealtCard {
 function targetOf(cards: readonly DealtCard[], stage: number): number {
   const expected = cards.reduce((sum, card) => sum + card.recall * basePoints(card), 0)
 
-  return expected * stageFactor(stage)
+  return Math.ceil(expected * stageFactor(stage))
 }

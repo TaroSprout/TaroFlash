@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import closed from './closed.svg?url'
-
-const POUCH_SIZE = 160
+import { POUCH_SIZE } from './size'
 </script>
 
 <template>

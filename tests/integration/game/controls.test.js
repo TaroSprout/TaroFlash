@@ -1,17 +1,21 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { GameControls } from '@tests/support/game/controls/controls'
 
-const PHONE = { width: 390, height: 844, sidebar: 0 }
-const DUO_CLOSED = { width: 466, height: 678, sidebar: 84 }
+const PHONE = { width: 390, height: 844, sidebar: 0, cutout: 0 }
+const DUO_CLOSED = { width: 466, height: 678, sidebar: 84, cutout: 0 }
 
 const FOOT = { x: 195, y: 780 }
+
+const LINE = { thoughts: [[{ text: 'It got 120.' }]], over: 195 }
 
 function actionOf(label, onPress = vi.fn()) {
   return { label, spot: FOOT, onPress }
 }
 
 function controlsWith(props) {
-  return GameControls.mount({ props: { space: PHONE, has_pouch: true, action: null, ...props } })
+  const defaults = { space: PHONE, has_pouch: true, action: null, line: null }
+
+  return GameControls.mount({ props: { ...defaults, ...props } })
 }
 
 describe('the pouch', () => {
@@ -32,6 +36,24 @@ describe('the pouch', () => {
     expect(controls.pouch.exists).toBe(true)
     expect(style.right).toBe('-65px')
     expect(style.top).toBe(top)
+  })
+})
+
+describe('the dealer’s line', () => {
+  test('has no bubble while the scene offers none', () => {
+    const controls = controlsWith()
+
+    expect(controls.exists).toBe(true)
+    expect(controls.bubble.exists).toBe(false)
+  })
+
+  test('is in a bubble between the pouch and the action', () => {
+    const controls = controlsWith({ line: LINE, action: actionOf('Leave') })
+    const { pouch_place, line_place, action_place } = controls
+    const layers = Array.from(controls.root.element.children)
+
+    expect(controls.bubble.text()).toBe('It got 120.')
+    expect(layers).toEqual([pouch_place.element, line_place.element, action_place.element])
   })
 })
 
