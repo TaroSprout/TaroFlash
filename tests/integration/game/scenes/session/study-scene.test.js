@@ -114,10 +114,10 @@ afterEach(() => {
 })
 
 describe('study scene', () => {
-  test('the first card comes down from above to the centre, without waiting', () => {
+  test('the first card comes down from above to the centre, once the animal has left', () => {
     const [move] = stage.moves_of('a front')
     expect(stage.pose_of('a front')).toEqual(ABOVE)
-    expect(move.delay()).toBe(0)
+    expect(move.delay()).toBe(0.25)
 
     finish('a front')
 

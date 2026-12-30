@@ -7,9 +7,10 @@ import { ANIMAL_ART, ANIMAL_FRAME } from './art'
 
 type AnimalCardProps = {
   animal: AnimalKey
+  is_raised?: boolean
 }
 
-const { animal } = defineProps<AnimalCardProps>()
+const { animal, is_raised = false } = defineProps<AnimalCardProps>()
 
 const { t } = useI18n()
 
@@ -19,7 +20,8 @@ const drawing = computed(() => ANIMAL_ART[animal])
 <template>
   <div
     data-testid="animal-card"
-    class="@container aspect-card rounded-[22%/19.25%]"
+    class="@container aspect-card rounded-[22%/19.25%] transition-shadow duration-150 ease-out"
+    :class="is_raised ? 'shadow-raised' : 'shadow-dealt'"
     :style="{ width: `${LARGE_CARD.width}px` }"
   >
     <div data-testid="animal-card__face" class="relative h-full overflow-hidden rounded-[inherit]">

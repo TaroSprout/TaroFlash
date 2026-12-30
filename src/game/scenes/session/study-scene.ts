@@ -7,7 +7,7 @@ import { loadoutCards } from './loadout'
 import { journeyTo, STUDY_DRAG } from './study-moves'
 import { placementOf, spotOf, type StudySpot } from './study-spots'
 
-type StudyScene = {
+export type StudyScene = {
   session: Readonly<Ref<Session>>
   send: (input: SessionInput) => void
   cards: readonly Card[]
@@ -37,7 +37,7 @@ export function useStudyScene({ session, send, cards, space }: StudyScene) {
 
   function studyCard(id: string, spot: StudySpot, placement: Placement): StageObject {
     const { front_text = '', back_text = '' } = cards.find((card) => card.id === id) ?? {}
-    const journey = journeyTo(spot, session.value.round)
+    const journey = journeyTo(spot)
     const card = { id, component: Flashcard, placement, journey }
     const props = { front_text, back_text }
 
