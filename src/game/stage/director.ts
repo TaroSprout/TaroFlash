@@ -2,17 +2,24 @@ import { gsap } from 'gsap'
 import { useMotionStore } from '@/stores/motion'
 import { DURATIONS } from '@/utils/motion/vocabulary'
 import { hasSameValues } from '@/utils/object'
-import type { Arrangement, Placement } from './arrangement'
+import type { Arrangement, Move, Placement, StageObject } from './arrangement'
 
 type Pose = Omit<Placement, 'depth'>
 
-type Held = { placement: Pose; move: gsap.core.Animation }
+type Held = {
+  placement: Pose
+  animation: gsap.core.Animation
+  to?: string
+  is_loose: boolean
+}
 
-type Carried = { el: HTMLElement; from: Pose }
+type Carried = { el: HTMLElement; from: Pose; tilt_per_px: number }
 
 export type Director = ReturnType<typeof useDirector>
 
 const POSE_KEYS = ['x', 'y', 'tilt', 'scale'] as const
+
+const DEFAULT_MOVE: Move = { duration: DURATIONS[300].s, ease: 'out' }
 
 const CENTRED = { xPercent: -50, yPercent: -50 }
 
@@ -32,10 +39,17 @@ function place(el: HTMLElement, placement: Pose) {
   return gsap.set(el, { ...CENTRED, ...pose })
 }
 
-function defaultMove(el: HTMLElement, placement: Pose) {
+function travel(el: HTMLElement, placement: Pose, { duration, ease, delay, onStart }: Move) {
   const pose = poseOf(placement)
 
-  return gsap.to(el, { ...pose, duration: DURATIONS[300].s, ease: 'out' })
+  return gsap.to(el, { ...pose, duration, ease, delay, onStart })
+}
+
+function moveOf({ journey, drag }: StageObject, { to, is_loose }: Held): Move | null {
+  if (journey && journey.to !== to) return journey
+  if (is_loose) return drag?.back ?? DEFAULT_MOVE
+
+  return journey ? null : DEFAULT_MOVE
 }
 
 export function useDirector() {
@@ -50,44 +64,58 @@ export function useDirector() {
     else els.delete(id)
   }
 
-  function send(el: HTMLElement, placement: Placement) {
+  function perform(el: HTMLElement, placement: Placement, move: Move | null) {
+    if (move && !motion.prefers_reduced_motion) return travel(el, placement, move)
+
+    move?.onStart?.()
+
+    return place(el, placement)
+  }
+
+  function send(el: HTMLElement, object: StageObject) {
+    const { placement, journey } = object
     const previous = held.get(el)
+    const arrival = { to: journey?.to, is_loose: false }
 
-    if (previous && hasSameValues(previous.placement, placement, POSE_KEYS)) return
+    if (previous && hasSameValues(previous.placement, placement, POSE_KEYS)) {
+      held.set(el, { ...previous, ...arrival })
+      return
+    }
 
-    previous?.move.kill()
+    previous?.animation.kill()
 
-    const travels = previous && !motion.prefers_reduced_motion
-    const move = travels ? defaultMove(el, placement) : place(el, placement)
+    const move = previous ? moveOf(object, previous) : null
+    const animation = perform(el, placement, move)
 
-    held.set(el, { placement: { ...placement }, move })
+    held.set(el, { placement: { ...placement }, animation, ...arrival })
   }
 
   function direct(arrangement: Arrangement) {
-    for (const { id, placement } of arrangement) {
-      const el = els.get(id)
-      if (el && el !== carried?.el) send(el, placement)
+    for (const object of arrangement) {
+      const el = els.get(object.id)
+      if (el && el !== carried?.el) send(el, object)
     }
   }
 
-  function pickUp(id: string) {
+  function pickUp({ id, drag }: StageObject) {
     const el = els.get(id)
 
     if (!el) return
 
-    held.get(el)?.move.kill()
-    carried = { el, from: poseNow(el) }
+    held.get(el)?.animation.kill()
+    carried = { el, from: poseNow(el), tilt_per_px: drag?.tilt ?? 0 }
     carry(0, 0)
   }
 
   function carry(dx: number, dy: number) {
     if (!carried) return
 
-    const { el, from } = carried
-    const placement = { ...from, x: from.x + dx, y: from.y + dy }
-    const move = place(el, placement)
+    const { el, from, tilt_per_px } = carried
+    const tilt = from.tilt + dx * tilt_per_px
+    const placement = { ...from, x: from.x + dx, y: from.y + dy, tilt }
+    const animation = place(el, placement)
 
-    held.set(el, { placement, move })
+    held.set(el, { placement, animation, to: held.get(el)?.to, is_loose: true })
   }
 
   function letGo(arrangement: Arrangement) {
