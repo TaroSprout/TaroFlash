@@ -25,6 +25,7 @@ const DUO_CLOSED = { width: 466, height: 678 }
 const DUO_SIDEBAR = { right: 84 }
 const POUCH_ART_LEFT = 18
 const SHORT = 'It got 120.'
+const WRAPS_ONCE = 'The Pike is worth a rare card.'
 const LONG = 'The Toad asked for a great deal more than anyone at this table could have given.'
 const UNDER_BUBBLE = { x: 150, y: 50 }
 const LEFT_OF_BUBBLE = { x: 40, y: 60 }
@@ -33,12 +34,19 @@ const LEFT_OF_POUCH = { x: 150, y: 100 }
 const FOOT = { x: 195, y: 780 }
 const CLEAR_OF_BUTTON = { x: 20, y: 600 }
 
-let game, onTap, onSwipe, onPress
+let game, report, onTap, onSwipe, onPress
+
+function measurementFor(screen, insets = {}) {
+  return measurementOf(screen.width, insets, { viewport_height: screen.height })
+}
 
 async function measure(screen, insets = {}) {
   await page.viewport(screen.width, screen.height)
-  const measurement = measurementOf(screen.width, insets, { viewport_height: screen.height })
-  createLayoutContext({ start: (report) => report(measurement), stop: vi.fn() })
+  const start = (onMeasure) => {
+    report = onMeasure
+    report(measurementFor(screen, insets))
+  }
+  createLayoutContext({ start, stop: vi.fn() })
 }
 
 function openSession(spot, { action = null, line = null, screen = SCREEN } = {}) {
@@ -62,6 +70,20 @@ async function say(text, { over, cards_right, screen = SCREEN, insets } = {}) {
   await measure(screen, insets)
   const line = { thoughts: [[{ text }]], over: over ?? screen.width / 2, cards_right }
   openSession(FOOT, { line, screen })
+}
+
+function widestLine() {
+  const rects = game.controls.bubble.phrases.flatMap(({ element }) => [...element.getClientRects()])
+  const widths = rects.map(({ width }) => width)
+
+  return Math.max(...widths)
+}
+
+function spareWidth() {
+  const { element } = game.controls.bubble.body
+  const { paddingLeft, paddingRight } = getComputedStyle(element)
+
+  return element.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) - widestLine()
 }
 
 function rectOf(section) {
@@ -176,6 +198,30 @@ describe('the dealer’s bubble', () => {
     expect(thought.element.clientHeight).toBeGreaterThan(25)
     expect(left).toBeGreaterThanOrEqual(8)
     expect(offBy(drawnPouchLeft() - right, 8)).toBeLessThanOrEqual(1)
+  })
+})
+
+describe('the width of the dealer’s bubble', () => {
+  test.each([
+    ['one line', SHORT],
+    ['a wrapped line', WRAPS_ONCE],
+    ['a line wrapped many times', LONG]
+  ])('is its words plus its padding for %s', async (_, text) => {
+    await say(text)
+
+    expect(offBy(spareWidth(), 0)).toBeLessThanOrEqual(3)
+  })
+
+  test('grows with its words when the screen widens', async () => {
+    await say(WRAPS_ONCE)
+    const [thought] = game.controls.bubble.thoughts
+    expect(thought.element.clientHeight).toBe(50)
+
+    await page.viewport(DESKTOP.width, DESKTOP.height)
+    report(measurementFor(DESKTOP))
+
+    await expect.poll(() => thought.element.clientHeight).toBe(25)
+    expect(offBy(spareWidth(), 0)).toBeLessThanOrEqual(3)
   })
 })
 
