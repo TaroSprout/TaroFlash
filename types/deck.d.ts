@@ -19,7 +19,7 @@ type Deck = {
   description?: string
   is_public?: boolean
   title?: string
-  member_id?: number
+  member_id?: string
   member_display_name?: string
   tags?: string[]
   study_config?: DeckConfig

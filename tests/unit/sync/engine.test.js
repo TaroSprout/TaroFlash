@@ -9,7 +9,8 @@ import { openNodeDatabase } from '@tests/helpers/node-database.js'
 import { passThroughWrite } from '@tests/helpers/pass-through-write.js'
 import { pulledEntry } from '@tests/helpers/pulled-entry.js'
 import { startFakeSync } from '@tests/helpers/fake-sync.js'
-import { cursorOf, unsentIds } from '@tests/helpers/unsent-changes.js'
+import { columnValues } from '@tests/helpers/query-rows.js'
+import { cursorOf, undoJournal, unsentEntries, unsentIds } from '@tests/helpers/unsent-changes.js'
 import { noteTables, notes, tags } from '@tests/helpers/note-tables.js'
 import { watchProbe, watchProbes } from '@tests/helpers/watch-probes.js'
 
@@ -49,6 +50,29 @@ const failing = passThroughWrite('failing', 1, async () => {
   throw write_error
 })
 
+const addUnlessBad = passThroughWrite('add_unless_bad', 1, async (tx, args) => {
+  await tx.insert(notes).values({ body: args.body }).catch(driverError)
+  if (args.body === 'bad') throw write_error
+})
+
+const THREE_NOTES = [{ body: 'one' }, { body: 'two' }, { body: 'three' }]
+
+const FAILS_LAST = [{ body: 'one' }, { body: 'two' }, { body: 'bad' }]
+
+function noteBodies() {
+  return columnValues(db, 'select body from notes order by id')
+}
+
+function nextTurn() {
+  return new Promise((resolve) => setImmediate(resolve))
+}
+
+async function startQuietSync() {
+  await startSync().follow('member-a')
+  sendMock.mockClear()
+  pullMock.mockClear()
+}
+
 function pulled(seq, body) {
   return pulledEntry({ seq, write_name: 'add_note', args: { body } })
 }
@@ -70,7 +94,15 @@ beforeEach(async () => {
     'create table tags (note_id integer references notes(id) on delete cascade, label text)'
   )
   engine = await createDeviceEngine(db, {
-    writes: { addNote, addNoteAndTag, answerNote, removeNotes, touchNothing, failing },
+    writes: {
+      addNote,
+      addNoteAndTag,
+      addUnlessBad,
+      answerNote,
+      removeNotes,
+      touchNothing,
+      failing
+    },
     tables: noteTables
   })
   sync = null
@@ -90,6 +122,7 @@ describe('the write port', () => {
     expect(Object.keys(engine.writes).sort()).toEqual([
       'addNote',
       'addNoteAndTag',
+      'addUnlessBad',
       'answerNote',
       'failing',
       'removeNotes',
@@ -132,6 +165,88 @@ describe('the write port', () => {
     await expect(createDeviceEngine(db, { writes, tables: noteTables })).rejects.toThrow(
       'write add_note is registered twice'
     )
+  })
+})
+
+describe('the batch port', () => {
+  test('has one call per registered write, under the same keys as the write port', () => {
+    expect(Object.keys(engine.batches)).toEqual(Object.keys(engine.writes))
+  })
+
+  test('applies and logs each item as its own change, in list order', async () => {
+    await engine.batches.addNote('member-a', THREE_NOTES)
+
+    const entries = await unsentEntries(db)
+    const change_ids = new Set(entries.map((entry) => entry.change_id))
+    expect(await noteBodies()).toEqual(['one', 'two', 'three'])
+    expect(entries.map((entry) => entry.args)).toEqual(THREE_NOTES)
+    expect(entries.map((entry) => entry.write_name)).toEqual(['add_note', 'add_note', 'add_note'])
+    expect(change_ids.size).toBe(3)
+  })
+
+  test('hands back the response of each item in list order', async () => {
+    const responses = await engine.batches.answerNote('member-a', THREE_NOTES)
+
+    expect(responses).toEqual([{ echoed: 'one' }, { echoed: 'two' }, { echoed: 'three' }])
+  })
+
+  test('hands back undefined for each item of a write that declares no response', async () => {
+    const responses = await engine.batches.addNote('member-a', THREE_NOTES)
+
+    expect(responses).toEqual([undefined, undefined, undefined])
+  })
+
+  test('re-runs each read of a touched table once for the whole list', async () => {
+    const probes = watchProbes(engine, [notes, tags])
+
+    await engine.batches.addNote('member-a', THREE_NOTES)
+    await flushPromises()
+
+    expect(probes.reruns()).toEqual({ notes: 1 })
+  })
+
+  test('starts one pass that sends every item together and pulls once', async () => {
+    await startQuietSync()
+
+    await engine.batches.addNote('member-a', THREE_NOTES)
+    await vi.waitFor(() => expect(pullMock).toHaveBeenCalled())
+    await nextTurn()
+
+    expect(sendMock).toHaveBeenCalledOnce()
+    expect(sendMock.mock.calls[0][0].map((change) => change.args)).toEqual(THREE_NOTES)
+    expect(pullMock).toHaveBeenCalledOnce()
+  })
+
+  test('a failure on a later item leaves no row, log entry or undo journal', async () => {
+    await expect(engine.batches.addUnlessBad('member-a', FAILS_LAST)).rejects.toBe(write_error)
+
+    expect(await noteBodies()).toEqual([])
+    expect(await unsentIds(db)).toEqual([])
+    expect(await undoJournal(db)).toEqual([])
+  })
+
+  test('a failure on a later item re-runs no read and starts no pass', async () => {
+    await startQuietSync()
+    const probes = watchProbes(engine, [notes, tags])
+
+    await expect(engine.batches.addUnlessBad('member-a', FAILS_LAST)).rejects.toBe(write_error)
+    await nextTurn()
+
+    expect(probes.reruns()).toEqual({})
+    expect(sendMock).not.toHaveBeenCalled()
+    expect(pullMock).not.toHaveBeenCalled()
+  })
+
+  test('an empty list resolves to an empty list without a transaction or a pass', async () => {
+    await startQuietSync()
+    const transaction = vi.spyOn(db, 'transaction')
+
+    const responses = await engine.batches.addNote('member-a', [])
+    await nextTurn()
+
+    expect(responses).toEqual([])
+    expect(transaction).not.toHaveBeenCalled()
+    expect(pullMock).not.toHaveBeenCalled()
   })
 })
 

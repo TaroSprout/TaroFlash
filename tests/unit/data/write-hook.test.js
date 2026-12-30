@@ -12,6 +12,7 @@ vi.mock('@/stores/member', async () => {
 import { DatabaseBusyError, DatabaseNewerThanAppError } from '@/platform/database'
 import {
   NoMemberError,
+  useCardBatches,
   useCardWrites,
   useDeckWrites,
   useReviewWrites,
@@ -37,6 +38,7 @@ function mountWith(open) {
   const hooks = () => ({
     decks: useDeckWrites(),
     cards: useCardWrites(),
+    card_batches: useCardBatches(),
     reviews: useReviewWrites(),
     sessions: useStudySessionWrites()
   })
@@ -115,7 +117,7 @@ describe('a database that did not open', () => {
     const write = decks.createDeck({ title: 'Early' })
     open(db)
 
-    await expect(write).resolves.toBeUndefined()
+    await expect(write).resolves.toEqual({ id: expect.any(String) })
     expect(await deckOwners()).toEqual([['Early', 'member-a']])
   })
 })
@@ -165,6 +167,55 @@ describe('the kind write hooks', () => {
   })
 })
 
+describe('the card batch hook', () => {
+  async function newCard() {
+    const { id: deck_id } = await mounted.result.decks.createDeck({ title: 'Deck' })
+    return { deck_id, after: null, before: null }
+  }
+
+  test('each call reaches its write', async () => {
+    const { card_batches } = mountReady()
+    const place = await newCard()
+
+    const [first, second] = await card_batches.createCard([place, place])
+    await card_batches.editCard([{ id: first.id, fields: { front_text: 'Front' } }])
+    await card_batches.moveCard([{ ...place, id: first.id, after: second.id }])
+    await card_batches.deleteCard([{ id: second.id }])
+
+    const entries = await unsentEntries(db, 'member-a')
+    expect(entries.map((entry) => entry.write_name)).toEqual([
+      'create_deck',
+      'create_card',
+      'create_card',
+      'edit_card',
+      'move_card',
+      'delete_card'
+    ])
+  })
+
+  test('saves as the member signed in when the call is made', async () => {
+    const { card_batches } = mountReady()
+    memberState.id = 'member-b'
+    const place = await newCard()
+
+    await card_batches.createCard([place, place])
+
+    const rows = await db.query('select member_id from cards')
+    expect(rows).toEqual([{ member_id: 'member-b' }, { member_id: 'member-b' }])
+  })
+
+  test('no signed-in member rejects with NoMemberError and writes nothing, even for an empty list', async () => {
+    const { card_batches } = mountReady()
+    const place = await newCard()
+    memberState.id = undefined
+
+    await expect(card_batches.createCard([place])).rejects.toBeInstanceOf(NoMemberError)
+    await expect(card_batches.createCard([])).rejects.toBeInstanceOf(NoMemberError)
+
+    expect(await db.query('select id from cards')).toEqual([])
+  })
+})
+
 describe('what a write hands back', () => {
   test('starting a session hands back its id and stores the row', async () => {
     const { sessions } = mountReady()
@@ -179,7 +230,9 @@ describe('what a write hands back', () => {
   test('a write that declares no response resolves to nothing', async () => {
     const { decks } = mountReady()
 
-    await expect(decks.createDeck({ title: 'Deck' })).resolves.toBeUndefined()
+    const edit = decks.editDeck({ id: 'missing', fields: { title: 'Deck' } })
+
+    await expect(edit).resolves.toBeUndefined()
   })
 
   test('closing a session and recording its round reach their writes', async () => {

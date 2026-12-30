@@ -7,6 +7,7 @@ import {
 import logger from '@/utils/logger'
 import {
   createDeviceEngine,
+  type BatchPort,
   type DeviceEngine,
   type DeviceKinds,
   type ReadPort,
@@ -29,6 +30,7 @@ export type DeviceSpec<W extends WriteSet> = DeviceKinds<W> & { sync: () => Sync
 export type DeviceHandle<W extends WriteSet> = {
   status: { now: () => DeviceDatabaseStatus; settled: Promise<SettledStatus> }
   writes: WritePort<W>
+  batches: BatchPort<W>
   reads: ReadPort
   close: () => void
 }
@@ -39,7 +41,9 @@ type Opened<W extends WriteSet> =
 
 type OpenDatabase = typeof openDatabase
 
-type WriteCall = (member_id: string, input: unknown) => Promise<unknown>
+type PortCall = (member_id: string, payload: never) => Promise<unknown>
+
+type PickPort<W extends WriteSet> = (engine: DeviceEngine<W>) => Record<string, PortCall>
 
 export const DEVICE_DATABASE_NAME = 'device'
 
@@ -81,22 +85,38 @@ async function openEngine<W extends WriteSet>(
   }
 }
 
-function deferredWrites<W extends WriteSet>(writes: W, opened: Promise<Opened<W>>): WritePort<W> {
-  const calls = Object.keys(writes).map((name) => {
-    async function call(member_id: string, input: unknown) {
+function deferredCalls<W extends WriteSet>(
+  names: readonly string[],
+  opened: Promise<Opened<W>>,
+  pick: PickPort<W>
+) {
+  const calls = names.map((name) => {
+    async function call(member_id: string, payload: never) {
       const outcome = await opened
 
       if (outcome.status !== 'ready') throw new DeviceUnavailableError(outcome.status)
 
-      const port = outcome.engine.writes as Record<string, WriteCall>
+      const port = pick(outcome.engine)
 
-      return port[name](member_id, input)
+      return port[name](member_id, payload)
     }
 
     return [name, call] as const
   })
 
-  return Object.fromEntries(calls) as WritePort<W>
+  return Object.fromEntries(calls)
+}
+
+function deferredWrites<W extends WriteSet>(writes: W, opened: Promise<Opened<W>>) {
+  const names = Object.keys(writes)
+
+  return deferredCalls(names, opened, (engine) => engine.writes) as WritePort<W>
+}
+
+function deferredBatches<W extends WriteSet>(writes: W, opened: Promise<Opened<W>>) {
+  const names = Object.keys(writes)
+
+  return deferredCalls(names, opened, (engine) => engine.batches) as BatchPort<W>
 }
 
 function deferredReads<W extends WriteSet>(opened: Promise<Opened<W>>): ReadPort {
@@ -165,6 +185,7 @@ export function openDevice<W extends WriteSet>(
   return {
     status: { now: () => current, settled },
     writes: deferredWrites(writes, opened),
+    batches: deferredBatches(writes, opened),
     reads: deferredReads(opened),
     close
   }

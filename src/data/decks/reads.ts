@@ -1,7 +1,16 @@
 import { and, asc, count, eq, getTableColumns, sql, type SQL } from 'drizzle-orm'
 import { driverError, typedQueries, type Executor } from '@/platform/database'
 import { defineRead } from '@/sync'
+import { withoutNulls } from '@/utils/object'
 import { cards, decks } from '../tables'
+
+type CountedDeck = Awaited<ReturnType<typeof countedDecks>>[number]
+
+export type DeviceDeck = Omit<Deck, 'rank'> & { rank: string }
+
+function toDeck(row: CountedDeck): DeviceDeck {
+  return withoutNulls(row)
+}
 
 function countedDecks(db: Executor, where: SQL | undefined) {
   const in_deck = eq(cards.deck_id, decks.id)
@@ -24,10 +33,12 @@ function countedDecks(db: Executor, where: SQL | undefined) {
 
 export const deckList = defineRead({
   tables: [decks, cards],
-  run: (db, member_id) => {
+  run: async (db, member_id) => {
     const belongs_to_member = eq(decks.member_id, member_id)
 
-    return countedDecks(db, belongs_to_member)
+    const rows = await countedDecks(db, belongs_to_member)
+
+    return rows.map(toDeck)
   }
 })
 
@@ -38,8 +49,8 @@ export const deckById = defineRead({
     const named = eq(decks.id, id)
     const where = and(belongs_to_member, named)
 
-    const rows = await countedDecks(db, where)
+    const [row] = await countedDecks(db, where)
 
-    return rows[0] ?? null
+    return row ? toDeck(row) : null
   }
 })

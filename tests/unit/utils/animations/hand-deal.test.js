@@ -1,9 +1,13 @@
-import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { gsap } from 'gsap'
 import { flushPromises } from '@vue/test-utils'
 import { hand, marked, pathLayer, ticker, tweenOf } from '@tests/helpers/deal-stage'
 import { RETURN_OVERLAP, handDealOut, handDealSwaps } from '@/utils/animations/hand-deal'
 import { FLY_AWAY_DURATION } from '@/utils/animations/round-path-deal'
+
+beforeEach(() => {
+  gsap.ticker.tick()
+})
 
 afterEach(() => {
   gsap.globalTimeline.clear()
