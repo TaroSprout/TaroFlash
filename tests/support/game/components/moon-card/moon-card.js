@@ -9,6 +9,10 @@ class MoonPhase extends Section {
   get disc() {
     return this.el('disc')
   }
+
+  get shapes() {
+    return this.root.findAll('circle, path')
+  }
 }
 
 export class MoonCard extends Section {

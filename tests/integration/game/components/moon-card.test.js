@@ -15,6 +15,24 @@ import { MoonCard } from '@tests/support/game/components/moon-card/moon-card'
 
 const MOONS = ['new_moon', 'crescent', 'full_moon', 'waning_moon', 'eclipse', 'blue_moon']
 
+const LIT_SHAPES = {
+  new_moon: ['fill-moon-card-dark', 'fill-moon-card-sliver', 'stroke-moon-card-edge'],
+  crescent: ['fill-moon-card-dark', 'fill-moon-card-lit', 'stroke-moon-card-edge'],
+  full_moon: ['fill-moon-card-lit'],
+  waning_moon: ['fill-moon-card-dark', 'fill-moon-card-lit', 'stroke-moon-card-edge'],
+  eclipse: ['fill-moon-card-lit', 'fill-moon-card-void'],
+  blue_moon: ['fill-moon-card-blue']
+}
+
+const IDLE_SHAPES = {
+  new_moon: ['fill-moon-card-phase-new'],
+  crescent: ['fill-moon-card-phase-dark', 'fill-moon-card-phase-lit'],
+  full_moon: ['fill-moon-card-phase-lit'],
+  waning_moon: ['fill-moon-card-phase-dark', 'fill-moon-card-phase-lit'],
+  eclipse: ['fill-moon-card-phase-lit', 'fill-moon-card-sky'],
+  blue_moon: ['fill-moon-card-blue']
+}
+
 describe('moon card', () => {
   test.each([
     ['new_moon', 'New Moon', newMoonBack, newMoonFront],
@@ -55,6 +73,14 @@ describe('moon card', () => {
     expect(lit.map((phase) => phase.attr('data-moon'))).toEqual([moon])
     expect(idle).toHaveLength(MOONS.length - 1)
     expect(radius(lit[0])).toBeGreaterThan(largest_idle)
+  })
+
+  test.each(MOONS)('draws the %s phase in its lit colours and the rest in idle ones', (moon) => {
+    const { phases } = MoonCard.mount({ props: { moon } })
+    const drawn = phases.map((phase) => phase.shapes.map((shape) => shape.attributes('class')))
+    const expected = MOONS.map((key) => (key === moon ? LIT_SHAPES[key] : IDLE_SHAPES[key]))
+
+    expect(drawn).toEqual(expected)
   })
 
   test.each([
