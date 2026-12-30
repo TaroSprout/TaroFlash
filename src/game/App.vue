@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import { GameStage, type Arrangement } from './stage'
+import { defineAsyncComponent } from 'vue'
+import { GameStage } from './stage'
 
-const arrangement: Arrangement = []
+const SampleRound = import.meta.env.DEV
+  ? defineAsyncComponent(() => import('./dev/sample-round.vue'))
+  : null
 </script>
 
 <template>
-  <game-stage :arrangement="arrangement" />
+  <component :is="SampleRound" v-if="SampleRound" />
+  <game-stage v-else :arrangement="[]" />
 </template>
