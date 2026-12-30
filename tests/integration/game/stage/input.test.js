@@ -20,6 +20,7 @@ const Label = {
 const HOME = { x: 100, y: 200, tilt: 10, scale: 0.5 }
 const AWAY = { x: 300, y: 400, tilt: 0, scale: 1 }
 const START = { x: 10, y: 10 }
+const SIDEWAYS = { axis: 'x', tilt: 0.1, back: { duration: 0.15, ease: 'none' } }
 
 let stage
 
@@ -103,12 +104,16 @@ describe('tapping', () => {
     expect(stage.moves_of('box')).toEqual([])
   })
 
-  test('forgives a wobble of 4px', () => {
+  test.each([
+    [9, -9, 1],
+    [10, 0, 0],
+    [0, -10, 0]
+  ])('a wobble of %ipx by %ipx taps %i times', (dx, dy, taps) => {
     const box = mountBox()
 
-    drag('box', 4, -4).up()
+    drag('box', dx, dy).up()
 
-    expect(box.onTap).toHaveBeenCalledTimes(1)
+    expect(box.onTap).toHaveBeenCalledTimes(taps)
   })
 
   test('works straight after a touch swipe, which sends no click', () => {
@@ -309,4 +314,95 @@ describe('swiping', () => {
     expectNoAction(box)
     expect(book.onSwipe.mock.calls).toEqual([['down']])
   })
+})
+
+describe('dragging sideways only', () => {
+  function sideways(placement, options) {
+    return objectAt('box', placement, { ...actions(), onAim: vi.fn(), drag: SIDEWAYS, ...options })
+  }
+
+  test('ignores vertical travel, and tilts from the angle it was grabbed at', () => {
+    const box = sideways()
+    mountStage(box)
+
+    const finger = drag('box', 60, 200)
+    expect(stage.pose_of('box')).toEqual({ ...from(HOME, 60, 0), tilt: HOME.tilt + 6 })
+    finger.up()
+
+    expect(box.onSwipe.mock.calls).toEqual([['right']])
+  })
+
+  test('a vertical drag is neither a tap nor a swipe', () => {
+    const box = sideways()
+    mountStage(box)
+
+    drag('box', 0, 200).up()
+
+    expectNoAction(box)
+  })
+
+  test('let go short, it returns with its own move, even on a journey', () => {
+    const journey = { to: 'current', duration: 0.3, ease: 'out', onStart: vi.fn() }
+    mountStage(sideways({}, { journey }))
+
+    drag('box', 40, 0).up()
+
+    const [move] = stage.moves_of('box')
+    expect(move.duration()).toBe(0.15)
+    expect(move.vars.ease).toBe('none')
+    move.progress(1)
+    expect(stage.pose_of('box')).toEqual(HOME)
+    expect(journey.onStart).not.toHaveBeenCalled()
+  })
+
+  test('a swipe that gives it a new destination sends it there from where it was let go', async () => {
+    const waiting = { to: 'current', duration: 0.3, ease: 'out' }
+    const leaving = { to: 'passed', duration: 0.25, ease: 'none' }
+    const onSwipe = vi.fn(() => rearrange(sideways(AWAY, { journey: leaving })))
+    mountStage(sideways({}, { journey: waiting, onSwipe }))
+
+    drag('box', 80, 0).up()
+    await onSwipe.mock.results[0].value
+
+    const [move] = stage.moves_of('box')
+    expect(move.duration()).toBe(0.25)
+    expect(stage.pose_of('box')).toEqual({ ...from(HOME, 80, 0), tilt: HOME.tilt + 8 })
+  })
+
+  test('once tapped, a new place for the same destination is still taken at once', async () => {
+    const journey = { to: 'current', duration: 0.3, ease: 'out' }
+    mountStage(sideways({}, { journey }))
+    press('box').up()
+
+    await rearrange(sideways(AWAY, { journey }))
+
+    expect(stage.pose_of('box')).toEqual(AWAY)
+    expect(stage.moves_of('box')).toEqual([])
+  })
+
+  test('aiming runs on each change of direction: out, back, and straight across', () => {
+    const { onAim, ...box } = sideways()
+    mountStage({ ...box, onAim })
+    const finger = press('box')
+    const counts = [50, 51, 90, 50, 51, -51].map((dx) => {
+      finger.move(from(START, dx, 0))
+      return onAim.mock.calls.length
+    })
+
+    expect(counts).toEqual([0, 1, 1, 2, 3, 4])
+  })
+
+  test.each(['up', 'cancel'])(
+    'aiming stays silent on %s, and starts afresh next drag',
+    (release) => {
+      const box = sideways()
+      mountStage(box)
+
+      drag('box', 80, 0)[release](START)
+      expect(box.onAim).toHaveBeenCalledTimes(1)
+
+      drag('box', 80, 0)
+      expect(box.onAim).toHaveBeenCalledTimes(2)
+    }
+  )
 })

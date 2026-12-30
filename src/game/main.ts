@@ -3,7 +3,10 @@ import App from './App.vue'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import { i18n } from '@/i18n'
+import { installAudioLifecycle } from '@/sfx/lifecycle'
+import { setupAudio } from '@/sfx/volume-seam'
 import { useMotionStore } from '@/stores/motion'
+import logger from '@/utils/logger'
 import { createLayoutContext, openPaintGateAfterFirstRender, pickMeasurer } from '@/layout-context'
 
 const measurer = pickMeasurer()
@@ -21,3 +24,7 @@ motion.load()
 app.mount('#game')
 
 openPaintGateAfterFirstRender()
+
+setupAudio()
+  .then(installAudioLifecycle)
+  .catch((e: Error) => logger.error(e.message, e))

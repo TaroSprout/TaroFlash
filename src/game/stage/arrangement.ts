@@ -9,13 +9,27 @@ export type Placement = {
   depth: number
 }
 
+export type Move = {
+  duration: number
+  ease: gsap.TweenVars['ease']
+  delay?: number
+  onStart?: () => void
+}
+
+export type Journey = Move & { to: string }
+
+export type Drag = { axis: 'x'; tilt: number; back: Move }
+
 export type StageObject = {
   id: string
   component: Component
   props?: Record<string, unknown>
   placement: Placement
+  journey?: Journey
+  drag?: Drag
   onTap?: () => void
   onSwipe?: (direction: SwipeDirection) => void
+  onAim?: () => void
 }
 
 export type Arrangement = readonly StageObject[]

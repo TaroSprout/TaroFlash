@@ -1,12 +1,16 @@
 import { onMounted, type Ref } from 'vue'
 import { useGestures, type DragResult } from '@/composables/ui'
-import type { Arrangement } from './arrangement'
+import type { Arrangement, Drag, StageObject } from './arrangement'
 import type { Director } from './director'
-import { swipeDirection } from './swipe'
+import { swipeDirection, type SwipeDirection } from './swipe'
 
 type Travel = Pick<DragResult, 'dx' | 'dy'>
 
-const TAP_SLOP = 4
+const TAP_SLOP = 10
+
+function lockTravel({ dx, dy }: Travel, drag?: Drag): Travel {
+  return { dx, dy: drag?.axis === 'x' ? 0 : dy }
+}
 
 export function useStageInput(
   stage: Readonly<Ref<HTMLElement | null>>,
@@ -18,6 +22,7 @@ export function useStageInput(
   let pressed_id: string | null = null
   let target_id: string | null = null
   let strayed = false
+  let aim: SwipeDirection | null = null
 
   onMounted(() => {
     if (!stage.value) return
@@ -39,15 +44,30 @@ export function useStageInput(
 
   function start() {
     strayed = false
+    aim = null
     target_id = pressed_id
 
     const target = findTarget()
-    if (target?.onSwipe) director.pickUp(target.id)
+    if (target?.onSwipe) director.pickUp(target)
   }
 
-  function move({ dx, dy }: Travel) {
-    strayed ||= Math.abs(dx) > TAP_SLOP || Math.abs(dy) > TAP_SLOP
+  function follow(travel: Travel, target?: StageObject) {
+    strayed ||= Math.abs(travel.dx) >= TAP_SLOP || Math.abs(travel.dy) >= TAP_SLOP
+
+    const { dx, dy } = lockTravel(travel, target?.drag)
     director.carry(dx, dy)
+
+    return swipeDirection(dx, dy)
+  }
+
+  function move(travel: Travel) {
+    const target = findTarget()
+    const direction = follow(travel, target)
+
+    if (direction === aim) return
+
+    aim = direction
+    target?.onAim?.()
   }
 
   function drop() {
@@ -56,14 +76,12 @@ export function useStageInput(
   }
 
   function end(travel: Travel) {
-    move(travel)
-
     const target = findTarget()
+    const direction = follow(travel, target)
     drop()
 
     if (!strayed) return target?.onTap?.()
 
-    const direction = swipeDirection(travel.dx, travel.dy)
     if (direction) target?.onSwipe?.(direction)
   }
 

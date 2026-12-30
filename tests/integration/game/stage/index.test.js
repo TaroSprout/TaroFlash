@@ -22,6 +22,10 @@ function objectAt(id, placement) {
   return { id, component: Label, props: { name: id }, placement: { ...HOME, ...placement } }
 }
 
+function journeyTo(to) {
+  return { to, duration: 0.25, ease: 'none', delay: 0.1, onStart: vi.fn() }
+}
+
 function stageOf(...arrangement) {
   return GameStage.mount({ props: { arrangement } })
 }
@@ -131,5 +135,45 @@ describe('game stage', () => {
 
     expect(stage.pose_of('box')).toEqual(poseFrom(AWAY))
     expect(stage.moves_of('box')).toEqual([])
+  })
+})
+
+describe('journeys', () => {
+  function travellerAt(placement, journey) {
+    return { ...objectAt('box', placement), journey }
+  }
+
+  test('a new destination plays its own move, with its cue as it sets off', async () => {
+    const first = journeyTo('waiting')
+    const journey = journeyTo('current')
+    const stage = stageOf(travellerAt(HOME, first))
+
+    await rearrange(stage, travellerAt(AWAY, journey))
+
+    const [move] = stage.moves_of('box')
+    expect(move.duration()).toBe(0.25)
+    expect(move.delay()).toBe(0.1)
+    expect(move.vars.ease).toBe('none')
+    expect(journey.onStart).not.toHaveBeenCalled()
+
+    move.progress(1)
+    expect(stage.pose_of('box')).toEqual(poseFrom(AWAY))
+    expect(journey.onStart).toHaveBeenCalledTimes(1)
+    expect(first.onStart).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ['the same destination elsewhere is placed with no cue', false, 'current', 0],
+    ['with reduced motion a new destination is placed and still cues', true, 'waiting', 1]
+  ])('%s', async (_, reduced, from, cues) => {
+    motion.prefers_reduced_motion = reduced
+    const journey = journeyTo('current')
+    const stage = stageOf(travellerAt(HOME, journeyTo(from)))
+
+    await rearrange(stage, travellerAt(AWAY, journey))
+
+    expect(stage.pose_of('box')).toEqual(poseFrom(AWAY))
+    expect(stage.moves_of('box')).toEqual([])
+    expect(journey.onStart).toHaveBeenCalledTimes(cues)
   })
 })

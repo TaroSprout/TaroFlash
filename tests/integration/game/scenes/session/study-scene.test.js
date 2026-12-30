@@ -1,0 +1,212 @@
+import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from 'vite-plus/test'
+import { gsap } from 'gsap'
+import { h, nextTick, shallowRef } from 'vue'
+import { _resetGestureState } from '@/composables/ui/gestures'
+import { useStudyScene } from '@/game/scenes/session/study-scene'
+import { dealRound } from '@/game/session/round'
+import { useSession } from '@/game/session/use-session'
+import { emitSfx } from '@/sfx/bus'
+import { registerMotionEases } from '@/utils/motion/eases'
+import { motionStoreStub } from '@tests/fixtures/motion'
+import { pointerDown } from '@tests/helpers/pointer'
+import { firstArgs } from '@tests/helpers/spies'
+import { Flashcard } from '@tests/support/game/components/flashcard/flashcard'
+import { GameStage } from '@tests/support/game/stage/stage'
+
+const motion = vi.hoisted(() => ({ prefers_reduced_motion: false }))
+
+vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub(motion) }))
+
+const CARDS = ['a', 'b', 'c'].map((id) => ({
+  id,
+  front_text: `${id} front`,
+  back_text: `${id} back`
+}))
+const PHONE = { width: 400, height: 800, sidebar: 0 }
+const ROTATED = { width: 800, height: 400, sidebar: 0 }
+const CENTRE = { x: 200, y: 400, tilt: 0, scale: 1 }
+const ABOVE = { ...CENTRE, y: -359 }
+const PASSED = { ...CENTRE, x: 914, tilt: 45 }
+const FAILED = { ...CENTRE, x: -514, tilt: -45 }
+
+let stage, space, runEffect
+
+async function openTable() {
+  const round = dealRound({ cards: CARDS, stage: 1, moons: [], now: new Date(2026, 0, 10) })
+  runEffect = vi.fn()
+  space = shallowRef(PHONE)
+  const session = useSession(round, runEffect)
+  const arrangement = useStudyScene({ ...session, cards: CARDS, space })
+  const Table = () => h(GameStage.component, { arrangement: arrangement.value })
+
+  stage = GameStage.mount_within(Table, {
+    attachTo: document.body,
+    stubs: { transition: false }
+  })
+  session.send({ type: 'start' })
+  await nextTick()
+}
+
+function finish(name) {
+  for (const move of stage.moves_of(name)) move.progress(1)
+}
+
+function drag(name, dx, dy = 0) {
+  const pointer = pointerDown(stage.object(name))
+  pointer.move({ x: dx, y: dy })
+
+  return pointer
+}
+
+function swipe(name, dx) {
+  drag(name, dx).up()
+
+  return nextTick()
+}
+
+async function tap(name, next) {
+  pointerDown(stage.object(name)).up()
+
+  await vi.waitFor(() => {
+    const [card] = Flashcard.every(stage.root).slice(-1)
+    const face = card.prompt.exists() ? card.prompt : card.answer
+    for (const turn of card.turns_of(face)) turn.progress(1)
+    expect(stage.order).toContain(next)
+  })
+}
+
+function answers() {
+  return runEffect.mock.calls
+    .filter(([{ kind }]) => kind === 'save-review')
+    .map(([{ card_id, passed }]) => [card_id, passed])
+}
+
+beforeAll(registerMotionEases)
+
+beforeEach(async () => {
+  motion.prefers_reduced_motion = false
+  emitSfx.mockClear()
+  await openTable()
+})
+
+afterEach(() => {
+  stage.unmount()
+  gsap.globalTimeline.clear()
+  _resetGestureState()
+})
+
+describe('study scene', () => {
+  test('the first card comes down from above to the centre, without waiting', () => {
+    const [move] = stage.moves_of('a front')
+    expect(stage.pose_of('a front')).toEqual(ABOVE)
+    expect(move.delay()).toBe(0)
+
+    finish('a front')
+
+    expect(stage.pose_of('a front')).toEqual(CENTRE)
+    expect(stage.pose_of('b front')).toEqual(ABOVE)
+    expect(firstArgs(emitSfx)).toEqual(['nav.page-forward'])
+  })
+
+  test('a tap flips the card and another flips it back, each with its sound', async () => {
+    finish('a front')
+    emitSfx.mockClear()
+
+    await tap('a front', 'a back')
+    await tap('a back', 'a front')
+
+    expect(firstArgs(emitSfx)).toEqual(['card.flip-away', 'card.flip-back'])
+    expect(answers()).toEqual([])
+  })
+
+  test.each([
+    ['right', 80, true, PASSED, 'card.grade-good'],
+    ['left', -80, false, FAILED, 'card.grade-again']
+  ])('a swipe %s answers and sends the card off that side', async (_, dx, passed, spot, sound) => {
+    finish('a front')
+    const card = stage.object('a front')
+    emitSfx.mockClear()
+
+    await swipe('a front', dx)
+
+    expect(answers()).toEqual([['a', passed]])
+    expect(firstArgs(emitSfx)).toEqual(['gesture.zone-cross', sound])
+    expect(stage.moves_of('a front')[0].duration()).toBe(0.25)
+    expect(stage.moves_of('b front')[0].delay()).toBe(0.25)
+
+    finish('a front')
+    finish('b front')
+    expect(stage.object('a front')).toBe(card)
+    expect(stage.pose_of('a front')).toEqual(spot)
+    expect(stage.pose_of('b front')).toEqual(CENTRE)
+    expect(firstArgs(emitSfx).at(-1)).toBe('nav.page-forward')
+  })
+
+  test('a flipped card can be answered, and leaves with its answer showing', async () => {
+    finish('a front')
+    await tap('a front', 'a back')
+
+    await swipe('a back', -80)
+
+    expect(answers()).toEqual([['a', false]])
+    expect(stage.order).toEqual(['c front', 'b front', 'a back'])
+  })
+
+  test.each([
+    ['vertical', 0, 200, 'up'],
+    ['short', 50, 0, 'up'],
+    ['cancelled', 80, 0, 'cancel']
+  ])('a %s drag answers nothing, and the card returns', (_, dx, dy, release) => {
+    finish('a front')
+
+    drag('a front', dx, dy)[release]()
+    finish('a front')
+
+    expect(answers()).toEqual([])
+    expect(stage.pose_of('a front')).toEqual(CENTRE)
+  })
+
+  test('rapid answers count once each, and leave an empty table', async () => {
+    await swipe('a front', 80)
+    await swipe('a front', 80)
+    await swipe('b front', -80)
+    await swipe('c front', 80)
+    CARDS.forEach(({ front_text }) => finish(front_text))
+
+    expect(answers()).toEqual([
+      ['a', true],
+      ['b', false],
+      ['c', true]
+    ])
+    expect(runEffect.mock.lastCall[0].kind).toBe('record-round')
+    expect(stage.pose_of('a front')).toEqual(PASSED)
+    expect(stage.pose_of('b front')).toEqual(FAILED)
+    expect(stage.pose_of('c front')).toEqual(PASSED)
+  })
+
+  test('a resize puts every card in its new place at once', async () => {
+    finish('a front')
+    await swipe('a front', 80)
+    emitSfx.mockClear()
+
+    space.value = ROTATED
+    await nextTick()
+
+    expect(stage.pose_of('a front')).toEqual({ x: 1514, y: 200, tilt: 45, scale: 1 })
+    expect(stage.pose_of('b front')).toEqual({ x: 400, y: 200, tilt: 0, scale: 1 })
+    expect(stage.moves_of('b front')).toEqual([])
+    expect(firstArgs(emitSfx)).toEqual([])
+  })
+
+  test('under reduced motion the next card is there at once, and still heard', async () => {
+    motion.prefers_reduced_motion = true
+    stage.unmount()
+    await openTable()
+
+    await swipe('a front', 80)
+
+    expect(stage.pose_of('a front')).toEqual(PASSED)
+    expect(stage.pose_of('b front')).toEqual(CENTRE)
+    expect(firstArgs(emitSfx).slice(-2)).toEqual(['card.grade-good', 'nav.page-forward'])
+  })
+})

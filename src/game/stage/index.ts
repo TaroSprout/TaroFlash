@@ -1,7 +1,7 @@
 export { default as GameStage } from './index.vue'
 export { centreSpot } from './spots'
 export { useTableSpace } from './table-space'
-export type { Arrangement, Placement, StageObject } from './arrangement'
+export type { Arrangement, Drag, Journey, Move, Placement, StageObject } from './arrangement'
 export type { Spot } from './spots'
 export type { SwipeDirection } from './swipe'
 export type { TableSpace } from './table-space'
