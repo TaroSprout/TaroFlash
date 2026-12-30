@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-29T00:00:00Z
+lastUpdated: 2026-12-30T00:00:00Z
 ---
 
 # Power-up and moon card art
@@ -11,8 +11,9 @@ by name before designing or restyling either. Sections cover power-ups unless th
 
 ⚠️ This is the design target, not what ships: `src/components/items/powerup-card/` still draws the
 previous white-bordered division cards, under the previous names, and `src/components/moon-card/` the
-previous moons. The exception is `src/game/components/minor-arcana-card/`, which draws The Fool, Old
-Willow, Lotus, and The Ram in this style.
+previous moons. The exceptions are `src/game/components/minor-arcana-card/`, which draws The Fool, Old
+Willow, Lotus, and The Ram in this style, and `src/game/components/moon-card/`, which draws all six
+moons.
 
 ## The set
 
