@@ -63,8 +63,9 @@ order, then the record work. Where either is `none`, skip it.
   - **Only then set `Status` `Done` and `Finished Date` to its merge date**, so a failed retire is
     retried on the next run.
 - **Create a record**: per `Build records` in `epic-authoring.md`, from the lines given.
-- **Check Delivers**: compare the current record's `Delivers` with what the build actually delivers,
-  and drop any item it no longer does in full.
+- **Check Delivers**: compare the current record's `Delivers` with what the build actually delivers.
+  - **Drop any item it no longer does in full.**
+  - **Add each `Decided` item it delivers in full that `Delivers` lacks**, checked or not, verbatim.
 - **Set Status**: on the current record.
 
 ## Report

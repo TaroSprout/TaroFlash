@@ -50,5 +50,5 @@ How to run it:
   - **`/build` and `/refactor`**: after each sign-off, each settled answer, and each round of
     feedback that settles something.
   - **`/jam`**: after any message that settles something.
-- **Before the PR of a record with `Delivers` lines opens**, send `Check Delivers`.
+- **Before a build record's PR opens**, send `Check Delivers`, even when the record has no `Delivers`.
 - **Dispatch without asking**, then relay each edit the agent made, one line each, in your next report.
