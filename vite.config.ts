@@ -195,7 +195,11 @@ export default defineConfig({
         }
       },
       {
-        files: ['src/composables/study-session/**', 'src/game/session/round/**'],
+        files: [
+          'src/composables/study-session/**',
+          'src/game/session/round/**',
+          'src/game/session/run/**'
+        ],
         rules: {
           'no-restricted-imports': ['error', sessionDomainRestrictedImports]
         }
