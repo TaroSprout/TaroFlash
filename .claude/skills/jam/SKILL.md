@@ -31,17 +31,18 @@ lastUpdated: 2026-12-30T00:00:00Z
 - **Read more code or mocks whenever the conversation reaches something you haven't read.**
 - **Read [`mock-authoring`](../../rules/mock-authoring.md) before making or changing a mock.**
 - **Say so when a message conflicts with the epic**, naming the item, before acting on it.
-- **Say so when a message asks to change a neighbour's part**, naming the epic that owns it, before
-  changing it.
+- **Change a neighbour's part only when a message asks for it** — the one exception to
+  [Ownership](../epic/read.md#ownership) — and name the epic that owns it first.
 - **The conversation has no fixed end** — no sign-off steps, and no PR until the user asks for one.
 
 ## Shipping code
 
-When the user asks for a PR of code the conversation changed:
+When the user asks for a PR of code the conversation changed, split code that changes parts of more
+than one epic into one PR per owning epic, stacking a PR on another it needs. For each PR:
 
 1. **Create the build record** per
    [`epic-authoring`](../../rules/epic-authoring.md#build-records) and read it back. Its `Epic` is the
-   one that owns what the code changes; when that is two epics, ask which.
+   one that owns what the PR changes, and its `Delivers` and `Reshapes` hold only that epic's lines.
 2. **Open the PR and move the record to `Review`** per
    [`plan-build`'s Review step](../plan-build/core.md#step-3--review), with the change as
    `<proposal>` and the record as `<record>`.
