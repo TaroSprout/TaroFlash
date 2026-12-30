@@ -1,6 +1,6 @@
 ---
 name: build
-description: Plan, build, and open a PR for the next bite of a Notion epic, which this skill scopes first to one reviewable PR (≤600 added lines with tests) and keeps in sync through the build — or, with `--chat`, for a change already settled in this conversation. When the epic's next piece waits on undecided or unspecified items, it settles them with the user first, one at a time, measured against the epic's `Shape`. Stops for sign-off after the scope (epic only), the plan, and the build. Trigger on `/build <epic>`, "next bite of <epic>", "what's next on <epic>", and on `/build --chat`, "build what we discussed", "build that". `/refactor` wins when the refactor itself still has to be found, and `/refactor <epic>` reshapes what an epic has already built where `/build <epic>` builds its next planned bite; `/jam` wins for open-ended work on an epic; `/architect` wins for an ideal-shape audit or greenfield design. User-invoked only.
+description: Plan, build, and open a PR for the next bite of a Notion epic, which this skill scopes first to one reviewable PR (≤600 added lines with tests) and keeps in sync through the build — or, with `--chat`, for a change already settled in this conversation. When nothing left in the epic is buildable yet, it settles the undecided or unspecified items with the user first, one at a time, measured against the epic's `Shape`. Stops for sign-off after the scope (epic only), the plan, and the build. Trigger on `/build <epic>`, "next bite of <epic>", "what's next on <epic>", and on `/build --chat`, "build what we discussed", "build that". `/refactor` wins when the refactor itself still has to be found, and `/refactor <epic>` reshapes what an epic has already built where `/build <epic>` builds its next planned bite; `/jam` wins for open-ended work on an epic; `/architect` wins for an ideal-shape audit or greenfield design. User-invoked only.
 disable-model-invocation: true
 argument-hint: '<epic> | --chat [--w [--m | --b <branch>]]'
 arguments:
@@ -36,13 +36,14 @@ Write the agreed change up as `<proposal>` in the conversation's own terms, then
    for it.
 2. **Scope.** Dispatch one subagent with `scope.md` verbatim, filling only `<epic-url>` and `<base>`
    — the build's base branch, resolved per [`plan-build`](../plan-build/core.md#where) — and never
-   mention a later step to it. When it reports fog instead of a build, go to Settle. When it
-   reports a wait on a neighbour's part, name the part, its epic, and any build of it in progress,
-   and end the run. Otherwise present your own summary of its scope per
-   [`response-authoring`](../../rules/response-authoring.md) and stop for sign-off. Answer questions
-   about the scope yourself, asking that same subagent for whatever its summary doesn't hold.
-3. **Settle** — only when Scope reported fog. Talk it through with the user yourself, one fog item
-   per message, in the order Scope ranked them:
+   mention a later step to it. When it reports no build, name each neighbour's part
+   it listed, the part's epic, and any build of it in progress, then go to Settle when it listed fog
+   and end the run when it didn't. Otherwise present your own summary of its scope per
+   [`response-authoring`](../../rules/response-authoring.md), naming each blocked piece it listed and
+   what that piece waits on, and stop for sign-off. Answer questions about the scope yourself, asking
+   that same subagent for whatever its summary doesn't hold.
+3. **Settle** — only when Scope reported fog and no build. Talk it through with the user
+   yourself, one fog item per message, in the order Scope ranked them:
    - **Each message holds** what is undecided and why the next build needs it, the options with how
      each moves the feature toward `Shape`, and your recommendation set apart from the options. Fog
      about copy follows the copy rule in [`CLAUDE.md`](../../../CLAUDE.md).
