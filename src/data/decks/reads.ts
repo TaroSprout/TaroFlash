@@ -1,8 +1,8 @@
 import { and, asc, count, eq, getTableColumns, sql, type SQL } from 'drizzle-orm'
 import { driverError, typedQueries, type Executor } from '@/platform/database'
 import { defineRead } from '@/sync'
+import { withoutNulls } from '@/utils/object'
 import { cards, decks } from '../tables'
-import { withoutNulls } from '../without-nulls'
 
 type CountedDeck = Awaited<ReturnType<typeof countedDecks>>[number]
 

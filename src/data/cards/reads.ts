@@ -1,8 +1,8 @@
 import { and, asc, eq, getTableColumns } from 'drizzle-orm'
 import { driverError, typedQueries, type Executor } from '@/platform/database'
 import { defineRead } from '@/sync'
+import { withoutNulls } from '@/utils/object'
 import { cards, reviews } from '../tables'
-import { withoutNulls } from '../without-nulls'
 
 type ReviewedCard = Awaited<ReturnType<typeof reviewedCards>>[number]
 
