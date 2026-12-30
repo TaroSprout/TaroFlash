@@ -51,12 +51,19 @@ its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
 - **Make each section exactly as tall as its content.**
 - **Never add a label above a mock** — Figma already shows the frame's name there, and the two clash.
 
-## The page
+## The pages
 
-- **Keep every game mock on the Figma file's `Game` page**, card art and shared parts included.
+- **Put each game mock on the Figma file's page for its subject:**
+
+  | Page                | Holds                                                              |
+  | ------------------- | ------------------------------------------------------------------ |
+  | `Game – Shared`     | Card art, and the parts more than one page uses                    |
+  | `Game – Pouch menu` | The pouch menu                                                     |
+  | `Game – Table`      | The table, the boxes, and the books                                |
+  | `Game – Session`    | Every step of a session, from the deal to the shop, and its trials |
+
 - **Put sections that belong together in one group, 200px apart, and leave 1600px between groups** —
-  the space alone tells the groups apart. The groups are the cards, the shared parts, the table, and
-  the session.
+  the space alone tells the groups apart.
 
 ## Status bar
 

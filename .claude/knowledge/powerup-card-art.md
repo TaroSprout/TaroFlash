@@ -254,7 +254,7 @@ overlaps itself.
 
 ## Figma
 
-- File `tWBcRFMLCNaxmAN1gudaQl`, page `4963:8706`; older studies sit in section `4963:10450`
+- File `tWBcRFMLCNaxmAN1gudaQl`, page `Game – Shared` (`4963:8706`); older studies sit in section `4963:10450`
   ("Card Study").
 - `Minor Arcana` (`5267:8240`) — the current power-ups, moons, and colour swatches.
 - `Eye suit marks` (`5044:8258`) and `Shared frame` (`5044:8278`) — the suit eyes, and the shared line on
