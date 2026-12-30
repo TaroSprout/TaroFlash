@@ -32,10 +32,6 @@ async function deal() {
   await nextTick()
 }
 
-function finish(name) {
-  for (const move of stage.moves_of(name)) move.progress(1)
-}
-
 async function tapPike() {
   pointerDown(stage.object(PIKE)).up()
   await nextTick()
@@ -68,7 +64,7 @@ describe('deal scene', () => {
   test('the animal comes down from above with its sound, tilted, offering nothing yet', () => {
     expect(stage.pose_of(PIKE)).toEqual({ ...RESTING, y: -359 })
 
-    finish(PIKE)
+    stage.finish(PIKE)
 
     expect(stage.pose_of(PIKE)).toEqual(RESTING)
     expect(firstArgs(emitSfx)).toEqual(['nav.page-forward'])
@@ -76,11 +72,11 @@ describe('deal scene', () => {
   })
 
   test('a tap raises and straightens it, with its line and Play', async () => {
-    finish(PIKE)
+    stage.finish(PIKE)
     emitSfx.mockClear()
 
     await tapPike()
-    finish(PIKE)
+    stage.finish(PIKE)
 
     const target = formatCount(live.value.session.round.target)
     expect(stage.pose_of(PIKE)).toEqual(RAISED)
@@ -95,7 +91,7 @@ describe('deal scene', () => {
 
   test('a second tap changes nothing, in silence', async () => {
     await tapPike()
-    finish(PIKE)
+    stage.finish(PIKE)
     emitSfx.mockClear()
 
     await tapPike()
@@ -108,7 +104,7 @@ describe('deal scene', () => {
 
   test('Play sends it straight to the pile at medium size, then brings the first card down', async () => {
     await tapPike()
-    finish(PIKE)
+    stage.finish(PIKE)
 
     await play()
 
@@ -117,15 +113,15 @@ describe('deal scene', () => {
     expect(offered()).toEqual([null, null])
     expect(arriving.delay()).toBe(leaving.duration())
 
-    finish(PIKE)
-    finish('a front')
+    stage.finish(PIKE)
+    stage.finish('a front')
     expect(stage.pose_of(PIKE)).toEqual(PLAYED)
     expect(stage.pose_of('a front')).toEqual({ ...RESTING, y: 423.2, tilt: 0 })
   })
 
   test('a resize puts it in its new place at once', async () => {
     await tapPike()
-    finish(PIKE)
+    stage.finish(PIKE)
 
     space.value = ROTATED
     await nextTick()

@@ -17,7 +17,11 @@ const input = useStageInput(stage, director, () => arrangement)
 const objects = computed(() => backToFront(arrangement))
 
 onMounted(() => director.direct(arrangement))
-onUpdated(() => director.direct(arrangement))
+
+onUpdated(() => {
+  input.checkHold()
+  director.direct(arrangement)
+})
 </script>
 
 <template>

@@ -3,6 +3,7 @@ import { createApp } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { useShortcutStore } from '@/stores/shortcut-store'
+import { keydownEvent } from '@tests/helpers/keyboard'
 
 /**
  * Mounts a host component that calls `useShortcutStore()` during setup, so
@@ -21,8 +22,8 @@ function withMountedStore() {
   return { store, app }
 }
 
-function keydown(key, opts = {}) {
-  const ev = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...opts })
+function keydown(key, opts) {
+  const ev = keydownEvent(key, opts)
   vi.spyOn(ev, 'preventDefault')
   vi.spyOn(ev, 'stopPropagation')
   document.dispatchEvent(ev)

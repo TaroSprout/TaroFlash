@@ -34,4 +34,8 @@ export class GameStage extends Section {
 
     return gsap.getTweensOf(el).filter((tween) => tween.isActive() || tween.progress() < 1)
   }
+
+  finish(name) {
+    for (const move of this.moves_of(name)) move.progress(1)
+  }
 }
