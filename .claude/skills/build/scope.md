@@ -4,12 +4,14 @@ Read every tab of the epic page, then every Task Board row whose `Epic` is this 
 on branch `<base>` — read it with `git show <base>:<path>` and `git grep <pattern> <base>`, never
 from the working tree. Notion access and field meanings: `.claude/rules/task-board-schema.md`.
 
-- **Buildable** means described by `Shape`, `Mock`, or a checked `Decided` item, and not yet on
-  `<base>`. An unchecked `Decided` item, and anything in `Fog` or `Graveyard`, is not buildable.
+- **Buildable** means described by `Shape`, a settled mock, or a checked `Decided` item, and not
+  yet on `<base>`. An unchecked `Decided` item, a mock marked `in progress`, and anything in `Fog`
+  or `Graveyard` are not buildable.
 - **Scope nothing that breaks `Principles`**, and name things as `Naming` does.
-- **Fog** is an unchecked `Decided` item, a bullet in the `Fog` tab, a place where `Shape` and the
-  code on `<base>` disagree, or two epic items that contradict each other. Two conflicting
-  `Decided` items are not fog: `Decided` is append-only, so the later one wins.
+- **Fog** is an unchecked `Decided` item, a mock marked `in progress`, a bullet in the
+  `Fog` tab, a place where `Shape` and the code on `<base>` disagree, or two epic items that
+  contradict each other. Two conflicting `Decided` items are not fog: `Decided` is append-only, so
+  the later one wins.
 - **Pick the piece that has to land before the most other remaining work**, fog-blocked work
   included, breaking ties toward foundations over polish.
 - **When that piece waits on fog, scope no build.** List the fog it waits on, most remaining work

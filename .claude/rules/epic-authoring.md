@@ -72,8 +72,14 @@ Graveyard
   out.**
 - **`Mock`**: the mock's link and files, then a `### Values` heading holding every pixel size, ink,
   and duration, grouped by surface — no other page restates a value.
+  - **A mock still changing gets one link marked `in progress` and no values;** its values go in once
+    the user says it's settled.
 - **`Decided`**: one to-do per decision, its text the decision alone — no question, options, or
   rationale.
+  - **An item states only what the settled mock can't show** — a rule, a behaviour, scope, or how
+    it's built.
+    - Bad: `The shop's handbill is black ink on paper.`
+    - Good: `Stickers are sold only as whole sheets.`
   - **A checked item is approved; an unchecked one is proposed and waits on the user.**
   - **Only the user checks an item.**
   - **A checked item no single build could finish moves out of `Decided`** — to `Shape`,
@@ -85,9 +91,12 @@ Graveyard
 - **`Fog`**: one question-shaped bullet per patch of in-scope fog, saying why it's still
   fog where you know.
   - **A settled patch's bullet is deleted** once it lands as a `Decided` item or a scoped build.
+  - **A question about how something already being mocked should look stays out** — the mock answers
+    it.
 - **`Graveyard`**: one line plus why per piece of work ruled past the epic's goal; it never returns.
-- **Never resolve a taste decision on the user's behalf** — copy, an icon, a feel, a layout goes to
-  `Decided` unchecked or `Fog`.
+  - **A rejected version of a mock stays out.**
+- **Never resolve a taste decision on the user's behalf** — one about something being mocked is
+  settled in the mock, and any other goes to `Decided` unchecked or `Fog`.
 
 ## New epics
 
