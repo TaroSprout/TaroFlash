@@ -70,6 +70,10 @@ export function useStageInput(
     target?.onAim?.()
   }
 
+  function checkHold() {
+    if (!findTarget()?.onSwipe) drop()
+  }
+
   function drop() {
     const latest = arrangement()
     director.letGo(latest)
@@ -85,5 +89,5 @@ export function useStageInput(
     if (direction) target?.onSwipe?.(direction)
   }
 
-  return { clearPress, press }
+  return { clearPress, press, checkHold }
 }

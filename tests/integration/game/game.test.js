@@ -14,7 +14,7 @@ import { registerMotionEases } from '@/utils/motion/eases'
 import { formatCount } from '@/utils/number'
 import { pressKey } from '@tests/helpers/keyboard'
 import { measurementOf } from '@tests/helpers/layout-measurement'
-import { pointerDown } from '@tests/helpers/pointer'
+import { dragBy, pointerDown } from '@tests/helpers/pointer'
 import { firstArgs, spies } from '@tests/helpers/spies'
 import { Game } from '@tests/support/game/game'
 
@@ -595,6 +595,24 @@ describe('studying by keyboard', () => {
     expect(pressed).toEqual(swiped)
     expect(Math.sign(pressed.tilt)).toBe(Math.sign(dx))
     expect(answerSounds()).toEqual([sound, sound])
+  })
+
+  test('sends a held card off at once, and the pointer has no more hold on it', async () => {
+    await startSampleRound()
+    stage.finish(FIRST_CARD)
+    const pointer = dragBy(stage.object(FIRST_CARD), { x: -30, y: 0 })
+    emitSfx.mockClear()
+
+    await press('ArrowRight')
+    const answered = headingOf(FIRST_CARD)
+    pointer.move({ x: -80, y: 0 })
+    pointer.up()
+    await nextTick()
+
+    expect(Math.sign(answered.tilt)).toBe(1)
+    expect(stage.pose_of(FIRST_CARD)).toEqual(answered)
+    expect(answerSounds()).toEqual(['card.grade-good'])
+    expect(stage.order).toContain(SECOND_CARD)
   })
 
   test('does nothing before Play, or once the round is over', async () => {
