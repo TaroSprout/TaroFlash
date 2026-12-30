@@ -5,54 +5,50 @@ no `SKILL.md` on purpose — nothing invokes it except those three.
 
 - **[`read.md`](./read.md)** is what to read of an epic and its neighbours, and who owns a part. The
   brief of every subagent working on an epic points there too.
+- **[`write.md`](./write.md)** is the brief of the epic agent, the only thing that writes an epic or a
+  build record.
 
 ## Resolve the epic
 
 Resolve a name against the Epic Board (→ [`task-board-schema`](../../rules/task-board-schema.md)). No
 match, or more than one, stops and asks.
 
-## Close merged builds
+## The epic agent
 
-For each of the epic's build records in `Review`, find its PR with
-`gh pr list --state merged --search "TARO-<ID> in:title"`. For a merged one:
+Never write an epic or a build record yourself. Dispatch a subagent with [`write.md`](./write.md)
+verbatim, filling only its placeholders:
 
-- **First retire the `Decided` items its record delivers and apply its `Reshapes` to `Shape`**, per
-  [`epic-authoring`](../../rules/epic-authoring.md#tabs), and read the epic back.
-- **Only then set `Status` `Done` and `Finished Date` to its merge date**, read back per
-  [`task-board-schema`](../../rules/task-board-schema.md), so a failed retire is retried on the next
-  run.
-- **Name each retired item and `Shape` edit** in one line in your next report.
+- **`<epic-url>`**: the epic the skill was invoked on.
+- **`<record>`**: the current build record's `TARO-<ID>` and Notion URL, or `none`.
+- **`<settled>`**: one bullet per thing settled since the last dispatch, in the order it was settled,
+  quoting the user's words wherever wording matters, or `none`.
+- **`<record-work>`**: `none`, or one bullet per job:
+  - `Close merged builds`
+  - `Create a record`, with its epic, its title, and its `Done when`, `Delivers`, and `Reshapes` lines
+  - `Check Delivers`, with what the build actually delivers
+  - `Set Status`, with the new status
+
+How to run it:
+
+- **Dispatch a fresh agent every time**, never a resumed one.
+- **Never run two at once**, even when they write to different epics. Hold whatever settles while one
+  runs, and send it once that one reports.
+- **Wait for the agent only when the next step reads the epic or needs its result**; otherwise run it
+  in the background. Always wait for:
+  - merged builds closed, before scoping or proposing;
+  - settled fog, before asking the user to check it or scoping again;
+  - a new record, before its ID is used;
+  - the `Delivers` check, before the PR opens.
+- **Put each question it returns to the user**, and send the answer in the next dispatch.
 
 ## Keep the epic in sync
 
-Whenever a scope, plan, build, sign-off, feedback, or message settles something, write it per
-[`epic-authoring`](../../rules/epic-authoring.md) before the next step or reply:
-
-- **Write to the epic that owns the subject** (→ [Ownership](./read.md#ownership)), even when the
-  skill was invoked on another.
-- **A subject no epic owns, or two do** → ask the user which epic owns it, then add it to that epic's
-  `Owns` before writing the rest.
-- **A decision** → an unchecked `Decided` item, even when the user stated it.
-  - **`Decided` is append-only: a new item goes at the end of the list**, never between existing
-    ones.
-  - **Changing a decision deletes the old item and appends the new one** — never edit an item in
-    place. When the old item is in this build's record's `Delivers`, swap it there too.
-  - **Before the build's PR opens, check the record's `Delivers` against what the build actually
-    delivers** and drop any item it no longer does in full.
-  - **Before appending, read the whole list for items the new one conflicts with**, and delete each.
-  - **A later item overrides an earlier one it conflicts with**, so a conflict missed on append is
-    settled by order, not fog.
-  - **Collapse the log on every write: items that state one decision merge into one appended
-    item**, and the originals are deleted.
-  - **A merged item stays checked only when every item it replaces was checked and it adds
-    nothing**; a merge that changes meaning goes in unchecked.
-- **Feedback on how a mock looks** → follow [`epic-authoring`](../../rules/epic-authoring.md#tabs).
-- **A change to how the feature hangs together** → `Shape`.
-- **A difference between the app and `Shape` found or closed** → `Current state`.
-- **A product name or term** → `Naming`.
-- **A limit every future idea has to fit** → `Principles`.
-- **Work ruled past the epic's goal** → `Graveyard`.
-- **A change to who owns a part** → `Owns`, in both epics.
-- **A cleared patch of fog** → delete its `Fog` bullet.
-
-Write without asking, then name each edit in one line in your next report.
+- **Decide what is settled yourself.** An idea the user is still weighing is not settled — never send
+  it as a decision.
+- **Dispatch the epic agent at each checkpoint**, with everything settled since the last one — never
+  one agent per decision, and none when there is nothing to write:
+  - **`/build` and `/refactor`**: after each sign-off, each settled answer, and each round of
+    feedback that settles something.
+  - **`/jam`**: after any message that settles something.
+- **Before a build record's PR opens**, send `Check Delivers`, even when the record has no `Delivers`.
+- **Dispatch without asking**, then relay each edit the agent made, one line each, in your next report.

@@ -32,7 +32,8 @@ Write the agreed change up as `<proposal>` in the conversation's own terms, then
 
 ## From an epic
 
-1. **[Close merged builds](../epic/core.md#close-merged-builds).**
+1. **Close merged builds** by dispatching [the epic agent](../epic/core.md#the-epic-agent), and wait
+   for it.
 2. **Scope.** Dispatch one subagent with `scope.md` verbatim, filling only `<epic-url>` and `<base>`
    — the build's base branch, resolved per [`plan-build`](../plan-build/core.md#where) — and never
    mention a later step to it. When it reports fog instead of a build, go to Settle. When it
@@ -48,18 +49,18 @@ Write the agreed change up as `<proposal>` in the conversation's own terms, then
    - **An unchecked `Decided` item comes up only when it is in the blocking fog.**
    - **Never settle a mock that is missing or isn't `Ready for dev` in chat** — name it and what waits
      on it, and leave it to the user. When only mocks still block, end the run.
-   - **Write each answer to the epic** per
-     [Keep the epic in sync](../epic/core.md#keep-the-epic-in-sync) before the next item.
-   - **Stop settling** once every blocking item has an answer. Ask the user to check the new
-     `Decided` items, then send the scope subagent back to re-read the epic and scope again — it may
-     report fog again, which Settles again.
+   - **Send each answer to the epic** per
+     [Keep the epic in sync](../epic/core.md#keep-the-epic-in-sync).
+   - **Stop settling** once every blocking item has an answer and the epic agent has written them all.
+     Ask the user to check the new `Decided` items, then send the scope subagent back to re-read the
+     epic and scope again — it may report fog again, which Settles again.
    - **The user may end the run at any item.** Report what was settled and what still blocks; no
      record, no build.
 4. **Record.** On sign-off, ask the scope subagent for the build as one line in product terms and its
    product-observable `Done when` criteria, one pass/fail line each, and the `Decided` items the
    build delivers in full, checked or not, each verbatim, and what it leaves for later builds, one
-   line each with why it waits, then create the build record per
-   [`epic-authoring`](../../rules/epic-authoring.md#build-records) and read it back.
+   line each with why it waits. Then have [the epic agent](../epic/core.md#the-epic-agent) create the
+   build record from the first three, and wait for its ID.
 5. **Hand over** the signed-off scope, with its leaves-for-later lines, as `<proposal>`, the
    record as `<record>`, and the epic's URL as `<epic-url>`.
 
