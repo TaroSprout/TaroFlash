@@ -49,4 +49,13 @@ describe('animal card', () => {
 
     expect(card.attr('style')).toContain('width: 314px')
   })
+
+  test.each([
+    ['resting', false, 'shadow-dealt'],
+    ['raised', true, 'shadow-raised']
+  ])('casts only its %s shadow', (_, is_raised, shadow) => {
+    const { root } = AnimalCard.mount({ props: { animal: 'the_hare', is_raised } })
+
+    expect(root.classes().filter((name) => name.startsWith('shadow-'))).toEqual([shadow])
+  })
 })

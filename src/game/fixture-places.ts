@@ -19,18 +19,26 @@ export function pouchPlace({ sidebar }: TableSpace) {
   return { right: `${POUCH_RIGHT}px`, top: `${top}px` }
 }
 
+function lineRight({ width }: TableSpace) {
+  const pouch_left = width - POUCH_RIGHT - POUCH_SIZE + POUCH_ART_LEFT
+
+  return pouch_left - POUCH_GAP - LEAN
+}
+
+export function lineMaxWidth(space: TableSpace) {
+  return lineRight(space) - EDGE_GAP
+}
+
 export function linePlace(
   { over, cards_right }: Pick<SceneLine, 'over' | 'cards_right'>,
-  { width, cutout }: TableSpace
+  space: TableSpace
 ) {
-  const pouch_left = width - POUCH_RIGHT - POUCH_SIZE + POUCH_ART_LEFT
-  const right = pouch_left - POUCH_GAP - LEAN
+  const right = lineRight(space)
   const left = cards_right === undefined ? EDGE_GAP : Math.max(EDGE_GAP, cards_right + CARDS_GAP)
-  const top = cutout > 0 ? cutout + TIP_BELOW_CUTOUT : TIP_FROM_TOP
+  const top = space.cutout > 0 ? space.cutout + TIP_BELOW_CUTOUT : TIP_FROM_TOP
 
   return {
     top: `${top}px`,
-    maxWidth: `${right - EDGE_GAP}px`,
     transform: `translateX(min(max(${over}px - 50%, ${left}px), ${right}px - 100%))`
   }
 }

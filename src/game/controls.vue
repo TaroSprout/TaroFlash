@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import DealerBubble from './components/dealer-bubble/index.vue'
 import InkedButton from './components/inked-button/index.vue'
 import Pouch from './components/pouch/index.vue'
-import { linePlace, pouchPlace } from './fixture-places'
+import { lineMaxWidth, linePlace, pouchPlace } from './fixture-places'
 import type { TableSpace } from './stage'
 import type { SceneAction, SceneLine } from './use-game'
 
@@ -17,6 +17,7 @@ type GameControlsProps = {
 const { space, has_pouch, action, line } = defineProps<GameControlsProps>()
 
 const pouch_style = computed(() => pouchPlace(space))
+const line_max_width = computed(() => lineMaxWidth(space))
 const line_style = computed(() => (line ? linePlace(line, space) : undefined))
 
 const action_style = computed(() => {
@@ -37,7 +38,7 @@ const action_style = computed(() => {
       class="absolute left-0 w-max"
       :style="line_style"
     >
-      <dealer-bubble :thoughts="line.thoughts" />
+      <dealer-bubble :thoughts="line.thoughts" :max_width="line_max_width" />
     </div>
     <div
       v-if="action"

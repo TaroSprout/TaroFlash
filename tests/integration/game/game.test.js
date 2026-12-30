@@ -90,15 +90,29 @@ async function swipe(name, dx) {
   await nextTick()
 }
 
-async function playSampleRound(dx) {
+async function startSampleRound() {
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  const [{ animal }] = openRun().dealt
+  const name = t(`animal-card.${animal}.name`)
   mountStage(SampleRound)
   measureScreen()
   await nextTick()
+
+  await tap(name)
+  await game.controls.action.trigger('click')
+
+  return name
+}
+
+async function playSampleRound(dx) {
+  const name = await startSampleRound()
 
   for (const { front_text } of SAMPLE_CARDS) {
     expect(game.controls.action.exists).toBe(false)
     await swipe(front_text, dx)
   }
+
+  return name
 }
 
 function doorTo(place, goTo, placement = HOME) {
@@ -429,9 +443,7 @@ describe('opening a place', () => {
 
 describe('the sample session', () => {
   test('brings its first card down from above to the centre, over the slotted cards', async () => {
-    mountStage(SampleRound)
-    measureScreen()
-    await nextTick()
+    await startSampleRound()
     const above = stage.pose_of(FIRST_CARD)
 
     const [move] = stage.moves_of(FIRST_CARD)
@@ -458,13 +470,10 @@ describe('the sample session', () => {
   })
 
   test('has the dealer say what the missed round asked and what it got', async () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0)
-    const [{ animal }] = openRun(() => 0).dealt
     const run = sampleRun()
     const { target } = dealFrom(run, { cards: SAMPLE_CARDS, now: new Date() })
-    const name = t(`animal-card.${animal}.name`)
 
-    await playSampleRound(-80)
+    const name = await playSampleRound(-80)
 
     const said = game.controls.bubble.thoughts.map((thought) => thought.text())
     expect(said).toEqual([`${name} asked ${formatCount(target)}.`, 'It got 0.'])

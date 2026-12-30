@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import Game from '@/game/game.vue'
 import type { Place } from '@/game/place'
-import { useStudyScene } from '@/game/scenes/session/study-scene'
+import { useSessionScene } from '@/game/scenes/session/session-scene'
 import type { Session, SessionEffect } from '@/game/session/machine'
 import { loadoutOf, type LiveRun } from '@/game/session/run'
 import { useRun } from '@/game/session/use-run'
@@ -27,13 +27,16 @@ function openSampleSession(goTo: GoTo): Scene {
   const loadout = loadoutOf(run, held_ids)
   const space = useTableSpace()
   const { live, session, send } = useRun(run, { cards: SAMPLE_CARDS, now }, logEffect)
-  const arrangement = useStudyScene({ session, send, cards: SAMPLE_CARDS, space })
-  const action = computed(() => endingAction(session.value, space.value, goTo))
-  const line = computed(() => missedLine(live.value, space.value))
+  const scene = useSessionScene({ live, session, send, cards: SAMPLE_CARDS, space })
+
+  const action = computed(
+    () => scene.action?.value ?? endingAction(session.value, space.value, goTo)
+  )
+  const line = computed(() => scene.line?.value ?? missedLine(live.value, space.value))
 
   send({ type: 'slot', loadout })
 
-  return { arrangement, action, line, onDrawn: () => send({ type: 'start' }) }
+  return { ...scene, action, line }
 }
 
 function endingAction(session: Session, space: TableSpace | null, goTo: GoTo): SceneAction | null {

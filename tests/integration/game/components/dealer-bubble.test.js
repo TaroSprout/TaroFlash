@@ -10,7 +10,7 @@ const thoughts = [
 
 describe('dealer bubble', () => {
   test('gives each thought its own paragraph, spaced exactly as written', () => {
-    const bubble = DealerBubble.mount({ props: { thoughts } })
+    const bubble = DealerBubble.mount({ props: { thoughts, max_width: 262 } })
     const paragraphs = bubble.thoughts.map(({ element }) => [element.tagName, element.textContent])
 
     expect(paragraphs).toEqual([
@@ -20,7 +20,7 @@ describe('dealer bubble', () => {
   })
 
   test('colours only the target phrase', () => {
-    const bubble = DealerBubble.mount({ props: { thoughts } })
+    const bubble = DealerBubble.mount({ props: { thoughts, max_width: 262 } })
     const coloured = bubble.phrases.filter((phrase) => phrase.classes(TARGET_COLOUR))
 
     expect(coloured.map((phrase) => phrase.text())).toEqual(['300'])
