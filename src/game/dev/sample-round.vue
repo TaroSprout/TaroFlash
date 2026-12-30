@@ -3,8 +3,8 @@ import Game from '@/game/game.vue'
 import type { Place } from '@/game/place'
 import { useStudyScene } from '@/game/scenes/session/study-scene'
 import type { SessionEffect } from '@/game/session/machine'
-import { dealFrom, loadoutOf } from '@/game/session/run'
-import { useSession } from '@/game/session/use-session'
+import { loadoutOf } from '@/game/session/run'
+import { useRun } from '@/game/session/use-run'
 import { useTableSpace } from '@/game/stage'
 import type { Scene } from '@/game/use-game'
 import logger from '@/utils/logger'
@@ -22,9 +22,8 @@ function openSampleSession(): Scene {
   const run = sampleRun()
   const held_ids = run.power_ups.map(({ id }) => id)
   const loadout = loadoutOf(run, held_ids)
-  const round = dealFrom(run, { cards: SAMPLE_CARDS, now })
   const space = useTableSpace()
-  const { session, send } = useSession(round, logEffect)
+  const { session, send } = useRun(run, { cards: SAMPLE_CARDS, now }, logEffect)
   const arrangement = useStudyScene({ session, send, cards: SAMPLE_CARDS, space })
 
   send({ type: 'slot', loadout })

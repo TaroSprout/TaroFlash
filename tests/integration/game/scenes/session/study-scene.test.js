@@ -3,8 +3,8 @@ import { gsap } from 'gsap'
 import { h, nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
 import { useStudyScene } from '@/game/scenes/session/study-scene'
-import { dealRound } from '@/game/session/round'
-import { useSession } from '@/game/session/use-session'
+import { openRun } from '@/game/session/run'
+import { useRun } from '@/game/session/use-run'
 import { emitSfx } from '@/sfx/bus'
 import { registerMotionEases } from '@/utils/motion/eases'
 import { motionStoreStub } from '@tests/fixtures/motion'
@@ -36,13 +36,13 @@ const FAILED = { ...CENTRE, x: -514, tilt: -45 }
 let stage, space, send, runEffect
 
 function layTable({ screen = PHONE, loadout } = {}) {
-  const round = dealRound({ cards: CARDS, stage: 1, moons: [], now: new Date(2026, 0, 10) })
+  const now = new Date(2026, 0, 10)
   runEffect = vi.fn()
   space = shallowRef(screen)
-  const session = useSession(round, runEffect)
-  send = session.send
+  const { session, send: sendInput } = useRun(openRun(), { cards: CARDS, now }, runEffect)
+  send = sendInput
   if (loadout) send({ type: 'slot', loadout })
-  const arrangement = useStudyScene({ ...session, cards: CARDS, space })
+  const arrangement = useStudyScene({ session, send, cards: CARDS, space })
   const Table = () => h(GameStage.component, { arrangement: arrangement.value })
 
   stage = GameStage.mount_within(Table, {
