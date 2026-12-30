@@ -1,8 +1,14 @@
 import { computed, effectScope, onScopeDispose, shallowRef, type EffectScope, type Ref } from 'vue'
 import type { Place } from './place'
-import type { Arrangement } from './stage'
+import type { Arrangement, Spot } from './stage'
 
-export type Scene = { arrangement: Readonly<Ref<Arrangement>>; onDrawn?: () => void }
+export type SceneAction = { label: string; spot: Spot; onPress: () => void }
+
+export type Scene = {
+  arrangement: Readonly<Ref<Arrangement>>
+  action?: Readonly<Ref<SceneAction | null>>
+  onDrawn?: () => void
+}
 
 export type GoTo = (place: Place) => void
 
@@ -19,6 +25,7 @@ export function useGame(first: Place, openScene: OpenScene) {
 
   const place = computed(() => current.value.place)
   const arrangement = computed(() => current.value.scene?.arrangement.value ?? EMPTY_TABLE)
+  const action = computed(() => current.value.scene?.action?.value ?? null)
 
   onScopeDispose(() => current.value.scope.stop())
 
@@ -42,5 +49,5 @@ export function useGame(first: Place, openScene: OpenScene) {
     current.value.scene?.onDrawn?.()
   }
 
-  return { place, arrangement, goTo, markDrawn }
+  return { place, arrangement, action, goTo, markDrawn }
 }

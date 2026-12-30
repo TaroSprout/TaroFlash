@@ -2,6 +2,7 @@ import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from 'vi
 import { gsap } from 'gsap'
 import { h, nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
+import { SAMPLE_CARDS } from '@/game/dev/sample-cards'
 import SampleRound from '@/game/dev/sample-round.vue'
 import GameComponent from '@/game/game.vue'
 import { createLayoutContext } from '@/layout-context'
@@ -37,6 +38,14 @@ function sceneOf(objects, onDrawn) {
   return { arrangement: shallowRef(objects), onDrawn }
 }
 
+function actionOf(label, onPress = vi.fn()) {
+  return { label, spot: HOME, onPress }
+}
+
+function offering(action, objects = []) {
+  return { ...sceneOf(objects), action }
+}
+
 function mountStage(Host) {
   game = Game.mount_within(Host, { attachTo: document.body })
   stage = game.stage
@@ -58,6 +67,26 @@ function tap(name) {
   pointerDown(stage.object(name)).up()
 
   return nextTick()
+}
+
+async function swipe(name, dx) {
+  vi.advanceTimersByTime(1)
+  const pointer = pointerDown(stage.object(name))
+  pointer.move({ x: dx, y: 0 })
+  pointer.up()
+
+  await nextTick()
+}
+
+async function playSampleRound(dx) {
+  mountStage(SampleRound)
+  measureScreen()
+  await nextTick()
+
+  for (const { front_text } of SAMPLE_CARDS) {
+    expect(game.controls.action.exists).toBe(false)
+    await swipe(front_text, dx)
+  }
 }
 
 function doorTo(place, goTo, placement = HOME) {
@@ -244,6 +273,55 @@ describe('the layers', () => {
   })
 })
 
+describe('the action a place offers', () => {
+  test('is on screen for as long as the place offers it', async () => {
+    const action = shallowRef(null)
+    openMeasured(TABLE, { table: () => offering(action) })
+    expect(stage.exists).toBe(true)
+    expect(game.controls.action.exists).toBe(false)
+
+    action.value = actionOf('Collect')
+    await nextTick()
+    expect(game.controls.action.label.text()).toBe('Collect')
+
+    action.value = null
+    await nextTick()
+    expect(game.controls.action.exists).toBe(false)
+  })
+
+  test('goes with the place, even if the place left behind offers it again', async () => {
+    const action = shallowRef(null)
+    const table = (goTo) => {
+      action.value = actionOf('Collect', () => goTo(BOX))
+      return offering(action)
+    }
+    openMeasured(TABLE, { table })
+
+    await game.controls.action.trigger('click')
+    expect(stage.exists).toBe(true)
+    expect(game.controls.action.exists).toBe(false)
+
+    action.value = actionOf('Leave')
+    await nextTick()
+    expect(game.controls.action.exists).toBe(false)
+  })
+
+  test('gives way to the next place’s own', async () => {
+    const onPress = vi.fn()
+    openMeasured(TABLE, {
+      table: (goTo) => offering(shallowRef(actionOf('Collect', () => goTo(BOX)))),
+      box: () => offering(shallowRef(actionOf('Leave', onPress)))
+    })
+
+    await game.controls.action.trigger('click')
+    expect(game.controls.action.label.text()).toBe('Leave')
+    expect(onPress).not.toHaveBeenCalled()
+
+    await game.controls.action.trigger('click')
+    expect(onPress).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('opening a place', () => {
   test('straight away has everything settled', () => {
     openMeasured(BOX, doorsBetween([], [objectAt('book', HOME)]))
@@ -319,5 +397,20 @@ describe('the sample session', () => {
     expect(above.y).toBeLessThan(0)
     expect(stage.pose_of(FIRST_CARD)).toEqual({ x: 200, y: 346.5, tilt: 0, scale: 1 })
     expect(stage.order).toEqual(expect.arrayContaining(['The Fool', 'Old Willow', 'Lotus']))
+  })
+
+  test.each([
+    ['Collect', 'all right', 80],
+    ['Leave', 'all wrong', -80]
+  ])('ends on %s when the answers are %s, which empties the table', async (label, _, dx) => {
+    await playSampleRound(dx)
+    expect(game.controls.action.label.text()).toBe(label)
+    expect(game.controls.pouch.exists).toBe(true)
+
+    await game.controls.action.trigger('click')
+
+    expect(stage.order).toEqual([])
+    expect(game.controls.action.exists).toBe(false)
+    expect(game.controls.pouch.exists).toBe(false)
   })
 })
