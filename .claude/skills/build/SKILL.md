@@ -52,9 +52,8 @@ Write the agreed change up as `<proposal>` in the conversation's own terms, then
    - **Send each answer to the epic** per
      [Keep the epic in sync](../epic/core.md#keep-the-epic-in-sync).
    - **Stop settling** once every blocking item has an answer and the epic agent has written them all.
-     Ask the user to check the new
-     `Decided` items, then send the scope subagent back to re-read the epic and scope again — it may
-     report fog again, which Settles again.
+     Ask the user to check the new `Decided` items, then send the scope subagent back to re-read the
+     epic and scope again — it may report fog again, which Settles again.
    - **The user may end the run at any item.** Report what was settled and what still blocks; no
      record, no build.
 4. **Record.** On sign-off, ask the scope subagent for the build as one line in product terms and its

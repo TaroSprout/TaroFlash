@@ -41,7 +41,8 @@ When the user asks for a PR of code the conversation changed, split code that ch
 than one epic into one PR per owning epic, stacking a PR on another it needs. For each PR:
 
 1. **Have [the epic agent](../epic/core.md#the-epic-agent) create the build record**, and wait for its
-   ID. Its `Epic` is the one that owns what the PR changes, and its `Delivers` and `Reshapes` hold only that epic's lines.
+   ID. Its `Epic` is the one that owns what the PR changes, and its `Delivers` and
+   `Reshapes` hold only that epic's lines.
 2. **Open the PR and move the record to `Review`** per
    [`plan-build`'s Review step](../plan-build/core.md#step-3--review), with the change as
    `<proposal>` and the record as `<record>`.

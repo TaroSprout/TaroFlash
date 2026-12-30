@@ -47,8 +47,8 @@ How to run it:
   it as a decision.
 - **Dispatch the epic agent at each checkpoint**, with everything settled since the last one — never
   one agent per decision, and none when there is nothing to write:
-  - **`/build`**: after each sign-off, each settled answer, and each round of feedback
-    that settles something.
+  - **`/build` and `/refactor`**: after each sign-off, each settled answer, and each round of
+    feedback that settles something.
   - **`/jam`**: after any message that settles something.
 - **Before the PR of a record with `Delivers` lines opens**, send `Check Delivers`.
 - **Dispatch without asking**, then relay each edit the agent made, one line each, in your next report.

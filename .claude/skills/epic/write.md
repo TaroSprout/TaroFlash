@@ -44,8 +44,8 @@ order, then the record work. Where either is `none`, skip it.
 - **Feedback on how a mock looks** → follow `Tabs` in `epic-authoring.md`.
 - **A new mock, or one newly marked `Ready for dev`** → `Mock`.
 - **A change to how the feature hangs together** → `Shape`.
-- **A line marked `Reshape`**, a `Shape` edit the current build makes → the current build record's `Reshapes`, never `Shape`; it reaches
-  `Shape` when the build merges.
+- **A line marked `Reshape`**, a `Shape` edit the current build makes → the current build record's
+  `Reshapes`, never `Shape`; it reaches `Shape` when the build merges.
 - **A difference between the app and `Shape` found or closed** → `Current state`.
 - **A product name or term** → `Naming`.
 - **A limit every future idea has to fit** → `Principles`.
