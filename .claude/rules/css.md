@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-08-28T23:00:23Z
+lastUpdated: 2026-12-29T00:00:00Z
 paths:
   - 'src/**/*.vue'
 ---
@@ -41,6 +41,7 @@ When you do reach for a `<style>` block:
 - `text-base` is the floor for anything a user reads (body copy, descriptions, labels, metadata,
   captions) — scale hierarchy upward (`text-lg`, `text-xl`), never below base.
 - Only genuinely trivial subtext (a version number, a build hash) may go smaller than `text-base`.
+- A name on a card's face in `src/game/components/` keeps its mock's size, even below `text-base`.
 - **Inputs must never go below `text-base` (16px)** — mobile Safari auto-zooms the viewport when
   focusing a smaller field, yanking the layout mid-form.
 

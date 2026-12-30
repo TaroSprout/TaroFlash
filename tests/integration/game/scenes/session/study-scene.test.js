@@ -24,18 +24,24 @@ const CARDS = ['a', 'b', 'c'].map((id) => ({
 }))
 const PHONE = { width: 400, height: 800, sidebar: 0 }
 const ROTATED = { width: 800, height: 400, sidebar: 0 }
+const MOBILE = { width: 390, height: 844, sidebar: 0 }
+const DUO_CLOSED = { width: 466, height: 678, sidebar: 84 }
+const SLOTTED = ['The Fool', 'Old Willow', 'Lotus']
+const LOADOUT = ['the_fool', 'old_willow', 'lotus'].map((key) => ({ key, level: 1 }))
 const CENTRE = { x: 200, y: 400, tilt: 0, scale: 1 }
 const ABOVE = { ...CENTRE, y: -359 }
 const PASSED = { ...CENTRE, x: 914, tilt: 45 }
 const FAILED = { ...CENTRE, x: -514, tilt: -45 }
 
-let stage, space, runEffect
+let stage, space, send, runEffect
 
-async function openTable() {
+function layTable({ screen = PHONE, loadout } = {}) {
   const round = dealRound({ cards: CARDS, stage: 1, moons: [], now: new Date(2026, 0, 10) })
   runEffect = vi.fn()
-  space = shallowRef(PHONE)
+  space = shallowRef(screen)
   const session = useSession(round, runEffect)
+  send = session.send
+  if (loadout) send({ type: 'slot', loadout })
   const arrangement = useStudyScene({ ...session, cards: CARDS, space })
   const Table = () => h(GameStage.component, { arrangement: arrangement.value })
 
@@ -43,8 +49,20 @@ async function openTable() {
     attachTo: document.body,
     stubs: { transition: false }
   })
-  session.send({ type: 'start' })
+}
+
+async function openTable(options) {
+  layTable(options)
+  send({ type: 'start' })
   await nextTick()
+}
+
+function spotsOf(names) {
+  return names.map((name) => {
+    const { x, y } = stage.pose_of(name)
+
+    return [x, y]
+  })
 }
 
 function finish(name) {
@@ -208,5 +226,73 @@ describe('study scene', () => {
     expect(stage.pose_of('a front')).toEqual(PASSED)
     expect(stage.pose_of('b front')).toEqual(CENTRE)
     expect(firstArgs(emitSfx).slice(-2)).toEqual(['card.grade-good', 'nav.page-forward'])
+  })
+})
+
+describe('study scene with power-ups slotted', () => {
+  const TUCKED = [
+    [73, 816],
+    [153, 814],
+    [233, 816]
+  ]
+
+  beforeEach(() => {
+    stage.unmount()
+    layTable({ screen: MOBILE, loadout: LOADOUT })
+  })
+
+  async function start() {
+    send({ type: 'start' })
+    await nextTick()
+  }
+
+  test('they are on the table before the first card, and stay put while it comes down', async () => {
+    expect(spotsOf(SLOTTED)).toEqual(TUCKED)
+
+    await start()
+
+    expect(spotsOf(SLOTTED)).toEqual(TUCKED)
+    expect(SLOTTED.flatMap((name) => stage.moves_of(name))).toEqual([])
+    expect(stage.order.slice(-4)).toEqual(['a front', ...SLOTTED])
+  })
+
+  test('the studied card is centred in the space above them', async () => {
+    await start()
+    finish('a front')
+
+    expect(stage.pose_of('a front')).toEqual({ x: 195, y: 368.5, tilt: 0, scale: 1 })
+  })
+
+  test('they leave below the screen without a sound once the last card is answered', async () => {
+    await start()
+    await swipe('a front', 80)
+    await swipe('b front', 80)
+    finish('c front')
+    expect(spotsOf(SLOTTED)).toEqual(TUCKED)
+
+    await swipe('c front', 80)
+    emitSfx.mockClear()
+    SLOTTED.forEach(finish)
+
+    expect(spotsOf(SLOTTED)).toEqual([
+      [73, 997],
+      [153, 997],
+      [233, 997]
+    ])
+    expect(firstArgs(emitSfx)).toEqual([])
+  })
+
+  test('a resize moves them to their new places', async () => {
+    await start()
+
+    space.value = DUO_CLOSED
+    await nextTick()
+    SLOTTED.forEach(finish)
+
+    expect(spotsOf(SLOTTED)).toEqual([
+      [73, 650],
+      [191, 648],
+      [309, 650]
+    ])
   })
 })

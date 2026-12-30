@@ -170,6 +170,8 @@
   --color-moon-dim-new: #5a4e92;
   --color-moon-dim-blue: #5f68aa;
 
+  --color-minor-arcana-name: #fff4e2;
+
   --color-glass: color-mix(in srgb, var(--color-white) 85%, transparent);
 
   /* The single fade every unavailable control wears. */
@@ -249,6 +251,8 @@
 
   --shadow-lg: 6px 6px 0px 0px var(--shadow-color);
   --drop-shadow-lg: 6px 6px 0px var(--shadow-color);
+
+  --shadow-on-table: -4px 4px 0px 0px rgba(0, 0, 0, 0.25);
 
   /* Bevel offsets — mirror the shadow scale above. Consumed by the bevel-*
      utilities in src/styles/bevel-utils.css, which pair the cast shadow with

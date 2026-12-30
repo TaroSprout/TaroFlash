@@ -2,7 +2,7 @@ import type { TableSpace } from './table-space'
 
 export type Spot = { x: number; y: number }
 
-type SpotOptions = { has_loadout: boolean }
+export type SpotOptions = { has_loadout: boolean }
 
 const LOADOUT_HEIGHT = 107
 

@@ -3,6 +3,7 @@ import Flashcard from '@/game/components/flashcard.vue'
 import type { CardFace, Session, SessionInput } from '@/game/session/machine'
 import type { Arrangement, Placement, StageObject, SwipeDirection, TableSpace } from '@/game/stage'
 import { emitSfx } from '@/sfx/bus'
+import { loadoutCards } from './loadout'
 import { journeyTo, STUDY_DRAG } from './study-moves'
 import { placementOf, spotOf, type StudySpot } from './study-spots'
 
@@ -19,12 +20,19 @@ export function useStudyScene({ session, send, cards, space }: StudyScene) {
 
     if (!table) return []
 
-    return session.value.round.cards.map(({ card_id }, index) => {
+    const { cards: dealt, loadout } = session.value.round
+    const has_loadout = loadout.length > 0
+
+    const studied = dealt.map(({ card_id }, index) => {
       const spot = spotOf(session.value, card_id)
-      const placement = { ...placementOf(spot, table), depth: -index }
+      const placement = { ...placementOf(spot, table, { has_loadout }), depth: -index }
 
       return studyCard(card_id, spot, placement)
     })
+
+    const slotted = loadoutCards(session.value, table)
+
+    return [...studied, ...slotted]
   })
 
   function studyCard(id: string, spot: StudySpot, placement: Placement): StageObject {
