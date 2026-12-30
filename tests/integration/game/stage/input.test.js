@@ -65,6 +65,8 @@ function from(pose, dx, dy) {
 }
 
 function press(name, options) {
+  vi.advanceTimersByTime(1)
+
   return pointerDown(stage.object(name), START, options)
 }
 
@@ -83,12 +85,14 @@ function expectNoAction({ onTap, onSwipe }) {
 beforeAll(registerMotionEases)
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
   motion.prefers_reduced_motion = false
 })
 
 afterEach(() => {
   stage.unmount()
   _resetGestureState()
+  vi.useRealTimers()
 })
 
 describe('tapping', () => {
