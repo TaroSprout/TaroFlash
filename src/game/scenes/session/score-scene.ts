@@ -27,7 +27,11 @@ export function useScoreScene({ session, send, space }: ScoreScene) {
 
   const standing = computed(() => standingOf(session.value.round))
   const total = computed(() => Math.floor(standing.value.score))
-  const shown = computed(() => counting.value ?? total.value)
+  const shown = computed(() => {
+    if (motion.prefers_reduced_motion) return total.value
+
+    return counting.value ?? total.value
+  })
 
   const arrangement = computed<Arrangement>(() => {
     if (!space.value) return []
