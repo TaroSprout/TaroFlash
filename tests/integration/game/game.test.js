@@ -3,12 +3,12 @@ import { gsap } from 'gsap'
 import { h, nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
 import SampleRound from '@/game/dev/sample-round.vue'
-import Game from '@/game/game.vue'
+import GameComponent from '@/game/game.vue'
 import { createLayoutContext } from '@/layout-context'
 import { registerMotionEases } from '@/utils/motion/eases'
 import { measurementOf } from '@tests/helpers/layout-measurement'
 import { pointerDown } from '@tests/helpers/pointer'
-import { GameStage } from '@tests/support/game/stage/stage'
+import { Game } from '@tests/support/game/game'
 
 const Label = {
   props: ['name'],
@@ -17,13 +17,15 @@ const Label = {
   }
 }
 
+const START = { at: 'start' }
 const TABLE = { at: 'table' }
 const BOX = { at: 'box', box_id: 'spanish' }
+const SESSION = { at: 'session', box_id: 'spanish' }
 const HOME = { x: 100, y: 200, tilt: 0, scale: 1 }
 const AWAY = { x: 300, y: 400, tilt: 10, scale: 0.5 }
 const FIRST_CARD = 'Capital of Japan'
 
-let stage, measureScreen
+let game, stage, measureScreen
 
 function objectAt(id, placement, options) {
   const placed = { ...placement, depth: 0 }
@@ -36,13 +38,14 @@ function sceneOf(objects, onDrawn) {
 }
 
 function mountStage(Host) {
-  stage = GameStage.mount_within(Host, { attachTo: document.body })
+  game = Game.mount_within(Host, { attachTo: document.body })
+  stage = game.stage
 }
 
 function openGame(opens_at, scenes) {
   const openScene = (place, goTo) => scenes[place.at]?.(goTo) ?? null
 
-  mountStage(() => h(Game, { opens_at, openScene }))
+  mountStage(() => h(GameComponent, { opens_at, openScene }))
 }
 
 function openMeasured(opens_at, scenes) {
@@ -86,7 +89,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  stage.unmount()
+  game.unmount()
   gsap.globalTimeline.clear()
   _resetGestureState()
   vi.useRealTimers()
@@ -196,6 +199,47 @@ describe('going to another place', () => {
     leave(TABLE)
     await nextTick()
     expect(stage.order).toEqual(['door'])
+    expect(warn).not.toHaveBeenCalled()
+  })
+})
+
+describe('the layers', () => {
+  test('are the cloth, then the objects, then the controls', () => {
+    openMeasured(TABLE, doorsBetween([], []))
+
+    expect(game.layers).toEqual(['cloth', 'game-stage', 'game-controls'])
+  })
+
+  test('keep the same cloth in another place', async () => {
+    openMeasured(TABLE, doorsBetween([], []))
+    const cloth = game.cloth.root.element
+
+    await tap('door')
+
+    expect(game.cloth.root.element).toBe(cloth)
+  })
+
+  test('show the pouch only for as long as the user is in a session', async () => {
+    openMeasured(TABLE, {
+      table: (goTo) => sceneOf([doorTo(SESSION, goTo)]),
+      session: (goTo) => sceneOf([doorTo(TABLE, goTo)])
+    })
+    expect(game.controls.pouch.exists).toBe(false)
+
+    await tap('door')
+    expect(game.controls.pouch.exists).toBe(true)
+
+    await tap('door')
+    expect(game.controls.pouch.exists).toBe(false)
+  })
+
+  test('show only cloth when the app opens with nothing made yet', () => {
+    const warn = vi.spyOn(console, 'warn')
+    openMeasured(START, {})
+
+    expect(game.cloth.exists).toBe(true)
+    expect(stage.order).toEqual([])
+    expect(game.controls.pouch.exists).toBe(false)
     expect(warn).not.toHaveBeenCalled()
   })
 })
