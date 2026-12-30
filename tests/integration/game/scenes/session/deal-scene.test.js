@@ -1,17 +1,14 @@
 import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { gsap } from 'gsap'
-import { effectScope, h, nextTick, shallowRef } from 'vue'
+import { nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
-import { useSessionScene } from '@/game/scenes/session/session-scene'
-import { openRun } from '@/game/session/run'
-import { useRun } from '@/game/session/use-run'
 import { emitSfx } from '@/sfx/bus'
 import { registerMotionEases } from '@/utils/motion/eases'
 import { formatCount } from '@/utils/number'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { pointerDown } from '@tests/helpers/pointer'
+import { laySessionTable } from '@tests/helpers/session-table'
 import { firstArgs } from '@tests/helpers/spies'
-import { GameStage } from '@tests/support/game/stage/stage'
 
 const motion = vi.hoisted(() => ({ prefers_reduced_motion: false }))
 
@@ -28,14 +25,9 @@ const PIKE = 'The Pike'
 let stage, scene, space, live
 
 async function deal() {
-  const run = { ...openRun(), dealt: [{ kind: 'animal', animal: 'the_pike' }] }
-  const opened = useRun(run, { cards: CARDS, now: new Date(2026, 0, 10) }, vi.fn())
-  live = opened.live
+  const dealt = [{ kind: 'animal', animal: 'the_pike' }]
   space = shallowRef(PHONE)
-  scene = effectScope().run(() => useSessionScene({ ...opened, cards: CARDS, space }))
-  const Table = () => h(GameStage.component, { arrangement: scene.arrangement.value })
-
-  stage = GameStage.mount_within(Table, { attachTo: document.body })
+  ;({ stage, scene, live } = laySessionTable({ dealt }, { cards: CARDS, space }))
   scene.onDrawn()
   await nextTick()
 }

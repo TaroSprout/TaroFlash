@@ -8,7 +8,7 @@ import { useRun } from '@/game/session/use-run'
 import { emitSfx } from '@/sfx/bus'
 import { registerMotionEases } from '@/utils/motion/eases'
 import { motionStoreStub } from '@tests/fixtures/motion'
-import { pointerDown } from '@tests/helpers/pointer'
+import { dragBy, pointerDown } from '@tests/helpers/pointer'
 import { firstArgs } from '@tests/helpers/spies'
 import { Flashcard } from '@tests/support/game/components/flashcard/flashcard'
 import { GameStage } from '@tests/support/game/stage/stage'
@@ -70,10 +70,7 @@ function finish(name) {
 }
 
 function drag(name, dx, dy = 0) {
-  const pointer = pointerDown(stage.object(name))
-  pointer.move({ x: dx, y: dy })
-
-  return pointer
+  return dragBy(stage.object(name), { x: dx, y: dy })
 }
 
 function swipe(name, dx) {

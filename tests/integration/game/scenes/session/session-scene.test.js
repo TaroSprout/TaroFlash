@@ -1,18 +1,15 @@
 import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { gsap } from 'gsap'
-import { effectScope, h, nextTick, shallowRef } from 'vue'
+import { nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
-import { useSessionScene } from '@/game/scenes/session/session-scene'
 import { standingOf } from '@/game/session/round'
-import { openRun } from '@/game/session/run'
-import { useRun } from '@/game/session/use-run'
 import { registerMotionEases } from '@/utils/motion/eases'
 import { motionStoreStub } from '@tests/fixtures/motion'
-import { pointerDown } from '@tests/helpers/pointer'
+import { dragBy } from '@tests/helpers/pointer'
+import { laySessionTable } from '@tests/helpers/session-table'
 import { AnimalCard } from '@tests/support/game/components/animal-card/animal-card'
 import { FlashcardCover } from '@tests/support/game/components/flashcard-cover/flashcard-cover'
 import { Tally } from '@tests/support/game/components/tally/tally'
-import { GameStage } from '@tests/support/game/stage/stage'
 
 const motion = vi.hoisted(() => ({ prefers_reduced_motion: false }))
 
@@ -26,16 +23,11 @@ const SCORE = { x: 84, y: 98, tilt: 0, scale: 1 }
 let stage, session, score, target, cover
 
 async function openTable() {
-  const run = { ...openRun(), moons: ['crescent'] }
-  const opened = useRun(run, { cards: CARDS, now: new Date(2026, 0, 10) }, vi.fn())
-  session = opened.session
-  const scene = effectScope().run(() => useSessionScene({ ...opened, cards: CARDS, space: PHONE }))
-  const Table = () => h(GameStage.component, { arrangement: scene.arrangement.value })
-
-  stage = GameStage.mount_within(Table, { attachTo: document.body })
+  const table = laySessionTable({ moons: ['crescent'] }, { cards: CARDS, space: PHONE })
+  ;({ stage, session } = table)
   ;[score, target] = stage.holding(Tally)
   ;[cover] = stage.holding(FlashcardCover)
-  opened.send({ type: 'start' })
+  table.send({ type: 'start' })
   await nextTick()
 }
 
@@ -44,9 +36,7 @@ function finish(name) {
 }
 
 async function swipe(name, dx) {
-  const pointer = pointerDown(stage.object(name))
-  pointer.move({ x: dx, y: 0 })
-  pointer.up()
+  dragBy(stage.object(name), { x: dx, y: 0 }).up()
   await nextTick()
 }
 
