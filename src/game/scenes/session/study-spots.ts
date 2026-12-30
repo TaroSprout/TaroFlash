@@ -1,7 +1,7 @@
 import { LARGE_CARD } from '@/game/components/card-size'
 import { currentCard } from '@/game/session/round'
 import type { Session } from '@/game/session/machine'
-import { centreSpot, type Placement, type TableSpace } from '@/game/stage'
+import { centreSpot, type Placement, type SpotOptions, type TableSpace } from '@/game/stage'
 
 export type StudySpot = 'waiting' | 'current' | 'passed' | 'failed'
 
@@ -17,8 +17,12 @@ export function spotOf({ phase, round }: Session, card_id: string): StudySpot {
   return is_current ? 'current' : 'waiting'
 }
 
-export function placementOf(spot: StudySpot, space: TableSpace): Omit<Placement, 'depth'> {
-  const centre = { ...centreSpot(space, { has_loadout: false }), tilt: 0, scale: 1 }
+export function placementOf(
+  spot: StudySpot,
+  space: TableSpace,
+  options: SpotOptions
+): Omit<Placement, 'depth'> {
+  const centre = { ...centreSpot(space, options), tilt: 0, scale: 1 }
   const offstage = space.width + LARGE_CARD.width
 
   switch (spot) {
