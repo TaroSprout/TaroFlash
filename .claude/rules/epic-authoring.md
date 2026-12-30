@@ -72,8 +72,8 @@ Graveyard
   out.**
 - **`Mock`**: the mock's link and files, then a `### Values` heading holding every pixel size, ink,
   and duration, grouped by surface — no other page restates a value.
-  - **A mock still changing gets one link marked `in progress` and no values;** its values go in once
-    the user says it's settled.
+  - **A mock still changing gets one link marked `in progress` and no values.**
+  - **Add a mock's values once the user says it's settled.**
 - **`Decided`**: one to-do per decision, its text the decision alone — no question, options, or
   rationale.
   - **An item states only what the settled mock can't show** — a rule, a behaviour, scope, or how
