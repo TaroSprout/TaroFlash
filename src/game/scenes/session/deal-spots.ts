@@ -1,6 +1,7 @@
 import { LARGE_CARD } from '@/game/components/card-size'
 import {
   centreSpot,
+  footSpot,
   type Placement,
   type Spot,
   type SpotOptions,
@@ -34,6 +35,7 @@ export function dealPlacementOf(
 
 export function playSpot(space: TableSpace, options: SpotOptions): Spot {
   const { x, y } = centreSpot(space, options)
+  const lowest = footSpot(space).y
 
-  return { x, y: y + PLAY_BELOW_CENTRE }
+  return { x, y: Math.min(y + PLAY_BELOW_CENTRE, lowest) }
 }

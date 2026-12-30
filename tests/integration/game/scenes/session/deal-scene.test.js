@@ -140,7 +140,7 @@ describe('deal scene', () => {
 
     expect(stage.pose_of(PIKE)).toEqual({ ...RAISED, x: 400, y: 176 })
     expect(stage.moves_of(PIKE)).toEqual([])
-    expect(scene.action.value.spot).toEqual({ x: 400, y: 440 })
+    expect(scene.action.value.spot).toEqual({ x: 400, y: 336 })
   })
 
   test('under reduced motion it is in each place at once, and still heard', async () => {
