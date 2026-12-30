@@ -3,15 +3,16 @@ import { openRun } from '@/game/session/run'
 import { useRun } from '@/game/session/use-run'
 
 const NOW = new Date(2026, 0, 10, 12)
+const CARDS = ['a', 'b'].map((id) => ({ id, deck_id: 'deck' }))
+const DEAL = { cards: CARDS, now: NOW }
 
 const pass = (card_id) => ({ type: 'answer', card_id, passed: true })
 const fail = (card_id) => ({ type: 'answer', card_id, passed: false })
 
 function openRound() {
-  const cards = ['a', 'b'].map((id) => ({ id, deck_id: 'deck' }))
   const runEffect = vi.fn()
 
-  return { ...useRun(openRun(), { cards, now: NOW }, runEffect), runEffect }
+  return { ...useRun(openRun(), DEAL, runEffect), runEffect }
 }
 
 describe('useRun', () => {
@@ -49,5 +50,36 @@ describe('useRun', () => {
 
     expect(session.value).toBe(before)
     expect(runEffect).not.toHaveBeenCalled()
+  })
+
+  test('two rounds with a deal between them hand over every review and result once', () => {
+    const { session, send, runEffect } = openRound()
+
+    for (const input of [{ type: 'start' }, pass('a'), pass('b')]) send(input)
+    const first_result = session.value.result
+    send({ type: 'deal', ...DEAL })
+    for (const input of [{ type: 'start' }, fail('a'), fail('b')]) send(input)
+
+    const effects = runEffect.mock.calls.map(([effect]) => effect)
+    expect(effects).toEqual([
+      { kind: 'save-review', card_id: 'a', passed: true },
+      { kind: 'save-review', card_id: 'b', passed: true },
+      { kind: 'record-round', ...first_result },
+      { kind: 'save-review', card_id: 'a', passed: false },
+      { kind: 'save-review', card_id: 'b', passed: false },
+      { kind: 'record-round', ...session.value.result }
+    ])
+  })
+
+  test('the next run is set by the time the round result is handed over', () => {
+    const { live, send, runEffect } = openRound()
+    const stages = []
+    runEffect.mockImplementation(({ kind }) => {
+      if (kind === 'record-round') stages.push(live.value.next_run?.stage)
+    })
+
+    for (const input of [{ type: 'start' }, pass('a'), pass('b')]) send(input)
+
+    expect(stages).toEqual([2])
   })
 })
