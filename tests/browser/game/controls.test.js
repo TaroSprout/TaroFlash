@@ -22,13 +22,15 @@ const Block = {
 const SCREEN = { width: 390, height: 844 }
 const UNDER_POUCH = { x: 350, y: 60 }
 const LEFT_OF_POUCH = { x: 150, y: 100 }
+const FOOT = { x: 195, y: 780 }
+const CLEAR_OF_BUTTON = { x: 20, y: 600 }
 
-let game, onTap, onSwipe
+let game, onTap, onSwipe, onPress
 
-function openSession() {
-  const placement = { ...UNDER_POUCH, tilt: 0, scale: 1, depth: 0 }
+function openSession(spot, action = null) {
+  const placement = { ...spot, tilt: 0, scale: 1, depth: 0 }
   const card = { id: 'card', component: Block, props: { name: 'card' }, placement, onTap, onSwipe }
-  const openScene = () => ({ arrangement: shallowRef([card]) })
+  const openScene = () => ({ arrangement: shallowRef([card]), action: shallowRef(action) })
   const opens_at = { at: 'session', box_id: 'spanish' }
   const style = { width: `${SCREEN.width}px`, height: `${SCREEN.height}px` }
 
@@ -52,7 +54,7 @@ beforeEach(async () => {
 
   onTap = vi.fn()
   onSwipe = vi.fn()
-  openSession()
+  onPress = vi.fn()
 })
 
 afterEach(() => {
@@ -61,6 +63,8 @@ afterEach(() => {
 })
 
 describe('an object under the pouch', () => {
+  beforeEach(() => openSession(UNDER_POUCH))
+
   test('has its middle covered by it', () => {
     const { x, y } = middleOf(game.stage.object('card'))
     const pouch = game.controls.pouch.root.element.getBoundingClientRect()
@@ -86,5 +90,52 @@ describe('an object under the pouch', () => {
 
     expect(onSwipe.mock.calls).toEqual([['left']])
     expect(onTap).not.toHaveBeenCalled()
+  })
+})
+
+describe('the action’s button', () => {
+  beforeEach(() => openSession(FOOT, { label: 'Collect', spot: FOOT, onPress }))
+
+  test('is one 44px line centred on its spot, at its full width', () => {
+    const button = game.controls.action.root.element
+    const word = document.createRange()
+    word.selectNodeContents(game.controls.action.label.element)
+    const { left, right, height } = button.getBoundingClientRect()
+    const { x, y } = middleOf(button)
+
+    expect(height).toBe(44)
+    expect(word.getClientRects()).toHaveLength(1)
+    expect(right - left).toBeGreaterThan(SCREEN.width - FOOT.x)
+    expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth)
+    expect(x).toBeCloseTo(FOOT.x, 0)
+    expect(y).toBeCloseTo(FOOT.y, 0)
+  })
+
+  test('is all that a real click on it presses, with an object below', async () => {
+    const below = middleOf(game.stage.object('card'))
+    const button = middleOf(game.controls.action.root.element)
+    expect(below.x).toBeCloseTo(button.x, 0)
+    expect(below.y).toBeCloseTo(button.y, 0)
+
+    await userEvent.click(game.controls.action.root.element)
+
+    expect(onPress).toHaveBeenCalledTimes(1)
+    expect(onTap).not.toHaveBeenCalled()
+    expect(onSwipe).not.toHaveBeenCalled()
+  })
+
+  test('moves nothing when a real drag starts on it', async () => {
+    const rest = game.stage.pose_of('card')
+
+    await userEvent.dragAndDrop(game.controls.action.root.element, game.stage.root.element, {
+      targetPosition: CLEAR_OF_BUTTON,
+      steps: 5
+    })
+
+    expect(game.stage.pose_of('card')).toEqual(rest)
+    expect(game.stage.moves_of('card')).toEqual([])
+    expect(onTap).not.toHaveBeenCalled()
+    expect(onSwipe).not.toHaveBeenCalled()
+    expect(onPress).not.toHaveBeenCalled()
   })
 })

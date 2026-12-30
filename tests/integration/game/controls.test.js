@@ -1,11 +1,17 @@
-import { describe, test, expect } from 'vite-plus/test'
+import { describe, test, expect, vi } from 'vite-plus/test'
 import { GameControls } from '@tests/support/game/controls/controls'
 
 const PHONE = { width: 390, height: 844, sidebar: 0 }
 const DUO_CLOSED = { width: 466, height: 678, sidebar: 84 }
 
+const FOOT = { x: 195, y: 780 }
+
+function actionOf(label, onPress = vi.fn()) {
+  return { label, spot: FOOT, onPress }
+}
+
 function controlsWith(props) {
-  return GameControls.mount({ props: { space: PHONE, has_pouch: true, ...props } })
+  return GameControls.mount({ props: { space: PHONE, has_pouch: true, action: null, ...props } })
 }
 
 describe('the pouch', () => {
@@ -26,5 +32,44 @@ describe('the pouch', () => {
     expect(controls.pouch.exists).toBe(true)
     expect(style.right).toBe('-65px')
     expect(style.top).toBe(top)
+  })
+})
+
+describe('the action', () => {
+  test('has no button while the scene offers none', () => {
+    const controls = controlsWith()
+
+    expect(controls.exists).toBe(true)
+    expect(controls.action.exists).toBe(false)
+  })
+
+  test('is a button at its spot, after the pouch', () => {
+    const controls = controlsWith({ action: actionOf('Collect') })
+    const { style } = controls.action_place.element
+    const layers = Array.from(controls.root.element.children)
+
+    expect(controls.action.label.text()).toBe('Collect')
+    expect(style.left).toBe('195px')
+    expect(style.top).toBe('780px')
+    expect(layers).toEqual([controls.pouch_place.element, controls.action_place.element])
+  })
+
+  test('runs when the button is pressed', async () => {
+    const onPress = vi.fn()
+    const controls = controlsWith({ action: actionOf('Collect', onPress) })
+
+    await controls.action.trigger('click')
+
+    expect(onPress).toHaveBeenCalledTimes(1)
+  })
+
+  test('is a new button when its word changes', async () => {
+    const controls = controlsWith({ action: actionOf('Collect') })
+    const collect = controls.action.root.element
+
+    await controls.setProps({ action: actionOf('Leave') })
+
+    expect(controls.action.label.text()).toBe('Leave')
+    expect(controls.action.root.element).not.toBe(collect)
   })
 })

@@ -37,6 +37,14 @@ function sceneOf(objects, onDrawn) {
   return { arrangement: shallowRef(objects), onDrawn }
 }
 
+function actionOf(label, onPress = vi.fn()) {
+  return { label, spot: HOME, onPress }
+}
+
+function offering(action, objects = []) {
+  return { ...sceneOf(objects), action }
+}
+
 function mountStage(Host) {
   game = Game.mount_within(Host, { attachTo: document.body })
   stage = game.stage
@@ -241,6 +249,55 @@ describe('the layers', () => {
     expect(stage.order).toEqual([])
     expect(game.controls.pouch.exists).toBe(false)
     expect(warn).not.toHaveBeenCalled()
+  })
+})
+
+describe('the action a place offers', () => {
+  test('is on screen for as long as the place offers it', async () => {
+    const action = shallowRef(null)
+    openMeasured(TABLE, { table: () => offering(action) })
+    expect(stage.exists).toBe(true)
+    expect(game.controls.action.exists).toBe(false)
+
+    action.value = actionOf('Collect')
+    await nextTick()
+    expect(game.controls.action.label.text()).toBe('Collect')
+
+    action.value = null
+    await nextTick()
+    expect(game.controls.action.exists).toBe(false)
+  })
+
+  test('goes with the place, even if the place left behind offers it again', async () => {
+    const action = shallowRef(null)
+    const table = (goTo) => {
+      action.value = actionOf('Collect', () => goTo(BOX))
+      return offering(action)
+    }
+    openMeasured(TABLE, { table })
+
+    await game.controls.action.trigger('click')
+    expect(stage.exists).toBe(true)
+    expect(game.controls.action.exists).toBe(false)
+
+    action.value = actionOf('Leave')
+    await nextTick()
+    expect(game.controls.action.exists).toBe(false)
+  })
+
+  test('gives way to the next place’s own', async () => {
+    const onPress = vi.fn()
+    openMeasured(TABLE, {
+      table: (goTo) => offering(shallowRef(actionOf('Collect', () => goTo(BOX)))),
+      box: () => offering(shallowRef(actionOf('Leave', onPress)))
+    })
+
+    await game.controls.action.trigger('click')
+    expect(game.controls.action.label.text()).toBe('Leave')
+    expect(onPress).not.toHaveBeenCalled()
+
+    await game.controls.action.trigger('click')
+    expect(onPress).toHaveBeenCalledTimes(1)
   })
 })
 
