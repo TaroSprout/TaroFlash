@@ -37,9 +37,9 @@ function onLeave(el: Element, done: () => void) {
   <div
     data-testid="flashcard"
     translate="no"
-    class="@container aspect-card perspective-[600px]"
+    class="@container aspect-card"
     :class="{ 'cursor-grab active:cursor-grabbing': side }"
-    :style="{ width: `${LARGE_CARD.width}px` }"
+    :style="{ width: `${LARGE_CARD.width}px`, perspective: '600px' }"
   >
     <transition :css="false" :mode="swap_mode" @enter="onEnter" @leave="onLeave">
       <div
