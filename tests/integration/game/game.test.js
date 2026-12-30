@@ -4,9 +4,13 @@ import { h, nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
 import { SAMPLE_CARDS } from '@/game/dev/sample-cards'
 import SampleRound from '@/game/dev/sample-round.vue'
+import { sampleRun } from '@/game/dev/sample-run'
 import GameComponent from '@/game/game.vue'
+import { dealFrom, openRun } from '@/game/session/run'
+import { t } from '@/i18n'
 import { createLayoutContext } from '@/layout-context'
 import { registerMotionEases } from '@/utils/motion/eases'
+import { formatCount } from '@/utils/number'
 import { measurementOf } from '@tests/helpers/layout-measurement'
 import { pointerDown } from '@tests/helpers/pointer'
 import { Game } from '@tests/support/game/game'
@@ -451,5 +455,25 @@ describe('the sample session', () => {
     expect(stage.order).toEqual([])
     expect(game.controls.action.exists).toBe(false)
     expect(game.controls.pouch.exists).toBe(false)
+  })
+
+  test('has the dealer say what the missed round asked and what it got', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const [{ animal }] = openRun(() => 0).dealt
+    const run = sampleRun()
+    const { target } = dealFrom(run, { cards: SAMPLE_CARDS, now: new Date() })
+    const name = t(`animal-card.${animal}.name`)
+
+    await playSampleRound(-80)
+
+    const said = game.controls.bubble.thoughts.map((thought) => thought.text())
+    expect(said).toEqual([`${name} asked ${formatCount(target)}.`, 'It got 0.'])
+  })
+
+  test('has the dealer say nothing when the round is cleared', async () => {
+    await playSampleRound(80)
+
+    expect(game.controls.action.exists).toBe(true)
+    expect(game.controls.bubble.exists).toBe(false)
   })
 })
