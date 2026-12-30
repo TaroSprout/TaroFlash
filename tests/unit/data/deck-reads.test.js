@@ -204,6 +204,37 @@ describe('useDeck', () => {
   })
 })
 
+describe('deck shape', () => {
+  async function readBoth(id) {
+    const [list, one] = mount(() => [useDecks(), useDeck(id)])
+    await flushPromises()
+    return [...list.data.value, one.data.value]
+  }
+
+  test('the list and a single deck leave out empty fields and keep falsy ones', async () => {
+    const id = await addDeck({ title: 'Bare' })
+    const kept = { id, member_id: MEMBER, title: 'Bare', has_image: false, card_count: 0 }
+    const empty = ['description', 'tags', 'study_config', 'card_attributes']
+
+    for (const deck of await readBoth(id)) {
+      expect(deck).toMatchObject(kept)
+      expect(Object.keys(deck).filter((field) => empty.includes(field))).toEqual([])
+    }
+  })
+
+  test('the list and a single deck give the JSON columns back as objects', async () => {
+    const fields = {
+      tags: ['verbs'],
+      study_config: { shuffle: true },
+      cover_config: { palette: 'green', pattern: 'saw' },
+      card_attributes: { front: { text_size: 2 }, back: {} }
+    }
+    const id = await addDeck(fields)
+
+    expect(await readBoth(id)).toMatchObject([fields, fields])
+  })
+})
+
 describe('card_count', () => {
   test('counts each deck own cards, with 0 for an empty deck and none of another member', async () => {
     const full = await addDeck()
