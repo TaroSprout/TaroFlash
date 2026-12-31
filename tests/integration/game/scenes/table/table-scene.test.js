@@ -271,6 +271,17 @@ describe('table scene', () => {
     expect(emitSfx).not.toHaveBeenCalled()
   })
 
+  test('a cleared table comes back with its first box selected', async () => {
+    await tap('Biology')
+
+    boxes.value = []
+    await nextTick()
+    boxes.value = BOXES
+    await nextTick()
+
+    await expectSettlesOn('Chinese')
+  })
+
   test('on an untouched table, the first box stays selected when one is added before it', async () => {
     boxes.value = [NEW_BOX, ...BOXES]
     await nextTick()
