@@ -33,6 +33,10 @@ lastUpdated: 2026-12-30T00:00:00Z
 - **Say so when a message conflicts with the epic**, naming the item, before acting on it.
 - **Change a neighbour's part only when a message asks for it** — the one exception to
   [Ownership](../epic/read.md#ownership) — and name the epic that owns it first.
+- **Never ask whether to record something in the epic** — record what is settled and relevant, and say so
+  in a few words at most.
+- **Ask for a decision only when it is in scope for the current topic and the work can't move on without
+  it.** Make smaller calls yourself and state them. Never end a reply with a list of open decisions.
 - **The conversation has no fixed end** — no sign-off steps, and no PR until the user asks for one.
 
 ## Shipping code
