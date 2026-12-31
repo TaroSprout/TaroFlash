@@ -34,8 +34,8 @@ Live work is never committed to, removed, deleted, or updated by any step below,
 the user naming it in the invocation lifts that. A linked worktree and its branch are live when any
 of these holds; the main checkout never is:
 
-- `.claude/skills/job/job.sh list` shows the worktree, unless it has a PR and every one ends in
-  `/recorded`. A finished job not yet recorded closes itself when the next job starts.
+- `.claude/skills/job/job.sh list` still shows the worktree after Step 1b. A finished job not yet
+  recorded closes itself when the next job starts.
 - `git worktree list --porcelain` shows it `locked`, unless the lock names a `pid` that is no longer
   running.
 - `list_sessions` shows an unarchived session whose `cwd` is inside it.
@@ -56,6 +56,13 @@ git for-each-ref --format='%(refname:short) %(objectname:short) %(upstream:short
 ```
 
 If the session itself runs inside a linked worktree, that worktree's branch is the protected one and that worktree is not removed.
+
+## Step 1b: close finished jobs
+
+For each worktree in `job.sh list` that has a PR, every one ending in `/recorded`, and that no
+session is working in, run `.claude/skills/job/job.sh close <worktree>` from the main checkout. It
+stops the job's dev server before removing its worktree and branches. When it refuses, the job stays
+live. Read each branch's tip SHA before closing, for the report.
 
 ## Step 2: commit uncommitted work
 

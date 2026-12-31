@@ -118,8 +118,9 @@ When the watch prints a merged or closed PR:
 5. **Archive**: `archive_session` with `self`. Leave the app's own auto-archive off, since it would
    skip these steps.
 
-When the user drops a job that has no PR, have its record set to `Won't Do`, stop its server, and
-leave the worktree, naming its path.
+When the user drops a job that has no PR, take its migrations back out and unlock the slot when it
+holds it, exactly as [Database changes](#database-changes) says for a PR that closes unmerged. Then
+have its record set to `Won't Do`, stop its server, and leave the worktree, naming its path.
 
 ## Stops
 
