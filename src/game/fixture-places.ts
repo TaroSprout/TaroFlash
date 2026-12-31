@@ -1,5 +1,6 @@
-import { COUNT_ICON_WIDTH, type CountKind } from './components/count/icons'
+import { COUNT_ICON_WIDTH, FORTUNE_ICON_HEIGHT, type CountKind } from './components/count/icons'
 import { POUCH_ART_LEFT, POUCH_SIZE } from './components/pouch/size'
+import type { Box } from './overlap'
 import type { TableSpace } from './stage'
 import type { SceneLine } from './use-game'
 
@@ -32,10 +33,19 @@ export function countPlace(kind: CountKind, space: TableSpace) {
   return { right: `${right}px`, top: `${top}px` }
 }
 
-function lineRight({ width }: TableSpace) {
-  const pouch_left = width - POUCH_RIGHT - POUCH_SIZE + POUCH_ART_LEFT
+function pouchLeft({ width }: TableSpace) {
+  return width - POUCH_RIGHT - POUCH_SIZE + POUCH_ART_LEFT
+}
 
-  return pouch_left - POUCH_GAP - LEAN
+export function fixturesBox(space: TableSpace): Box {
+  const top = pouchTop(space)
+  const bottom = top + COUNT_BELOW_POUCH_TOP.fortune + FORTUNE_ICON_HEIGHT / 2
+
+  return { left: pouchLeft(space), right: space.width, top, bottom }
+}
+
+function lineRight(space: TableSpace) {
+  return pouchLeft(space) - POUCH_GAP - LEAN
 }
 
 export function lineMaxWidth(space: TableSpace) {
