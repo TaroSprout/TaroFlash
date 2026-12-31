@@ -32,7 +32,7 @@ export function useDirector() {
     const ridden = arrangement.flatMap(({ ride }) => ride?.row.track ?? [])
     const tracks = new Set(ridden)
 
-    for (const track of tracks) track.refit()
+    for (const track of tracks) track.takeInStops()
   }
 
   function pickUp(object: RestingObject) {

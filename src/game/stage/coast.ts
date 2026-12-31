@@ -6,22 +6,25 @@ import type { TrackPosition } from './track-position'
 
 gsap.registerPlugin(InertiaPlugin)
 
-type Release = { speed: number; started_on: number; last_stop: number }
+type Release = { raw: number; speed: number; started_on: number; last_stop: number }
 
 const RESISTANCE = 4
 const COAST_SECONDS = { min: 0.2, max: 1 }
 const BREAKS_FREE_AT = 12
 const LANDING_SPEED = 10
 
-export function coast(position: TrackPosition, release: Release) {
-  const { raw } = position
-  const stop = isBreakingFree(release) ? restingStop(raw, release) : nextStop(raw, release)
-  const top_speed = isBreakingFree(release) ? Infinity : Math.abs(stop - raw) * LANDING_SPEED
-  const velocity = clamp(release.speed, -top_speed, top_speed)
+export function stopAfter(release: Release): number {
+  return isBreakingFree(release.speed) ? restingStop(release) : nextStop(release)
+}
+
+export function coast(position: TrackPosition, speed: number) {
+  const to_go = Math.abs(position.from_selected)
+  const top_speed = isBreakingFree(speed) ? Infinity : to_go * LANDING_SPEED
+  const velocity = clamp(speed, -top_speed, top_speed)
 
   const tween = gsap.to(position, {
     inertia: {
-      raw: { velocity, end: () => stop },
+      from_selected: { velocity, end: () => 0 },
       resistance: RESISTANCE,
       duration: COAST_SECONDS
     },
@@ -31,25 +34,25 @@ export function coast(position: TrackPosition, release: Release) {
 
   onWallClock(tween)
 
-  return { tween, stop }
+  return tween
 }
 
-function isBreakingFree({ speed }: Release): boolean {
+function isBreakingFree(speed: number): boolean {
   return Math.abs(speed) >= BREAKS_FREE_AT
 }
 
-function restingStop(raw: number, { speed, last_stop }: Release): number {
+function restingStop({ raw, speed, last_stop }: Release): number {
   const nearest = Math.round(raw + speed / RESISTANCE)
 
   return clamp(nearest, 0, last_stop)
 }
 
-function nextStop(raw: number, release: Release): number {
-  const { started_on, last_stop } = release
+function nextStop(release: Release): number {
+  const { raw, started_on, last_stop } = release
   const carried_to = Math.round(raw)
   const first = Math.min(started_on - 1, carried_to)
   const last = Math.max(started_on + 1, carried_to)
-  const resting = restingStop(raw, release)
+  const resting = restingStop(release)
   const nearest = clamp(resting, first, last)
 
   return clamp(nearest, 0, last_stop)

@@ -417,7 +417,7 @@ describe('riding a track', () => {
   const NAMES = ['box', 'book', 'cup']
   const GRIP = 30
 
-  let scope, track, chosen, onTap, arrangement, row, offered
+  let scope, track, onTap, arrangement, row, offered
 
   function rowLook(steps, gap = 150) {
     const scale = 1 - 0.5 * Math.min(Math.abs(steps), 1)
@@ -426,13 +426,7 @@ describe('riding a track', () => {
   }
 
   function makeTrack() {
-    return scope.run(() =>
-      useTrack({
-        lastStop: () => NAMES.length - 1,
-        chosenStop: () => chosen,
-        onChoose: (stop) => (chosen = stop)
-      })
-    )
+    return scope.run(() => useTrack({ stops: () => NAMES }))
   }
 
   function rowOn(row_track, gap) {
@@ -468,7 +462,6 @@ describe('riding a track', () => {
   }
 
   beforeEach(() => {
-    chosen = 0
     scope = effectScope()
     track = makeTrack()
     row = rowOn(track)
@@ -492,7 +485,7 @@ describe('riding a track', () => {
     }
 
     expect(stage.pose_of('book').scale).toBeGreaterThan(0.8)
-    expect(chosen).toBe(0)
+    expect(track.selected_stop.value).toBe(0)
   })
 
   test('a drag let go slowly settles on the nearest box, and isn’t a tap', () => {
@@ -501,7 +494,7 @@ describe('riding a track', () => {
     vi.advanceTimersByTime(200)
     finger.up()
 
-    expect(chosen).toBe(1)
+    expect(track.selected_stop.value).toBe(1)
     expect(onTap).not.toHaveBeenCalled()
     finishMoves()
     expect(stage.pose_of('book')).toEqual(rowLook(0))
@@ -513,7 +506,7 @@ describe('riding a track', () => {
     finger.cancel()
     finishMoves()
 
-    expect(chosen).toBe(0)
+    expect(track.selected_stop.value).toBe(0)
     expect(stage.pose_of('box')).toEqual(rowLook(0))
   })
 
@@ -547,7 +540,7 @@ describe('riding a track', () => {
     finger.up()
     finishMoves()
 
-    expect(chosen).toBe(0)
+    expect(track.selected_stop.value).toBe(0)
     expect(stage.pose_of('box')).toEqual(rowLook(0))
   })
 
@@ -561,7 +554,7 @@ describe('riding a track', () => {
     finger.up()
     finishMoves()
 
-    expect(chosen).toBe(0)
+    expect(track.selected_stop.value).toBe(0)
     expect(stage.pose_of('box')).toEqual(rowLook(0))
     expect(stage.pose_of('cup')).toEqual(AWAY)
   })
@@ -579,7 +572,7 @@ describe('riding a track', () => {
     finger.up()
     finishMoves()
 
-    expect(chosen).toBe(0)
+    expect(track.selected_stop.value).toBe(0)
     expect(stage.pose_of('cup')).toEqual(rowLook(2))
   })
 
@@ -598,7 +591,7 @@ describe('riding a track', () => {
     vi.advanceTimersByTime(200)
     finger.move({ x: 1080, y: 0 })
     finger.up()
-    expect(chosen).toBeGreaterThan(0)
+    expect(track.selected_stop.value).toBeGreaterThan(0)
   })
 
   test('a tap on the cloth selects nothing', () => {
@@ -606,7 +599,7 @@ describe('riding a track', () => {
     finishMoves()
 
     expect(onTap).not.toHaveBeenCalled()
-    expect(chosen).toBe(0)
+    expect(track.selected_stop.value).toBe(0)
     expect(stage.pose_of('box')).toEqual(rowLook(0))
   })
 
@@ -636,7 +629,7 @@ describe('riding a track', () => {
     finger.up()
     finishMoves()
 
-    expect(chosen).toBe(0)
+    expect(track.selected_stop.value).toBe(0)
     expect(stage.pose_of('box')).toEqual(rowLook(0))
   })
 
@@ -673,11 +666,11 @@ describe('riding a track', () => {
     scroll(30)
     vi.advanceTimersByTime(119)
     expect(stage.pose_of('box').x).toBeCloseTo(110)
-    expect(chosen).toBe(0)
+    expect(track.selected_stop.value).toBe(0)
 
     vi.advanceTimersByTime(1)
     finishMoves()
-    expect(chosen).toBe(1)
+    expect(track.selected_stop.value).toBe(1)
     expect(stage.pose_of('book')).toEqual(rowLook(0))
   })
 
@@ -698,7 +691,7 @@ describe('riding a track', () => {
     vi.advanceTimersByTime(120)
     finishMoves()
     expect(stage.pose_of(name)).toEqual(rowLook(0))
-    expect(chosen).toBe(stop)
+    expect(track.selected_stop.value).toBe(stop)
   })
 
   test('with no row offered, cloth and trackpad do nothing, and a dragged box still moves its row', async () => {
@@ -753,7 +746,7 @@ describe('riding a track', () => {
     swipeTrackpad(peak)
     finishMoves()
 
-    expect(chosen).toBe(stop)
+    expect(track.selected_stop.value).toBe(stop)
     expect(stage.pose_of(NAMES[stop])).toEqual(rowLook(0))
   })
 
@@ -765,7 +758,7 @@ describe('riding a track', () => {
     swipeTrackpad(20)
     finishMoves()
 
-    expect(chosen).toBe(2)
+    expect(track.selected_stop.value).toBe(2)
   })
 
   test('a mostly vertical scroll, or one while the row is held, does nothing', () => {
@@ -792,6 +785,6 @@ describe('riding a track', () => {
     await nextTick()
     vi.advanceTimersByTime(500)
 
-    expect(chosen).toBe(0)
+    expect(track.selected_stop.value).toBe(0)
   })
 })

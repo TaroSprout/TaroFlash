@@ -1,5 +1,6 @@
 import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { gsap } from 'gsap'
+import { shallowRef } from 'vue'
 import { useTrack } from '@/game/stage'
 import { registerMotionEases } from '@/utils/motion/eases'
 import { motionStoreStub } from '@tests/fixtures/motion'
@@ -10,10 +11,11 @@ const motion = vi.hoisted(() => ({ prefers_reduced_motion: false }))
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub(motion) }))
 
-const LAST_STOP = 9
+const STOPS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j']
+const LAST_STOP = STOPS.length - 1
 const FRAME_MS = 10
 
-let track, chosen, onChoose, unmount
+let track, stops, onChoose, unmount
 
 function advanceTo(progress) {
   for (const move of moves()) move.progress(progress)
@@ -31,13 +33,17 @@ function pull(by, { per_second }) {
 
 function layTrack(first = 0) {
   unmount?.()
-  chosen = first
-  onChoose = vi.fn((stop) => (chosen = stop))
+  stops = shallowRef(STOPS)
+  onChoose = vi.fn()
 
-  const options = { lastStop: () => LAST_STOP, chosenStop: () => chosen, onChoose }
+  const options = { stops: () => stops.value, onChoose }
   const mounted = withSetup(() => useTrack(options))
   track = mounted.result
   unmount = mounted.unmount
+
+  track.settleOn(first)
+  advanceTo(1)
+  onChoose.mockClear()
 }
 
 beforeAll(registerMotionEases)
@@ -69,7 +75,7 @@ describe('letting go', () => {
 
     track.letGo()
 
-    expect(chosen).toBe(stop)
+    expect(track.selected_stop.value).toBe(stop)
     advanceTo(1)
     expect(track.at()).toBe(stop)
   })
@@ -77,7 +83,8 @@ describe('letting go', () => {
   test('chooses once, as it lets go, and not at all when it goes back', () => {
     pull(0.6, { per_second: 15 })
     track.letGo()
-    expect(onChoose.mock.calls).toEqual([[4]])
+    expect(onChoose).toHaveBeenCalledTimes(1)
+    expect(track.selected_stop.value).toBe(4)
     advanceTo(1)
 
     pull(0.3, { per_second: 0.5 })
@@ -110,7 +117,7 @@ describe('letting go', () => {
     pull(0.4, { per_second: 8 })
     track.letGo()
 
-    expect(chosen).toBe(2)
+    expect(track.selected_stop.value).toBe(2)
   })
 
   test('a pause first leaves no speed', () => {
@@ -170,7 +177,8 @@ describe('moving', () => {
     expect(moves()).toEqual([])
 
     track.settleOn(4)
-    expect(onChoose.mock.calls).toEqual([[4]])
+    expect(onChoose).toHaveBeenCalledTimes(1)
+    expect(track.selected_stop.value).toBe(4)
     advanceTo(1)
 
     expect(track.at()).toBe(4)
@@ -186,23 +194,6 @@ describe('moving', () => {
 
     track.settleOn(1)
     expect(track.at()).toBe(1)
-  })
-
-  test('refitting sits on the chosen stop only once its number has changed', () => {
-    const follower = vi.fn()
-    track.follow(follower)
-    track.settleOn(4)
-
-    track.refit()
-    expect(moves()).toHaveLength(1)
-
-    chosen = 3
-    track.refit()
-
-    expect(track.at()).toBe(3)
-    expect(moves()).toEqual([])
-    expect(follower).toHaveBeenCalledTimes(1)
-    expect(onChoose).toHaveBeenCalledTimes(1)
   })
 
   test('nothing runs on once its owner is gone', () => {

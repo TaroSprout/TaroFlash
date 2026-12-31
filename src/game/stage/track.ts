@@ -1,36 +1,35 @@
 import { gsap } from 'gsap'
-import { coast } from './coast'
+import { coast, stopAfter } from './coast'
 import { DEFAULT_MOVE } from './pose'
 import { recentSpeed } from './recent-speed'
+import { useSelectedStop, type Stops } from './selected-stop'
 import { useSettling } from './settling'
 import { trackPosition } from './track-position'
 
-type TrackOptions = {
-  lastStop: () => number
-  chosenStop: () => number
-  onChoose: (stop: number) => void
-}
+type TrackOptions = { stops: Stops; onChoose?: () => void }
 
 export type Track = ReturnType<typeof useTrack>
 
 const AT_REST_WITHIN = 1e-6
 
-export function useTrack({ lastStop, chosenStop, onChoose }: TrackOptions) {
+export function useTrack({ stops, onChoose }: TrackOptions) {
   const settling = useSettling()
   const speed = recentSpeed()
+  const selection = useSelectedStop(stops)
+  const position = trackPosition(selection)
+  const { selected_stop, lastStop } = selection
 
-  let heading = chosenStop()
-  let started_on = heading
-
-  const position = trackPosition(heading, lastStop)
+  let started_on = selected_stop.value
 
   function hold(): number {
-    settling.stop()
-    started_on = position.raw < heading ? Math.ceil(position.raw) : Math.floor(position.raw)
-    speed.restart()
-    speed.note(position.raw)
+    const raw = position.raw()
 
-    return position.raw
+    settling.stop()
+    started_on = position.from_selected < 0 ? Math.ceil(raw) : Math.floor(raw)
+    speed.restart()
+    speed.note(raw)
+
+    return raw
   }
 
   function pullTo(raw: number) {
@@ -39,50 +38,52 @@ export function useTrack({ lastStop, chosenStop, onChoose }: TrackOptions) {
   }
 
   function letGo() {
-    const release = { speed: speed.read(), started_on, last_stop: lastStop() }
-    const { tween, stop } = coast(position, release)
+    const release = {
+      raw: position.raw(),
+      speed: speed.read(),
+      started_on,
+      last_stop: lastStop()
+    }
+    const stop = stopAfter(release)
 
-    headFor(stop)
+    choose(stop)
+    const tween = coast(position, release.speed)
     settling.play(tween)
   }
 
   function settleOn(stop: number) {
     if (isRestingOn(stop)) return sitOn(stop)
 
-    headFor(stop)
-    const tween = gsap.to(position, { raw: stop, ...DEFAULT_MOVE, onUpdate: position.report })
+    choose(stop)
+    const tween = gsap.to(position, {
+      from_selected: 0,
+      ...DEFAULT_MOVE,
+      onUpdate: position.report
+    })
     settling.play(tween)
   }
 
   function goBack() {
-    const stop = chosenStop()
-
-    settleOn(stop)
+    settleOn(selected_stop.value)
   }
 
-  function refit() {
-    const stop = chosenStop()
+  function choose(stop: number) {
+    if (stop === selected_stop.value) return
 
-    if (stop !== heading) sitOn(stop)
-  }
-
-  function headFor(stop: number) {
-    heading = stop
-
-    if (stop !== chosenStop()) onChoose(stop)
+    position.choose(stop)
+    onChoose?.()
   }
 
   function isRestingOn(stop: number): boolean {
-    return stop === chosenStop() && Math.abs(position.raw - stop) < AT_REST_WITHIN
+    return stop === selected_stop.value && Math.abs(position.from_selected) < AT_REST_WITHIN
   }
 
   function sitOn(stop: number) {
     settling.stop()
-    heading = stop
     position.moveTo(stop)
   }
 
-  const { at, follow } = position
+  const { at, follow, takeInStops } = position
 
-  return { at, follow, lastStop, hold, pullTo, letGo, settleOn, goBack, refit }
+  return { selected_stop, at, follow, lastStop, hold, pullTo, letGo, settleOn, goBack, takeInStops }
 }

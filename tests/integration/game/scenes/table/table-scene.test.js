@@ -127,7 +127,7 @@ describe('table scene', () => {
     const isOffCentre = () => scene.arrangement.value.map(({ props }) => props.is_off_centre)
 
     await tap('Guitar')
-    const row_move = moves().find((move) => 'raw' in move.vars)
+    const row_move = moves().find((move) => 'from_selected' in move.vars)
     row_move.progress(0.4)
     expect(isOffCentre()).toEqual([false, false, true])
 

@@ -14,7 +14,7 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub(motion
 const NARROW = { middle: 200, gap: 100 }
 const WIDE = { middle: 600, gap: 300 }
 
-let stage, scope, track, chosen, arrangement, narrow, wide
+let stage, scope, track, stops, arrangement, narrow, wide
 
 function rowOn(row_track, { middle, gap }) {
   return {
@@ -32,14 +32,8 @@ function riding(row, names = ['box', 'book', 'cup']) {
   }))
 }
 
-function makeTrack() {
-  return scope.run(() =>
-    useTrack({
-      lastStop: () => 2,
-      chosenStop: () => chosen,
-      onChoose: (stop) => (chosen = stop)
-    })
-  )
+function makeTrack(ids = () => stops.value) {
+  return scope.run(() => useTrack({ stops: ids }))
 }
 
 const SPOT = { x: 500, y: 40, tilt: 5, scale: 0.5 }
@@ -80,11 +74,17 @@ function rearrange(next) {
   return nextTick()
 }
 
+function changeStops(names) {
+  stops.value = names
+
+  return rearrange(riding(narrow, names))
+}
+
 beforeAll(registerMotionEases)
 
 beforeEach(() => {
   motion.prefers_reduced_motion = false
-  chosen = 0
+  stops = shallowRef(['box', 'book', 'cup'])
   scope = effectScope()
   track = makeTrack()
   narrow = rowOn(track, NARROW)
@@ -132,7 +132,7 @@ test('a new look blends from the last one drawn while the track carries on', asy
 
   for (const move of moves()) move.progress(1)
   expect(placeOf('book')).toBe(600)
-  expect(chosen).toBe(1)
+  expect(track.selected_stop.value).toBe(1)
 })
 
 test('with reduced motion, a new look is drawn at once', async () => {
@@ -150,8 +150,7 @@ test('when the chosen object’s stop changes, the row stays on it', async () =>
   track.settleOn(2)
   for (const move of moves()) move.progress(1)
 
-  chosen = 1
-  await rearrange(riding(narrow, ['book', 'cup']))
+  await changeStops(['book', 'cup'])
   expect(placeOf('cup')).toBe(200)
 
   for (const move of moves()) move.progress(1)
@@ -160,7 +159,7 @@ test('when the chosen object’s stop changes, the row stays on it', async () =>
 })
 
 test('an object whose stop changes in the same row blends to its new stop, and the others stay', async () => {
-  await rearrange(riding(narrow, ['box', 'cup']))
+  await changeStops(['box', 'cup'])
   expect(placeOf('cup')).toBe(400)
   const blends = moves()
   expect(blends).toHaveLength(1)
@@ -173,14 +172,14 @@ test('an object whose stop changes in the same row blends to its new stop, and t
   expect([placeOf('box'), placeOf('cup')]).toEqual([200, 300])
 })
 
-test('a new arrangement refits each track once, however many objects ride it', async () => {
-  const other_track = makeTrack()
+test('a new arrangement has each track take in its stops once, however many objects ride it', async () => {
+  const other_track = makeTrack(() => ['card', 'coin'])
   const others = riding(rowOn(other_track, WIDE), ['card', 'coin'])
-  const refits = [track, other_track].map((each) => vi.spyOn(each, 'refit'))
+  const takes = [track, other_track].map((each) => vi.spyOn(each, 'takeInStops'))
 
   await rearrange([...arrangement.value, ...others])
 
-  expect(refits.map((refit) => refit.mock.calls.length)).toEqual([1, 1])
+  expect(takes.map((take) => take.mock.calls.length)).toEqual([1, 1])
 })
 
 test('an object that leaves stops following, and its blend stops', async () => {
