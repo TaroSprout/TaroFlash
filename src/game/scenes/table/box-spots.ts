@@ -2,6 +2,7 @@ import { BOX_LOOKS, LID_TRAVEL } from '@/game/components/box/looks'
 import { POUCH_GAP, pouchCorner } from '@/game/fixture-places'
 import type { Placement, Spot, TableSpace } from '@/game/stage'
 import { clamp } from '@/utils/clamp'
+import { findCrossing, type Range } from '@/utils/find-crossing'
 
 type RowSize = { selected: number; closed: number; between: number; beside: number }
 
@@ -22,6 +23,7 @@ const TALL_HEIGHT = 844
 
 const BODY = BOX_LOOKS.selected.wood
 const SMALLEST_FIT = 0.25
+const NEARLY_SETTLED = 0.1
 const STUDY_FROM_BOTTOM = 60.5
 
 export function rowSpots(space: TableSpace): (steps: number) => Omit<Placement, 'depth'> {
@@ -30,15 +32,19 @@ export function rowSpots(space: TableSpace): (steps: number) => Omit<Placement, 
   const middle = { x: space.width / 2, y: space.height / 2, tilt: 0 }
 
   return (steps) => {
-    const scale = ((steps === 0 ? size.selected : size.closed) / BODY.width) * fit
+    const distance = Math.abs(steps)
+    const { width, away } = boxOut(size, distance)
 
-    if (steps === 0) return { ...middle, scale }
-
-    const nearest = size.selected / 2 + size.beside + size.closed / 2
-    const away = nearest + (Math.abs(steps) - 1) * (size.closed + size.between)
-
-    return { ...middle, x: middle.x + Math.sign(steps) * away * fit, scale }
+    return {
+      ...middle,
+      x: middle.x + Math.sign(steps) * away * fit,
+      scale: (width / BODY.width) * fit
+    }
   }
+}
+
+export function isNearlySettled(steps: number): boolean {
+  return Math.abs(steps) <= NEARLY_SETTLED
 }
 
 export function studySpot({ width, height }: TableSpace): Spot {
@@ -58,16 +64,45 @@ function mockedSize({ width, height }: TableSpace): RowSize {
   return blend(short, tall, to_tall)
 }
 
-function fitBesidePouch({ selected, closed }: RowSize, space: TableSpace): number {
+function boxOut({ selected, closed, between, beside }: RowSize, distance: number) {
+  const first_step = Math.min(distance, 1)
+  const nearest = selected / 2 + beside + closed / 2
+
+  return {
+    width: selected + (closed - selected) * first_step,
+    away: first_step * nearest + (distance - first_step) * (closed + between)
+  }
+}
+
+function fitBesidePouch(size: RowSize, space: TableSpace): number {
   const pouch = pouchCorner(space)
   const room_across = pouch.x - POUCH_GAP - space.width / 2
   const room_up = space.height / 2 - pouch.y - POUCH_GAP
 
-  const closed_fit = room_up / heightOf(closed, BODY.height / 2)
-  const selected_below = room_up / heightOf(selected, BODY.height / 2 + LID_TRAVEL)
-  const selected_beside = room_across / (selected / 2)
-  const selected_fit = Math.max(selected_below, selected_beside)
-  const fit = Math.min(closed_fit, selected_fit)
+  function fitsAt(distance: number, lid: number) {
+    const { width, away } = boxOut(size, distance)
+
+    return {
+      below: room_up / heightOf(width, BODY.height / 2 + lid),
+      beside: room_across / (away + width / 2)
+    }
+  }
+
+  function tightestFit(lid: number, range: Range): number {
+    const tightest = findCrossing((distance) => {
+      const { below, beside } = fitsAt(distance, lid)
+
+      return below - beside
+    }, range)
+    const { below, beside } = fitsAt(tightest, lid)
+
+    return Math.max(below, beside)
+  }
+
+  const open_fit = tightestFit(LID_TRAVEL, { from: 0, to: NEARLY_SETTLED })
+  const shut_fit = tightestFit(0, { from: NEARLY_SETTLED, to: 1 })
+  const closed_fit = fitsAt(1, 0).below
+  const fit = Math.min(closed_fit, open_fit, shut_fit)
 
   return clamp(fit, SMALLEST_FIT, 1)
 }

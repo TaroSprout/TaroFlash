@@ -1,15 +1,12 @@
 import { gsap } from 'gsap'
-import { onBeforeUnmount, onMounted, onUpdated, shallowRef, type Ref } from 'vue'
+import { onBeforeUnmount, onMounted, onUpdated, type Ref } from 'vue'
 import { DEFAULT_MOVE } from '@/game/stage'
 import { useMotionStore } from '@/stores/motion'
-import { LID_TRAVEL, type BoxLook } from './looks'
+import { LID_TRAVEL } from './looks'
 
 const LID_OPEN = '--box-lid-open'
-const NEARLY_SETTLED = 0.6
 const SHUT = `(1 - var(${LID_OPEN}))`
 const SHUT_NAME = { drop: 8.4, growth: 0.11 }
-
-const OPENNESS: Readonly<Record<BoxLook, number>> = { closed: 0, selected: 1, opened: 1 }
 
 export const LID_SHIFT = { transform: `translateY(calc(${SHUT} * ${LID_TRAVEL}px))` }
 
@@ -22,47 +19,28 @@ export const NAME_SHIFT = {
 export const LID_NUDGE =
   'transition-[translate] duration-150 ease-out group-hover/box:-translate-y-[10px] [@media(hover:hover)]:group-data-[lid-held=true]/box:-translate-y-[10px] motion-reduce:transition-none'
 
-export function useLidSlide(box: Readonly<Ref<HTMLElement | null>>, look: () => BoxLook) {
+export function useLidSlide(box: Readonly<Ref<HTMLElement | null>>, openness: () => number) {
   const motion = useMotionStore()
-  const is_held = shallowRef(false)
 
-  let open = OPENNESS[look()]
+  let resting_at = openness()
 
-  onMounted(() => gsap.set(box.value, { [LID_OPEN]: open }))
-  onUpdated(followLook)
+  onMounted(() => rest(resting_at))
+  onUpdated(slide)
   onBeforeUnmount(() => gsap.killTweensOf(box.value))
 
-  function followLook() {
-    const next = OPENNESS[look()]
-
-    if (next === open) return
-
-    open = next
-    slide()
-  }
-
   function slide() {
-    const target = { [LID_OPEN]: open }
+    const next = openness()
 
+    if (next === resting_at) return
+
+    resting_at = next
     gsap.killTweensOf(box.value)
 
-    is_held.value = false
-
-    if (motion.prefers_reduced_motion) gsap.set(box.value, target)
-    else if (open) openOnceSettled(target)
-    else gsap.to(box.value, { ...target, ...DEFAULT_MOVE })
+    if (motion.prefers_reduced_motion) rest(next)
+    else gsap.to(box.value, { [LID_OPEN]: next, ...DEFAULT_MOVE })
   }
 
-  function openOnceSettled(target: gsap.TweenVars) {
-    const delay = DEFAULT_MOVE.duration * NEARLY_SETTLED
-
-    is_held.value = box.value?.matches(':hover') ?? false
-    gsap.to(box.value, { ...target, ...DEFAULT_MOVE, delay, onStart: release })
+  function rest(open: number) {
+    gsap.set(box.value, { [LID_OPEN]: open })
   }
-
-  function release() {
-    is_held.value = false
-  }
-
-  return { is_held }
 }
