@@ -38,4 +38,20 @@ export class Box extends Section {
   get cards() {
     return this.all('card')
   }
+
+  get runs() {
+    return this.all('run')
+  }
+
+  get run_shades() {
+    return this.all('run-shade')
+  }
+
+  get dividers() {
+    return this.all('divider')
+  }
+
+  get divider_names() {
+    return this.all('divider-name')
+  }
 }

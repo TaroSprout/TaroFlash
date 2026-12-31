@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import HandAndEye from './hand-and-eye.vue'
 import { BOTTOM_CORNERS, LID_DRAWINGS, THUMB_NOTCH, TOP_CORNERS } from './lid-drawings'
-import { BOX_LOOKS, viewBoxOf, type BoxLook } from './looks'
+import { viewBoxOf, type BoxLook } from './looks'
 
 type LidArtProps = {
   look: BoxLook
@@ -10,12 +10,11 @@ type LidArtProps = {
 
 const { look } = defineProps<LidArtProps>()
 
-const bounds = computed(() => BOX_LOOKS[look].lid)
 const drawing = computed(() => LID_DRAWINGS[look])
 </script>
 
 <template>
-  <svg v-bind="bounds" :viewBox="viewBoxOf(bounds)" class="overflow-hidden">
+  <svg v-bind="drawing.bounds" :viewBox="viewBoxOf(drawing.bounds)" class="overflow-hidden">
     <path :d="drawing.grain" class="fill-(--box-grain)" />
     <g class="fill-box-ink">
       <path :d="drawing.frame_edges" />

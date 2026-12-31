@@ -29,7 +29,7 @@ const place = computed(() => {
 <template>
   <div data-testid="box__lid" class="absolute" :style="place">
     <svg
-      :viewBox="viewBoxOf(size.lid)"
+      :viewBox="viewBoxOf(drawing.bounds)"
       aria-hidden="true"
       class="pointer-events-none absolute inset-0 size-full overflow-visible"
     >

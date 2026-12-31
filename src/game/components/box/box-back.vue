@@ -42,5 +42,10 @@ const drawing = computed(() => BACK_DRAWINGS[look])
       />
       <path :d="drawing.tray.lid_shade" class="fill-box-lid-shade" />
     </g>
+    <g v-if="drawing.well">
+      <path :d="drawing.well.inside" class="fill-(--box-inside)" />
+      <path :d="drawing.well.wall" class="fill-(--box-joint)" />
+      <path data-testid="box__far-end" :d="drawing.well.far_end" class="fill-(--box-end)" />
+    </g>
   </svg>
 </template>
