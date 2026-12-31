@@ -31,12 +31,12 @@ function pull(by, { per_second }) {
   }
 }
 
-function layTrack(first = 0) {
+function layTrack(first = 0, swipeAfter) {
   unmount?.()
   stops = shallowRef(STOPS)
   onChoose = vi.fn()
 
-  const options = { stops: () => stops.value, onChoose }
+  const options = { stops: () => stops.value, onChoose, swipeAfter }
   const mounted = withSetup(() => useTrack(options))
   track = mounted.result
   unmount = mounted.unmount
@@ -139,6 +139,84 @@ describe('letting go', () => {
     const speed = (track.at() - 0.6) / 0.01
     expect(speed).toBeGreaterThan(15 * 0.9)
     expect(speed).toBeLessThan(15 * 1.1)
+  })
+})
+
+describe('letting go of a track with its own swipe distance', () => {
+  const PX = 1 / 1024
+  const SLOW = 0.1
+
+  test.each([
+    ['50px stays', 1, 50 * PX, SLOW, 1],
+    ['51px moves on', 1, 51 * PX, SLOW, 2],
+    ['51px moves back', 1, -51 * PX, SLOW, 0],
+    ['a long, hard flick moves only one', 1, 2.5, 20, 2],
+    ['51px past the last stays on it', LAST_STOP, 51 * PX, SLOW, LAST_STOP]
+  ])('%s', (_, first, by, per_second, stop) => {
+    layTrack(first, () => 50 * PX)
+    pull(by, { per_second })
+
+    track.letGo()
+
+    expect(track.selected_stop.value).toBe(stop)
+    advanceTo(1)
+    expect(track.at()).toBe(stop)
+  })
+
+  test('a flick back towards the start cancels the swipe', () => {
+    layTrack(0, () => 50 * PX)
+    const start = track.hold()
+    track.pullTo(start + 0.5)
+    vi.advanceTimersByTime(101)
+    track.pullTo(start + 0.5)
+    vi.advanceTimersByTime(50)
+    track.pullTo(start + 0.3)
+
+    track.letGo()
+
+    expect(track.selected_stop.value).toBe(0)
+  })
+
+  test('caught mid-move, a short drag either way keeps the stop it was heading for', () => {
+    layTrack(0, () => 50 * PX)
+
+    for (const by of [40 * PX, -40 * PX]) {
+      track.settleOn(1)
+      advanceTo(0.2)
+      pull(by, { per_second: SLOW })
+      track.letGo()
+
+      expect(track.selected_stop.value).toBe(1)
+      track.startOn('a')
+    }
+  })
+})
+
+describe('starting on a stop', () => {
+  test('sits on it at once, silently', () => {
+    track.settleOn(4)
+    onChoose.mockClear()
+
+    track.startOn('c')
+
+    expect(moves()).toEqual([])
+    expect([track.selected_stop.value, track.at()]).toEqual([2, 2])
+    expect(onChoose).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ['already selected', 'e'],
+    ['gone', 'z']
+  ])('leaves a running move alone when the stop is %s', (_, id) => {
+    track.settleOn(4)
+    advanceTo(0.2)
+    const midway = track.at()
+
+    track.startOn(id)
+
+    expect(track.at()).toBe(midway)
+    advanceTo(1)
+    expect(track.at()).toBe(4)
   })
 })
 
