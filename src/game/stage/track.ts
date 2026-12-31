@@ -6,16 +6,16 @@ import { useSelectedStop, type Stops } from './selected-stop'
 import { useSettling } from './settling'
 import { trackPosition } from './track-position'
 
-type TrackOptions = { stops: Stops; onChoose?: () => void }
+type TrackOptions = { stops: Stops; starts_on?: string; onChoose?: () => void }
 
 export type Track = ReturnType<typeof useTrack>
 
 const AT_REST_WITHIN = 1e-6
 
-export function useTrack({ stops, onChoose }: TrackOptions) {
+export function useTrack({ stops, starts_on, onChoose }: TrackOptions) {
   const settling = useSettling()
   const speed = recentSpeed()
-  const selection = useSelectedStop(stops)
+  const selection = useSelectedStop(stops, starts_on)
   const position = trackPosition(selection)
   const { selected_stop, lastStop } = selection
 

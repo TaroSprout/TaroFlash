@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { gsap } from 'gsap'
-import { h, nextTick, shallowRef } from 'vue'
+import { nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
 import { LID_RISE } from '@/game/components/box/size'
 import { useTableScene } from '@/game/scenes/table/table-scene'
@@ -83,17 +83,11 @@ async function tap(name) {
   await nextTick()
 }
 
-function layTable() {
-  const Table = {
-    setup() {
-      scene = useTableScene({ boxes, space, goTo })
+function layTable(starts_on) {
+  const laid = GameStage.mount_scene(() => useTableScene({ boxes, starts_on, space, goTo }))
 
-      return () =>
-        h(GameStage.component, { arrangement: scene.arrangement.value, row: scene.row.value })
-    }
-  }
-
-  stage = GameStage.mount_within(Table, { attachTo: document.body })
+  stage = laid.stage
+  scene = laid.scene
 }
 
 beforeAll(registerMotionEases)
@@ -116,12 +110,30 @@ afterEach(() => {
 })
 
 describe('table scene', () => {
-  test('opens settled on the first box, and a tap on it does nothing', async () => {
+  test('opens settled on the first box, and a tap on it opens it, with one sound', async () => {
     expectRestingOn('Chinese')
+    expect(emitSfx).not.toHaveBeenCalled()
 
     await tap('Chinese')
 
-    expectRestingOn('Chinese')
+    expect(goTo.mock.calls).toEqual([[{ at: 'box', box_id: 'chinese' }]])
+    expect(firstArgs(emitSfx)).toEqual(['ui.select'])
+  })
+
+  test('a tap on the selected box while it is far from the centre only settles it', async () => {
+    await tap('Guitar')
+    await tap('Guitar')
+
+    await expectSettlesOn('Guitar')
+    expect(goTo).not.toHaveBeenCalled()
+    expect(firstArgs(emitSfx)).toEqual(['ui.select'])
+  })
+
+  test('starting on a box, opens settled there in silence', () => {
+    stage.unmount()
+    layTable('biology')
+
+    expectRestingOn('Biology')
     expect(emitSfx).not.toHaveBeenCalled()
   })
 

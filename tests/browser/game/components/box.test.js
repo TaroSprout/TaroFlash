@@ -33,7 +33,7 @@ const MOCKED_RUNS = [
 let box
 
 function mountBox(wood, lid = 'ajar') {
-  box = Box.mount({ props: { name: 'Biology', wood, lid }, attachTo: document.body })
+  box = Box.mount({ props: { name: 'Biology', wood, lid, loose: true }, attachTo: document.body })
 }
 
 function mountOpenedBox(wood) {
@@ -41,7 +41,6 @@ function mountOpenedBox(wood) {
     name: 'Biology',
     wood,
     lid: 'up',
-    contents: 'groups',
     groups: GROUPS,
     loose: true
   }
@@ -156,7 +155,7 @@ describe('box', () => {
     expect(ink.fill).toBe('rgb(31, 22, 19)')
     expect(name.color).toBe('rgb(31, 22, 19)')
     expect(shadow.fill).toBe('rgba(4, 18, 15, 0.45)')
-    expect(card).toMatchObject({ fill: 'rgb(233, 216, 180)', stroke: 'rgb(185, 155, 105)' })
+    expect(card).toMatchObject({ fill: 'rgb(233, 216, 180)', stroke: 'rgb(207, 186, 142)' })
     expect(others).toEqual([honey, honey, honey])
   })
 
@@ -228,7 +227,7 @@ describe('box', () => {
     mountBox('honey', 'ajar')
     const resting = rectOf(box.root)
 
-    await box.setProps({ lid: 'up', contents: 'groups', groups: GROUPS, loose: true })
+    await box.setProps({ lid: 'up', groups: GROUPS, loose: true })
     const frames = framesOfSlide(() => ({ lift: liftOfLid(), body: rectOf(box.root) }))
     const lifts = frames.map(({ lift }) => lift)
 
@@ -258,11 +257,15 @@ describe('box', () => {
     ['shut', 0],
     ['ajar', 0],
     ['up', 1]
-  ])("with its lid %s, shows the lid's shadow at opacity %i", (lid, opacity) => {
-    mountBox('honey', lid)
+  ])(
+    "with its lid %s, shows the lid's shadow behind the box at opacity %i, and its shade on the cards the other way",
+    (lid, opacity) => {
+      mountBox('honey', lid)
 
-    expect(Number(getComputedStyle(box.lid_shadow.element).opacity)).toBeCloseTo(opacity)
-  })
+      expect(Number(getComputedStyle(box.lid_shadow.element).opacity)).toBeCloseTo(opacity)
+      expect(Number(getComputedStyle(box.lid_shade.element).opacity)).toBeCloseTo(1 - opacity)
+    }
+  )
 
   test('with its lid up and hovered, leaves the lid where it is and shows no pointer', async () => {
     mountOpenedBox('honey')

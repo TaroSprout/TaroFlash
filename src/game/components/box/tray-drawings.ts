@@ -18,6 +18,8 @@ export const RUN: CardRun = {
 
 export const SIDES = 'M26.08 447.46L27.56 94.11H226.91L228.39 447.46'
 
+export const LID_SHADE = 'M26.45 453.72H228.03L227.98 443.04H26.5L26.45 453.72Z'
+
 export const DIVIDER = {
   x: 27.39,
   width: 199.7,
