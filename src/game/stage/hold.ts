@@ -44,8 +44,9 @@ export function useHold(director: Director, { arrangement, row }: OnStage) {
 
     if (!object) return null
     if (object.ride) return track_input.holdBox(() => latest()?.ride, x)
+    if (object.onSwipe) return holdResting(object, latest, director)
 
-    return object.onSwipe ? holdResting(object, latest, director) : null
+    return track_input.holdCloth(x)
   }
 
   function carry(travel: Travel) {

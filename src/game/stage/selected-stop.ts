@@ -4,9 +4,9 @@ export type Stops = () => readonly string[]
 
 export type SelectedStop = ReturnType<typeof useSelectedStop>
 
-export function useSelectedStop(stops: Stops, starts_on?: string) {
+export function useSelectedStop(stops: Stops) {
   const [first_id] = stops()
-  const selected_id = shallowRef<string | undefined>(starts_on ?? first_id)
+  const selected_id = shallowRef<string | undefined>(first_id)
 
   const ids = computed(() => stops())
 
@@ -20,9 +20,13 @@ export function useSelectedStop(stops: Stops, starts_on?: string) {
     selected_id.value = ids.value[stop]
   }
 
+  function stopOf(id: string): number {
+    return ids.value.indexOf(id)
+  }
+
   function lastStop(): number {
     return ids.value.length - 1
   }
 
-  return { selected_stop, select, lastStop }
+  return { selected_stop, select, stopOf, lastStop }
 }

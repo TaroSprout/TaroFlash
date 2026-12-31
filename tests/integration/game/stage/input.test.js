@@ -417,7 +417,7 @@ describe('riding a track', () => {
   const NAMES = ['box', 'book', 'cup']
   const GRIP = 30
 
-  let scope, track, onTap, arrangement, row, offered
+  let scope, track, onTap, arrangement, row, offered, isCovered
 
   function rowLook(steps, gap = 150) {
     const scale = 1 - 0.5 * Math.min(Math.abs(steps), 1)
@@ -430,7 +430,7 @@ describe('riding a track', () => {
   }
 
   function rowOn(row_track, gap) {
-    return { track: row_track, lookAt: (stop, at) => rowLook(stop - at, gap) }
+    return { x: row_track, lookAt: (stop, { x }) => rowLook(stop - x, gap) }
   }
 
   function boxes(names = NAMES, on = row) {
@@ -468,8 +468,10 @@ describe('riding a track', () => {
     onTap = vi.fn(track.settleOn)
     arrangement = shallowRef(boxes())
     offered = shallowRef(row)
+    isCovered = () => false
+    const props = () => ({ arrangement: arrangement.value, row: offered.value })
     stage = GameStage.mount_within(
-      () => h(GameStage.component, { arrangement: arrangement.value, row: offered.value }),
+      () => h(GameStage.component, { ...props(), isCovered: (spot) => isCovered(spot) }),
       { attachTo: document.body }
     )
   })
@@ -646,8 +648,9 @@ describe('riding a track', () => {
     expect(stage.pose_of('cup').x).toBeCloseTo(rowLook(2).x - 120)
   })
 
-  function scroll(deltaX, deltaY = 0) {
-    const wheel = new WheelEvent('wheel', { deltaX, deltaY, bubbles: true, cancelable: true })
+  function scroll(deltaX, deltaY = 0, options) {
+    const init = { deltaX, deltaY, bubbles: true, cancelable: true, ...options }
+    const wheel = new WheelEvent('wheel', init)
     stage.object('box').dispatchEvent(wheel)
 
     return wheel.defaultPrevented
@@ -727,13 +730,16 @@ describe('riding a track', () => {
     expect(stage.pose_of('card')).toEqual(rowLook(0))
   })
 
-  function swipeTrackpad(peak) {
+  const down_page = (distance) => scroll(0, distance)
+  const up_page = (distance) => scroll(0, -distance)
+
+  function swipeTrackpad(peak, scrollBy = scroll) {
     const speeding_up = [0.3, 0.7, 1].map((share) => peak * share)
     const dying_down = Array.from({ length: 60 }, (_, event) => peak * 0.94 ** (event + 1))
 
     for (const distance of [...speeding_up, ...dying_down]) {
       vi.advanceTimersByTime(16)
-      scroll(distance)
+      scrollBy(distance)
     }
   }
 
@@ -786,5 +792,146 @@ describe('riding a track', () => {
     vi.advanceTimersByTime(500)
 
     expect(track.selected_stop.value).toBe(0)
+  })
+
+  describe('with a track up and down as well', () => {
+    const SPAN = 400
+
+    let down, locked
+
+    beforeEach(async () => {
+      const options = { stops: () => ['table', 'box'], swipeAfter: () => 50 / SPAN }
+      down = scope.run(() => useTrack(options))
+      locked = null
+      offered.value = {
+        x: track,
+        y: { track: down, span: SPAN },
+        isLocked: (axis) => axis === locked,
+        lookAt: (stop, { x, y }) => ({ ...rowLook(stop - x), y: 200 - SPAN * y })
+      }
+      arrangement.value = [...boxes(NAMES, offered.value), objectAt('icon')]
+      await nextTick()
+      finishMoves()
+    })
+
+    function dragFrom(el, dx, dy) {
+      vi.advanceTimersByTime(1)
+      const finger = pointerDown(el, { x: 200, y: 500 })
+      finger.move({ x: 200 + dx, y: 500 + dy })
+
+      return finger
+    }
+
+    test.each(['box', 'icon'])('a drag up from the %s moves the row with the finger', (name) => {
+      dragFrom(stage.object(name), 0, -120)
+
+      expect(stage.pose_of('cup')).toEqual({ ...rowLook(2), y: 80 })
+      expect(stage.pose_of('icon')).toEqual(HOME)
+    })
+
+    test('a drag keeps to the way it started, whichever way it goes next', () => {
+      const up = dragFrom(stage.root.element, 1, -4)
+      up.move({ x: 20, y: 400 })
+      expect([track.at(), down.at()]).toEqual([0, 0.25])
+      up.cancel()
+      finishMoves()
+
+      dragFrom(stage.root.element, -4, 1).move({ x: 125, y: 200 })
+      expect(track.at()).toBeCloseTo(0.5)
+      expect(down.at()).toBe(0)
+    })
+
+    test('a drag along a locked axis moves nothing', () => {
+      locked = 'x'
+
+      const finger = dragFrom(stage.object('box'), -80, 0)
+      finger.move({ x: 60, y: 300 })
+      finger.up()
+
+      expect([track.at(), down.at()]).toEqual([0, 0])
+    })
+
+    test('a press catches it on its way up, and a tap lets it carry on', () => {
+      down.settleOn(1)
+      for (const move of gsap.globalTimeline.getChildren()) move.progress(0.3)
+      const midway = down.at()
+
+      const finger = dragFrom(stage.root.element, 0, 0)
+      finishMoves()
+      expect(down.at()).toBe(midway)
+
+      finger.up()
+      finishMoves()
+      expect(down.at()).toBe(1)
+    })
+
+    test('a press on a covered box does nothing, but one on a covered resting object still taps', async () => {
+      const icon = actions()
+      arrangement.value = [...boxes(NAMES, offered.value), objectAt('icon', {}, icon)]
+      await nextTick()
+      isCovered = () => true
+
+      dragFrom(stage.object('box'), 0, -120).up()
+      dragFrom(stage.object('box'), 0, 0).up()
+      dragFrom(stage.object('icon'), 0, 0).up()
+
+      expect(down.at()).toBe(0)
+      expect(onTap).not.toHaveBeenCalled()
+      expect(icon.onTap).toHaveBeenCalledTimes(1)
+    })
+
+    test('a scroll down moves one stop however hard, and its momentum never moves it again', () => {
+      useFakeRest()
+
+      swipeTrackpad(60, down_page)
+      finishMoves()
+      expect([track.at(), down.at()]).toEqual([0, 1])
+
+      swipeTrackpad(60, up_page)
+      finishMoves()
+      expect([track.at(), down.at()]).toEqual([0, 0])
+    })
+
+    test.each([
+      ['lines', WheelEvent.DOM_DELTA_LINE, 3],
+      ['pages', WheelEvent.DOM_DELTA_PAGE, 1]
+    ])('one notch of a mouse wheel that counts in %s moves a stop', (_, deltaMode, notch) => {
+      useFakeRest()
+
+      scroll(0, notch, { deltaMode })
+      vi.advanceTimersByTime(120)
+      finishMoves()
+
+      expect(down.at()).toBe(1)
+    })
+
+    test('a scroll keeps its axis until it rests, but a clear turn after letting go takes over', () => {
+      useFakeRest()
+      scroll(0, 20)
+      scroll(40, 10)
+      expect(track.at()).toBe(0)
+      expect(down.at()).toBeCloseTo(30 / SPAN)
+      vi.advanceTimersByTime(120)
+      finishMoves()
+
+      swipeTrackpad(20, down_page)
+      scroll(7, 0)
+      expect(track.at()).toBe(0)
+      scroll(60, 0)
+      expect(track.at()).toBeGreaterThan(0)
+    })
+
+    test('a scroll moves nothing along a locked axis, over a cover, or while pinching', () => {
+      useFakeRest()
+      locked = 'x'
+      expect(scroll(60)).toBe(false)
+      vi.advanceTimersByTime(120)
+
+      expect(scroll(0, 60, { ctrlKey: true })).toBe(false)
+      isCovered = () => true
+      expect(scroll(0, 60)).toBe(false)
+
+      expect([track.at(), down.at()]).toEqual([0, 0])
+    })
   })
 })

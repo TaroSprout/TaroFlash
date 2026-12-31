@@ -23,7 +23,16 @@ export type Journey = Move & { to: string }
 
 export type Drag = { axis: 'x'; tilt: number; back: Move }
 
-export type Row = { track: Track; lookAt: (stop: number, at: number) => Pose }
+export type Axis = 'x' | 'y'
+
+export type RowPosition = Readonly<Record<Axis, number>>
+
+export type Row = {
+  x: Track
+  y?: { track: Track; span: number }
+  isLocked?: (axis: Axis) => boolean
+  lookAt: (stop: number, at: RowPosition) => Pose
+}
 
 export type Ride = { row: Row; stop: number }
 

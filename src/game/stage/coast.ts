@@ -6,14 +6,23 @@ import type { TrackPosition } from './track-position'
 
 gsap.registerPlugin(InertiaPlugin)
 
-type Release = { raw: number; speed: number; started_on: number; last_stop: number }
+export type Release = {
+  raw: number
+  speed: number
+  held_from: number
+  started_on: number
+  selected_stop: number
+  last_stop: number
+}
 
 const RESISTANCE = 4
 const COAST_SECONDS = { min: 0.2, max: 1 }
 const BREAKS_FREE_AT = 12
 const LANDING_SPEED = 10
 
-export function stopAfter(release: Release): number {
+export function stopAfter(release: Release, swipe_after?: number): number {
+  if (swipe_after !== undefined) return swipedStop(release, swipe_after)
+
   return isBreakingFree(release.speed) ? restingStop(release) : nextStop(release)
 }
 
@@ -35,6 +44,17 @@ export function coast(position: TrackPosition, speed: number) {
   onWallClock(tween)
 
   return tween
+}
+
+function swipedStop(release: Release, swipe_after: number): number {
+  const { raw, speed, held_from, selected_stop, last_stop } = release
+  const travelled = raw - held_from
+  const way = Math.sign(travelled)
+  const carried = travelled + speed / RESISTANCE
+  const kept = Math.min(travelled * way, carried * way)
+  const steps = kept > swipe_after ? way : 0
+
+  return clamp(selected_stop + steps, 0, last_stop)
 }
 
 function isBreakingFree(speed: number): boolean {

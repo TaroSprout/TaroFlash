@@ -3,6 +3,7 @@ import { computed, shallowRef } from 'vue'
 import Game from '@/game/game.vue'
 import type { ActionSet } from '@/game/input'
 import type { Place } from '@/game/place'
+import { useBoxRow } from '@/game/scenes/box-row'
 import { useBoxScene } from '@/game/scenes/box/box-scene'
 import { pileRight } from '@/game/scenes/session/pile'
 import { useSessionScene } from '@/game/scenes/session/session-scene'
@@ -34,26 +35,16 @@ const { opens_at = { at: 'session', box_id: 'sample' } } = defineProps<SampleRou
 
 const SAMPLE_MOONS = { at: 'session', box_id: 'sample-moons' } as const satisfies Place
 
+const boxes = shallowRef(SAMPLE_BOXES)
+const space = useTableSpace()
+const box_row = useBoxRow({ boxes, space })
+
 function openScene(place: Place, goTo: GoTo): Scene | null {
-  if (place.at === 'table') return openSampleTable(goTo, place.box_id)
-  if (place.at === 'box') return openSampleBox(goTo, place.box_id)
+  if (place.at === 'table') return useTableScene({ box_row, starts_on: place.box_id, goTo })
+  if (place.at === 'box') return useBoxScene({ box_row, box_id: place.box_id, goTo })
   if (place.at !== 'session') return null
 
   return place.box_id === SAMPLE_MOONS.box_id ? openSampleMoons() : openSampleSession(goTo)
-}
-
-function openSampleTable(goTo: GoTo, starts_on?: string): Scene {
-  const boxes = shallowRef(SAMPLE_BOXES)
-  const space = useTableSpace()
-
-  return useTableScene({ boxes, starts_on, space, goTo })
-}
-
-function openSampleBox(goTo: GoTo, box_id: string): Scene {
-  const boxes = shallowRef(SAMPLE_BOXES)
-  const space = useTableSpace()
-
-  return useBoxScene({ boxes, box_id, space, goTo })
 }
 
 function openSampleSession(goTo: GoTo): Scene {
@@ -61,7 +52,6 @@ function openSampleSession(goTo: GoTo): Scene {
   const run = sampleRun()
   const held_ids = run.power_ups.map(({ id }) => id)
   const loadout = loadoutOf(run, held_ids)
-  const space = useTableSpace()
   const { live, session, send } = useRun(run, { cards: SAMPLE_CARDS, now }, logEffect)
   const scene = useSessionScene({ live, session, send, cards: SAMPLE_CARDS, space })
 

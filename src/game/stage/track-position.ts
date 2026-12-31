@@ -2,12 +2,23 @@ import { clamp } from '@/utils/clamp'
 import type { SelectedStop } from './selected-stop'
 
 const GIVE_PAST_END = 0.5
+const AT_REST_WITHIN = 1e-6
 
 export type TrackPosition = ReturnType<typeof trackPosition>
 
 export function trackPosition({ selected_stop, select, lastStop }: SelectedStop) {
   const followers = new Set<() => void>()
-  const position = { from_selected: 0, raw, at, moveTo, choose, takeInStops, follow, report }
+  const position = {
+    from_selected: 0,
+    raw,
+    at,
+    isAtRest,
+    moveTo,
+    choose,
+    takeInStops,
+    follow,
+    report
+  }
 
   function raw(): number {
     return selected_stop.value + position.from_selected
@@ -20,6 +31,10 @@ export function trackPosition({ selected_stop, select, lastStop }: SelectedStop)
     const past = now - end
 
     return end + (past * GIVE_PAST_END) / (Math.abs(past) + GIVE_PAST_END)
+  }
+
+  function isAtRest(): boolean {
+    return Math.abs(position.from_selected) < AT_REST_WITHIN
   }
 
   function moveTo(next: number) {

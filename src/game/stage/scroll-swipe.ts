@@ -52,5 +52,9 @@ export function scrollSwipe() {
     return peak >= SMALLEST_SWIPE && falls >= FALLS_IN_A_ROW && size < peak * FALLEN_TO
   }
 
-  return { restart, read }
+  function hasLetGo(): boolean {
+    return quietest !== null
+  }
+
+  return { restart, read, hasLetGo }
 }

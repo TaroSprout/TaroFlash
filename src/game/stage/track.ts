@@ -1,50 +1,31 @@
 import { gsap } from 'gsap'
 import { coast, stopAfter } from './coast'
 import { DEFAULT_MOVE } from './pose'
-import { recentSpeed } from './recent-speed'
 import { useSelectedStop, type Stops } from './selected-stop'
 import { useSettling } from './settling'
+import { trackGrip } from './track-grip'
 import { trackPosition } from './track-position'
 
-type TrackOptions = { stops: Stops; starts_on?: string; onChoose?: () => void }
+type TrackOptions = { stops: Stops; onChoose?: () => void; swipeAfter?: () => number }
 
 export type Track = ReturnType<typeof useTrack>
 
-const AT_REST_WITHIN = 1e-6
-
-export function useTrack({ stops, starts_on, onChoose }: TrackOptions) {
+export function useTrack({ stops, onChoose, swipeAfter }: TrackOptions) {
   const settling = useSettling()
-  const speed = recentSpeed()
-  const selection = useSelectedStop(stops, starts_on)
+  const selection = useSelectedStop(stops)
   const position = trackPosition(selection)
-  const { selected_stop, lastStop } = selection
-
-  let started_on = selected_stop.value
+  const grip = trackGrip(position, selection)
+  const { selected_stop, select, stopOf, lastStop } = selection
 
   function hold(): number {
-    const raw = position.raw()
-
     settling.stop()
-    started_on = position.from_selected < 0 ? Math.ceil(raw) : Math.floor(raw)
-    speed.restart()
-    speed.note(raw)
 
-    return raw
-  }
-
-  function pullTo(raw: number) {
-    speed.note(raw)
-    position.moveTo(raw)
+    return grip.grab()
   }
 
   function letGo() {
-    const release = {
-      raw: position.raw(),
-      speed: speed.read(),
-      started_on,
-      last_stop: lastStop()
-    }
-    const stop = stopAfter(release)
+    const release = grip.release()
+    const stop = stopAfter(release, swipeAfter?.())
 
     choose(stop)
 
@@ -54,7 +35,7 @@ export function useTrack({ stops, starts_on, onChoose }: TrackOptions) {
   }
 
   function settleOn(stop: number) {
-    if (isRestingOn(stop)) return sitOn(stop)
+    if (stop === selected_stop.value && position.isAtRest()) return sitOn(stop)
 
     choose(stop)
 
@@ -65,6 +46,15 @@ export function useTrack({ stops, starts_on, onChoose }: TrackOptions) {
     })
 
     settling.play(tween)
+  }
+
+  function startOn(id: string) {
+    const stop = stopOf(id)
+
+    if (stop < 0 || stop === selected_stop.value) return
+
+    select(stop)
+    sitOn(stop)
   }
 
   function goBack() {
@@ -78,10 +68,6 @@ export function useTrack({ stops, starts_on, onChoose }: TrackOptions) {
     onChoose?.()
   }
 
-  function isRestingOn(stop: number): boolean {
-    return stop === selected_stop.value && Math.abs(position.from_selected) < AT_REST_WITHIN
-  }
-
   function sitOn(stop: number) {
     settling.stop()
     position.moveTo(stop)
@@ -89,5 +75,17 @@ export function useTrack({ stops, starts_on, onChoose }: TrackOptions) {
 
   const { at, follow, takeInStops } = position
 
-  return { selected_stop, at, follow, lastStop, hold, pullTo, letGo, settleOn, goBack, takeInStops }
+  return {
+    selected_stop,
+    at,
+    follow,
+    lastStop,
+    hold,
+    pullTo: grip.pullTo,
+    letGo,
+    settleOn,
+    startOn,
+    goBack,
+    takeInStops
+  }
 }

@@ -1,21 +1,21 @@
-import { computed, type Ref } from 'vue'
+import { computed } from 'vue'
 import GameBox from '@/game/components/box/index.vue'
+import type { LidPosition } from '@/game/components/box/size'
 import BoxesIcon from '@/game/components/boxes-icon/index.vue'
-import { rowSpots, studySpot } from '@/game/scenes/table/box-spots'
-import type { TableBox } from '@/game/scenes/table/table-scene'
-import type { Arrangement, Placement, StageObject, TableSpace } from '@/game/stage'
+import type { BoxRow, TableBox } from '@/game/scenes/box-row'
+import { studySpot } from '@/game/scenes/table/box-spots'
+import type { Arrangement, Ride, StageObject, TableSpace } from '@/game/stage'
 import type { GoTo, Scene, SceneAction } from '@/game/use-game'
 import { t } from '@/i18n'
-import { awaySpot, boxesIconPlacement, openedBoxSpot } from './opened-spots'
+import { boxesIconPlacement } from './opened-spots'
 
-type OpenedBox = {
-  boxes: Readonly<Ref<readonly TableBox[]>>
-  box_id: string
-  space: Readonly<Ref<TableSpace | null>>
-  goTo: GoTo
-}
+type OpenedBox = { box_row: BoxRow; box_id: string; goTo: GoTo }
 
-export function useBoxScene({ boxes, box_id, space, goTo }: OpenedBox): Scene {
+export function useBoxScene({ box_row, box_id, goTo }: OpenedBox): Scene {
+  const { boxes, space, down, row } = box_row
+
+  box_row.standAt({ depth: 'box', box_id, onLeave: () => goTo({ at: 'table', box_id }) })
+
   const opened_stop = computed(() => boxes.value.findIndex(({ id }) => id === box_id))
 
   const arrangement = computed<Arrangement>(() => {
@@ -23,7 +23,7 @@ export function useBoxScene({ boxes, box_id, space, goTo }: OpenedBox): Scene {
 
     const icon = iconLeadingBack(space.value)
 
-    return [...boxObjects(space.value), icon]
+    return [...boxObjects(), icon]
   })
 
   const action = computed<SceneAction | null>(() => {
@@ -36,16 +36,15 @@ export function useBoxScene({ boxes, box_id, space, goTo }: OpenedBox): Scene {
     }
   })
 
-  function boxObjects(on: TableSpace): StageObject[] {
-    const spotAt = rowSpots(on)
+  function boxObjects(): StageObject[] {
+    const laid = row.value
+
+    if (!laid || opened_stop.value < 0) return []
 
     return boxes.value.map((box, stop) => {
-      if (stop === opened_stop.value) return openedBox(box, on)
+      const lid = stop === opened_stop.value ? 'up' : 'shut'
 
-      const in_row = spotAt(stop - opened_stop.value)
-      const away = awaySpot(in_row, on)
-
-      return boxAway(box, { ...away, depth: 0 })
+      return boxRiding(box, { row: laid, stop }, lid)
     })
   }
 
@@ -54,24 +53,15 @@ export function useBoxScene({ boxes, box_id, space, goTo }: OpenedBox): Scene {
       id: 'boxes-icon',
       component: BoxesIcon,
       placement: { ...boxesIconPlacement(on), depth: 0 },
-      onTap: () => goTo({ at: 'table', box_id })
+      onTap: () => down.settleOn(0)
     }
   }
 
-  return { arrangement, action }
+  return { arrangement, row, action }
 }
 
-function openedBox({ id, name, wood, groups, loose }: TableBox, space: TableSpace): StageObject {
-  return {
-    id,
-    component: GameBox,
-    props: { name, wood, groups, loose, lid: 'up' },
-    placement: { ...openedBoxSpot(space), depth: 0 }
-  }
-}
-
-function boxAway(box: TableBox, placement: Placement): StageObject {
+function boxRiding(box: TableBox, ride: Ride, lid: LidPosition): StageObject {
   const { id, name, wood, groups, loose } = box
 
-  return { id, component: GameBox, props: { name, wood, groups, loose, lid: 'shut' }, placement }
+  return { id, component: GameBox, props: { name, wood, groups, loose, lid }, ride, depth: 0 }
 }

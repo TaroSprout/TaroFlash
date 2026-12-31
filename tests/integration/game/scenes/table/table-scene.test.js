@@ -3,6 +3,7 @@ import { gsap } from 'gsap'
 import { nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
 import { LID_RISE } from '@/game/components/box/size'
+import { useBoxRow } from '@/game/scenes/box-row'
 import { useTableScene } from '@/game/scenes/table/table-scene'
 import { emitSfx } from '@/sfx/bus'
 import { registerMotionEases } from '@/utils/motion/eases'
@@ -84,7 +85,11 @@ async function tap(name) {
 }
 
 function layTable(starts_on) {
-  const laid = GameStage.mount_scene(() => useTableScene({ boxes, starts_on, space, goTo }))
+  const laid = GameStage.mount_scene(() => {
+    const box_row = useBoxRow({ boxes, space })
+
+    return useTableScene({ box_row, starts_on, goTo })
+  })
 
   stage = laid.stage
   scene = laid.scene
@@ -182,9 +187,8 @@ describe('table scene', () => {
     ['past the first box', 'Chinese', 400],
     ['past the last box', 'Guitar', -400]
   ])('dragged %s and let go, returns in silence', async (_, name, by) => {
-    await tap(name)
-    await finishMoves()
-    emitSfx.mockClear()
+    stage.unmount()
+    layTable(name.toLowerCase())
 
     const pointer = dragTo(name, CENTRE + by, { rests_for: 200 })
     expect(Math.abs(lookOf(name).x - CENTRE)).toBeLessThan(120)

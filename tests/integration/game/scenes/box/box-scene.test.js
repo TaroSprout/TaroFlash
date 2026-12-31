@@ -3,6 +3,7 @@ import { gsap } from 'gsap'
 import { nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
 import { LID_RISE } from '@/game/components/box/size'
+import { useBoxRow } from '@/game/scenes/box-row'
 import { useBoxScene } from '@/game/scenes/box/box-scene'
 import { useTableScene } from '@/game/scenes/table/table-scene'
 import { useGame } from '@/game/use-game'
@@ -55,8 +56,30 @@ function row() {
 }
 
 async function tap(object) {
+  vi.advanceTimersByTime(1)
   pointerDown(object.element).up()
   await nextTick()
+}
+
+async function drag(el, { dx = 0, dy = 0 }) {
+  vi.advanceTimersByTime(1)
+  const finger = pointerDown(el, CENTRE)
+  finger.move({ x: CENTRE.x + dx, y: CENTRE.y + dy })
+  await nextTick()
+
+  return finger
+}
+
+async function swipe(el, by) {
+  const finger = await drag(el, by)
+  vi.advanceTimersByTime(200)
+  finger.up()
+}
+
+async function openBiology() {
+  await tap(objectOf('Biology'))
+  await finishMoves()
+  emitSfx.mockClear()
 }
 
 async function finishMoves() {
@@ -66,18 +89,20 @@ async function finishMoves() {
   }
 }
 
-function openScene(place, goTo) {
-  const boxes = shallowRef(BOXES)
-  const space = shallowRef(SPACE)
+function openGame() {
+  const box_row = useBoxRow({ boxes: shallowRef(BOXES), space: shallowRef(SPACE) })
 
-  if (place.at === 'table') return useTableScene({ boxes, starts_on: place.box_id, space, goTo })
-  if (place.at === 'box') return useBoxScene({ boxes, box_id: place.box_id, space, goTo })
+  function openScene({ at, box_id }, goTo) {
+    if (at === 'table') return useTableScene({ box_row, starts_on: box_id, goTo })
 
-  return null
+    return at === 'box' ? useBoxScene({ box_row, box_id, goTo }) : null
+  }
+
+  return useGame({ at: 'table', box_id: 'biology' }, openScene)
 }
 
 function layGame() {
-  const laid = GameStage.mount_scene(() => useGame({ at: 'table', box_id: 'biology' }, openScene))
+  const laid = GameStage.mount_scene(openGame)
 
   stage = laid.stage
   game = laid.scene
@@ -96,6 +121,7 @@ function expectOpened(name) {
 beforeAll(registerMotionEases)
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
   motion.prefers_reduced_motion = false
   emitSfx.mockClear()
   layGame()
@@ -105,6 +131,7 @@ afterEach(() => {
   stage.unmount()
   gsap.globalTimeline.clear()
   _resetGestureState()
+  vi.useRealTimers()
 })
 
 describe('box scene', () => {
@@ -128,9 +155,7 @@ describe('box scene', () => {
 
   test('the ornament leads back to the row, settled on the same box, in silence', async () => {
     const before = row()
-    await tap(objectOf('Biology'))
-    await finishMoves()
-    emitSfx.mockClear()
+    await openBiology()
 
     await tap(icon())
     expect(icon()).toBeUndefined()
@@ -140,6 +165,80 @@ describe('box scene', () => {
     expect(row()).toEqual(before)
     expect(game.place.value).toEqual({ at: 'table', box_id: 'biology' })
     expect(emitSfx).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ['another box', () => objectOf('Guitar').element],
+    ['the cloth', () => stage.root.element]
+  ])(
+    'a drag up from %s holds every box part-way, and opens the selected one let go',
+    async (_, start) => {
+      const finger = await drag(start(), { dy: -225 })
+      await finishMoves()
+
+      const [chinese, biology, guitar] = row()
+      expect([chinese.y, guitar.y]).toEqual([225, 225])
+      expect(biology).toMatchObject({ ...CENTRE, lid: LID_RISE.ajar })
+      expect(game.place.value.at).toBe('table')
+
+      finger.up()
+      expect(game.place.value).toEqual({ at: 'box', box_id: 'biology' })
+      await finishMoves()
+      expectOpened('Biology')
+      expect(firstArgs(emitSfx)).toEqual(['ui.select'])
+    }
+  )
+
+  test.each([
+    ['the opened box', () => objectOf('Biology').element],
+    ['the ornament', () => icon().element],
+    ['the cloth', () => stage.root.element]
+  ])('a swipe down from %s goes back to the same box, in silence', async (_, start) => {
+    const before = row()
+    await openBiology()
+
+    await swipe(start(), { dy: 60 })
+    expect(game.place.value).toEqual({ at: 'table', box_id: 'biology' })
+
+    await finishMoves()
+    expect(row()).toEqual(before)
+    expect(emitSfx).not.toHaveBeenCalled()
+  })
+
+  test('the boxes carry on from where they were let go, on the same move', async () => {
+    await swipe(objectOf('Biology').element, { dy: -200 })
+    const [settling] = moves()
+    const let_go_at = row().map(({ y }) => y)
+    await nextTick()
+
+    const row_moves = moves().filter(({ vars }) => 'inertia' in vars || 'share' in vars)
+    expect(game.place.value.at).toBe('box')
+    expect(row_moves).toEqual([settling])
+    expect(row().map(({ y }) => y)).toEqual(let_go_at)
+  })
+
+  test('a short drag up, or any drag past either end, returns', async () => {
+    const before = row()
+    await swipe(objectOf('Biology').element, { dy: -50 })
+    await finishMoves()
+    await swipe(objectOf('Biology').element, { dy: 300 })
+    await finishMoves()
+    expect(row()).toEqual(before)
+
+    await openBiology()
+    await swipe(objectOf('Biology').element, { dy: -300 })
+    await finishMoves()
+    expectOpened('Biology')
+    expect(emitSfx).not.toHaveBeenCalled()
+  })
+
+  test('a sideways swipe in an opened box moves nothing', async () => {
+    await openBiology()
+
+    await swipe(objectOf('Biology').element, { dx: -300 })
+
+    expect(moves()).toEqual([])
+    expectOpened('Biology')
   })
 
   test('an opened box stands only its own dividers and offers Study; one that is gone, only the way back', async () => {
