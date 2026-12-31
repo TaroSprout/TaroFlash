@@ -23,7 +23,7 @@ verbatim, filling only its placeholders:
 - **`<record>`**: the current build record's `TARO-<ID>` and Notion URL, or `none`.
 - **`<settled>`**: one bullet per thing settled since the last dispatch, in the order it was settled,
   quoting the user's words wherever wording matters, or `none`. A question left open says what it
-  waits on, or that talk can settle it.
+  waits on, that talk can settle it, or that the user put it off.
 - **`<record-work>`**: `none`, or one bullet per job:
   - `Close merged builds`
   - `Create a record`, with its epic or `none`, its kind, its title, what it touches, and its
@@ -48,6 +48,12 @@ How to run it:
   - a finished PR's write, before the job closes.
 - **Put each question it returns to the user**, and send the answer in the next dispatch.
 - **Tell the user each `Play` question it reports as ready to try.**
+
+## Ready to try
+
+- **`/scout` and `/jam` each open with one line naming every `Play` question in the epic marked
+  `Ready to try:`**, with what to try, or say nothing about it when there are none.
+- **That line is only a note**: it never changes which patch `/scout` picks or what a `/jam` works on.
 
 ## Keep the epic in sync
 

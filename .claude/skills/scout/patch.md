@@ -42,7 +42,7 @@ Mention no fog that touches none of those objects or gestures:
 - **What contradicts what**, quoting both sides.
 - **What the app does today** with the same things, and which system does it.
 - **What is murky**, quoting each `Fog` bullet and unchecked `Decided` item the patch holds.
-- **What it waits on**, when it isn't under `Talk`.
+- **What it waits on**, or that the user put it off, when it isn't under `Talk`.
 - **What waits on it.**
 - **One rough shape** that would settle the whole patch, built on the user's undecided ideas or saying
   why it leaves one out, and the choice it hinges on most.
@@ -50,5 +50,10 @@ Mention no fog that touches none of those objects or gestures:
 
 When there is no patch to pick, say which: no fog is left, the fog asked for isn't in the epic, a
 neighbour owns it (name the epic), only unchecked `Decided` items are left (quote each), or nothing is
-left under `Talk`. For the last, name what to mock, build, or try next to open up the most, with what it
-opens, and each mock that is missing. Write nothing to Notion or the repo.
+left under `Talk`. For the last, name what would open up the most, with what it opens: something to
+mock, build, or try, a model run, or study data to gather. Name each missing mock too.
+
+Whether or not you picked a patch, list apart every `Play` question in the epic marked `Ready to try:`,
+with what to try. It never affects the pick.
+
+Write nothing to Notion or the repo.

@@ -18,7 +18,8 @@ Read the epic per `.claude/skills/epic/read.md`, with `<base>` as the base branc
   name the PR.
 - **A piece is blocked** when it, or an unbuilt piece it needs, waits on fog or on a neighbour's part
   that isn't on `<base>`.
-- **A `Play` question never blocks the thing it needs the user to try.**
+- **A `Play` or `Numbers` question never blocks the thing its answer has to come from**, such as what the
+  user has to try.
 - **Pick the piece that has to land before the most other remaining work from the buildable pieces
   that aren't blocked**, breaking ties toward foundations over polish.
 - **List each blocked piece that would have come ahead of it**, one line each, with what it waits on:
