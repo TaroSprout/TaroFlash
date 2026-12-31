@@ -351,12 +351,16 @@ describe('the layers', () => {
     expect(game.cloth.root.element).toBe(cloth)
   })
 
-  test('show the pouch only for as long as the user is in a session', async () => {
-    openMeasured(TABLE, {
+  test('show the pouch everywhere but the start', async () => {
+    openMeasured(START, {
+      start: (goTo) => sceneOf([doorTo(TABLE, goTo)]),
       table: (goTo) => sceneOf([doorTo(SESSION, goTo)]),
-      session: (goTo) => sceneOf([doorTo(TABLE, goTo)])
+      session: (goTo) => sceneOf([doorTo(START, goTo)])
     })
     expect(game.fixtures.pouch.exists).toBe(false)
+
+    await tap('door')
+    expect(game.fixtures.pouch.exists).toBe(true)
 
     await tap('door')
     expect(game.fixtures.pouch.exists).toBe(true)
@@ -550,6 +554,21 @@ describe('opening a place', () => {
 
     expect(drawn).toHaveBeenCalledTimes(1)
     expect(skipped).not.toHaveBeenCalled()
+  })
+})
+
+describe('the sample table', () => {
+  test('lays out the four boxes, and Study leads to the sample session', async () => {
+    mountStage(() => h(SampleRound, { opens_at: TABLE }))
+    measureScreen()
+    await nextTick()
+    expect(stage.order).toEqual(['Biology', 'Guitar', 'History', 'Chinese'])
+    expect(game.controls.action.label.text()).toBe('Study')
+
+    await game.controls.action.trigger('click')
+
+    expect(stage.order).toContain('The Fool')
+    expect(shownCounts()).toEqual(['1,234', formatCount(sampleRun().fortune)])
   })
 })
 
