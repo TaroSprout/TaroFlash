@@ -109,7 +109,7 @@ It compares a subset of the catalog. Two blind spots have already shipped bugs:
 
 ## Migration workflow
 
-- **A `/build`, `/refactor`, or `/jam` takes the database slot before writing a migration**
+- **A [job skill](../skills/job/core.md) takes the database slot before writing a migration**
   (→ [Database changes](../skills/job/core.md#database-changes)).
 - **Migrations are an ordered log, not a set of facts.** The live value of any seeded/updated row is
   set by the _last_ migration that writes it — grep, sort by timestamp, and read to the end before

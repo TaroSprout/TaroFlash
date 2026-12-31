@@ -20,3 +20,15 @@ Notion access and field meanings: `.claude/rules/task-board-schema.md`.
 - **Work on an epic never builds or changes a neighbour's part.** Placing it, calling it, and
   updating those calls is using it, not changing it.
 - **A part no epic owns, or two do, is a question for the user** — name it, never assign it.
+
+## Fog
+
+- **Fog is anything in the epic nobody has settled**:
+  - an unchecked `Decided` item;
+  - a missing mock, or one that isn't `Ready for dev`;
+  - a bullet in the `Fog` tab;
+  - a place where `Shape` and the code on the base disagree;
+  - two epic items that contradict each other, except two `Decided` items;
+  - a part the work needs that no epic owns, or two do.
+- **A patch is the related fog that one idea would settle**, small enough for one conversation.
+- **Fog about a neighbour's part belongs to the epic that owns it**, never to a patch of this one.
