@@ -1,6 +1,6 @@
 import { clamp } from '@/utils/clamp'
 import { findCrossing } from '@/utils/find-crossing'
-import type { Ride, Row, RowPosition } from './arrangement'
+import type { Axis, Ride, Row, RowPosition } from './arrangement'
 import type { Pose } from './pose'
 import type { Track } from './track'
 
@@ -15,6 +15,12 @@ const EMPTY_GRASP: Grasp = { grip: 0, offset: 0 }
 
 export function tracksOf({ x, y }: Row): Track[] {
   return y ? [x, y.track] : [x]
+}
+
+export function trackAlong(row: Row, axis: Axis): Track | null {
+  if (row.isLocked?.(axis)) return null
+
+  return axis === 'x' ? row.x : (row.y?.track ?? null)
 }
 
 export function positionOf({ x, y }: Row): RowPosition {
@@ -54,7 +60,9 @@ export function rawHolding({ row, stop }: Ride, { grip, offset }: Grasp, x: numb
   return findCrossing(pointerPastGrip, range)
 }
 
-export function rawAfter(row: Row, { raw, distance }: Pull): number {
+export function rawAfter(row: Row, axis: Axis, { raw, distance }: Pull): number {
+  if (axis === 'y') return row.y ? raw + distance / row.y.span : raw
+
   const rounded = Math.round(raw)
   const last_stop = row.x.lastStop()
   const stop = clamp(rounded, 0, last_stop)

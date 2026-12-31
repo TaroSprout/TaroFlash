@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUpdated, useTemplateRef } from 'vue'
-import { backToFront, type Arrangement, type Row } from './arrangement'
+import { backToFront, type Arrangement, type Row, type StageObject } from './arrangement'
 import { useDirector } from './director'
 import { useStageInput } from './input'
 import type { Spot } from './spots'
@@ -41,10 +41,16 @@ function entriesOf(objects: Arrangement) {
   return backToFront(objects).map((object) => ({ key: object.id, object }))
 }
 
-function pressCloth({ clientX, clientY }: PointerEvent) {
-  const spot = { x: clientX, y: clientY }
+function pressObject({ id, ride }: StageObject, event: PointerEvent) {
+  if (!ride || !isUnderCover(event)) input.press(id)
+}
 
-  if (!isCovered(spot)) input.pressCloth()
+function pressCloth(event: PointerEvent) {
+  if (!isUnderCover(event)) input.pressCloth()
+}
+
+function isUnderCover({ clientX, clientY }: MouseEvent): boolean {
+  return isCovered({ x: clientX, y: clientY })
 }
 </script>
 
@@ -66,7 +72,7 @@ function pressCloth({ clientX, clientY }: PointerEvent) {
       :data-testid="object ? 'game-stage__object' : 'game-stage__between'"
       class="absolute"
       :class="object ? 'top-0 left-0' : 'pointer-events-none inset-0'"
-      @pointerdown.left="object && input.press(object.id)"
+      @pointerdown.left="object && pressObject(object, $event)"
     >
       <component :is="object.component" v-if="object" v-bind="object.props" />
       <template v-else>

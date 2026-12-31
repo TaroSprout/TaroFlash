@@ -6,11 +6,11 @@ import { useSettling } from './settling'
 import { trackGrip } from './track-grip'
 import { trackPosition } from './track-position'
 
-type TrackOptions = { stops: Stops; onChoose?: () => void }
+type TrackOptions = { stops: Stops; onChoose?: () => void; swipeAfter?: () => number }
 
 export type Track = ReturnType<typeof useTrack>
 
-export function useTrack({ stops, onChoose }: TrackOptions) {
+export function useTrack({ stops, onChoose, swipeAfter }: TrackOptions) {
   const settling = useSettling()
   const selection = useSelectedStop(stops)
   const position = trackPosition(selection)
@@ -25,7 +25,7 @@ export function useTrack({ stops, onChoose }: TrackOptions) {
 
   function letGo() {
     const release = grip.release()
-    const stop = stopAfter(release)
+    const stop = stopAfter(release, swipeAfter?.())
 
     choose(stop)
 
