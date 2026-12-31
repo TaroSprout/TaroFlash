@@ -60,7 +60,9 @@ Before any other edit to an epic's page, whatever the edit is for, sort its `Dec
   - **A merged item stays checked only when every item it replaces was checked and it adds
     nothing**; a merge that changes meaning goes in unchecked.
 - **Feedback on how a mock looks** → follow `Tabs` in `epic-authoring.md`.
-- **A new mock, or one newly marked `Ready for dev`** → `Mock`.
+- **A new mock, or one newly marked `Ready for dev`** → the `Mock` tab, and each piece the user names as
+  not ready → `Fog`, under `Mock`.
+- **A finished piece of a mock** → delete its `Fog` bullet, and add its values to the `Mock` tab.
 - **A change to how the feature hangs together** → `Shape`.
   - **An edit that adds something unbuilt to a built section** puts the section back in the plain form.
 - **A line marked `Reshape`**, a `Shape` edit the current build makes → the current build record's
@@ -70,7 +72,9 @@ Before any other edit to an epic's page, whatever the edit is for, sort its `Dec
 - **A limit every future idea has to fit** → `Principles`.
 - **Work ruled past the epic's goal** → `Graveyard`.
 - **A change to who owns a part** → `Owns`, in both epics.
-- **An in-scope question left open** → `Fog`.
+- **An in-scope question left open** → `Fog`, under the heading for what it waits on.
+- **A question that waits on something else than its bullet says** → move it to that heading, and name
+  what it waits on now.
 - **A cleared question** → delete its `Fog` bullet.
 
 ## Record work
@@ -83,6 +87,8 @@ Before any other edit to an epic's page, whatever the edit is for, sort its `Dec
   - **Then put each `Shape` section that is now wholly built in the built form**, per `Tabs` in
     `epic-authoring.md`, judging it against the code on `origin/master` as well as the epic. Run
     `git fetch origin master` first, so the merged build is in it.
+  - **Next [sort `Fog`](#sort-fog-last)**, counting whatever the build delivered as cleared, except
+    under `Play`, where the question stays put.
   - **Only then set `Status` `Done` and `Finished Date` to its merge date**, so a failed retire is
     retried on the next run.
 - **Create a record**: per `Build records` in `epic-authoring.md`, from the lines given. When a record
@@ -94,11 +100,22 @@ Before any other edit to an epic's page, whatever the edit is for, sort its `Dec
   - **Add each `Decided` item it delivers in full that `Delivers` lacks**, checked or not, verbatim.
 - **Set Status**: on the current record, with its `PR` when given one.
 
+## Sort `Fog` last
+
+After the last other edit to an epic's page, whatever the edit was for, sort its `Fog` tab as `Tabs` in
+`epic-authoring.md` lays it out:
+
+- **Move each bullet under no heading to the one it belongs under**, adding what it waits on.
+- **Move each bullet whose wait has cleared to where it belongs now**, such as a `Later` question whose
+  blocking question is gone.
+- **Leave a bullet you can't place confidently where it is, and return it as a question.**
+
 ## Report
 
 Read back every write per `task-board-schema.md`, and write nothing to the repo. Then report:
 
 - **Each edit in one line**, naming its epic or record, each retired item and `Shape` edit included.
 - **The `TARO-<ID>` and URL** of a record you created.
+- **Each `Play` question a merged build made ready to try**, with what to try.
 - **Each write that didn't land.**
 - **Each question for the user**, with the line it came from.

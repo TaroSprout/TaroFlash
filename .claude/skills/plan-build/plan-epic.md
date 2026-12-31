@@ -19,8 +19,8 @@ The change is one build of the epic at <epic-url>. Before planning, read the epi
   - Good: a payout helper this build's view calls, holding no option only the later views need.
 - **Only `Shape`, mocks marked `Ready for dev` (`.claude/rules/mock-authoring.md`), and checked
   `Decided` items justify a shared unit.** An unchecked `Decided` item, any other mock, or a `Fog`
-  bullet is unsettled: name any choice in the plan that would close it off, and never design toward
-  one answer. Nothing in `Graveyard` is coming.
+  bullet, a mock piece it names included, is unsettled: name any choice in the plan that would close it
+  off, and never design toward one answer. Nothing in `Graveyard` is coming.
 - **When the change can't be built without changing a neighbour's part, say so first in your
   summary**, naming the part and its epic.
 - **Add a `What's to come` section to the plan**: each choice made for a later build, the epic line

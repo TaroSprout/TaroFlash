@@ -66,5 +66,5 @@ one PR opens and not meant for it goes on a new branch with its own record.
 Follow [Keep the epic in sync](../epic/core.md#keep-the-epic-in-sync) for the whole
 conversation. Send these as settled lines too:
 
-- **A new mock, or one newly marked `Ready for dev`.**
+- **A new mock, or one newly marked `Ready for dev`**, with each piece the user says isn't ready.
 - **An in-scope question the conversation raises and leaves open**, marked as open.

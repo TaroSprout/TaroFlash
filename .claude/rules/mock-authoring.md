@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-30T00:00:00Z
+lastUpdated: 2026-12-31T00:00:00Z
 # Mocks live in Figma, so no repo path triggers this — scoped so it loads only for card art.
 paths:
   - '.claude/knowledge/powerup-card-art.md'
@@ -69,8 +69,11 @@ its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
 
 - **A mock is settled only when its frame, or the section holding it, is marked `Ready for dev` in
   Figma.** Any other mock is still changing, and nothing is built from it.
+- **A piece of a marked mock that a bullet under `Mock` in an epic's [`Fog`](./epic-authoring.md#tabs)
+  names is not settled**: treat it as a mock that isn't `Ready for dev`, and the rest as settled.
 - **Read the status with the Figma `use_figma` tool**: `node.devStatus?.type === 'READY_FOR_DEV'`.
 - **Only the user sets or clears it.**
+- **Only the user says which pieces aren't ready, and when one is finished.**
 
 ## Status bar
 

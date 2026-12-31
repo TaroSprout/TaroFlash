@@ -1,13 +1,13 @@
 ---
 name: scout
-description: Clear one patch of a Notion epic's fog in conversation, so `/build` has something to build. It picks the related undecided questions that one idea would settle, opens with a rough shape to react to, redraws it as you talk, agrees which system each piece belongs to, plays the result back for sign-off, and writes it to the epic. One patch a run, never a list of decisions, and no code. Trigger on `/scout <epic>`, `/scout <epic> <patch>`, "clear the fog on <epic>", "what's still foggy in <epic>". `/scout` brings the topic and has an end where `/jam <epic>` is open-ended and you bring the topic; `/build <epic>` wins when the epic already has something buildable, and `/architect` for an ideal-shape audit or greenfield design. User-invoked only.
+description: Clear one patch of a Notion epic's fog in conversation, so `/build` has something to build. It picks the related undecided questions that one idea would settle and talk can answer now, opens with a rough shape to react to, redraws it as you talk, agrees which system each piece belongs to, plays the result back for sign-off, and writes it to the epic. One patch a run, never a list of decisions, and no code. Trigger on `/scout <epic>`, `/scout <epic> <patch>`, "clear the fog on <epic>", "what's still foggy in <epic>". `/scout` brings the topic and has an end where `/jam <epic>` is open-ended and you bring the topic; `/build <epic>` wins when the epic already has something buildable, and `/architect` for an ideal-shape audit or greenfield design. User-invoked only.
 disable-model-invocation: true
 argument-hint: '<epic> [<patch>]'
 arguments:
   - name: epic
     description: The Epic Board epic, by name or URL, whose fog gets cleared. Required.
   - name: patch
-    description: The foggy part to talk about, in your own words. Without it, the skill picks the patch that blocks the most work.
+    description: The foggy part to talk about, in your own words. Without it, the skill picks the patch that blocks the most work among those talk can settle.
 lastUpdated: 2026-12-31T00:00:00Z
 ---
 
@@ -26,10 +26,14 @@ lastUpdated: 2026-12-31T00:00:00Z
 3. **Dispatch one subagent** with [`patch.md`](./patch.md) verbatim, filling only `<epic-url>`,
    `<base>`, `<patch>` — as the user gave it, or `none` — and `<taken>` — one line per area another
    job touches, or `none`. Never mention a later step to it.
-4. **When it found no patch**, pass on its reason and what the user can do about it, then end the run.
+4. **When it found no patch**, pass on its reason and what the user can do about it, have the epic agent
+   move any misfiled bullet it reported, then end the run. Otherwise hold misfiled bullets for the next
+   dispatch.
 5. **Name the session** after the patch, per [Claim](../job/core.md#claim), with `scout` as its kind.
 
 ## Open
+
+**When the patch the user asked for isn't under `Talk`, say what it waits on first.**
 
 **Open with the patch, not its questions**: what this part of the feature is, what is already fixed
 around it, the user's own undecided ideas about the same things, named as theirs, and what is murky, in
@@ -53,6 +57,16 @@ and say nothing about fog that touches none of the same things.
 - **Leave a neighbour's part to its own epic** per [Ownership](../epic/read.md#ownership).
 - **Ask the pick subagent for anything about the epic or the code its summary doesn't hold.**
 - **When a new idea comes up, have the pick subagent gather for it before you answer on it.**
+
+## Too deep
+
+When the user says the patch can't be settled yet:
+
+1. **Send the epic agent** each question that is too deep, with what it waits on, and anything already
+   agreed. Ask what it waits on when the user hasn't said. Wait for the agent.
+2. **Offer another patch**, telling the pick subagent what moved and asking it for the next one by the
+   same rules. On a yes, rename the session after it and [open](#open) it. On a no, or when none is
+   left, end the run as [Write it up](#write-it-up) does.
 
 ## Settle the homes
 

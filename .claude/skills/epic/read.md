@@ -30,5 +30,7 @@ Notion access and field meanings: `.claude/rules/task-board-schema.md`.
   - a place where `Shape` and the code on the base disagree;
   - two epic items that contradict each other, except two `Decided` items;
   - a part the work needs that no epic owns, or two do.
+- **Fog that sits under no heading of the `Fog` tab counts as `Talk` only when a conversation can settle
+  it.**
 - **A patch is the related fog that one idea would settle**, small enough for one conversation.
 - **Fog about a neighbour's part belongs to the epic that owns it**, never to a patch of this one.

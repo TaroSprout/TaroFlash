@@ -35,8 +35,10 @@ to [Then](#then) with no `<epic-url>`. Its `<record-lines>` are a title in produ
 2. **Scope.** Dispatch one subagent with `scope.md` verbatim, filling only `<epic-url>`, `<base>`,
    and `<taken>` — one line per area another job touches, or `none` — and never mention a later step
    to it. When it reports no build, name whatever blocks the epic, then end the run:
-   - **A patch of fog**: name it and point to `/scout <epic>`.
-   - **A mock** that is missing or isn't `Ready for dev`: name it and what waits on it.
+   - **A patch of fog**: name it, and point to `/scout <epic>` when it is under `Talk`, or else to what
+     it waits on.
+   - **A mock**, or a piece of one, that is missing or isn't `Ready for dev`: name it and what
+     waits on it.
    - **Unchecked `Decided` items that need only a check**: ask the user to check them.
    - **A neighbour's part**: name it, its epic, and any build of it in progress.
 
