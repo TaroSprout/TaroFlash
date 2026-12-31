@@ -127,7 +127,7 @@ describe('table scene', () => {
     await tap('Chinese')
 
     expect(goTo.mock.calls).toEqual([[{ at: 'box', box_id: 'chinese' }]])
-    expect(firstArgs(emitSfx)).toEqual(['ui.select'])
+    expect(firstArgs(emitSfx)).toEqual(['box.open'])
   })
 
   test('a tap on another box slides it to the centre, then opens it', async () => {
@@ -137,7 +137,7 @@ describe('table scene', () => {
     await finishMoves()
 
     expect(goTo.mock.calls).toEqual([[{ at: 'box', box_id: 'guitar' }]])
-    expect(firstArgs(emitSfx)).toEqual(['gesture.tick', 'ui.select'])
+    expect(firstArgs(emitSfx)).toEqual(['box.pass', 'box.open'])
   })
 
   test('a tapped box caught on its way stays on the table', async () => {
@@ -184,7 +184,7 @@ describe('table scene', () => {
     dragTo('Chinese', CENTRE - 100, { takes }).up()
 
     await expectSettlesOn(name)
-    expect(firstArgs(emitSfx)).toEqual(['gesture.tick'])
+    expect(firstArgs(emitSfx)).toEqual(['box.pass'])
   })
 
   test.each([

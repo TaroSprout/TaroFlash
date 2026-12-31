@@ -23,6 +23,14 @@ const PURCHASE_JINGLES: SoundKey[] = [
 
 const TYPING_CHATTER: SoundKey[] = ['type_01', 'type_02', 'type_03', 'type_04', 'type_05', 'tap_05']
 
+const PIECE_MOVES: SoundKey[] = [
+  'piece_move_1',
+  'piece_move_2',
+  'piece_move_3',
+  'piece_move_4',
+  'piece_move_5'
+]
+
 export const ROLES = {
   'ui.press': { sound: 'snappy_button_5' },
   'ui.hover': { sound: TYPING_CHATTER, bus: 'hover' },
@@ -65,6 +73,10 @@ export const ROLES = {
 
   'nav.page-forward': { sound: 'slide_up' },
   'nav.page-back': { sound: 'slide_left' },
+
+  'box.pass': { sound: PIECE_MOVES, debounce: 0 },
+  'box.open': { sound: 'swipe_1_rattle' },
+  'box.close': { sound: 'swipe_2', volume: 0.35 },
 
   'hand.deal': { sound: 'slide_up' },
   'hand.tile': { sound: TYPING_CHATTER, bus: 'interface', debounce: 0, volume: 0.3 },

@@ -72,7 +72,7 @@ export function useBoxRow({ boxes, space }: RowOfBoxes) {
   }
 
   function tickPast() {
-    emitSfx('gesture.tick')
+    emitSfx('box.pass')
     tap()
   }
 

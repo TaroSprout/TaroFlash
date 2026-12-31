@@ -59,7 +59,14 @@ export const SOUNDS = {
   jingle_stick_2: {},
   jingle_stick_3: {},
   jingle_stick_4: {},
-  jingle_stick_5: {}
+  jingle_stick_5: {},
+  swipe_1_rattle: {},
+  swipe_2: {},
+  piece_move_1: { default_volume: 0.1 },
+  piece_move_2: { default_volume: 0.1 },
+  piece_move_3: { default_volume: 0.1 },
+  piece_move_4: { default_volume: 0.1 },
+  piece_move_5: { default_volume: 0.1 }
 } satisfies Record<string, SoundDef>
 
 export type SoundKey = keyof typeof SOUNDS
