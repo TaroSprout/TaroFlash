@@ -77,6 +77,12 @@ export function fixtureBoxes(space: TableSpace, counts: SceneCounts | null): Box
   return [pouchBox(space), ...COUNT_KINDS.map((kind) => numberBox(kind, counts[kind], space))]
 }
 
+export function isOnPouch({ x, y }: Spot, space: TableSpace): boolean {
+  const { left, bottom } = pouchBox(space)
+
+  return x >= left && y <= bottom
+}
+
 function lineRight(space: TableSpace) {
   return pouchLeft(space) - POUCH_GAP - LEAN
 }

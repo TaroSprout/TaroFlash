@@ -1,5 +1,7 @@
 import type { Component } from 'vue'
+import type { Pose } from './pose'
 import type { SwipeDirection } from './swipe'
+import type { Track } from './track'
 
 export type Placement = {
   x: number
@@ -20,6 +22,8 @@ export type Journey = Move & { to: string }
 
 export type Drag = { axis: 'x'; tilt: number; back: Move }
 
+export type Ride = { track: Track; stop: number; lookAt: (at: number) => Pose }
+
 export type StageObject = {
   id: string
   component: Component
@@ -28,6 +32,7 @@ export type StageObject = {
   is_floating?: boolean
   journey?: Journey
   drag?: Drag
+  ride?: Ride
   onTap?: () => void
   onSwipe?: (direction: SwipeDirection) => void
   onAim?: () => void

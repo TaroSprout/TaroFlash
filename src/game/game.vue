@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import GameCloth from './components/cloth/index.vue'
 import GameControls from './controls.vue'
+import { isOnPouch } from './fixture-places'
 import GameFixtures from './fixtures.vue'
 import { useKeyboard } from './input'
 import type { Place } from './place'
-import { GameStage, useTableSpace } from './stage'
+import { GameStage, useTableSpace, type Spot } from './stage'
 import { useGame, type OpenScene } from './use-game'
 
 type GameProps = {
@@ -21,12 +22,21 @@ const { place, arrangement, action, line, counts, action_set, markDrawn } = useG
 )
 
 useKeyboard(() => action_set.value)
+
+function isCovered(spot: Spot): boolean {
+  return space.value !== null && isOnPouch(spot, space.value)
+}
 </script>
 
 <template>
   <div v-if="space" data-testid="game" class="relative h-full overflow-hidden">
     <game-cloth :width="space.width" :height="space.height" />
-    <game-stage :arrangement="arrangement" @vue:mounted="markDrawn" @vue:updated="markDrawn">
+    <game-stage
+      :arrangement="arrangement"
+      :is-covered="isCovered"
+      @vue:mounted="markDrawn"
+      @vue:updated="markDrawn"
+    >
       <template #between>
         <game-fixtures :space="space" :has_pouch="place.at !== 'start'" :counts="counts" />
       </template>

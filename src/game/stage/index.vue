@@ -1,20 +1,24 @@
 <script setup lang="ts">
 import { computed, onMounted, onUpdated, useTemplateRef } from 'vue'
-import { backToFront, type Arrangement } from './arrangement'
+import { backToFront, type Arrangement, type StageObject } from './arrangement'
 import { useDirector } from './director'
 import { useStageInput } from './input'
+import { useRiders } from './riders'
+import type { Spot } from './spots'
 
 type GameStageProps = {
   arrangement: Arrangement
+  isCovered?: (spot: Spot) => boolean
 }
 
-const { arrangement } = defineProps<GameStageProps>()
+const { arrangement, isCovered = () => false } = defineProps<GameStageProps>()
 
 defineSlots<{ between?: () => unknown }>()
 
 const BETWEEN = Symbol('between')
 
 const director = useDirector()
+const riders = useRiders()
 const stage = useTemplateRef<HTMLElement>('stage')
 const input = useStageInput(stage, director, () => arrangement)
 
@@ -27,15 +31,31 @@ const entries = computed(() => {
   return [...entriesOf(resting), { key: BETWEEN, object: null }, ...entriesOf(floating)]
 })
 
-onMounted(() => director.direct(arrangement))
+onMounted(() => {
+  riders.ride(arrangement)
+  director.direct(arrangement)
+})
 
 onUpdated(() => {
+  riders.ride(arrangement)
   input.checkHold()
   director.direct(arrangement)
 })
 
 function entriesOf(objects: Arrangement) {
   return backToFront(objects).map((object) => ({ key: object.id, object }))
+}
+
+function pressCloth({ clientX, clientY }: PointerEvent) {
+  const spot = { x: clientX, y: clientY }
+
+  if (!isCovered(spot)) input.pressCloth(clientX)
+}
+
+function keepEl({ id, ride }: StageObject, el: unknown) {
+  const mover = ride ? riders : director
+
+  mover.keepEl(id, el)
 }
 </script>
 
@@ -46,12 +66,14 @@ function entriesOf(objects: Arrangement) {
     class="relative h-full overflow-hidden transition-[--table-dim] duration-300 ease-out select-none motion-reduce:transition-none"
     :style="{ '--table-dim': is_dimmed ? 1 : 0 }"
     @pointerdown.capture="input.clearPress"
+    @pointerdown.left.self="pressCloth"
     @dragstart.prevent
+    @wheel="input.scroll"
   >
     <div
       v-for="{ key, object } in entries"
       :key="key"
-      :ref="(el) => object && director.keepEl(object.id, el)"
+      :ref="(el) => object && keepEl(object, el)"
       :data-testid="object ? 'game-stage__object' : 'game-stage__between'"
       class="absolute"
       :class="object ? 'top-0 left-0' : 'pointer-events-none inset-0'"

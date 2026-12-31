@@ -31,3 +31,14 @@ export function travel(el: HTMLElement, placement: Pose, { duration, ease, delay
 
   return gsap.to(el, { ...pose, duration, ease, delay, onStart })
 }
+
+export function mixPoses(from: Pose, to: Pose, share: number): Pose {
+  const mix = (start: number, end: number) => start + (end - start) * share
+
+  return {
+    x: mix(from.x, to.x),
+    y: mix(from.y, to.y),
+    tilt: mix(from.tilt, to.tilt),
+    scale: mix(from.scale, to.scale)
+  }
+}
