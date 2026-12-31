@@ -427,7 +427,11 @@ describe('riding a track', () => {
 
   function row(names = NAMES) {
     return names.map((id, stop) => ({
-      ...objectAt(id, {}, { onTap: () => onTap(stop) }),
+      id,
+      component: Label,
+      props: { name: id },
+      onTap: () => onTap(stop),
+      depth: 0,
       ride: { track, stop, lookAt: (at) => rowLook(stop - at) }
     }))
   }
@@ -535,6 +539,38 @@ describe('riding a track', () => {
 
     expect(chosen).toBe(0)
     expect(stage.pose_of('box')).toEqual(rowLook(0))
+  })
+
+  test('the held box moving to a spot lets go of the row, which settles on the chosen box', async () => {
+    const finger = grab('cup')
+    finger.move({ x: 240, y: 0 })
+
+    arrangement.value = [...row(['box', 'book']), objectAt('cup', AWAY)]
+    await nextTick()
+    finger.move({ x: 100, y: 0 })
+    finger.up()
+    finishMoves()
+
+    expect(chosen).toBe(0)
+    expect(stage.pose_of('box')).toEqual(rowLook(0))
+    expect(stage.pose_of('cup')).toEqual(AWAY)
+  })
+
+  test('an object held off the track that joins it is let go, and lands on its place', async () => {
+    const [box, book, cup] = row()
+    arrangement.value = [box, book, objectAt('cup', AWAY, actions())]
+    await nextTick()
+    finishMoves()
+    const finger = drag('cup', 40, 0)
+
+    arrangement.value = [box, book, cup]
+    await nextTick()
+    finger.move({ x: 90, y: 10 })
+    finger.up()
+    finishMoves()
+
+    expect(chosen).toBe(0)
+    expect(stage.pose_of('cup')).toEqual(rowLook(2))
   })
 
   function grabCloth(x) {
