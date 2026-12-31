@@ -142,16 +142,54 @@ have its record set to `Won't Do`, stop its server, and leave the worktree, nami
 
 A stop is a message that waits on the user.
 
-- **Five lines at most**, copy options, a `/scout` conversation, and the
-  [plan summary](../plan-build/core.md#step-1--plan) aside, ending with the one thing needed from
-  them.
+- **Give it space**: a short title line, then short bullets, with a blank line between parts. A
+  `/scout` conversation is exempt.
+- **A stop that proposes work has three parts, in this order**:
+  1. **What changes**: a few bullets on what the user will see, or for a refactor, what it makes better.
+  2. **How it works**: the main system or design idea the work rests on, which part owns what, and what
+     it replaces.
+  3. **Questions**, the approval itself included.
+- **Explain any named system in plain words the first time a stop names it.**
+  - Bad: `Boxes ride the track.`
+  - Good: `The track is the game's own scrolling: it turns a drag into a position along a row.`
+- **Number every question and give each a recommended answer**, so the user can reply `1 yes`.
+- **Name exactly which thing you mean when a word has several meanings in the app**, `card` above all.
+  - Bad: `on the card`
+  - Good: `on a flashcard in an open box's grid`
+- **Leave out blocked pieces, leftovers for later builds, line counts, and defaults**, unless one would
+  change the user's answer.
 - **Never paste a subagent's report or the plan.** Give detail when they ask for it.
 - **Between stops, say nothing that needs no answer.**
 - **Repeat the running link and the PR link at every stop once they exist.**
 
+A stop that proposes work:
+
 ```text
-Built: boxes now sit in a row you can drag.
-Try it: http://localhost:5180/game.html
-PR: https://github.com/…/pull/1112 (CI running)
-Need from you: try the drag, then merge or tell me what to change.
+**Next build: scroll an open box up and down**
+
+What changes
+- Drag an open box's grid of flashcards up or down, and it glides to a stop.
+- The row of boxes on the table feels the same as today.
+
+How it works
+- It rests on the track: the game's own scrolling, used in place of the browser's. It turns a drag
+  into a position along a line, and everything on that line moves together.
+- The track owns the position. The open box only says where each flashcard sits along it.
+- Today the track only runs sideways. This adds up and down, and replaces the grid's fixed layout.
+
+Questions
+1. Build this? Recommended: yes.
+2. Should the grid open at the top every time, or where you left it? Recommended: the top.
+```
+
+A stop that shows the build:
+
+```text
+**Built: an open box scrolls up and down**
+
+- Try it: http://localhost:5180/game.html
+- PR: https://github.com/…/pull/1112 (CI running)
+
+Questions
+1. Does the drag feel right? Recommended: try a full box, then merge or tell me what to change.
 ```

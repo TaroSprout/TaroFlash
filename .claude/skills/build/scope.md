@@ -44,5 +44,7 @@ Read the epic per `.claude/skills/epic/read.md`, with `<base>` as the base branc
 - **Estimate the size by naming the files touched and an added-line count per file**, marked as an
   estimate.
 
-Summarize the build you chose and the blocked pieces ahead of it, or what blocks the epic
-when every remaining piece is blocked. Write nothing to Notion or the repo.
+Summarize the build you chose, how it works, and the blocked pieces ahead of it, or what blocks the
+epic when every remaining piece is blocked. How it works is the main system or design idea the build
+rests on, which part owns what, and what it replaces, in plain words that explain each named system.
+Write nothing to Notion or the repo.
