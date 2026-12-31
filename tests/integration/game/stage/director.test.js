@@ -182,6 +182,17 @@ test('a new arrangement has each track take in its stops once, however many obje
   expect(takes.map((take) => take.mock.calls.length)).toEqual([1, 1])
 })
 
+test('an object whose own stop stays put is redrawn when the chosen one is renumbered', async () => {
+  track.settleOn(1)
+  finishMoves()
+  expect(placeOf('box')).toBe(100)
+
+  await changeStops(['box', 'new', 'book', 'cup'])
+
+  expect(placeOf('box')).toBe(0)
+  expect(placeOf('book')).toBe(200)
+})
+
 test('an object that leaves stops following, and its blend stops', async () => {
   const el = stage.object('cup')
   await rearrange(riding(wide))

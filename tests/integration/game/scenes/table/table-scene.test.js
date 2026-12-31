@@ -18,6 +18,7 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub(motion
 
 const NAMES = ['Chinese', 'Biology', 'Guitar']
 const BOXES = NAMES.map((name) => ({ id: name.toLowerCase(), name, wood: 'honey' }))
+const NEW_BOX = { id: 'new', name: 'New', wood: 'honey' }
 const DESKTOP = { width: 1440, height: 900, sidebar: 0, cutout: 0 }
 const CENTRE = 720
 
@@ -250,5 +251,42 @@ describe('table scene', () => {
     boxes.value = []
     expect(scene.action.value).toBeNull()
     expect(scene.row.value).toBeNull()
+  })
+
+  test.each([
+    ['one is added before it', [NEW_BOX, ...BOXES]],
+    ['the first is removed', BOXES.slice(1)],
+    ['the row is reversed', [...BOXES].reverse()]
+  ])('the selected box stays selected and centred, in silence, when %s', async (_, next) => {
+    await tap('Biology')
+    await finishMoves()
+    emitSfx.mockClear()
+
+    boxes.value = next
+    await nextTick()
+    expect(lookOf('Biology')).toEqual({ x: CENTRE, scale: 1, lid: 1 })
+
+    await finishMoves()
+    expect(lookOf('Biology')).toEqual({ x: CENTRE, scale: 1, lid: 1 })
+    expect(emitSfx).not.toHaveBeenCalled()
+  })
+
+  test('on an untouched table, the first box stays selected when one is added before it', async () => {
+    boxes.value = [NEW_BOX, ...BOXES]
+    await nextTick()
+
+    await expectSettlesOn('Chinese')
+    expect(emitSfx).not.toHaveBeenCalled()
+  })
+
+  test('the row ends on the first box when the selected one is removed mid-settle', async () => {
+    await tap('Guitar')
+    for (const move of moves()) move.progress(0.3)
+
+    boxes.value = BOXES.slice(0, 2)
+    await nextTick()
+    await finishMoves()
+
+    expect(lookOf('Chinese')).toEqual({ x: CENTRE, scale: 1, lid: 1 })
   })
 })

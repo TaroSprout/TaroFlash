@@ -196,6 +196,64 @@ describe('moving', () => {
     expect(track.at()).toBe(1)
   })
 
+  test('followers hear a new selection before the row moves', () => {
+    const heard = vi.fn(() => [track.selected_stop.value, track.at()])
+    track.follow(heard)
+
+    track.settleOn(4)
+
+    expect(heard).toHaveLastReturnedWith([4, 0])
+  })
+
+  test.each([
+    ['one is added before it', ['new', ...STOPS], 5],
+    ['others are removed before it', STOPS.slice(2), 2],
+    ['the stops are reordered', [...STOPS].reverse(), 5]
+  ])('carries on settling on the selected stop, silently, when %s', (_, next, stop) => {
+    track.settleOn(4)
+    advanceTo(0.2)
+    const to_go = 4 - track.at()
+    onChoose.mockClear()
+
+    stops.value = next
+    track.takeInStops()
+
+    expect(to_go).toBeGreaterThan(0)
+    expect(track.selected_stop.value).toBe(stop)
+    expect(track.at()).toBeCloseTo(stop - to_go)
+    advanceTo(1)
+    expect(track.at()).toBe(stop)
+    expect(onChoose).not.toHaveBeenCalled()
+  })
+
+  test('ends on the first stop, silently, when the selected one is removed mid-settle', () => {
+    track.settleOn(4)
+    advanceTo(0.2)
+    onChoose.mockClear()
+
+    stops.value = STOPS.filter((id) => id !== 'e')
+    track.takeInStops()
+    advanceTo(1)
+
+    expect(track.selected_stop.value).toBe(0)
+    expect(track.at()).toBe(0)
+    expect(onChoose).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ['a stop is added before it', ['new', 'a', 'b'], 1],
+    ['the removed one returns', ['e', 'a', 'b'], 1]
+  ])('the first stop, once it takes over, stays selected when %s', (_, next, stop) => {
+    track.settleOn(4)
+    stops.value = ['a', 'b']
+    track.takeInStops()
+
+    stops.value = next
+    track.takeInStops()
+
+    expect(track.selected_stop.value).toBe(stop)
+  })
+
   test('nothing runs on once its owner is gone', () => {
     track.settleOn(4)
 
