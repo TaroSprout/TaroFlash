@@ -102,9 +102,12 @@ describe('moon card', () => {
     expect(card.attr('style')).toContain('width: 314px')
   })
 
-  test('casts only the dealt shadow', () => {
-    const { root } = MoonCard.mount({ props: { moon: 'crescent' } })
+  test.each([
+    ['dealt', false, 'shadow-dealt'],
+    ['floating', true, 'shadow-floating']
+  ])('casts only its %s shadow', (_, is_floating, shadow) => {
+    const { root } = MoonCard.mount({ props: { moon: 'crescent', is_floating } })
 
-    expect(root.classes().filter((name) => name.startsWith('shadow-'))).toEqual(['shadow-dealt'])
+    expect(root.classes().filter((name) => name.startsWith('shadow-'))).toEqual([shadow])
   })
 })

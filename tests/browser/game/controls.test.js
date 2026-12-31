@@ -36,6 +36,10 @@ const LEFT_OF_POUCH = { x: 150, y: 100 }
 const UNDER_COUNT = { x: 330, y: 142 }
 const LEFT_OF_COUNT = { x: 150, y: 142 }
 const COUNTS = { beads: 1234, fortune: 12 }
+const OVERLAPS = [
+  ['an object under', false],
+  ['a floating object over', true]
+]
 const FOOT = { x: 195, y: 780 }
 const CLEAR_OF_BUTTON = { x: 20, y: 600 }
 
@@ -54,9 +58,11 @@ async function measure(screen, insets = {}) {
   createLayoutContext({ start, stop: vi.fn() })
 }
 
-function openSession(spot, { action = null, line = null, counts = null, screen = SCREEN } = {}) {
+function openSession(spot, options = {}) {
+  const { action = null, line = null, counts = null, screen = SCREEN, is_floating } = options
   const placement = { ...spot, tilt: 0, scale: 1, depth: 0 }
-  const card = { id: 'card', component: Block, props: { name: 'card' }, placement, onTap, onSwipe }
+  const look = { component: Block, props: { name: 'card' }, is_floating }
+  const card = { id: 'card', ...look, placement, onTap, onSwipe }
   const scene = {
     arrangement: shallowRef([card]),
     action: shallowRef(action),
@@ -102,7 +108,7 @@ function rectOf(section) {
 }
 
 function drawnPouchLeft() {
-  return rectOf(game.controls.pouch.root).left + POUCH_ART_LEFT
+  return rectOf(game.fixtures.pouch.root).left + POUCH_ART_LEFT
 }
 
 function offBy(actual, expected) {
@@ -130,20 +136,21 @@ afterEach(() => {
   _resetGestureState()
 })
 
-describe('an object under the pouch', () => {
-  beforeEach(() => openSession(UNDER_POUCH))
+describe.each(OVERLAPS)('%s the pouch', (_, is_floating) => {
+  beforeEach(() => openSession(UNDER_POUCH, { is_floating }))
 
-  test('has its middle covered by it', () => {
+  test('has its middle where they overlap', () => {
     const { x, y } = middleOf(game.stage.object('card'))
-    const pouch = game.controls.pouch.root.element.getBoundingClientRect()
+    const pouch = game.fixtures.pouch.root.element.getBoundingClientRect()
 
     expect(x).toBeGreaterThan(pouch.left)
     expect(x).toBeLessThan(pouch.right)
     expect(y).toBeGreaterThan(pouch.top)
     expect(y).toBeLessThan(pouch.bottom)
+    expect(game.stage.layers.indexOf('card')).toBe(is_floating ? 1 : 0)
   })
 
-  test('is tapped by a real click through it', async () => {
+  test('is tapped by a real click where they overlap', async () => {
     await userEvent.click(game.stage.object('card'))
 
     expect(onTap).toHaveBeenCalledTimes(1)
@@ -170,7 +177,7 @@ describe('the counts', () => {
     ['a phone', SCREEN, {}]
   ])('line up under the pouch on %s', async (_, screen, insets) => {
     await showCounts(COUNTS, { screen, insets })
-    const { counts, pouch } = game.controls
+    const { counts, pouch } = game.fixtures
     const { top } = rectOf(pouch.root)
     const icons = counts.map(({ drawing }) => middleOf(drawing.element))
     const number_ends = counts.map(({ number }) => rectOf(number).right)
@@ -184,28 +191,29 @@ describe('the counts', () => {
 
   test('grow to the left as a number gets longer', async () => {
     await showCounts({ beads: 1234567, fortune: 12 })
-    const [beads, fortune] = game.controls.counts.map(({ number }) => rectOf(number))
+    const [beads, fortune] = game.fixtures.counts.map(({ number }) => rectOf(number))
 
     expect(offBy(beads.right, fortune.right)).toBeLessThanOrEqual(1)
     expect(beads.left).toBeLessThan(fortune.left)
   })
 })
 
-describe('an object under a count', () => {
-  beforeEach(() => openSession(UNDER_COUNT, { counts: COUNTS }))
+describe.each(OVERLAPS)('%s a count', (_, is_floating) => {
+  beforeEach(() => openSession(UNDER_COUNT, { counts: COUNTS, is_floating }))
 
-  test('has its middle covered by it', () => {
+  test('has its middle where they overlap', () => {
     const { x, y } = middleOf(game.stage.object('card'))
-    const [beads] = game.controls.counts
+    const [beads] = game.fixtures.counts
     const { left, right, top, bottom } = rectOf(beads.root)
 
     expect(x).toBeGreaterThan(left)
     expect(x).toBeLessThan(right)
     expect(y).toBeGreaterThan(top)
     expect(y).toBeLessThan(bottom)
+    expect(game.stage.layers.indexOf('card')).toBe(is_floating ? 1 : 0)
   })
 
-  test('is tapped by a real click through it', async () => {
+  test('is tapped by a real click where they overlap', async () => {
     await userEvent.click(game.stage.object('card'))
 
     expect(onTap).toHaveBeenCalledTimes(1)
