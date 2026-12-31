@@ -59,7 +59,7 @@ Graveyard
   replacing it,** then reads the page back to confirm the template's content survived.
 - **Edit a body with targeted `update_content` operations, never `replace_content`.**
 - **Use bullets, never numbered lists,** for anything ordered.
-- **Only `Decided` is a checklist;** every other tab is plain bullets.
+- **Only `Decided` is a checklist;** every other tab is plain bullets, except a built `Shape` section.
 
 ## Tabs
 
@@ -76,7 +76,27 @@ Graveyard
   - **An epic with no neighbours leaves the tab out.**
 - **`Shape`**: how the whole feature hangs together, in product terms.
   - **Group `Shape` under headings, never in tabs of its own.**
+  - **Collapsing a section drops nothing from it.**
+  - **A partly built section keeps the plain form**: its heading, then its bullets.
+  - **A built section that gains something unbuilt goes back to the plain form.**
+  - **A section whose whole content is built takes the built form**: a heading of ✅ and the section's
+    name, a one-line description, then a collapsed toggle labelled `more` holding every other detail.
+
+    ```text
+    ### ✅ Sticker shop
+
+    A stall that sells sticker sheets for fortune.
+
+    <toggle>
+    more
+
+    - The stall opens between sessions.
+    - A bought sheet stays on the stall, marked as owned.
+    </toggle>
+    ```
+
   - **When a build merges, each `Reshapes` line its record holds is applied to `Shape`.**
+
 - **`Current state`**: where the feature is built, and where the app still differs from `Shape`.
   - **When a build closes a difference, its bullet is deleted.**
 - **`Naming`**: one bullet per product name or term the epic settles.
@@ -90,6 +110,9 @@ Graveyard
   - **Add a mock's values only once it's `Ready for dev`.**
 - **`Decided`**: one to-do per decision, its text the decision alone — no question, options, or
   rationale.
+  - **Unchecked items sit directly in the tab**, with every checked item below them in one collapsed
+    toggle labelled `Checked`, written like `Shape`'s `more`.
+  - **A tab with no checked item has no `Checked` toggle.**
   - **An item is one sentence of at most 20 words.**
   - **An item that needs a second sentence or a second rule is split into separate items.**
     - Bad: `A sticker sheet can be bought once, and once bought it stays in the shop as owned.`
@@ -106,9 +129,10 @@ Graveyard
     - Good: it moves to [`dealer-voice`](./dealer-voice.md).
   - **`Decided` holds only what is not yet built.** When a build merges, each item its record
     delivers is deleted — after folding it into `Shape` first, if `Shape` doesn't already state it.
-- **`Fog`**: one question-shaped bullet per patch of in-scope fog, saying why it's still
-  fog where you know.
-  - **A settled patch's bullet is deleted** once it lands as a `Decided` item or a scoped build.
+- **`Fog`**: one question-shaped bullet per open question in scope, saying why it's still open where
+  you know.
+  - **A settled question's bullet is deleted** once it lands in `Shape`, as a `Decided` item, or in a
+    scoped build.
   - **A question about how something already being mocked should look stays out** — the mock answers
     it.
 - **`Graveyard`**: one line plus why per piece of work ruled past the epic's goal; it never returns.
