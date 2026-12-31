@@ -2,8 +2,9 @@
 import { computed } from 'vue'
 import BoxCards from './box-cards.vue'
 import DividerName from './divider-name.vue'
+import { GONE_ONCE_UP, LID_NUDGE, LID_SHIFT } from './lid-slide'
 import { BODY, viewBoxOf, type BoxGroup } from './size'
-import { DIVIDER, DIVIDER_PLACES, RUN, SIDES } from './tray-drawings'
+import { DIVIDER, DIVIDER_PLACES, LID_SHADE, RUN, SIDES } from './tray-drawings'
 
 type BoxTrayProps = {
   groups: readonly BoxGroup[]
@@ -56,6 +57,13 @@ const back_to_front = computed(() => {
         stroke-linecap="round"
         stroke-opacity="0.6"
         class="stroke-(--box-inside)"
+      />
+      <path
+        data-testid="box__lid-shade"
+        :d="LID_SHADE"
+        :style="[LID_SHIFT, GONE_ONCE_UP]"
+        class="fill-box-lid-shade"
+        :class="LID_NUDGE"
       />
     </svg>
     <divider-name

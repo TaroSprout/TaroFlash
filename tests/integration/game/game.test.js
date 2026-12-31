@@ -17,6 +17,7 @@ import { pressKey } from '@tests/helpers/keyboard'
 import { measurementOf } from '@tests/helpers/layout-measurement'
 import { dragBy, pointerDown } from '@tests/helpers/pointer'
 import { firstArgs, spies } from '@tests/helpers/spies'
+import { Box } from '@tests/support/game/components/box/box'
 import { Game } from '@tests/support/game/game'
 
 const Label = {
@@ -562,7 +563,13 @@ describe('the sample table', () => {
     mountStage(() => h(SampleRound, { opens_at: TABLE }))
     measureScreen()
     await nextTick()
-    expect(stage.order).toEqual(['Chinese', 'Biology', 'Guitar', 'History'])
+    const boxes = stage.holding(Box).map((object) => new Box(object))
+    expect(boxes.map(({ lid }) => lid.name.text())).toEqual([
+      'Chinese',
+      'Biology',
+      'Guitar',
+      'History'
+    ])
     expect(game.controls.action.label.text()).toBe('Study')
 
     await game.controls.action.trigger('click')
@@ -578,13 +585,14 @@ describe('the sample table', () => {
     mountStage(() => h(SampleRound, { opens_at: TABLE }))
     measureScreen()
     await nextTick()
-    const before = stage.pose_of('Chinese').x
+    const [chinese] = stage.holding(Box)
+    const before = stage.pose_of(chinese).x
     vi.advanceTimersByTime(1)
 
     const finger = pointerDown(stage.root.element, { x: 380, y })
     finger.move({ x: 320, y })
 
-    expect(stage.pose_of('Chinese').x - before).toBeCloseTo(moved, 0)
+    expect(stage.pose_of(chinese).x - before).toBeCloseTo(moved, 0)
   })
 })
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { LEDGE_DRAWING } from './body-drawings'
-import { GROOVE_TOP_FADE } from './lid-slide'
+import { GONE_ONCE_UP } from './lid-slide'
 import { BODY, viewBoxOf } from './size'
 </script>
 
@@ -13,7 +13,7 @@ import { BODY, viewBoxOf } from './size'
   >
     <path :d="LEDGE_DRAWING.rim" class="fill-(--box-rim)" />
     <path :d="LEDGE_DRAWING.groove" class="fill-(--box-joint)" />
-    <path :d="LEDGE_DRAWING.groove_top" :style="GROOVE_TOP_FADE" class="fill-(--box-joint)" />
+    <path :d="LEDGE_DRAWING.groove_top" :style="GONE_ONCE_UP" class="fill-(--box-joint)" />
     <path :d="LEDGE_DRAWING.wood" class="fill-(--box-lid)" />
   </svg>
 </template>

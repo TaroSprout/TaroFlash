@@ -8,7 +8,7 @@ const motion = vi.hoisted(() => ({ prefers_reduced_motion: false }))
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub(motion) }))
 
-const BELOW_UP = ['shut', 'ajar']
+const LIDS = ['shut', 'ajar', 'up']
 const GROUPS = [{ name: 'Food' }, { name: 'Animals' }, { name: 'Travel' }, { name: 'Weather' }]
 
 function mountBox(lid, props = {}) {
@@ -16,7 +16,7 @@ function mountBox(lid, props = {}) {
 }
 
 function mountOpenedBox(props = {}) {
-  return mountBox('up', { contents: 'groups', ...props })
+  return mountBox('up', props)
 }
 
 beforeAll(registerMotionEases)
@@ -26,30 +26,11 @@ beforeEach(() => {
 })
 
 describe('box', () => {
-  test.each(BELOW_UP)('with its lid %s, writes only its name, on the lid', (lid) => {
+  test.each(LIDS)('with its lid %s and no groups, writes only its name, on the lid', (lid) => {
     const box = mountBox(lid)
 
     expect(box.text()).toBe('Biology')
     expect(box.lid.name.text()).toBe('Biology')
-  })
-
-  test.each(BELOW_UP)(
-    'with its lid %s, stacks the back, the peek, the ledge, the lid, then the front',
-    (lid) => {
-      const box = mountBox(lid)
-
-      expect(box.layers.map((layer) => layer.attributes('data-testid'))).toEqual([
-        'box__back',
-        'box__peek',
-        'box__ledge',
-        'box__lid',
-        'box__front'
-      ])
-    }
-  )
-
-  test.each(BELOW_UP)('with its lid %s, keeps its cards drawn for the lid to slide over', (lid) => {
-    expect(mountBox(lid).cards).toHaveLength(5)
   })
 
   test.each([
@@ -62,17 +43,20 @@ describe('box', () => {
     expect([style.width, style.height]).toEqual([width, height])
   })
 
-  test('stacks the back, the inside, the ledge, the lid, then the front when opened', () => {
-    const box = mountOpenedBox()
+  test.each(LIDS)(
+    'with its lid %s, stacks the back, the inside, the ledge, the lid, then the front',
+    (lid) => {
+      const box = mountBox(lid)
 
-    expect(box.layers.map((layer) => layer.attributes('data-testid'))).toEqual([
-      'box__back',
-      'box__inside',
-      'box__ledge',
-      'box__lid',
-      'box__front'
-    ])
-  })
+      expect(box.layers.map((layer) => layer.attributes('data-testid'))).toEqual([
+        'box__back',
+        'box__inside',
+        'box__ledge',
+        'box__lid',
+        'box__front'
+      ])
+    }
+  )
 
   test('writes the group names in the order given when opened, and its own name on the lid', () => {
     const box = mountOpenedBox({ groups: GROUPS })
@@ -124,28 +108,12 @@ describe('box', () => {
     expect(box.divider_names).toHaveLength(count)
   })
 
-  test.each(BELOW_UP)('with its lid %s, keeps its groups and loose cards out of sight', (lid) => {
+  test.each(LIDS)('with its lid %s, stands its own dividers and cards inside', (lid) => {
     const box = mountBox(lid, { groups: GROUPS, loose: true })
 
-    expect(box.dividers).toHaveLength(0)
-    expect(box.runs).toHaveLength(0)
-    expect(box.text()).toBe('Biology')
-  })
-
-  test('with its lid up and the peek inside, shows no dividers', () => {
-    const box = mountBox('up', { contents: 'peek', groups: GROUPS, loose: true })
-
-    expect(box.peek.exists()).toBe(true)
-    expect(box.inside.exists()).toBe(false)
-    expect(box.dividers).toHaveLength(0)
-  })
-
-  test('with its lid shut and groups inside, keeps their dividers', () => {
-    const box = mountBox('shut', { contents: 'groups', groups: GROUPS, loose: true })
-
-    expect(box.peek.exists()).toBe(false)
-    expect(box.inside.exists()).toBe(true)
+    expect(box.divider_names.map((name) => name.text())).toEqual(GROUPS.map(({ name }) => name))
     expect(box.dividers).toHaveLength(5)
+    expect(box.runs).toHaveLength(5)
   })
 
   test.each([

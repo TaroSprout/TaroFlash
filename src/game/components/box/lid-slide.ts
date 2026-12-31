@@ -16,7 +16,7 @@ export const LID_EDGE_FADE = { opacity: OPENING }
 
 export const LID_SHADOW_FADE = { opacity: RAISING }
 
-export const GROOVE_TOP_FADE = { opacity: `calc(1 - ${RAISING})` }
+export const GONE_ONCE_UP = { opacity: `calc(1 - ${RAISING})` }
 
 export const NAME_SHIFT = {
   transform: `translateY(calc(-50% + ${SHUT} * ${SHUT_NAME.drop}px)) scale(calc(1 + ${SHUT} * ${SHUT_NAME.growth}))`

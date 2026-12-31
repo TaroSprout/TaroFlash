@@ -1,6 +1,6 @@
-import type { OpenableBox } from '@/game/scenes/box/box-scene'
+import type { TableBox } from '@/game/scenes/table/table-scene'
 
-export const SAMPLE_BOXES: readonly OpenableBox[] = [
+export const SAMPLE_BOXES: readonly TableBox[] = [
   {
     id: 'sample-chinese',
     name: 'Chinese',

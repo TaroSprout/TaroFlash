@@ -50,7 +50,7 @@ function row() {
   return NAMES.map((name) => ({
     ...stage.pose_of(objectOf(name)),
     lid: boxOf(name).lid_rise,
-    is_peeking: boxOf(name).peek.exists()
+    dividers: boxOf(name).dividers.length
   }))
 }
 
@@ -115,9 +115,9 @@ describe('box scene', () => {
 
     const at_first = row()
     expect(at_first.map(({ x, y }) => [x, y])).toEqual(before.map(({ x, y }) => [x, y]))
-    expect(at_first.map(({ is_peeking }) => is_peeking)).toEqual([true, false, true])
+    expect(before.map(({ dividers }) => dividers)).toEqual([3, 3, 2])
+    expect(at_first.map(({ dividers }) => dividers)).toEqual([3, 3, 2])
     expect(boxOf('Biology').divider_names.map((name) => name.text())).toEqual(['Cells', 'Plants'])
-    expect(boxOf('Biology').dividers).toHaveLength(3)
     expect(stage.pose_of(icon())).toMatchObject(ICON)
     expect(stage.moves_of(icon())).toEqual([])
 

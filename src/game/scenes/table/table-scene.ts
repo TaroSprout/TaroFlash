@@ -1,6 +1,6 @@
 import { computed, shallowRef, type Ref } from 'vue'
 import GameBox from '@/game/components/box/index.vue'
-import type { LidPosition } from '@/game/components/box/size'
+import type { BoxGroup, LidPosition } from '@/game/components/box/size'
 import type { BoxWood } from '@/game/components/box/woods'
 import {
   useTrack,
@@ -15,7 +15,13 @@ import { t } from '@/i18n'
 import { emitSfx } from '@/sfx/bus'
 import { isNearlySettled, rowSpots, studySpot } from './box-spots'
 
-export type TableBox = { id: string; name: string; wood: BoxWood }
+export type TableBox = {
+  id: string
+  name: string
+  wood: BoxWood
+  groups: readonly BoxGroup[]
+  loose: boolean
+}
 
 type Table = {
   boxes: Readonly<Ref<readonly TableBox[]>>
@@ -56,7 +62,8 @@ export function useTableScene({ boxes, starts_on, space, goTo }: Table): Scene {
     }
   })
 
-  function boxInRow({ id, name, wood }: TableBox, stop: number, laid: Row): StageObject {
+  function boxInRow(box: TableBox, stop: number, laid: Row): StageObject {
+    const { id, name, wood, groups, loose } = box
     const is_selected = stop === track.selected_stop.value
     const is_off_centre = is_selected && !is_near_centre.value
     const lid: LidPosition = is_selected && is_near_centre.value ? 'ajar' : 'shut'
@@ -64,7 +71,7 @@ export function useTableScene({ boxes, starts_on, space, goTo }: Table): Scene {
     return {
       id,
       component: GameBox,
-      props: { name, wood, lid, is_off_centre },
+      props: { name, wood, groups, loose, lid, is_off_centre },
       ride: { row: laid, stop },
       depth: 0,
       onTap: () => tapBox(id, stop)

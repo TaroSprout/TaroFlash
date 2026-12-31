@@ -1,6 +1,5 @@
 import { computed, type Ref } from 'vue'
 import GameBox from '@/game/components/box/index.vue'
-import type { BoxGroup } from '@/game/components/box/size'
 import BoxesIcon from '@/game/components/boxes-icon/index.vue'
 import { rowSpots, studySpot } from '@/game/scenes/table/box-spots'
 import type { TableBox } from '@/game/scenes/table/table-scene'
@@ -9,10 +8,8 @@ import type { GoTo, Scene, SceneAction } from '@/game/use-game'
 import { t } from '@/i18n'
 import { awaySpot, boxesIconPlacement, openedBoxSpot } from './opened-spots'
 
-export type OpenableBox = TableBox & { groups: readonly BoxGroup[]; loose: boolean }
-
 type OpenedBox = {
-  boxes: Readonly<Ref<readonly OpenableBox[]>>
+  boxes: Readonly<Ref<readonly TableBox[]>>
   box_id: string
   space: Readonly<Ref<TableSpace | null>>
   goTo: GoTo
@@ -64,15 +61,17 @@ export function useBoxScene({ boxes, box_id, space, goTo }: OpenedBox): Scene {
   return { arrangement, action }
 }
 
-function openedBox({ id, name, wood, groups, loose }: OpenableBox, space: TableSpace): StageObject {
+function openedBox({ id, name, wood, groups, loose }: TableBox, space: TableSpace): StageObject {
   return {
     id,
     component: GameBox,
-    props: { name, wood, lid: 'up', contents: 'groups', groups, loose },
+    props: { name, wood, groups, loose, lid: 'up' },
     placement: { ...openedBoxSpot(space), depth: 0 }
   }
 }
 
-function boxAway({ id, name, wood }: OpenableBox, placement: Placement): StageObject {
-  return { id, component: GameBox, props: { name, wood, lid: 'shut' }, placement }
+function boxAway(box: TableBox, placement: Placement): StageObject {
+  const { id, name, wood, groups, loose } = box
+
+  return { id, component: GameBox, props: { name, wood, groups, loose, lid: 'shut' }, placement }
 }

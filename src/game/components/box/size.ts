@@ -1,5 +1,3 @@
-export type BoxContents = 'peek' | 'groups'
-
 export type BoxGroup = { name: string }
 
 export type Bounds = { x: number; y: number; width: number; height: number }
