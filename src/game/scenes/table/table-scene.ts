@@ -1,58 +1,28 @@
-import { computed, shallowRef, type Ref } from 'vue'
+import { computed } from 'vue'
 import GameBox from '@/game/components/box/index.vue'
-import type { BoxGroup, LidPosition } from '@/game/components/box/size'
-import type { BoxWood } from '@/game/components/box/woods'
-import {
-  useTrack,
-  type Arrangement,
-  type Row,
-  type StageObject,
-  type TableSpace,
-  type Track
-} from '@/game/stage'
+import type { LidPosition } from '@/game/components/box/size'
+import type { BoxRow, TableBox } from '@/game/scenes/box-row'
+import type { Arrangement, Row, StageObject } from '@/game/stage'
 import type { GoTo, Scene, SceneAction } from '@/game/use-game'
 import { t } from '@/i18n'
 import { emitSfx } from '@/sfx/bus'
-import { isNearlySettled, rowSpots, studySpot } from './box-spots'
+import { studySpot } from './box-spots'
 
-export type TableBox = {
-  id: string
-  name: string
-  wood: BoxWood
-  groups: readonly BoxGroup[]
-  loose: boolean
-}
+type Table = { box_row: BoxRow; starts_on?: string; goTo: GoTo }
 
-type Table = {
-  boxes: Readonly<Ref<readonly TableBox[]>>
-  starts_on?: string
-  space: Readonly<Ref<TableSpace | null>>
-  goTo: GoTo
-}
+export function useTableScene({ box_row, starts_on, goTo }: Table): Scene {
+  const { boxes, space, across, down, row, is_near_centre } = box_row
 
-export function useTableScene({ boxes, starts_on, space, goTo }: Table): Scene {
-  const is_near_centre = shallowRef(true)
-
-  const track = useTrack({
-    stops: () => boxes.value.map(({ id }) => id),
-    onChoose: () => emitSfx('ui.select')
-  })
-
-  track.follow(checkNearCentre)
-
-  if (starts_on) track.startOn(starts_on)
-
-  const laid_row = computed(() => space.value && rowOn(space.value, track))
-  const row = computed(() => (boxes.value.length > 0 ? laid_row.value : null))
+  box_row.standAt({ depth: 'table', box_id: starts_on, onLeave: openBox })
 
   const arrangement = computed<Arrangement>(() => {
-    const laid = laid_row.value
+    const laid = row.value
 
     return laid ? boxes.value.map((box, stop) => boxInRow(box, stop, laid)) : []
   })
 
   const action = computed<SceneAction | null>(() => {
-    const box = boxes.value[track.selected_stop.value]
+    const box = boxes.value[across.selected_stop.value]
 
     if (!space.value || !box) return null
 
@@ -65,7 +35,7 @@ export function useTableScene({ boxes, starts_on, space, goTo }: Table): Scene {
 
   function boxInRow(box: TableBox, stop: number, laid: Row): StageObject {
     const { id, name, wood, groups, loose } = box
-    const is_selected = stop === track.selected_stop.value
+    const is_selected = stop === across.selected_stop.value
     const is_off_centre = is_selected && !is_near_centre.value
     const lid: LidPosition = is_selected && is_near_centre.value ? 'ajar' : 'shut'
 
@@ -75,33 +45,23 @@ export function useTableScene({ boxes, starts_on, space, goTo }: Table): Scene {
       props: { name, wood, groups, loose, lid, is_off_centre },
       ride: { row: laid, stop },
       depth: 0,
-      onTap: () => tapBox(id, stop)
+      onTap: () => tapBox(stop)
     }
   }
 
-  function tapBox(box_id: string, stop: number) {
-    const is_settled = stop === track.selected_stop.value && is_near_centre.value
+  function tapBox(stop: number) {
+    const is_settled = stop === across.selected_stop.value && is_near_centre.value
 
-    if (is_settled) openBox(box_id)
-    else track.settleOn(stop)
+    if (is_settled) down.settleOn(1)
+    else across.settleOn(stop)
   }
 
-  function openBox(box_id: string) {
+  function openBox() {
+    const { id: box_id } = boxes.value[across.selected_stop.value]
+
     emitSfx('ui.select')
     goTo({ at: 'box', box_id })
   }
 
-  function checkNearCentre() {
-    const steps = track.selected_stop.value - track.at()
-
-    is_near_centre.value = isNearlySettled(steps)
-  }
-
   return { arrangement, row, action }
-}
-
-function rowOn(space: TableSpace, track: Track): Row {
-  const spotAt = rowSpots(space)
-
-  return { x: track, lookAt: (stop, { x }) => spotAt(stop - x) }
 }

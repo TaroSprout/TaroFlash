@@ -10,6 +10,7 @@ export type {
   Move,
   Placement,
   RestingObject,
+  Ride,
   Row,
   RowPosition,
   StageObject

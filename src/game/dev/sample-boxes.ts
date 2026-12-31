@@ -1,4 +1,4 @@
-import type { TableBox } from '@/game/scenes/table/table-scene'
+import type { TableBox } from '@/game/scenes/box-row'
 
 export const SAMPLE_BOXES: readonly TableBox[] = [
   {
