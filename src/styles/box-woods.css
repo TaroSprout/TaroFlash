@@ -1,0 +1,35 @@
+[data-wood='honey'] {
+  --box-rim: #c49558;
+  --box-lid: #b08044;
+  --box-grain: #a17238;
+  --box-front: #936632;
+  --box-joint: #63401f;
+  --box-inside: #3f2412;
+}
+
+[data-wood='brick'] {
+  --box-rim: #b57462;
+  --box-lid: #a06050;
+  --box-grain: #925444;
+  --box-front: #844a3d;
+  --box-joint: #5e2e24;
+  --box-inside: #3a1a14;
+}
+
+[data-wood='walnut'] {
+  --box-rim: #97796a;
+  --box-lid: #84675a;
+  --box-grain: #775b4e;
+  --box-front: #6b5145;
+  --box-joint: #4a3127;
+  --box-inside: #2c1a13;
+}
+
+[data-wood='pale'] {
+  --box-rim: #d9bf95;
+  --box-lid: #c9ac7f;
+  --box-grain: #ba9c6e;
+  --box-front: #ad8f63;
+  --box-joint: #7d5f3e;
+  --box-inside: #4a311c;
+}
