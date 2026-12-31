@@ -49,6 +49,10 @@ function pressCloth(event: PointerEvent) {
   if (!isUnderCover(event)) input.pressCloth()
 }
 
+function scroll(event: WheelEvent) {
+  if (!isUnderCover(event)) input.scroll(event)
+}
+
 function isUnderCover({ clientX, clientY }: MouseEvent): boolean {
   return isCovered({ x: clientX, y: clientY })
 }
@@ -63,7 +67,7 @@ function isUnderCover({ clientX, clientY }: MouseEvent): boolean {
     @pointerdown.capture="input.clearPress"
     @pointerdown.left.self="pressCloth"
     @dragstart.prevent
-    @wheel="input.scroll"
+    @wheel="scroll"
   >
     <div
       v-for="{ key, object } in entries"

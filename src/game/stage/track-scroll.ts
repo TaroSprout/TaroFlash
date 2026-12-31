@@ -1,15 +1,19 @@
 import { onScopeDispose } from 'vue'
-import type { Row } from './arrangement'
-import { rawAfter } from './row-geometry'
+import type { Axis, Row } from './arrangement'
+import { rawAfter, trackAlong, tracksOf } from './row-geometry'
+import { scrollAxis } from './scroll-axis'
 import { scrollSwipe } from './scroll-swipe'
 import type { Track } from './track'
 
 type Scrolled = { track: Track; raw: number }
 
+type Pull = { axis: Axis; track: Track; distance: number }
+
 const SCROLL_REST_MS = 120
 
 export function useTrackScroll(row: () => Row | null) {
-  const swipe = scrollSwipe()
+  const swipes = { x: scrollSwipe(), y: scrollSwipe() }
+  const scroll_axis = scrollAxis((axis) => swipes[axis].hasLetGo())
 
   let scroll_rest: ReturnType<typeof setTimeout> | undefined
   let scrolled: Scrolled | null = null
@@ -18,48 +22,63 @@ export function useTrackScroll(row: () => Row | null) {
 
   function scroll(event: WheelEvent) {
     const offered = row()
-    const is_sideways = Math.abs(event.deltaX) > Math.abs(event.deltaY)
 
-    if (!offered || !is_sideways) return
+    if (!offered || event.ctrlKey) return
+
+    const axis = scroll_axis.read(event)
+    const track = trackAlong(offered, axis)
+
+    restOnceStill()
+
+    if (!track) return
 
     event.preventDefault()
 
-    const phase = swipe.read(event.deltaX)
-    restOnceStill()
+    const distance = axis === 'x' ? event.deltaX : event.deltaY
 
-    if (phase !== 'leftover') pullBy(offered, event.deltaX)
+    if (distance === 0) return
+
+    const phase = swipes[axis].read(distance)
+
+    if (phase !== 'leftover') pullBy(offered, { axis, track, distance })
     if (phase === 'letting-go') letScrollGo()
   }
 
-  function pullBy(offered: Row, distance: number) {
-    const track = offered.x
+  function pullBy(offered: Row, { axis, track, distance }: Pull) {
     const raw = scrolled?.track === track ? scrolled.raw : track.hold()
-    const next = rawAfter(offered, 'x', { raw, distance })
+    const next = rawAfter(offered, axis, { raw, distance })
 
     scrolled = { track, raw: next }
     track.pullTo(next)
   }
 
   function letScrollGo() {
+    const offered = row()
     const track = scrolled?.track
     scrolled = null
 
-    if (row()?.x === track) track?.letGo()
+    if (track && offered && tracksOf(offered).includes(track)) track.letGo()
   }
 
   function restOnceStill() {
     clearTimeout(scroll_rest)
 
     scroll_rest = setTimeout(() => {
-      swipe.restart()
+      restart()
       letScrollGo()
     }, SCROLL_REST_MS)
   }
 
   function stop() {
     clearTimeout(scroll_rest)
-    swipe.restart()
+    restart()
     scrolled = null
+  }
+
+  function restart() {
+    swipes.x.restart()
+    swipes.y.restart()
+    scroll_axis.restart()
   }
 
   return { scroll, stop }
