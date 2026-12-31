@@ -17,6 +17,7 @@
 @import '@/styles/columns.css';
 @import '@/styles/button-sizes.css';
 @import '@/styles/finish.css';
+@import '@/styles/box-woods.css';
 
 @theme {
   --*: initial;
@@ -200,6 +201,11 @@
   --color-count: #b8b0cc;
   --color-cloth: #1c2143;
   --color-table-dim: rgb(15 18 40 / 0.5);
+  --color-box-ink: #1f1613;
+  --color-box-card: #e9d8b4;
+  --color-box-card-edge: #b99b69;
+  --color-box-shadow: rgb(4 18 15 / 0.45);
+  --color-box-lid-shade: rgb(42 20 8 / 0.35);
 
   --color-glass: color-mix(in srgb, var(--color-white) 85%, transparent);
 
