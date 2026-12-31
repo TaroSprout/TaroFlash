@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-08-08T00:00:00Z
+lastUpdated: 2026-12-31T00:00:00Z
 ---
 
 # Response authoring
@@ -29,6 +29,8 @@ comments. Always in context; a reply has no path to trigger on. Shared: [`author
 - **Product terms, not subsystem vocabulary.** Applies to a design or plan, not just a fix — hooks,
   matchers, paths, exit codes are noise unless asked. "Rephrase that" means the framing missed —
   re-explain plainly, strip the library's words, shorten too, but never only that.
+- **Name and explain the main system a design or plan rests on**, in plain words, with no file paths or
+  library names.
 - **An option's description holds only what was asked for.** When laying out choices for the user to
   pick between, each option's text covers only scope the user actually raised — never fold in an
   extra dimension (size, placement, behaviour) you inferred, even inside an option that otherwise

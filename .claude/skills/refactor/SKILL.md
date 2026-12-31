@@ -42,8 +42,9 @@ one subagent with `step-1-epic.md` verbatim, filling only `<epic-url>`, `<featur
 given, or `none` — and `<base>`.
 
 Never mention a later step to the subagent. When its refactor touches what another job is changing,
-ask it for the next-best one that doesn't. [Stop](../job/core.md#stops) with your own short summary:
-the refactor and why it is worth the most. Send any question about the proposal to that same subagent.
+ask it for the next-best one that doesn't. [Stop](../job/core.md#stops) with the refactor it
+proposes, giving why it is worth the most under what changes. Send any question about the proposal
+to that same subagent.
 
 On approval, name the session. The `<record-lines>` are the proposal's one-line refactor, its
 `Done when` criteria, and, with an `<epic>`, its `Shape` edits as `Reshapes`.
