@@ -45,7 +45,7 @@ function onLeave(el: Element, done: () => void) {
       <div
         :key="shown_side"
         :data-testid="`flashcard__${shown_side}`"
-        class="h-full rounded-[clamp(14px,22cqi,70px)] bg-card p-[6.369cqi] text-on-card"
+        class="h-full rounded-[clamp(14px,22cqi,70px)] bg-flashcard p-[6.369cqi] text-flashcard-text"
       >
         <p
           class="flex h-full flex-col justify-center overflow-hidden text-center text-[length:9.554cqi] leading-[1.2] wrap-break-word whitespace-pre-wrap"
