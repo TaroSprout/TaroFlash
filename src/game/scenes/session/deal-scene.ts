@@ -57,10 +57,12 @@ export function useDealScene({ live, send, space, hand }: DealScene) {
 
   function animalCard(at: DealSpot, table: TableSpace): StageObject {
     const placement = dealPlacementOf(at, table, options.value)
+    const above_loadout = ABOVE_FLASHCARDS + live.value.session.round.loadout.length
+    const depth = at === 'hand' ? above_loadout : ABOVE_FLASHCARDS
 
     return {
       ...roundCard(at === 'raised'),
-      placement: { ...placement, depth: ABOVE_FLASHCARDS },
+      placement: { ...placement, depth },
       journey: dealJourneyTo(at, { is_after_hand: is_after_hand.value }),
       onTap: taps[at]
     }

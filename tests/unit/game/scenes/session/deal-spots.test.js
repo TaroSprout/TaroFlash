@@ -34,6 +34,14 @@ describe('dealPlacementOf', () => {
   })
 })
 
+describe('the open hand on a screen too short for its full rise', () => {
+  test('leaves a strip of the animal on screen to tap', () => {
+    const { y, scale } = dealPlacementOf('hand', SHORT_LANDSCAPE, SLOTTED)
+
+    expect(y + (359 * scale) / 2).toBeCloseTo(44)
+  })
+})
+
 describe('playSpot', () => {
   test('stops at the foot of a screen too short for its place below the card', () => {
     expect(playSpot(SHORT_LANDSCAPE, SLOTTED)).toEqual({ x: 284, y: 256 })

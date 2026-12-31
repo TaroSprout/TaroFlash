@@ -93,6 +93,7 @@ describe('your hand scene', () => {
 
     finishAll()
     expect(stage.pose_of(PIKE)).toEqual(OPEN)
+    expect(stage.order.indexOf(PIKE)).toBeGreaterThan(stage.order.indexOf('Lotus'))
     expect(stage.pose_of('Lotus').y).toBe(tucked - 271)
     expect(belowScreen([icon])).toBe(true)
   })
