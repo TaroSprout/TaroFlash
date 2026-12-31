@@ -170,24 +170,37 @@ describe('box scene', () => {
   test.each([
     ['another box', () => objectOf('Guitar').element],
     ['the cloth', () => stage.root.element]
-  ])(
-    'a drag up from %s holds every box part-way, and opens the selected one let go',
-    async (_, start) => {
-      const finger = await drag(start(), { dy: -225 })
-      await finishMoves()
+  ])('a short pull up from %s gives only a little, then drops back', async (_, start) => {
+    const before = row()
 
-      const [chinese, biology, guitar] = row()
-      expect([chinese.y, guitar.y]).toEqual([225, 225])
-      expect(biology).toMatchObject({ ...CENTRE, lid: LID_RISE.ajar })
-      expect(game.place.value.at).toBe('table')
+    const finger = await drag(start(), { dy: -90 })
+    await finishMoves()
 
-      finger.up()
-      expect(game.place.value).toEqual({ at: 'box', box_id: 'biology' })
-      await finishMoves()
-      expectOpened('Biology')
-      expect(firstArgs(emitSfx)).toEqual(['ui.select'])
-    }
-  )
+    const [chinese, biology] = row()
+    expect(biology.y).toBeLessThan(CENTRE.y)
+    expect(biology.y).toBeGreaterThan(CENTRE.y - 30)
+    expect(chinese.y).toBeGreaterThan(CENTRE.y - 50)
+    expect(game.place.value.at).toBe('table')
+
+    vi.advanceTimersByTime(200)
+    finger.up()
+    await finishMoves()
+    expect(row()).toEqual(before)
+    expect(emitSfx).not.toHaveBeenCalled()
+  })
+
+  test('pulled up far enough, opens the selected box with the finger still down', async () => {
+    const finger = await drag(stage.root.element, { dy: -150 })
+    expect(game.place.value).toEqual({ at: 'box', box_id: 'biology' })
+
+    await finishMoves()
+    vi.advanceTimersByTime(200)
+    finger.up()
+    await finishMoves()
+
+    expectOpened('Biology')
+    expect(firstArgs(emitSfx)).toEqual(['ui.select'])
+  })
 
   test.each([
     ['the opened box', () => objectOf('Biology').element],
@@ -197,7 +210,7 @@ describe('box scene', () => {
     const before = row()
     await openBiology()
 
-    await swipe(start(), { dy: 60 })
+    await swipe(start(), { dy: 150 })
     expect(game.place.value).toEqual({ at: 'table', box_id: 'biology' })
 
     await finishMoves()
@@ -207,11 +220,11 @@ describe('box scene', () => {
 
   test('the boxes carry on from where they were let go, on the same move', async () => {
     await swipe(objectOf('Biology').element, { dy: -200 })
-    const [settling] = moves()
+    const settling = moves().find(({ vars }) => 'step' in vars)
     const let_go_at = row().map(({ y }) => y)
     await nextTick()
 
-    const row_moves = moves().filter(({ vars }) => 'inertia' in vars || 'share' in vars)
+    const row_moves = moves().filter(({ vars }) => 'step' in vars || 'share' in vars)
     expect(game.place.value.at).toBe('box')
     expect(row_moves).toEqual([settling])
     expect(row().map(({ y }) => y)).toEqual(let_go_at)
