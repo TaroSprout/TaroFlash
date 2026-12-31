@@ -10,6 +10,8 @@ The change is one build of the epic at <epic-url>. Before planning, read the epi
 
 - **Design for the whole epic, build only the proposal.** Choose boundaries, names, data shapes, and
   file locations that the epic's later builds extend without rework.
+- **Keep every home `Shape` gives a piece**: which system owns it and what it must not know about. When
+  one can't work, say so first in your summary, never move it.
 - **When a later build needs the same logic as this one, plan that logic as a shared unit now**, in
   the place both reach it, with only the behaviour this build calls.
   - Bad: the payout maths inline in the one view this build adds, when `Shape` gives two more views
