@@ -18,8 +18,8 @@ let stage, scope, track, stops, arrangement, narrow, wide
 
 function rowOn(row_track, { middle, gap }) {
   return {
-    track: row_track,
-    lookAt: (stop, at) => ({ x: middle + gap * (stop - at), y: 0, tilt: 0, scale: 1 })
+    x: row_track,
+    lookAt: (stop, { x }) => ({ x: middle + gap * (stop - x), y: 0, tilt: 0, scale: 1 })
   }
 }
 

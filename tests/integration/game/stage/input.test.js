@@ -430,7 +430,7 @@ describe('riding a track', () => {
   }
 
   function rowOn(row_track, gap) {
-    return { track: row_track, lookAt: (stop, at) => rowLook(stop - at, gap) }
+    return { x: row_track, lookAt: (stop, { x }) => rowLook(stop - x, gap) }
   }
 
   function boxes(names = NAMES, on = row) {
