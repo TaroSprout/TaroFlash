@@ -134,14 +134,16 @@ describe('box', () => {
     expect(box.lid_slides).toEqual([])
   })
 
-  test("slides its lid open as the stage's 300ms move nears its end, when selected", async () => {
+  test('selected off the centre, keeps its lid shut until it is near, then slides it open', async () => {
     const box = mountBox('closed')
 
-    await box.setProps({ look: 'selected' })
+    await box.setProps({ look: 'selected', is_off_centre: true })
+    expect(box.lid_slides).toEqual([])
+
+    await box.setProps({ is_off_centre: false })
 
     const [slide] = box.lid_slides
     expect(box.lid_openness).toBe(0)
-    expect(slide.delay()).toBeCloseTo(0.18)
     expect(slide.duration()).toBe(0.3)
     expect(slide.vars.ease).toBe('out')
 
