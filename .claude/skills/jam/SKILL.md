@@ -1,6 +1,6 @@
 ---
 name: jam
-description: Open-ended working conversation about one Notion epic — reads the epic, looks at whatever code and mocks the prompt touches, works through the prompt with the user, and writes each decision to the epic as it is made. The prompt can ask for anything — a question, a rethink, a new mock, a code change. Trigger on `/jam <epic> <prompt>`, "jam on <epic>", "let's talk about <epic>". `/build <epic>` wins when the ask is to scope and ship the epic's next build, `/refactor <epic>` when it is to find the best refactor of what the epic has built, and `/architect` for an ideal-shape audit or greenfield design. User-invoked only.
+description: Open-ended working conversation about one Notion epic — reads the epic, looks at whatever code and mocks the prompt touches, works through the prompt with the user, and writes each decision to the epic as it is made. The prompt can ask for anything — a question, a rethink, a new mock, a code change, which gets its own worktree so it runs beside other jobs. Trigger on `/jam <epic> <prompt>`, "jam on <epic>", "let's talk about <epic>". `/build <epic>` wins when the ask is to scope and ship the epic's next build, `/refactor <epic>` when it is to find the best refactor of what the epic has built, and `/architect` for an ideal-shape audit or greenfield design. User-invoked only.
 disable-model-invocation: true
 argument-hint: '<epic> [<prompt>]'
 arguments:
@@ -8,7 +8,7 @@ arguments:
     description: The Epic Board epic, by name or URL, to work on and keep up to date. Required.
   - name: prompt
     description: What to work on — anything. Without it, the skill reads the epic and asks.
-lastUpdated: 2026-12-30T00:00:00Z
+lastUpdated: 2026-12-31T00:00:00Z
 ---
 
 ## Args
@@ -20,10 +20,11 @@ lastUpdated: 2026-12-30T00:00:00Z
 
 ## Start
 
-1. **Read the epic** per [`read.md`](../epic/read.md) and
+1. **[Start the job](../job/core.md#start)**, naming the session after the prompt.
+2. **Read the epic** per [`read.md`](../epic/read.md) and
    [`epic-authoring`](../../rules/epic-authoring.md).
-2. **Read the code and mocks the prompt touches**, and none when the epic alone answers it.
-3. **Answer the prompt.**
+3. **Read the code and mocks the prompt touches**, and none when the epic alone answers it.
+4. **Answer the prompt.**
 
 ## The conversation
 
@@ -39,17 +40,26 @@ lastUpdated: 2026-12-30T00:00:00Z
   it.** Make smaller calls yourself and state them. Never end a reply with a list of open decisions.
 - **The conversation has no fixed end** — no sign-off steps, and no PR until the user asks for one.
 
+## Changing code
+
+[Claim](../job/core.md#claim) right before the first code change: a record of kind `Jam`, its title
+what the change does, its lines what the conversation agreed. Talk and mocks need no claim. Have the
+epic agent update the record's title, lines, and `Touches` when the work moves past them. Give the
+[running link](../job/core.md#running-link) whenever there is something to try.
+
 ## Shipping code
 
 When the user asks for a PR of code the conversation changed, split code that changes parts of more
-than one epic into one PR per owning epic, stacking a PR on another it needs. For each PR:
+than one epic into one PR per owning epic, stacking a PR on another it needs. Cut each extra branch in the
+job's own worktree. For each PR:
 
-1. **Have [the epic agent](../epic/core.md#the-epic-agent) create the build record**, and wait for its
-   ID. Its `Epic` is the one that owns what the PR changes, and its `Delivers` and
-   `Reshapes` hold only that epic's lines.
-2. **Open the PR and move the record to `Review`** per
-   [`plan-build`'s Review step](../plan-build/core.md#step-3--review), with the change as
-   `<proposal>` and the record as `<record>`.
+1. **Give it one record**: the claimed one for the first, a new one from
+   [the epic agent](../epic/core.md#the-epic-agent) for each other. Its `Epic` is the one that owns
+   what the PR changes, and its `Delivers` and `Reshapes` hold only that epic's lines.
+2. **[Open the PR](../job/core.md#open-a-pr)**, with that record.
+
+The job [closes](../job/core.md#close) once every PR it opened has merged or closed. Code changed after
+one PR opens and not meant for it goes on a new branch with its own record.
 
 ## Keep the epic up to date
 

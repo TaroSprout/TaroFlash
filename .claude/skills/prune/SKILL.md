@@ -1,24 +1,24 @@
 ---
 name: prune
-description: Fully autonomous local git cleanup. Removes every worktree, deletes every local branch whose work already reached `master` (merged, squash-merged, or re-implemented differently), commits any uncommitted work, and brings every surviving branch up to date with `master`. Never deletes the checked-out branch. Never asks a question. Ends with a bare two-list report. Trigger on `/prune`, "prune my branches", "clean up stale branches", "clear my worktrees". User-invoked only.
+description: Fully autonomous local git cleanup. Removes every worktree no running job is using, deletes every local branch whose work already reached `master` (merged, squash-merged, or re-implemented differently), commits any uncommitted work, and brings every surviving branch up to date with `master`. Never deletes the checked-out branch, and leaves running jobs alone. Never asks a question. Ends with a bare two-list report. Trigger on `/prune`, "prune my branches", "clean up stale branches", "clear my worktrees". User-invoked only.
 disable-model-invocation: true
-allowed-tools: Read, Bash, Glob, Grep
+allowed-tools: Read, Bash, Glob, Grep, mcp__ccd_session_mgmt__list_sessions
 argument-hint: '[--m | --f | --mf]'
 arguments:
   - name: --m
     description: Commit any uncommitted work on the current branch, then check out `master` before anything else runs. `master` becomes the one protected branch.
   - name: --f
-    description: Skip the merged/re-implemented checks and delete every local branch except the checked-out one.
+    description: Skip the merged/re-implemented checks and delete every local branch except the checked-out one and running jobs'.
   - name: --mf
     description: Both `--m` and `--f`.
-lastUpdated: 2026-12-01T00:00:00Z
+lastUpdated: 2026-12-31T00:00:00Z
 ---
 
 ## Args
 
 - **`--m`**: the first step after the snapshot. Commits any uncommitted work on the current branch (Step 2), then runs `git checkout master`. From then on `master` is the protected branch, and the branch you were on goes through the same checks as every other branch.
-- **`--f`**: replaces Step 5's checks with "delete". Every local branch except the protected one is deleted, whatever its state. Worktrees are still committed before they are removed (Step 3), so the report's SHAs keep everything recoverable.
-- **`--mf`**: `--m` and `--f` together. Leaves exactly one local branch, an up-to-date `master`.
+- **`--f`**: replaces Step 5's checks with "delete". Every local branch except the protected and [live](#live-work) ones is deleted, whatever its state. Worktrees are still committed before they are removed (Step 3), so the report's SHAs keep everything recoverable.
+- **`--mf`**: `--m` and `--f` together. Leaves one local branch, an up-to-date `master`, plus any live ones.
 
 ## Fully autonomous
 
@@ -28,6 +28,21 @@ lastUpdated: 2026-12-01T00:00:00Z
 - **`master` is never deleted**, with or without `--f`. Every check in Step 5 would pass for it trivially, and Step 7 merges from it.
 - **Every deleted branch's tip SHA goes in the report**, so `git branch <name> <sha>` brings it back.
 
+## Live work
+
+Live work is never committed to, removed, deleted, or updated by any step below, under any flag. Only
+the user naming it in the invocation lifts that. A linked worktree and its branch are live when any
+of these holds; the main checkout never is:
+
+- `.claude/skills/job/job.sh list` still shows the worktree after Step 1b. A finished job not yet
+  recorded closes itself when the next job starts.
+- `git worktree list --porcelain` shows it `locked`, unless the lock names a `pid` that is no longer
+  running.
+- `list_sessions` shows an unarchived session whose `cwd` is inside it.
+
+A branch is live too when it has an open PR (`gh pr list --state open --json headRefName`), or when a
+live branch is stacked on it. When a check can't run, treat what it covers as live.
+
 ## Step 1: snapshot
 
 ```sh
@@ -35,14 +50,23 @@ git rev-parse --show-toplevel
 git branch --show-current
 git fetch origin --prune
 git worktree list --porcelain
+.claude/skills/job/job.sh list
+gh pr list --state open --limit 100 --json headRefName
 git for-each-ref --format='%(refname:short) %(objectname:short) %(upstream:short)' refs/heads
 ```
 
 If the session itself runs inside a linked worktree, that worktree's branch is the protected one and that worktree is not removed.
 
+## Step 1b: close finished jobs
+
+For each worktree in `job.sh list` that has a PR, every one ending in `/recorded`, and that no
+session is working in, run `.claude/skills/job/job.sh close <worktree>` from the main checkout. It
+stops the job's dev server before removing its worktree and branches. When it refuses, the job stays
+live. Read each branch's tip SHA before closing, for the report.
+
 ## Step 2: commit uncommitted work
 
-For every tree with changes (`git -C <tree> status --porcelain` non-empty), starting with the main checkout:
+For every tree that isn't live with changes (`git -C <tree> status --porcelain` non-empty), starting with the main checkout:
 
 ```sh
 git -C <tree> status --porcelain -z --untracked-files=all
@@ -56,7 +80,7 @@ Stage the paths `status` listed, by name, never `add -A`. This is the one place 
 
 ## Step 3: remove every worktree
 
-For each linked worktree (all entries in `git worktree list` except the main checkout and a protected session worktree):
+For each linked worktree (all entries in `git worktree list` except the main checkout, a protected session worktree, and live ones):
 
 ```sh
 git worktree unlock <path> 2>/dev/null
@@ -78,7 +102,7 @@ If the fast-forward fails because local `master` has diverged, leave it and mark
 
 ## Step 5: classify each branch
 
-Skip the protected branch and `master`. Under `--f`, mark every remaining branch `delete` and go to Step 6.
+Skip the protected branch, live branches, and `master`. Under `--f`, mark every remaining branch `delete` and go to Step 6.
 
 Otherwise, run the checks in order and stop at the first one that settles it:
 
@@ -100,7 +124,7 @@ git branch -D <branch>
 
 ## Step 7: update every kept branch
 
-For each kept branch other than `master`:
+For each kept branch other than `master` and live ones:
 
 1. If it has an upstream that is ahead, fast-forward it first (skip silently if not a fast-forward). Step 1's `git fetch` already updated the remote refs.
    - The protected branch, checked out: `git merge --ff-only @{u}`.
@@ -126,4 +150,5 @@ deleted
 left
 - <branch>
 - <branch> (conflict)
+- <branch> (live)
 ```

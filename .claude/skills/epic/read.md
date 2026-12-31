@@ -5,8 +5,7 @@ Notion access and field meanings: `.claude/rules/task-board-schema.md`.
 - **Read every tab of the epic's page, then every Task Board row whose `Epic` is this epic.**
 - **Read the `Owns` tab of every neighbour** its own `Owns` tab links.
 - **Read every tab and every Task Board row of a neighbour that owns a part the work touches.**
-- **When your brief names a base branch, read the code on it** with `git show <base>:<path>` and
-  `git grep <pattern> <base>`, never from the working tree.
+- **When your brief names a base, read the code on it** per `.claude/skills/job/base.md`.
 
 ## Ownership
 

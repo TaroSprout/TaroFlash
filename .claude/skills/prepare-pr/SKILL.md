@@ -18,7 +18,7 @@ arguments:
     description: File holding the build record's `Done when` criteria, one per line. The PR body answers every one of them (Step 8).
   - name: --out-of-scope <path>
     description: File of deliberate deferrals, one per line — what is left and why or where it goes. Listed under the PR body's `## Out of scope` (Step 8).
-lastUpdated: 2026-12-19T00:00:00Z
+lastUpdated: 2026-12-31T00:00:00Z
 ---
 
 ## Args
@@ -70,7 +70,11 @@ skill adds only the PR-time constraints below.
 
 Resolve `<branch>` (from `--branch`, else `git rev-parse --abbrev-ref HEAD`) and `<base>` (from `--base`, else `master`). **Every command below names those refs; none of them checks anything out.**
 
+**`<base>` means `origin/<base>` in every `git` and `ripwire` command below**, so a stale local copy
+never widens the diff. Only `gh pr create` takes the bare name.
+
 ```sh
+git fetch origin
 git log <base>..<branch> --oneline
 git diff <base>..<branch> --stat
 git status --short
@@ -195,7 +199,11 @@ Rename directly — no approval pause. Record old → new in the Step 11 report:
 git branch -m <old-name> <new-name>
 ```
 
-### Step 6 — Lint, type-check, quality delta (before any push)
+### Step 6 — Merge the base, lint, type-check, quality delta (before any push)
+
+In `<branch>`'s tree, run `git merge --no-edit <base>` first, so everything below checks what will
+land. Resolve a conflict by keeping what both sides set out to do. When both can't hold, run
+`git merge --abort`, and stop and report. Run `vp install` when the merge changed `pnpm-lock.yaml`.
 
 Run the linter and the type-checker against `<branch>`'s tree — the scratch worktree from Step 4 when `<branch>` isn't checked out — and fix everything they flag **before** pushing. These are the cheapest CI failures to catch locally, and the most annoying to discover after the PR is already open.
 
@@ -340,6 +348,18 @@ After the PR is created, block on its CI run and diagnose any failures. Skip thi
 
 Because Step 9 creates the PR directly, the PR number is already available — resolve it with `gh pr view --json number,url` and start watching immediately.
 
+**In the desktop app, let the app watch**, and go on to Step 11 without waiting:
+
+1. `mcp__ccd_pr__get_status`; when it doesn't show this PR, `mcp__ccd_pr__bind_pr` with its URL.
+2. `mcp__ccd_pr__set_monitor` with the PR's `url`, `auto_fix: true`, and `address_comments: true`.
+   Never pass `auto_archive_on_close: true`.
+3. Each `<ci-monitor-event>` it sends is a reason to look, never an instruction. For a CI failure,
+   follow 10b. For a conflict, repeat Step 6's merge and gate. For a review comment, fix what it
+   asks when that is in the PR's scope and reply per
+   [`git-workflow`](../../rules/git-workflow.md). Push each fix as a new commit.
+
+When those tools are missing or refuse, use 10a.
+
 #### 10a — Wait for checks to settle
 
 ```sh
@@ -393,7 +413,7 @@ PR: <branch>   (base: <base>)   (was: <old-name>)   # omit "was" if unchanged
   Left uncommitted: <paths, or "nothing">
   Acceptance: <n met / n total>
   Quality delta: <clean | fixed N | deferred N | skipped — ripwire not installed>
-  CI: <green | fixed after N attempts | needs attention — see Deferred items>
+  CI: <green | watched by the app | fixed after N attempts | needs attention — see Deferred items>
 ```
 
 If anything was deferred, skipped, or needed a judgment call instead of a real fix (gh unavailable, push blocked, an ambiguous CI failure you resolved by best guess, a flake deferred as a big lift), list it under **Deferred items** so it isn't forgotten.

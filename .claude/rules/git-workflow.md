@@ -4,7 +4,8 @@
 [`commit-authoring`](./commit-authoring.md). Always in context; a branch has no file path to trigger
 on.
 
-1. **Only cut a new branch off `master`, or when I ask for one — except item 9.** Already on a feature branch?
+1. **Only cut a new branch off `master`, or when I ask for one — except item 9 and a
+   [job](../skills/job/core.md)'s own branch.** Already on a feature branch?
    **Stay on it** — and if the scope widens past its name, rename in place (`git branch -m <old> <new>`)
    rather than branching again. Small unrelated prior commits riding along is fine; a proliferation
    of branches is not.
@@ -12,8 +13,9 @@ on.
    `gh pr view --json state,mergedAt` or `git log master..HEAD`). If merged, branch fresh off `master`.
 3. **Don't open PRs automatically.** Open or push a PR only when explicitly asked. Committing locally
    is fine; surfacing ad-hoc work as a PR is the user's call. Exempt: a flow whose own invocation
-   _is_ the ask — `prepare-pr` (see its own skill), and the Review step of
-   [`plan-build`](../skills/plan-build/core.md) that `/refactor` and `/build` end in, and the
+   _is_ the ask — `prepare-pr` (see its own skill), the PR that
+   [`plan-build`](../skills/plan-build/core.md) opens for `/refactor` and `/build` before it shows me
+   the build, and the
    `.claude/**` change flow in item 9.
 4. **Check the PR isn't already merged before pushing follow-ups.** `gh pr view <num> --json state,mergedAt`
    first — pushing to a merged branch strands the commit where it will never reach `master`.
