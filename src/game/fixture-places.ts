@@ -15,6 +15,8 @@ import type { Box } from './overlap'
 import type { Spot, TableSpace } from './stage'
 import type { SceneCounts, SceneLine } from './use-game'
 
+type DrawnFixtures = { has_pouch: boolean; counts: SceneCounts | null }
+
 const POUCH_RIGHT = -65
 const POUCH_TOP = -28
 const POUCH_TOP_BESIDE_SIDEBAR = 58
@@ -71,10 +73,11 @@ function numberBox(kind: CountKind, count: number, space: TableSpace): Box {
   return { left, right: space.width, top, bottom: top + COUNT_NUMBER_HEIGHT }
 }
 
-export function fixtureBoxes(space: TableSpace, counts: SceneCounts | null): Box[] {
-  if (!counts) return [pouchBox(space)]
+export function fixtureBoxes(space: TableSpace, { has_pouch, counts }: DrawnFixtures): Box[] {
+  const pouch_boxes = has_pouch ? [pouchBox(space)] : []
+  const number_boxes = counts ? COUNT_KINDS.map((kind) => numberBox(kind, counts[kind], space)) : []
 
-  return [pouchBox(space), ...COUNT_KINDS.map((kind) => numberBox(kind, counts[kind], space))]
+  return [...pouch_boxes, ...number_boxes]
 }
 
 export function isOnPouch({ x, y }: Spot, space: TableSpace): boolean {

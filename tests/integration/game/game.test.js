@@ -682,6 +682,41 @@ describe('the counts in the sample session', () => {
   })
 })
 
+describe('a spread row', () => {
+  const spread_card = { width: 60, height: 60 }
+
+  test('floats over the pouch in a session, and rests on the start page', async () => {
+    const card = objectAt('card', { ...HOME, x: 360, y: 60 }, { spread_card })
+    const start = (goTo) => sceneOf([doorTo(SESSION, goTo), card])
+    const session = (goTo) => sceneOf([doorTo(START, goTo), card])
+    openMeasured(START, { start, session })
+    await nextTick()
+    expect(stage.layers).toEqual(['door', 'card', 'between'])
+
+    await tap('door')
+    expect(stage.layers).toEqual(['door', 'between', 'card'])
+
+    await tap('door')
+    expect(stage.layers).toEqual(['door', 'card', 'between'])
+  })
+
+  test('floats once a count grows to reach it, and settles when the counts go', async () => {
+    const card = objectAt('card', { ...HOME, x: 280, y: 142 }, { spread_card })
+    const counts = shallowRef({ beads: 1, fortune: 1 })
+    openMeasured(SESSION, { session: () => counting(counts, [card]) })
+    await nextTick()
+    expect(stage.layers).toEqual(['card', 'between'])
+
+    counts.value = { beads: 1234567, fortune: 1 }
+    await nextTick()
+    expect(stage.layers).toEqual(['between', 'card'])
+
+    counts.value = null
+    await nextTick()
+    expect(stage.layers).toEqual(['card', 'between'])
+  })
+})
+
 describe('the sample moons', () => {
   const floating = ['between', ...MOONS]
   const resting = [...MOONS, 'between']

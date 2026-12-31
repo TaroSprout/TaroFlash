@@ -1,7 +1,6 @@
 import { computed, shallowRef } from 'vue'
 import { LARGE_CARD } from '@/game/components/card-size'
 import MoonCard from '@/game/components/moon-card/index.vue'
-import { floatRow } from '@/game/floating-row'
 import {
   centreSpot,
   useTableSpace,
@@ -29,14 +28,7 @@ export function openSampleMoons(): Scene {
 
     const row = moonRow(space.value, toggle)
 
-    const is_selected = selected.value !== null
-
-    return floatRow(row, {
-      space: space.value,
-      card: LARGE_CARD,
-      counts: counts.value,
-      is_selected
-    })
+    return selected.value === null ? row : row.map(spread)
   })
 
   function toggle(moon: MoonKey) {
@@ -44,6 +36,10 @@ export function openSampleMoons(): Scene {
   }
 
   return { arrangement, counts }
+}
+
+function spread(object: RestingObject): RestingObject {
+  return { ...object, spread_card: LARGE_CARD }
 }
 
 function moonRow(space: TableSpace, onTap: (moon: MoonKey) => void): readonly RestingObject[] {
