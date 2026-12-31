@@ -1,28 +1,19 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import HandAndEye from './hand-and-eye.vue'
-import { BOTTOM_CORNERS, LID_DRAWINGS, THUMB_NOTCH, TOP_CORNERS } from './lid-drawings'
-import { viewBoxOf, type BoxLook } from './looks'
-
-type LidArtProps = {
-  look: BoxLook
-}
-
-const { look } = defineProps<LidArtProps>()
-
-const drawing = computed(() => LID_DRAWINGS[look])
+import { BOTTOM_CORNERS, LID_DRAWING, THUMB_NOTCH, TOP_CORNERS } from './lid-drawings'
+import { viewBoxOf } from './looks'
 </script>
 
 <template>
-  <svg v-bind="drawing.bounds" :viewBox="viewBoxOf(drawing.bounds)" class="overflow-hidden">
-    <path :d="drawing.grain" class="fill-(--box-grain)" />
+  <svg v-bind="LID_DRAWING.bounds" :viewBox="viewBoxOf(LID_DRAWING.bounds)" class="overflow-hidden">
+    <path :d="LID_DRAWING.grain" class="fill-(--box-grain)" />
     <g class="fill-box-ink">
-      <path :d="drawing.frame_edges" />
-      <path :d="TOP_CORNERS" :transform="drawing.top_transform" />
-      <path :d="BOTTOM_CORNERS" :transform="drawing.bottom_transform" />
+      <path :d="LID_DRAWING.frame_edges" />
+      <path :d="TOP_CORNERS" :transform="LID_DRAWING.top_transform" />
+      <path :d="BOTTOM_CORNERS" :transform="LID_DRAWING.bottom_transform" />
     </g>
-    <hand-and-eye :transform="drawing.picture_transform" />
-    <g :transform="drawing.bottom_transform">
+    <hand-and-eye :transform="LID_DRAWING.picture_transform" />
+    <g :transform="LID_DRAWING.bottom_transform">
       <path :d="THUMB_NOTCH.upper" class="fill-(--box-inside)" />
       <path :d="THUMB_NOTCH.lower" class="fill-(--box-joint)" />
     </g>

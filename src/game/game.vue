@@ -28,7 +28,7 @@ useKeyboard(() => action_set.value)
     <game-cloth :width="space.width" :height="space.height" />
     <game-stage :arrangement="arrangement" @vue:mounted="markDrawn" @vue:updated="markDrawn">
       <template #between>
-        <game-fixtures :space="space" :has_pouch="place.at === 'session'" :counts="counts" />
+        <game-fixtures :space="space" :has_pouch="place.at !== 'start'" :counts="counts" />
       </template>
     </game-stage>
     <game-controls :space="space" :action="action" :line="line" />

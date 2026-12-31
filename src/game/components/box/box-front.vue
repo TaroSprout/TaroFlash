@@ -19,11 +19,6 @@ const drawing = computed(() => FRONT_DRAWINGS[look])
     aria-hidden="true"
     class="overflow-visible"
   >
-    <g v-if="drawing.ledge">
-      <path :d="drawing.ledge.rim" class="fill-(--box-rim)" />
-      <path :d="drawing.ledge.groove" class="fill-(--box-joint)" />
-      <path :d="drawing.ledge.wood" class="fill-(--box-lid)" />
-    </g>
     <path :d="drawing.face" class="fill-(--box-front)" />
     <path
       :d="drawing.grain.d"
