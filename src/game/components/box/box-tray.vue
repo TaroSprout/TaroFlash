@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import BoxCards from './box-cards.vue'
 import DividerName from './divider-name.vue'
-import { BOX_LOOKS, viewBoxOf, type BoxGroup } from './looks'
+import { BODY, viewBoxOf, type BoxGroup } from './size'
 import { DIVIDER, DIVIDER_PLACES, RUN, SIDES } from './tray-drawings'
 
 type BoxTrayProps = {
@@ -27,7 +27,7 @@ const back_to_front = computed(() => {
 <template>
   <div data-testid="box__inside" class="pointer-events-none absolute inset-0">
     <svg
-      :viewBox="viewBoxOf(BOX_LOOKS.opened.wood)"
+      :viewBox="viewBoxOf(BODY)"
       aria-hidden="true"
       class="absolute inset-0 size-full overflow-hidden"
     >
@@ -52,7 +52,7 @@ const back_to_front = computed(() => {
       <path
         :d="SIDES"
         fill="none"
-        stroke-width="1.65"
+        stroke-width="1.3"
         stroke-linecap="round"
         stroke-opacity="0.6"
         class="stroke-(--box-inside)"

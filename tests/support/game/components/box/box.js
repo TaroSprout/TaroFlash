@@ -32,8 +32,8 @@ export class Box extends Section {
     return new BoxLid(() => this.el('lid'))
   }
 
-  get lid_openness() {
-    return Number(this.root.element.style.getPropertyValue('--box-lid-open'))
+  get lid_rise() {
+    return Number(this.root.element.style.getPropertyValue('--box-lid-rise'))
   }
 
   get lid_slides() {
@@ -42,6 +42,22 @@ export class Box extends Section {
 
   get shadow() {
     return this.el('shadow')
+  }
+
+  get lid_shadow() {
+    return this.el('lid-shadow')
+  }
+
+  get far_end() {
+    return this.el('far-end')
+  }
+
+  get peek() {
+    return this.el('peek')
+  }
+
+  get inside() {
+    return this.el('inside')
   }
 
   get cards() {

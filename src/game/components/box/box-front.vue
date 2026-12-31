@@ -1,34 +1,25 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { FRONT_DRAWINGS } from './body-drawings'
-import { BOX_LOOKS, viewBoxOf, type BoxLook } from './looks'
-
-type BoxFrontProps = {
-  look: BoxLook
-}
-
-const { look } = defineProps<BoxFrontProps>()
-
-const drawing = computed(() => FRONT_DRAWINGS[look])
+import { FRONT_DRAWING } from './body-drawings'
+import { BODY, viewBoxOf } from './size'
 </script>
 
 <template>
   <svg
     data-testid="box__front"
-    :viewBox="viewBoxOf(BOX_LOOKS[look].wood)"
+    :viewBox="viewBoxOf(BODY)"
     aria-hidden="true"
     class="overflow-visible"
   >
-    <path :d="drawing.face" class="fill-(--box-front)" />
+    <path :d="FRONT_DRAWING.face" class="fill-(--box-front)" />
     <path
-      :d="drawing.grain.d"
-      :stroke-width="drawing.grain.width"
+      :d="FRONT_DRAWING.grain"
+      stroke-width="1.48"
       fill="none"
       stroke-linecap="round"
       stroke-linejoin="round"
       stroke-opacity="0.55"
       class="stroke-(--box-joint)"
     />
-    <path :d="drawing.joints" class="fill-(--box-joint)" />
+    <path :d="FRONT_DRAWING.joints" class="fill-(--box-joint)" />
   </svg>
 </template>

@@ -1,5 +1,6 @@
 import { computed, shallowRef, type Ref } from 'vue'
 import GameBox from '@/game/components/box/index.vue'
+import type { LidPosition } from '@/game/components/box/size'
 import type { BoxWood } from '@/game/components/box/woods'
 import {
   useTrack,
@@ -55,13 +56,13 @@ export function useTableScene({ boxes, space, goTo }: Table): Scene {
 
   function boxInRow({ id, name, wood }: TableBox, stop: number, laid: Row): StageObject {
     const is_selected = stop === track.selected_stop.value
-    const look = is_selected ? 'selected' : 'closed'
     const is_off_centre = is_selected && !is_near_centre.value
+    const lid: LidPosition = is_selected && is_near_centre.value ? 'ajar' : 'shut'
 
     return {
       id,
       component: GameBox,
-      props: { name, wood, look, is_off_centre },
+      props: { name, wood, lid, is_off_centre },
       ride: { row: laid, stop },
       depth: 0,
       onTap: () => track.settleOn(stop)

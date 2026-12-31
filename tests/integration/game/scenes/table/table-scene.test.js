@@ -2,6 +2,7 @@ import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from 'vi
 import { gsap } from 'gsap'
 import { h, nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
+import { LID_RISE } from '@/game/components/box/size'
 import { useTableScene } from '@/game/scenes/table/table-scene'
 import { emitSfx } from '@/sfx/bus'
 import { registerMotionEases } from '@/utils/motion/eases'
@@ -31,7 +32,7 @@ function boxOf(name) {
 function lookOf(name) {
   const { x, scale } = stage.pose_of(name)
 
-  return { x, scale, lid: boxOf(name).lid_openness }
+  return { x, scale, lid: boxOf(name).lid_rise }
 }
 
 function row() {
@@ -47,8 +48,8 @@ async function finishMoves() {
 
 function expectRestingOn(name) {
   expect(moves()).toEqual([])
-  expect(NAMES.filter((each) => boxOf(each).lid_openness === 1)).toEqual([name])
-  expect(lookOf(name)).toEqual({ x: CENTRE, scale: 1, lid: 1 })
+  expect(NAMES.filter((each) => boxOf(each).lid_rise === LID_RISE.ajar)).toEqual([name])
+  expect(lookOf(name)).toEqual({ x: CENTRE, scale: 1, lid: LID_RISE.ajar })
 }
 
 async function expectSettlesOn(name) {
@@ -215,7 +216,7 @@ describe('table scene', () => {
     expect(row()).toEqual(before)
 
     await finishMoves()
-    expect(lookOf('Biology')).toEqual({ x: 800, scale: 1, lid: 1 })
+    expect(lookOf('Biology')).toEqual({ x: 800, scale: 1, lid: LID_RISE.ajar })
   })
 
   test('with reduced motion, a tap or letting go settles at once', async () => {
@@ -245,7 +246,8 @@ describe('table scene', () => {
     await tap('Biology')
 
     boxes.value = BOXES.filter(({ id }) => id !== 'biology')
-    expect(scene.arrangement.value.map(({ props }) => props.look)).toEqual(['selected', 'closed'])
+    scene.action.value.onPress()
+    expect(goTo).toHaveBeenCalledWith({ at: 'session', box_id: 'chinese' })
     expect(scene.row.value).not.toBeNull()
 
     boxes.value = []
@@ -264,10 +266,10 @@ describe('table scene', () => {
 
     boxes.value = next
     await nextTick()
-    expect(lookOf('Biology')).toEqual({ x: CENTRE, scale: 1, lid: 1 })
+    expect(lookOf('Biology')).toEqual({ x: CENTRE, scale: 1, lid: LID_RISE.ajar })
 
     await finishMoves()
-    expect(lookOf('Biology')).toEqual({ x: CENTRE, scale: 1, lid: 1 })
+    expect(lookOf('Biology')).toEqual({ x: CENTRE, scale: 1, lid: LID_RISE.ajar })
     expect(emitSfx).not.toHaveBeenCalled()
   })
 
@@ -298,6 +300,6 @@ describe('table scene', () => {
     await nextTick()
     await finishMoves()
 
-    expect(lookOf('Chinese')).toEqual({ x: CENTRE, scale: 1, lid: 1 })
+    expect(lookOf('Chinese')).toEqual({ x: CENTRE, scale: 1, lid: LID_RISE.ajar })
   })
 })

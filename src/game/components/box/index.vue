@@ -1,19 +1,21 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { useTemplateRef } from 'vue'
 import BoxBack from './box-back.vue'
 import BoxFront from './box-front.vue'
 import BoxLedge from './box-ledge.vue'
 import BoxLid from './box-lid.vue'
+import BoxPeek from './box-peek.vue'
 import BoxTray from './box-tray.vue'
 import { useLidHold } from './lid-hold'
 import { useLidSlide } from './lid-slide'
-import { BOX_LOOKS, type BoxGroup, type BoxLook } from './looks'
+import { BODY, LID_RISE, type BoxContents, type BoxGroup, type LidPosition } from './size'
 import type { BoxWood } from './woods'
 
 type BoxProps = {
   name: string
   wood: BoxWood
-  look: BoxLook
+  lid: LidPosition
+  contents?: BoxContents
   is_off_centre?: boolean
   groups?: readonly BoxGroup[]
   loose?: boolean
@@ -22,7 +24,8 @@ type BoxProps = {
 const {
   name,
   wood,
-  look,
+  lid,
+  contents = 'peek',
   is_off_centre = false,
   groups = [],
   loose = false
@@ -31,9 +34,7 @@ const {
 const box = useTemplateRef<HTMLElement>('box')
 const { is_held, holdWhileOffCentre } = useLidHold(box, () => is_off_centre)
 
-useLidSlide(box, () => (look === 'closed' || is_off_centre ? 0 : 1))
-
-const size = computed(() => BOX_LOOKS[look].wood)
+useLidSlide(box, () => LID_RISE[lid])
 </script>
 
 <template>
@@ -42,16 +43,17 @@ const size = computed(() => BOX_LOOKS[look].wood)
     data-testid="box"
     :data-wood="wood"
     :data-lid-held="is_held"
-    :class="{ 'group/box cursor-pointer': look !== 'opened' }"
-    :style="{ width: `${size.width}px`, height: `${size.height}px` }"
+    :class="{ 'group/box cursor-pointer': lid !== 'up' }"
+    :style="{ width: `${BODY.width}px`, height: `${BODY.height}px` }"
     @pointerenter="holdWhileOffCentre"
   >
     <div data-testid="box__layers" class="relative size-full">
-      <box-back :look="look" class="pointer-events-none absolute inset-0 size-full" />
-      <box-tray v-if="look === 'opened'" :groups="groups" :loose="loose" />
-      <box-ledge :look="look" class="pointer-events-none absolute inset-0 size-full" />
-      <box-lid :look="look" :name="name" />
-      <box-front :look="look" class="pointer-events-none absolute inset-0 size-full" />
+      <box-back class="pointer-events-none absolute inset-0 size-full" />
+      <box-tray v-if="contents === 'groups'" :groups="groups" :loose="loose" />
+      <box-peek v-else class="pointer-events-none absolute inset-0 size-full" />
+      <box-ledge class="pointer-events-none absolute inset-0 size-full" />
+      <box-lid :name="name" />
+      <box-front class="pointer-events-none absolute inset-0 size-full" />
     </div>
   </div>
 </template>

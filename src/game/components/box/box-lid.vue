@@ -1,33 +1,25 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import LidArt from './lid-art.vue'
 import { LID_DRAWING } from './lid-drawings'
 import { LID_EDGE_FADE, LID_NUDGE, LID_SHIFT, NAME_SHIFT } from './lid-slide'
-import { BOX_LOOKS, viewBoxOf, type BoxLook } from './looks'
+import { BODY, LID, LID_NAME, viewBoxOf } from './size'
 
 type BoxLidProps = {
-  look: BoxLook
   name: string
 }
 
-const { look, name } = defineProps<BoxLidProps>()
+const { name } = defineProps<BoxLidProps>()
 
-const size = computed(() => BOX_LOOKS[look])
-
-const place = computed(() => {
-  const { lid, wood } = size.value
-
-  return {
-    left: `${lid.x - wood.x}px`,
-    top: `${lid.y - wood.y}px`,
-    width: `${lid.width}px`,
-    height: `${lid.height}px`
-  }
-})
+const PLACE = {
+  left: `${LID.x - BODY.x}px`,
+  width: `${LID.width}px`,
+  height: `${LID.height}px`
+}
+const NAME_PLACE = { top: `${LID_NAME.top}px`, fontSize: `${LID_NAME.size}px` }
 </script>
 
 <template>
-  <div data-testid="box__lid" class="absolute" :class="LID_NUDGE" :style="[place, LID_SHIFT]">
+  <div data-testid="box__lid" class="absolute top-0" :class="LID_NUDGE" :style="[PLACE, LID_SHIFT]">
     <svg
       :viewBox="viewBoxOf(LID_DRAWING.bounds)"
       aria-hidden="true"
@@ -41,7 +33,7 @@ const place = computed(() => {
     <p
       data-testid="box__name"
       class="absolute inset-x-0 text-center font-display leading-none whitespace-nowrap text-box-ink"
-      :style="[{ top: `${size.name.top}px`, fontSize: `${size.name.size}px` }, NAME_SHIFT]"
+      :style="[NAME_PLACE, NAME_SHIFT]"
     >
       {{ name }}
     </p>
