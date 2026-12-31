@@ -89,6 +89,8 @@ its mocks: [`epic-authoring`](./epic-authoring.md#tabs). Shared principles:
   UI that stays put on the screen, like the pause button or the currency counts.
 - **When the Duo is closed, put the fixtures in its sidebar, below the camera** — an 84px strip down
   the right side. Centre the content in the space beside it, not across the whole screen.
+- **On the table with the Duo closed, centre the boxes and the inked button on the full screen width,
+  sidebar included** — the only exception to centring content beside the sidebar.
 - **When the Duo is open, either way round, lay it out like desktop** — it has no sidebar, so fixtures
   go in the top-right corner and content is centred on the full width.
 
