@@ -10,7 +10,7 @@ export type {
   Move,
   Placement,
   RestingObject,
-  Ride,
+  Row,
   StageObject
 } from './arrangement'
 export type { Spot, SpotOptions } from './spots'

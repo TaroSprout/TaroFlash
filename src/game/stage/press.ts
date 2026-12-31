@@ -1,6 +1,6 @@
-import type { Arrangement, StageObject } from './arrangement'
+import { objectWith, type Arrangement, type StageObject } from './arrangement'
 
-type Press = { id: string; on_cloth: boolean }
+export type Press = { kind: 'object'; id: string } | { kind: 'cloth' }
 
 export function usePress(arrangement: () => Arrangement) {
   let pressed: Press | null = null
@@ -11,42 +11,26 @@ export function usePress(arrangement: () => Arrangement) {
   }
 
   function press(id: string) {
-    pressed = { id, on_cloth: false }
+    pressed = { kind: 'object', id }
   }
 
-  function pressCloth(x: number) {
-    const objects = arrangement()
-    const nearest = nearestRider(objects, x)
-
-    if (nearest) pressed = { id: nearest.id, on_cloth: true }
+  function pressCloth() {
+    pressed = { kind: 'cloth' }
   }
 
-  function take(): StageObject | undefined {
+  function take(): Press | null {
     held = pressed
 
-    return target()
+    return held
   }
 
   function target(): StageObject | undefined {
-    return arrangement().find(({ id }) => id === held?.id)
+    if (held?.kind !== 'object') return undefined
+
+    const objects = arrangement()
+
+    return objectWith(objects, held.id)
   }
 
-  function isOnCloth(): boolean {
-    return held?.on_cloth ?? false
-  }
-
-  return { clear, press, pressCloth, take, target, isOnCloth }
-}
-
-function nearestRider(arrangement: Arrangement, x: number): StageObject | undefined {
-  const riders = arrangement.flatMap((object) => {
-    if (!object.ride) return []
-
-    const { track, lookAt } = object.ride
-    const at = track.at()
-
-    return { object, away: Math.abs(lookAt(at).x - x) }
-  })
-
-  return riders.sort((a, b) => a.away - b.away).at(0)?.object
+  return { clear, press, pressCloth, take, target }
 }

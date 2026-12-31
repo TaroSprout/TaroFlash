@@ -1,8 +1,8 @@
 import { onMounted, type Ref } from 'vue'
 import { useGestures } from '@/composables/ui'
-import type { Arrangement, Drag, StageObject } from './arrangement'
+import type { Drag, StageObject } from './arrangement'
 import type { Director } from './director'
-import { useHold, type Travel } from './hold'
+import { useHold, type OnStage, type Travel } from './hold'
 import { usePress } from './press'
 import { swipeDirection, type SwipeDirection } from './swipe'
 
@@ -15,11 +15,11 @@ function lockTravel({ x, dx, dy }: Travel, drag?: Drag): Travel {
 export function useStageInput(
   stage: Readonly<Ref<HTMLElement | null>>,
   director: Director,
-  arrangement: () => Arrangement
+  on_stage: OnStage
 ) {
   const gestures = useGestures()
-  const pressed = usePress(arrangement)
-  const hold = useHold(director, arrangement)
+  const pressed = usePress(on_stage.arrangement)
+  const hold = useHold(director, on_stage)
 
   let strayed = false
   let aim: SwipeDirection | null = null
@@ -27,24 +27,28 @@ export function useStageInput(
   onMounted(() => {
     if (!stage.value) return
 
-    gestures.register(stage.value, { onStart: start, onMove: move, onEnd: end, onCancel: drop })
+    gestures.register(stage.value, {
+      onStart: start,
+      onMove: move,
+      onEnd: end,
+      onCancel: hold.giveBack
+    })
   })
 
   function start({ x }: Pick<Travel, 'x'>) {
     strayed = false
     aim = null
 
-    const target = pressed.take()
-    const on_cloth = pressed.isOnCloth()
+    const press = pressed.take()
 
-    hold.take(target, { x, on_cloth })
+    hold.take(press, x)
   }
 
   function follow(travel: Travel, target?: StageObject) {
     strayed ||= Math.abs(travel.dx) >= TAP_SLOP || Math.abs(travel.dy) >= TAP_SLOP
 
     const locked = lockTravel(travel, target?.drag)
-    hold.carry(target, locked)
+    hold.carry(locked)
 
     return swipeDirection(locked.dx, locked.dy)
   }
@@ -59,31 +63,19 @@ export function useStageInput(
     target?.onAim?.()
   }
 
-  function checkHold() {
-    const target = pressed.target()
-
-    hold.check(target)
-  }
-
-  function drop() {
-    const target = pressed.target()
-
-    hold.giveBack(target)
-  }
-
   function end(travel: Travel) {
     const target = pressed.target()
     const direction = follow(travel, target)
 
-    if (strayed) hold.letGo(target)
-    else hold.giveBack(target)
+    if (strayed) hold.letGo()
+    else hold.giveBack()
 
-    if (!strayed) return pressed.isOnCloth() ? undefined : target?.onTap?.()
+    if (!strayed) return target?.onTap?.()
 
     if (direction) target?.onSwipe?.(direction)
   }
 
   const { clear: clearPress, press, pressCloth } = pressed
 
-  return { clearPress, press, pressCloth, checkHold, scroll: hold.scroll }
+  return { clearPress, press, pressCloth, checkHold: hold.check, scroll: hold.scroll }
 }

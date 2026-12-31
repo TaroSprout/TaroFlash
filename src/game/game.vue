@@ -16,7 +16,7 @@ type GameProps = {
 const { opens_at, openScene } = defineProps<GameProps>()
 
 const space = useTableSpace()
-const { place, arrangement, action, line, counts, action_set, markDrawn } = useGame(
+const { place, arrangement, row, action, line, counts, action_set, markDrawn } = useGame(
   opens_at,
   openScene
 )
@@ -33,6 +33,7 @@ function isCovered(spot: Spot): boolean {
     <game-cloth :width="space.width" :height="space.height" />
     <game-stage
       :arrangement="arrangement"
+      :row="row"
       :is-covered="isCovered"
       @vue:mounted="markDrawn"
       @vue:updated="markDrawn"
