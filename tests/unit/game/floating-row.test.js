@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { LARGE_CARD } from '@/game/components/card-size'
+import { fixtureBoxes } from '@/game/fixture-places'
 import { floatRow } from '@/game/floating-row'
 import { centreSpot } from '@/game/stage'
 
@@ -14,12 +15,15 @@ function spreadOn(space) {
     id: `card-${side}`,
     component: {},
     props: { side },
+    spread_card: LARGE_CARD,
     placement: { x: x + side * 334, y, tilt: side * 2.5, scale: 1, depth: side + 1 }
   }))
 }
 
-function float(row, space, { is_selected = true, counts = COUNTS } = {}) {
-  return floatRow(row, { space, card: LARGE_CARD, counts, is_selected })
+function float(arrangement, space, { has_pouch = true, counts = COUNTS } = {}) {
+  const boxes = fixtureBoxes(space, { has_pouch, counts })
+
+  return floatRow(arrangement, boxes)
 }
 
 describe('floatRow', () => {
@@ -34,10 +38,27 @@ describe('floatRow', () => {
     expect(float(row, DUO_CLOSED)).toEqual(marked)
   })
 
-  test('returns the same row while nothing is selected', () => {
+  test('returns the same arrangement when nothing is marked, even over the pouch', () => {
+    const row = spreadOn(DUO_CLOSED).map((object) => ({ ...object, spread_card: undefined }))
+
+    expect(float(row, DUO_CLOSED)).toBe(row)
+  })
+
+  test('leaves an unmarked object beside a floating row as it was', () => {
+    const row = spreadOn(DUO_CLOSED)
+    const [{ placement }] = row
+    const unmarked = { id: 'unmarked', component: {}, props: {}, placement }
+
+    const [first, ...floated] = float([unmarked, ...row], DUO_CLOSED)
+
+    expect(first).toBe(unmarked)
+    expect(floated.every(({ is_floating }) => is_floating)).toBe(true)
+  })
+
+  test('rests where neither the pouch nor a count is showing', () => {
     const row = spreadOn(DUO_CLOSED)
 
-    expect(float(row, DUO_CLOSED, { is_selected: false })).toBe(row)
+    expect(float(row, DUO_CLOSED, { has_pouch: false, counts: null })).toBe(row)
   })
 
   test.each([
@@ -53,13 +74,14 @@ describe('floatRow', () => {
   })
 
   test.each([
-    ['floats', 'over the digits of a long count', COUNTS],
-    ['rests', 'where a short count ends before it', { beads: 1, fortune: 12 }],
-    ['rests', 'where no count is showing', null]
-  ])('%s %s, clear of the pouch', (outcome, _, counts) => {
+    ['floats', 'over the digits of a long count', { counts: COUNTS }],
+    ['floats', 'over a long count with no pouch', { counts: COUNTS, has_pouch: false }],
+    ['rests', 'where a short count ends before it', { counts: { beads: 1, fortune: 12 } }],
+    ['rests', 'where no count is showing', { counts: null }]
+  ])('%s %s, clear of the pouch', (outcome, _, fixtures) => {
     const placement = { x: 143, y: 142, tilt: 0, scale: 1, depth: 0 }
-    const row = [{ id: 'card', component: {}, placement }]
+    const row = [{ id: 'card', component: {}, placement, spread_card: LARGE_CARD }]
 
-    expect(float(row, MOBILE, { counts }) === row).toBe(outcome === 'rests')
+    expect(float(row, MOBILE, fixtures) === row).toBe(outcome === 'rests')
   })
 })

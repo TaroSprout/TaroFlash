@@ -20,6 +20,7 @@ const Block = {
   }
 }
 
+const BLOCK_SIZE = { width: 60, height: 60 }
 const SCREEN = { width: 390, height: 844 }
 const DESKTOP = { width: 1440, height: 900 }
 const DUO_LANDSCAPE = { width: 951, height: 669 }
@@ -38,8 +39,8 @@ const UNDER_COUNT = { x: 330, y: 142 }
 const LEFT_OF_COUNT = { x: 150, y: 142 }
 const COUNTS = { beads: 1234, fortune: 12 }
 const OVERLAPS = [
-  ['an object under', false],
-  ['a floating object over', true]
+  ['an object under', undefined, 0],
+  ['a floating object over', BLOCK_SIZE, 1]
 ]
 const FOOT = { x: 195, y: 780 }
 const CLEAR_OF_BUTTON = { x: 20, y: 600 }
@@ -60,9 +61,9 @@ async function measure(screen, insets = {}) {
 }
 
 function openSession(spot, options = {}) {
-  const { action = null, line = null, counts = null, screen = SCREEN, is_floating } = options
+  const { action = null, line = null, counts = null, screen = SCREEN, spread_card } = options
   const placement = { ...spot, tilt: 0, scale: 1, depth: 0 }
-  const look = { component: Block, props: { name: 'card' }, is_floating }
+  const look = { component: Block, props: { name: 'card' }, spread_card }
   const card = { id: 'card', ...look, placement, onTap, onSwipe }
   const scene = {
     arrangement: shallowRef([card]),
@@ -137,8 +138,8 @@ afterEach(() => {
   _resetGestureState()
 })
 
-describe.each(OVERLAPS)('%s the pouch', (_, is_floating) => {
-  beforeEach(() => openSession(UNDER_POUCH, { is_floating }))
+describe.each(OVERLAPS)('%s the pouch', (_, spread_card, layer) => {
+  beforeEach(() => openSession(UNDER_POUCH, { spread_card }))
 
   test('has its middle where they overlap', () => {
     const { x, y } = middleOf(game.stage.object('card'))
@@ -148,7 +149,7 @@ describe.each(OVERLAPS)('%s the pouch', (_, is_floating) => {
     expect(x).toBeLessThan(pouch.right)
     expect(y).toBeGreaterThan(pouch.top)
     expect(y).toBeLessThan(pouch.bottom)
-    expect(game.stage.layers.indexOf('card')).toBe(is_floating ? 1 : 0)
+    expect(game.stage.layers.indexOf('card')).toBe(layer)
   })
 
   test('is tapped by a real click where they overlap', async () => {
@@ -201,8 +202,8 @@ describe('the counts', () => {
   })
 })
 
-describe.each(OVERLAPS)('%s a count', (_, is_floating) => {
-  beforeEach(() => openSession(UNDER_COUNT, { counts: COUNTS, is_floating }))
+describe.each(OVERLAPS)('%s a count', (_, spread_card, layer) => {
+  beforeEach(() => openSession(UNDER_COUNT, { counts: COUNTS, spread_card }))
 
   test('has its middle where they overlap', () => {
     const { x, y } = middleOf(game.stage.object('card'))
@@ -213,7 +214,7 @@ describe.each(OVERLAPS)('%s a count', (_, is_floating) => {
     expect(x).toBeLessThan(right)
     expect(y).toBeGreaterThan(top)
     expect(y).toBeLessThan(bottom)
-    expect(game.stage.layers.indexOf('card')).toBe(is_floating ? 1 : 0)
+    expect(game.stage.layers.indexOf('card')).toBe(layer)
   })
 
   test('is tapped by a real click where they overlap', async () => {

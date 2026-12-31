@@ -1,4 +1,5 @@
 import type { Component } from 'vue'
+import type { CardSize } from '../components/card-size'
 import type { Pose } from './pose'
 import type { SwipeDirection } from './swipe'
 import type { Track } from './track'
@@ -40,6 +41,7 @@ export type RestingObject = SharedParts & {
   placement: Placement
   journey?: Journey
   drag?: Drag
+  spread_card?: CardSize
   ride?: undefined
   depth?: undefined
 }
@@ -50,6 +52,7 @@ export type RidingObject = SharedParts & {
   placement?: undefined
   journey?: undefined
   drag?: undefined
+  spread_card?: undefined
 }
 
 export type StageObject = RestingObject | RidingObject

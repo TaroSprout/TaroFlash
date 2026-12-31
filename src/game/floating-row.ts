@@ -1,32 +1,20 @@
-import type { CardSize } from './components/card-size'
-import { fixtureBoxes } from './fixture-places'
-import { overlaps } from './overlap'
-import type { RestingObject, TableSpace } from './stage'
-import type { SceneCounts } from './use-game'
+import { overlaps, type Box } from './overlap'
+import type { Arrangement, StageObject } from './stage'
 
-type FloatOptions = {
-  space: TableSpace
-  card: CardSize
-  counts: SceneCounts | null
-  is_selected: boolean
+function isCrossing({ placement, spread_card }: StageObject, boxes: readonly Box[]): boolean {
+  if (!placement || !spread_card) return false
+
+  return boxes.some((box) => overlaps(placement, spread_card, box))
 }
 
-function floating(object: RestingObject): RestingObject {
+function floatSpread(object: StageObject): StageObject {
+  if (!object.spread_card) return object
+
   return { ...object, props: { ...object.props, is_floating: true }, is_floating: true }
 }
 
-export function floatRow(
-  row: readonly RestingObject[],
-  options: FloatOptions
-): readonly RestingObject[] {
-  const { space, card, counts, is_selected } = options
+export function floatRow(arrangement: Arrangement, boxes: readonly Box[]): Arrangement {
+  const is_crossing = arrangement.some((object) => isCrossing(object, boxes))
 
-  if (!is_selected) return row
-
-  const boxes = fixtureBoxes(space, counts)
-  const is_crossing = row.some(({ placement }) =>
-    boxes.some((box) => overlaps(placement, card, box))
-  )
-
-  return is_crossing ? row.map(floating) : row
+  return is_crossing ? arrangement.map(floatSpread) : arrangement
 }
