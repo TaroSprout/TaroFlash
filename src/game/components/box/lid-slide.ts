@@ -4,13 +4,19 @@ import { DEFAULT_MOVE } from '@/game/stage'
 import { useMotionStore } from '@/stores/motion'
 import { LID_RISE } from './size'
 
-const LID_OPEN = '--box-lid-open'
-const SHUT = `(1 - var(${LID_OPEN}))`
+const RISE = '--box-lid-rise'
+const OPENING = `clamp(0, var(${RISE}) / ${LID_RISE.ajar}, 1)`
+const RAISING = `clamp(0, (var(${RISE}) - ${LID_RISE.ajar}) / ${LID_RISE.up - LID_RISE.ajar}, 1)`
+const SHUT = `(1 - ${OPENING})`
 const SHUT_NAME = { drop: 8.4, growth: 0.11 }
 
-export const LID_SHIFT = { transform: `translateY(calc(${SHUT} * ${LID_RISE.ajar}px))` }
+export const LID_SHIFT = { transform: `translateY(calc(var(${RISE}) * -1px))` }
 
-export const LID_EDGE_FADE = { opacity: `var(${LID_OPEN})` }
+export const LID_EDGE_FADE = { opacity: OPENING }
+
+export const LID_SHADOW_FADE = { opacity: RAISING }
+
+export const GROOVE_TOP_FADE = { opacity: `calc(1 - ${RAISING})` }
 
 export const NAME_SHIFT = {
   transform: `translateY(calc(-50% + ${SHUT} * ${SHUT_NAME.drop}px)) scale(calc(1 + ${SHUT} * ${SHUT_NAME.growth}))`
@@ -19,17 +25,17 @@ export const NAME_SHIFT = {
 export const LID_NUDGE =
   'transition-[translate] duration-150 ease-out group-hover/box:-translate-y-[10px] [@media(hover:hover)]:group-data-[lid-held=true]/box:-translate-y-[10px] motion-reduce:transition-none'
 
-export function useLidSlide(box: Readonly<Ref<HTMLElement | null>>, openness: () => number) {
+export function useLidSlide(box: Readonly<Ref<HTMLElement | null>>, riseOf: () => number) {
   const motion = useMotionStore()
 
-  let resting_at = openness()
+  let resting_at = riseOf()
 
   onMounted(() => rest(resting_at))
   onUpdated(slide)
   onBeforeUnmount(() => gsap.killTweensOf(box.value))
 
   function slide() {
-    const next = openness()
+    const next = riseOf()
 
     if (next === resting_at) return
 
@@ -37,10 +43,10 @@ export function useLidSlide(box: Readonly<Ref<HTMLElement | null>>, openness: ()
     gsap.killTweensOf(box.value)
 
     if (motion.prefers_reduced_motion) rest(next)
-    else gsap.to(box.value, { [LID_OPEN]: next, ...DEFAULT_MOVE })
+    else gsap.to(box.value, { [RISE]: next, ...DEFAULT_MOVE })
   }
 
-  function rest(open: number) {
-    gsap.set(box.value, { [LID_OPEN]: open })
+  function rest(rise: number) {
+    gsap.set(box.value, { [RISE]: rise })
   }
 }

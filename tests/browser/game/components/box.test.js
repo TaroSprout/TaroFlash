@@ -13,12 +13,19 @@ const GROUPS = [{ name: 'Food' }, { name: 'Animals' }, { name: 'Travel' }, { nam
 
 let box
 
-function mountBox(wood, look = 'selected') {
-  box = Box.mount({ props: { name: 'Biology', wood, look }, attachTo: document.body })
+function mountBox(wood, lid = 'ajar') {
+  box = Box.mount({ props: { name: 'Biology', wood, lid }, attachTo: document.body })
 }
 
 function mountOpenedBox(wood) {
-  const props = { name: 'Biology', wood, look: 'opened', groups: GROUPS, loose: true }
+  const props = {
+    name: 'Biology',
+    wood,
+    lid: 'up',
+    contents: 'groups',
+    groups: GROUPS,
+    loose: true
+  }
   box = Box.mount({ props, attachTo: document.body })
 }
 
@@ -134,18 +141,18 @@ describe('box', () => {
   })
 
   test.each([
-    ['closed', 0],
-    ['selected', LID_RISE.ajar]
-  ])("when %s, holds the lid's top %f above the body's", (look, raised) => {
-    mountBox('honey', look)
+    ['shut', 0],
+    ['ajar', LID_RISE.ajar]
+  ])("with its lid %s, holds the lid's top %f above the body's", (lid, raised) => {
+    mountBox('honey', lid)
 
     expect(rectOf(box.root).top - rectOf(box.lid.wood).top).toBeCloseTo(raised, 1)
   })
 
-  test.each(['closed', 'selected'])(
-    'when %s and hovered, nudges its lid up and shows a pointer',
-    async (look) => {
-      mountBox('honey', look)
+  test.each(['shut', 'ajar'])(
+    'with its lid %s and hovered, nudges its lid up and shows a pointer',
+    async (lid) => {
+      mountBox('honey', lid)
       const resting = rectOf(box.lid.wood).top
 
       await userEvent.hover(box.root.element)
@@ -156,18 +163,18 @@ describe('box', () => {
   )
 
   test('selected off the centre while hovered, its lid never falls, even once it leaves the pointer', async () => {
-    mountBox('honey', 'closed')
+    mountBox('honey', 'shut')
     const lift = () => rectOf(box.root).top - rectOf(box.lid.wood).top
     await userEvent.hover(box.root.element)
     await expect.poll(lift).toBeCloseTo(10, 1)
 
-    await box.setProps({ look: 'selected', is_off_centre: true })
+    await box.setProps({ is_off_centre: true })
     box.root.element.style.translate = '600px'
     await userEvent.unhover(box.root.element)
     document.getAnimations().forEach((nudge) => nudge.finish())
     expect(lift()).toBeCloseTo(10, 1)
 
-    await box.setProps({ is_off_centre: false })
+    await box.setProps({ lid: 'ajar', is_off_centre: false })
     const lifts = liftsWhileOpening(lift)
 
     expect(lifts[0]).toBeCloseTo(10, 1)
@@ -176,10 +183,10 @@ describe('box', () => {
   })
 
   test('closed, writes its name larger and lower on the lid', () => {
-    mountBox('honey', 'selected')
+    mountBox('honey', 'ajar')
     const selected = nameOnLid()
     box.unmount()
-    mountBox('honey', 'closed')
+    mountBox('honey', 'shut')
     const closed = nameOnLid()
 
     expect(closed.height / selected.height).toBeCloseTo(1.11, 2)

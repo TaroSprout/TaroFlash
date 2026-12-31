@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import { BACK_DRAWING } from './body-drawings'
-import { BODY, viewBoxOf, type BoxLook } from './size'
-
-type BoxBackProps = {
-  look: BoxLook
-}
-
-const { look } = defineProps<BoxBackProps>()
+import { LID_NUDGE, LID_SHADOW_FADE, LID_SHIFT } from './lid-slide'
+import { BODY, viewBoxOf } from './size'
 </script>
 
 <template>
@@ -18,10 +13,11 @@ const { look } = defineProps<BoxBackProps>()
   >
     <path data-testid="box__shadow" :d="BACK_DRAWING.shadow" class="fill-box-shadow" />
     <path
-      v-if="look === 'opened'"
       data-testid="box__lid-shadow"
       :d="BACK_DRAWING.lid_shadow"
+      :style="[LID_SHIFT, LID_SHADOW_FADE]"
       class="fill-box-shadow"
+      :class="LID_NUDGE"
     />
     <path :d="BACK_DRAWING.rim" class="fill-(--box-rim)" />
     <path :d="BACK_DRAWING.inside" class="fill-(--box-inside)" />

@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import { LEDGE_DRAWING } from './body-drawings'
-import { BODY, viewBoxOf, type BoxLook } from './size'
-
-type BoxLedgeProps = {
-  look: BoxLook
-}
-
-const { look } = defineProps<BoxLedgeProps>()
+import { GROOVE_TOP_FADE } from './lid-slide'
+import { BODY, viewBoxOf } from './size'
 </script>
 
 <template>
@@ -18,7 +13,7 @@ const { look } = defineProps<BoxLedgeProps>()
   >
     <path :d="LEDGE_DRAWING.rim" class="fill-(--box-rim)" />
     <path :d="LEDGE_DRAWING.groove" class="fill-(--box-joint)" />
-    <path v-if="look !== 'opened'" :d="LEDGE_DRAWING.groove_top" class="fill-(--box-joint)" />
+    <path :d="LEDGE_DRAWING.groove_top" :style="GROOVE_TOP_FADE" class="fill-(--box-joint)" />
     <path :d="LEDGE_DRAWING.wood" class="fill-(--box-lid)" />
   </svg>
 </template>
