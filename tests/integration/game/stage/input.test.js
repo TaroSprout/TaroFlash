@@ -1,6 +1,8 @@
 import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { h } from 'vue'
+import { gsap } from 'gsap'
+import { effectScope, h, nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
+import { useTrack } from '@/game/stage'
 import { registerMotionEases } from '@/utils/motion/eases'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { pointerDown } from '@tests/helpers/pointer'
@@ -409,4 +411,260 @@ describe('dragging sideways only', () => {
       expect(box.onAim).toHaveBeenCalledTimes(2)
     }
   )
+})
+
+describe('riding a track', () => {
+  const NAMES = ['box', 'book', 'cup']
+  const GRIP = 30
+
+  let scope, track, chosen, onTap, arrangement
+
+  function rowLook(steps) {
+    const scale = 1 - 0.5 * Math.min(Math.abs(steps), 1)
+
+    return { x: 200 + 150 * steps, y: 200, tilt: 0, scale }
+  }
+
+  function row(names = NAMES) {
+    return names.map((id, stop) => ({
+      ...objectAt(id, {}, { onTap: () => onTap(stop) }),
+      ride: { track, stop, lookAt: (at) => rowLook(stop - at) }
+    }))
+  }
+
+  function grab(name) {
+    const { x, scale } = stage.pose_of(name)
+    vi.advanceTimersByTime(1)
+
+    return pointerDown(stage.object(name), { x: x + GRIP * scale, y: 0 })
+  }
+
+  function gripAt(name, pointer_x) {
+    const { x, scale } = stage.pose_of(name)
+
+    return (pointer_x - x) / scale
+  }
+
+  function finishMoves() {
+    for (const move of gsap.globalTimeline.getChildren()) move.progress(1)
+  }
+
+  beforeEach(() => {
+    chosen = 0
+    scope = effectScope()
+    track = scope.run(() =>
+      useTrack({
+        lastStop: () => NAMES.length - 1,
+        chosenStop: () => chosen,
+        onChoose: (stop) => (chosen = stop)
+      })
+    )
+    onTap = vi.fn(track.settleOn)
+    arrangement = shallowRef(row())
+    stage = GameStage.mount_within(
+      () => h(GameStage.component, { arrangement: arrangement.value }),
+      { attachTo: document.body }
+    )
+  })
+
+  afterEach(() => scope.stop())
+
+  test('the held box stays under the pointer as it changes size', () => {
+    const finger = grab('book')
+
+    for (const x of [340, 300, 230, 190]) {
+      finger.move({ x, y: 0 })
+      expect(gripAt('book', x)).toBeCloseTo(GRIP, 1)
+    }
+
+    expect(stage.pose_of('book').scale).toBeGreaterThan(0.8)
+    expect(chosen).toBe(0)
+  })
+
+  test('a drag let go slowly settles on the nearest box, and isn’t a tap', () => {
+    const finger = grab('book')
+    finger.move({ x: 240, y: 0 })
+    vi.advanceTimersByTime(200)
+    finger.up()
+
+    expect(chosen).toBe(1)
+    expect(onTap).not.toHaveBeenCalled()
+    finishMoves()
+    expect(stage.pose_of('book')).toEqual(rowLook(0))
+  })
+
+  test('a cancelled drag goes back to the chosen box', () => {
+    const finger = grab('book')
+    finger.move({ x: 240, y: 0 })
+    finger.cancel()
+    finishMoves()
+
+    expect(chosen).toBe(0)
+    expect(stage.pose_of('box')).toEqual(rowLook(0))
+  })
+
+  test('a tap sends the row to that box', () => {
+    grab('cup').up()
+    finishMoves()
+
+    expect(onTap.mock.calls).toEqual([[2]])
+    expect(stage.pose_of('cup')).toEqual(rowLook(0))
+  })
+
+  test('drawing the stage again mid-drag keeps hold of the row', async () => {
+    const finger = grab('book')
+    finger.move({ x: 300, y: 0 })
+
+    arrangement.value = row()
+    await nextTick()
+    finishMoves()
+    finger.move({ x: 230, y: 0 })
+
+    expect(gripAt('book', 230)).toBeCloseTo(GRIP, 1)
+  })
+
+  test('the held box going lets go of the row, which sits on the chosen box', async () => {
+    const finger = grab('cup')
+    finger.move({ x: 240, y: 0 })
+
+    arrangement.value = row(['box', 'book'])
+    await nextTick()
+    finger.move({ x: 100, y: 0 })
+    finger.up()
+    finishMoves()
+
+    expect(chosen).toBe(0)
+    expect(stage.pose_of('box')).toEqual(rowLook(0))
+  })
+
+  function grabCloth(x) {
+    vi.advanceTimersByTime(1)
+
+    return pointerDown(stage.root.element, { x, y: 0 })
+  }
+
+  test('a drag on the cloth moves the nearest box by the same distance, and can flick the row', () => {
+    const finger = grabCloth(1200)
+
+    finger.move({ x: 1140, y: 0 })
+    expect(stage.pose_of('cup').x).toBeCloseTo(rowLook(2).x - 60)
+
+    vi.advanceTimersByTime(200)
+    finger.move({ x: 1080, y: 0 })
+    finger.up()
+    expect(chosen).toBeGreaterThan(0)
+  })
+
+  test('a tap on the cloth selects nothing', () => {
+    grabCloth(1200).up()
+    finishMoves()
+
+    expect(onTap).not.toHaveBeenCalled()
+    expect(chosen).toBe(0)
+    expect(stage.pose_of('box')).toEqual(rowLook(0))
+  })
+
+  function scroll(deltaX, deltaY = 0) {
+    const wheel = new WheelEvent('wheel', { deltaX, deltaY, bubbles: true, cancelable: true })
+    stage.object('box').dispatchEvent(wheel)
+
+    return wheel.defaultPrevented
+  }
+
+  function useFakeRest() {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+  }
+
+  test('a sideways scroll moves the nearest box by its distance, and settles once it stops', () => {
+    useFakeRest()
+
+    expect(scroll(60)).toBe(true)
+    expect(stage.pose_of('box').x).toBeCloseTo(140)
+    vi.advanceTimersByTime(100)
+    scroll(30)
+    vi.advanceTimersByTime(119)
+    expect(stage.pose_of('box').x).toBeCloseTo(110)
+    expect(chosen).toBe(0)
+
+    vi.advanceTimersByTime(1)
+    finishMoves()
+    expect(chosen).toBe(1)
+    expect(stage.pose_of('book')).toEqual(rowLook(0))
+  })
+
+  test.each([
+    ['first', 'box', -1, 0],
+    ['last', 'cup', 1, 2]
+  ])('scrolled past the %s box, the row resists, then returns', (_, name, direction, stop) => {
+    useFakeRest()
+    scroll(600 * direction)
+    vi.advanceTimersByTime(120)
+    finishMoves()
+
+    scroll(100 * direction)
+    const overshoot = (rowLook(0).x - stage.pose_of(name).x) * direction
+    expect(overshoot).toBeGreaterThan(0)
+    expect(overshoot).toBeLessThan(100)
+
+    vi.advanceTimersByTime(120)
+    finishMoves()
+    expect(stage.pose_of(name)).toEqual(rowLook(0))
+    expect(chosen).toBe(stop)
+  })
+
+  function swipeTrackpad(peak) {
+    const speeding_up = [0.3, 0.7, 1].map((share) => peak * share)
+    const dying_down = Array.from({ length: 60 }, (_, event) => peak * 0.94 ** (event + 1))
+
+    for (const distance of [...speeding_up, ...dying_down]) {
+      vi.advanceTimersByTime(16)
+      scroll(distance)
+    }
+  }
+
+  test.each([
+    ['a normal trackpad swipe moves one box along', 20, 1],
+    ['a hard one breaks free', 60, 2]
+  ])('%s, and its momentum doesn’t drift the row', (_, peak, stop) => {
+    useFakeRest()
+
+    swipeTrackpad(peak)
+    finishMoves()
+
+    expect(chosen).toBe(stop)
+    expect(stage.pose_of(NAMES[stop])).toEqual(rowLook(0))
+  })
+
+  test('a second trackpad swipe during the first one’s momentum moves another box', () => {
+    useFakeRest()
+    swipeTrackpad(20)
+    finishMoves()
+
+    swipeTrackpad(20)
+    finishMoves()
+
+    expect(chosen).toBe(2)
+  })
+
+  test('a mostly vertical scroll, or one while the row is held, does nothing', () => {
+    expect(scroll(20, 40)).toBe(false)
+
+    grab('box')
+    expect(scroll(60)).toBe(false)
+    expect(stage.pose_of('box')).toEqual(rowLook(0))
+  })
+
+  test.each([
+    ['pressed', () => grab('box')],
+    ['cleared away', () => (arrangement.value = [])]
+  ])('a scrolled row that is %s is left alone', async (_, interrupt) => {
+    useFakeRest()
+    scroll(100)
+
+    interrupt()
+    await nextTick()
+    vi.advanceTimersByTime(500)
+
+    expect(chosen).toBe(0)
+  })
 })
