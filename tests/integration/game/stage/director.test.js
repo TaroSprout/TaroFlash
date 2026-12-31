@@ -14,24 +14,32 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub(motion
 const NARROW = { middle: 200, gap: 100 }
 const WIDE = { middle: 600, gap: 300 }
 
-let stage, scope, track, chosen, arrangement
+let stage, scope, track, chosen, arrangement, narrow, wide
 
-function row({ middle, gap }, names = ['box', 'book', 'cup']) {
+function rowOn(row_track, { middle, gap }) {
+  return {
+    track: row_track,
+    lookAt: (stop, at) => ({ x: middle + gap * (stop - at), y: 0, tilt: 0, scale: 1 })
+  }
+}
+
+function riding(row, names = ['box', 'book', 'cup']) {
   return names.map((id, stop) => ({
     id,
     component: () => id,
     depth: 0,
-    ride: {
-      track,
-      stop,
-      lookAt: (at) => ({
-        x: middle + gap * (stop - at),
-        y: 0,
-        tilt: 0,
-        scale: 1
-      })
-    }
+    ride: { row, stop }
   }))
+}
+
+function makeTrack() {
+  return scope.run(() =>
+    useTrack({
+      lastStop: () => 2,
+      chosenStop: () => chosen,
+      onChoose: (stop) => (chosen = stop)
+    })
+  )
 }
 
 const SPOT = { x: 500, y: 40, tilt: 5, scale: 0.5 }
@@ -47,7 +55,7 @@ function leaveTrack(options) {
 }
 
 function joinTrack() {
-  const [joining] = row(NARROW)
+  const [joining] = riding(narrow)
   const [, ...others] = arrangement.value
 
   return rearrange([joining, ...others])
@@ -62,7 +70,7 @@ function placeOf(name) {
 }
 
 function layRow() {
-  arrangement = shallowRef(row(NARROW))
+  arrangement = shallowRef(riding(narrow))
   stage = GameStage.mount_within(() => h(GameStage.component, { arrangement: arrangement.value }))
 }
 
@@ -78,13 +86,9 @@ beforeEach(() => {
   motion.prefers_reduced_motion = false
   chosen = 0
   scope = effectScope()
-  track = scope.run(() =>
-    useTrack({
-      lastStop: () => 2,
-      chosenStop: () => chosen,
-      onChoose: (stop) => (chosen = stop)
-    })
-  )
+  track = makeTrack()
+  narrow = rowOn(track, NARROW)
+  wide = rowOn(track, WIDE)
   layRow()
 })
 
@@ -117,7 +121,7 @@ test('a new look blends from the last one drawn while the track carries on', asy
   track.settleOn(1)
   const [settling] = moves()
 
-  await rearrange(row(WIDE))
+  await rearrange(riding(wide))
   expect(placeOf('book')).toBe(300)
   settling.progress(1)
   expect(placeOf('book')).toBe(300)
@@ -136,7 +140,7 @@ test('with reduced motion, a new look is drawn at once', async () => {
   stage.unmount()
   layRow()
 
-  await rearrange(row(WIDE))
+  await rearrange(riding(wide))
 
   expect(placeOf('book')).toBe(900)
   expect(moves()).toEqual([])
@@ -147,7 +151,7 @@ test('when the chosen object’s stop changes, the row stays on it', async () =>
   for (const move of moves()) move.progress(1)
 
   chosen = 1
-  await rearrange(row(NARROW, ['book', 'cup']))
+  await rearrange(riding(narrow, ['book', 'cup']))
   expect(placeOf('cup')).toBe(200)
 
   for (const move of moves()) move.progress(1)
@@ -155,9 +159,33 @@ test('when the chosen object’s stop changes, the row stays on it', async () =>
   expect(track.at()).toBe(1)
 })
 
+test('an object whose stop changes in the same row blends to its new stop, and the others stay', async () => {
+  await rearrange(riding(narrow, ['box', 'cup']))
+  expect(placeOf('cup')).toBe(400)
+  const blends = moves()
+  expect(blends).toHaveLength(1)
+
+  blends[0].progress(0.5)
+  expect(placeOf('cup')).toBeGreaterThan(300)
+  expect(placeOf('cup')).toBeLessThan(400)
+
+  blends[0].progress(1)
+  expect([placeOf('box'), placeOf('cup')]).toEqual([200, 300])
+})
+
+test('a new arrangement refits each track once, however many objects ride it', async () => {
+  const other_track = makeTrack()
+  const others = riding(rowOn(other_track, WIDE), ['card', 'coin'])
+  const refits = [track, other_track].map((each) => vi.spyOn(each, 'refit'))
+
+  await rearrange([...arrangement.value, ...others])
+
+  expect(refits.map((refit) => refit.mock.calls.length)).toEqual([1, 1])
+})
+
 test('an object that leaves stops following, and its blend stops', async () => {
   const el = stage.object('cup')
-  await rearrange(row(WIDE))
+  await rearrange(riding(wide))
   expect(moves()).toHaveLength(3)
 
   await rearrange([])

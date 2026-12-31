@@ -627,6 +627,29 @@ describe('the sample session', () => {
     expect(game.controls.line_place.attributes('style')).toContain('166px')
   })
 
+  test('has no row, so a cloth drag and a sideways scroll move nothing', async () => {
+    mountStage(() => h(SampleRound, { opens_at: TABLE }))
+    measureScreen()
+    await nextTick()
+    await game.controls.action.trigger('click')
+    expect(stage.order).toContain('The Fool')
+    const posesNow = () => stage.order.map((name) => stage.pose_of(name))
+    const before = posesNow()
+    emitSfx.mockClear()
+
+    vi.advanceTimersByTime(1)
+    const finger = pointerDown(stage.root.element, { x: 380, y: 600 })
+    finger.move({ x: 280, y: 600 })
+    expect(posesNow()).toEqual(before)
+    finger.up()
+    const wheel = new WheelEvent('wheel', { deltaX: 60, bubbles: true, cancelable: true })
+    stage.root.element.dispatchEvent(wheel)
+
+    expect(wheel.defaultPrevented).toBe(false)
+    expect(posesNow()).toEqual(before)
+    expect(emitSfx).not.toHaveBeenCalled()
+  })
+
   test('has the dealer say nothing when the round is cleared', async () => {
     await playSampleRound(80)
 
