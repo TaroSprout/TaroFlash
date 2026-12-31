@@ -47,7 +47,9 @@ export function useTrack({ stops, onChoose }: TrackOptions) {
     const stop = stopAfter(release)
 
     choose(stop)
+
     const tween = coast(position, release.speed)
+
     settling.play(tween)
   }
 
@@ -55,11 +57,13 @@ export function useTrack({ stops, onChoose }: TrackOptions) {
     if (isRestingOn(stop)) return sitOn(stop)
 
     choose(stop)
+
     const tween = gsap.to(position, {
       from_selected: 0,
       ...DEFAULT_MOVE,
       onUpdate: position.report
     })
+
     settling.play(tween)
   }
 
