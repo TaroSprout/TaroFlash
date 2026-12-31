@@ -1,15 +1,14 @@
 import type { Axis } from './arrangement'
-
-type Scroll = Pick<WheelEvent, 'deltaX' | 'deltaY'>
+import type { Scrolled } from './wheel-pixels'
 
 const TURNS_AT = { least: 8, times: 2 }
 
 export function scrollAxis(hasLetGo: (axis: Axis) => boolean) {
   let axis: Axis | null = null
 
-  function read({ deltaX, deltaY }: Scroll): Axis {
-    const across = Math.abs(deltaX)
-    const up_or_down = Math.abs(deltaY)
+  function read({ x, y }: Scrolled): Axis {
+    const across = Math.abs(x)
+    const up_or_down = Math.abs(y)
 
     axis ??= across > up_or_down ? 'x' : 'y'
 

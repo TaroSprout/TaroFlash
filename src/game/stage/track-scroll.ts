@@ -4,6 +4,7 @@ import { rawAfter, trackAlong, tracksOf } from './row-geometry'
 import { scrollAxis } from './scroll-axis'
 import { scrollSwipe } from './scroll-swipe'
 import type { Track } from './track'
+import { pixelsScrolled } from './wheel-pixels'
 
 type Scrolled = { track: Track; raw: number }
 
@@ -25,7 +26,8 @@ export function useTrackScroll(row: () => Row | null) {
 
     if (!offered || event.ctrlKey) return
 
-    const axis = scroll_axis.read(event)
+    const pixels = pixelsScrolled(event)
+    const axis = scroll_axis.read(pixels)
     const track = trackAlong(offered, axis)
 
     restOnceStill()
@@ -34,7 +36,7 @@ export function useTrackScroll(row: () => Row | null) {
 
     event.preventDefault()
 
-    const distance = axis === 'x' ? event.deltaX : event.deltaY
+    const distance = pixels[axis]
 
     if (distance === 0) return
 
