@@ -238,6 +238,7 @@
   "animal-card.the_stag.name": "The Stag",
   "animal-card.the_owl.name": "The Owl",
   "animal-card.the_pike.name": "The Pike",
+  "table-scene.study-button": "Study",
   "deal-scene.play-button": "Play",
   "deal-scene.the_hare.dealer-line": "The Hare asks {target} and leaves nothing.",
   "deal-scene.the_toad.dealer-line": "Reach {target}, and the Toad leaves the Wheel.",

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, shallowRef } from 'vue'
 import Game from '@/game/game.vue'
 import type { ActionSet } from '@/game/input'
 import type { Place } from '@/game/place'
 import { pileRight } from '@/game/scenes/session/pile'
 import { useSessionScene } from '@/game/scenes/session/session-scene'
+import { useTableScene } from '@/game/scenes/table/table-scene'
 import type { Session, SessionEffect } from '@/game/session/machine'
 import { loadoutOf, type LiveRun } from '@/game/session/run'
 import { useRun } from '@/game/session/use-run'
@@ -19,17 +20,31 @@ import type { GoTo, Scene, SceneAction, SceneCounts, SceneLine } from '@/game/us
 import { t } from '@/i18n'
 import logger from '@/utils/logger'
 import { formatCount } from '@/utils/number'
+import { SAMPLE_BOXES } from './sample-boxes'
 import { SAMPLE_CARDS } from './sample-cards'
 import { openSampleMoons } from './sample-moons'
 import { SAMPLE_BEADS, sampleRun } from './sample-run'
 
-const SAMPLE_SESSION: Place = { at: 'session', box_id: 'sample' }
+type SampleRoundProps = {
+  opens_at?: Place
+}
+
+const { opens_at = { at: 'session', box_id: 'sample' } } = defineProps<SampleRoundProps>()
+
 const SAMPLE_MOONS = { at: 'session', box_id: 'sample-moons' } as const satisfies Place
 
 function openScene(place: Place, goTo: GoTo): Scene | null {
+  if (place.at === 'table') return openSampleTable(goTo)
   if (place.at !== 'session') return null
 
   return place.box_id === SAMPLE_MOONS.box_id ? openSampleMoons() : openSampleSession(goTo)
+}
+
+function openSampleTable(goTo: GoTo): Scene {
+  const boxes = shallowRef(SAMPLE_BOXES)
+  const space = useTableSpace()
+
+  return useTableScene({ boxes, space, goTo })
 }
 
 function openSampleSession(goTo: GoTo): Scene {
@@ -109,5 +124,5 @@ function logEffect(effect: SessionEffect) {
 </script>
 
 <template>
-  <game :opens_at="SAMPLE_SESSION" :open-scene="openScene" />
+  <game :opens_at="opens_at" :open-scene="openScene" />
 </template>

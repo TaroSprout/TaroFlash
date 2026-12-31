@@ -8,6 +8,6 @@ const SampleRound = import.meta.env.DEV
 </script>
 
 <template>
-  <component :is="SampleRound" v-if="SampleRound" />
+  <component :is="SampleRound" v-if="SampleRound" :opens_at="{ at: 'table' }" />
   <game v-else :opens_at="{ at: 'start' }" :open-scene="() => null" />
 </template>

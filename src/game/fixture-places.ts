@@ -5,9 +5,14 @@ import {
   type CountKind
 } from './components/count/icons'
 import { COUNT_NUMBER_GAP, COUNT_NUMBER_HEIGHT, countNumberWidth } from './components/count/size'
-import { POUCH_ART_LEFT, POUCH_SIZE } from './components/pouch/size'
+import {
+  POUCH_ART_LEFT,
+  POUCH_SHADOW_BOTTOM,
+  POUCH_SHADOW_LEFT,
+  POUCH_SIZE
+} from './components/pouch/size'
 import type { Box } from './overlap'
-import type { TableSpace } from './stage'
+import type { Spot, TableSpace } from './stage'
 import type { SceneCounts, SceneLine } from './use-game'
 
 const POUCH_RIGHT = -65
@@ -19,7 +24,7 @@ const COUNT_BELOW_POUCH_TOP: Record<CountKind, number> = { beads: 170, fortune: 
 
 const EDGE_GAP = 8
 const CARDS_GAP = 12
-const POUCH_GAP = 8
+export const POUCH_GAP = 8
 const LEAN = 2
 const TIP_FROM_TOP = 7
 const TIP_BELOW_CUTOUT = 2
@@ -41,6 +46,13 @@ export function countPlace(kind: CountKind, space: TableSpace) {
 
 function pouchLeft({ width }: TableSpace) {
   return width - POUCH_RIGHT - POUCH_SIZE + POUCH_ART_LEFT
+}
+
+export function pouchCorner(space: TableSpace): Spot {
+  return {
+    x: pouchLeft(space) - POUCH_ART_LEFT + POUCH_SHADOW_LEFT,
+    y: pouchTop(space) + POUCH_SHADOW_BOTTOM
+  }
 }
 
 function pouchBox(space: TableSpace): Box {
