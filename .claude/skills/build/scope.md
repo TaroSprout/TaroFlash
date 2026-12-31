@@ -8,6 +8,7 @@ Read the epic per `.claude/skills/epic/read.md`, with `<base>` as the base branc
 - **Buildable** means owned by this epic, not yet on `<base>`, and described by `Shape`, a
   `Ready for dev` mock, or a checked `Decided` item. An unchecked `Decided` item, a mock that isn't `Ready for dev`, and anything in
   `Fog` or `Graveyard` are not buildable.
+- **A `Ready for dev` mock with a piece named in `Fog` is buildable except for that piece.**
 - **Work that puts something on screen is buildable only from a `Ready for dev` mock of it**, even
   when `Shape`, `Values`, or a checked `Decided` item describes it.
 - **Scope nothing that breaks `Principles`**, and name things as `Naming` does.
@@ -17,13 +18,14 @@ Read the epic per `.claude/skills/epic/read.md`, with `<base>` as the base branc
   name the PR.
 - **A piece is blocked** when it, or an unbuilt piece it needs, waits on fog or on a neighbour's part
   that isn't on `<base>`.
+- **A `Play` question never blocks the thing it needs the user to try.**
 - **Pick the piece that has to land before the most other remaining work from the buildable pieces
   that aren't blocked**, breaking ties toward foundations over polish.
 - **List each blocked piece that would have come ahead of it**, one line each, with what it waits on:
   the fog, the mock, or the neighbour's part and the epic that owns it.
 - **Scope no build only when every remaining piece is blocked.**
 - **When you scope no build, name the patch of fog that blocks the most remaining work**, in one line,
-  with what waits on it.
+  with its heading, what it waits on, and what waits on it.
 - **When you scope no build, list apart from that patch** each mock that is missing or isn't
   `Ready for dev`, with what waits on it, and each unchecked `Decided` item that needs only the user's
   check.

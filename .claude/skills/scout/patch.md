@@ -6,13 +6,15 @@ Read the epic per `.claude/skills/epic/read.md`, with `<base>` as the base branc
 - **Read every linked mock's status from Figma**, per `Ready for dev` in
   `.claude/rules/mock-authoring.md`.
 - **The patch asked for is `<patch>`.** When it names one, pick the fog it describes; when it is
-  `none`, pick the patch that blocks the most remaining work.
+  `none`, pick the patch under `Talk` that blocks the most remaining work.
+- **Check that talk can really settle a `Talk` patch before picking it.** When it can't, pick again, and
+  report each misfiled bullet with what it waits on.
 - **Another job is already on each of these**: <taken>. Pick a patch that touches none of them; when
   the patch asked for does, or every patch does, name the overlap.
 - **Cap a patch at one sitting and about one build's worth of work.** When the fog is bigger, pick the
   part the rest depends on.
-- **Never pick a patch that only a mock can settle**, or one whose every question is an unchecked
-  `Decided` item that needs only the user's check, unless it is the patch asked for.
+- **Never pick a patch whose every question is an unchecked `Decided` item that needs only the user's
+  check**, unless it is the patch asked for.
 - **Fit the rough shape to `Principles`, `Naming`, and everything `Shape` and checked `Decided` items
   already fix.**
 
@@ -40,11 +42,13 @@ Mention no fog that touches none of those objects or gestures:
 - **What contradicts what**, quoting both sides.
 - **What the app does today** with the same things, and which system does it.
 - **What is murky**, quoting each `Fog` bullet and unchecked `Decided` item the patch holds.
+- **What it waits on**, when it isn't under `Talk`.
 - **What waits on it.**
 - **One rough shape** that would settle the whole patch, built on the user's undecided ideas or saying
   why it leaves one out, and the choice it hinges on most.
 - **Each mock it needs** that is missing or isn't `Ready for dev`.
 
 When there is no patch to pick, say which: no fog is left, the fog asked for isn't in the epic, a
-neighbour owns it (name the epic), only mocks are missing (name each), or only unchecked `Decided`
-items are left (quote each). Write nothing to Notion or the repo.
+neighbour owns it (name the epic), only unchecked `Decided` items are left (quote each), or nothing is
+left under `Talk`. For the last, name what to mock, build, or try next to open up the most, with what it
+opens, and each mock that is missing. Write nothing to Notion or the repo.

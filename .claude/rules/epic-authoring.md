@@ -107,6 +107,7 @@ Graveyard
   and duration, grouped by surface — no other page restates a value.
   - **Never write a mock's status on the epic** — Figma holds it
     (→ [Ready for dev](./mock-authoring.md#ready-for-dev)).
+  - **List a marked mock's unready pieces in `Fog`**, never here.
   - **Add a mock's values only once it's `Ready for dev`.**
 - **`Decided`**: one to-do per decision, its text the decision alone — no question, options, or
   rationale.
@@ -131,10 +132,24 @@ Graveyard
     delivers is deleted — after folding it into `Shape` first, if `Shape` doesn't already state it.
 - **`Fog`**: one question-shaped bullet per open question in scope, saying why it's still open where
   you know.
+  - **Group the bullets under `###` headings by what would clear them**, in this order, leaving out an
+    empty one:
+    - **`Talk`**: a conversation can settle it now.
+    - **`Mock`**: something has to be drawn, or a piece of a mock finished.
+    - **`Play`**: the user has to try a named thing in the app.
+    - **`Later`**: another `Fog` question has to clear first.
+  - **Every bullet outside `Talk` names exactly what it waits on.**
+    - Bad: `How much should each sticker cost? Needs more of the app.`
+    - Good: `How much should each sticker cost? Waits on playing a few rounds with the shop open.`
+  - **A question that waits on several things goes under the last heading that fits**, naming them all.
+  - **A `Play` question stays under `Play` once the thing to try is built** — only the user trying it
+    clears it.
+  - **`Mock` also lists each piece of a `Ready for dev` mock that isn't ready**, as the mock, then the
+    piece: `Table: the shop card`.
   - **A settled question's bullet is deleted** once it lands in `Shape`, as a `Decided` item, or in a
     scoped build.
   - **A question about how something already being mocked should look stays out** — the mock answers
-    it.
+    it, and an unready piece's bullet names only the piece.
 - **`Graveyard`**: one line plus why per piece of work ruled past the epic's goal; it never returns.
   - **A rejected version of a mock stays out.**
 - **Never resolve a taste decision on the user's behalf** — one about something being mocked is

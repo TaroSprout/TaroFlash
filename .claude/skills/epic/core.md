@@ -22,7 +22,8 @@ verbatim, filling only its placeholders:
 - **`<writer>`**: a name for this dispatch no other uses, such as the session's ID and the time.
 - **`<record>`**: the current build record's `TARO-<ID>` and Notion URL, or `none`.
 - **`<settled>`**: one bullet per thing settled since the last dispatch, in the order it was settled,
-  quoting the user's words wherever wording matters, or `none`.
+  quoting the user's words wherever wording matters, or `none`. A question left open says what it
+  waits on, or that talk can settle it.
 - **`<record-work>`**: `none`, or one bullet per job:
   - `Close merged builds`
   - `Create a record`, with its epic or `none`, its kind, its title, what it touches, and its
@@ -46,6 +47,7 @@ How to run it:
   - the `Delivers` check, before the PR opens;
   - a finished PR's write, before the job closes.
 - **Put each question it returns to the user**, and send the answer in the next dispatch.
+- **Tell the user each `Play` question it reports as ready to try.**
 
 ## Keep the epic in sync
 
@@ -56,6 +58,9 @@ How to run it:
   - **`/build` and `/refactor`**: after each sign-off and each round of feedback that settles
     something.
   - **`/jam`**: after any message that settles something.
-  - **`/scout`**: after the user approves the playback.
+  - **`/scout`**: after the user approves the playback, or says the patch is
+    [too deep](../scout/SKILL.md#too-deep).
+- **No job owns a heading in `Fog`.** Any job that settles a question under any of them, finds it waits
+  on something else, or unblocks it sends that as a settled line, naming what it waits on now.
 - **Before a build record's PR opens**, send `Check Delivers`, even when the record has no `Delivers`.
 - **Dispatch without asking**, then relay each edit the agent made, one line each, in your next report.
