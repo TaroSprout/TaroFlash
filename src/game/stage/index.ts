@@ -1,5 +1,5 @@
 export { default as GameStage } from './index.vue'
-export { DEFAULT_MOVE } from './director'
+export { DEFAULT_MOVE } from './pose'
 export { centreSpot, footSpot } from './spots'
 export { useTableSpace } from './table-space'
 export type { Arrangement, Drag, Journey, Move, Placement, StageObject } from './arrangement'

@@ -2,6 +2,7 @@ import { onMounted, type Ref } from 'vue'
 import { useGestures, type DragResult } from '@/composables/ui'
 import type { Arrangement, Drag, StageObject } from './arrangement'
 import type { Director } from './director'
+import { usePress } from './press'
 import { swipeDirection, type SwipeDirection } from './swipe'
 
 type Travel = Pick<DragResult, 'dx' | 'dy'>
@@ -18,9 +19,8 @@ export function useStageInput(
   arrangement: () => Arrangement
 ) {
   const gestures = useGestures()
+  const pressed = usePress(arrangement)
 
-  let pressed_id: string | null = null
-  let target_id: string | null = null
   let strayed = false
   let aim: SwipeDirection | null = null
 
@@ -30,24 +30,11 @@ export function useStageInput(
     gestures.register(stage.value, { onStart: start, onMove: move, onEnd: end, onCancel: drop })
   })
 
-  function clearPress() {
-    pressed_id = null
-  }
-
-  function press(id: string) {
-    pressed_id = id
-  }
-
-  function findTarget() {
-    return arrangement().find(({ id }) => id === target_id)
-  }
-
   function start() {
     strayed = false
     aim = null
-    target_id = pressed_id
 
-    const target = findTarget()
+    const target = pressed.take()
     if (target?.onSwipe) director.pickUp(target)
   }
 
@@ -61,7 +48,7 @@ export function useStageInput(
   }
 
   function move(travel: Travel) {
-    const target = findTarget()
+    const target = pressed.target()
     const direction = follow(travel, target)
 
     if (direction === aim) return
@@ -71,7 +58,7 @@ export function useStageInput(
   }
 
   function checkHold() {
-    if (!findTarget()?.onSwipe) drop()
+    if (!pressed.target()?.onSwipe) drop()
   }
 
   function drop() {
@@ -80,7 +67,7 @@ export function useStageInput(
   }
 
   function end(travel: Travel) {
-    const target = findTarget()
+    const target = pressed.target()
     const direction = follow(travel, target)
     drop()
 
@@ -89,5 +76,5 @@ export function useStageInput(
     if (direction) target?.onSwipe?.(direction)
   }
 
-  return { clearPress, press, checkHold }
+  return { clearPress: pressed.clear, press: pressed.press, checkHold }
 }
