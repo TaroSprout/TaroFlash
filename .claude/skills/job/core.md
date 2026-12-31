@@ -55,6 +55,19 @@ A `/build` or `/refactor` claims when the user approves its plan, a `/jam` at it
 at the start for `--chat` and `/jam`: `<epic, when there is one> <kind>: <the work in 2–4 words>`,
 such as `EPIC-88 build: box row`.
 
+## Helper agents
+
+- **A helper may build in the job's worktree or in one of its own.** Give it its own when it runs
+  beside another that could touch the same files.
+- **A helper in its own worktree starts from the job's branch**: have it run
+  `git merge --ff-only <job branch>` first, since a new worktree starts from `master`. It commits its
+  work there.
+- **Every helper's work comes back to the job's worktree as soon as it reports**: merge its branch
+  in, then remove its worktree and branch, checked per
+  [`git-workflow`](../../rules/git-workflow.md). The user follows the build from the job's worktree,
+  so work left elsewhere is invisible to them.
+- **Validate the build, and stop, only once every helper's work is back.**
+
 ## Database changes
 
 Every worktree shares the one local database.

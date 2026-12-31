@@ -31,8 +31,8 @@ together.
 
 1. **[Claim](../job/core.md#claim)** with `<record-lines>` and the areas the plan changes as its
    `Touches`.
-2. **Build.** Orchestrate it across subagents from the plan file, handing each the approved copy, then
-   validate the finished build. Commit per [`commit-authoring`](../../rules/commit-authoring.md).
+2. **Build.** Orchestrate it across [helper agents](../job/core.md#helper-agents) from the plan file,
+   handing each the approved copy, then validate the finished build. Commit per [`commit-authoring`](../../rules/commit-authoring.md).
 3. **Run `node scripts/guards/run.ts`** and fix any failure per [`guards`](../../rules/guards.md).
 4. **[Open the PR](../job/core.md#open-a-pr).** When `<proposal>` names work it leaves for later
    builds, add `--out-of-scope <path>` pointing at a file of those lines, one per line with why each
