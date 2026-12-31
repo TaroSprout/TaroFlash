@@ -83,10 +83,10 @@ async function tap(name) {
   await nextTick()
 }
 
-function layTable() {
+function layTable(starts_on) {
   const Table = {
     setup() {
-      scene = useTableScene({ boxes, space, goTo })
+      scene = useTableScene({ boxes, starts_on, space, goTo })
 
       return () =>
         h(GameStage.component, { arrangement: scene.arrangement.value, row: scene.row.value })
@@ -116,12 +116,30 @@ afterEach(() => {
 })
 
 describe('table scene', () => {
-  test('opens settled on the first box, and a tap on it does nothing', async () => {
+  test('opens settled on the first box, and a tap on it opens it, with one sound', async () => {
     expectRestingOn('Chinese')
+    expect(emitSfx).not.toHaveBeenCalled()
 
     await tap('Chinese')
 
-    expectRestingOn('Chinese')
+    expect(goTo.mock.calls).toEqual([[{ at: 'box', box_id: 'chinese' }]])
+    expect(firstArgs(emitSfx)).toEqual(['ui.select'])
+  })
+
+  test('a tap on the selected box while it is far from the centre only settles it', async () => {
+    await tap('Guitar')
+    await tap('Guitar')
+
+    await expectSettlesOn('Guitar')
+    expect(goTo).not.toHaveBeenCalled()
+    expect(firstArgs(emitSfx)).toEqual(['ui.select'])
+  })
+
+  test('starting on a box, opens settled there in silence', () => {
+    stage.unmount()
+    layTable('biology')
+
+    expectRestingOn('Biology')
     expect(emitSfx).not.toHaveBeenCalled()
   })
 

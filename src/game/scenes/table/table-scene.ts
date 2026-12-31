@@ -19,15 +19,17 @@ export type TableBox = { id: string; name: string; wood: BoxWood }
 
 type Table = {
   boxes: Readonly<Ref<readonly TableBox[]>>
+  starts_on?: string
   space: Readonly<Ref<TableSpace | null>>
   goTo: GoTo
 }
 
-export function useTableScene({ boxes, space, goTo }: Table): Scene {
+export function useTableScene({ boxes, starts_on, space, goTo }: Table): Scene {
   const is_near_centre = shallowRef(true)
 
   const track = useTrack({
     stops: () => boxes.value.map(({ id }) => id),
+    starts_on,
     onChoose: () => emitSfx('ui.select')
   })
 
@@ -65,8 +67,20 @@ export function useTableScene({ boxes, space, goTo }: Table): Scene {
       props: { name, wood, lid, is_off_centre },
       ride: { row: laid, stop },
       depth: 0,
-      onTap: () => track.settleOn(stop)
+      onTap: () => tapBox(id, stop)
     }
+  }
+
+  function tapBox(box_id: string, stop: number) {
+    const is_settled = stop === track.selected_stop.value && is_near_centre.value
+
+    if (is_settled) openBox(box_id)
+    else track.settleOn(stop)
+  }
+
+  function openBox(box_id: string) {
+    emitSfx('ui.select')
+    goTo({ at: 'box', box_id })
   }
 
   function checkNearCentre() {
