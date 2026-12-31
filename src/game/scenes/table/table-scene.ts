@@ -23,19 +23,11 @@ type Table = {
 }
 
 export function useTableScene({ boxes, space, goTo }: Table): Scene {
-  const selected_id = shallowRef<string | null>(null)
   const is_near_centre = shallowRef(true)
 
-  const selected_index = computed(() => {
-    const index = boxes.value.findIndex(({ id }) => id === selected_id.value)
-
-    return Math.max(index, 0)
-  })
-
   const track = useTrack({
-    lastStop: () => boxes.value.length - 1,
-    chosenStop: () => selected_index.value,
-    onChoose: select
+    stops: () => boxes.value.map(({ id }) => id),
+    onChoose: () => emitSfx('ui.select')
   })
 
   track.follow(checkNearCentre)
@@ -50,7 +42,7 @@ export function useTableScene({ boxes, space, goTo }: Table): Scene {
   })
 
   const action = computed<SceneAction | null>(() => {
-    const box = boxes.value[selected_index.value]
+    const box = boxes.value[track.selected_stop.value]
 
     if (!space.value || !box) return null
 
@@ -62,7 +54,7 @@ export function useTableScene({ boxes, space, goTo }: Table): Scene {
   })
 
   function boxInRow({ id, name, wood }: TableBox, stop: number, laid: Row): StageObject {
-    const is_selected = stop === selected_index.value
+    const is_selected = stop === track.selected_stop.value
     const look = is_selected ? 'selected' : 'closed'
     const is_off_centre = is_selected && !is_near_centre.value
 
@@ -76,14 +68,8 @@ export function useTableScene({ boxes, space, goTo }: Table): Scene {
     }
   }
 
-  function select(stop: number) {
-    emitSfx('ui.select')
-    selected_id.value = boxes.value[stop].id
-    checkNearCentre()
-  }
-
   function checkNearCentre() {
-    const steps = selected_index.value - track.at()
+    const steps = track.selected_stop.value - track.at()
 
     is_near_centre.value = isNearlySettled(steps)
   }

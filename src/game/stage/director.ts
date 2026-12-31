@@ -1,12 +1,15 @@
 import { useMotionStore } from '@/stores/motion'
 import type { Arrangement, RestingObject, StageObject } from './arrangement'
 import { moverOf, type Mover } from './mover'
+import type { Track } from './track'
 
 export type Director = ReturnType<typeof useDirector>
 
 export function useDirector() {
   const motion = useMotionStore()
   const movers = new Map<string, Mover>()
+
+  let ridden: readonly Track[] = []
 
   function keepEl(id: string, el: unknown) {
     const previous = movers.get(id)
@@ -29,10 +32,12 @@ export function useDirector() {
       if (!mover?.isCarried()) mover?.send(object)
     }
 
-    const ridden = arrangement.flatMap(({ ride }) => ride?.row.track ?? [])
-    const tracks = new Set(ridden)
+    const ridden_now = arrangement.flatMap(({ ride }) => ride?.row.track ?? [])
+    const tracks = new Set([...ridden, ...ridden_now])
 
-    for (const track of tracks) track.refit()
+    ridden = ridden_now
+
+    for (const track of tracks) track.takeInStops()
   }
 
   function pickUp(object: RestingObject) {

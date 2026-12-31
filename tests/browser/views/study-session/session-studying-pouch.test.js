@@ -149,6 +149,7 @@ async function traceFrames(offer, id, ms) {
   while (performance.now() - start < ms) {
     await new Promise((resolve) => requestAnimationFrame(resolve))
     frames.push({
+      at: gsap.ticker.time,
       order: orderOf(offer).join(),
       top: riserOf(offer, id).getBoundingClientRect().top,
       boxes: boxesOf(offer),
@@ -157,6 +158,12 @@ async function traceFrames(offer, id, ms) {
   }
 
   return frames
+}
+
+function speedBetween(from, to) {
+  const on_time_frames = Math.max(1, (to.at - from.at) * 60)
+
+  return Math.abs(to.top - from.top) / on_time_frames
 }
 
 function hitsOf(card) {
@@ -606,12 +613,12 @@ describe('SessionStudying pouch restack motion', () => {
     await tileOf(offer, '3').trigger('click')
     const frames = await traceFrames(offer, '4', 500)
     const swap = frames.findIndex((frame) => frame.order === '4,2,3')
-    const steps = frames.slice(1).map((frame, index) => frame.top - frames[index].top)
+    const speeds = frames.slice(1).map((frame, index) => speedBetween(frames[index], frame))
     const last = frames.at(-1)
 
     expect(frames[swap - 1].top - rest).toBeGreaterThan(12)
     expect(frames[swap].top - rest).toBeGreaterThan(12)
-    expect(Math.max(...steps.map(Math.abs))).toBeLessThan(8)
+    expect(Math.max(...speeds)).toBeLessThan(8)
     expect(last.top).toBeCloseTo(rest, 1)
     expect(riserOf(offer, '4').style.transform).toBe('')
   })
