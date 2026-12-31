@@ -33,7 +33,8 @@ Read the Task Board rows in `In Progress` or `Review` with their `Touches`, the 
 unarchived sessions (`list_sessions`), and `job.sh list`. A session's title is the only sign of a job
 that hasn't claimed yet.
 
-- **A session titled `scouted` is a finished `/scout`** and overlaps nothing.
+- **A session whose title has `scouted` as its kind**, such as `EPIC-88 scouted: box row`, is a
+  finished `/scout` and overlaps nothing.
 - **Pick work that no other job touches.**
 - **When the overlap can't be avoided, say so in one line** naming the other job, and carry on.
 
