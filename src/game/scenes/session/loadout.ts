@@ -2,8 +2,11 @@ import { MEDIUM_CARD } from '@/game/components/card-size'
 import MinorArcanaCard from '@/game/components/minor-arcana-card/index.vue'
 import type { Session } from '@/game/session/machine'
 import { centreSpot, type Placement, type StageObject, type TableSpace } from '@/game/stage'
+import { HAND_RISE } from './hand-spots'
 
 type Row = { first: number; spacing: number }
+
+type LoadoutOptions = { is_hand_open: boolean }
 
 const SPACING = 154
 const EDGE_GAP = 6
@@ -16,19 +19,24 @@ const SLOT_POSES = [
   { tilt: -0.9, lift: 0 }
 ]
 
-export function loadoutCards({ phase, round }: Session, space: TableSpace): StageObject[] {
+export function loadoutCards(
+  { phase, round }: Session,
+  space: TableSpace,
+  { is_hand_open }: LoadoutOptions
+): StageObject[] {
   const { loadout } = round
 
   if (!loadout.length) return []
 
   const row = rowOf(loadout.length, space)
   const is_tucked = phase === 'dealt' || phase === 'studying'
+  const rise = is_hand_open ? HAND_RISE : 0
 
-  return loadout.map(({ key }, slot) => ({
-    id: `slot-${slot}`,
+  return loadout.map(({ id, key }, slot) => ({
+    id: `power-up-${id}`,
     component: MinorArcanaCard,
     props: { power_up: key },
-    placement: placementIn(row, slot, { height: space.height, is_tucked })
+    placement: placementIn(row, slot, { height: space.height - rise, is_tucked })
   }))
 }
 

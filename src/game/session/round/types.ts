@@ -10,7 +10,7 @@ export type Answer = { card_id: string; passed: boolean }
 
 export type RoundEvent = Readonly<Answer & { kind: 'answer' }>
 
-export type SlottedPowerUp = Readonly<{ key: PowerUpKey; level: PowerUpLevel }>
+export type SlottedPowerUp = Readonly<{ id: number; key: PowerUpKey; level: PowerUpLevel }>
 
 export type Loadout = readonly SlottedPowerUp[]
 

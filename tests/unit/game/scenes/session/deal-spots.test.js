@@ -19,9 +19,11 @@ describe('dealPlacementOf', () => {
   ])('rests, rises and has Play below it as mocked on %s', (_, space, { x, scale, ...y }) => {
     const resting = dealPlacementOf('centre', space, SLOTTED)
     const raised = dealPlacementOf('raised', space, SLOTTED)
+    const above_hand = dealPlacementOf('hand', space, SLOTTED)
 
     expect(resting).toEqual({ x, y: y.resting, tilt: 2.5, scale })
     expect(raised).toEqual({ x, y: y.raised, tilt: 0, scale })
+    expect(above_hand).toEqual({ x, y: y.resting - 271, tilt: 2.5, scale })
     expect(playSpot(space, SLOTTED)).toEqual({ x, y: y.play })
   })
 
@@ -29,6 +31,14 @@ describe('dealPlacementOf', () => {
     const above = dealPlacementOf('above', MOBILE, SLOTTED)
 
     expect(above).toEqual({ x: 195, y: -359, tilt: 2.5, scale: 0.85 })
+  })
+})
+
+describe('the open hand on a screen too short for its full rise', () => {
+  test('leaves a strip of the animal on screen to tap', () => {
+    const { y, scale } = dealPlacementOf('hand', SHORT_LANDSCAPE, SLOTTED)
+
+    expect(y + (359 * scale) / 2).toBeCloseTo(44)
   })
 })
 
