@@ -19,9 +19,11 @@ describe('dealPlacementOf', () => {
   ])('rests, rises and has Play below it as mocked on %s', (_, space, { x, scale, ...y }) => {
     const resting = dealPlacementOf('centre', space, SLOTTED)
     const raised = dealPlacementOf('raised', space, SLOTTED)
+    const above_hand = dealPlacementOf('hand', space, SLOTTED)
 
     expect(resting).toEqual({ x, y: y.resting, tilt: 2.5, scale })
     expect(raised).toEqual({ x, y: y.raised, tilt: 0, scale })
+    expect(above_hand).toEqual({ x, y: y.resting - 271, tilt: 2.5, scale })
     expect(playSpot(space, SLOTTED)).toEqual({ x, y: y.play })
   })
 

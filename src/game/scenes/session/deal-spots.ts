@@ -7,8 +7,9 @@ import {
   type SpotOptions,
   type TableSpace
 } from '@/game/stage'
+import { HAND_RISE } from './hand-spots'
 
-export type DealSpot = 'above' | 'centre' | 'raised'
+export type DealSpot = 'above' | 'centre' | 'raised' | 'hand'
 
 const DEALT_TILT = 2.5
 const RISE = 24
@@ -29,6 +30,8 @@ export function dealPlacementOf(
       return centre
     case 'raised':
       return { ...centre, y: centre.y - RISE, tilt: 0 }
+    case 'hand':
+      return { ...centre, y: centre.y - HAND_RISE }
   }
 }
 

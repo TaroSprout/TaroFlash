@@ -12,9 +12,10 @@ export type StudyScene = {
   send: (input: SessionInput) => void
   cards: readonly Card[]
   space: Readonly<Ref<TableSpace | null>>
+  is_hand_open: Readonly<Ref<boolean>>
 }
 
-export function useStudyScene({ session, send, cards, space }: StudyScene) {
+export function useStudyScene({ session, send, cards, space, is_hand_open }: StudyScene) {
   const arrangement = computed<Arrangement>(() => {
     const table = space.value
 
@@ -30,7 +31,7 @@ export function useStudyScene({ session, send, cards, space }: StudyScene) {
       return studyCard(card_id, spot, placement)
     })
 
-    const slotted = loadoutCards(session.value, table)
+    const slotted = loadoutCards(session.value, table, { is_hand_open: is_hand_open.value })
 
     return [...studied, ...slotted]
   })

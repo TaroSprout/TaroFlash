@@ -12,10 +12,10 @@ const HAND_ICON_START = 302.8
 
 const THREE = ['the_fool', 'old_willow', 'lotus']
 
-function lay({ keys = THREE, phase = 'studying', space = DESKTOP } = {}) {
-  const loadout = keys.map((key) => ({ key, level: 1 }))
+function lay({ keys = THREE, phase = 'studying', space = DESKTOP, is_hand_open = false } = {}) {
+  const loadout = keys.map((key, index) => ({ id: index + 1, key, level: 1 }))
 
-  return loadoutCards({ phase, round: { loadout } }, space)
+  return loadoutCards({ phase, round: { loadout } }, space, { is_hand_open })
 }
 
 function placed(options, key) {
@@ -82,6 +82,13 @@ describe('loadoutCards', () => {
 
   test.each(['ended', 'left'])('cards are below the screen once %s', (phase) => {
     expect(placed({ phase }, 'y')).toEqual([1053, 1053, 1053])
+  })
+
+  test('cards are 271 higher, and nowhere else, while the hand is open', () => {
+    const options = { phase: 'dealt', is_hand_open: true }
+
+    expect(placed(options, 'y')).toEqual([601, 599, 601])
+    expect(placed(options, 'x')).toEqual(placed({}, 'x'))
   })
 
   test('an empty loadout puts nothing on the table', () => {

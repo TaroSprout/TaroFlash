@@ -23,8 +23,12 @@ export function cornerOf(space: TableSpace): Corner {
   return wideCornerAt(space.width)
 }
 
+export function progressToDesktop(width: number): number {
+  return clamp((width - OPEN_DUO_WIDTH) / (DESKTOP_WIDTH - OPEN_DUO_WIDTH), 0, 1)
+}
+
 function wideCornerAt(width: number): Corner {
-  const progress = clamp((width - OPEN_DUO_WIDTH) / (DESKTOP_WIDTH - OPEN_DUO_WIDTH), 0, 1)
+  const progress = progressToDesktop(width)
   const between = (key: keyof Corner) => OPEN_DUO[key] + (DESKTOP[key] - OPEN_DUO[key]) * progress
 
   return {

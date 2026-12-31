@@ -27,7 +27,7 @@ const ROTATED = { width: 800, height: 400, sidebar: 0 }
 const MOBILE = { width: 390, height: 844, sidebar: 0 }
 const DUO_CLOSED = { width: 466, height: 678, sidebar: 84 }
 const SLOTTED = ['The Fool', 'Old Willow', 'Lotus']
-const LOADOUT = ['the_fool', 'old_willow', 'lotus'].map((key) => ({ key, level: 1 }))
+const LOADOUT = ['the_fool', 'old_willow', 'lotus'].map((key, id) => ({ id, key, level: 1 }))
 const CENTRE = { x: 200, y: 423.2, tilt: 0, scale: 0.85 }
 const ABOVE = { ...CENTRE, y: -359 }
 const PASSED = { ...CENTRE, x: 914, tilt: 45 }
@@ -42,7 +42,8 @@ function layTable({ screen = PHONE, loadout } = {}) {
   const { session, send: sendInput } = useRun(openRun(), { cards: CARDS, now }, runEffect)
   send = sendInput
   if (loadout) send({ type: 'slot', loadout })
-  const arrangement = useStudyScene({ session, send, cards: CARDS, space })
+  const is_hand_open = shallowRef(false)
+  const arrangement = useStudyScene({ session, send, cards: CARDS, space, is_hand_open })
   const Table = () => h(GameStage.component, { arrangement: arrangement.value })
 
   stage = GameStage.mount_within(Table, {
