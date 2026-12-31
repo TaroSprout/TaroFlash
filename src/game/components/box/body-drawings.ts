@@ -3,24 +3,18 @@ import type { BoxLook } from './looks'
 type BackDrawing = {
   shadow: string
   rim: string
-  groove?: string
   tray?: { inside: string; cards: readonly string[]; sides: string; lid_shade: string }
   well?: { inside: string; wall: string; far_end: string }
 }
 
 type FrontDrawing = {
-  ledge?: { rim: string; groove: string; wood: string }
+  ledge: { rim: string; groove: string; wood: string }
   face: string
   grain: { d: string; width: number }
   joints: string
 }
 
-export const BACK_DRAWINGS: Readonly<Record<BoxLook, BackDrawing>> = {
-  closed: {
-    shadow: 'M1.33 336.95H170.13L169.04 82.31H2.64L1.33 336.95Z',
-    rim: 'M9.35 278.79H177.35L176.04 1.33H10.65L9.35 278.79Z',
-    groove: 'M15.69 1.33H171.06L172.1 272.99H14.65L15.69 1.33Z'
-  },
+const BACKS: Readonly<Record<'selected' | 'opened', BackDrawing>> = {
   selected: {
     shadow:
       'M1.28 540.53H232.36L230.87 191.91H3.07L1.28 540.53ZM19.97 186.2H213.75L213.4 89.81H20.41L19.97 186.2Z',
@@ -50,16 +44,12 @@ export const BACK_DRAWINGS: Readonly<Record<BoxLook, BackDrawing>> = {
   }
 }
 
-export const FRONT_DRAWINGS: Readonly<Record<BoxLook, FrontDrawing>> = {
-  closed: {
-    face: 'M14.07 327.01H172.63L177.35 278.79H9.35L14.07 327.01Z',
-    grain: {
-      d: 'M33.79 291.79L43.2 291.63L52.64 291.71L62.08 291.97L71.52 292.39L80.96 292.87L90.37 293.28L99.79 293.56L109.2 293.63M73.8 304.69L83.41 304.91L93.03 304.89L102.64 304.65L112.25 304.25L121.89 303.77L131.53 303.35L141.17 303.05L150.81 302.97M29.05 315.89L35.83 316.2L42.6 316.53L49.36 316.84L56.11 317.08L62.85 317.23L69.6 317.27L76.33 317.19L83.08 317.01',
-      width: 1.08
-    },
-    joints:
-      'M14.07 327.01H23.59L22.79 317.81H13.17L14.07 327.01ZM163.11 327.01H172.63L173.52 317.81H163.91L163.11 327.01ZM12.24 308.39H21.97L21.15 298.75H11.31L12.24 308.39ZM164.72 308.39H174.45L175.39 298.75H165.55L164.72 308.39ZM10.33 288.89H20.29L19.43 278.79H9.35L10.33 288.89ZM166.4 288.89H176.36L177.35 278.79H167.27L166.4 288.89Z'
-  },
+export const BACK_DRAWINGS: Readonly<Record<BoxLook, BackDrawing>> = {
+  ...BACKS,
+  closed: BACKS.selected
+}
+
+const FRONTS: Readonly<Record<'selected' | 'opened', FrontDrawing>> = {
   selected: {
     ledge: {
       rim: 'M12.24 460.91H242.24L242.18 447.45H12.31L12.24 460.91Z',
@@ -89,4 +79,9 @@ export const FRONT_DRAWINGS: Readonly<Record<BoxLook, FrontDrawing>> = {
     joints:
       'M24.3 567.09H40.8L39.42 551.13H22.73L24.3 567.09ZM282.8 567.09H299.3L300.87 551.13H284.18L282.8 567.09ZM21.13 534.8H38.01L36.58 518.07H19.5L21.13 534.8ZM285.59 534.8H302.47L304.1 518.07H287.02L285.59 534.8ZM17.82 500.97H35.1L33.59 483.45H16.11L17.82 500.97ZM288.5 500.97H305.78L307.5 483.45H290.01L288.5 500.97Z'
   }
+}
+
+export const FRONT_DRAWINGS: Readonly<Record<BoxLook, FrontDrawing>> = {
+  ...FRONTS,
+  closed: FRONTS.selected
 }

@@ -19,7 +19,7 @@ export type Director = ReturnType<typeof useDirector>
 
 const POSE_KEYS = ['x', 'y', 'tilt', 'scale'] as const
 
-const DEFAULT_MOVE: Move = { duration: DURATIONS[300].s, ease: 'out' }
+export const DEFAULT_MOVE: Move = { duration: DURATIONS[300].s, ease: 'out' }
 
 const CENTRED = { xPercent: -50, yPercent: -50 }
 
