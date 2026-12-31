@@ -11,24 +11,24 @@ const SHORT_LANDSCAPE = { width: 568, height: 320, sidebar: 0 }
 
 describe('dealPlacementOf', () => {
   test.each([
-    ['desktop', DESKTOP, { x: 720, resting: 396.5, raised: 372.5, play: 636.5 }],
-    ['Duo landscape', DUO_LANDSCAPE, { x: 475.5, resting: 281, raised: 257, play: 521 }],
-    ['Duo portrait', DUO_PORTRAIT, { x: 334.5, resting: 422, raised: 398, play: 662 }],
-    ['closed Duo', DUO_CLOSED, { x: 191, resting: 285.5, raised: 261.5, play: 525.5 }],
-    ['mobile', MOBILE, { x: 195, resting: 368.5, raised: 344.5, play: 608.5 }]
-  ])('rests, rises and has Play below it as mocked on %s', (_, space, { x, ...y }) => {
+    ['desktop', DESKTOP, { x: 720, resting: 396.5, raised: 372.5, play: 636.5, scale: 1 }],
+    ['Duo landscape', DUO_LANDSCAPE, { x: 475.5, resting: 281, raised: 257, play: 521, scale: 1 }],
+    ['Duo portrait', DUO_PORTRAIT, { x: 334.5, resting: 422, raised: 398, play: 662, scale: 1 }],
+    ['closed Duo', DUO_CLOSED, { x: 191, resting: 285.5, raised: 261.5, play: 525.5, scale: 0.85 }],
+    ['mobile', MOBILE, { x: 195, resting: 368.5, raised: 344.5, play: 608.5, scale: 0.85 }]
+  ])('rests, rises and has Play below it as mocked on %s', (_, space, { x, scale, ...y }) => {
     const resting = dealPlacementOf('centre', space, SLOTTED)
     const raised = dealPlacementOf('raised', space, SLOTTED)
 
-    expect(resting).toEqual({ x, y: y.resting, tilt: 2.5, scale: 1 })
-    expect(raised).toEqual({ x, y: y.raised, tilt: 0, scale: 1 })
+    expect(resting).toEqual({ x, y: y.resting, tilt: 2.5, scale })
+    expect(raised).toEqual({ x, y: y.raised, tilt: 0, scale })
     expect(playSpot(space, SLOTTED)).toEqual({ x, y: y.play })
   })
 
   test('starts out of sight, straight above where it rests', () => {
     const above = dealPlacementOf('above', MOBILE, SLOTTED)
 
-    expect(above).toEqual({ x: 195, y: -359, tilt: 2.5, scale: 1 })
+    expect(above).toEqual({ x: 195, y: -359, tilt: 2.5, scale: 0.85 })
   })
 })
 

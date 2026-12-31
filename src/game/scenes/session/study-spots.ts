@@ -1,4 +1,4 @@
-import { LARGE_CARD } from '@/game/components/card-size'
+import { LARGE_CARD, largeCardScale } from '@/game/components/card-size'
 import { currentCard } from '@/game/session/round'
 import type { Session } from '@/game/session/machine'
 import { centreSpot, type Placement, type SpotOptions, type TableSpace } from '@/game/stage'
@@ -25,7 +25,8 @@ export function placementOf(
   space: TableSpace,
   options: SpotOptions
 ): Omit<Placement, 'depth'> {
-  const centre = { ...studiedSpot(space, options), tilt: 0, scale: 1 }
+  const scale = largeCardScale(space.width)
+  const centre = { ...studiedSpot(space, options), tilt: 0, scale }
   const offstage = space.width + LARGE_CARD.width
 
   switch (spot) {

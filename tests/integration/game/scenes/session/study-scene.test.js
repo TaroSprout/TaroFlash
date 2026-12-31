@@ -28,7 +28,7 @@ const MOBILE = { width: 390, height: 844, sidebar: 0 }
 const DUO_CLOSED = { width: 466, height: 678, sidebar: 84 }
 const SLOTTED = ['The Fool', 'Old Willow', 'Lotus']
 const LOADOUT = ['the_fool', 'old_willow', 'lotus'].map((key) => ({ key, level: 1 }))
-const CENTRE = { x: 200, y: 423.2, tilt: 0, scale: 1 }
+const CENTRE = { x: 200, y: 423.2, tilt: 0, scale: 0.85 }
 const ABOVE = { ...CENTRE, y: -359 }
 const PASSED = { ...CENTRE, x: 914, tilt: 45 }
 const FAILED = { ...CENTRE, x: -514, tilt: -45 }
@@ -250,16 +250,22 @@ describe('study scene with power-ups slotted', () => {
   })
 
   test.each([
-    ['below the middle on mobile', MOBILE, 195, 391.7],
-    ['clear of the target on a closed Duo', DUO_CLOSED, 191, 314.7],
-    ['in the middle on an open Duo', { width: 669, height: 951, sidebar: 0 }, 334.5, 422],
-    ['in the middle on a phone on its side', { width: 568, height: 320, sidebar: 0 }, 284, 106.5]
-  ])('the studied card rests above them, %s', async (_, screen, x, y) => {
+    ['below the middle on mobile', MOBILE, 195, 391.7, 0.85],
+    ['clear of the target on a closed Duo', DUO_CLOSED, 191, 314.7, 0.85],
+    ['in the middle on an open Duo', { width: 669, height: 951, sidebar: 0 }, 334.5, 422, 1],
+    [
+      'in the middle on a phone on its side',
+      { width: 568, height: 320, sidebar: 0 },
+      284,
+      106.5,
+      0.85
+    ]
+  ])('the studied card rests above them, %s', async (_, screen, x, y, scale) => {
     stage.unmount()
     await openTable({ screen, loadout: LOADOUT })
     stage.finish('a front')
 
-    expect(stage.pose_of('a front')).toEqual({ x, y, tilt: 0, scale: 1 })
+    expect(stage.pose_of('a front')).toEqual({ x, y, tilt: 0, scale })
   })
 
   test('they leave below the screen without a sound once the last card is answered', async () => {

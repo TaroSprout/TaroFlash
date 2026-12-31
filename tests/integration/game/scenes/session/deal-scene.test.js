@@ -17,7 +17,7 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub(motion
 const CARDS = [{ id: 'a', front_text: 'a front', back_text: 'a back', cover: 'teal' }]
 const PHONE = { width: 400, height: 800, sidebar: 0 }
 const ROTATED = { width: 800, height: 400, sidebar: 0 }
-const RESTING = { x: 200, y: 400, tilt: 2.5, scale: 1 }
+const RESTING = { x: 200, y: 400, tilt: 2.5, scale: 0.85 }
 const RAISED = { ...RESTING, y: 376, tilt: 0 }
 const PLAYED = { x: 84, y: -10, tilt: 0.8, scale: expect.closeTo(134 / 314) }
 const PIKE = 'The Pike'
@@ -126,7 +126,7 @@ describe('deal scene', () => {
     space.value = ROTATED
     await nextTick()
 
-    expect(stage.pose_of(PIKE)).toEqual({ ...RAISED, x: 400, y: 176 })
+    expect(stage.pose_of(PIKE)).toEqual({ ...RAISED, x: 400, y: 176, scale: 1 })
     expect(stage.moves_of(PIKE)).toEqual([])
     expect(scene.action.value.spot).toEqual({ x: 400, y: 336 })
   })

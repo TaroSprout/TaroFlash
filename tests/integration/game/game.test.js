@@ -597,7 +597,7 @@ describe('the sample session', () => {
     move.progress(1)
 
     expect(above.y).toBeLessThan(0)
-    expect(stage.pose_of(FIRST_CARD)).toEqual({ x: 200, y: 369.7, tilt: 0, scale: 1 })
+    expect(stage.pose_of(FIRST_CARD)).toEqual({ x: 200, y: 369.7, tilt: 0, scale: 0.85 })
     expect(stage.order).toEqual(expect.arrayContaining(['The Fool', 'Old Willow', 'Lotus']))
   })
 
@@ -736,6 +736,19 @@ describe('the sample moons', () => {
       expect(stage.layers).toEqual(layers)
       expect(MOONS.map((moon) => stage.pose_of(moon))).toEqual(poses)
     }
+  })
+
+  test.each([
+    ['smaller and closer together on a closed Duo', DUO_CLOSED, 0.85, 287],
+    ['full size and further apart on an open Duo', DUO_PORTRAIT, 1, 334]
+  ])('are %s', async (_, screen, scale, spacing) => {
+    await resizeTo(screen)
+    MOONS.forEach((name) => stage.finish(name))
+
+    const [left, middle, right] = MOONS.map((name) => stage.pose_of(name))
+    expect([left.scale, middle.scale, right.scale]).toEqual([scale, scale, scale])
+    expect(middle.x - left.x).toBeCloseTo(spacing)
+    expect(right.x - middle.x).toBeCloseTo(spacing)
   })
 
   test('float or settle with the screen while one is selected', async () => {

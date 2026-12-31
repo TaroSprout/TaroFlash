@@ -1,6 +1,5 @@
 import '@/styles/main.css'
 import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
-import { gsap } from 'gsap'
 import { userEvent } from 'vite-plus/test/browser'
 import { LID_TRAVEL } from '@/game/components/box/looks'
 import { motionStoreStub } from '@tests/fixtures/motion'
@@ -62,6 +61,20 @@ function nameOnLid() {
   const { top, height } = rectOf(box.lid.name)
 
   return { height, middle: top + height / 2 - rectOf(box.lid.wood).top }
+}
+
+function liftsWhileOpening(lift) {
+  const nudges = document.getAnimations()
+  const [slide] = box.lid_slides
+  const steps = Array.from({ length: 31 }, (_, index) => index * 10)
+  nudges.forEach((nudge) => nudge.pause())
+
+  return steps.map((ms) => {
+    nudges.forEach((nudge) => (nudge.currentTime = ms))
+    slide.pause(Math.max(0, ms / 1000 - slide.delay()))
+
+    return lift()
+  })
 }
 
 function roleColor(role) {
@@ -147,19 +160,18 @@ describe('box', () => {
     const lift = () => rectOf(box.root).top - rectOf(box.lid.wood).top
     await userEvent.hover(box.root.element)
     await expect.poll(lift).toBeCloseTo(10, 1)
-    const lifts = []
-    const watch = () => lifts.push(lift())
 
     await box.setProps({ look: 'selected', is_off_centre: true })
     box.root.element.style.translate = '600px'
     await userEvent.unhover(box.root.element)
-    gsap.ticker.add(watch)
-    await box.setProps({ is_off_centre: false })
-    await expect.poll(lift).toBeCloseTo(LID_TRAVEL, 1)
-    gsap.ticker.remove(watch)
+    document.getAnimations().forEach((nudge) => nudge.finish())
+    expect(lift()).toBeCloseTo(10, 1)
 
-    expect(lifts.length).toBeGreaterThan(5)
-    expect(Math.min(...lifts)).toBeGreaterThan(9.9)
+    await box.setProps({ is_off_centre: false })
+    const lifts = liftsWhileOpening(lift)
+
+    expect(lifts[0]).toBeCloseTo(10, 1)
+    expect(lifts.at(-1)).toBeCloseTo(LID_TRAVEL, 1)
     lifts.slice(1).forEach((height, index) => expect(height).toBeGreaterThan(lifts[index] - 0.1))
   })
 
