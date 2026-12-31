@@ -5,6 +5,7 @@
   --box-front: #936632;
   --box-joint: #63401f;
   --box-inside: #3f2412;
+  --box-end: #b88a4d;
 }
 
 [data-wood='brick'] {
@@ -14,6 +15,7 @@
   --box-front: #844a3d;
   --box-joint: #5e2e24;
   --box-inside: #3a1a14;
+  --box-end: #a86957;
 }
 
 [data-wood='walnut'] {
@@ -23,6 +25,7 @@
   --box-front: #6b5145;
   --box-joint: #4a3127;
   --box-inside: #2c1a13;
+  --box-end: #8b6e60;
 }
 
 [data-wood='pale'] {
@@ -32,4 +35,5 @@
   --box-front: #ad8f63;
   --box-joint: #7d5f3e;
   --box-inside: #4a311c;
+  --box-end: #cfb388;
 }
