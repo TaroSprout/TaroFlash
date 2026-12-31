@@ -24,7 +24,7 @@ lastUpdated: 2026-12-31T00:00:00Z
 2. **Read the epic** per [`read.md`](../epic/read.md) and
    [`epic-authoring`](../../rules/epic-authoring.md).
 3. **Read the code and mocks the prompt touches**, and none when the epic alone answers it.
-4. **Answer the prompt.**
+4. **Give the [ready-to-try line](../epic/core.md#ready-to-try), then answer the prompt.**
 
 ## The conversation
 

@@ -53,4 +53,7 @@ neighbour owns it (name the epic), only unchecked `Decided` items are left (quot
 left under `Talk`. For the last, name what would open up the most, with what it opens: something to
 mock, build, or try, a model run, or study data to gather. Name each missing mock too.
 
+Whether or not you picked a patch, list apart every `Play` question in the epic marked `Ready to try:`,
+with what to try. It never affects the pick.
+
 Write nothing to Notion or the repo.

@@ -150,6 +150,8 @@ Graveyard
   - **A question that waits on several things goes under the last heading that fits**, naming them all.
   - **A `Play` question stays under `Play` once the thing to try is built** — only the user trying it
     clears it.
+  - **Once everything a `Play` question waits on is built, its bullet says `Ready to try:` and what to
+    try**, in place of what it waits on.
   - **Only results from the model or the data clear a `Numbers` question**, never a merged build.
   - **A question the user put off stays under `Later` until the user brings it back.**
   - **`Mock` also lists each piece of a `Ready for dev` mock that isn't ready**, as the mock, then the

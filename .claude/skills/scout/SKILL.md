@@ -26,12 +26,14 @@ lastUpdated: 2026-12-31T00:00:00Z
 3. **Dispatch one subagent** with [`patch.md`](./patch.md) verbatim, filling only `<epic-url>`,
    `<base>`, `<patch>` — as the user gave it, or `none` — and `<taken>` — one line per area another
    job touches, or `none`. Never mention a later step to it.
-4. **When it found no patch**, pass on its reason and what the user can do about it, have the epic agent
-   move any misfiled bullet it reported, then end the run. Otherwise hold misfiled bullets for the next
-   dispatch.
+4. **When it found no patch**, give the [ready-to-try line](../epic/core.md#ready-to-try), pass on
+   its reason and what the user can do about it, have the epic agent move any misfiled bullet it
+   reported, then end the run. Otherwise hold misfiled bullets for the next dispatch.
 5. **Name the session** after the patch, per [Claim](../job/core.md#claim), with `scout` as its kind.
 
 ## Open
+
+**Start with the [ready-to-try line](../epic/core.md#ready-to-try)**, once a run.
 
 **When the patch the user asked for isn't under `Talk`, say first what it waits on, or that they put
 it off.**

@@ -49,6 +49,12 @@ How to run it:
 - **Put each question it returns to the user**, and send the answer in the next dispatch.
 - **Tell the user each `Play` question it reports as ready to try.**
 
+## Ready to try
+
+- **`/scout` and `/jam` each open with one line naming every `Play` question in the epic marked
+  `Ready to try:`**, with what to try, or say nothing about it when there are none.
+- **That line is only a note**: it never changes which patch `/scout` picks or what a `/jam` works on.
+
 ## Keep the epic in sync
 
 - **Decide what is settled yourself.** An idea the user is still weighing is not settled — never send

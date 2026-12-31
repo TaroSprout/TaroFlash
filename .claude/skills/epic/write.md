@@ -90,7 +90,8 @@ Before any other edit to an epic's page, whatever the edit is for, sort its `Dec
     `epic-authoring.md`, judging it against the code on `origin/master` as well as the epic. Run
     `git fetch origin master` first, so the merged build is in it.
   - **Next [sort `Fog`](#sort-fog-last)**, counting whatever the build delivered as cleared, except
-    under `Play` and `Numbers`, where the question stays put.
+    under `Play` and `Numbers`, where the question stays put. Mark each `Play`
+    question it made ready to try, per `Tabs` in `epic-authoring.md`.
   - **Only then set `Status` `Done` and `Finished Date` to its merge date**, so a failed move is
     retried on the next run.
 - **Create a record**: per `Build records` in `epic-authoring.md`, from the lines given. When a record
