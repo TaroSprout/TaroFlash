@@ -4,6 +4,8 @@ export const LARGE_CARD = { width: 314, height: 359 }
 
 export const MEDIUM_CARD = { width: 134, height: 153 }
 
+export const MEDIUM_CARD_SCALE = MEDIUM_CARD.width / LARGE_CARD.width
+
 const LARGE_CLOTH_FROM = 600
 const SMALL_CLOTH_SCALE = 0.85
 
