@@ -8,6 +8,8 @@ const SAMPLE_POWER_UPS: Omit<HeldPowerUp, 'id'>[] = [
 
 const SAMPLE_FORTUNE = 12
 
+export const SAMPLE_BEADS = 1234
+
 export function sampleRun(): Run {
   const opened = openRun()
   const funded = gainFortune(opened, SAMPLE_FORTUNE)

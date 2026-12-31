@@ -20,13 +20,16 @@ import { t } from '@/i18n'
 import logger from '@/utils/logger'
 import { formatCount } from '@/utils/number'
 import { SAMPLE_CARDS } from './sample-cards'
-import { sampleRun } from './sample-run'
+import { openSampleMoons } from './sample-moons'
+import { SAMPLE_BEADS, sampleRun } from './sample-run'
 
 const SAMPLE_SESSION: Place = { at: 'session', box_id: 'sample' }
-const SAMPLE_BEADS = 1234
+const SAMPLE_MOONS = { at: 'session', box_id: 'sample-moons' } as const satisfies Place
 
-function openScene({ at }: Place, goTo: GoTo): Scene | null {
-  return at === 'session' ? openSampleSession(goTo) : null
+function openScene(place: Place, goTo: GoTo): Scene | null {
+  if (place.at !== 'session') return null
+
+  return place.box_id === SAMPLE_MOONS.box_id ? openSampleMoons() : openSampleSession(goTo)
 }
 
 function openSampleSession(goTo: GoTo): Scene {
@@ -71,7 +74,7 @@ function endingAction(session: Session, space: TableSpace | null, goTo: GoTo): S
   return {
     label: session.result.cleared ? 'Collect' : 'Leave',
     spot: footSpot(space),
-    onPress: () => goTo({ at: 'table' })
+    onPress: () => goTo(SAMPLE_MOONS)
   }
 }
 
