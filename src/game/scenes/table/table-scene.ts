@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, onScopeDispose } from 'vue'
 import GameBox from '@/game/components/box/index.vue'
 import type { BoxRow, TableBox } from '@/game/scenes/box-row'
 import type { Arrangement, Row, StageObject } from '@/game/stage'
@@ -11,6 +11,8 @@ type Table = { box_row: BoxRow; starts_on?: string; goTo: GoTo }
 
 export function useTableScene({ box_row, starts_on, goTo }: Table): Scene {
   const { boxes, space, across, down, row, is_near_centre } = box_row
+
+  let is_left = false
 
   box_row.standAt({ depth: 'table', box_id: starts_on, onLeave: openBox })
 
@@ -32,6 +34,10 @@ export function useTableScene({ box_row, starts_on, goTo }: Table): Scene {
     }
   })
 
+  onScopeDispose(() => {
+    is_left = true
+  })
+
   function boxInRow(box: TableBox, stop: number, laid: Row): StageObject {
     const { id, name, wood, groups, loose } = box
     const is_selected = stop === across.selected_stop.value
@@ -48,7 +54,9 @@ export function useTableScene({ box_row, starts_on, goTo }: Table): Scene {
   }
 
   function tapBox(stop: number) {
-    across.settleOn(stop, () => down.settleOn(1))
+    across.settleOn(stop, () => {
+      if (!is_left) down.settleOn(1)
+    })
   }
 
   function openBox() {

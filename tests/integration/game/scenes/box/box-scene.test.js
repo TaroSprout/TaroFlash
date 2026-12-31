@@ -269,6 +269,14 @@ describe('box scene', () => {
     expect(icon()).toBeDefined()
   })
 
+  test('Study pressed while a tapped box slides over is not interrupted by its opening', async () => {
+    await tap(objectOf('Guitar'))
+    game.action.value.onPress()
+    await finishMoves()
+
+    expect(game.place.value).toEqual({ at: 'session', box_id: 'guitar' })
+  })
+
   test('with reduced motion, opens and goes back at once', async () => {
     motion.prefers_reduced_motion = true
     stage.unmount()
