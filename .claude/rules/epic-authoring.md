@@ -106,7 +106,8 @@ Graveyard
 - **`Mock`**: the mock's link and files, then a `### Values` heading holding every pixel size, ink,
   and duration, grouped by surface — no other page restates a value.
   - **Never write a mock's status on the epic** — Figma holds it
-    (→ [Ready for dev](./mock-authoring.md#ready-for-dev)). A piece that isn't ready goes in `Fog`.
+    (→ [Ready for dev](./mock-authoring.md#ready-for-dev)).
+  - **List a marked mock's unready pieces in `Fog`**, never here.
   - **Add a mock's values only once it's `Ready for dev`.**
 - **`Decided`**: one to-do per decision, its text the decision alone — no question, options, or
   rationale.

@@ -64,8 +64,8 @@ When the user says the patch can't be settled yet:
 
 1. **Send the epic agent** each question that is too deep, with what it waits on, and anything already
    agreed. Ask what it waits on when the user hasn't said. Wait for the agent.
-2. **Offer another patch**, telling the pick subagent what moved and asking it for the next one by the
-   same rules. On a yes, rename the session after it and [open](#open) it. On a no, or when none is
+2. **Offer another patch**, telling the pick subagent what moved and asking it to pick again with
+   `<patch>` as `none`. On a yes, rename the session after it and [open](#open) it. On a no, or when none is
    left, end the run as [Write it up](#write-it-up) does.
 
 ## Settle the homes
