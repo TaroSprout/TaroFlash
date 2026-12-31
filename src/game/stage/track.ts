@@ -8,7 +8,7 @@ import { trackPosition } from './track-position'
 
 type TrackOptions = { stops: Stops; onChoose?: () => void; swipeAfter?: () => number }
 
-export type Track = ReturnType<typeof useTrack>
+export type Track = ReturnType<typeof useTrack> & { lag?: () => number }
 
 export function useTrack({ stops, onChoose, swipeAfter }: TrackOptions) {
   const settling = useSettling()

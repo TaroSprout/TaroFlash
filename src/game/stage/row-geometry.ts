@@ -1,6 +1,6 @@
 import { clamp } from '@/utils/clamp'
 import { findCrossing } from '@/utils/find-crossing'
-import type { Axis, Ride, Row, RowPosition } from './arrangement'
+import type { Axis, Ride, Row } from './arrangement'
 import type { Pose } from './pose'
 import type { Track } from './track'
 
@@ -21,10 +21,6 @@ export function trackAlong(row: Row, axis: Axis): Track | null {
   if (row.isLocked?.(axis)) return null
 
   return axis === 'x' ? row.x : (row.y?.track ?? null)
-}
-
-export function positionOf({ x, y }: Row): RowPosition {
-  return { x: x.at(), y: y?.track.at() ?? 0 }
 }
 
 export function graspBox(ride: Ride, { x, raw }: Press): Grasp {
