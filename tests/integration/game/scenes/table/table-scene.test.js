@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { gsap } from 'gsap'
-import { h, nextTick, shallowRef } from 'vue'
+import { nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
 import { LID_RISE } from '@/game/components/box/size'
 import { useTableScene } from '@/game/scenes/table/table-scene'
@@ -84,16 +84,10 @@ async function tap(name) {
 }
 
 function layTable(starts_on) {
-  const Table = {
-    setup() {
-      scene = useTableScene({ boxes, starts_on, space, goTo })
+  const laid = GameStage.mount_scene(() => useTableScene({ boxes, starts_on, space, goTo }))
 
-      return () =>
-        h(GameStage.component, { arrangement: scene.arrangement.value, row: scene.row.value })
-    }
-  }
-
-  stage = GameStage.mount_within(Table, { attachTo: document.body })
+  stage = laid.stage
+  scene = laid.scene
 }
 
 beforeAll(registerMotionEases)

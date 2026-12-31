@@ -1,4 +1,5 @@
 import { gsap } from 'gsap'
+import { h } from 'vue'
 import { GameStage as GameStageComponent } from '@/game/stage'
 import { Section } from '@tests/support/vtu/section'
 import { GAME_STAGE } from './selectors.js'
@@ -6,6 +7,24 @@ import { GAME_STAGE } from './selectors.js'
 export class GameStage extends Section {
   static map = GAME_STAGE
   static component = GameStageComponent
+
+  static mount_scene(openScene) {
+    let scene
+
+    const Table = {
+      setup() {
+        scene = openScene()
+
+        const { arrangement, row } = scene
+
+        return () => h(GameStageComponent, { arrangement: arrangement.value, row: row.value })
+      }
+    }
+
+    const stage = this.mount_within(Table, { attachTo: document.body })
+
+    return { stage, scene }
+  }
 
   get objects() {
     return this.all('object')
