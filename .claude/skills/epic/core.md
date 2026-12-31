@@ -18,27 +18,33 @@ match, or more than one, stops and asks.
 Never write an epic or a build record yourself. Dispatch a subagent with [`write.md`](./write.md)
 verbatim, filling only its placeholders:
 
-- **`<epic-url>`**: the epic the skill was invoked on.
+- **`<epic-url>`**: the epic the skill was invoked on, or `none`.
+- **`<writer>`**: a name for this dispatch no other uses, such as the session's ID and the time.
 - **`<record>`**: the current build record's `TARO-<ID>` and Notion URL, or `none`.
 - **`<settled>`**: one bullet per thing settled since the last dispatch, in the order it was settled,
   quoting the user's words wherever wording matters, or `none`.
 - **`<record-work>`**: `none`, or one bullet per job:
   - `Close merged builds`
-  - `Create a record`, with its epic, its title, and its `Done when`, `Delivers`, and `Reshapes` lines
+  - `Create a record`, with its epic or `none`, its kind, its title, what it touches, and its
+    `Done when`, `Delivers`, and `Reshapes` lines
+  - `Update the record`, with the title, body lines, or `Touches` that changed
   - `Check Delivers`, with what the build actually delivers
-  - `Set Status`, with the new status
+  - `Set Status`, with the new status, and the PR's URL for `Review`
 
 How to run it:
 
 - **Dispatch a fresh agent every time**, never a resumed one.
 - **Never run two at once**, even when they write to different epics. Hold whatever settles while one
-  runs, and send it once that one reports.
+  runs, and send it once that one reports. Agents of other sessions wait on the `epic` lock.
+- **When an agent ends without a report, give its lock back**:
+  `.claude/skills/job/job.sh unlock epic <writer>`.
 - **Wait for the agent only when the next step reads the epic or needs its result**; otherwise run it
   in the background. Always wait for:
   - merged builds closed, before scoping or proposing;
   - settled fog, before asking the user to check it or scoping again;
   - a new record, before its ID is used;
-  - the `Delivers` check, before the PR opens.
+  - the `Delivers` check, before the PR opens;
+  - a finished PR's write, before the job closes.
 - **Put each question it returns to the user**, and send the answer in the next dispatch.
 
 ## Keep the epic in sync

@@ -10,7 +10,13 @@ Record work:
 
 <record-work>
 
-Before writing, read `.claude/rules/authoring.md`, `.claude/rules/epic-authoring.md`, and
+**Take the lock before reading or writing anything in Notion**:
+`.claude/skills/job/job.sh lock epic <writer> 540`, with a 10-minute timeout. When it can't be taken,
+write nothing and report that. Run the same command again before the record work, and give the lock back
+with `.claude/skills/job/job.sh unlock epic <writer>` as your last step, whatever happened before it.
+
+An epic of `none` has no page: skip every step about one. Before writing, read
+`.claude/rules/authoring.md`, `.claude/rules/epic-authoring.md`, and
 `.claude/rules/task-board-schema.md`, then the epic per `.claude/skills/epic/read.md`. Read
 `.claude/rules/mock-authoring.md` when a settled line is about a mock, and
 `.claude/rules/dealer-voice.md` when one holds a dealer line. Do the settled lines first, in
@@ -58,17 +64,21 @@ order, then the record work. Where either is `none`, skip it.
 
 ## Record work
 
-- **Close merged builds**: for each of the epic's build records in `Review`, find its PR with
-  `gh pr list --state merged --search "TARO-<ID> in:title"`. For a merged one:
+- **Close merged builds**: for each of the epic's build records in `Review`, find its PR from its
+  `PR` field, or with `gh pr list --state merged --search "TARO-<ID> in:title"` when that is empty.
+  With no epic, do only the current build record. For a merged one:
   - **First retire the `Decided` items its record delivers and apply its `Reshapes` to `Shape`**, per
     `Tabs` in `epic-authoring.md`, and read the epic back.
   - **Only then set `Status` `Done` and `Finished Date` to its merge date**, so a failed retire is
     retried on the next run.
-- **Create a record**: per `Build records` in `epic-authoring.md`, from the lines given.
+- **Create a record**: per `Build records` in `epic-authoring.md`, from the lines given. When a record
+  in `In Progress` or `Review` already covers the same work, create nothing and return it as a
+  question.
+- **Update the record**: write each changed part given over the current record's own.
 - **Check Delivers**: compare the current record's `Delivers` with what the build actually delivers.
   - **Drop any item it no longer does in full.**
   - **Add each `Decided` item it delivers in full that `Delivers` lacks**, checked or not, verbatim.
-- **Set Status**: on the current record.
+- **Set Status**: on the current record, with its `PR` when given one.
 
 ## Report
 

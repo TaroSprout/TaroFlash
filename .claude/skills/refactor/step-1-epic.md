@@ -1,6 +1,6 @@
 Find the single highest-value refactor in what the epic at <epic-url> has already built.
 
-Read the epic per `.claude/skills/epic/read.md`, with `<base>` as the base branch, and follow its
+Read the epic per `.claude/skills/epic/read.md`, with `<base>` as the base, and follow its
 `Ownership` rules.
 
 - **The built part** is what `Shape` describes, minus everything still planned and every part a
@@ -10,8 +10,8 @@ Read the epic per `.claude/skills/epic/read.md`, with `<base>` as the base branc
 - **The feature filter is `<feature>`.** When it names a feature, the scope is where that feature
   overlaps the built part; when it is `none`, the scope is the whole built part.
 - **Answer the brief in `.claude/skills/refactor/step-1.md`** with this scope as the feature's full
-  bounds.
-- **End the proposal with its `Done when` criteria**, product-observable, one pass/fail line each.
+  bounds and `<base>` as its base.
+- **Make each `Done when` criterion product-observable.**
 - **Name each `Shape` edit the refactor makes**, one line each, as the new `Shape` text and the
   text it replaces; a refactor that leaves `Shape` accurate names none.
 

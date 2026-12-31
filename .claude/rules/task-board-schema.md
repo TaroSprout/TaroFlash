@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-03T00:00:00Z
+lastUpdated: 2026-12-31T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 paths:
   - '.claude/rules/epic-authoring.md'
@@ -85,7 +85,11 @@ Task Board rows are build records (→ [`epic-authoring`](./epic-authoring.md#bu
 
 ### Written fields
 
-- **`Epic`** — relation to the Epic Board, **single** (limit 1).
+- **`Epic`** — relation to the Epic Board, **single** (limit 1); blank for a job with no epic.
+- **`Kind`** — `select`: `Build` · `Refactor` · `Jam`, the skill that made the record.
+- **`Touches`** — text, the areas of the app the work changes, comma-separated; other jobs read it to
+  stay clear.
+- **`PR`** — `url`, the build's pull request.
 - **`Finished Date`** — `date`, the build's PR merge date.
 - **`ID`** — read-only `auto_increment`. **Never set it.** A record is referred to as `TARO-<n>`.
 

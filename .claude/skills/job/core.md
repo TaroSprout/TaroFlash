@@ -1,0 +1,139 @@
+# Job
+
+What `/build`, `/refactor`, and `/jam` do the same way around their own work: start, stay out of each
+other's way, open PRs, and clean up. One session is one job. This folder holds no `SKILL.md` on
+purpose — nothing invokes it except those three.
+
+**Every git step below that `job.sh` covers goes through [`job.sh`](./job.sh)**, run by its absolute
+path; run it bare for its commands. It refuses rather than forces: when it exits non-zero, report
+what it printed, and never do by hand what it refused.
+
+## Start
+
+1. **Sweep**, below. It also fetches `origin` and brings local `master` up to date.
+2. **[Check for overlap](#overlap).**
+3. **Take `<base>`**: `origin/master`. When the work needs code that only an open PR holds, it is
+   `origin/<that PR's branch>` instead, and the job's PR stacks on that branch. Say so in one line.
+4. **Stay read-only**, on [`<base>`](./base.md), until [Claim](#claim).
+
+## Sweep
+
+Finish what closed while the app was off:
+
+1. Run `job.sh sync`, and pass on its line only when it left `master` alone.
+2. Run `job.sh list`. A job is finished when it has a PR and every one is `MERGED` or `CLOSED`. Leave
+   every other job alone.
+3. For each finished job, look its `session` up with `list_sessions`. When it is `working` or
+   `needs_input`, leave it; it closes itself. Otherwise [close](#close) it from here, archiving that
+   session instead of this one.
+
+## Overlap
+
+Read the Task Board rows in `In Progress` or `Review` with their `Touches`, the titles of the other
+unarchived sessions (`list_sessions`), and `job.sh list`. A session's title is the only sign of a job
+that hasn't claimed yet.
+
+- **Pick work that no other job touches.**
+- **When the overlap can't be avoided, say so in one line** naming the other job, and carry on.
+
+## Claim
+
+A `/build` or `/refactor` claims when the user approves its plan, a `/jam` at its first code change:
+
+1. **Check for overlap again.** New overlap goes to the user before anything is created.
+2. **Create the build record** through [the epic agent](../epic/core.md#the-epic-agent), and wait for
+   its ID.
+3. **Create the worktree**: `job.sh start <branch> <base>`, the branch named per
+   [`git-workflow`](../../rules/git-workflow.md#branch-names). When it fails, have the record set to
+   `Won't Do` and stop.
+4. **Move in**: `EnterWorktree` with the `path` it printed, confirm with
+   `git rev-parse --show-toplevel`, then run `vp install`.
+5. **Remember who owns it**: `job.sh set <worktree> record <TARO-ID and URL>`, and
+   `job.sh set <worktree> session <id>` with the `sessionId` that `get_session` returns for `self`.
+
+**Name the session** with `set_session_title` as soon as the work is known — on proposal approval, or
+at the start for `--chat` and `/jam`: `<epic, when there is one> <kind>: <the work in 2–4 words>`,
+such as `EPIC-88 build: box row`.
+
+## Database changes
+
+Every worktree shares the one local database.
+
+- **Take the slot before writing a migration**: `job.sh lock migrations <worktree>`. Its PR's merge
+  gives it back.
+- **When another job holds it, do everything that needs no migration first**, say what you are
+  waiting for, then retry with `job.sh lock migrations <worktree> 540` in the background.
+- **Once you hold it, merge `origin/master` in before `supabase migration up --local`**, so the
+  migrations already applied are in your tree.
+- **When the PR closes without merging, take its migrations back out before closing the job**: run
+  the SQL that undoes them against the local database, mark each with
+  `supabase migration repair --status reverted --local <version>`, then
+  `job.sh unlock migrations <worktree>`. When one can't be undone, stop and report.
+- **The local edge functions are the ones the user's own checkout serves.** When the job changes
+  one, say at the build stop that the running link doesn't use it.
+
+## Running link
+
+- **`job.sh serve <worktree>`** prints the link, starting the server when it isn't up. Add the path of
+  the screen that changed.
+- **The server stays up until the job closes.** Run `serve` again before repeating the link, since the
+  app closing can take the server with it.
+- **Only email sign-in works on this link** — the auth redirect allows port 5173 alone.
+
+## Open a PR
+
+No sign-off for a `/build` or `/refactor` PR; a `/jam` opens one when the user asks.
+
+1. **Follow [`prepare-pr`](../prepare-pr/SKILL.md)** from the worktree, with `--base` when the job is
+   stacked, and with `--ticket <ID> --ticket-url <URL>` and `--acceptance <path>` pointing at a file
+   of the record's `Done when` lines.
+2. **`job.sh pr <worktree> <url>`.**
+3. **Have the epic agent set the record's `Status` to `Review` and its `PR`.**
+4. **Watch for the close**: `job.sh watch <worktree>` with `run_in_background`, one watch per job.
+   Start it again when it ends without printing a PR, and after adding another PR.
+
+**Never merge or close a PR, and never turn on auto-merge** — both are the user's.
+
+After it opens:
+
+- **CI failures, conflicts, and review comments** wake the job; handle them per
+  [`prepare-pr`'s Step 10](../prepare-pr/SKILL.md), in the background, without a stop.
+- **The user's feedback lands as new commits pushed to the same PR.** Run `prepare-pr`'s Step 6
+  gate and `node scripts/guards/run.ts` before each push, and update the PR body when what the PR
+  does has changed. When that changes what the record says, have the epic agent
+  update it too.
+
+## Close
+
+When the watch prints a merged or closed PR:
+
+1. **Write it to Notion.** Merged: have the epic agent close merged builds. Closed: have it set the
+   record's `Status` to `Won't Do`. Once it reports the write landed, or was already there, run
+   `job.sh recorded <worktree> <url>`.
+2. **When the job has another open PR, start the watch again and stop here.**
+3. **Leave the worktree**: `ExitWorktree` with `action: "keep"`.
+4. **`job.sh close <worktree>`.** It stops the server, checks for uncommitted and unpushed work,
+   updates local `master`, then removes the worktree and its branches. When it refuses, report why
+   and stop: don't archive.
+5. **Archive**: `archive_session` with `self`. Leave the app's own auto-archive off, since it would
+   skip these steps.
+
+When the user drops a job that has no PR, have its record set to `Won't Do`, stop its server, and
+leave the worktree, naming its path.
+
+## Stops
+
+A stop is a message that waits on the user.
+
+- **Five lines at most**, copy options and fog options aside, ending with the one thing needed from
+  them.
+- **Never paste a subagent's report or the plan.** Give detail when they ask for it.
+- **Between stops, say nothing that needs no answer.**
+- **Repeat the running link and the PR link at every stop once they exist.**
+
+```text
+Built: boxes now sit in a row you can drag.
+Try it: http://localhost:5180/game.html
+PR: https://github.com/…/pull/1112 (CI running)
+Need from you: try the drag, then merge or tell me what to change.
+```

@@ -2,8 +2,8 @@ Plan this change:
 
 <proposal>
 
-Answer the brief in `.claude/skills/plan-build/plan.md` with this change as its proposal and
-<plan-path> as its plan path.
+Answer the brief in `.claude/skills/plan-build/plan.md` with this change as its proposal,
+`<base>` as its base, and <plan-path> as its plan path.
 
 The change is one build of the epic at <epic-url>. Before planning, read the epic per
 `.claude/skills/epic/read.md` and follow its `Ownership` rules.

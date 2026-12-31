@@ -15,6 +15,10 @@ Read the epic per `.claude/skills/epic/read.md`, with `<base>` as the base branc
   in the `Fog` tab, a place where `Shape` and the code on `<base>` disagree, or two epic items that
   contradict each other. Two conflicting `Decided` items are not fog: `Decided` is append-only, so
   the later one wins.
+- **Another job is already on each of these**: <taken>. Pick a piece that touches none of them; when
+  every piece does, pick the one that overlaps least and name the overlap.
+- **A piece that waits only on code in an open PR isn't blocked** — scope it on that PR's branch and
+  name the PR.
 - **A piece is blocked** when it, or an unbuilt piece it needs, waits on fog or on a neighbour's part
   that isn't on `<base>`.
 - **Pick the piece that has to land before the most other remaining work from the buildable pieces
