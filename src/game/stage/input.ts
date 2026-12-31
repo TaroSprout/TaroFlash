@@ -2,13 +2,15 @@ import { onMounted, type Ref } from 'vue'
 import { useGestures, type DragResult } from '@/composables/ui'
 import type { Arrangement, Drag, StageObject } from './arrangement'
 import type { Director } from './director'
+import { usePress } from './press'
 import { swipeDirection, type SwipeDirection } from './swipe'
+import { useTrackInput } from './track-input'
 
-type Travel = Pick<DragResult, 'dx' | 'dy'>
+type Travel = Pick<DragResult, 'x' | 'dx' | 'dy'>
 
 const TAP_SLOP = 10
 
-function lockTravel({ dx, dy }: Travel, drag?: Drag): Travel {
+function lockTravel({ dx, dy }: Travel, drag?: Drag) {
   return { dx, dy: drag?.axis === 'x' ? 0 : dy }
 }
 
@@ -18,9 +20,9 @@ export function useStageInput(
   arrangement: () => Arrangement
 ) {
   const gestures = useGestures()
+  const pressed = usePress(arrangement)
+  const track_input = useTrackInput(arrangement)
 
-  let pressed_id: string | null = null
-  let target_id: string | null = null
   let strayed = false
   let aim: SwipeDirection | null = null
 
@@ -30,29 +32,20 @@ export function useStageInput(
     gestures.register(stage.value, { onStart: start, onMove: move, onEnd: end, onCancel: drop })
   })
 
-  function clearPress() {
-    pressed_id = null
-  }
-
-  function press(id: string) {
-    pressed_id = id
-  }
-
-  function findTarget() {
-    return arrangement().find(({ id }) => id === target_id)
-  }
-
-  function start() {
+  function start({ x }: Pick<Travel, 'x'>) {
     strayed = false
     aim = null
-    target_id = pressed_id
 
-    const target = findTarget()
-    if (target?.onSwipe) director.pickUp(target)
+    const target = pressed.take()
+    if (target?.ride && pressed.isOnCloth()) track_input.pickUpBeside(target.ride, x)
+    else if (target?.ride) track_input.pickUp(target.ride, x)
+    else if (target?.onSwipe) director.pickUp(target)
   }
 
   function follow(travel: Travel, target?: StageObject) {
     strayed ||= Math.abs(travel.dx) >= TAP_SLOP || Math.abs(travel.dy) >= TAP_SLOP
+
+    if (target?.ride) track_input.carry(target.ride, travel.x)
 
     const { dx, dy } = lockTravel(travel, target?.drag)
     director.carry(dx, dy)
@@ -61,7 +54,7 @@ export function useStageInput(
   }
 
   function move(travel: Travel) {
-    const target = findTarget()
+    const target = pressed.target()
     const direction = follow(travel, target)
 
     if (direction === aim) return
@@ -71,23 +64,32 @@ export function useStageInput(
   }
 
   function checkHold() {
-    if (!findTarget()?.onSwipe) drop()
+    const target = pressed.target()
+
+    if (!target?.ride && !target?.onSwipe) drop()
   }
 
   function drop() {
+    track_input.giveBack()
+
     const latest = arrangement()
     director.letGo(latest)
   }
 
   function end(travel: Travel) {
-    const target = findTarget()
+    const target = pressed.target()
     const direction = follow(travel, target)
+
+    if (strayed) track_input.letGo()
     drop()
 
-    if (!strayed) return target?.onTap?.()
+    if (!strayed) return pressed.isOnCloth() ? undefined : target?.onTap?.()
 
     if (direction) target?.onSwipe?.(direction)
   }
 
-  return { clearPress, press, checkHold }
+  const { clear: clearPress, press, pressCloth } = pressed
+  const { scroll } = track_input
+
+  return { clearPress, press, pressCloth, checkHold, scroll }
 }

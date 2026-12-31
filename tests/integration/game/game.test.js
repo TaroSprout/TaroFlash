@@ -562,13 +562,29 @@ describe('the sample table', () => {
     mountStage(() => h(SampleRound, { opens_at: TABLE }))
     measureScreen()
     await nextTick()
-    expect(stage.order).toEqual(['Biology', 'Guitar', 'History', 'Chinese'])
+    expect(stage.order).toEqual(['Chinese', 'Biology', 'Guitar', 'History'])
     expect(game.controls.action.label.text()).toBe('Study')
 
     await game.controls.action.trigger('click')
 
     expect(stage.order).toContain('The Fool')
     expect(shownCounts()).toEqual(['1,234', formatCount(sampleRun().fortune)])
+  })
+
+  test.each([
+    ['the bare cloth moves the row', 600, -60],
+    ['the pouch leaves it alone', 100, 0]
+  ])('a drag from %s', async (_, y, moved) => {
+    mountStage(() => h(SampleRound, { opens_at: TABLE }))
+    measureScreen()
+    await nextTick()
+    const before = stage.pose_of('Chinese').x
+    vi.advanceTimersByTime(1)
+
+    const finger = pointerDown(stage.root.element, { x: 380, y })
+    finger.move({ x: 320, y })
+
+    expect(stage.pose_of('Chinese').x - before).toBeCloseTo(moved, 0)
   })
 })
 

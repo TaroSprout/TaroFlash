@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { rowSpots, studySpot } from '@/game/scenes/table/box-spots'
+import { isNearlySettled, rowSpots, studySpot } from '@/game/scenes/table/box-spots'
 
 const BODY = { width: 230, height: 445.87 }
 const LID_RISE = 79.78
@@ -15,10 +15,10 @@ const MOCKS = [
   ['the closed Duo', DUO_CLOSED, [138.4, 104.3, 12.8, 21.6]]
 ]
 
-function drawnBox(space, steps) {
-  const { x, y, scale } = rowSpots(space)(steps)
+function drawnBox(spots, steps) {
+  const { x, y, scale } = spots(steps)
   const half = { width: (BODY.width * scale) / 2, height: (BODY.height * scale) / 2 }
-  const lid = steps === 0 ? LID_RISE * scale : 0
+  const lid = isNearlySettled(steps) ? LID_RISE * scale : 0
 
   return {
     left: x - half.width,
@@ -28,8 +28,8 @@ function drawnBox(space, steps) {
   }
 }
 
-function clearsPouch(space, steps) {
-  const { right, top } = drawnBox(space, steps)
+function clearsPouch(space, spots, steps) {
+  const { right, top } = drawnBox(spots, steps)
   const pouch = { left: space.width - 81, bottom: space.sidebar > 0 ? 209 : 123 }
   const clear = POUCH_GAP - 0.001
 
@@ -38,7 +38,8 @@ function clearsPouch(space, steps) {
 
 describe('rowSpots', () => {
   test.each(MOCKS)('matches the mocked sizes and gaps on %s', (_, space, mocked) => {
-    const [selected, next, last] = [0, 1, 2].map((steps) => drawnBox(space, steps))
+    const spots = rowSpots(space)
+    const [selected, next, last] = [0, 1, 2].map((steps) => drawnBox(spots, steps))
     const drawn = [
       selected.right - selected.left,
       next.right - next.left,
@@ -70,7 +71,17 @@ describe('rowSpots', () => {
     }
   })
 
-  test('keeps every box 8px from the pouch', () => {
+  test('half a step out, a box is half-way between both sizes, and the gap between both gaps', () => {
+    const spots = rowSpots(MOCKS[0][1])
+    const [left, right, next] = [-0.5, 0.5, 1.5].map((steps) => drawnBox(spots, steps))
+
+    expect(right.right - right.left).toBeCloseTo((230 + 168) / 2)
+    expect(right.left - left.right).toBeCloseTo(40)
+    expect(next.left - right.right).toBeCloseTo((40 + 24) / 2)
+  })
+
+  test('keeps every box 8px from the pouch wherever the row is', () => {
+    const everywhere = Array.from({ length: 101 }, (_, index) => index / 20 - 2)
     const screens = [DUO_CLOSED]
 
     for (let width = 320; width <= 1920; width += 40) {
@@ -78,11 +89,24 @@ describe('rowSpots', () => {
         screens.push({ width, height, sidebar: 0 })
     }
 
-    const too_close = screens.filter((space) =>
-      [-1, 0, 1, 2].some((steps) => !clearsPouch(space, steps))
-    )
+    const too_close = screens.filter((space) => {
+      const spots = rowSpots(space)
+
+      return everywhere.some((steps) => !clearsPouch(space, spots, steps))
+    })
 
     expect(too_close).toEqual([])
+  })
+})
+
+describe('isNearlySettled', () => {
+  test.each([
+    [0, true],
+    [-0.1, true],
+    [0.11, false],
+    [1, false]
+  ])('%f of a step from the centre is %s', (steps, nearly) => {
+    expect(isNearlySettled(steps)).toBe(nearly)
   })
 })
 

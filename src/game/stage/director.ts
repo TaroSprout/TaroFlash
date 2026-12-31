@@ -1,10 +1,8 @@
-import { gsap } from 'gsap'
+import type { gsap } from 'gsap'
 import { useMotionStore } from '@/stores/motion'
-import { DURATIONS } from '@/utils/motion/vocabulary'
 import { hasSameValues } from '@/utils/object'
 import type { Arrangement, Move, Placement, StageObject } from './arrangement'
-
-type Pose = Omit<Placement, 'depth'>
+import { DEFAULT_MOVE, place, POSE_KEYS, poseNow, travel, type Pose } from './pose'
 
 type Held = {
   placement: Pose
@@ -16,34 +14,6 @@ type Held = {
 type Carried = { el: HTMLElement; from: Pose; tilt_per_px: number }
 
 export type Director = ReturnType<typeof useDirector>
-
-const POSE_KEYS = ['x', 'y', 'tilt', 'scale'] as const
-
-export const DEFAULT_MOVE: Move = { duration: DURATIONS[300].s, ease: 'out' }
-
-const CENTRED = { xPercent: -50, yPercent: -50 }
-
-function poseOf({ x, y, tilt, scale }: Pose) {
-  return { x, y, rotation: tilt, scale }
-}
-
-function poseNow(el: HTMLElement): Pose {
-  const read = gsap.getProperty(el) as (property: string) => number
-
-  return { x: read('x'), y: read('y'), tilt: read('rotation'), scale: read('scale') }
-}
-
-function place(el: HTMLElement, placement: Pose) {
-  const pose = poseOf(placement)
-
-  return gsap.set(el, { ...CENTRED, ...pose })
-}
-
-function travel(el: HTMLElement, placement: Pose, { duration, ease, delay, onStart }: Move) {
-  const pose = poseOf(placement)
-
-  return gsap.to(el, { ...pose, duration, ease, delay, onStart })
-}
 
 function moveOf({ journey, drag }: StageObject, { to, is_loose }: Held): Move | null {
   if (journey && journey.to !== to) return journey

@@ -142,7 +142,7 @@ describe('box', () => {
     }
   )
 
-  test('selected while hovered, holds its lid up when it leaves the pointer, then opens', async () => {
+  test('selected off the centre while hovered, its lid never falls, even once it leaves the pointer', async () => {
     mountBox('honey', 'closed')
     const lift = () => rectOf(box.root).top - rectOf(box.lid.wood).top
     await userEvent.hover(box.root.element)
@@ -150,13 +150,15 @@ describe('box', () => {
     const lifts = []
     const watch = () => lifts.push(lift())
 
-    await box.setProps({ look: 'selected' })
+    await box.setProps({ look: 'selected', is_off_centre: true })
     box.root.element.style.translate = '600px'
-    gsap.ticker.add(watch)
     await userEvent.unhover(box.root.element)
+    gsap.ticker.add(watch)
+    await box.setProps({ is_off_centre: false })
     await expect.poll(lift).toBeCloseTo(LID_TRAVEL, 1)
     gsap.ticker.remove(watch)
 
+    expect(lifts.length).toBeGreaterThan(5)
     expect(Math.min(...lifts)).toBeGreaterThan(9.9)
     lifts.slice(1).forEach((height, index) => expect(height).toBeGreaterThan(lifts[index] - 0.1))
   })
