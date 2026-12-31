@@ -1,60 +1,91 @@
-type SwipePhase = 'pulling' | 'letting-go' | 'leftover'
+import { recentSpeed } from './recent-speed'
+import { scrollMomentum } from './scroll-momentum'
 
-const FALLS_IN_A_ROW = 3
-const FALLEN_TO = 0.8
-const SMALLEST_SWIPE = 8
-const PICKS_UP = { times: 1.5, plus: 3 }
+type Asked = { does: 'pull' | 'let-go' | 'nothing' } | { does: 'step'; by: number }
+
+const TURNS_BY = 5
+const WHEEL_NOTCH = 80
+const FLING = { from: 3000, per_stop: 1500 }
 
 export function scrollSwipe() {
+  const recent = recentSpeed()
+  const momentum = scrollMomentum()
+
   let way = 0
-  let last = 0
-  let peak = 0
-  let falls = 0
-  let quietest: number | null = null
+  let scrolled = 0
+  let steps = 0
 
   function restart() {
+    recent.restart()
+    momentum.restart()
     way = 0
-    last = 0
-    peak = 0
-    falls = 0
-    quietest = null
+    scrolled = 0
+    steps = 0
   }
 
-  function read(distance: number): SwipePhase {
+  function read(distance: number): Asked {
+    if (isNewSwipe(distance)) restart()
+
+    const was_let_go = momentum.hasLetGo()
+
+    note(distance)
+
+    if (was_let_go) return { does: 'nothing' }
+    if (steps > 0) return momentum.hasLetGo() ? { does: 'nothing' } : fling()
+
+    return { does: momentum.hasLetGo() ? 'let-go' : 'pull' }
+  }
+
+  function readNotch(distance: number): Asked {
+    const is_notch = way === 0 && Math.abs(distance) >= WHEEL_NOTCH
+
+    if (!is_notch) return read(distance)
+
+    note(distance)
+
+    return stepTo(1)
+  }
+
+  function note(distance: number) {
     const size = Math.abs(distance)
 
-    if (Math.sign(distance) !== way || isPickingUp(size)) restart()
-
-    way = Math.sign(distance)
-
-    if (quietest !== null) {
-      quietest = Math.min(quietest, size)
-
-      return 'leftover'
-    }
-
-    falls = size < last ? falls + 1 : 0
-    last = size
-    peak = Math.max(peak, size)
-
-    if (!isDyingDown(size)) return 'pulling'
-
-    quietest = size
-
-    return 'letting-go'
+    way = way || Math.sign(distance)
+    scrolled += distance
+    recent.note(scrolled)
+    momentum.note(size)
   }
 
-  function isPickingUp(size: number): boolean {
-    return quietest !== null && size > quietest * PICKS_UP.times + PICKS_UP.plus
+  function fling(): Asked {
+    const speed = recent.read()
+    const over = Math.max(Math.abs(speed) - FLING.from, 0)
+    const extra = Math.floor(over / FLING.per_stop)
+
+    return stepTo(1 + extra)
   }
 
-  function isDyingDown(size: number): boolean {
-    return peak >= SMALLEST_SWIPE && falls >= FALLS_IN_A_ROW && size < peak * FALLEN_TO
+  function stepTo(reached: number): Asked {
+    const by = reached - steps
+
+    if (by <= 0) return { does: 'nothing' }
+
+    steps = reached
+
+    return { does: 'step', by: by * way }
   }
 
-  function hasLetGo(): boolean {
-    return quietest !== null
+  function gaveWay() {
+    steps = 1
   }
 
-  return { restart, read, hasLetGo }
+  function isNewSwipe(distance: number): boolean {
+    const size = Math.abs(distance)
+    const is_turning = way !== 0 && Math.sign(distance) !== way
+    const is_pulling = steps === 0 && !momentum.hasLetGo()
+
+    if (is_turning) return is_pulling || size > TURNS_BY
+
+    return momentum.isPickedUpBy(size)
+  }
+
+  return { restart, read, readNotch, gaveWay, hasLetGo: momentum.hasLetGo }
 }

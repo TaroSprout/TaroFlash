@@ -4,7 +4,9 @@ import { recentSpeed } from './recent-speed'
 
 export type SlotPull = ReturnType<typeof slotPull>
 
-export function slotPull(feel: () => Feel) {
+const STRETCHES_TO = 4
+
+export function slotPull(feel: () => Feel, isLast: (way: number) => boolean) {
   const recent = recentSpeed()
 
   let held_from = 0
@@ -36,9 +38,15 @@ export function slotPull(feel: () => Feel) {
 
   function offset(): number {
     const { hold, give } = feel()
-    const strain = Math.min(Math.abs(pulled) / hold, 1)
+    const way = Math.sign(pulled)
+    const distance = Math.abs(pulled)
 
-    return Math.sign(pulled) * give * (1 - (1 - strain) ** 2)
+    if (isLast(way))
+      return (way * give * STRETCHES_TO * distance) / (distance + (STRETCHES_TO * hold) / 2)
+
+    const strain = Math.min(distance / hold, 1)
+
+    return way * give * (1 - (1 - strain) ** 2)
   }
 
   function stopsCarried(speed: number): number {
