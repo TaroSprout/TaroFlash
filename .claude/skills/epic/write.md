@@ -34,6 +34,8 @@ order, then the record work. Where either is `none`, skip it.
 Before any other edit to an epic's page, whatever the edit is for, sort its `Decided` tab as `Tabs` in
 `epic-authoring.md` lays it out:
 
+- **Before moving anything, delete the older of any two items that conflict**, by the order `read.md`
+  gives — moving an item loses its place in that order.
 - **Move each checked item outside the `Checked` toggle to the end of the toggle**, and each unchecked
   item inside it to the end of the unchecked list.
 - **Never change a moved item's text or its checkbox.**
@@ -79,7 +81,8 @@ Before any other edit to an epic's page, whatever the edit is for, sort its `Dec
   - **First retire the `Decided` items its record delivers and apply its `Reshapes` to `Shape`**, per
     `Tabs` in `epic-authoring.md`, and read the epic back.
   - **Then put each `Shape` section that is now wholly built in the built form**, per `Tabs` in
-    `epic-authoring.md`, judging it against the code on `origin/master` as well as the epic.
+    `epic-authoring.md`, judging it against the code on `origin/master` as well as the epic. Run
+    `git fetch origin master` first, so the merged build is in it.
   - **Only then set `Status` `Done` and `Finished Date` to its merge date**, so a failed retire is
     retried on the next run.
 - **Create a record**: per `Build records` in `epic-authoring.md`, from the lines given. When a record
