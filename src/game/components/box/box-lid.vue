@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import LidArt from './lid-art.vue'
 import { LID_DRAWING } from './lid-drawings'
 import { LID_EDGE_FADE, LID_NUDGE, LID_SHIFT, NAME_SHIFT } from './lid-slide'
-import { BOX_LOOKS, viewBoxOf, type BoxLook } from './looks'
+import { BODY, LID, LID_NAME, LID_RISE, viewBoxOf, type BoxLook } from './size'
 
 type BoxLidProps = {
   look: BoxLook
@@ -12,18 +12,12 @@ type BoxLidProps = {
 
 const { look, name } = defineProps<BoxLidProps>()
 
-const size = computed(() => BOX_LOOKS[look])
-
-const place = computed(() => {
-  const { lid, wood } = size.value
-
-  return {
-    left: `${lid.x - wood.x}px`,
-    top: `${lid.y - wood.y}px`,
-    width: `${lid.width}px`,
-    height: `${lid.height}px`
-  }
-})
+const place = computed(() => ({
+  left: `${LID.x - BODY.x}px`,
+  top: `${-(look === 'opened' ? LID_RISE.up : LID_RISE.ajar)}px`,
+  width: `${LID.width}px`,
+  height: `${LID.height}px`
+}))
 </script>
 
 <template>
@@ -41,7 +35,7 @@ const place = computed(() => {
     <p
       data-testid="box__name"
       class="absolute inset-x-0 text-center font-display leading-none whitespace-nowrap text-box-ink"
-      :style="[{ top: `${size.name.top}px`, fontSize: `${size.name.size}px` }, NAME_SHIFT]"
+      :style="[{ top: `${LID_NAME.top}px`, fontSize: `${LID_NAME.size}px` }, NAME_SHIFT]"
     >
       {{ name }}
     </p>

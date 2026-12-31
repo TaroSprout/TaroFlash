@@ -1,7 +1,7 @@
 import '@/styles/main.css'
 import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
 import { userEvent } from 'vite-plus/test/browser'
-import { LID_TRAVEL } from '@/game/components/box/looks'
+import { LID_RISE } from '@/game/components/box/size'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { Box } from '@tests/support/game/components/box/box'
 
@@ -135,7 +135,7 @@ describe('box', () => {
 
   test.each([
     ['closed', 0],
-    ['selected', LID_TRAVEL]
+    ['selected', LID_RISE.ajar]
   ])("when %s, holds the lid's top %f above the body's", (look, raised) => {
     mountBox('honey', look)
 
@@ -171,7 +171,7 @@ describe('box', () => {
     const lifts = liftsWhileOpening(lift)
 
     expect(lifts[0]).toBeCloseTo(10, 1)
-    expect(lifts.at(-1)).toBeCloseTo(LID_TRAVEL, 1)
+    expect(lifts.at(-1)).toBeCloseTo(LID_RISE.ajar, 1)
     lifts.slice(1).forEach((height, index) => expect(height).toBeGreaterThan(lifts[index] - 0.1))
   })
 

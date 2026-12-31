@@ -28,16 +28,20 @@ describe('box', () => {
     expect(box.lid.name.text()).toBe('Biology')
   })
 
-  test.each(LOOKS)('stacks the back, the ledge, the lid, then the front when %s', (look) => {
-    const box = mountBox(look)
+  test.each(LOOKS)(
+    'stacks the back, the peek, the ledge, the lid, then the front when %s',
+    (look) => {
+      const box = mountBox(look)
 
-    expect(box.layers.map((layer) => layer.attributes('data-testid'))).toEqual([
-      'box__back',
-      'box__ledge',
-      'box__lid',
-      'box__front'
-    ])
-  })
+      expect(box.layers.map((layer) => layer.attributes('data-testid'))).toEqual([
+        'box__back',
+        'box__peek',
+        'box__ledge',
+        'box__lid',
+        'box__front'
+      ])
+    }
+  )
 
   test.each(LOOKS)('keeps its cards drawn when %s, for the lid to slide over', (look) => {
     expect(mountBox(look).cards).toHaveLength(5)
@@ -46,7 +50,7 @@ describe('box', () => {
   test.each([
     ['closed', '230px', '445.87px'],
     ['selected', '230px', '445.87px'],
-    ['opened', '291.39px', '564.88px']
+    ['opened', '230px', '445.87px']
   ])('when %s, is the size of its wood', (look, width, height) => {
     const { style } = mountBox(look).root.element
 
@@ -79,11 +83,11 @@ describe('box', () => {
 
   test.each([
     [0, []],
-    [1, ['401.13']],
-    [2, ['315', '401.13']],
-    [3, ['229', '315', '401.13']],
-    [4, ['143', '229', '315', '401.13']],
-    [5, ['143', '229', '315', '401.13']]
+    [1, ['395.94']],
+    [2, ['327.95', '395.94']],
+    [3, ['260.07', '327.95', '395.94']],
+    [4, ['192.19', '260.07', '327.95', '395.94']],
+    [5, ['192.19', '260.07', '327.95', '395.94']]
   ])('fills the places from the front with %i groups, up to four', (count, tops) => {
     const groups = [...GROUPS, { name: 'Sport' }].slice(0, count)
     const box = mountBox('opened', { groups })
@@ -104,9 +108,9 @@ describe('box', () => {
   })
 
   test.each([
-    [0, '401.13'],
-    [1, '315'],
-    [4, '58']
+    [0, '395.94'],
+    [1, '327.95'],
+    [4, '125.1']
   ])('gives loose cards a plain divider at the back of %i groups', (count, top) => {
     const box = mountBox('opened', { groups: GROUPS.slice(0, count), loose: true })
 

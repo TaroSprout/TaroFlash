@@ -2,13 +2,13 @@ import { gsap } from 'gsap'
 import { onBeforeUnmount, onMounted, onUpdated, type Ref } from 'vue'
 import { DEFAULT_MOVE } from '@/game/stage'
 import { useMotionStore } from '@/stores/motion'
-import { LID_TRAVEL } from './looks'
+import { LID_RISE } from './size'
 
 const LID_OPEN = '--box-lid-open'
 const SHUT = `(1 - var(${LID_OPEN}))`
 const SHUT_NAME = { drop: 8.4, growth: 0.11 }
 
-export const LID_SHIFT = { transform: `translateY(calc(${SHUT} * ${LID_TRAVEL}px))` }
+export const LID_SHIFT = { transform: `translateY(calc(${SHUT} * ${LID_RISE.ajar}px))` }
 
 export const LID_EDGE_FADE = { opacity: `var(${LID_OPEN})` }
 

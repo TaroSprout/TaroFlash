@@ -14,7 +14,7 @@ const { cards, shade } = defineProps<BoxCardsProps>()
       :key="card"
       data-testid="box__card"
       :d="card"
-      stroke-width="0.88"
+      stroke-width="0.69"
       stroke-linejoin="round"
       class="fill-box-card stroke-box-sliver-edge"
     />

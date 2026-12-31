@@ -1,4 +1,4 @@
-import { BOX_LOOKS, LID_TRAVEL } from '@/game/components/box/looks'
+import { BODY, LID_RISE } from '@/game/components/box/size'
 import { POUCH_GAP, pouchCorner } from '@/game/fixture-places'
 import type { Placement, Spot, TableSpace } from '@/game/stage'
 import { clamp } from '@/utils/clamp'
@@ -21,7 +21,6 @@ const DUO_LANDSCAPE_WIDTH = 951
 const SHORT_HEIGHT = 678
 const TALL_HEIGHT = 844
 
-const BODY = BOX_LOOKS.selected.wood
 const SMALLEST_FIT = 0.25
 const NEARLY_SETTLED = 0.1
 const STUDY_FROM_BOTTOM = 60.5
@@ -99,7 +98,7 @@ function fitBesidePouch(size: RowSize, space: TableSpace): number {
     return Math.max(below, beside)
   }
 
-  const open_fit = tightestFit(LID_TRAVEL, { from: 0, to: NEARLY_SETTLED })
+  const open_fit = tightestFit(LID_RISE.ajar, { from: 0, to: NEARLY_SETTLED })
   const shut_fit = tightestFit(0, { from: NEARLY_SETTLED, to: 1 })
   const closed_fit = fitsAt(1, 0).below
   const fit = Math.min(closed_fit, open_fit, shut_fit)

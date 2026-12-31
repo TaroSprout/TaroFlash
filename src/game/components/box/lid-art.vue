@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import HandAndEye from './hand-and-eye.vue'
 import { BOTTOM_CORNERS, LID_DRAWING, THUMB_NOTCH, TOP_CORNERS } from './lid-drawings'
-import { viewBoxOf } from './looks'
+import { viewBoxOf } from './size'
 </script>
 
 <template>

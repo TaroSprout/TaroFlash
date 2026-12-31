@@ -1,26 +1,24 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { FRONT_DRAWINGS } from './body-drawings'
-import { BOX_LOOKS, viewBoxOf, type BoxLook } from './looks'
+import { LEDGE_DRAWING } from './body-drawings'
+import { BODY, viewBoxOf, type BoxLook } from './size'
 
 type BoxLedgeProps = {
   look: BoxLook
 }
 
 const { look } = defineProps<BoxLedgeProps>()
-
-const ledge = computed(() => FRONT_DRAWINGS[look].ledge)
 </script>
 
 <template>
   <svg
     data-testid="box__ledge"
-    :viewBox="viewBoxOf(BOX_LOOKS[look].wood)"
+    :viewBox="viewBoxOf(BODY)"
     aria-hidden="true"
     class="overflow-visible"
   >
-    <path :d="ledge.rim" class="fill-(--box-rim)" />
-    <path :d="ledge.groove" class="fill-(--box-joint)" />
-    <path :d="ledge.wood" class="fill-(--box-lid)" />
+    <path :d="LEDGE_DRAWING.rim" class="fill-(--box-rim)" />
+    <path :d="LEDGE_DRAWING.groove" class="fill-(--box-joint)" />
+    <path v-if="look !== 'opened'" :d="LEDGE_DRAWING.groove_top" class="fill-(--box-joint)" />
+    <path :d="LEDGE_DRAWING.wood" class="fill-(--box-lid)" />
   </svg>
 </template>
