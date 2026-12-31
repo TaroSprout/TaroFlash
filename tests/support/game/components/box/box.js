@@ -44,6 +44,22 @@ export class Box extends Section {
     return this.el('shadow')
   }
 
+  get lid_shadow() {
+    return this.el('lid-shadow')
+  }
+
+  get far_end() {
+    return this.el('far-end')
+  }
+
+  get peek() {
+    return this.el('peek')
+  }
+
+  get inside() {
+    return this.el('inside')
+  }
+
   get cards() {
     return this.all('card')
   }

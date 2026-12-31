@@ -132,6 +132,22 @@ describe('box', () => {
     expect(box.text()).toBe('Biology')
   })
 
+  test('with its lid up and the peek inside, shows no dividers', () => {
+    const box = mountBox('up', { contents: 'peek', groups: GROUPS, loose: true })
+
+    expect(box.peek.exists()).toBe(true)
+    expect(box.inside.exists()).toBe(false)
+    expect(box.dividers).toHaveLength(0)
+  })
+
+  test('with its lid shut and groups inside, keeps their dividers', () => {
+    const box = mountBox('shut', { contents: 'groups', groups: GROUPS, loose: true })
+
+    expect(box.peek.exists()).toBe(false)
+    expect(box.inside.exists()).toBe(true)
+    expect(box.dividers).toHaveLength(5)
+  })
+
   test.each([
     ['shut', 0],
     ['ajar', 79.78],
@@ -178,6 +194,36 @@ describe('box', () => {
     expect(box.lid_rise).toBe(0)
   })
 
+  test('slides from ajar to up, starting where the lid is', async () => {
+    const box = mountBox('ajar')
+
+    await box.setProps({ lid: 'up' })
+
+    const [slide] = box.lid_slides
+    expect(box.lid_rise).toBe(LID_RISE.ajar)
+    expect(slide.duration()).toBe(0.3)
+
+    slide.progress(1)
+    expect(box.lid_rise).toBe(328.27)
+  })
+
+  test('back to ajar while rising, turns the lid back from where it is', async () => {
+    const box = mountBox('ajar')
+    await box.setProps({ lid: 'up' })
+    box.lid_slides[0].progress(0.5)
+    const midway = box.lid_rise
+
+    await box.setProps({ lid: 'ajar' })
+
+    expect(midway).toBeGreaterThan(LID_RISE.ajar)
+    expect(midway).toBeLessThan(LID_RISE.up)
+    expect(box.lid_rise).toBe(midway)
+    expect(box.lid_slides).toHaveLength(1)
+
+    box.lid_slides[0].progress(1)
+    expect(box.lid_rise).toBe(LID_RISE.ajar)
+  })
+
   test('keeps the same slide going when something else about it changes', async () => {
     const box = mountBox('shut')
     await box.setProps({ lid: 'ajar' })
@@ -196,6 +242,11 @@ describe('box', () => {
     await box.setProps({ lid: 'ajar' })
 
     expect(box.lid_rise).toBe(LID_RISE.ajar)
+    expect(box.lid_slides).toEqual([])
+
+    await box.setProps({ lid: 'up' })
+
+    expect(box.lid_rise).toBe(LID_RISE.up)
     expect(box.lid_slides).toEqual([])
   })
 })
