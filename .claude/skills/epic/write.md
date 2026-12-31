@@ -29,6 +29,17 @@ order, then the record work. Where either is `none`, skip it.
   in a repo rule.
 - **Write every clear line anyway.**
 
+## Sort `Decided` first
+
+Before any other edit to an epic's page, whatever the edit is for, sort its `Decided` tab as `Tabs` in
+`epic-authoring.md` lays it out:
+
+- **Before moving anything, delete the older of any two items that conflict**, by the order `read.md`
+  gives — moving an item loses its place in that order.
+- **Move each checked item outside the `Checked` toggle to the end of the toggle**, and each unchecked
+  item inside it to the end of the unchecked list.
+- **Never change a moved item's text or its checkbox.**
+
 ## Settled lines
 
 - **Write to the epic that owns the subject** (`Ownership` in `read.md`), even when it isn't the epic
@@ -36,15 +47,14 @@ order, then the record work. Where either is `none`, skip it.
 - **A line that names the owner of an unowned or doubly owned subject** → add the subject to that
   epic's `Owns` before writing the rest.
 - **A decision** → an unchecked `Decided` item, even when the user stated it.
-  - **`Decided` is append-only: a new item goes at the end of the list**, never between existing
-    ones.
+  - **`Decided` is append-only: a new item goes at the end of the unchecked list**, never between
+    existing ones.
   - **Changing a decision deletes the old item and appends the new one** — never edit an item in
     place. When the old item is in the current build record's `Delivers`, swap it there too.
-  - **Before appending, read the whole list for items the new one conflicts with**, and delete each.
-  - **A later item overrides an earlier one it conflicts with**, so a conflict missed on append is
-    settled by order, not fog.
-  - **On every write, merge only items that state the same rule**, into one appended item that states
-    it once, and delete the originals.
+  - **Before appending, read the whole tab, `Checked` included, for items the new one conflicts
+    with**, and delete each.
+  - **On every write, merge only items that state the same rule**, into one item that states it once, at
+    the end of the list matching its checkbox, and delete the originals.
   - **Items that state different rules about one subject stay separate**, each sized per `Tabs` in
     `epic-authoring.md`.
   - **A merged item stays checked only when every item it replaces was checked and it adds
@@ -52,6 +62,7 @@ order, then the record work. Where either is `none`, skip it.
 - **Feedback on how a mock looks** → follow `Tabs` in `epic-authoring.md`.
 - **A new mock, or one newly marked `Ready for dev`** → `Mock`.
 - **A change to how the feature hangs together** → `Shape`.
+  - **An edit that adds something unbuilt to a built section** puts the section back in the plain form.
 - **A line marked `Reshape`**, a `Shape` edit the current build makes → the current build record's
   `Reshapes`, never `Shape`; it reaches `Shape` when the build merges.
 - **A difference between the app and `Shape` found or closed** → `Current state`.
@@ -60,7 +71,7 @@ order, then the record work. Where either is `none`, skip it.
 - **Work ruled past the epic's goal** → `Graveyard`.
 - **A change to who owns a part** → `Owns`, in both epics.
 - **An in-scope question left open** → `Fog`.
-- **A cleared patch of fog** → delete its `Fog` bullet.
+- **A cleared question** → delete its `Fog` bullet.
 
 ## Record work
 
@@ -69,6 +80,9 @@ order, then the record work. Where either is `none`, skip it.
   With no epic, do only the current build record. For a merged one:
   - **First retire the `Decided` items its record delivers and apply its `Reshapes` to `Shape`**, per
     `Tabs` in `epic-authoring.md`, and read the epic back.
+  - **Then put each `Shape` section that is now wholly built in the built form**, per `Tabs` in
+    `epic-authoring.md`, judging it against the code on `origin/master` as well as the epic. Run
+    `git fetch origin master` first, so the merged build is in it.
   - **Only then set `Status` `Done` and `Finished Date` to its merge date**, so a failed retire is
     retried on the next run.
 - **Create a record**: per `Build records` in `epic-authoring.md`, from the lines given. When a record

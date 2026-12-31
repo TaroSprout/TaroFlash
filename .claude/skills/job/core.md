@@ -1,8 +1,8 @@
 # Job
 
-What `/build`, `/refactor`, and `/jam` do the same way around their own work: start, stay out of each
-other's way, open PRs, and clean up. One session is one job. This folder holds no `SKILL.md` on
-purpose — nothing invokes it except those three.
+What the **job skills** — `/build`, `/refactor`, `/jam`, and `/scout` — do the same way around their own
+work: start, stay out of each other's way, open PRs, and clean up. One session is one job. This folder
+holds no `SKILL.md` on purpose — nothing invokes it except those four.
 
 **Every git step below that `job.sh` covers goes through [`job.sh`](./job.sh)**, run by its absolute
 path; run it bare for its commands. It refuses rather than forces: when it exits non-zero, report
@@ -33,12 +33,15 @@ Read the Task Board rows in `In Progress` or `Review` with their `Touches`, the 
 unarchived sessions (`list_sessions`), and `job.sh list`. A session's title is the only sign of a job
 that hasn't claimed yet.
 
+- **A session whose title has `scouted` as its kind**, such as `EPIC-88 scouted: box row`, is a
+  finished `/scout` and overlaps nothing.
 - **Pick work that no other job touches.**
 - **When the overlap can't be avoided, say so in one line** naming the other job, and carry on.
 
 ## Claim
 
-A `/build` or `/refactor` claims when the user approves its plan, a `/jam` at its first code change:
+A `/build` or `/refactor` claims when the user approves its plan, a `/jam` at its first code
+change, and a `/scout` never:
 
 1. **Check for overlap again.** New overlap goes to the user before anything is created.
 2. **Create the build record** through [the epic agent](../epic/core.md#the-epic-agent), and wait for
@@ -52,8 +55,8 @@ A `/build` or `/refactor` claims when the user approves its plan, a `/jam` at it
    `job.sh set <worktree> session <id>` with the `sessionId` that `get_session` returns for `self`.
 
 **Name the session** with `set_session_title` as soon as the work is known — on proposal approval, or
-at the start for `--chat` and `/jam`: `<epic, when there is one> <kind>: <the work in 2–4 words>`,
-such as `EPIC-88 build: box row`.
+at the start for `--chat` and `/jam`, or once the patch is picked for `/scout`:
+`<epic, when there is one> <kind>: <the work in 2–4 words>`, such as `EPIC-88 build: box row`.
 
 ## Helper agents
 
@@ -139,7 +142,7 @@ have its record set to `Won't Do`, stop its server, and leave the worktree, nami
 
 A stop is a message that waits on the user.
 
-- **Five lines at most**, copy options, fog options, and the
+- **Five lines at most**, copy options, a `/scout` conversation, and the
   [plan summary](../plan-build/core.md#step-1--plan) aside, ending with the one thing needed from
   them.
 - **Never paste a subagent's report or the plan.** Give detail when they ask for it.

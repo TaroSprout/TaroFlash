@@ -1,7 +1,7 @@
 # Epic, shared by its skills
 
-What `/build`, `/refactor`, and `/jam` do the same way once they hold an `<epic>`. This folder holds
-no `SKILL.md` on purpose — nothing invokes it except those three.
+What the [job skills](../job/core.md) do the same way once they hold an `<epic>`. This folder holds no
+`SKILL.md` on purpose — nothing invokes it except them.
 
 - **[`read.md`](./read.md)** is what to read of an epic and its neighbours, and who owns a part. The
   brief of every subagent working on an epic points there too.
@@ -41,7 +41,7 @@ How to run it:
 - **Wait for the agent only when the next step reads the epic or needs its result**; otherwise run it
   in the background. Always wait for:
   - merged builds closed, before scoping or proposing;
-  - settled fog, before asking the user to check it or scoping again;
+  - `/scout`'s approved patch, before asking the user to check its `Decided` items;
   - a new record, before its ID is used;
   - the `Delivers` check, before the PR opens;
   - a finished PR's write, before the job closes.
@@ -53,8 +53,9 @@ How to run it:
   it as a decision.
 - **Dispatch the epic agent at each checkpoint**, with everything settled since the last one — never
   one agent per decision, and none when there is nothing to write:
-  - **`/build` and `/refactor`**: after each sign-off, each settled answer, and each round of
-    feedback that settles something.
+  - **`/build` and `/refactor`**: after each sign-off and each round of feedback that settles
+    something.
   - **`/jam`**: after any message that settles something.
+  - **`/scout`**: after the user approves the playback.
 - **Before a build record's PR opens**, send `Check Delivers`, even when the record has no `Delivers`.
 - **Dispatch without asking**, then relay each edit the agent made, one line each, in your next report.
