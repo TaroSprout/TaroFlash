@@ -1,3 +1,4 @@
+import { gsap } from 'gsap'
 import BoxComponent from '@/game/components/box/index.vue'
 import { Section } from '@tests/support/vtu/section'
 import { BOX } from './selectors.js'
@@ -29,6 +30,14 @@ export class Box extends Section {
 
   get lid() {
     return new BoxLid(() => this.el('lid'))
+  }
+
+  get lid_openness() {
+    return Number(this.root.element.style.getPropertyValue('--box-lid-open'))
+  }
+
+  get lid_slides() {
+    return gsap.getTweensOf(this.root.element).filter((tween) => tween.progress() < 1)
   }
 
   get shadow() {

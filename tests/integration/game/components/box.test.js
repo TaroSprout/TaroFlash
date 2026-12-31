@@ -1,5 +1,11 @@
-import { describe, test, expect } from 'vite-plus/test'
+import { describe, test, expect, beforeAll, beforeEach, vi } from 'vite-plus/test'
+import { registerMotionEases } from '@/utils/motion/eases'
+import { motionStoreStub } from '@tests/fixtures/motion'
 import { Box } from '@tests/support/game/components/box/box'
+
+const motion = vi.hoisted(() => ({ prefers_reduced_motion: false }))
+
+vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub(motion) }))
 
 const LOOKS = ['closed', 'selected']
 const GROUPS = [{ name: 'Food' }, { name: 'Animals' }, { name: 'Travel' }, { name: 'Weather' }]
@@ -7,6 +13,12 @@ const GROUPS = [{ name: 'Food' }, { name: 'Animals' }, { name: 'Travel' }, { nam
 function mountBox(look, contents = {}) {
   return Box.mount({ props: { name: 'Biology', wood: 'honey', look, ...contents } })
 }
+
+beforeAll(registerMotionEases)
+
+beforeEach(() => {
+  motion.prefers_reduced_motion = false
+})
 
 describe('box', () => {
   test.each(LOOKS)('writes only its name when %s, on the lid', (look) => {
@@ -16,26 +28,24 @@ describe('box', () => {
     expect(box.lid.name.text()).toBe('Biology')
   })
 
-  test.each(LOOKS)('stacks the back, the lid, then the front when %s', (look) => {
+  test.each(LOOKS)('stacks the back, the ledge, the lid, then the front when %s', (look) => {
     const box = mountBox(look)
 
     expect(box.layers.map((layer) => layer.attributes('data-testid'))).toEqual([
       'box__back',
+      'box__ledge',
       'box__lid',
       'box__front'
     ])
   })
 
-  test.each([
-    ['closed', 0],
-    ['selected', 5]
-  ])('when %s, shows %i cards', (look, count) => {
-    expect(mountBox(look).cards).toHaveLength(count)
+  test.each(LOOKS)('keeps its cards drawn when %s, for the lid to slide over', (look) => {
+    expect(mountBox(look).cards).toHaveLength(5)
   })
 
   test.each([
-    ['closed', '168px', '325.68px'],
-    ['selected', '230px', '525.65px'],
+    ['closed', '230px', '445.87px'],
+    ['selected', '230px', '445.87px'],
     ['opened', '291.39px', '564.88px']
   ])('when %s, is the size of its wood', (look, width, height) => {
     const { style } = mountBox(look).root.element
@@ -43,12 +53,13 @@ describe('box', () => {
     expect([style.width, style.height]).toEqual([width, height])
   })
 
-  test('stacks the back, the inside, the lid, then the front when opened', () => {
+  test('stacks the back, the inside, the ledge, the lid, then the front when opened', () => {
     const box = mountBox('opened')
 
     expect(box.layers.map((layer) => layer.attributes('data-testid'))).toEqual([
       'box__back',
       'box__inside',
+      'box__ledge',
       'box__lid',
       'box__front'
     ])
@@ -110,5 +121,70 @@ describe('box', () => {
     expect(box.dividers).toHaveLength(0)
     expect(box.runs).toHaveLength(0)
     expect(box.text()).toBe('Biology')
+  })
+
+  test.each([
+    ['closed', 0],
+    ['selected', 1],
+    ['opened', 1]
+  ])('first appears %s with its lid already in place', (look, openness) => {
+    const box = mountBox(look)
+
+    expect(box.lid_openness).toBe(openness)
+    expect(box.lid_slides).toEqual([])
+  })
+
+  test("slides its lid open as the stage's 300ms move nears its end, when selected", async () => {
+    const box = mountBox('closed')
+
+    await box.setProps({ look: 'selected' })
+
+    const [slide] = box.lid_slides
+    expect(box.lid_openness).toBe(0)
+    expect(slide.delay()).toBeCloseTo(0.18)
+    expect(slide.duration()).toBe(0.3)
+    expect(slide.vars.ease).toBe('out')
+
+    slide.progress(1)
+    expect(box.lid_openness).toBe(1)
+  })
+
+  test('closed again mid-slide, turns the lid back from where it is', async () => {
+    const box = mountBox('closed')
+    await box.setProps({ look: 'selected' })
+    box.lid_slides[0].progress(0.5)
+    const midway = box.lid_openness
+
+    await box.setProps({ look: 'closed' })
+
+    expect(midway).toBeGreaterThan(0)
+    expect(midway).toBeLessThan(1)
+    expect(box.lid_openness).toBe(midway)
+    expect(box.lid_slides).toHaveLength(1)
+
+    expect(box.lid_slides[0].delay()).toBe(0)
+    box.lid_slides[0].progress(1)
+    expect(box.lid_openness).toBe(0)
+  })
+
+  test('keeps the same slide going when something else about it changes', async () => {
+    const box = mountBox('closed')
+    await box.setProps({ look: 'selected' })
+    const slides = box.lid_slides
+
+    await box.setProps({ name: 'Chemistry' })
+
+    expect(slides).toHaveLength(1)
+    expect(box.lid_slides).toEqual(slides)
+  })
+
+  test('with reduced motion, changes the lid at once', async () => {
+    motion.prefers_reduced_motion = true
+    const box = mountBox('closed')
+
+    await box.setProps({ look: 'selected' })
+
+    expect(box.lid_openness).toBe(1)
+    expect(box.lid_slides).toEqual([])
   })
 })

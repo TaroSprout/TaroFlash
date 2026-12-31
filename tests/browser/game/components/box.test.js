@@ -1,6 +1,12 @@
 import '@/styles/main.css'
-import { describe, test, expect, afterEach } from 'vite-plus/test'
+import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
+import { gsap } from 'gsap'
+import { userEvent } from 'vite-plus/test/browser'
+import { LID_TRAVEL } from '@/game/components/box/looks'
+import { motionStoreStub } from '@tests/fixtures/motion'
 import { Box } from '@tests/support/game/components/box/box'
+
+vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
 const WOODS = ['honey', 'brick', 'walnut', 'pale']
 const ROLES = ['rim', 'lid', 'grain', 'front', 'joint', 'inside', 'end']
@@ -8,8 +14,8 @@ const GROUPS = [{ name: 'Food' }, { name: 'Animals' }, { name: 'Travel' }, { nam
 
 let box
 
-function mountBox(wood) {
-  box = Box.mount({ props: { name: 'Biology', wood, look: 'selected' }, attachTo: document.body })
+function mountBox(wood, look = 'selected') {
+  box = Box.mount({ props: { name: 'Biology', wood, look }, attachTo: document.body })
 }
 
 function mountOpenedBox(wood) {
@@ -46,6 +52,16 @@ function openedCardPaints(wood) {
   box.unmount()
 
   return paints
+}
+
+function rectOf({ element }) {
+  return element.getBoundingClientRect()
+}
+
+function nameOnLid() {
+  const { top, height } = rectOf(box.lid.name)
+
+  return { height, middle: top + height / 2 - rectOf(box.lid.wood).top }
 }
 
 function roleColor(role) {
@@ -102,5 +118,57 @@ describe('box', () => {
 
     expect(honey[0]).toMatchObject({ fill: 'rgb(233, 216, 180)', stroke: 'rgb(207, 186, 142)' })
     expect(others).toEqual([honey, honey, honey])
+  })
+
+  test.each([
+    ['closed', 0],
+    ['selected', LID_TRAVEL]
+  ])("when %s, holds the lid's top %f above the body's", (look, raised) => {
+    mountBox('honey', look)
+
+    expect(rectOf(box.root).top - rectOf(box.lid.wood).top).toBeCloseTo(raised, 1)
+  })
+
+  test.each(['closed', 'selected'])(
+    'when %s and hovered, nudges its lid up and shows a pointer',
+    async (look) => {
+      mountBox('honey', look)
+      const resting = rectOf(box.lid.wood).top
+
+      await userEvent.hover(box.root.element)
+
+      await expect.poll(() => resting - rectOf(box.lid.wood).top).toBeCloseTo(10, 1)
+      expect(getComputedStyle(box.root.element).cursor).toBe('pointer')
+    }
+  )
+
+  test('selected while hovered, holds its lid up when it leaves the pointer, then opens', async () => {
+    mountBox('honey', 'closed')
+    const lift = () => rectOf(box.root).top - rectOf(box.lid.wood).top
+    await userEvent.hover(box.root.element)
+    await expect.poll(lift).toBeCloseTo(10, 1)
+    const lifts = []
+    const watch = () => lifts.push(lift())
+
+    await box.setProps({ look: 'selected' })
+    box.root.element.style.translate = '600px'
+    gsap.ticker.add(watch)
+    await userEvent.unhover(box.root.element)
+    await expect.poll(lift).toBeCloseTo(LID_TRAVEL, 1)
+    gsap.ticker.remove(watch)
+
+    expect(Math.min(...lifts)).toBeGreaterThan(9.9)
+    lifts.slice(1).forEach((height, index) => expect(height).toBeGreaterThan(lifts[index] - 0.1))
+  })
+
+  test('closed, writes its name larger and lower on the lid', () => {
+    mountBox('honey', 'selected')
+    const selected = nameOnLid()
+    box.unmount()
+    mountBox('honey', 'closed')
+    const closed = nameOnLid()
+
+    expect(closed.height / selected.height).toBeCloseTo(1.11, 2)
+    expect(closed.middle - selected.middle).toBeCloseTo(8.4, 1)
   })
 })
