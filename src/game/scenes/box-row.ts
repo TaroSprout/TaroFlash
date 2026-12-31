@@ -28,9 +28,11 @@ type Stand = { depth: Depth; box_id?: string; onLeave: () => void }
 export type BoxRow = ReturnType<typeof useBoxRow>
 
 const DEPTHS: readonly Depth[] = ['table', 'box']
-const LEAN_FADES_BY = 0.06
+
+const RESTS_WITHIN = 0.0005
 
 const BOX_FEEL: Feel = { hold: 0.5, give: 0.12, snap: 22, lag: 0.5 }
+const DOWN_FEEL: Feel = { hold: 0.2, give: 0.09, snap: 22, lag: 0 }
 
 export function useBoxRow({ boxes, space }: RowOfBoxes) {
   const is_near_centre = shallowRef(true)
@@ -42,15 +44,16 @@ export function useBoxRow({ boxes, space }: RowOfBoxes) {
     feel: () => BOX_FEEL
   })
 
-  const feel_down = computed(() => (space.value ? feelOverHeight(space.value) : BOX_FEEL))
-
   const down = useSlottedTrack({
     stops: () => DEPTHS,
-    feel: () => feel_down.value,
+    feel: () => DOWN_FEEL,
     onChoose: () => leave?.()
   })
 
+  let rested_at = down.at()
+
   across.follow(checkNearCentre)
+  down.follow(noteRest)
 
   const laid_row = computed(() => space.value && rowOn(space.value))
   const row = computed(() => (boxes.value.length > 0 ? laid_row.value : null))
@@ -60,7 +63,7 @@ export function useBoxRow({ boxes, space }: RowOfBoxes) {
       x: across,
       y: { track: down, span: on.height },
       isLocked: (axis) => axis === 'x' && isOpened(),
-      lookAt: boxLooks(on)
+      lookAt: boxLooks(on, () => rested_at)
     }
   }
 
@@ -79,6 +82,13 @@ export function useBoxRow({ boxes, space }: RowOfBoxes) {
     is_near_centre.value = isNearlySettled(steps)
   }
 
+  function noteRest() {
+    const depth = down.at()
+    const nearest = Math.round(depth)
+
+    if (Math.abs(depth - nearest) < RESTS_WITHIN) rested_at = nearest
+  }
+
   function standAt({ depth, box_id, onLeave }: Stand) {
     leave = onLeave
 
@@ -90,21 +100,14 @@ export function useBoxRow({ boxes, space }: RowOfBoxes) {
   return { boxes, space, across, down, row, is_near_centre, standAt }
 }
 
-function feelOverHeight(space: TableSpace): Feel {
-  const next_box = rowSpots(space)(1)
-  const box_step = next_box.x - space.width / 2
-  const share = box_step / space.height
+function leanFrom(rested: number, depth: number): number {
+  const from_end = depth - rested
+  const fades_by = DOWN_FEEL.give * Math.SQRT2
 
-  return { ...BOX_FEEL, hold: BOX_FEEL.hold * share, give: BOX_FEEL.give * share }
+  return from_end * Math.exp(-((from_end / fades_by) ** 2))
 }
 
-function leanOf(depth: number): number {
-  const from_end = depth - Math.round(depth)
-
-  return from_end * Math.exp(-((from_end / LEAN_FADES_BY) ** 2))
-}
-
-export function boxLooks(space: TableSpace): Row['lookAt'] {
+export function boxLooks(space: TableSpace, restedAt: () => number): Row['lookAt'] {
   const spotAt = rowSpots(space)
   const opened = openedBoxSpot(space)
 
@@ -115,8 +118,9 @@ export function boxLooks(space: TableSpace): Row['lookAt'] {
     const nearness = clamp(1 - Math.abs(steps), 0, 1)
     const in_box = mixPoses(away, opened, nearness)
     const depth = clamp(y, 0, 1)
+    const rested = restedAt()
     const look = mixPoses(on_table, in_box, depth)
-    const lean = leanOf(depth) * nearness
+    const lean = leanFrom(rested, depth) * nearness
 
     return { ...look, y: look.y - (y - depth + lean) * space.height }
   }

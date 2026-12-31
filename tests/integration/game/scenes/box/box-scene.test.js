@@ -89,6 +89,10 @@ async function finishMoves() {
   }
 }
 
+function springs() {
+  return moves().filter(({ vars }) => 'step' in vars)
+}
+
 function openGame() {
   const box_row = useBoxRow({ boxes: shallowRef(BOXES), space: shallowRef(SPACE) })
 
@@ -178,8 +182,8 @@ describe('box scene', () => {
 
     const [chinese, biology] = row()
     expect(biology.y).toBeLessThan(CENTRE.y)
-    expect(biology.y).toBeGreaterThan(CENTRE.y - 30)
-    expect(chinese.y).toBeGreaterThan(CENTRE.y - 50)
+    expect(biology.y).toBeGreaterThan(CENTRE.y - 80)
+    expect(chinese.y).toBeGreaterThan(CENTRE.y - 81)
     expect(game.place.value.at).toBe('table')
 
     vi.advanceTimersByTime(200)
@@ -190,7 +194,7 @@ describe('box scene', () => {
   })
 
   test('pulled up far enough, opens the selected box with the finger still down', async () => {
-    const finger = await drag(stage.root.element, { dy: -150 })
+    const finger = await drag(stage.root.element, { dy: -190 })
     expect(game.place.value).toEqual({ at: 'box', box_id: 'biology' })
 
     await finishMoves()
@@ -210,7 +214,7 @@ describe('box scene', () => {
     const before = row()
     await openBiology()
 
-    await swipe(start(), { dy: 150 })
+    await swipe(start(), { dy: 190 })
     expect(game.place.value).toEqual({ at: 'table', box_id: 'biology' })
 
     await finishMoves()
@@ -220,7 +224,7 @@ describe('box scene', () => {
 
   test('the boxes carry on from where they were let go, on the same move', async () => {
     await swipe(objectOf('Biology').element, { dy: -200 })
-    const settling = moves().find(({ vars }) => 'step' in vars)
+    const [settling] = springs()
     const let_go_at = row().map(({ y }) => y)
     await nextTick()
 
@@ -243,6 +247,32 @@ describe('box scene', () => {
     await finishMoves()
     expectOpened('Biology')
     expect(emitSfx).not.toHaveBeenCalled()
+  })
+
+  test('an opening box rises to the centre without dipping below it, and a closing one the other way round', async () => {
+    async function heightsAfter(dy) {
+      const finger = await drag(stage.root.element, { dy })
+      const heights = []
+
+      for (let step = 0; step <= 100; step++) {
+        springs().forEach((spring) => spring.progress(step / 100))
+        heights.push(stage.pose_of(objectOf('Biology')).y)
+      }
+
+      vi.advanceTimersByTime(200)
+      finger.up()
+      await finishMoves()
+
+      return heights
+    }
+
+    const opening = await heightsAfter(-190)
+    expect(Math.max(...opening)).toBeLessThanOrEqual(CENTRE.y + 1)
+    expectOpened('Biology')
+
+    const closing = await heightsAfter(190)
+    expect(Math.min(...closing)).toBeGreaterThanOrEqual(CENTRE.y - 1)
+    expect(game.place.value.at).toBe('table')
   })
 
   test('a sideways swipe in an opened box moves nothing', async () => {
