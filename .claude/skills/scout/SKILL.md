@@ -33,7 +33,8 @@ lastUpdated: 2026-12-31T00:00:00Z
 
 ## Open
 
-**When the patch the user asked for isn't under `Talk`, say what it waits on first.**
+**When the patch the user asked for isn't under `Talk`, say first what it waits on, or that they put
+it off.**
 
 **Open with the patch, not its questions**: what this part of the feature is, what is already fixed
 around it, the user's own undecided ideas about the same things, named as theirs, and what is murky, in
@@ -63,7 +64,8 @@ and say nothing about fog that touches none of the same things.
 When the user says the patch can't be settled yet:
 
 1. **Send the epic agent** each question that is too deep, with what it waits on, and anything already
-   agreed. Ask what it waits on when the user hasn't said. Wait for the agent.
+   agreed. Ask what it waits on when the user hasn't said, unless they are putting it
+   off. Wait for the agent.
 2. **Offer another patch**, telling the pick subagent what moved and asking it to pick again with
    `<patch>` as `none`. On a yes, rename the session after it and [open](#open) it. On a no, or when none is
    left, end the run as [Write it up](#write-it-up) does.

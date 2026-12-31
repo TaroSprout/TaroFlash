@@ -141,13 +141,17 @@ Graveyard
     - **`Talk`**: a conversation can settle it now.
     - **`Mock`**: something has to be drawn, or a piece of a mock finished.
     - **`Play`**: the user has to try a named thing in the app.
-    - **`Later`**: another `Fog` question has to clear first.
+    - **`Numbers`**: it asks for an amount that the balance model or real study data has to give.
+    - **`Later`**: another `Fog` question has to clear first, or the user has put it off.
   - **Every bullet outside `Talk` names exactly what it waits on.**
-    - Bad: `How much should each sticker cost? Needs more of the app.`
-    - Good: `How much should each sticker cost? Waits on playing a few rounds with the shop open.`
+    - Bad: `Is the sticker shop worth stopping for? Needs more of the app.`
+    - Good: `Is the sticker shop worth stopping for? Waits on playing a few rounds with the shop open.`
+  - **A question the user put off says so instead**, with what would bring it back when that is known.
   - **A question that waits on several things goes under the last heading that fits**, naming them all.
   - **A `Play` question stays under `Play` once the thing to try is built** — only the user trying it
     clears it.
+  - **Only results from the model or the data clear a `Numbers` question**, never a merged build.
+  - **A question the user put off stays under `Later` until the user brings it back.**
   - **`Mock` also lists each piece of a `Ready for dev` mock that isn't ready**, as the mock, then the
     piece: `Table: the shop card`.
   - **A settled question's bullet is deleted** once it lands in `Shape`, as a `Decided` item, or in a

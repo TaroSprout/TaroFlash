@@ -76,6 +76,7 @@ Before any other edit to an epic's page, whatever the edit is for, sort its `Dec
 - **An in-scope question left open** → `Fog`, under the heading for what it waits on.
 - **A question that waits on something else than its bullet says** → move it to that heading, and name
   what it waits on now.
+- **A question the user puts off** → move it to `Later`, or add it there.
 - **A cleared question** → delete its `Fog` bullet.
 
 ## Record work
@@ -89,7 +90,7 @@ Before any other edit to an epic's page, whatever the edit is for, sort its `Dec
     `epic-authoring.md`, judging it against the code on `origin/master` as well as the epic. Run
     `git fetch origin master` first, so the merged build is in it.
   - **Next [sort `Fog`](#sort-fog-last)**, counting whatever the build delivered as cleared, except
-    under `Play`, where the question stays put.
+    under `Play` and `Numbers`, where the question stays put.
   - **Only then set `Status` `Done` and `Finished Date` to its merge date**, so a failed move is
     retried on the next run.
 - **Create a record**: per `Build records` in `epic-authoring.md`, from the lines given. When a record
@@ -108,7 +109,7 @@ After the last other edit to an epic's page, whatever the edit was for, sort its
 
 - **Move each bullet under no heading to the one it belongs under**, adding what it waits on.
 - **Move each bullet whose wait has cleared to where it belongs now**, such as a `Later` question whose
-  blocking question is gone.
+  blocking question is gone, but never one the user put off.
 - **Leave a bullet you can't place confidently where it is, and return it as a question.**
 
 ## Report

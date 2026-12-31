@@ -23,7 +23,7 @@ verbatim, filling only its placeholders:
 - **`<record>`**: the current build record's `TARO-<ID>` and Notion URL, or `none`.
 - **`<settled>`**: one bullet per thing settled since the last dispatch, in the order it was settled,
   quoting the user's words wherever wording matters, or `none`. A question left open says what it
-  waits on, or that talk can settle it.
+  waits on, that talk can settle it, or that the user put it off.
 - **`<record-work>`**: `none`, or one bullet per job:
   - `Close merged builds`
   - `Create a record`, with its epic or `none`, its kind, its title, what it touches, and its
