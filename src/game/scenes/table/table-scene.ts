@@ -68,7 +68,7 @@ export function useTableScene({ boxes, space, goTo }: Table): Scene {
   })
 
   function boxInRow({ box: { id, name, wood }, ride }: BoxRide): StageObject {
-    const { stop, lookAt } = ride
+    const { stop } = ride
     const is_selected = stop === selected_index.value
     const look = is_selected ? 'selected' : 'closed'
     const is_off_centre = is_selected && !is_near_centre.value
@@ -77,8 +77,8 @@ export function useTableScene({ boxes, space, goTo }: Table): Scene {
       id,
       component: GameBox,
       props: { name, wood, look, is_off_centre },
-      placement: { ...lookAt(selected_index.value), depth: 0 },
       ride,
+      depth: 0,
       onTap: () => track.settleOn(stop)
     }
   }
