@@ -24,22 +24,40 @@ export type Drag = { axis: 'x'; tilt: number; back: Move }
 
 export type Ride = { track: Track; stop: number; lookAt: (at: number) => Pose }
 
-export type StageObject = {
+type SharedParts = {
   id: string
   component: Component
   props?: Record<string, unknown>
-  placement: Placement
   is_floating?: boolean
-  journey?: Journey
-  drag?: Drag
-  ride?: Ride
   onTap?: () => void
   onSwipe?: (direction: SwipeDirection) => void
   onAim?: () => void
 }
 
+export type RestingObject = SharedParts & {
+  placement: Placement
+  journey?: Journey
+  drag?: Drag
+  ride?: undefined
+  depth?: undefined
+}
+
+export type RidingObject = SharedParts & {
+  ride: Ride
+  depth: number
+  placement?: undefined
+  journey?: undefined
+  drag?: undefined
+}
+
+export type StageObject = RestingObject | RidingObject
+
 export type Arrangement = readonly StageObject[]
 
 export function backToFront(arrangement: Arrangement): StageObject[] {
-  return [...arrangement].sort((a, b) => a.placement.depth - b.placement.depth)
+  return [...arrangement].sort((a, b) => depthOf(a) - depthOf(b))
+}
+
+function depthOf(object: StageObject): number {
+  return object.ride ? object.depth : object.placement.depth
 }

@@ -3,7 +3,16 @@ export { DEFAULT_MOVE } from './pose'
 export { centreSpot, footSpot } from './spots'
 export { useTableSpace } from './table-space'
 export { useTrack } from './track'
-export type { Arrangement, Drag, Journey, Move, Placement, Ride, StageObject } from './arrangement'
+export type {
+  Arrangement,
+  Drag,
+  Journey,
+  Move,
+  Placement,
+  RestingObject,
+  Ride,
+  StageObject
+} from './arrangement'
 export type { Spot, SpotOptions } from './spots'
 export type { SwipeDirection } from './swipe'
 export type { TableSpace } from './table-space'

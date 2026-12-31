@@ -20,7 +20,7 @@ function row({ middle, gap }, names = ['box', 'book', 'cup']) {
   return names.map((id, stop) => ({
     id,
     component: () => id,
-    placement: { x: 0, y: 0, tilt: 0, scale: 1, depth: 0 },
+    depth: 0,
     ride: {
       track,
       stop,
@@ -32,6 +32,29 @@ function row({ middle, gap }, names = ['box', 'book', 'cup']) {
       })
     }
   }))
+}
+
+const SPOT = { x: 500, y: 40, tilt: 5, scale: 0.5 }
+
+function resting(id, options) {
+  return { id, component: () => id, placement: { ...SPOT, depth: 0 }, ...options }
+}
+
+function leaveTrack(options) {
+  const [box, ...others] = arrangement.value
+
+  return rearrange([resting(box.id, options), ...others])
+}
+
+function joinTrack() {
+  const [joining] = row(NARROW)
+  const [, ...others] = arrangement.value
+
+  return rearrange([joining, ...others])
+}
+
+function finishMoves() {
+  for (const move of moves()) move.progress(1)
 }
 
 function placeOf(name) {
@@ -143,4 +166,86 @@ test('an object that leaves stops following, and its blend stops', async () => {
 
   expect(moves()).toEqual([])
   expect(el.style.transform).toBe(left_at)
+})
+
+test('an object that leaves the track moves to its spot from where it is, and the track never moves it again', async () => {
+  track.pullTo(0.5)
+
+  await leaveTrack()
+  expect(placeOf('box')).toBe(150)
+  const [move] = stage.moves_of('box')
+  expect(move.duration()).toBe(0.3)
+
+  move.progress(0.5)
+  const midway = placeOf('box')
+  track.pullTo(1)
+  expect(placeOf('box')).toBe(midway)
+
+  move.progress(1)
+  track.pullTo(2)
+  expect(stage.pose_of('box')).toEqual(SPOT)
+})
+
+test('an object that leaves the track on a journey plays that move, once', async () => {
+  const journey = { to: 'spot', duration: 0.7, ease: 'none', onStart: vi.fn() }
+
+  await leaveTrack({ journey })
+  const [move] = stage.moves_of('box')
+  move.progress(0.5)
+  await leaveTrack({ journey })
+
+  expect(stage.moves_of('box')).toEqual([move])
+  expect(move.duration()).toBe(0.7)
+  move.progress(1)
+  expect(journey.onStart).toHaveBeenCalledTimes(1)
+  expect(stage.pose_of('box')).toEqual(SPOT)
+})
+
+test('an object caught mid-move joins the track from there, and ends exactly on it', async () => {
+  await leaveTrack()
+  const [old_move] = stage.moves_of('box')
+  old_move.progress(0.5)
+  const midway = placeOf('box')
+
+  await joinTrack()
+  expect(midway).toBeGreaterThan(200)
+  expect(placeOf('box')).toBeCloseTo(midway)
+  expect(stage.moves_of('box')).toEqual([])
+
+  const [blend] = moves()
+  blend.progress(0.5)
+  track.pullTo(1)
+  blend.progress(1)
+  expect(stage.pose_of('box')).toEqual({ x: 100, y: 0, tilt: 0, scale: 1 })
+})
+
+test('an object that leaves while still blending on starts from there, with one move running', async () => {
+  await leaveTrack()
+  finishMoves()
+  await joinTrack()
+  const [blend] = moves()
+  blend.progress(0.5)
+  const midway = placeOf('box')
+
+  await leaveTrack()
+
+  expect(midway).toBeGreaterThan(200)
+  expect(midway).toBeLessThan(500)
+  expect(placeOf('box')).toBeCloseTo(midway)
+  expect(moves()).toEqual(stage.moves_of('box'))
+  expect(moves()).toHaveLength(1)
+})
+
+test('with reduced motion, leaving and joining the track both happen at once', async () => {
+  motion.prefers_reduced_motion = true
+  stage.unmount()
+  layRow()
+
+  await leaveTrack()
+  expect(stage.pose_of('box')).toEqual(SPOT)
+  expect(moves()).toEqual([])
+
+  await joinTrack()
+  expect(placeOf('box')).toBe(200)
+  expect(moves()).toEqual([])
 })
