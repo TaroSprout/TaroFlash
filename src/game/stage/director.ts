@@ -1,6 +1,7 @@
 import { useMotionStore } from '@/stores/motion'
 import type { Arrangement, RestingObject, StageObject } from './arrangement'
 import { moverOf, type Mover } from './mover'
+import { tracksOf } from './row-geometry'
 import type { Track } from './track'
 
 export type Director = ReturnType<typeof useDirector>
@@ -32,7 +33,7 @@ export function useDirector() {
       if (!mover?.isCarried()) mover?.send(object)
     }
 
-    const ridden_now = arrangement.flatMap(({ ride }) => ride?.row.track ?? [])
+    const ridden_now = arrangement.flatMap(({ ride }) => (ride ? tracksOf(ride.row) : []))
     const tracks = new Set([...ridden, ...ridden_now])
 
     ridden = ridden_now

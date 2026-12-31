@@ -32,7 +32,7 @@ export function useTrackScroll(row: () => Row | null) {
   }
 
   function pullBy(offered: Row, distance: number) {
-    const { track } = offered
+    const track = offered.x
     const raw = scrolled?.track === track ? scrolled.raw : track.hold()
     const next = rawAfter(offered, { raw, distance })
 
@@ -44,7 +44,7 @@ export function useTrackScroll(row: () => Row | null) {
     const track = scrolled?.track
     scrolled = null
 
-    if (row()?.track === track) track?.letGo()
+    if (row()?.x === track) track?.letGo()
   }
 
   function restOnceStill() {

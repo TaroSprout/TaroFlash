@@ -35,11 +35,12 @@ export function useTableScene({ boxes, starts_on, space, goTo }: Table): Scene {
 
   const track = useTrack({
     stops: () => boxes.value.map(({ id }) => id),
-    starts_on,
     onChoose: () => emitSfx('ui.select')
   })
 
   track.follow(checkNearCentre)
+
+  if (starts_on) track.startOn(starts_on)
 
   const laid_row = computed(() => space.value && rowOn(space.value, track))
   const row = computed(() => (boxes.value.length > 0 ? laid_row.value : null))
@@ -102,5 +103,5 @@ export function useTableScene({ boxes, starts_on, space, goTo }: Table): Scene {
 function rowOn(space: TableSpace, track: Track): Row {
   const spotAt = rowSpots(space)
 
-  return { track, lookAt: (stop, at) => spotAt(stop - at) }
+  return { x: track, lookAt: (stop, { x }) => spotAt(stop - x) }
 }

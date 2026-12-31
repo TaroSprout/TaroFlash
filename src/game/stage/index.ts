@@ -1,5 +1,5 @@
 export { default as GameStage } from './index.vue'
-export { DEFAULT_MOVE } from './pose'
+export { DEFAULT_MOVE, mixPoses } from './pose'
 export { centreSpot, footSpot } from './spots'
 export { useTableSpace } from './table-space'
 export { useTrack } from './track'
@@ -11,6 +11,7 @@ export type {
   Placement,
   RestingObject,
   Row,
+  RowPosition,
   StageObject
 } from './arrangement'
 export type { Spot, SpotOptions } from './spots'

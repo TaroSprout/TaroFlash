@@ -16,7 +16,7 @@ export function useTrackInput(row: () => Row | null) {
 
     stopScroll()
 
-    const { track } = ride.row
+    const track = ride.row.x
     const raw = track.hold()
     const grasp = graspBox(ride, { x, raw })
 
@@ -30,7 +30,7 @@ export function useTrackInput(row: () => Row | null) {
 
     stopScroll()
 
-    const { track } = offered
+    const track = offered.x
     const stop = nearestStop(offered, x)
     const raw = track.hold()
     const grasp = graspBeside({ row: offered, stop }, { x, raw })
@@ -58,7 +58,7 @@ function holdOn(track: Track, latestRide: LatestRide, grasp: Grasp): Hold {
   }
 
   return {
-    isOn: () => latestRide()?.row.track === track,
+    isOn: () => latestRide()?.row.x === track,
     carry,
     letGo: () => track.letGo(),
     giveBack: () => track.goBack()

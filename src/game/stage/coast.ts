@@ -6,7 +6,7 @@ import type { TrackPosition } from './track-position'
 
 gsap.registerPlugin(InertiaPlugin)
 
-type Release = { raw: number; speed: number; started_on: number; last_stop: number }
+export type Release = { raw: number; speed: number; started_on: number; last_stop: number }
 
 const RESISTANCE = 4
 const COAST_SECONDS = { min: 0.2, max: 1 }
