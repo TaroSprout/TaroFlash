@@ -3,10 +3,10 @@ import { gainPowerUp, gainSlot, loadoutOf, openRun } from '@/game/session/run'
 
 const FIXED_RANDOM = () => 0
 
-const FOOL = { key: 'the_fool', level: 1 }
-const STRONG_FOOL = { key: 'the_fool', level: 3 }
-const RAM = { key: 'the_ram', level: 2 }
-const LOTUS = { key: 'lotus', level: 1 }
+const FOOL = { id: 1, key: 'the_fool', level: 1 }
+const STRONG_FOOL = { id: 2, key: 'the_fool', level: 3 }
+const RAM = { id: 3, key: 'the_ram', level: 2 }
+const LOTUS = { id: 4, key: 'lotus', level: 1 }
 
 const FOOL_ID = 1
 const STRONG_FOOL_ID = 2
@@ -19,7 +19,7 @@ function collected() {
 }
 
 describe('loadoutOf', () => {
-  test('keeps the order the copies were picked in, as key and level alone', () => {
+  test('keeps the order the copies were picked in, each with its id', () => {
     expect(loadoutOf(collected(), [RAM_ID, FOOL_ID])).toEqual([RAM, FOOL])
   })
 

@@ -6,5 +6,5 @@ export function loadoutOf(run: Run, picked: readonly HeldPowerUp['id'][]): Loado
   const held = new Map(entries)
   const copies = [...new Set(picked)].flatMap((id) => held.get(id) ?? [])
 
-  return copies.slice(0, run.slots).map(({ key, level }) => ({ key, level }))
+  return copies.slice(0, run.slots)
 }
