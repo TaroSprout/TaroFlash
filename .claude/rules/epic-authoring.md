@@ -90,6 +90,10 @@ Graveyard
   - **Add a mock's values only once it's `Ready for dev`.**
 - **`Decided`**: one to-do per decision, its text the decision alone — no question, options, or
   rationale.
+  - **An item is one sentence of at most 20 words.**
+  - **An item that needs a second sentence or a second rule is split into separate items.**
+    - Bad: `A sticker sheet can be bought once, and once bought it stays in the shop as owned.`
+    - Good: `A sticker sheet can be bought once.` and `A bought sheet stays in the shop as owned.`
   - **An item states only what a `Ready for dev` mock can't show** — a rule, a behaviour, scope,
     or how it's built.
     - Bad: `The shop's handbill is black ink on paper.`

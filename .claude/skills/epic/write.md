@@ -37,8 +37,10 @@ order, then the record work. Where either is `none`, skip it.
   - **Before appending, read the whole list for items the new one conflicts with**, and delete each.
   - **A later item overrides an earlier one it conflicts with**, so a conflict missed on append is
     settled by order, not fog.
-  - **Collapse the log on every write: items that state one decision merge into one appended
-    item**, and the originals are deleted.
+  - **On every write, merge only items that state the same rule**, into one appended item that states
+    it once, and delete the originals.
+  - **Items that state different rules about one subject stay separate**, each sized per `Tabs` in
+    `epic-authoring.md`.
   - **A merged item stays checked only when every item it replaces was checked and it adds
     nothing**; a merge that changes meaning goes in unchecked.
 - **Feedback on how a mock looks** → follow `Tabs` in `epic-authoring.md`.
