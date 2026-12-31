@@ -25,6 +25,7 @@ export type StageObject = {
   component: Component
   props?: Record<string, unknown>
   placement: Placement
+  is_floating?: boolean
   journey?: Journey
   drag?: Drag
   onTap?: () => void

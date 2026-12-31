@@ -199,6 +199,7 @@
   --color-round-target: #b8b0cc;
   --color-count: #b8b0cc;
   --color-cloth: #1c2143;
+  --color-table-dim: rgb(15 18 40 / 0.5);
 
   --color-glass: color-mix(in srgb, var(--color-white) 85%, transparent);
 
@@ -283,6 +284,7 @@
   --shadow-on-table: -4px 4px 0px 0px rgba(0, 0, 0, 0.25);
   --shadow-dealt: -5px 5px 0px 0px rgb(0 0 0 / 0.42);
   --shadow-raised: -14px 16px 0px 0px rgb(0 0 0 / 0.35);
+  --shadow-floating: -14px 24px 0px 0px rgb(0 0 0 / 0.5);
   --drop-shadow-on-table: -4px 4px 0px rgb(0 0 0 / 0.25);
   --drop-shadow-inked-glow: 0 0 6px rgb(243 230 207 / 0.55);
 
@@ -425,6 +427,12 @@
   syntax: '<length>';
   inherits: false;
   initial-value: 24px;
+}
+
+@property --table-dim {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
 }
 
 @utility screen-fit-height {

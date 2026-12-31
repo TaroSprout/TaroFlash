@@ -11,6 +11,7 @@ import { t } from '@/i18n'
 import { createLayoutContext } from '@/layout-context'
 import { emitSfx } from '@/sfx/bus'
 import { registerMotionEases } from '@/utils/motion/eases'
+import { nextFrame } from '@/utils/next-frame'
 import { formatCount } from '@/utils/number'
 import { pressKey } from '@tests/helpers/keyboard'
 import { measurementOf } from '@tests/helpers/layout-measurement'
@@ -33,6 +34,9 @@ const HOME = { x: 100, y: 200, tilt: 0, scale: 1 }
 const AWAY = { x: 300, y: 400, tilt: 10, scale: 0.5 }
 const FIRST_CARD = 'Capital of Japan'
 const SECOND_CARD = 'Largest planet'
+const MOONS = ['New Moon', 'Full Moon', 'Eclipse']
+const DUO_CLOSED = [466, { right: 84 }, 678]
+const DUO_PORTRAIT = [669, {}, 951]
 const STUDY_KEYS = [' ', 'ArrowRight', 'ArrowLeft']
 
 let game, stage, measureScreen
@@ -68,7 +72,7 @@ function counting(counts, objects = []) {
 }
 
 function shownCounts() {
-  return game.controls.counts.map((count) => count.text())
+  return game.fixtures.counts.map((count) => count.text())
 }
 
 function mountStage(Host) {
@@ -164,6 +168,12 @@ async function playSampleRound(dx) {
   return name
 }
 
+async function resizeTo(screen) {
+  measureScreen(...screen)
+  await nextFrame()
+  await nextTick()
+}
+
 function doorTo(place, goTo, placement = HOME) {
   return objectAt('door', placement, { onTap: () => goTo(place) })
 }
@@ -185,7 +195,8 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   const measurer = {
     start: (report) => {
-      measureScreen = () => report(measurementOf(400, {}, { viewport_height: 800 }))
+      measureScreen = (width = 400, insets = {}, viewport_height = 800) =>
+        report(measurementOf(width, insets, { viewport_height }))
     },
     stop: vi.fn()
   }
@@ -314,6 +325,23 @@ describe('the layers', () => {
     expect(game.layers).toEqual(['cloth', 'game-stage', 'game-controls'])
   })
 
+  test('have the pouch and counts inside the stage, and the line and action in front of it', () => {
+    const extras = {
+      line: shallowRef(lineOf('It got 120.')),
+      action: shallowRef(actionOf('Leave'))
+    }
+    const counts = shallowRef({ beads: 1, fortune: 2 })
+    openMeasured(SESSION, { session: () => ({ ...counting(counts), ...extras }) })
+    const { fixtures, controls } = game
+    const behind_dim = Array.from(stage.between.element.children)
+    const in_front = Array.from(controls.root.element.children)
+
+    expect(shownCounts()).toEqual(['1', '2'])
+    expect(fixtures.pouch.exists).toBe(true)
+    expect(behind_dim).toEqual([fixtures.root.element, stage.dim.element])
+    expect(in_front).toEqual([controls.line_place.element, controls.action_place.element])
+  })
+
   test('keep the same cloth in another place', async () => {
     openMeasured(TABLE, doorsBetween([], []))
     const cloth = game.cloth.root.element
@@ -328,13 +356,13 @@ describe('the layers', () => {
       table: (goTo) => sceneOf([doorTo(SESSION, goTo)]),
       session: (goTo) => sceneOf([doorTo(TABLE, goTo)])
     })
-    expect(game.controls.pouch.exists).toBe(false)
+    expect(game.fixtures.pouch.exists).toBe(false)
 
     await tap('door')
-    expect(game.controls.pouch.exists).toBe(true)
+    expect(game.fixtures.pouch.exists).toBe(true)
 
     await tap('door')
-    expect(game.controls.pouch.exists).toBe(false)
+    expect(game.fixtures.pouch.exists).toBe(false)
   })
 
   test('show only cloth when the app opens with nothing made yet', () => {
@@ -343,7 +371,7 @@ describe('the layers', () => {
 
     expect(game.cloth.exists).toBe(true)
     expect(stage.order).toEqual([])
-    expect(game.controls.pouch.exists).toBe(false)
+    expect(game.fixtures.pouch.exists).toBe(false)
     expect(warn).not.toHaveBeenCalled()
   })
 })
@@ -541,16 +569,16 @@ describe('the sample session', () => {
   test.each([
     ['Collect', 'all right', 80],
     ['Leave', 'all wrong', -80]
-  ])('ends on %s when the answers are %s, which empties the table', async (label, _, dx) => {
+  ])('ends on %s when the answers are %s, which leads to the moons', async (label, _, dx) => {
     await playSampleRound(dx)
     expect(game.controls.action.label.text()).toBe(label)
-    expect(game.controls.pouch.exists).toBe(true)
 
     await game.controls.action.trigger('click')
 
-    expect(stage.order).toEqual([])
+    expect(stage.order).toEqual(MOONS)
     expect(game.controls.action.exists).toBe(false)
-    expect(game.controls.pouch.exists).toBe(false)
+    expect(game.fixtures.pouch.exists).toBe(true)
+    expect(shownCounts()).toEqual(['1,234', formatCount(sampleRun().fortune)])
   })
 
   test('has the dealer say what the missed round asked and what it got', async () => {
@@ -593,6 +621,39 @@ describe('the counts in the sample session', () => {
 
     expect(game.controls.action.label.text()).toBe(label)
     expect(shownCounts()).toEqual([])
+  })
+})
+
+describe('the sample moons', () => {
+  const floating = ['between', ...MOONS]
+  const resting = [...MOONS, 'between']
+
+  beforeEach(async () => {
+    await playSampleRound(80)
+    await game.controls.action.trigger('click')
+    await resizeTo(DUO_CLOSED)
+  })
+
+  test('float while one is selected, settle on a second tap, and stay put', async () => {
+    MOONS.forEach((name) => stage.finish(name))
+    const poses = MOONS.map((name) => stage.pose_of(name))
+
+    for (const layers of [floating, resting]) {
+      await tap('Eclipse')
+      expect(stage.layers).toEqual(layers)
+      expect(MOONS.map((moon) => stage.pose_of(moon))).toEqual(poses)
+    }
+  })
+
+  test('float or settle with the screen while one is selected', async () => {
+    await tap('Full Moon')
+    expect(stage.layers).toEqual(floating)
+
+    await resizeTo(DUO_PORTRAIT)
+    expect(stage.layers).toEqual(resting)
+
+    await resizeTo(DUO_CLOSED)
+    expect(stage.layers).toEqual(floating)
   })
 })
 

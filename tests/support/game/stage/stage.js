@@ -11,6 +11,20 @@ export class GameStage extends Section {
     return this.all('object')
   }
 
+  get between() {
+    return this.el('between')
+  }
+
+  get dim() {
+    return this.el('dim')
+  }
+
+  get layers() {
+    return Array.from(this.root.element.children, (layer) =>
+      layer === this.between.element ? 'between' : layer.textContent
+    )
+  }
+
   get order() {
     return this.objects.map((object) => object.text())
   }

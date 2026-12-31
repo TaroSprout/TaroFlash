@@ -22,6 +22,14 @@ function objectAt(id, placement) {
   return { id, component: Label, props: { name: id }, placement: { ...HOME, ...placement } }
 }
 
+function floating(object) {
+  return { ...object, is_floating: true }
+}
+
+function dimOf(stage) {
+  return stage.root.element.style.getPropertyValue('--table-dim')
+}
+
 function journeyTo(to) {
   return { to, duration: 0.25, ease: 'none', delay: 0.1, onStart: vi.fn() }
 }
@@ -135,6 +143,63 @@ describe('game stage', () => {
 
     expect(stage.pose_of('box')).toEqual(poseFrom(AWAY))
     expect(stage.moves_of('box')).toEqual([])
+  })
+})
+
+describe('floating objects', () => {
+  test('come after the between layer, with both groups in order of depth', () => {
+    const stage = stageOf(
+      floating(objectAt('sun', { depth: 2 })),
+      objectAt('box', { depth: 9 }),
+      floating(objectAt('moon', { depth: 1 })),
+      objectAt('book', { depth: 3 })
+    )
+
+    expect(stage.layers).toEqual(['book', 'box', 'between', 'moon', 'sun'])
+  })
+
+  test('leave the between layer in front of everything while there are none', () => {
+    const stage = stageOf(objectAt('box', { depth: 1 }), objectAt('book'))
+
+    expect(stage.layers).toEqual(['book', 'box', 'between'])
+  })
+
+  test('dim what is in the between layer for as long as one floats', async () => {
+    const between = () => h('p', 'pouch')
+    const stage = GameStage.mount({
+      props: { arrangement: [objectAt('box')] },
+      slots: { between }
+    })
+    const [pouch, dim] = stage.between.element.children
+    expect(pouch.textContent).toBe('pouch')
+    expect(dim).toBe(stage.dim.element)
+    expect(dimOf(stage)).toBe('0')
+
+    await rearrange(stage, floating(objectAt('box')))
+    expect(dimOf(stage)).toBe('1')
+
+    await rearrange(stage, objectAt('box'))
+    expect(dimOf(stage)).toBe('0')
+  })
+
+  test('keep their elements and their moves as they start and stop floating', async () => {
+    const ids = ['box', 'book', 'moon']
+    const resting = ids.map((id) => objectAt(id, AWAY))
+    const stage = stageOf(...ids.map((id) => objectAt(id)))
+    await rearrange(stage, ...resting)
+    const els = ids.map((id) => stage.object(id))
+    const moves = ids.map((id) => stage.moves_of(id))
+    expect(moves.map((running) => running.length)).toEqual([1, 1, 1])
+
+    await rearrange(stage, ...resting.map(floating))
+    expect(stage.layers).toEqual(['between', ...ids])
+    expect(ids.map((id) => stage.object(id))).toEqual(els)
+    expect(ids.map((id) => stage.moves_of(id))).toEqual(moves)
+
+    await rearrange(stage, ...resting)
+    expect(stage.layers).toEqual([...ids, 'between'])
+    expect(ids.map((id) => stage.object(id))).toEqual(els)
+    expect(ids.map((id) => stage.moves_of(id))).toEqual(moves)
   })
 })
 

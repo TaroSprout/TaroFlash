@@ -8,9 +8,10 @@ import MoonRing from './moon-ring.vue'
 
 type MoonCardProps = {
   moon: MoonKey
+  is_floating?: boolean
 }
 
-const { moon } = defineProps<MoonCardProps>()
+const { moon, is_floating = false } = defineProps<MoonCardProps>()
 
 const { t } = useI18n()
 </script>
@@ -18,7 +19,8 @@ const { t } = useI18n()
 <template>
   <div
     data-testid="moon-card"
-    class="@container aspect-card rounded-[22%/19.25%] shadow-dealt"
+    class="@container aspect-card rounded-[22%/19.25%] transition-shadow duration-150 ease-out"
+    :class="is_floating ? 'shadow-floating' : 'shadow-dealt'"
     :style="{ width: `${LARGE_CARD.width}px` }"
   >
     <div data-testid="moon-card__face" class="relative h-full overflow-hidden rounded-[inherit]">

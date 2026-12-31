@@ -1,4 +1,4 @@
 export const GAME_STAGE = {
   block: 'game-stage',
-  elements: ['object']
+  elements: ['object', 'between', 'dim']
 }

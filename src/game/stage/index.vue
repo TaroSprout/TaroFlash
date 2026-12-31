@@ -10,11 +10,22 @@ type GameStageProps = {
 
 const { arrangement } = defineProps<GameStageProps>()
 
+defineSlots<{ between?: () => unknown }>()
+
+const BETWEEN = Symbol('between')
+
 const director = useDirector()
 const stage = useTemplateRef<HTMLElement>('stage')
 const input = useStageInput(stage, director, () => arrangement)
 
-const objects = computed(() => backToFront(arrangement))
+const is_dimmed = computed(() => arrangement.some((object) => object.is_floating))
+
+const entries = computed(() => {
+  const resting = arrangement.filter((object) => !object.is_floating)
+  const floating = arrangement.filter((object) => object.is_floating)
+
+  return [...entriesOf(resting), { key: BETWEEN, object: null }, ...entriesOf(floating)]
+})
 
 onMounted(() => director.direct(arrangement))
 
@@ -22,25 +33,38 @@ onUpdated(() => {
   input.checkHold()
   director.direct(arrangement)
 })
+
+function entriesOf(objects: Arrangement) {
+  return backToFront(objects).map((object) => ({ key: object.id, object }))
+}
 </script>
 
 <template>
   <div
     ref="stage"
     data-testid="game-stage"
-    class="relative h-full overflow-hidden select-none"
+    class="relative h-full overflow-hidden transition-[--table-dim] duration-300 ease-out select-none motion-reduce:transition-none"
+    :style="{ '--table-dim': is_dimmed ? 1 : 0 }"
     @pointerdown.capture="input.clearPress"
     @dragstart.prevent
   >
     <div
-      v-for="object in objects"
-      :key="object.id"
-      :ref="(el) => director.keepEl(object.id, el)"
-      data-testid="game-stage__object"
-      class="absolute top-0 left-0"
-      @pointerdown.left="input.press(object.id)"
+      v-for="{ key, object } in entries"
+      :key="key"
+      :ref="(el) => object && director.keepEl(object.id, el)"
+      :data-testid="object ? 'game-stage__object' : 'game-stage__between'"
+      class="absolute"
+      :class="object ? 'top-0 left-0' : 'pointer-events-none inset-0'"
+      @pointerdown.left="object && input.press(object.id)"
     >
-      <component :is="object.component" v-bind="object.props" />
+      <component :is="object.component" v-if="object" v-bind="object.props" />
+      <template v-else>
+        <slot name="between" />
+        <div
+          data-testid="game-stage__dim"
+          class="absolute inset-0 bg-table-dim opacity-(--table-dim)"
+        />
+      </template>
     </div>
   </div>
 </template>
