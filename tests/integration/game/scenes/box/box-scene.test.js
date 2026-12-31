@@ -89,7 +89,11 @@ async function finishMoves() {
   }
 }
 
-function openGame() {
+function springs() {
+  return moves().filter(({ vars }) => 'step' in vars)
+}
+
+function openGame(starts_on) {
   const box_row = useBoxRow({ boxes: shallowRef(BOXES), space: shallowRef(SPACE) })
 
   function openScene({ at, box_id }, goTo) {
@@ -98,11 +102,11 @@ function openGame() {
     return at === 'box' ? useBoxScene({ box_row, box_id, goTo }) : null
   }
 
-  return useGame({ at: 'table', box_id: 'biology' }, openScene)
+  return useGame({ at: 'table', box_id: starts_on }, openScene)
 }
 
-function layGame() {
-  const laid = GameStage.mount_scene(openGame)
+function layGame(starts_on = 'biology') {
+  const laid = GameStage.mount_scene(() => openGame(starts_on))
 
   stage = laid.stage
   game = laid.scene
@@ -170,24 +174,37 @@ describe('box scene', () => {
   test.each([
     ['another box', () => objectOf('Guitar').element],
     ['the cloth', () => stage.root.element]
-  ])(
-    'a drag up from %s holds every box part-way, and opens the selected one let go',
-    async (_, start) => {
-      const finger = await drag(start(), { dy: -225 })
-      await finishMoves()
+  ])('a short pull up from %s gives only a little, then drops back', async (_, start) => {
+    const before = row()
 
-      const [chinese, biology, guitar] = row()
-      expect([chinese.y, guitar.y]).toEqual([225, 225])
-      expect(biology).toMatchObject({ ...CENTRE, lid: LID_RISE.ajar })
-      expect(game.place.value.at).toBe('table')
+    const finger = await drag(start(), { dy: -90 })
+    await finishMoves()
 
-      finger.up()
-      expect(game.place.value).toEqual({ at: 'box', box_id: 'biology' })
-      await finishMoves()
-      expectOpened('Biology')
-      expect(firstArgs(emitSfx)).toEqual(['ui.select'])
-    }
-  )
+    const [chinese, biology] = row()
+    expect(biology.y).toBeLessThan(CENTRE.y)
+    expect(biology.y).toBeGreaterThan(CENTRE.y - 80)
+    expect(chinese.y).toBeGreaterThan(CENTRE.y - 81)
+    expect(game.place.value.at).toBe('table')
+
+    vi.advanceTimersByTime(200)
+    finger.up()
+    await finishMoves()
+    expect(row()).toEqual(before)
+    expect(emitSfx).not.toHaveBeenCalled()
+  })
+
+  test('pulled up far enough, opens the selected box with the finger still down', async () => {
+    const finger = await drag(stage.root.element, { dy: -190 })
+    expect(game.place.value).toEqual({ at: 'box', box_id: 'biology' })
+
+    await finishMoves()
+    vi.advanceTimersByTime(200)
+    finger.up()
+    await finishMoves()
+
+    expectOpened('Biology')
+    expect(firstArgs(emitSfx)).toEqual(['ui.select'])
+  })
 
   test.each([
     ['the opened box', () => objectOf('Biology').element],
@@ -197,7 +214,7 @@ describe('box scene', () => {
     const before = row()
     await openBiology()
 
-    await swipe(start(), { dy: 60 })
+    await swipe(start(), { dy: 190 })
     expect(game.place.value).toEqual({ at: 'table', box_id: 'biology' })
 
     await finishMoves()
@@ -207,11 +224,11 @@ describe('box scene', () => {
 
   test('the boxes carry on from where they were let go, on the same move', async () => {
     await swipe(objectOf('Biology').element, { dy: -200 })
-    const [settling] = moves()
+    const [settling] = springs()
     const let_go_at = row().map(({ y }) => y)
     await nextTick()
 
-    const row_moves = moves().filter(({ vars }) => 'inertia' in vars || 'share' in vars)
+    const row_moves = moves().filter(({ vars }) => 'step' in vars || 'share' in vars)
     expect(game.place.value.at).toBe('box')
     expect(row_moves).toEqual([settling])
     expect(row().map(({ y }) => y)).toEqual(let_go_at)
@@ -230,6 +247,135 @@ describe('box scene', () => {
     await finishMoves()
     expectOpened('Biology')
     expect(emitSfx).not.toHaveBeenCalled()
+  })
+
+  test('an opening box rises to the centre without dipping below it, and a closing one the other way round', async () => {
+    async function heightsAfter(dy) {
+      const finger = await drag(stage.root.element, { dy })
+      const heights = []
+
+      for (let step = 0; step <= 100; step++) {
+        springs().forEach((spring) => spring.progress(step / 100))
+        heights.push(stage.pose_of(objectOf('Biology')).y)
+      }
+
+      vi.advanceTimersByTime(200)
+      finger.up()
+      await finishMoves()
+
+      return heights
+    }
+
+    const opening = await heightsAfter(-190)
+    expect(Math.max(...opening)).toBeLessThanOrEqual(CENTRE.y + 1)
+    expectOpened('Biology')
+
+    const closing = await heightsAfter(190)
+    expect(Math.min(...closing)).toBeGreaterThanOrEqual(CENTRE.y - 1)
+    expect(game.place.value.at).toBe('table')
+  })
+
+  describe('scrolled by a trackpad or a wheel', () => {
+    const RISING = [0.3, 0.7, 1, 1, 0.9]
+    const MOMENTUM = Array.from({ length: 45 }, (_, event) => 0.85 * 0.92 ** event)
+    const JITTER = [1, 0.9, 1.1, 1]
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    })
+
+    function scrollBy(deltaX, deltaY) {
+      const wheel = new WheelEvent('wheel', { deltaX, deltaY, bubbles: true, cancelable: true })
+      stage.root.element.dispatchEvent(wheel)
+    }
+
+    async function swipeTrackpad({ x = 0, y = 0 }) {
+      const shares = [...RISING, ...MOMENTUM]
+
+      shares.forEach((share, event) => {
+        const size = share * JITTER[event % JITTER.length]
+
+        vi.advanceTimersByTime(16)
+        scrollBy(Math.round(x * size), Math.round(y * size))
+      })
+
+      vi.advanceTimersByTime(600)
+      await finishMoves()
+    }
+
+    test.each([
+      ['tiny', 8],
+      ['normal', 25]
+    ])('one %s trackpad swipe moves one box, momentum and all', async (_, peak) => {
+      stage.unmount()
+      layGame('chinese')
+
+      await swipeTrackpad({ x: peak })
+
+      expect(stage.pose_of(objectOf('Biology')).x).toBe(CENTRE.x)
+    })
+
+    test('a hard trackpad swipe flings the row past a box', async () => {
+      stage.unmount()
+      layGame('chinese')
+
+      await swipeTrackpad({ x: 130 })
+
+      expect(stage.pose_of(objectOf('Guitar')).x).toBe(CENTRE.x)
+    })
+
+    test('the momentum of a swipe that moved a box is ignored, small reversals included', async () => {
+      stage.unmount()
+      layGame('chinese')
+
+      for (const size of [10, 40, 60, 55, 45, 35, 25, -2, 15, 10, -1, 5]) {
+        vi.advanceTimersByTime(16)
+        scrollBy(size, 0)
+      }
+      vi.advanceTimersByTime(700)
+      await finishMoves()
+
+      expect(stage.pose_of(objectOf('Biology')).x).toBe(CENTRE.x)
+    })
+
+    test('a pull held still leans for a moment, carries on if pulled again, then goes back', async () => {
+      const offCentre = () => CENTRE.x - stage.pose_of(objectOf('Biology')).x
+      const pullGently = () => {
+        for (let event = 0; event < 6; event++) {
+          vi.advanceTimersByTime(16)
+          scrollBy(5, 0)
+        }
+      }
+
+      pullGently()
+      vi.advanceTimersByTime(500)
+      await finishMoves()
+      const held = offCentre()
+      expect(held).toBeGreaterThan(5)
+
+      pullGently()
+      expect(offCentre()).toBeGreaterThan(held)
+
+      vi.advanceTimersByTime(600)
+      await finishMoves()
+      expect(offCentre()).toBe(0)
+      expect(emitSfx).not.toHaveBeenCalled()
+    })
+
+    test('one trackpad swipe opens the box, and its momentum never leans on it', async () => {
+      await swipeTrackpad({ y: 25 })
+      expectOpened('Biology')
+
+      await swipeTrackpad({ y: -25 })
+      expect(game.place.value.at).toBe('table')
+    })
+
+    test('one notch of a mouse wheel opens the box', async () => {
+      scrollBy(0, 100)
+      await finishMoves()
+
+      expectOpened('Biology')
+    })
   })
 
   test('a sideways swipe in an opened box moves nothing', async () => {
@@ -254,6 +400,14 @@ describe('box scene', () => {
     await nextTick()
     expect(game.action.value).toBeNull()
     expect(icon()).toBeDefined()
+  })
+
+  test('Study pressed while a tapped box slides over is not interrupted by its opening', async () => {
+    await tap(objectOf('Guitar'))
+    game.action.value.onPress()
+    await finishMoves()
+
+    expect(game.place.value).toEqual({ at: 'session', box_id: 'guitar' })
   })
 
   test('with reduced motion, opens and goes back at once', async () => {

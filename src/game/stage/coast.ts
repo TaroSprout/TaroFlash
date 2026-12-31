@@ -15,7 +15,7 @@ export type Release = {
   last_stop: number
 }
 
-const RESISTANCE = 4
+export const RESISTANCE = 4
 const COAST_SECONDS = { min: 0.2, max: 1 }
 const BREAKS_FREE_AT = 12
 const LANDING_SPEED = 10
@@ -57,7 +57,7 @@ function swipedStop(release: Release, swipe_after: number): number {
   return clamp(selected_stop + steps, 0, last_stop)
 }
 
-function isBreakingFree(speed: number): boolean {
+export function isBreakingFree(speed: number): boolean {
   return Math.abs(speed) >= BREAKS_FREE_AT
 }
 

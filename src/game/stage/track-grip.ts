@@ -13,7 +13,7 @@ export function trackGrip(position: TrackPosition, { selected_stop, lastStop }: 
     const raw = position.raw()
 
     held_from = raw
-    started_on = position.from_selected < 0 ? Math.ceil(raw) : Math.floor(raw)
+    started_on = position.stopAhead()
     speed.restart()
     speed.note(raw)
 

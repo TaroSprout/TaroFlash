@@ -1,6 +1,5 @@
-import { computed } from 'vue'
+import { computed, onScopeDispose } from 'vue'
 import GameBox from '@/game/components/box/index.vue'
-import type { LidPosition } from '@/game/components/box/size'
 import type { BoxRow, TableBox } from '@/game/scenes/box-row'
 import type { Arrangement, Row, StageObject } from '@/game/stage'
 import type { GoTo, Scene, SceneAction } from '@/game/use-game'
@@ -12,6 +11,8 @@ type Table = { box_row: BoxRow; starts_on?: string; goTo: GoTo }
 
 export function useTableScene({ box_row, starts_on, goTo }: Table): Scene {
   const { boxes, space, across, down, row, is_near_centre } = box_row
+
+  let is_left = false
 
   box_row.standAt({ depth: 'table', box_id: starts_on, onLeave: openBox })
 
@@ -33,16 +34,19 @@ export function useTableScene({ box_row, starts_on, goTo }: Table): Scene {
     }
   })
 
+  onScopeDispose(() => {
+    is_left = true
+  })
+
   function boxInRow(box: TableBox, stop: number, laid: Row): StageObject {
     const { id, name, wood, groups, loose } = box
     const is_selected = stop === across.selected_stop.value
     const is_off_centre = is_selected && !is_near_centre.value
-    const lid: LidPosition = is_selected && is_near_centre.value ? 'ajar' : 'shut'
 
     return {
       id,
       component: GameBox,
-      props: { name, wood, groups, loose, lid, is_off_centre },
+      props: { name, wood, groups, loose, lid: 'shut', is_off_centre },
       ride: { row: laid, stop },
       depth: 0,
       onTap: () => tapBox(stop)
@@ -50,10 +54,9 @@ export function useTableScene({ box_row, starts_on, goTo }: Table): Scene {
   }
 
   function tapBox(stop: number) {
-    const is_settled = stop === across.selected_stop.value && is_near_centre.value
-
-    if (is_settled) down.settleOn(1)
-    else across.settleOn(stop)
+    across.settleOn(stop, () => {
+      if (!is_left) down.settleOn(1)
+    })
   }
 
   function openBox() {

@@ -18,7 +18,7 @@ function expectSpot(look, spot) {
 }
 
 describe.each(SCREENS)('the row of boxes on %s', (_, space) => {
-  const lookAt = boxLooks(space)
+  const lookAt = boxLooks(space, () => 0)
   const onTable = (stop) => rowSpots(space)(stop - SELECTED)
   const looksAt = (y) => STOPS.map((stop) => lookAt(stop, { x: SELECTED, y }))
 

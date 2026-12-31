@@ -49,8 +49,8 @@ async function finishMoves() {
 
 function expectRestingOn(name) {
   expect(moves()).toEqual([])
-  expect(NAMES.filter((each) => boxOf(each).lid_rise === LID_RISE.ajar)).toEqual([name])
-  expect(lookOf(name)).toEqual({ x: CENTRE, scale: 1, lid: LID_RISE.ajar })
+  expect(row().map(({ lid }) => lid)).toEqual(NAMES.map(() => LID_RISE.shut))
+  expect(lookOf(name)).toEqual({ x: CENTRE, scale: 1, lid: LID_RISE.shut })
 }
 
 async function expectSettlesOn(name) {
@@ -77,6 +77,11 @@ function dragTo(name, x, { rests_for = 0, takes = 50 } = {}) {
   vi.advanceTimersByTime(rests_for)
 
   return pointer
+}
+
+async function swipeTo(name) {
+  scene.row.value.x.settleOn(NAMES.indexOf(name))
+  await nextTick()
 }
 
 async function tap(name) {
@@ -125,13 +130,24 @@ describe('table scene', () => {
     expect(firstArgs(emitSfx)).toEqual(['ui.select'])
   })
 
-  test('a tap on the selected box while it is far from the centre only settles it', async () => {
+  test('a tap on another box slides it to the centre, then opens it', async () => {
     await tap('Guitar')
-    await tap('Guitar')
-
-    await expectSettlesOn('Guitar')
     expect(goTo).not.toHaveBeenCalled()
-    expect(firstArgs(emitSfx)).toEqual(['ui.select'])
+
+    await finishMoves()
+
+    expect(goTo.mock.calls).toEqual([[{ at: 'box', box_id: 'guitar' }]])
+    expect(firstArgs(emitSfx)).toEqual(['gesture.tick', 'ui.select'])
+  })
+
+  test('a tapped box caught on its way stays on the table', async () => {
+    await tap('Guitar')
+    for (const move of moves()) move.progress(0.1)
+
+    grabCloth(CENTRE)
+    await finishMoves()
+
+    expect(goTo).not.toHaveBeenCalled()
   })
 
   test('starting on a box, opens settled there in silence', () => {
@@ -142,44 +158,33 @@ describe('table scene', () => {
     expect(emitSfx).not.toHaveBeenCalled()
   })
 
-  test('a tap brings even the last box to the centre, opening its lid once nearly there', async () => {
+  test('every lid stays shut as the row moves, and a box says when it is off the centre', async () => {
     const isOffCentre = () => scene.arrangement.value.map(({ props }) => props.is_off_centre)
 
-    await tap('Guitar')
-    const row_move = moves().find((move) => 'from_selected' in move.vars)
-    row_move.progress(0.4)
+    await swipeTo('Guitar')
     expect(isOffCentre()).toEqual([false, false, true])
 
-    row_move.progress(0.7)
-    await nextTick()
+    await finishMoves()
     expect(isOffCentre()).toEqual([false, false, false])
-    expect(lookOf('Guitar').lid).toBe(0)
-
-    await expectSettlesOn('Guitar')
-    expect(firstArgs(emitSfx)).toEqual(['ui.select'])
+    expectRestingOn('Guitar')
   })
 
-  test('held half-way between two boxes, holds both half-grown with their lids shut', async () => {
-    dragTo('Biology', CENTRE + 119.5)
-    await nextTick()
+  test('dragged a long way and held, rests with a box in the centre slot', async () => {
+    dragTo('Chinese', CENTRE - 130)
     await finishMoves()
 
-    const [chinese, biology] = row()
-    expect(biology.x).toBeCloseTo(CENTRE + 119.5)
-    expect(chinese.x).toBeCloseTo(CENTRE - 119.5)
-    expect(chinese.scale).toBeCloseTo(biology.scale)
-    expect(biology.scale).toBeCloseTo((1 + 168 / 230) / 2)
-    expect([chinese.lid, biology.lid]).toEqual([0, 0])
+    expect(Math.abs(lookOf('Biology').x - CENTRE)).toBeLessThan(30)
+    expect(goTo).not.toHaveBeenCalled()
   })
 
   test.each([
     ['a normal swipe moves one box along', 50, 'Biology'],
     ['a hard flick carries the row past a box', 20, 'Guitar']
-  ])('%s, with one sound', async (_, takes, name) => {
+  ])('%s, with one tick', async (_, takes, name) => {
     dragTo('Chinese', CENTRE - 100, { takes }).up()
 
     await expectSettlesOn(name)
-    expect(firstArgs(emitSfx)).toEqual(['ui.select'])
+    expect(firstArgs(emitSfx)).toEqual(['gesture.tick'])
   })
 
   test.each([
@@ -191,39 +196,39 @@ describe('table scene', () => {
     layTable(name.toLowerCase())
 
     const pointer = dragTo(name, CENTRE + by, { rests_for: 200 })
-    expect(Math.abs(lookOf(name).x - CENTRE)).toBeLessThan(120)
+    expect(Math.abs(lookOf(name).x - CENTRE)).toBeLessThan(80)
     pointer.up()
 
     await expectSettlesOn(name)
     expect(emitSfx).not.toHaveBeenCalled()
   })
 
-  test('settled on the last box, a cloth drag from the far right moves it with the finger', async () => {
-    await tap('Guitar')
-    await finishMoves()
+  test('a cloth drag from the far right pulls the last box, which gives only a little', () => {
+    stage.unmount()
+    layTable('guitar')
 
     grabCloth(1400).move({ x: 1460, y: 0 })
 
-    expect(lookOf('Guitar').x).toBeCloseTo(CENTRE + 60)
+    expect(lookOf('Guitar').x).toBeGreaterThan(CENTRE)
+    expect(lookOf('Guitar').x).toBeLessThan(CENTRE + 30)
   })
 
   test.each([
     ['a box', () => grab('Biology')],
     ['the cloth', () => grabCloth(1400)]
-  ])('a press on %s catches the moving row where it is', async (_, pressRow) => {
-    await tap('Guitar')
-    for (const move of moves()) move.progress(0.3)
-    const midway = NAMES.map(stage.pose_of, stage)
+  ])('a press on %s catches the moving row in the next slot on its way', async (_, pressRow) => {
+    await swipeTo('Guitar')
+    for (const move of moves()) move.progress(0.05)
+    expect(lookOf('Biology').x).toBeGreaterThan(CENTRE)
 
     pressRow()
     await finishMoves()
 
-    expect(NAMES.map(stage.pose_of, stage)).toEqual(midway)
-    expect(midway[2].x).toBeGreaterThan(CENTRE)
+    expectRestingOn('Biology')
   })
 
   test('a new screen size moves the row there, still on the same box', async () => {
-    await tap('Biology')
+    await swipeTo('Biology')
     await finishMoves()
     const before = row()
 
@@ -232,15 +237,15 @@ describe('table scene', () => {
     expect(row()).toEqual(before)
 
     await finishMoves()
-    expect(lookOf('Biology')).toEqual({ x: 800, scale: 1, lid: LID_RISE.ajar })
+    expect(lookOf('Biology')).toEqual({ x: 800, scale: 1, lid: LID_RISE.shut })
   })
 
-  test('with reduced motion, a tap or letting go settles at once', async () => {
+  test('with reduced motion, the row settles at once', async () => {
     motion.prefers_reduced_motion = true
     stage.unmount()
     layTable()
 
-    await tap('Biology')
+    await swipeTo('Biology')
     expectRestingOn('Biology')
 
     dragTo('Biology', CENTRE + 200, { rests_for: 200 }).up()
@@ -249,7 +254,7 @@ describe('table scene', () => {
   })
 
   test('Study opens the box the row is settling on, before it rests', async () => {
-    await tap('Biology')
+    await swipeTo('Biology')
     expect(moves()).not.toEqual([])
 
     expect(scene.action.value).toMatchObject({ label: 'Study', spot: { x: CENTRE, y: 839.5 } })
@@ -259,7 +264,7 @@ describe('table scene', () => {
   })
 
   test('selects the first box when the selected one goes, and offers no Study or row with none', async () => {
-    await tap('Biology')
+    await swipeTo('Biology')
 
     boxes.value = BOXES.filter(({ id }) => id !== 'biology')
     scene.action.value.onPress()
@@ -276,21 +281,21 @@ describe('table scene', () => {
     ['the first is removed', BOXES.slice(1)],
     ['the row is reversed', [...BOXES].reverse()]
   ])('the selected box stays selected and centred, in silence, when %s', async (_, next) => {
-    await tap('Biology')
+    await swipeTo('Biology')
     await finishMoves()
     emitSfx.mockClear()
 
     boxes.value = next
     await nextTick()
-    expect(lookOf('Biology')).toEqual({ x: CENTRE, scale: 1, lid: LID_RISE.ajar })
+    expect(lookOf('Biology')).toEqual({ x: CENTRE, scale: 1, lid: LID_RISE.shut })
 
     await finishMoves()
-    expect(lookOf('Biology')).toEqual({ x: CENTRE, scale: 1, lid: LID_RISE.ajar })
+    expect(lookOf('Biology')).toEqual({ x: CENTRE, scale: 1, lid: LID_RISE.shut })
     expect(emitSfx).not.toHaveBeenCalled()
   })
 
   test('a cleared table comes back with its first box selected', async () => {
-    await tap('Biology')
+    await swipeTo('Biology')
 
     boxes.value = []
     await nextTick()
@@ -309,13 +314,13 @@ describe('table scene', () => {
   })
 
   test('the row ends on the first box when the selected one is removed mid-settle', async () => {
-    await tap('Guitar')
+    await swipeTo('Guitar')
     for (const move of moves()) move.progress(0.3)
 
     boxes.value = BOXES.slice(0, 2)
     await nextTick()
     await finishMoves()
 
-    expect(lookOf('Chinese')).toEqual({ x: CENTRE, scale: 1, lid: LID_RISE.ajar })
+    expect(lookOf('Chinese')).toEqual({ x: CENTRE, scale: 1, lid: LID_RISE.shut })
   })
 })

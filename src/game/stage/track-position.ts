@@ -13,6 +13,7 @@ export function trackPosition({ selected_stop, select, lastStop }: SelectedStop)
     raw,
     at,
     isAtRest,
+    stopAhead,
     moveTo,
     choose,
     takeInStops,
@@ -35,6 +36,12 @@ export function trackPosition({ selected_stop, select, lastStop }: SelectedStop)
 
   function isAtRest(): boolean {
     return Math.abs(position.from_selected) < AT_REST_WITHIN
+  }
+
+  function stopAhead(): number {
+    const now = raw()
+
+    return position.from_selected < 0 ? Math.ceil(now) : Math.floor(now)
   }
 
   function moveTo(next: number) {
