@@ -28,7 +28,7 @@ type MotionStore = Pick<ReturnType<typeof useMotionStore>, 'prefers_reduced_moti
 
 export type Mover = ReturnType<typeof moverOf>
 
-const RIDE_KEYS = ['track', 'lookAt'] as const
+const RIDE_KEYS = ['row', 'stop'] as const
 
 export function moverOf(el: HTMLElement, store: MotionStore) {
   let motion: Motion | null = null

@@ -3,7 +3,7 @@ import type { CountKind } from './components/count/icons'
 import type { Thought } from './components/dealer-bubble/line'
 import type { ActionSet } from './input'
 import type { Place } from './place'
-import type { Arrangement, Spot } from './stage'
+import type { Arrangement, Row, Spot } from './stage'
 
 export type SceneAction = { label: string; spot: Spot; onPress: () => void }
 
@@ -13,6 +13,7 @@ export type SceneCounts = Readonly<Record<CountKind, number>>
 
 export type Scene = {
   arrangement: Readonly<Ref<Arrangement>>
+  row?: Readonly<Ref<Row | null>>
   action?: Readonly<Ref<SceneAction | null>>
   line?: Readonly<Ref<SceneLine | null>>
   counts?: Readonly<Ref<SceneCounts | null>>
@@ -35,6 +36,7 @@ export function useGame(first: Place, openScene: OpenScene) {
 
   const place = computed(() => current.value.place)
   const arrangement = computed(() => current.value.scene?.arrangement.value ?? EMPTY_TABLE)
+  const row = computed(() => current.value.scene?.row?.value ?? null)
   const action = computed(() => current.value.scene?.action?.value ?? null)
   const line = computed(() => current.value.scene?.line?.value ?? null)
   const counts = computed(() => current.value.scene?.counts?.value ?? null)
@@ -62,5 +64,5 @@ export function useGame(first: Place, openScene: OpenScene) {
     current.value.scene?.onDrawn?.()
   }
 
-  return { place, arrangement, action, line, counts, action_set, goTo, markDrawn }
+  return { place, arrangement, row, action, line, counts, action_set, goTo, markDrawn }
 }

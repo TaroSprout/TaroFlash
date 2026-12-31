@@ -61,6 +61,12 @@ function grab(name) {
   return pointerDown(stage.object(name), { x: lookOf(name).x, y: 0 })
 }
 
+function grabCloth(x) {
+  vi.advanceTimersByTime(1)
+
+  return pointerDown(stage.root.element, { x, y: 0 })
+}
+
 function dragTo(name, x, { rests_for = 0, takes = 50 } = {}) {
   const pointer = grab(name)
   vi.advanceTimersByTime(takes)
@@ -80,7 +86,8 @@ function layTable() {
     setup() {
       scene = useTableScene({ boxes, space, goTo })
 
-      return () => h(GameStage.component, { arrangement: scene.arrangement.value })
+      return () =>
+        h(GameStage.component, { arrangement: scene.arrangement.value, row: scene.row.value })
     }
   }
 
@@ -173,12 +180,24 @@ describe('table scene', () => {
     expect(emitSfx).not.toHaveBeenCalled()
   })
 
-  test('a press catches the moving row where it is', async () => {
+  test('settled on the last box, a cloth drag from the far right moves it with the finger', async () => {
+    await tap('Guitar')
+    await finishMoves()
+
+    grabCloth(1400).move({ x: 1460, y: 0 })
+
+    expect(lookOf('Guitar').x).toBeCloseTo(CENTRE + 60)
+  })
+
+  test.each([
+    ['a box', () => grab('Biology')],
+    ['the cloth', () => grabCloth(1400)]
+  ])('a press on %s catches the moving row where it is', async (_, pressRow) => {
     await tap('Guitar')
     for (const move of moves()) move.progress(0.3)
     const midway = NAMES.map(stage.pose_of, stage)
 
-    grab('Biology')
+    pressRow()
     await finishMoves()
 
     expect(NAMES.map(stage.pose_of, stage)).toEqual(midway)
@@ -221,13 +240,15 @@ describe('table scene', () => {
     expect(goTo).toHaveBeenCalledWith({ at: 'session', box_id: 'biology' })
   })
 
-  test('selects the first box when the selected one goes, and offers no Study with none', async () => {
+  test('selects the first box when the selected one goes, and offers no Study or row with none', async () => {
     await tap('Biology')
 
     boxes.value = BOXES.filter(({ id }) => id !== 'biology')
     expect(scene.arrangement.value.map(({ props }) => props.look)).toEqual(['selected', 'closed'])
+    expect(scene.row.value).not.toBeNull()
 
     boxes.value = []
     expect(scene.action.value).toBeNull()
+    expect(scene.row.value).toBeNull()
   })
 })

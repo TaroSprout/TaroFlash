@@ -22,7 +22,9 @@ export type Journey = Move & { to: string }
 
 export type Drag = { axis: 'x'; tilt: number; back: Move }
 
-export type Ride = { track: Track; stop: number; lookAt: (at: number) => Pose }
+export type Row = { track: Track; lookAt: (stop: number, at: number) => Pose }
+
+export type Ride = { row: Row; stop: number }
 
 type SharedParts = {
   id: string
@@ -56,6 +58,10 @@ export type Arrangement = readonly StageObject[]
 
 export function backToFront(arrangement: Arrangement): StageObject[] {
   return [...arrangement].sort((a, b) => depthOf(a) - depthOf(b))
+}
+
+export function objectWith(arrangement: Arrangement, id: string): StageObject | undefined {
+  return arrangement.find((object) => object.id === id)
 }
 
 function depthOf(object: StageObject): number {

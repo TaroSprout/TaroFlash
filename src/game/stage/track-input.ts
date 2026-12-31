@@ -1,44 +1,65 @@
-import type { Arrangement, Ride } from './arrangement'
+import type { Ride, Row } from './arrangement'
 import type { Hold } from './hold'
-import { rawHolding } from './raw-holding'
+import { graspBeside, graspBox, nearestStop, rawHolding, type Grasp } from './row-geometry'
 import type { Track } from './track'
 import { useTrackScroll } from './track-scroll'
 
-type Grasp = { grip: number; offset: number }
+type LatestRide = () => Ride | null | undefined
 
-export function useTrackInput(arrangement: () => Arrangement) {
-  const { scroll, stop: stopScroll } = useTrackScroll(arrangement)
+export function useTrackInput(row: () => Row | null) {
+  const { scroll, stop: stopScroll } = useTrackScroll(row)
 
-  function hold({ track, lookAt }: Ride, x: number): Hold {
+  function holdBox(latestRide: LatestRide, x: number): Hold | null {
+    const ride = latestRide()
+
+    if (!ride) return null
+
     stopScroll()
 
+    const { track } = ride.row
     const raw = track.hold()
-    const look = lookAt(raw)
+    const grasp = graspBox(ride, { x, raw })
 
-    return holdOn(track, { grip: (x - look.x) / look.scale, offset: 0 })
+    return holdOn(track, latestRide, grasp)
   }
 
-  function holdBeside({ track, lookAt }: Ride, x: number): Hold {
+  function holdCloth(x: number): Hold | null {
+    const offered = row()
+
+    if (!offered) return null
+
     stopScroll()
 
+    const { track } = offered
+    const stop = nearestStop(offered, x)
     const raw = track.hold()
-    const look = lookAt(raw)
+    const grasp = graspBeside({ row: offered, stop }, { x, raw })
 
-    return holdOn(track, { grip: 0, offset: x - look.x })
+    function latestRide(): Ride | null {
+      const latest = row()
+
+      return latest && { row: latest, stop }
+    }
+
+    return holdOn(track, latestRide, grasp)
   }
 
-  return { hold, holdBeside, scroll }
+  return { holdBox, holdCloth, scroll }
 }
 
-function holdOn(track: Track, { grip, offset }: Grasp): Hold {
-  return {
-    isOn: ({ ride }) => ride?.track === track,
-    carry: ({ ride }, { x }) => {
-      if (!ride) return
+function holdOn(track: Track, latestRide: LatestRide, grasp: Grasp): Hold {
+  function carry({ x }: { x: number }) {
+    const ride = latestRide()
 
-      const raw = rawHolding(ride, { grip, x: x - offset })
-      track.pullTo(raw)
-    },
+    if (!ride) return
+
+    const raw = rawHolding(ride, grasp, x)
+    track.pullTo(raw)
+  }
+
+  return {
+    isOn: () => latestRide()?.row.track === track,
+    carry,
     letGo: () => track.letGo(),
     giveBack: () => track.goBack()
   }

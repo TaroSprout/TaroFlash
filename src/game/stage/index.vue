@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, onUpdated, useTemplateRef } from 'vue'
-import { backToFront, type Arrangement } from './arrangement'
+import { backToFront, type Arrangement, type Row } from './arrangement'
 import { useDirector } from './director'
 import { useStageInput } from './input'
 import type { Spot } from './spots'
 
 type GameStageProps = {
   arrangement: Arrangement
+  row?: Row | null
   isCovered?: (spot: Spot) => boolean
 }
 
-const { arrangement, isCovered = () => false } = defineProps<GameStageProps>()
+const { arrangement, row = null, isCovered = () => false } = defineProps<GameStageProps>()
 
 defineSlots<{ between?: () => unknown }>()
 
@@ -18,7 +19,7 @@ const BETWEEN = Symbol('between')
 
 const director = useDirector()
 const stage = useTemplateRef<HTMLElement>('stage')
-const input = useStageInput(stage, director, () => arrangement)
+const input = useStageInput(stage, director, { arrangement: () => arrangement, row: () => row })
 
 const is_dimmed = computed(() => arrangement.some((object) => object.is_floating))
 
@@ -43,7 +44,7 @@ function entriesOf(objects: Arrangement) {
 function pressCloth({ clientX, clientY }: PointerEvent) {
   const spot = { x: clientX, y: clientY }
 
-  if (!isCovered(spot)) input.pressCloth(clientX)
+  if (!isCovered(spot)) input.pressCloth()
 }
 </script>
 

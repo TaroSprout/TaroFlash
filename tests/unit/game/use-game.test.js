@@ -15,6 +15,14 @@ function sceneOffering(action_set) {
   return { arrangement: shallowRef([]), action_set }
 }
 
+function sceneWithRow(row) {
+  return { arrangement: shallowRef([]), row }
+}
+
+function rowOf() {
+  return { track: {}, lookAt: vi.fn() }
+}
+
 function openGame(scenes = {}) {
   const onClose = vi.fn()
 
@@ -71,5 +79,31 @@ describe('useGame', () => {
 
     table_set.value = studying()
     expect(action_set.value).toBe(box_set.value)
+  })
+
+  test('has no row when the place offers none, or nothing is made for it', () => {
+    const { row, goTo } = openGame({ table: { arrangement: shallowRef([]) } })
+    expect(row.value).toBeNull()
+
+    goTo(BOX)
+
+    expect(row.value).toBeNull()
+  })
+
+  test('swaps to the next place’s row at once, whatever the last one offers', () => {
+    const table_row = shallowRef(rowOf())
+    const box_row = shallowRef(rowOf())
+    const scenes = { table: sceneWithRow(table_row), box: sceneWithRow(box_row) }
+    const { row, goTo } = openGame(scenes)
+    expect(row.value).toBe(table_row.value)
+
+    goTo(BOX)
+    expect(row.value).toBe(box_row.value)
+
+    table_row.value = rowOf()
+    expect(row.value).toBe(box_row.value)
+
+    box_row.value = null
+    expect(row.value).toBeNull()
   })
 })

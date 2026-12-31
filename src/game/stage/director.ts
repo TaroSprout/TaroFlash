@@ -29,7 +29,10 @@ export function useDirector() {
       if (!mover?.isCarried()) mover?.send(object)
     }
 
-    for (const { ride } of arrangement) ride?.track.refit()
+    const ridden = arrangement.flatMap(({ ride }) => ride?.row.track ?? [])
+    const tracks = new Set(ridden)
+
+    for (const track of tracks) track.refit()
   }
 
   function pickUp(object: RestingObject) {

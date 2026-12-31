@@ -84,5 +84,5 @@ export function useTrack({ lastStop, chosenStop, onChoose }: TrackOptions) {
 
   const { at, follow } = position
 
-  return { at, follow, hold, pullTo, letGo, settleOn, goBack, refit }
+  return { at, follow, lastStop, hold, pullTo, letGo, settleOn, goBack, refit }
 }

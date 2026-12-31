@@ -1,51 +1,69 @@
 import type { DragResult } from '@/composables/ui'
-import type { Arrangement, RestingObject, StageObject } from './arrangement'
+import {
+  objectWith,
+  type Arrangement,
+  type RestingObject,
+  type Row,
+  type StageObject
+} from './arrangement'
 import type { Director } from './director'
+import type { Press } from './press'
 import { useTrackInput } from './track-input'
 
 export type Travel = Pick<DragResult, 'x' | 'dx' | 'dy'>
 
 export type Hold = {
-  isOn: (object: StageObject) => boolean
-  carry: (object: StageObject, travel: Travel) => void
-  letGo: (object?: StageObject) => void
-  giveBack: (object?: StageObject) => void
+  isOn: () => boolean
+  carry: (travel: Travel) => void
+  letGo: () => void
+  giveBack: () => void
 }
 
-type Grab = { x: number; on_cloth: boolean }
+export type OnStage = { arrangement: () => Arrangement; row: () => Row | null }
 
-export function useHold(director: Director, arrangement: () => Arrangement) {
-  const track_input = useTrackInput(arrangement)
+export function useHold(director: Director, { arrangement, row }: OnStage) {
+  const track_input = useTrackInput(row)
 
   let held: Hold | null = null
 
-  function take(object: StageObject | undefined, grab: Grab) {
-    held = object ? holdOf(object, grab) : null
+  function take(press: Press | null, x: number) {
+    held = press && holdOf(press, x)
   }
 
-  function holdOf(object: StageObject, { x, on_cloth }: Grab): Hold | null {
-    if (!object.ride) return object.onSwipe ? holdObject(object, director) : null
-    if (on_cloth) return track_input.holdBeside(object.ride, x)
+  function holdOf(press: Press, x: number): Hold | null {
+    if (press.kind === 'cloth') return track_input.holdCloth(x)
 
-    return track_input.hold(object.ride, x)
+    const { id } = press
+    const object = latest()
+
+    function latest(): StageObject | undefined {
+      const objects = arrangement()
+
+      return objectWith(objects, id)
+    }
+
+    if (!object) return null
+    if (object.ride) return track_input.holdBox(() => latest()?.ride, x)
+
+    return object.onSwipe ? holdResting(object, latest, director) : null
   }
 
-  function carry(object: StageObject | undefined, travel: Travel) {
-    if (object) held?.carry(object, travel)
+  function carry(travel: Travel) {
+    held?.carry(travel)
   }
 
-  function letGo(object?: StageObject) {
-    held?.letGo(object)
+  function letGo() {
+    held?.letGo()
     held = null
   }
 
-  function giveBack(object?: StageObject) {
-    held?.giveBack(object)
+  function giveBack() {
+    held?.giveBack()
     held = null
   }
 
-  function check(object?: StageObject) {
-    if (!object || !held?.isOn(object)) giveBack(object)
+  function check() {
+    if (!held?.isOn()) giveBack()
   }
 
   function scroll(event: WheelEvent) {
@@ -55,16 +73,28 @@ export function useHold(director: Director, arrangement: () => Arrangement) {
   return { take, carry, letGo, giveBack, check, scroll }
 }
 
-function holdObject(object: RestingObject, director: Director): Hold {
+function holdResting(
+  object: RestingObject,
+  latest: () => StageObject | undefined,
+  director: Director
+): Hold {
   director.pickUp(object)
 
-  function release(latest?: StageObject) {
-    if (latest) director.letGo(latest)
+  function isOn(): boolean {
+    const now = latest()
+
+    return !now?.ride && Boolean(now?.onSwipe)
+  }
+
+  function release() {
+    const now = latest()
+
+    if (now) director.letGo(now)
   }
 
   return {
-    isOn: ({ ride, onSwipe }) => !ride && Boolean(onSwipe),
-    carry: ({ id }, { dx, dy }) => director.carry(id, dx, dy),
+    isOn,
+    carry: ({ dx, dy }) => director.carry(object.id, dx, dy),
     letGo: release,
     giveBack: release
   }

@@ -417,22 +417,36 @@ describe('riding a track', () => {
   const NAMES = ['box', 'book', 'cup']
   const GRIP = 30
 
-  let scope, track, chosen, onTap, arrangement
+  let scope, track, chosen, onTap, arrangement, row, offered
 
-  function rowLook(steps) {
+  function rowLook(steps, gap = 150) {
     const scale = 1 - 0.5 * Math.min(Math.abs(steps), 1)
 
-    return { x: 200 + 150 * steps, y: 200, tilt: 0, scale }
+    return { x: 200 + gap * steps, y: 200, tilt: 0, scale }
   }
 
-  function row(names = NAMES) {
+  function makeTrack() {
+    return scope.run(() =>
+      useTrack({
+        lastStop: () => NAMES.length - 1,
+        chosenStop: () => chosen,
+        onChoose: (stop) => (chosen = stop)
+      })
+    )
+  }
+
+  function rowOn(row_track, gap) {
+    return { track: row_track, lookAt: (stop, at) => rowLook(stop - at, gap) }
+  }
+
+  function boxes(names = NAMES, on = row) {
     return names.map((id, stop) => ({
       id,
       component: Label,
       props: { name: id },
       onTap: () => onTap(stop),
       depth: 0,
-      ride: { track, stop, lookAt: (at) => rowLook(stop - at) }
+      ride: { row: on, stop }
     }))
   }
 
@@ -456,17 +470,13 @@ describe('riding a track', () => {
   beforeEach(() => {
     chosen = 0
     scope = effectScope()
-    track = scope.run(() =>
-      useTrack({
-        lastStop: () => NAMES.length - 1,
-        chosenStop: () => chosen,
-        onChoose: (stop) => (chosen = stop)
-      })
-    )
+    track = makeTrack()
+    row = rowOn(track)
     onTap = vi.fn(track.settleOn)
-    arrangement = shallowRef(row())
+    arrangement = shallowRef(boxes())
+    offered = shallowRef(row)
     stage = GameStage.mount_within(
-      () => h(GameStage.component, { arrangement: arrangement.value }),
+      () => h(GameStage.component, { arrangement: arrangement.value, row: offered.value }),
       { attachTo: document.body }
     )
   })
@@ -519,7 +529,7 @@ describe('riding a track', () => {
     const finger = grab('book')
     finger.move({ x: 300, y: 0 })
 
-    arrangement.value = row()
+    arrangement.value = boxes()
     await nextTick()
     finishMoves()
     finger.move({ x: 230, y: 0 })
@@ -531,7 +541,7 @@ describe('riding a track', () => {
     const finger = grab('cup')
     finger.move({ x: 240, y: 0 })
 
-    arrangement.value = row(['box', 'book'])
+    arrangement.value = boxes(['box', 'book'])
     await nextTick()
     finger.move({ x: 100, y: 0 })
     finger.up()
@@ -545,7 +555,7 @@ describe('riding a track', () => {
     const finger = grab('cup')
     finger.move({ x: 240, y: 0 })
 
-    arrangement.value = [...row(['box', 'book']), objectAt('cup', AWAY)]
+    arrangement.value = [...boxes(['box', 'book']), objectAt('cup', AWAY)]
     await nextTick()
     finger.move({ x: 100, y: 0 })
     finger.up()
@@ -557,7 +567,7 @@ describe('riding a track', () => {
   })
 
   test('an object held off the track that joins it is let go, and lands on its place', async () => {
-    const [box, book, cup] = row()
+    const [box, book, cup] = boxes()
     arrangement.value = [box, book, objectAt('cup', AWAY, actions())]
     await nextTick()
     finishMoves()
@@ -598,6 +608,49 @@ describe('riding a track', () => {
     expect(onTap).not.toHaveBeenCalled()
     expect(chosen).toBe(0)
     expect(stage.pose_of('box')).toEqual(rowLook(0))
+  })
+
+  test('a long drag on the cloth never aims or swipes a box', async () => {
+    const riding = { onSwipe: vi.fn(), onAim: vi.fn() }
+    arrangement.value = boxes().map((box) => ({ ...box, ...riding }))
+    await nextTick()
+    const finger = grabCloth(1200)
+
+    for (const x of [1100, 1000, 1150]) finger.move({ x, y: 0 })
+    expect(stage.pose_of('cup').x).toBeCloseTo(rowLook(2).x - 50)
+    finger.move({ x: 1000, y: 0 })
+    finger.up()
+
+    expect(riding.onSwipe).not.toHaveBeenCalled()
+    expect(riding.onAim).not.toHaveBeenCalled()
+  })
+
+  test('the row being withdrawn mid-drag on the cloth settles it on the chosen box', async () => {
+    const finger = grabCloth(1200)
+    finger.move({ x: 1000, y: 0 })
+    expect(stage.pose_of('cup').x).toBeCloseTo(rowLook(2).x - 200)
+
+    offered.value = null
+    await nextTick()
+    finger.move({ x: 900, y: 0 })
+    finger.up()
+    finishMoves()
+
+    expect(chosen).toBe(0)
+    expect(stage.pose_of('box')).toEqual(rowLook(0))
+  })
+
+  test('a new row on the same track mid-drag on the cloth keeps hold', async () => {
+    const finger = grabCloth(1200)
+    finger.move({ x: 1140, y: 0 })
+
+    offered.value = rowOn(track, 250)
+    arrangement.value = boxes(NAMES, offered.value)
+    await nextTick()
+    finishMoves()
+    finger.move({ x: 1080, y: 0 })
+
+    expect(stage.pose_of('cup').x).toBeCloseTo(rowLook(2).x - 120)
   })
 
   function scroll(deltaX, deltaY = 0) {
@@ -648,6 +701,39 @@ describe('riding a track', () => {
     expect(chosen).toBe(stop)
   })
 
+  test('with no row offered, cloth and trackpad do nothing, and a dragged box still moves its row', async () => {
+    useFakeRest()
+    offered.value = null
+    await nextTick()
+
+    const finger = grabCloth(1200)
+    finger.move({ x: 1100, y: 0 })
+    finger.up()
+    expect(scroll(60)).toBe(false)
+    vi.advanceTimersByTime(120)
+    finishMoves()
+    expect(NAMES.map((name) => stage.pose_of(name))).toEqual([0, 1, 2].map((stop) => rowLook(stop)))
+
+    grab('book').move({ x: 230, y: 0 })
+    expect(gripAt('book', 230)).toBeCloseTo(GRIP, 1)
+    expect(stage.pose_of('box').x).toBeLessThan(rowLook(0).x)
+  })
+
+  test.each([
+    ['cloth', () => grabCloth(200).move({ x: 140, y: 0 })],
+    ['trackpad', () => scroll(60)]
+  ])('the %s moves only the offered row, not another track’s', async (_, pull) => {
+    useFakeRest()
+    const other_row = rowOn(makeTrack())
+    arrangement.value = [...boxes(['card'], other_row), ...boxes()]
+    await nextTick()
+
+    pull()
+
+    expect(stage.pose_of('box').x).toBeCloseTo(140)
+    expect(stage.pose_of('card')).toEqual(rowLook(0))
+  })
+
   function swipeTrackpad(peak) {
     const speeding_up = [0.3, 0.7, 1].map((share) => peak * share)
     const dying_down = Array.from({ length: 60 }, (_, event) => peak * 0.94 ** (event + 1))
@@ -690,9 +776,14 @@ describe('riding a track', () => {
     expect(stage.pose_of('box')).toEqual(rowLook(0))
   })
 
+  function clearRow() {
+    arrangement.value = []
+    offered.value = null
+  }
+
   test.each([
     ['pressed', () => grab('box')],
-    ['cleared away', () => (arrangement.value = [])]
+    ['cleared away', clearRow]
   ])('a scrolled row that is %s is left alone', async (_, interrupt) => {
     useFakeRest()
     scroll(100)
