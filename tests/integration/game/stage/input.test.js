@@ -648,8 +648,9 @@ describe('riding a track', () => {
     expect(stage.pose_of('cup').x).toBeCloseTo(rowLook(2).x - 120)
   })
 
-  function scroll(deltaX, deltaY = 0) {
-    const wheel = new WheelEvent('wheel', { deltaX, deltaY, bubbles: true, cancelable: true })
+  function scroll(deltaX, deltaY = 0, options) {
+    const init = { deltaX, deltaY, bubbles: true, cancelable: true, ...options }
+    const wheel = new WheelEvent('wheel', init)
     stage.object('box').dispatchEvent(wheel)
 
     return wheel.defaultPrevented
@@ -729,13 +730,16 @@ describe('riding a track', () => {
     expect(stage.pose_of('card')).toEqual(rowLook(0))
   })
 
-  function swipeTrackpad(peak) {
+  const down_page = (distance) => scroll(0, distance)
+  const up_page = (distance) => scroll(0, -distance)
+
+  function swipeTrackpad(peak, scrollBy = scroll) {
     const speeding_up = [0.3, 0.7, 1].map((share) => peak * share)
     const dying_down = Array.from({ length: 60 }, (_, event) => peak * 0.94 ** (event + 1))
 
     for (const distance of [...speeding_up, ...dying_down]) {
       vi.advanceTimersByTime(16)
-      scroll(distance)
+      scrollBy(distance)
     }
   }
 
@@ -874,6 +878,47 @@ describe('riding a track', () => {
       expect(down.at()).toBe(0)
       expect(onTap).not.toHaveBeenCalled()
       expect(icon.onTap).toHaveBeenCalledTimes(1)
+    })
+
+    test('a scroll down moves one stop however hard, and its momentum never moves it again', () => {
+      useFakeRest()
+
+      swipeTrackpad(60, down_page)
+      finishMoves()
+      expect([track.at(), down.at()]).toEqual([0, 1])
+
+      swipeTrackpad(60, up_page)
+      finishMoves()
+      expect([track.at(), down.at()]).toEqual([0, 0])
+    })
+
+    test('a scroll keeps its axis until it rests, but a clear turn after letting go takes over', () => {
+      useFakeRest()
+      scroll(0, 20)
+      scroll(40, 10)
+      expect(track.at()).toBe(0)
+      expect(down.at()).toBeCloseTo(30 / SPAN)
+      vi.advanceTimersByTime(120)
+      finishMoves()
+
+      swipeTrackpad(20, down_page)
+      scroll(7, 0)
+      expect(track.at()).toBe(0)
+      scroll(60, 0)
+      expect(track.at()).toBeGreaterThan(0)
+    })
+
+    test('a scroll moves nothing along a locked axis, over a cover, or while pinching', () => {
+      useFakeRest()
+      locked = 'x'
+      expect(scroll(60)).toBe(false)
+      vi.advanceTimersByTime(120)
+
+      expect(scroll(0, 60, { ctrlKey: true })).toBe(false)
+      isCovered = () => true
+      expect(scroll(0, 60)).toBe(false)
+
+      expect([track.at(), down.at()]).toEqual([0, 0])
     })
   })
 })
