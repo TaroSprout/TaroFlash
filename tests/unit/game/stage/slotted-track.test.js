@@ -96,17 +96,29 @@ describe('pulling against a slot', () => {
   })
 
   test.each([
-    ['first', 'a', -3, 0],
-    ['last', 'h', 3, 7]
-  ])('past the %s slot, there is nothing to spring to', (_, first, by, stop) => {
-    layTrack(first)
+    ['first', 'a', -1, 0],
+    ['last', 'h', 1, 7]
+  ])(
+    'past the %s slot, it stretches further the harder it is pulled, and springs back',
+    (_, first, way, stop) => {
+      const stretches = [0.5, 1.5, 3].map((by) => {
+        layTrack(first)
+        pull(by * way, { per_second: SLOW })
+        placesUntilRest()
 
-    pull(by, { per_second: SLOW })
-    placesUntilRest()
+        return (track.at() - stop) * way
+      })
 
-    expect(track.selected_stop.value).toBe(stop)
-    expect(Math.abs(track.at() - stop)).toBeLessThanOrEqual(FEEL.give)
-  })
+      expect(stretches[1]).toBeGreaterThan(stretches[0])
+      expect(stretches[2]).toBeGreaterThan(stretches[1])
+      expect(stretches[2]).toBeLessThan(0.5)
+
+      track.letGo()
+      placesUntilRest()
+      expect(track.at()).toBe(stop)
+      expect(track.selected_stop.value).toBe(stop)
+    }
+  )
 })
 
 describe('letting go', () => {

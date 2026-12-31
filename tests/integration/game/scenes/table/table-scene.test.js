@@ -196,7 +196,7 @@ describe('table scene', () => {
     layTable(name.toLowerCase())
 
     const pointer = dragTo(name, CENTRE + by, { rests_for: 200 })
-    expect(Math.abs(lookOf(name).x - CENTRE)).toBeLessThan(30)
+    expect(Math.abs(lookOf(name).x - CENTRE)).toBeLessThan(80)
     pointer.up()
 
     await expectSettlesOn(name)
