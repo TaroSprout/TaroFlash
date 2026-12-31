@@ -892,6 +892,19 @@ describe('riding a track', () => {
       expect([track.at(), down.at()]).toEqual([0, 0])
     })
 
+    test.each([
+      ['lines', WheelEvent.DOM_DELTA_LINE, 3],
+      ['pages', WheelEvent.DOM_DELTA_PAGE, 1]
+    ])('one notch of a mouse wheel that counts in %s moves a stop', (_, deltaMode, notch) => {
+      useFakeRest()
+
+      scroll(0, notch, { deltaMode })
+      vi.advanceTimersByTime(120)
+      finishMoves()
+
+      expect(down.at()).toBe(1)
+    })
+
     test('a scroll keeps its axis until it rests, but a clear turn after letting go takes over', () => {
       useFakeRest()
       scroll(0, 20)
