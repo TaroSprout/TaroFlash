@@ -1,4 +1,4 @@
-import { LARGE_CARD } from '@/game/components/card-size'
+import { LARGE_CARD, largeCardScale } from '@/game/components/card-size'
 import {
   centreSpot,
   footSpot,
@@ -19,7 +19,8 @@ export function dealPlacementOf(
   space: TableSpace,
   options: SpotOptions
 ): Omit<Placement, 'depth'> {
-  const centre = { ...centreSpot(space, options), tilt: DEALT_TILT, scale: 1 }
+  const scale = largeCardScale(space.width)
+  const centre = { ...centreSpot(space, options), tilt: DEALT_TILT, scale }
 
   switch (spot) {
     case 'above':

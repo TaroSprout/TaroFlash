@@ -1,5 +1,5 @@
 import { computed, shallowRef } from 'vue'
-import { LARGE_CARD } from '@/game/components/card-size'
+import { isSmallCloth, LARGE_CARD, largeCardScale } from '@/game/components/card-size'
 import MoonCard from '@/game/components/moon-card/index.vue'
 import { floatRow } from '@/game/floating-row'
 import {
@@ -16,6 +16,7 @@ import { SAMPLE_BEADS, sampleRun } from './sample-run'
 const MOONS: readonly MoonKey[] = ['new_moon', 'full_moon', 'eclipse']
 const MIDDLE = 1
 const MOON_SPACING = 334
+const SMALL_CLOTH_MOON_SPACING = 287
 const SIDE_TILT = 2.5
 
 export function openSampleMoons(): Scene {
@@ -48,10 +49,12 @@ export function openSampleMoons(): Scene {
 
 function moonRow(space: TableSpace, onTap: (moon: MoonKey) => void): readonly RestingObject[] {
   const { x, y } = centreSpot(space, { has_loadout: false })
+  const spacing = isSmallCloth(space.width) ? SMALL_CLOTH_MOON_SPACING : MOON_SPACING
+  const scale = largeCardScale(space.width)
 
   return MOONS.map((moon, depth) => {
     const side = depth - MIDDLE
-    const placement = { x: x + side * MOON_SPACING, y, tilt: side * SIDE_TILT, scale: 1, depth }
+    const placement = { x: x + side * spacing, y, tilt: side * SIDE_TILT, scale, depth }
 
     return { id: moon, component: MoonCard, props: { moon }, placement, onTap: () => onTap(moon) }
   })
