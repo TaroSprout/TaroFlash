@@ -113,7 +113,9 @@ Graveyard
   rationale.
   - **Unchecked items sit directly in the tab**, with every checked item below them in one collapsed
     toggle labelled `Checked`, written like `Shape`'s `more`.
-  - **A tab with no checked item has no `Checked` toggle.**
+  - **Built items sit in a second collapsed toggle labelled `Done`**, below `Checked` and written the
+    same way, whether checked or not.
+  - **Leave out a toggle that would be empty.**
   - **An item is one sentence of at most 20 words.**
   - **An item that needs a second sentence or a second rule is split into separate items.**
     - Bad: `A sticker sheet can be bought once, and once bought it stays in the shop as owned.`
@@ -126,10 +128,12 @@ Graveyard
   - **Only the user checks an item.**
   - **A checked item no single build could finish moves out of `Decided`** — to `Shape`,
     `Current state`, `Naming`, or `Principles`, or to a repo rule when it holds beyond the epic.
-    - Bad: `The dealer never says "I"` stays in `Decided`, where no build ever retires it.
+    - Bad: `The dealer never says "I"` stays in `Decided`, where no build ever delivers it.
     - Good: it moves to [`dealer-voice`](./dealer-voice.md).
-  - **`Decided` holds only what is not yet built.** When a build merges, each item its record
-    delivers is deleted — after folding it into `Shape` first, if `Shape` doesn't already state it.
+  - **Outside its `Done` toggle, `Decided` holds only what is not yet built.**
+  - **When a build merges, each item its record delivers moves to the end of `Done`**, its text and
+    checkbox unchanged — after folding it into `Shape` first, if `Shape` doesn't already state it.
+  - **Only a delivered item goes to `Done`**, never one replaced, merged, or moved out of `Decided`.
 - **`Fog`**: one question-shaped bullet per open question in scope, saying why it's still open where
   you know.
   - **Group the bullets under `###` headings by what would clear them**, in this order, leaving out an
