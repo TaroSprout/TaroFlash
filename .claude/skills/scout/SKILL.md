@@ -1,6 +1,6 @@
 ---
 name: scout
-description: Clear one patch of a Notion epic's fog in conversation, so `/build` has something to build. It picks the related undecided questions that one idea would settle, opens with a rough shape to react to, redraws it as you talk, plays the result back for sign-off, and writes it to the epic. One patch a run, never a list of decisions, and no code. Trigger on `/scout <epic>`, `/scout <epic> <patch>`, "clear the fog on <epic>", "what's still foggy in <epic>". `/scout` brings the topic and has an end where `/jam <epic>` is open-ended and you bring the topic; `/build <epic>` wins when the epic already has something buildable, and `/architect` for an ideal-shape audit or greenfield design. User-invoked only.
+description: Clear one patch of a Notion epic's fog in conversation, so `/build` has something to build. It picks the related undecided questions that one idea would settle, opens with a rough shape to react to, redraws it as you talk, agrees which system each piece belongs to, plays the result back for sign-off, and writes it to the epic. One patch a run, never a list of decisions, and no code. Trigger on `/scout <epic>`, `/scout <epic> <patch>`, "clear the fog on <epic>", "what's still foggy in <epic>". `/scout` brings the topic and has an end where `/jam <epic>` is open-ended and you bring the topic; `/build <epic>` wins when the epic already has something buildable, and `/architect` for an ideal-shape audit or greenfield design. User-invoked only.
 disable-model-invocation: true
 argument-hint: '<epic> [<patch>]'
 arguments:
@@ -32,8 +32,9 @@ lastUpdated: 2026-12-31T00:00:00Z
 ## Open
 
 **Open with the patch, not its questions**: what this part of the feature is, what is already fixed
-around it, and what is murky, in a few lines. Then give one rough shape to react to, and say nothing
-about the rest of the fog.
+around it, the user's own undecided ideas about the same things, named as theirs, and what is murky, in
+a few lines. Then give one rough shape to react to that builds on those ideas or says why it doesn't,
+and say nothing about fog that touches none of the same things.
 
 ## Talk
 
@@ -51,17 +52,31 @@ about the rest of the fog.
   mock needed, and settle the rest of the patch.
 - **Leave a neighbour's part to its own epic** per [Ownership](../epic/read.md#ownership).
 - **Ask the pick subagent for anything about the epic or the code its summary doesn't hold.**
+- **When a new idea comes up, have the pick subagent gather for it before you answer on it.**
+
+## Settle the homes
+
+Once the shape holds, propose where each piece of the patch lives, and talk it through:
+
+- **A home is three things**: the system that owns the piece, whether that system exists already or is
+  new, and what the piece must not know about.
+- **Settle a home whenever two builds could reasonably put the piece in different places.**
+- **Leave file names, types, internals, and the order of work to `/build`.**
+- **Say it in plain product terms, never technical ones.**
+  - Bad: `Paging state goes in a composable the box scene injects.`
+  - Good: `The box turns its own pages. A card never knows which page it's on.`
 
 ## Play it back
 
-When the shape holds, describe the whole patch in one short paragraph and [stop](../job/core.md#stops)
-for a yes. Anything else is more talk, then another playback.
+When the shape and its homes hold, describe the whole patch in one short paragraph, then each home in
+one line, and [stop](../job/core.md#stops) for a yes. Anything else is more talk, then another playback.
 
 ## Write it up
 
 1. **Send the approved patch to the epic** per
    [Keep the epic in sync](../epic/core.md#keep-the-epic-in-sync): how it hangs together, each
-   decision, each `Fog` question it clears, and each question you held, marked as open.
+   piece's home, marked for `Shape`, each decision, each `Fog` question it clears, and each question
+   you held, marked as open.
 2. **Relay the agent's edits**, leaving out what it added to `Fog`, and ask the user to check the new
    `Decided` items. Never check one yourself.
 3. **End the run.** Rename the session with `scouted` in place of `scout` as its kind, such as
