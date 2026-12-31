@@ -22,10 +22,10 @@ Dispatch one subagent with [`plan.md`](./plan.md), filling `<proposal>`, `<base>
 with a new file path outside the repo. With an `<epic-url>`, dispatch [`plan-epic.md`](./plan-epic.md)
 instead, filling that too. Read its summary and the plan file.
 
-[Stop](../job/core.md#stops) with your own short summary of the plan, naming each choice its
-`What's to come` section makes for a later build, then every new or changed user-facing string it
-needs with options per [`CLAUDE.md`](../../../CLAUDE.md). The user approves the plan and the copy
-together.
+[Stop](../job/core.md#stops) with your own summary of the plan per
+[`response-authoring`](../../rules/response-authoring.md), naming each choice its `What's to come`
+section makes for a later build, then every new or changed user-facing string it needs with options
+per [`CLAUDE.md`](../../../CLAUDE.md). The user approves the plan and the copy together.
 
 ## Step 2 — Build
 

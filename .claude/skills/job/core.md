@@ -142,8 +142,9 @@ have its record set to `Won't Do`, stop its server, and leave the worktree, nami
 
 A stop is a message that waits on the user.
 
-- **Five lines at most**, copy options and a `/scout` conversation aside, ending with the one thing
-  needed from them.
+- **Five lines at most**, copy options, a `/scout` conversation, and the
+  [plan summary](../plan-build/core.md#step-1--plan) aside, ending with the one thing needed from
+  them.
 - **Never paste a subagent's report or the plan.** Give detail when they ask for it.
 - **Between stops, say nothing that needs no answer.**
 - **Repeat the running link and the PR link at every stop once they exist.**
