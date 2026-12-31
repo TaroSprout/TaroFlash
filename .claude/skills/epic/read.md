@@ -4,6 +4,8 @@ Notion access and field meanings: `.claude/rules/task-board-schema.md`.
 
 - **Read every tab of the epic's page, then every Task Board row whose `Epic` is this epic.**
 - **Read every toggle in full** — what one holds is as much part of the epic as the rest.
+- **What `Decided`'s `Done` toggle holds is a record of what was built, never a live decision** — every
+  rule about `Decided` items skips it unless it names `Done`, and `Shape` says how things are now.
 - **An item's checkbox says whether it is checked, not its place in `Decided`** — the user may have
   changed it since the last write.
 - **`Decided` runs oldest to newest: the items in its `Checked` toggle, then the ones outside it.**

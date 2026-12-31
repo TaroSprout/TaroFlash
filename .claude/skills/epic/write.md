@@ -39,6 +39,7 @@ Before any other edit to an epic's page, whatever the edit is for, sort its `Dec
 - **Move each checked item outside the `Checked` toggle to the end of the toggle**, and each unchecked
   item inside it to the end of the unchecked list.
 - **Never change a moved item's text or its checkbox.**
+- **Leave every item in the `Done` toggle where it is.**
 
 ## Settled lines
 
@@ -51,7 +52,7 @@ Before any other edit to an epic's page, whatever the edit is for, sort its `Dec
     existing ones.
   - **Changing a decision deletes the old item and appends the new one** — never edit an item in
     place. When the old item is in the current build record's `Delivers`, swap it there too.
-  - **Before appending, read the whole tab, `Checked` included, for items the new one conflicts
+  - **Before appending, read every item outside `Done`, `Checked` included, for items the new one conflicts
     with**, and delete each.
   - **On every write, merge only items that state the same rule**, into one item that states it once, at
     the end of the list matching its checkbox, and delete the originals.
@@ -82,14 +83,14 @@ Before any other edit to an epic's page, whatever the edit is for, sort its `Dec
 - **Close merged builds**: for each of the epic's build records in `Review`, find its PR from its
   `PR` field, or with `gh pr list --state merged --search "TARO-<ID> in:title"` when that is empty.
   With no epic, do only the current build record. For a merged one:
-  - **First retire the `Decided` items its record delivers and apply its `Reshapes` to `Shape`**, per
+  - **First move the `Decided` items its record delivers to `Done` and apply its `Reshapes` to `Shape`**, per
     `Tabs` in `epic-authoring.md`, and read the epic back.
   - **Then put each `Shape` section that is now wholly built in the built form**, per `Tabs` in
     `epic-authoring.md`, judging it against the code on `origin/master` as well as the epic. Run
     `git fetch origin master` first, so the merged build is in it.
   - **Next [sort `Fog`](#sort-fog-last)**, counting whatever the build delivered as cleared, except
     under `Play`, where the question stays put.
-  - **Only then set `Status` `Done` and `Finished Date` to its merge date**, so a failed retire is
+  - **Only then set `Status` `Done` and `Finished Date` to its merge date**, so a failed move is
     retried on the next run.
 - **Create a record**: per `Build records` in `epic-authoring.md`, from the lines given. When a record
   in `In Progress` or `Review` already covers the same work, create nothing and return it as a
@@ -114,7 +115,7 @@ After the last other edit to an epic's page, whatever the edit was for, sort its
 
 Read back every write per `task-board-schema.md`, and write nothing to the repo. Then report:
 
-- **Each edit in one line**, naming its epic or record, each retired item and `Shape` edit included.
+- **Each edit in one line**, naming its epic or record, each item moved to `Done` and `Shape` edit included.
 - **The `TARO-<ID>` and URL** of a record you created.
 - **Each `Play` question a merged build made ready to try**, with what to try.
 - **Each write that didn't land.**
