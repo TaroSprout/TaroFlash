@@ -25,7 +25,12 @@ export function openSampleMoons(): Scene {
 
     const is_selected = selected.value !== null
 
-    return floatRow(row, { space: space.value, card: LARGE_CARD, is_selected })
+    return floatRow(row, {
+      space: space.value,
+      card: LARGE_CARD,
+      counts: counts.value,
+      is_selected
+    })
   })
 
   function toggle(moon: MoonKey) {

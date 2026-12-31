@@ -3,6 +3,7 @@ import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from 'vi
 import { page, userEvent } from 'vite-plus/test/browser'
 import { h, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
+import { countNumberWidth } from '@/game/components/count/size'
 import GameComponent from '@/game/game.vue'
 import { createLayoutContext } from '@/layout-context'
 import { registerMotionEases } from '@/utils/motion/eases'
@@ -195,6 +196,8 @@ describe('the counts', () => {
 
     expect(offBy(beads.right, fortune.right)).toBeLessThanOrEqual(1)
     expect(beads.left).toBeLessThan(fortune.left)
+    expect(beads.width).toBeLessThanOrEqual(countNumberWidth(1234567))
+    expect(fortune.width).toBeLessThanOrEqual(countNumberWidth(12))
   })
 })
 

@@ -1,8 +1,14 @@
-import { COUNT_ICON_WIDTH, FORTUNE_ICON_HEIGHT, type CountKind } from './components/count/icons'
+import {
+  COUNT_ICON_WIDTH,
+  COUNT_KINDS,
+  FORTUNE_ICON_HEIGHT,
+  type CountKind
+} from './components/count/icons'
+import { COUNT_NUMBER_GAP, COUNT_NUMBER_HEIGHT, countNumberWidth } from './components/count/size'
 import { POUCH_ART_LEFT, POUCH_SIZE } from './components/pouch/size'
 import type { Box } from './overlap'
 import type { TableSpace } from './stage'
-import type { SceneLine } from './use-game'
+import type { SceneCounts, SceneLine } from './use-game'
 
 const POUCH_RIGHT = -65
 const POUCH_TOP = -28
@@ -37,11 +43,26 @@ function pouchLeft({ width }: TableSpace) {
   return width - POUCH_RIGHT - POUCH_SIZE + POUCH_ART_LEFT
 }
 
-export function fixturesBox(space: TableSpace): Box {
+function pouchBox(space: TableSpace): Box {
   const top = pouchTop(space)
   const bottom = top + COUNT_BELOW_POUCH_TOP.fortune + FORTUNE_ICON_HEIGHT / 2
 
   return { left: pouchLeft(space), right: space.width, top, bottom }
+}
+
+function numberBox(kind: CountKind, count: number, space: TableSpace): Box {
+  const icon_left = space.width - COUNT_ICONS_FROM_RIGHT - COUNT_ICON_WIDTH / 2
+  const left = icon_left - COUNT_NUMBER_GAP - countNumberWidth(count)
+  const middle = pouchTop(space) + COUNT_BELOW_POUCH_TOP[kind]
+  const top = middle - COUNT_NUMBER_HEIGHT / 2
+
+  return { left, right: space.width, top, bottom: top + COUNT_NUMBER_HEIGHT }
+}
+
+export function fixtureBoxes(space: TableSpace, counts: SceneCounts | null): Box[] {
+  if (!counts) return [pouchBox(space)]
+
+  return [pouchBox(space), ...COUNT_KINDS.map((kind) => numberBox(kind, counts[kind], space))]
 }
 
 function lineRight(space: TableSpace) {
