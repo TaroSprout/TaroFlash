@@ -135,6 +135,17 @@ describe('letting go', () => {
     expect(onPass).toHaveBeenCalledTimes(4)
   })
 
+  test('a redraw just before the next stop still lets it be passed', () => {
+    track.settleOn(1)
+    const [move] = moves()
+    for (let step = 0; track.at() < 0.9; step++) move.progress(step / 400)
+
+    track.takeInStops()
+    move.progress(1)
+
+    expect(onPass).toHaveBeenCalledTimes(1)
+  })
+
   test('caught mid-flight, drops into the next slot on its way', () => {
     track.settleOn(6)
     moves()[0].progress(0.3)

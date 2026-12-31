@@ -31,6 +31,8 @@ export function useSlottedTrack({ stops, feel, onChoose, onPass }: SlottedTrackO
   const grip = slotGrip({ position, selection, pull, slide })
   const { selected_stop, stopOf, lastStop } = selection
 
+  let laid = stops()
+
   function settleOn(stop: number, onArrive?: () => void) {
     pull.release()
     slide.slideInto(stop, { onArrive })
@@ -51,8 +53,12 @@ export function useSlottedTrack({ stops, feel, onChoose, onPass }: SlottedTrackO
   }
 
   function takeInStops() {
+    const before = laid
+    laid = stops()
+
     position.takeInStops()
-    passing.restart()
+
+    if (!isSameRow(before, laid)) passing.restart()
   }
 
   function lag(): number {
@@ -76,4 +82,8 @@ export function useSlottedTrack({ stops, feel, onChoose, onPass }: SlottedTrackO
     goBack,
     takeInStops
   }
+}
+
+function isSameRow(before: readonly string[], now: readonly string[]): boolean {
+  return before.length === now.length && before.every((id, stop) => id === now[stop])
 }
