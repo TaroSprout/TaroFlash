@@ -33,7 +33,7 @@ const ABOVE = { ...CENTRE, y: -359 }
 const PASSED = { ...CENTRE, x: 914, tilt: 45 }
 const FAILED = { ...CENTRE, x: -514, tilt: -45 }
 
-let stage, space, send, runEffect
+let stage, study, space, send, runEffect
 
 function layTable({ screen = PHONE, loadout } = {}) {
   const now = new Date(2026, 0, 10)
@@ -43,8 +43,8 @@ function layTable({ screen = PHONE, loadout } = {}) {
   send = sendInput
   if (loadout) send({ type: 'slot', loadout })
   const is_hand_open = shallowRef(false)
-  const arrangement = useStudyScene({ session, send, cards: CARDS, space, is_hand_open })
-  const Table = () => h(GameStage.component, { arrangement: arrangement.value })
+  study = useStudyScene({ session, send, cards: CARDS, space, is_hand_open })
+  const Table = () => h(GameStage.component, { arrangement: study.arrangement.value })
 
   stage = GameStage.mount_within(Table, {
     attachTo: document.body,
@@ -76,10 +76,20 @@ function swipe(name, dx) {
   return nextTick()
 }
 
-async function tap(name, next) {
+function tap(name, next) {
   pointerDown(stage.object(name)).up()
 
-  await vi.waitFor(() => {
+  return turnedTo(next)
+}
+
+function act(action) {
+  study.action_set.value.run[action]()
+
+  return nextTick()
+}
+
+function turnedTo(next) {
+  return vi.waitFor(() => {
     const [card] = Flashcard.every(stage.root).slice(-1)
     const face = card.prompt.exists() ? card.prompt : card.answer
     for (const turn of card.turns_of(face)) turn.progress(1)
@@ -131,6 +141,19 @@ describe('study scene', () => {
     expect(answers()).toEqual([])
   })
 
+  test('the flip action turns the card over and back like a tap, and answers nothing', async () => {
+    stage.finish('a front')
+    emitSfx.mockClear()
+
+    await act('flip')
+    await turnedTo('a back')
+    await act('flip')
+    await turnedTo('a front')
+
+    expect(firstArgs(emitSfx)).toEqual(['card.flip-away', 'card.flip-back'])
+    expect(answers()).toEqual([])
+  })
+
   test.each([
     ['right', 80, true, PASSED, 'card.grade-good'],
     ['left', -80, false, FAILED, 'card.grade-again']
@@ -152,6 +175,50 @@ describe('study scene', () => {
     expect(stage.pose_of('a front')).toEqual(spot)
     expect(stage.pose_of('b front')).toEqual(CENTRE)
     expect(firstArgs(emitSfx).at(-1)).toBe('nav.page-forward')
+  })
+
+  test.each([
+    ['pass', true, PASSED, 'card.grade-good'],
+    ['fail', false, FAILED, 'card.grade-again']
+  ])('the %s action answers like its swipe', async (action, passed, spot, sound) => {
+    stage.finish('a front')
+    emitSfx.mockClear()
+
+    await act(action)
+
+    expect(answers()).toEqual([['a', passed]])
+    expect(firstArgs(emitSfx)).toEqual([sound])
+    stage.finish('a front')
+    expect(stage.pose_of('a front')).toEqual(spot)
+  })
+
+  test('there are no actions before the round starts', async () => {
+    stage.unmount()
+    layTable()
+    expect(study.action_set.value).toBeNull()
+
+    send({ type: 'start' })
+    await nextTick()
+
+    expect(study.action_set.value.kind).toBe('studying')
+  })
+
+  test('there are no actions while the table has no space', () => {
+    expect(study.action_set.value.kind).toBe('studying')
+
+    space.value = null
+
+    expect(study.action_set.value).toBeNull()
+  })
+
+  test('there are no actions after the last answer', async () => {
+    await act('pass')
+    await act('fail')
+    expect(study.action_set.value.kind).toBe('studying')
+
+    await act('pass')
+
+    expect(study.action_set.value).toBeNull()
   })
 
   test('a flipped card can be answered, and leaves with its answer showing', async () => {
