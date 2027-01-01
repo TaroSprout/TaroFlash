@@ -578,7 +578,7 @@ describe('the sample table', () => {
     await game.controls.action.trigger('click')
 
     expect(stage.order).toContain('The Fool')
-    expect(shownCounts()).toEqual(['1,234', formatCount(sampleRun().fortune)])
+    expect(shownCounts()).toEqual([])
   })
 
   test.each([
@@ -748,7 +748,7 @@ describe('the sample session', () => {
     const name = await playSampleRound(-80)
 
     const said = game.controls.bubble.thoughts.map((thought) => thought.text())
-    expect(said).toEqual([`${name} asked ${formatCount(target)}.`, 'It got 0.'])
+    expect(said).toEqual([`${name} asked ${formatCount(target)}`, 'It got 0.'])
     expect(game.controls.line_place.attributes('style')).toContain('166px')
   })
 
@@ -784,22 +784,21 @@ describe('the sample session', () => {
 })
 
 describe('the counts in the sample session', () => {
-  test('show the beads and the run’s Fortune on the deal and while studying', async () => {
-    const expected = ['1,234', formatCount(sampleRun().fortune)]
+  test('are hidden on the deal and while studying', async () => {
     const name = await openSampleRound()
-    expect(shownCounts()).toEqual(expected)
+    expect(shownCounts()).toEqual([])
 
     await tap(name)
     await game.controls.action.trigger('click')
 
     expect(stage.order).toContain(FIRST_CARD)
-    expect(shownCounts()).toEqual(expected)
+    expect(shownCounts()).toEqual([])
   })
 
   test.each([
     ['cleared', 80, 'Collect'],
     ['missed', -80, 'Leave']
-  ])('are gone once the round is %s', async (_, dx, label) => {
+  ])('stay hidden once the round is %s', async (_, dx, label) => {
     await playSampleRound(dx)
 
     expect(game.controls.action.label.text()).toBe(label)
