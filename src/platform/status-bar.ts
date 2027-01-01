@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core'
-import { StatusBar, Style } from '@capacitor/status-bar'
+import { Animation, StatusBar, Style } from '@capacitor/status-bar'
 
 export type StatusBarText = 'light' | 'dark'
 
@@ -13,3 +13,13 @@ function setStatusBarTextApp(text: StatusBarText) {
 export const setStatusBarText: (text: StatusBarText) => void = Capacitor.isNativePlatform()
   ? setStatusBarTextApp
   : setStatusBarTextWeb
+
+function hideStatusBarWeb() {}
+
+function hideStatusBarApp() {
+  void StatusBar.hide({ animation: Animation.None })
+}
+
+export const hideStatusBar: () => void = Capacitor.isNativePlatform()
+  ? hideStatusBarApp
+  : hideStatusBarWeb
