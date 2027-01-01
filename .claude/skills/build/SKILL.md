@@ -1,6 +1,6 @@
 ---
 name: build
-description: Plan, build, and open a PR for the next bite of a Notion epic, which this skill scopes first to one reviewable PR (≤600 added lines with tests) and keeps in sync through the build — or, with `--chat`, for a change already settled in this conversation. When only fog is left in the epic, it names the patch blocking the most work and ends. Runs beside other jobs in its own worktree and cleans up once the PR closes. Stops for sign-off on the scope (epic only) and the plan, then opens the PR and shows the running build. Trigger on `/build <epic>`, `/build <epic> <piece>`, "next bite of <epic>", "build <piece> from <epic>", "what's next on <epic>", and on `/build --chat`, "build what we discussed", "build that". `/refactor` wins when the refactor itself still has to be found, and `/refactor <epic>` reshapes what an epic has already built where `/build <epic>` builds its next planned bite; `/scout` wins for settling what an epic leaves undecided; `/jam` wins for open-ended work on an epic; `/architect` wins for an ideal-shape audit or greenfield design. User-invoked only.
+description: Plan, build, and open a PR for the next bite of a Notion epic, which this skill scopes first to one reviewable PR (≤600 added lines with tests) and keeps in sync through the build — or, with `--chat`, for a change already settled in this conversation. When only fog is left in the epic, it names the topic blocking the most work and ends. Runs beside other jobs in its own worktree and cleans up once the PR closes. Stops for sign-off on the scope (epic only) and the plan, then opens the PR and shows the running build. Trigger on `/build <epic>`, `/build <epic> <piece>`, "next bite of <epic>", "build <piece> from <epic>", "what's next on <epic>", and on `/build --chat`, "build what we discussed", "build that". `/refactor` wins when the refactor itself still has to be found, and `/refactor <epic>` reshapes what an epic has already built where `/build <epic>` builds its next planned bite; `/scout` wins for settling what an epic leaves undecided; `/jam` wins for open-ended work on an epic; `/architect` wins for an ideal-shape audit or greenfield design. User-invoked only.
 disable-model-invocation: true
 argument-hint: '<epic> [<piece>] | --chat'
 arguments:
@@ -41,7 +41,7 @@ to [Then](#then) with no `<epic-url>`. Its `<record-lines>` are a title in produ
    area another job touches, or `none` — and never mention a later step to it. When it reports no
    build, name whatever blocks the epic or the piece asked for, settle any
    [proposal for `Next`](#proposals-for-next), then end the run:
-   - **A patch of fog**: name it, and point to `/scout <epic>` when it is under `Talk`, or else to what
+   - **A topic of fog**: name it, and point to `/scout <epic>` when it is under `Talk`, or else to what
      it waits on, or say the user put it off.
    - **A mock**, or a piece of one, that is missing or isn't `Ready for dev`: name it and what
      waits on it.

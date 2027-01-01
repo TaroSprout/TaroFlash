@@ -1,6 +1,6 @@
 ---
 name: jam
-description: Open-ended working conversation about one Notion epic — reads the epic, looks at whatever code and mocks the prompt touches, works through the prompt with the user, and writes each decision to the epic as it is made. The prompt can ask for anything — a question, a rethink, a new mock, a code change, which gets its own worktree so it runs beside other jobs. Trigger on `/jam <epic> <prompt>`, "jam on <epic>", "let's talk about <epic>". `/scout <epic>` wins when the skill should pick the topic and settle one patch of the epic's fog, where here the user brings the topic and the talk has no set end; `/build <epic>` wins when the ask is to scope and ship the epic's next build, `/refactor <epic>` when it is to find the best refactor of what the epic has built, and `/architect` for an ideal-shape audit or greenfield design. User-invoked only.
+description: Open-ended working conversation about one Notion epic — reads the epic, looks at whatever code and mocks the prompt touches, works through the prompt with the user, and writes each decision to the epic as it is made. The prompt can ask for anything — a question, a rethink, a new mock, a code change, which gets its own worktree so it runs beside other jobs. Trigger on `/jam <epic> <prompt>`, "jam on <epic>", "let's talk about <epic>". `/scout <epic>` wins when the skill should pick what to talk about from the epic's fog, where here the user brings the prompt and the talk has no set end; `/build <epic>` wins when the ask is to scope and ship the epic's next build, `/refactor <epic>` when it is to find the best refactor of what the epic has built, and `/architect` for an ideal-shape audit or greenfield design. User-invoked only.
 disable-model-invocation: true
 argument-hint: '<epic> [<prompt>]'
 arguments:
@@ -36,9 +36,9 @@ lastUpdated: 2027-01-01T00:00:00Z
   [Ownership](../epic/read.md#ownership) — and name the epic that owns it first.
 - **Never ask whether to record something in the epic** — record what is settled and relevant, and say so
   in a few words at most.
-- **Ask for a decision only when it is in scope for the current topic and the work can't move on without
-  it.** Make smaller calls yourself and state them. Never end a reply with a list of open decisions. A
-  gap found [before changing code](#changing-code) is the exception to all three.
+- **Ask for a decision only when it is in scope for what you are working on and the work can't move on
+  without it.** Make smaller calls yourself and state them. Never end a reply with a list of open
+  decisions. A gap found [before changing code](#changing-code) is the exception to all three.
 - **The conversation has no fixed end** — no sign-off steps, and no PR until the user asks for one.
 
 ## Changing code

@@ -39,7 +39,7 @@ Title the session with `set_session_title`: `<epic name>: <the work in 2–4 wor
 - **The epic's name is its Notion title**, never its ID.
 - **Until the work is known, the title is the epic's name alone.**
 - **Add the work as soon as it is known**: on proposal approval, or at the start for `--chat` and
-  `/jam`, or once the patch is picked for `/scout`.
+  `/jam`, or once the topic is picked for `/scout`.
 - **With no epic, the title is the work alone.**
 - **Put the job's kind in front only when [filing](#file-the-session) didn't work**, such as
   `build: The Run: box row`.
@@ -191,8 +191,9 @@ have its record set to `Won't Do`, stop its server, and leave the worktree, nami
 
 A stop is a message that waits on the user.
 
-- **Give it space**: a short title line, then short bullets, with a blank line between parts. A
-  `/scout` conversation is exempt.
+- **Give it space**: a short title line, then short bullets, with a blank line between parts.
+- **A `/scout` conversation is exempt from this format**, and the end of a topic is its next stop wherever
+  another rule waits for one.
 - **A stop that proposes work has these parts, in this order**:
   1. **What changes**: a few bullets on what the user will see, or for a refactor, what it makes better.
   2. **Rules it follows**, only when proposing an epic's next build: the epic's rules that shape what the
