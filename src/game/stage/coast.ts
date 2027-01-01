@@ -15,6 +15,8 @@ export type Release = {
   last_stop: number
 }
 
+type Coast = { position: TrackPosition; speed: number; onMove: () => void }
+
 export const RESISTANCE = 4
 const COAST_SECONDS = { min: 0.2, max: 1 }
 const BREAKS_FREE_AT = 12
@@ -26,7 +28,7 @@ export function stopAfter(release: Release, swipe_after?: number): number {
   return isBreakingFree(release.speed) ? restingStop(release) : nextStop(release)
 }
 
-export function coast(position: TrackPosition, speed: number) {
+export function coast({ position, speed, onMove }: Coast) {
   const to_go = Math.abs(position.from_selected)
   const top_speed = isBreakingFree(speed) ? Infinity : to_go * LANDING_SPEED
   const velocity = clamp(speed, -top_speed, top_speed)
@@ -38,7 +40,7 @@ export function coast(position: TrackPosition, speed: number) {
       duration: COAST_SECONDS
     },
     immediateRender: true,
-    onUpdate: position.report
+    onUpdate: onMove
   })
 
   onWallClock(tween)

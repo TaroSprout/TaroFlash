@@ -595,6 +595,24 @@ describe('the sample table', () => {
     const travelled = stage.pose_of(chinese).x - before
     expect(Math.sign(Math.round(travelled))).toBe(moved)
   })
+
+  test.each([
+    ['the bare cloth moves the row', 600, true],
+    ['the pouch leaves it alone', 100, false]
+  ])('a scroll over %s', async (_, clientY, moves_row) => {
+    mountStage(() => h(SampleRound, { opens_at: TABLE }))
+    measureScreen()
+    await nextTick()
+    const [chinese] = stage.holding(Box)
+    const before = stage.pose_of(chinese).x
+    const spot = { clientX: 380, clientY, bubbles: true, cancelable: true }
+    const wheel = new WheelEvent('wheel', { deltaX: 60, ...spot })
+
+    stage.root.element.dispatchEvent(wheel)
+
+    expect(wheel.defaultPrevented).toBe(moves_row)
+    expect(stage.pose_of(chinese).x < before).toBe(moves_row)
+  })
 })
 
 describe('the sample session', () => {

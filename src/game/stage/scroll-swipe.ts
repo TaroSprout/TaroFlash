@@ -1,3 +1,4 @@
+import type { Scrolling } from './grip'
 import { recentSpeed } from './recent-speed'
 import { scrollMomentum } from './scroll-momentum'
 
@@ -23,7 +24,19 @@ export function scrollSwipe() {
     steps = 0
   }
 
-  function read(distance: number): Asked {
+  function read(distance: number, notch: Scrolling['notch']): Asked {
+    const is_notch = way === 0 && Math.abs(distance) >= WHEEL_NOTCH
+
+    return is_notch && notch === 'steps' ? stepOnce(distance) : readSwipe(distance)
+  }
+
+  function stepOnce(distance: number): Asked {
+    note(distance)
+
+    return stepTo(1)
+  }
+
+  function readSwipe(distance: number): Asked {
     if (isNewSwipe(distance)) restart()
 
     const was_let_go = momentum.hasLetGo()
@@ -34,16 +47,6 @@ export function scrollSwipe() {
     if (steps > 0) return momentum.hasLetGo() ? { does: 'nothing' } : fling()
 
     return { does: momentum.hasLetGo() ? 'let-go' : 'pull' }
-  }
-
-  function readNotch(distance: number): Asked {
-    const is_notch = way === 0 && Math.abs(distance) >= WHEEL_NOTCH
-
-    if (!is_notch) return read(distance)
-
-    note(distance)
-
-    return stepTo(1)
   }
 
   function note(distance: number) {
@@ -87,5 +90,5 @@ export function scrollSwipe() {
     return momentum.isPickedUpBy(size)
   }
 
-  return { restart, read, readNotch, gaveWay, hasLetGo: momentum.hasLetGo }
+  return { restart, read, gaveWay, hasLetGo: momentum.hasLetGo }
 }

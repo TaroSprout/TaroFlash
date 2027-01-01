@@ -1,84 +1,59 @@
-import { gsap } from 'gsap'
-import { coast, stopAfter } from './coast'
-import { DEFAULT_MOVE } from './pose'
+import type { Ref } from 'vue'
+import { useMotionStore } from '@/stores/motion'
+import type { Grip, Scrolling } from './grip'
+import { passingStops } from './passing-stops'
 import { useSelectedStop, type Stops } from './selected-stop'
-import { useSettling } from './settling'
-import { trackGrip } from './track-grip'
+import { useTrackMotion } from './track-motion'
+import { trackMoves } from './track-moves'
 import { trackPosition } from './track-position'
 
-type TrackOptions = { stops: Stops; onChoose?: () => void; swipeAfter?: () => number }
-
-export type Track = ReturnType<typeof useTrack> & {
-  lag?: () => number
-  step?: (by: number) => void
+export type Track = {
+  selected_stop: Readonly<Ref<number>>
+  selected_id: Readonly<Ref<string | undefined>>
+  scrolling: Scrolling
+  at: () => number
+  follow: (onChange: () => void) => () => void
+  lag: () => number
+  lastStop: () => number
+  hold: () => number
+  pullTo: (raw: number) => boolean
+  letGo: () => void
+  settleOn: (stop: number, onArrive?: () => void) => void
+  step: (by: number) => void
+  goBack: () => void
+  takeInStops: () => void
 }
 
-export function useTrack({ stops, onChoose, swipeAfter }: TrackOptions) {
-  const settling = useSettling()
-  const selection = useSelectedStop({ stops })
+type TrackOptions = {
+  stops: Stops
+  grip: Grip
+  starts_on?: string
+  keepsGone?: () => boolean
+  onChoose?: () => void
+  onPass?: () => void
+}
+
+export function useTrack(options: TrackOptions): Track {
+  const { stops, grip, starts_on, keepsGone, onChoose, onPass } = options
+  const preferences = useMotionStore()
+  const selection = useSelectedStop({ stops, starts_on, keepsGone })
   const position = trackPosition(selection)
-  const grip = trackGrip(position, selection)
-  const { selected_stop, lastStop } = selection
+  const passing = passingStops({ position, stops, onPass })
+  const motion = useTrackMotion({ position, selection, passing, onChoose })
+  const moves = trackMoves({ grip, position, selection, motion })
 
-  function hold(): number {
-    settling.stop()
-
-    return grip.grab()
+  function takeInStops() {
+    position.takeInStops()
+    passing.takeInStops()
   }
 
-  function letGo() {
-    const release = grip.release()
-    const stop = stopAfter(release, swipeAfter?.())
-
-    choose(stop)
-
-    const tween = coast(position, release.speed)
-
-    settling.play(tween)
+  function lag(): number {
+    return preferences.prefers_reduced_motion ? 0 : grip.lag
   }
 
-  function settleOn(stop: number) {
-    if (stop === selected_stop.value && position.isAtRest()) return sitOn(stop)
+  const { selected_stop, selected_id, lastStop } = selection
+  const { at, follow } = position
+  const { scrolling } = grip
 
-    choose(stop)
-
-    const tween = gsap.to(position, {
-      from_selected: 0,
-      ...DEFAULT_MOVE,
-      onUpdate: position.report
-    })
-
-    settling.play(tween)
-  }
-
-  function goBack() {
-    settleOn(selected_stop.value)
-  }
-
-  function choose(stop: number) {
-    if (stop === selected_stop.value) return
-
-    position.choose(stop)
-    onChoose?.()
-  }
-
-  function sitOn(stop: number) {
-    settling.stop()
-    position.moveTo(stop)
-  }
-
-  const { at, follow, takeInStops } = position
-
-  return {
-    selected_stop,
-    at,
-    follow,
-    lastStop,
-    hold,
-    pullTo: grip.pullTo,
-    letGo,
-    settleOn,
-    goBack,
-    takeInStops
-  }
+  return { selected_stop, selected_id, scrolling, at, follow, lag, lastStop, takeInStops, ...moves }
 }

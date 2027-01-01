@@ -429,6 +429,17 @@ describe('an opened box', () => {
       }
     )
 
+    test('a sideways scroll in an opened box moves nothing', async () => {
+      await openBiology()
+
+      scrollBy(60, 0)
+      expect(moves()).toEqual([])
+
+      await swipeTrackpad({ x: 130 })
+      expectOpened('Biology')
+      expect(emitSfx).not.toHaveBeenCalled()
+    })
+
     test('a tapped box scrolled open and shut again on its way over stays shut', async () => {
       await tap(objectOf('Guitar'))
 

@@ -14,21 +14,19 @@ export function scrollPull(row: () => Row | null) {
 
     const raw = pulled ? pulled.raw : track.hold()
     const next = rawAfter(offered, axis, { raw, distance })
-    const held_in = track.selected_stop.value
 
     pulled = { track, raw: next }
-    track.pullTo(next)
 
-    const has_given = track.selected_stop.value !== held_in
+    const has_moved_on = track.pullTo(next)
 
-    if (has_given) goBack()
+    if (has_moved_on) goBack()
 
-    return has_given
+    return has_moved_on
   }
 
   function step(track: Track, by: number) {
     forget()
-    track.step?.(by)
+    track.step(by)
   }
 
   function goBack() {

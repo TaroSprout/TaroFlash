@@ -2,11 +2,9 @@ import { isBreakingFree, RESISTANCE } from './coast'
 import type { Feel } from './feel'
 import { recentSpeed } from './recent-speed'
 
-export type SlotPull = ReturnType<typeof slotPull>
-
 const STRETCHES_TO = 4
 
-export function slotPull(feel: () => Feel, isLast: (way: number) => boolean) {
+export function slotPull(feel: Feel, isLast: (way: number) => boolean) {
   const recent = recentSpeed()
 
   let held_from = 0
@@ -25,9 +23,7 @@ export function slotPull(feel: () => Feel, isLast: (way: number) => boolean) {
     recent.note(raw)
     pulled = raw - held_from
 
-    const { hold } = feel()
-
-    return Math.abs(pulled) >= hold ? Math.sign(pulled) : 0
+    return Math.abs(pulled) >= feel.hold ? Math.sign(pulled) : 0
   }
 
   function giveWay() {
@@ -37,7 +33,7 @@ export function slotPull(feel: () => Feel, isLast: (way: number) => boolean) {
   }
 
   function offset(): number {
-    const { hold, give } = feel()
+    const { hold, give } = feel
     const way = Math.sign(pulled)
     const distance = Math.abs(pulled)
 
@@ -54,7 +50,7 @@ export function slotPull(feel: () => Feel, isLast: (way: number) => boolean) {
 
     if (isBreakingFree(speed)) return Math.round(carried)
 
-    const is_pulled_free = !has_given && carried * Math.sign(pulled) >= feel().hold
+    const is_pulled_free = !has_given && carried * Math.sign(pulled) >= feel.hold
 
     return is_pulled_free ? Math.sign(pulled) : 0
   }

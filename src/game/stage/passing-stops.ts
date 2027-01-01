@@ -3,6 +3,8 @@ import type { TrackPosition } from './track-position'
 
 type PassingOptions = { position: TrackPosition; stops: Stops; onPass?: () => void }
 
+export type PassingStops = ReturnType<typeof passingStops>
+
 const REACHED_WITHIN = 0.05
 
 export function passingStops({ position, stops, onPass }: PassingOptions) {
