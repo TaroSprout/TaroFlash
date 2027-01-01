@@ -1,7 +1,7 @@
 import type { Random } from '@/utils/shuffle'
 import type { Mood } from './moods'
 import type { Chord } from './notation'
-import type { PianoNote } from './note'
+import type { PianoNote, PianoTone } from './note'
 
 export type ChordTurn = {
   chord: Chord
@@ -11,11 +11,18 @@ export type ChordTurn = {
   random: Random
 }
 
+export type PlayChord = (turn: ChordTurn) => PianoNote[]
+
+export type WayOfPlaying = {
+  tones: (chords: readonly Chord[]) => PianoTone[]
+  begin: () => PlayChord
+}
+
 export type Passage = {
   odds: Readonly<Record<Mood, number>>
   beat: number
   swells: readonly { chord: number; chance: number }[]
-  play: (turn: ChordTurn) => PianoNote[]
+  way: WayOfPlaying
   chords: readonly Chord[]
 }
 

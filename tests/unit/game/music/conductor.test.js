@@ -12,9 +12,16 @@ function listen() {
   const notes = []
   const spied = PASSAGES.map((passage) => ({
     ...passage,
-    play: (turn) => {
-      if (turn.index === 0) heard.push({ passage, has_tune: turn.has_tune })
-      return passage.play(turn)
+    way: {
+      ...passage.way,
+      begin: () => {
+        const play = passage.way.begin()
+
+        return (turn) => {
+          if (turn.index === 0) heard.push({ passage, has_tune: turn.has_tune })
+          return play(turn)
+        }
+      }
     }
   }))
   const conductor = createConductor(spied, seeded(7))

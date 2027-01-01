@@ -28,7 +28,7 @@ const home: Passage = {
     { chord: 8, chance: 0.5 },
     { chord: 15, chance: 1 }
   ],
-  play: quietChords({ is_sparse: false }),
+  way: quietChords({ is_sparse: false }),
   chords: readScore(score)
 }
 

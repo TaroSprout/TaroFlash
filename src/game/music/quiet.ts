@@ -1,7 +1,9 @@
 import type { Random } from '@/utils/shuffle'
 import { between, pickByOdds, type Range } from './chance'
 import { keyOf } from './notation'
-import type { Note, PianoNote, Step } from './note'
+import type { Note, PianoNote, PianoTone, Step } from './note'
+
+const RING = 1
 
 const LAST_CHORD = ['D2', 'D3', 'A3', 'E4'].map(keyOf)
 const LAST_TOUCH = { low: 0.6, upper: 0.34, spread: 0.05, pan: -0.15 }
@@ -16,7 +18,10 @@ const LOUDNESS = { first: { least: 0.3, most: 0.42 }, second: { least: 0.22, mos
 const PAN = { least: -0.25, most: 0.25 }
 const SILENT_END = 5
 
-export const QUIET_KEYS = [...LAST_CHORD, ...STRAYS]
+export const QUIET_TONES: PianoTone[] = [...LAST_CHORD, ...STRAYS].map((key) => ({
+  key,
+  ring: RING
+}))
 
 export function* playQuiet(length: Range, random: Random): Generator<Step> {
   let left = STARTS_AFTER + between(length, random)
@@ -38,7 +43,7 @@ function lastChord(): Note[] {
     const loudness = i === 0 ? LAST_TOUCH.low : LAST_TOUCH.upper
     const { spread, pan } = LAST_TOUCH
 
-    return { instrument: 'piano', layer: 'piano', key, at: i * spread, loudness, pan }
+    return { instrument: 'piano', layer: 'piano', key, ring: RING, at: i * spread, loudness, pan }
   })
 
   return [
@@ -63,6 +68,7 @@ function strayNote(keys: readonly number[], loudness: Range, random: Random): Pi
     instrument: 'piano',
     layer: 'piano',
     key: pickByOdds(keys, () => 1, random),
+    ring: RING,
     at: 0,
     loudness: between(loudness, random),
     pan: between(PAN, random)

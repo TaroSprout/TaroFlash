@@ -17,7 +17,7 @@ const nearly_empty: Passage = {
   odds: { table: 2 },
   beat: 0.4,
   swells: [],
-  play: quietChords({ is_sparse: true }),
+  way: quietChords({ is_sparse: true }),
   chords: readScore(score)
 }
 

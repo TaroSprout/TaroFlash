@@ -1,16 +1,18 @@
-import type { PianoNote } from '../note'
+import type { PianoNote, PianoTone } from '../note'
 import { clipOf, playClip } from './clip'
 import type { PianoSamples } from './piano-worker'
 import PianoWorker from './piano-worker.ts?worker'
 
-const prepared = new Map<number, AudioBuffer>()
+const prepared = new Map<string, AudioBuffer>()
 
-export function preparePiano(keys: readonly number[]): Promise<void> {
-  const unprepared = keys.filter((key) => !prepared.has(key))
-  const missing = new Set(unprepared)
+export function preparePiano(tones: readonly PianoTone[]): Promise<void> {
+  const named = tones.map((tone) => [nameOf(tone), tone] as const)
+  const unprepared = named.filter(([name]) => !prepared.has(name))
+  const missing = new Map(unprepared)
 
   if (missing.size === 0) return Promise.resolve()
 
+  const asked = [...missing.values()]
   const worker = new PianoWorker()
 
   return new Promise<void>((resolve, reject) => {
@@ -19,20 +21,27 @@ export function preparePiano(keys: readonly number[]): Promise<void> {
       reject(error)
     }
     worker.onmessage = ({ data }: MessageEvent<PianoSamples>) => {
+      const name = nameOf(data)
       keep(data)
-      missing.delete(data.key)
+      missing.delete(name)
       if (missing.size === 0) resolve()
     }
-    worker.postMessage([...missing])
+    worker.postMessage(asked)
   }).finally(() => worker.terminate())
 }
 
-function keep({ key, samples }: PianoSamples) {
+function nameOf({ key, ring }: PianoTone): string {
+  return `${key}@${ring}`
+}
+
+function keep({ samples, ...tone }: PianoSamples) {
+  const name = nameOf(tone)
   const clip = clipOf(samples)
-  prepared.set(key, clip)
+  prepared.set(name, clip)
 }
 
 export function playPiano(note: PianoNote, to: AudioNode) {
-  const clip = prepared.get(note.key)
+  const name = nameOf(note)
+  const clip = prepared.get(name)
   playClip(clip, note, to)
 }
