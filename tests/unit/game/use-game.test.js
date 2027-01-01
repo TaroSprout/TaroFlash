@@ -1,8 +1,16 @@
-import { describe, test, expect, vi } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { onScopeDispose, shallowRef } from 'vue'
 import { useGame } from '@/game/use-game'
 import { withSetup } from '@tests/helpers/mount-composable'
 import { spies } from '@tests/helpers/spies'
+
+const { useCrackle, moveTo } = vi.hoisted(() => {
+  const moveTo = vi.fn()
+
+  return { moveTo, useCrackle: vi.fn(() => ({ moveTo })) }
+})
+
+vi.mock('@/game/music/use-crackle', () => ({ useCrackle }))
 
 const TABLE = { at: 'table' }
 const BOX = { at: 'box', box_id: 'spanish' }
@@ -42,7 +50,21 @@ function openGame(scenes = {}) {
   return { ...result, onClose, unmount }
 }
 
+beforeEach(() => {
+  useCrackle.mockClear()
+  moveTo.mockClear()
+})
+
 describe('useGame', () => {
+  test('sets the crackle up once, and tells it each place in order', () => {
+    const { goTo } = openGame()
+    goTo(BOX)
+    goTo(SESSION)
+
+    expect(useCrackle).toHaveBeenCalledTimes(1)
+    expect(moveTo.mock.calls).toEqual([[TABLE], [BOX], [SESSION]])
+  })
+
   test('says where the user is, and which box they are in', () => {
     const { place, goTo } = openGame()
     expect(place.value).toEqual(TABLE)

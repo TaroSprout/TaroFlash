@@ -1,16 +1,11 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { createConductor } from '@/game/music/conductor'
 import { PASSAGES } from '@/game/music/passage'
+import { seeded } from '@tests/helpers/seeded'
 
 const TICK = 0.2
 const HOURS = 20
 const LAST_SWELL_SECONDS = 6.5
-
-function seeded(seed) {
-  let state = seed
-
-  return () => (state = (state * 16807) % 2147483647) / 2147483647
-}
 
 function listen() {
   const heard = []
