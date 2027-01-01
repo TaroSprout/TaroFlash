@@ -20,8 +20,8 @@ function spreadOn(space) {
   }))
 }
 
-function float(arrangement, space, { has_pouch = true, counts = COUNTS } = {}) {
-  const boxes = fixtureBoxes(space, { has_pouch, counts })
+function float(arrangement, space, { has_pouch = true, counts = COUNTS, slid_down = 0 } = {}) {
+  const boxes = fixtureBoxes(space, { has_pouch, counts, slid_down })
 
   return floatRow(arrangement, boxes)
 }
@@ -83,5 +83,17 @@ describe('floatRow', () => {
     const row = [{ id: 'card', component: {}, placement, spread_card: LARGE_CARD }]
 
     expect(float(row, MOBILE, fixtures) === row).toBe(outcome === 'rests')
+  })
+
+  test.each([
+    ['floats', 'the pouch has slid to it', 480, 182],
+    ['rests', 'the pouch has not slid', 480, 0],
+    ['floats', 'the pouch is where it rests', 130, 0],
+    ['rests', 'the pouch has slid away', 130, 400]
+  ])('%s when %s', (outcome, _, y, slid_down) => {
+    const placement = { x: 440, y, tilt: 0, scale: 0.5, depth: 0 }
+    const row = [{ id: 'card', component: {}, placement, spread_card: LARGE_CARD }]
+
+    expect(float(row, DUO_CLOSED, { slid_down }) === row).toBe(outcome === 'rests')
   })
 })

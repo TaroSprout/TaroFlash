@@ -3,22 +3,30 @@ import { computed, onMounted, onUpdated, useTemplateRef } from 'vue'
 import { backToFront, type Arrangement, type Row, type StageObject } from './arrangement'
 import { useDirector } from './director'
 import { useStageInput } from './input'
+import { NO_OBSTACLE, useObstacle, type Obstacle } from './obstacle'
 import type { Spot } from './spots'
 
 type GameStageProps = {
   arrangement: Arrangement
   row?: Row | null
-  isCovered?: (spot: Spot) => boolean
+  obstacle?: Obstacle
+  isCovered?: (spot: Spot, slid: number) => boolean
 }
 
-const { arrangement, row = null, isCovered = () => false } = defineProps<GameStageProps>()
+const {
+  arrangement,
+  row = null,
+  obstacle = NO_OBSTACLE,
+  isCovered = () => false
+} = defineProps<GameStageProps>()
 
 defineSlots<{ between?: () => unknown }>()
 
 const BETWEEN = Symbol('between')
 
-const director = useDirector()
 const stage = useTemplateRef<HTMLElement>('stage')
+const slide = useObstacle(stage)
+const director = useDirector(slide)
 const input = useStageInput(stage, director, { arrangement: () => arrangement, row: () => row })
 
 const is_dimmed = computed(() => arrangement.some((object) => object.is_floating))
@@ -30,12 +38,17 @@ const entries = computed(() => {
   return [...entriesOf(resting), { key: BETWEEN, object: null }, ...entriesOf(floating)]
 })
 
-onMounted(() => director.direct(arrangement))
+onMounted(arrange)
 
 onUpdated(() => {
-  director.direct(arrangement)
+  arrange()
   input.checkHold()
 })
+
+function arrange() {
+  slide.meet(obstacle)
+  director.direct(arrangement)
+}
 
 function entriesOf(objects: Arrangement) {
   return backToFront(objects).map((object) => ({ key: object.id, object }))
@@ -54,7 +67,9 @@ function scroll(event: WheelEvent) {
 }
 
 function isUnderCover({ clientX, clientY }: MouseEvent): boolean {
-  return isCovered({ x: clientX, y: clientY })
+  const { slid } = slide.now()
+
+  return isCovered({ x: clientX, y: clientY }, slid)
 }
 </script>
 

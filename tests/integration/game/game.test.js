@@ -2,6 +2,7 @@ import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from 'vi
 import { gsap } from 'gsap'
 import { h, nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
+import { BODY } from '@/game/components/box/size'
 import { SAMPLE_CARDS } from '@/game/dev/sample-cards'
 import SampleRound from '@/game/dev/sample-round.vue'
 import { sampleRun } from '@/game/dev/sample-run'
@@ -17,6 +18,7 @@ import { pressKey } from '@tests/helpers/keyboard'
 import { measurementOf } from '@tests/helpers/layout-measurement'
 import { dragBy, pointerDown } from '@tests/helpers/pointer'
 import { firstArgs, spies } from '@tests/helpers/spies'
+import { moves } from '@tests/helpers/unfinished-moves'
 import { Box } from '@tests/support/game/components/box/box'
 import { Game } from '@tests/support/game/game'
 
@@ -40,7 +42,7 @@ const DUO_CLOSED = [466, { right: 84 }, 678]
 const DUO_PORTRAIT = [669, {}, 951]
 const STUDY_KEYS = [' ', 'ArrowRight', 'ArrowLeft']
 
-let game, stage, measureScreen
+let game, stage, measureScreen, reportCameraArea
 
 function objectAt(id, placement, options) {
   const placed = { ...placement, depth: 0 }
@@ -195,7 +197,8 @@ beforeAll(registerMotionEases)
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   const measurer = {
-    start: (report) => {
+    start: (report, on_chip) => {
+      reportCameraArea = on_chip
       measureScreen = (width = 400, insets = {}, viewport_height = 800) =>
         report(measurementOf(width, insets, { viewport_height }))
     },
@@ -612,6 +615,101 @@ describe('the sample table', () => {
 
     expect(wheel.defaultPrevented).toBe(moves_row)
     expect(stage.pose_of(chinese).x < before).toBe(moves_row)
+  })
+})
+
+describe('the camera area growing on the closed Duo', () => {
+  const ABOVE_SLID_POUCH_END = 300
+
+  async function openTable() {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(BODY.width)
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(BODY.height)
+    mountStage(() => h(SampleRound, { opens_at: TABLE }))
+    measureScreen(...DUO_CLOSED)
+    await nextTick()
+  }
+
+  async function resizeCameraArea(height) {
+    reportCameraArea({ x: 390, y: 0, width: 68, height }, 0.35)
+    await nextTick()
+  }
+
+  async function growCameraArea() {
+    await resizeCameraArea(176)
+    for (const move of moves()) move.progress(1)
+  }
+
+  function scrollAt(clientY) {
+    const spot = { clientX: 440, clientY, bubbles: true, cancelable: true }
+    const wheel = new WheelEvent('wheel', { deltaX: 60, ...spot })
+    stage.root.element.dispatchEvent(wheel)
+
+    return wheel.defaultPrevented
+  }
+
+  function places() {
+    return stage.holding(Box).map((object) => stage.pose_of(object))
+  }
+
+  test('moves the boxes beside the selected one down clear of the pouch, at the same size', async () => {
+    await openTable()
+    const before = places()
+
+    await growCameraArea()
+
+    const drops = places().map(({ y }, index) => Math.round(y - before[index].y))
+    expect(drops).toEqual([0, 71, 71, 71])
+    expect(places().map(({ scale }) => scale)).toEqual(before.map(({ scale }) => scale))
+  })
+
+  test('leaves an opened box where it is', async () => {
+    await openTable()
+    const [first] = stage.holding(Box)
+    const on_table = stage.pose_of(first).scale
+    vi.advanceTimersByTime(1)
+    pointerDown(first.element).up()
+    await nextTick()
+    for (const move of moves()) move.progress(1)
+    const opened = stage.pose_of(first)
+    expect(opened.scale).toBeGreaterThan(on_table)
+
+    await growCameraArea()
+
+    expect(stage.pose_of(first)).toEqual(opened)
+  })
+
+  test('has the pouch leave a scroll alone where it has slid to', async () => {
+    await openTable()
+    expect(scrollAt(ABOVE_SLID_POUCH_END)).toBe(true)
+
+    await growCameraArea()
+
+    expect(scrollAt(ABOVE_SLID_POUCH_END)).toBe(false)
+  })
+
+  test('has the pouch leave a scroll alone until it has slid back up past it', async () => {
+    await openTable()
+    await growCameraArea()
+
+    await resizeCameraArea(84)
+    expect(scrollAt(ABOVE_SLID_POUCH_END)).toBe(false)
+
+    for (const move of moves()) move.progress(1)
+    expect(scrollAt(ABOVE_SLID_POUCH_END)).toBe(true)
+  })
+
+  test('keeps a held box held', async () => {
+    await openTable()
+    const [first] = stage.holding(Box)
+    vi.advanceTimersByTime(1)
+    const finger = pointerDown(first.element, { x: 233, y: 400 })
+    finger.move({ x: 213, y: 400 })
+
+    await growCameraArea()
+    const held = stage.pose_of(first).x
+    finger.move({ x: 200, y: 400 })
+
+    expect(stage.pose_of(first).x).toBeLessThan(held)
   })
 })
 

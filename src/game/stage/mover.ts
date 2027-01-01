@@ -4,6 +4,7 @@ import { hasSameValues } from '@/utils/object'
 import type { Move, Placement, RestingObject, Ride, StageObject } from './arrangement'
 import { followTrack } from './follow-track'
 import { DEFAULT_MOVE, place, POSE_KEYS, poseNow, travel, type Pose } from './pose'
+import type { Riders } from './riders'
 
 type Resting = {
   state: 'resting'
@@ -30,7 +31,7 @@ export type Mover = ReturnType<typeof moverOf>
 
 const RIDE_KEYS = ['row', 'stop'] as const
 
-export function moverOf(el: HTMLElement, store: MotionStore) {
+export function moverOf(el: HTMLElement, store: MotionStore, riders: Riders) {
   let motion: Motion | null = null
 
   function send(object: StageObject) {
@@ -43,7 +44,7 @@ export function moverOf(el: HTMLElement, store: MotionStore) {
     stop()
 
     const from = motion && !store.prefers_reduced_motion ? poseNow(el) : undefined
-    const unfollow = followTrack(el, ride, from)
+    const unfollow = followTrack(el, { ride, riders, from })
 
     return { state: 'following', ride, unfollow }
   }
