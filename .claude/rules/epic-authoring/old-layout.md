@@ -7,7 +7,7 @@ paths:
 
 # Old epic layout
 
-**Owns how an epic that hasn't moved to the five tabs is laid out, read, and written.** Read by name
+**Owns how an epic that hasn't moved to the six tabs is laid out, read, and written.** Read by name
 for any epic with a `Decided` tab and no `Sign-off` tab. Every rule in
 [`epic-authoring`](../epic-authoring.md) and every skill holds for it too, except where this file says
 otherwise.
@@ -28,7 +28,6 @@ otherwise.
 | A checked `Sign-off` item, or a rule in `Not built`                      | A checked `Decided` item outside `Done`, or unbuilt content in `Shape` |
 | `Built`                                                                  | What `Shape` describes, minus every rule in the two rows above         |
 | A `Today:` bullet                                                        | A `Current state` bullet                                               |
-| A section's `Mock` toggle                                                | The `Mock` tab, its values grouped by surface under `### Values`       |
 | `Replaces:`, `Always read.`, and `(built)` on anything but a list's step | Nothing; never write them                                              |
 | `Next`                                                                   | Nothing; never propose an entry                                        |
 
@@ -44,6 +43,7 @@ otherwise.
     then a collapsed toggle labelled `more` holding every other detail.
 - **`Current state`**: where the feature is built, and where the app still differs from `Shape`.
   - **When a build closes a difference, its bullet is deleted.**
+- **`Mock`**: a mock or a group of values names no `Shape` section, and none is added for it.
 - **`Decided`**: one to-do per decision, worded like a `Sign-off` item.
   - **Unchecked items sit directly in the tab**, then checked ones in a collapsed toggle labelled
     `Checked`, then built ones, checked or not, in a second labelled `Done`, leaving out an empty toggle.

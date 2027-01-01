@@ -18,10 +18,12 @@ Read this much unless your brief says to read for one build:
 ## For one build
 
 - **To pick the piece, read `Next`, `About`, `Sign-off`, every Task Board row whose `Epic` is this epic**,
-  and the `Fog` about each piece you weigh.
+  and, for each piece you weigh, its `Fog` and its links in the `Mock` tab.
 - **Then read every `Shape` section marked `Always read.`, and each section the piece belongs to**, every
-  toggle included, with its mocks. `Next` names them; for a piece it doesn't hold, go by every section's
-  heading and description.
+  toggle included. `Next` names them; for a piece it doesn't hold, go by every section's heading and
+  description.
+- **Then read each mock and each group of values in the `Mock` tab that names one of those sections, or
+  `Every section`.**
 - **Read the `Fog` about the objects the piece touches, and the `Owns` of every neighbour.**
 - **Read what each neighbour says about those same objects, and its Task Board rows when it owns one.**
 - **Reading less never narrows a search**: [Rules and gaps](#rules-and-gaps) still covers every tab.

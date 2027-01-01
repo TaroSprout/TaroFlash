@@ -16,7 +16,7 @@ any epic or board work; the board's fields and Notion mechanics live in
 - **An epic is the running description of one feature — the only plan it has.**
 - **Work is never cut into tickets ahead of time:** `Next` only names pieces, and each is scoped when
   its build starts (`/build <epic>`).
-- **Write an epic's sections into its Notion page body as tabs of one tab view**, always all five, in
+- **Write an epic's sections into its Notion page body as tabs of one tab view**, always all six, in
   this order:
 
 ```markdown
@@ -31,6 +31,9 @@ Sign-off
 </tab>
 <tab>
 Shape
+</tab>
+<tab>
+Mock
 </tab>
 <tab>
 Fog
@@ -118,8 +121,8 @@ system owns a piece included.
     - Good: it goes to [`dealer-voice`](./dealer-voice.md).
 
 - **`Shape`**: one section per part of the feature, the only place an approved rule lives.
-  - **A section is a heading, a one-line description, its `Not built` bullets in view, then a collapsed
-    toggle each for `Built` and `Mock`**, leaving out any of the three that is empty:
+  - **A section is a heading, a one-line description, its `Not built` bullets in view, then its `Built`
+    ones in a collapsed toggle**, leaving out whichever of the two is empty:
 
     ```text
     ### Sticker shop
@@ -145,12 +148,18 @@ system owns a piece included.
   - **A section's heading starts with ✅ when it has `Built` rules and nothing in `Not built`**; other
     places name it without the ✅.
   - **A section whose rules bind nearly every build starts its description with `Always read.`**
-  - **`Mock` holds the section's mock links, then every pixel size, ink, and duration** — no other page
-    restates a value.
-  - **A value several sections use goes in a section of its own.**
+
+- **`Mock`**: every mock link, then every pixel size, ink, and duration under `### Values` — no
+  other tab or page repeats one.
+  - **Each mock is one bullet in view**: its link, named by what it draws, then every `Shape` section it
+    draws: `[Peeling a sheet](<Figma link>) — Sticker sheets, Moving things`.
+  - **Values are grouped by surface, one collapsed toggle each**, labelled with the surface, then every
+    `Shape` section that uses one of its values: `The stall — Sticker shop, Sticker sheets`.
+  - **A value several surfaces use goes in a group of its own.**
+  - **A mock or group that belongs to the whole feature names `Every section`** in place of a list.
   - **Never write a mock's status on the epic** — Figma holds it
     (→ [Ready for dev](./mock-authoring.md#ready-for-dev)).
-  - **List a marked mock's unready pieces in `Fog`**, never here.
+  - **List a marked mock's unready pieces under `Fog`'s `Mock` heading**, never in this tab.
   - **Add a mock's values only once it's `Ready for dev`.**
 
 - **`Fog`**: one question-shaped bullet per open question in scope, saying why it's still open where
@@ -173,8 +182,8 @@ system owns a piece included.
     try**, in place of what it waits on.
   - **Only results from the model or the data clear a `Numbers` question**, never a merged build.
   - **A question the user put off stays under `Later` until the user brings it back.**
-  - **`Mock` also lists each piece of a `Ready for dev` mock that isn't ready**, as the mock, then the
-    piece: `Table: the shop card`.
+  - **The `Mock` heading also lists each piece of a `Ready for dev` mock that isn't ready**, as the mock,
+    then the piece: `Table: the shop card`.
   - **A settled question's bullet is deleted** once it lands in `Sign-off`, `About`, or a scoped
     build.
   - **A question about how something already being mocked should look stays out** — the mock answers
