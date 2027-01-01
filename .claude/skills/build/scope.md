@@ -41,10 +41,10 @@ follow its `What counts`, `Ownership`, and `Fog` rules.
   for.
 - **Scope no build only when the piece asked for is blocked or not buildable, or, with none asked for,
   when every remaining piece is blocked.** Say which, and why.
-- **When you scope no build, name the patch of fog that blocks the piece asked for**, or with none asked
+- **When you scope no build, name the topic of fog that blocks the piece asked for**, or with none asked
   for, the one that blocks the most remaining work, in one line, with its heading, what it waits on,
   and what waits on it.
-- **When you scope no build, list apart from that patch**, for the piece asked for or else for the whole
+- **When you scope no build, list apart from that topic**, for the piece asked for or else for the whole
   epic, each mock that is missing or isn't `Ready for dev`, with what waits on it, and each unchecked
   `Sign-off` item that needs only the user's check.
 - **When you scope no build, list each neighbour's part a piece waits on**: the part, the epic that

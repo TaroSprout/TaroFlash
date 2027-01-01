@@ -1,106 +1,65 @@
 ---
 name: scout
-description: Clear one patch of a Notion epic's fog in conversation, so `/build` has something to build. It picks the related undecided questions that one idea would settle and talk can answer now, opens with a rough shape to react to, redraws it as you talk, agrees which system each piece belongs to, plays the result back for sign-off, and writes it to the epic. One patch a run, never a list of decisions, and no code. Trigger on `/scout <epic>`, `/scout <epic> <patch>`, "clear the fog on <epic>", "what's still foggy in <epic>". `/scout` brings the topic and has an end where `/jam <epic>` is open-ended and you bring the topic; `/build <epic>` wins when the epic already has something buildable, and `/architect` for an ideal-shape audit or greenfield design. User-invoked only.
+description: Find the topic in a Notion epic's fog most worth clearing, then talk it through until `/build` could pick it up. A topic is the related undecided questions that one idea would settle. It opens with a real opinion, records each decision in the epic as it lands, and carries on to the next topic if you want. No code. Trigger on `/scout <epic>`, `/scout <epic> <topic>`, "clear the fog on <epic>", "what's still foggy in <epic>". `/scout` picks what to talk about where `/jam <epic>` starts from your prompt and can change code; `/build <epic>` wins when the epic already has something buildable, and `/architect` for an ideal-shape audit or greenfield design. User-invoked only.
 disable-model-invocation: true
-argument-hint: '<epic> [<patch>]'
+argument-hint: '<epic> [<topic>]'
 arguments:
   - name: epic
     description: The Epic Board epic, by name or URL, whose fog gets cleared. Required.
-  - name: patch
-    description: The foggy part to talk about, in your own words. Without it, the skill picks the patch that blocks the most work among those talk can settle.
+  - name: topic
+    description: The foggy part to talk about, in your own words. Without it, the skill picks the topic that blocks the most work among those talk can settle.
 lastUpdated: 2027-01-01T00:00:00Z
 ---
+
+Find the [topic](../epic/read.md#fog) of fog most worth clearing, then talk it through with the user
+until it's settled: `/build` could pick it up without asking anything the two of you covered. How the
+conversation gets there is up to you.
 
 ## Args
 
 - **`<epic>`**: a leading URL, or the longest run of leading words that names an epic. →
   [Resolve the epic](../epic/core.md#resolve-the-epic).
-- **`<patch>`**: everything after the epic. → [Fog](../epic/read.md#fog) says what a patch is.
+- **`<topic>`**: everything after the epic.
 
-## Pick a patch
+## Pick
 
-1. **[Start the job](../job/core.md#start).** This job never [claims](../job/core.md#claim), so it
-   stays read-only and makes no worktree, build record, or PR.
-2. **Close merged builds** by dispatching [the epic agent](../epic/core.md#the-epic-agent), and wait
-   for it.
-3. **Dispatch one subagent** with [`patch.md`](./patch.md) verbatim, filling only `<epic-url>`,
-   `<base>`, `<patch>` — as the user gave it, or `none` — and `<taken>` — one line per area another
-   job touches, or `none`. Never mention a later step to it.
-4. **When it found no patch**, give the [ready-to-try line](../epic/core.md#ready-to-try), pass on
-   its reason and what the user can do about it, have the epic agent move any misfiled bullet it
-   reported, then end the run. Otherwise hold misfiled bullets for the next dispatch.
-5. **[Name the session](../job/core.md#name-the-session)** after the patch.
-
-## Open
-
-**Start with the [ready-to-try line](../epic/core.md#ready-to-try)**, once a run.
-
-**When the patch the user asked for isn't under `Talk`, say first what it waits on, or that they put
-it off.**
-
-**Open with the patch, not its questions**: what this part of the feature is, what is already fixed
-around it, the user's own undecided ideas about the same things, named as theirs, and what is murky, in
-a few lines. Then give one rough shape to react to that builds on those ideas or says why it doesn't,
-and say nothing about fog that touches none of the same things.
+- **[Start the job](../job/core.md#start).** It never [claims](../job/core.md#claim), so it makes no
+  code change, worktree, build record, or PR.
+- **Have [the epic agent](../epic/core.md#the-epic-agent) close merged builds in the background.**
+- **Dispatch one subagent** with [`topic.md`](./topic.md) verbatim, filling only `<epic-url>`, `<base>`,
+  `<topic>` — as the user gave it, or `none` — and `<taken>` — one line per area another job touches, or
+  `none`.
+- **[Name the session](../job/core.md#name-the-session)** after the topic it picks.
+- **When it finds none**, tell the user why and what they can do about it.
 
 ## Talk
 
-- **Every message moves the whole shape forward**: take what the user said and redraw the shape with
-  it.
-  - Bad: `Next question: does the stall restock daily or weekly?`
-  - Good: `So the stall is a treat, not a shop: three things, gone by morning. Right feel?`
-- **Make the small calls yourself** and mention each in passing.
-- **Ask at most one question a message**, and only when the shape hinges on it.
-- **Never list the open decisions or say how many are left.**
-- **Hold a side question for `Fog` without comment**, unless the patch can't settle without it or the
-  user asked it, which [gets an answer](../job/core.md#what-the-user-says).
-- **When the patch grows too big for one sitting, split it**: keep the half you are on, and hold the
-  other for `Fog`.
-- **Send a question about how something looks or moves to a mock, never settle it in chat**: name the
-  mock needed, and settle the rest of the patch.
+- **Open with the [ready-to-try line](../epic/core.md#ready-to-try), once a session, then the topic and
+  your real opinion on it**, built on the user's own undecided ideas or saying why not. When the topic they
+  asked for waits on something, say that first.
+- **Reply to what the user said**, and make the small calls yourself, in passing.
+- **Ask at most one question a message, and never list or count the open decisions.**
+- **Go back to the same subagent** for anything its summary doesn't hold, and to gather for a new idea
+  before you answer on it.
+- **Raise which system owns a piece only when it's unclear or would change what the user gets**, in plain
+  product terms.
+- **Send a question about how something looks or moves to a mock**: name the mock, and settle the rest.
 - **Leave a neighbour's part to its own epic** per [Ownership](../epic/read.md#ownership).
-- **Ask the pick subagent for anything about the epic or the code its summary doesn't hold.**
-- **When a new idea comes up, have the pick subagent gather for it before you answer on it.**
+- **Park what can't be settled yet** in `Fog` with what it waits on, and move on.
 
-## Too deep
+## Record
 
-When the user says the patch can't be settled yet:
+- **Record each thing as it settles**, in the background, per
+  [Keep the epic in sync](../epic/core.md#keep-the-epic-in-sync), along with each question you parked and
+  each misfiled bullet the subagent reported.
+- **Say what you recorded in a few words, and never ask whether to record it.**
 
-1. **Send the epic agent** each question that is too deep, with what it waits on, and anything already
-   agreed. Ask what it waits on when the user hasn't said, unless they are putting it
-   off. Wait for the agent.
-2. **Offer another patch**, telling the pick subagent what moved and asking it to pick again with
-   `<patch>` as `none`. On a yes, rename the session after it and [open](#open) it. On a no, or when none is
-   left, end the run as [Write it up](#write-it-up) does.
+## Move on
 
-## Settle the homes
-
-Once the shape holds, propose where each piece of the patch lives, and talk it through:
-
-- **A home is three things**: the system that owns the piece, whether that system exists already or is
-  new, and what the piece must not know about.
-- **Settle a home whenever two builds could reasonably put the piece in different places.**
-- **Leave file names, types, internals, and the order of work to `/build`.**
-- **Say it in plain product terms, never technical ones.**
-  - Bad: `Paging state goes in a composable the box scene injects.`
-  - Good: `The box turns its own pages. A card never knows which page it's on.`
-
-## Play it back
-
-When the shape and its homes hold, describe the whole patch in one short paragraph, then each home in
-one line, and [stop](../job/core.md#stops) for a yes. Anything else is more talk, then another playback.
-
-## Write it up
-
-1. **Send the approved patch to the epic** per
-   [Keep the epic in sync](../epic/core.md#keep-the-epic-in-sync): how it hangs together, each
-   piece's home, each decision, each `Fog` question it clears, and each question you held, marked as
-   open.
-2. **Relay the agent's edits**, leaving out what it added to `Fog`, and ask the user to check each new
-   item that waits on them, naming its tab. Never check one yourself.
-3. **End the run.** Rename the session with `scouted` in front of the patch, such as
-   `The Run: scouted box row`, which tells other jobs the patch is free. There is nothing to
-   [close](../job/core.md#close), and the next patch is a new run.
-
-When the user ends the run before the playback, send only what they agreed to and the questions you
-held, then end it the same way.
+- **When the topic is settled or parked, put `scouted` in front of it in the session's title**, such as
+  `The Run: scouted box row`, which tells other jobs it is free. Do the same whenever the user ends the
+  session.
+- **Name the new `Sign-off` items that wait on the user's check, then offer the next topic.** Never
+  check one yourself.
+- **On a yes, [check for overlap](../job/core.md#overlap) again**, then have the same subagent pick again,
+  telling it what moved and what is taken now, and rename the session after the new topic.

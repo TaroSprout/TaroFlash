@@ -48,8 +48,8 @@ How to run it:
   `.claude/skills/job/job.sh unlock epic <writer>`.
 - **Wait for the agent only when the next step reads the epic or needs its result**; otherwise run it
   in the background. Always wait for:
-  - merged builds closed, before scoping or proposing;
-  - `/scout`'s approved patch, before asking the user to check its items;
+  - merged builds closed, before scoping or proposing, though `/scout` picks its topic while they close;
+  - `/scout`'s last write on a topic, before naming the items that wait on the user's check;
   - a new record, before its ID is used;
   - the `Delivers` check, before the PR opens;
   - a finished PR's write, before the job closes.
@@ -78,7 +78,7 @@ rule, never just by naming the rule's section.
 
 - **`/scout` and `/jam` each open with one line naming every `Play` question in the epic marked
   `Ready to try:`**, with what to try, or say nothing about it when there are none.
-- **That line is only a note**: it never changes which patch `/scout` picks or what a `/jam` works on.
+- **That line is only a note**: it never changes which topic `/scout` picks or what a `/jam` works on.
 
 ## Keep the epic in sync
 
@@ -89,10 +89,9 @@ rule, never just by naming the rule's section.
   rule, a decision, or a question about the feature:
   - **`/build` and `/refactor`**: after each sign-off and each round of feedback that settles
     something.
-  - **`/jam`**: after any message that settles something.
-  - **`/scout`**: after the user approves the playback, or says the patch is
-    [too deep](../scout/SKILL.md#too-deep).
+  - **`/jam` and `/scout`**: after any message that settles something.
 - **No job owns a heading in `Fog`.** Any job that settles a question under any of them, finds it waits
   on something else, or unblocks it sends that as a settled line, naming what it waits on now.
 - **Before a build record's PR opens**, send `Check Delivers`, even when the record has no `Delivers`.
-- **Dispatch without asking**, then relay each edit the agent made, one line each, in your next report.
+- **Dispatch without asking**, then relay each edit the agent made, one line each, in your next report. A
+  `/scout` says it in a few words instead.
