@@ -8,7 +8,7 @@ arguments:
     description: The Epic Board epic, by name or URL, whose fog gets cleared. Required.
   - name: patch
     description: The foggy part to talk about, in your own words. Without it, the skill picks the patch that blocks the most work among those talk can settle.
-lastUpdated: 2026-12-31T00:00:00Z
+lastUpdated: 2027-01-01T00:00:00Z
 ---
 
 ## Args
@@ -52,7 +52,8 @@ and say nothing about fog that touches none of the same things.
 - **Make the small calls yourself** and mention each in passing.
 - **Ask at most one question a message**, and only when the shape hinges on it.
 - **Never list the open decisions or say how many are left.**
-- **Hold a side question for `Fog` without comment**, unless the patch can't settle without it.
+- **Hold a side question for `Fog` without comment**, unless the patch can't settle without it or the
+  user asked it, which [gets an answer](../job/core.md#what-the-user-says).
 - **When the patch grows too big for one sitting, split it**: keep the half you are on, and hold the
   other for `Fog`.
 - **Send a question about how something looks or moves to a mock, never settle it in chat**: name the

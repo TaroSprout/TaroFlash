@@ -24,6 +24,12 @@ verbatim, filling only its placeholders:
 - **`<settled>`**: one bullet per thing settled since the last dispatch, in the order it was settled,
   quoting the user's words wherever wording matters, or `none`. A question left open says what it
   waits on, that talk can settle it, or that the user put it off.
+- **`<messages>`**: every message the user typed that no earlier epic agent has checked, verbatim and
+  in order, or `none` when there is no epic or nothing new.
+  - **Put the question or proposal a message answers above it**, quoted, such as the one behind
+    `yes to both`.
+  - **Mark each idea the user is still weighing** with `[still weighing]` after it, and add no other
+    note.
 - **`<record-work>`**: `none`, or one bullet per job:
   - `Close merged builds`
   - `Create a record`, with its epic or `none`, its kind, its title, what it touches, and its
@@ -47,6 +53,9 @@ How to run it:
   - the `Delivers` check, before the PR opens;
   - a finished PR's write, before the job closes.
 - **Put each question it returns to the user**, and send the answer in the next dispatch.
+- **Pass each `Not recorded` entry on to the user as soon as it reports**, quoted, with the line you
+  will record for it, or a question when you can't tell what they meant. Send what comes of it in the
+  next dispatch.
 - **Tell the user each `Play` question it reports as ready to try.**
 
 ## Ready to try
@@ -60,7 +69,8 @@ How to run it:
 - **Decide what is settled yourself.** An idea the user is still weighing is not settled — never send
   it as a decision.
 - **Dispatch the epic agent at each checkpoint**, with everything settled since the last one — never
-  one agent per decision, and none when there is nothing to write:
+  one agent per decision, and none when there is nothing to write and no unchecked message states a
+  rule, a decision, or a question about the feature:
   - **`/build` and `/refactor`**: after each sign-off and each round of feedback that settles
     something.
   - **`/jam`**: after any message that settles something.
