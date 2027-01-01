@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
+import { shallowRef } from 'vue'
 import Game from '@/game/game.vue'
-import type { ActionSet } from '@/game/input'
 import type { Place } from '@/game/place'
 import { useSessionScene } from '@/game/scenes/session/session-scene'
 import { useTableScene } from '@/game/scenes/table/table-scene'
 import type { SessionEffect } from '@/game/session/machine'
 import { loadoutOf } from '@/game/session/run'
 import { useRun } from '@/game/session/use-run'
-import { useTableSpace, type Arrangement } from '@/game/stage'
+import { useTableSpace } from '@/game/stage'
 import type { GoTo, Scene } from '@/game/use-game'
 import logger from '@/utils/logger'
 import { SAMPLE_BOXES } from './sample-boxes'
@@ -42,26 +41,10 @@ function openSampleSession(goTo: GoTo): Scene {
   const { live, session, send } = useRun(run, { cards: SAMPLE_CARDS, now }, logEffect)
   const onFinish = () => goTo(SAMPLE_MOONS)
   const scene = useSessionScene({ live, session, send, cards: SAMPLE_CARDS, space, onFinish })
-  const action_set = computed(() => studyActions(scene.arrangement.value))
 
   send({ type: 'slot', loadout })
 
-  return { ...scene, action_set }
-}
-
-function studyActions(arrangement: Arrangement): ActionSet | null {
-  const current = arrangement.find(({ onSwipe }) => onSwipe)
-
-  if (!current) return null
-
-  return {
-    kind: 'studying',
-    run: {
-      flip: () => current.onTap?.(),
-      pass: () => current.onSwipe?.('right'),
-      fail: () => current.onSwipe?.('left')
-    }
-  }
+  return scene
 }
 
 function logEffect(effect: SessionEffect) {
