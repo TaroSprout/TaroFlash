@@ -39,7 +39,8 @@ to [Then](#then) with no `<epic-url>`. Its `<record-lines>` are a title in produ
 2. **Scope.** Dispatch one subagent with `scope.md` verbatim, filling only `<epic-url>`, `<base>`,
    `<piece>` — the piece the user asked for, in their words, or `none` — and `<taken>` — one line per
    area another job touches, or `none` — and never mention a later step to it. When it reports no
-   build, name whatever blocks the epic or the piece asked for, then end the run:
+   build, name whatever blocks the epic or the piece asked for, settle any
+   [proposal for `Next`](#proposals-for-next), then end the run:
    - **A patch of fog**: name it, and point to `/scout <epic>` when it is under `Talk`, or else to what
      it waits on, or say the user put it off.
    - **A mock**, or a piece of one, that is missing or isn't `Ready for dev`: name it and what
@@ -48,11 +49,9 @@ to [Then](#then) with no `<epic-url>`. Its `<record-lines>` are a title in produ
    - **A neighbour's part**: name it, its epic, and any build of it in progress.
 
    When it scoped the build on an open PR's branch, that branch is `<base>` from here on.
-   [Stop](../job/core.md#stops) with the build it proposes, the rules that build follows, and each gap
-   as a question. When it proposes entries for `Next`, ask about them as one more question, even
-   when it scoped no build, and send what the user agrees to as a settled line, with each `Next`
-   line it reports out of date. Answer questions about the scope yourself, asking that same subagent
-   for whatever its summary doesn't hold.
+   [Stop](../job/core.md#stops) with the build it proposes, the rules that build follows, each gap
+   as a question, and any [proposal for `Next`](#proposals-for-next). Answer questions about the
+   scope yourself, asking that same subagent for whatever its summary doesn't hold.
 
 3. **Record lines.** On approval, name the session, then ask the scope subagent for the build as one
    line in product terms, its product-observable `Done when` criteria, one pass/fail line each, its
@@ -61,6 +60,12 @@ to [Then](#then) with no `<epic-url>`. Its `<record-lines>` are a title in produ
    the `Next` entry it builds, if any; the record itself waits for the plan's approval.
 4. **Hand over** the approved scope, with every rule the scoper reported, the user's answer to each
    gap, and its leaves-for-later lines, as `<proposal>`, and the epic's URL as `<epic-url>`.
+
+## Proposals for `Next`
+
+- **Ask about the entries the scoper proposes as one question**, each with its place in the order.
+- **Send what the user agrees to as a settled line**, with each `Next` line the scoper reports out of
+  date, and wait for the epic agent when the run ends there.
 
 ## Then
 

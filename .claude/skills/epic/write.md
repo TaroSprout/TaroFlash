@@ -107,7 +107,7 @@ Before anything else, whatever you were sent for, on the epic above and on every
     - **Replaced since by a rule that says something else** → leave that rule unbuilt, and quote the line
       under it as `Today:`.
     - **Nowhere, or only as part of a rule the record's lines don't cover in full** → return it as a
-      question, and carry on.
+      question, and carry on with the rest.
   - **Then add each `Reshapes` line to `Sign-off`** as an unchecked item, with the approved rule it
     replaces under `Replaces:`, found the same way, and ending in `(built)` when that rule was in `Built`.
     Skip one already there or already in `Shape`.
@@ -119,7 +119,8 @@ Before anything else, whatever you were sent for, on the epic above and on every
     `Play` question it made ready to try, per `Tabs` in `epic-authoring.md`, and take the record off its
     `Next` entry.
   - **Only then set `Status` `Done` and `Finished Date` to its merge date**, so a failed move is
-    retried on the next run.
+    retried on the next run. While one of its lines is still a question, leave it in `Review` and report
+    that its write isn't finished.
 - **Create a record**: per `Build records` in `epic-authoring.md`, from the lines given. When a record
   in `In Progress` or `Review` already covers the same work, create nothing and return it as a
   question. When it builds a `Next` entry, mark that entry with its `TARO-<ID>`.

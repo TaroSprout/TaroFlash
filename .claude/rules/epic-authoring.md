@@ -136,13 +136,6 @@ system owns a piece included.
 
     - A bought sheet stays in the shop as owned.
     </toggle>
-
-    <toggle>
-    Mock
-
-    - [Stall, at all five sizes](https://figma.com/…)
-    - Sheets sit 24px apart.
-    </toggle>
     ```
 
   - **Where the app does something other than an approved rule says, the rule sits in `Not built`**, with
