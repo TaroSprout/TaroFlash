@@ -17,8 +17,8 @@ Read this much unless your brief says to read for one build:
 
 ## For one build
 
-- **To pick the piece, read `Next`, `About`, `Sign-off`, every Task Board row whose `Epic` is this epic**,
-  and, for each piece you weigh, its `Fog` and its links in the `Mock` tab.
+- **To pick the piece, read `Next`, its designs included, `About`, `Sign-off`, every Task Board row
+  whose `Epic` is this epic**, and, for each piece you weigh, its `Fog` and its links in the `Mock` tab.
 - **Then read every `Shape` section marked `Always read.`, and each section the piece belongs to**, every
   toggle included. `Next` names them; for a piece it doesn't hold, go by every section's heading and
   description.
@@ -32,6 +32,8 @@ Read this much unless your brief says to read for one build:
 
 - **A checked `Sign-off` item is approved even before it moves**: read it as already in its `Shape`
   section, with the rule it replaces gone.
+- **A design in `Next` is the intended way to its outcome, never a rule**: follow it unless the code calls
+  for something else.
 - **An unchecked `Sign-off` item is only proposed**, and the rule it replaces holds until the user checks
   it.
 - **`(built)` at the end of an item or a step means the app already does it**, in place of any rule it

@@ -44,6 +44,7 @@ conversation gets there is up to you.
 - **Raise which system owns a piece only when it's unclear or would change what the user gets**, in plain
   product terms.
 - **Send a question about how something looks or moves to a mock**: name the mock, and settle the rest.
+- **Never hold a topic open to settle a design for its `Next` entry.**
 - **Leave a neighbour's part to its own epic** per [Ownership](../epic/read.md#ownership).
 - **Park what can't be settled yet** in `Fog` with what it waits on, and move on.
 

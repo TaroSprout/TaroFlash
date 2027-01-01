@@ -10,6 +10,8 @@ The change is one build of the epic at <epic-url>. Before planning, read the epi
 
 - **Design for the whole epic, build only the proposal.** Choose boundaries, names, data shapes, and
   file locations that the epic's later builds extend without rework.
+- **Plan from the design in the `Next` entry the proposal builds toward**, when it has one, and name each
+  departure from it in your summary, with why.
 - **Keep every home `Shape` gives a piece**: which system owns it and what it must not know about. When
   one can't work, say so first in your summary, never move it.
 - **When the proposal can only be built by wrapping, overriding, or working around existing code, say so
@@ -27,8 +29,8 @@ The change is one build of the epic at <epic-url>. Before planning, read the epi
   - Bad: the payout maths inline in the one view this build adds, when `Shape` gives two more views
     the same payout.
   - Good: a payout helper this build's view calls, holding no option only the later views need.
-- **Only approved rules and mocks marked `Ready for dev` (`.claude/rules/mock-authoring.md`) justify a
-  shared unit.** An unchecked `Sign-off` item, any other mock, or a `Fog`
+- **Only approved rules, the entry's design, and mocks marked `Ready for dev`
+  (`.claude/rules/mock-authoring.md`) justify a shared unit.** An unchecked `Sign-off` item, any other mock, or a `Fog`
   bullet, a mock piece it names included, is unsettled: name any choice in the plan that would close it
   off, and never design toward one answer. Nothing in `Graveyard` is coming.
 - **When the change can't be built without changing a neighbour's part, say so first in your
