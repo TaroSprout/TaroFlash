@@ -13,6 +13,7 @@ export type SceneCounts = Readonly<Record<CountKind, number>>
 
 export type Scene = {
   arrangement: Readonly<Ref<Arrangement>>
+  place?: Readonly<Ref<Place>>
   row?: Readonly<Ref<Row | null>>
   action?: Readonly<Ref<SceneAction | null>>
   line?: Readonly<Ref<SceneLine | null>>
@@ -34,7 +35,7 @@ export function useGame(first: Place, openScene: OpenScene) {
   const current = shallowRef<OpenPlace>(opened)
   let is_drawn = false
 
-  const place = computed(() => current.value.place)
+  const place = computed(() => current.value.scene?.place?.value ?? current.value.place)
   const arrangement = computed(() => current.value.scene?.arrangement.value ?? EMPTY_TABLE)
   const row = computed(() => current.value.scene?.row?.value ?? null)
   const action = computed(() => current.value.scene?.action?.value ?? null)
