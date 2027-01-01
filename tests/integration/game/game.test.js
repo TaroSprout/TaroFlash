@@ -629,10 +629,22 @@ describe('the camera area growing on the closed Duo', () => {
     await nextTick()
   }
 
-  async function growCameraArea() {
-    reportCameraArea({ x: 390, y: 0, width: 68, height: 176 }, 0.35)
+  async function resizeCameraArea(height) {
+    reportCameraArea({ x: 390, y: 0, width: 68, height }, 0.35)
     await nextTick()
+  }
+
+  async function growCameraArea() {
+    await resizeCameraArea(176)
     for (const move of moves()) move.progress(1)
+  }
+
+  function scrollAt(clientY) {
+    const spot = { clientX: 440, clientY, bubbles: true, cancelable: true }
+    const wheel = new WheelEvent('wheel', { deltaX: 60, ...spot })
+    stage.root.element.dispatchEvent(wheel)
+
+    return wheel.defaultPrevented
   }
 
   function places() {
@@ -668,18 +680,22 @@ describe('the camera area growing on the closed Duo', () => {
 
   test('has the pouch leave a scroll alone where it has slid to', async () => {
     await openTable()
-    const scroll = () => {
-      const spot = { clientX: 440, clientY: ABOVE_SLID_POUCH_END, bubbles: true, cancelable: true }
-      const wheel = new WheelEvent('wheel', { deltaX: 60, ...spot })
-      stage.root.element.dispatchEvent(wheel)
-
-      return wheel.defaultPrevented
-    }
-    expect(scroll()).toBe(true)
+    expect(scrollAt(ABOVE_SLID_POUCH_END)).toBe(true)
 
     await growCameraArea()
 
-    expect(scroll()).toBe(false)
+    expect(scrollAt(ABOVE_SLID_POUCH_END)).toBe(false)
+  })
+
+  test('has the pouch leave a scroll alone until it has slid back up past it', async () => {
+    await openTable()
+    await growCameraArea()
+
+    await resizeCameraArea(84)
+    expect(scrollAt(ABOVE_SLID_POUCH_END)).toBe(false)
+
+    for (const move of moves()) move.progress(1)
+    expect(scrollAt(ABOVE_SLID_POUCH_END)).toBe(true)
   })
 
   test('keeps a held box held', async () => {
