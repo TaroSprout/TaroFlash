@@ -2,7 +2,7 @@ import { playCrackle, type Spark } from './crackle'
 import type { Playing } from './follow-audio'
 import { playSpark } from './instruments/spark'
 import { gainAt } from './level'
-import { CRACKLE_LEVEL } from './scenes'
+import { CRACKLE_LEVEL } from './moods'
 import { createTimeline, TICK_MS } from './timeline'
 
 const TRIM = 0.9

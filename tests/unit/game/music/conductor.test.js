@@ -1,6 +1,10 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { createConductor } from '@/game/music/conductor'
 import { PASSAGES } from '@/game/music/passage'
+import dark from '@/game/music/passages/dark'
+import home from '@/game/music/passages/home'
+import nearly_empty from '@/game/music/passages/nearly-empty'
+import open from '@/game/music/passages/open'
 import { seeded } from '@tests/helpers/seeded'
 
 const TICK = 0.2
@@ -12,9 +16,16 @@ function listen() {
   const notes = []
   const spied = PASSAGES.map((passage) => ({
     ...passage,
-    play: (turn) => {
-      if (turn.index === 0) heard.push({ passage, has_tune: turn.has_tune })
-      return passage.play(turn)
+    way: {
+      ...passage.way,
+      begin: () => {
+        const play = passage.way.begin()
+
+        return (turn) => {
+          if (turn.index === 0) heard.push({ passage, has_tune: turn.has_tune })
+          return play(turn)
+        }
+      }
     }
   }))
   const conductor = createConductor(spied, seeded(7))
@@ -74,14 +85,29 @@ describe('the conductor', () => {
     expect(share).toBeLessThan(0.5)
   })
 
-  test('swells the strings once or twice in Home and never in Nearly empty', () => {
+  test.each([
+    ['Home', home, 1.4, 1.6],
+    ['Open', open, 0.4, 0.6],
+    ['Dark', dark, 2.95, 3.05],
+    ['Nearly empty', nearly_empty, 0, 0]
+  ])('swells the strings as often as %s asks', (_, passage, least, most) => {
     const swells = notes.filter(({ lasts }) => lasts && lasts !== LAST_SWELL_SECONDS)
-    const [home] = PASSAGES.filter(({ swells }) => swells.length > 0)
-    const homes = heard.filter(({ passage }) => passage === home).length
+    const swells_in = swells.filter((note) => note.passage === passage).length
+    const times_heard = heard.filter((playing) => playing.passage === passage).length
 
-    expect(swells.every(({ passage }) => passage === home)).toBe(true)
-    expect(swells.length / homes).toBeGreaterThan(1.4)
-    expect(swells.length / homes).toBeLessThan(1.6)
+    expect(swells_in / times_heard).toBeGreaterThanOrEqual(least)
+    expect(swells_in / times_heard).toBeLessThanOrEqual(most)
+  })
+
+  test.each([
+    ['Home', home, 15 / 46],
+    ['Open', open, 12 / 46],
+    ['Dark', dark, 7 / 46],
+    ['Nearly empty', nearly_empty, 12 / 46]
+  ])('plays %s its share of the time', (_, passage, share) => {
+    const times_heard = heard.filter((playing) => playing.passage === passage).length
+
+    expect(Math.abs(times_heard / heard.length - share)).toBeLessThan(0.04)
   })
 
   test('carries on from now after a stall, without bunching up what it missed', () => {

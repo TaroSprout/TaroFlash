@@ -20,4 +20,10 @@ describe('readScore', () => {
       { keys: [46, 58, 62, 69], late_keys: [46, 58, 62, 69], tune: [] }
     ])
   })
+
+  test('reads a chord with no tune half as an empty tune', () => {
+    const [chord] = readScore('Bb2 Bb3 D4 A4')
+
+    expect(chord).toEqual({ keys: [46, 58, 62, 69], late_keys: [46, 58, 62, 69], tune: [] })
+  })
 })

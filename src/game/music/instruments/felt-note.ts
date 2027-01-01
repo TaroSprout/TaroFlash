@@ -1,3 +1,4 @@
+import type { PianoTone } from '../note'
 import { hertzOf } from './pitch'
 import { raiseToPeak, SAMPLE_RATE } from './samples'
 
@@ -14,10 +15,10 @@ const HAMMER = { seconds: 0.06, softness: 0.06, loudness: 0.35, rings: 0.014 }
 
 type Tone = { hertz: number; strength: number; rings: number }
 
-export function feltNote(key: number): Float32Array<ArrayBuffer> {
+export function feltNote(piano_tone: PianoTone): Float32Array<ArrayBuffer> {
   const samples = new Float32Array(SECONDS * SAMPLE_RATE)
 
-  for (const tone of tonesOf(key)) addTone(samples, tone)
+  for (const tone of tonesOf(piano_tone)) addTone(samples, tone)
   addHammer(samples)
   fadeEnd(samples)
   raiseToPeak(samples, PEAK)
@@ -25,9 +26,9 @@ export function feltNote(key: number): Float32Array<ArrayBuffer> {
   return samples
 }
 
-function tonesOf(key: number): Tone[] {
+function tonesOf({ key, ring }: PianoTone): Tone[] {
   const first_hertz = hertzOf(key)
-  const ring = RING.seconds * 2 ** ((RING.key - key) / RING.keys_to_halve)
+  const rings = ring * RING.seconds * 2 ** ((RING.key - key) / RING.keys_to_halve)
   const overtones = Array.from({ length: OVERTONES.count }, (_, i) => i + 1)
   const heard = overtones.filter((n) => first_hertz * n < OVERTONES.highest)
 
@@ -35,7 +36,7 @@ function tonesOf(key: number): Tone[] {
     const hertz = first_hertz * n * Math.sqrt(1 + OVERTONES.stretch * n * n)
     const fades = Math.exp((-first_hertz * n) / STRENGTH.fades_over)
     const strength = (STRENGTH.first / n ** STRENGTH.falls) * fades
-    const tone = { strength, rings: ring / n ** RING.falls }
+    const tone = { strength, rings: rings / n ** RING.falls }
 
     return [
       { ...tone, hertz: hertz * (1 - OVERTONES.detune) },
