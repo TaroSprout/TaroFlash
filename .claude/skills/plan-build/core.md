@@ -25,7 +25,8 @@ instead, filling that too. Read its summary and the plan file.
 When the planner reports that the proposal needs a workaround, [stop](../job/core.md#stops) with the
 reshaping it names and ask whether to build that first. On a yes, the reshaping becomes `<proposal>`,
 which names the original as left for later. Bring `<record-lines>` in line with it, and run this step
-again.
+again. In `/build`, have the planner split a reshaping that is over the size cap in
+[`scope.md`](../build/scope.md).
 
 [Stop](../job/core.md#stops) with your own summary of the plan, asking about every new or changed
 user-facing string it needs as its own question, with options per
