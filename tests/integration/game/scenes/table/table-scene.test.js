@@ -23,6 +23,7 @@ const BOXES = NAMES.map((name) => ({ id: name.toLowerCase(), name, wood: 'honey'
 const NEW_BOX = { id: 'new', name: 'New', wood: 'honey' }
 const DESKTOP = { width: 1440, height: 900, sidebar: 0, cutout: 0 }
 const CENTRE = 720
+const FRAMES = 60
 
 let stage, scene, boxes, space, goTo
 
@@ -45,6 +46,15 @@ async function finishMoves() {
     for (const move of moves()) move.progress(1)
     await nextTick()
   }
+}
+
+async function playThroughMoves() {
+  for (let frame = 1; frame <= FRAMES; frame++) {
+    for (const move of moves()) move.progress(frame / FRAMES)
+    await nextTick()
+  }
+
+  await finishMoves()
 }
 
 function expectRestingOn(name) {
@@ -185,6 +195,15 @@ describe('table scene', () => {
 
     await expectSettlesOn(name)
     expect(firstArgs(emitSfx)).toEqual(['box.pass'])
+  })
+
+  test('a hard flick past a box plays one tick for each box as it crosses the centre', async () => {
+    dragTo('Chinese', CENTRE - 100, { takes: 20 }).up()
+
+    await playThroughMoves()
+
+    expectRestingOn('Guitar')
+    expect(firstArgs(emitSfx)).toEqual(['box.pass', 'box.pass'])
   })
 
   test.each([
