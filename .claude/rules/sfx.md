@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-08-08T00:00:00Z
+lastUpdated: 2027-01-01T00:00:00Z
 paths:
   - 'src/sfx/**/*'
   - 'src/**/*.vue'
@@ -8,7 +8,8 @@ paths:
 # Sound effects
 
 **Owns how a sound effect is wired into a component or seam.** Reaches you touching `src/sfx/` or
-adding sound to any `.vue` component.
+adding sound to any `.vue` component. How a game sound should sound belongs to
+[`game-sound`](./game-sound.md).
 
 Audio runs through a lightweight custom engine in `src/sfx/`, surfaced as the `v-sfx` directive and the imperative `emitSfx()`.
 
