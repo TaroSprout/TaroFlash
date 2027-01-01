@@ -34,7 +34,7 @@ verbatim, filling only its placeholders:
 - **`<record-work>`**: `none`, or one bullet per job:
   - `Close merged builds`
   - `Create a record`, with its epic or `none`, its kind, its title, what it touches, the `Next` entry it
-    builds or `none`, and its `Done when`, `Delivers`, and `Reshapes` lines
+    builds toward or `none`, and its `Done when`, `Delivers`, and `Reshapes` lines
   - `Update the record`, with the title, body lines, or `Touches` that changed
   - `Check Delivers`, with what the build actually delivers
   - `Set Status`, with the new status, and the PR's URL for `Review`
@@ -64,8 +64,8 @@ How to run it:
 ## Unscheduled rules
 
 An approved rule is unscheduled when it isn't built, neither this job nor a build record in progress
-delivers it, and no `Next` entry covers it. An entry covers a rule only when building its piece builds the
-rule, never just by naming the rule's section.
+delivers it, and no `Next` entry covers it. An entry covers a rule only when reaching its outcome builds
+the rule, never just by naming the rule's section.
 
 - **When a job leaves an approved rule it touches or names for later, and the rule is unscheduled, tell
   the user at the next [stop](../job/core.md#stops)**: say in plain words what won't get built, and ask

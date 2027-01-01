@@ -13,10 +13,14 @@ follow its `What counts`, `Ownership`, and `Fog` rules.
   when a rule or a listed value describes it.
 - **Scope nothing that breaks `Principles`**, and name things as `Naming` does.
 - **The piece asked for is `<piece>`.** When it names one, by a `Next` entry's name or in the user's own
-  words, scope that piece and no other; when it is `none`, take the first ready entry in `Next` that no
-  other job touches.
-- **Check what an entry waits on yourself**: one is ready when nothing blocks it and no build record in
-  progress is building it, whatever its line says. Report each line that is out of date.
+  words, scope toward that piece and no other; when it is `none`, take the first ready entry in `Next`
+  that no other job touches.
+- **Scope one step toward the piece's outcome**: the smallest that ships on its own and leaves the code
+  in a shape you'd choose. Name the steps left.
+- **Never squeeze an outcome such as retiring a demo into one step**: it is reached as a result of its
+  steps.
+- **Check what an entry waits on yourself**: one is ready when it isn't blocked and no build record in
+  progress is building toward it, whatever its line says. Report each line that is out of date.
 - **Propose entries for `Next` when fewer than three are ready**, a first order when it has none:
   - **Read every section's `Not built` and all of `Fog` first.**
   - **Order them by what has to land before the most other remaining work**, breaking ties toward
@@ -32,8 +36,8 @@ follow its `What counts`, `Ownership`, and `Fog` rules.
   does, scope it and name the overlap.
 - **A piece that waits only on code in an open PR isn't blocked** — scope it on that PR's branch and
   name the PR.
-- **A piece is blocked** when it, or an unbuilt piece it needs, waits on fog or on a neighbour's part
-  that isn't on `<base>`.
+- **A piece is blocked** when every step left toward it, or an unbuilt piece that step needs, waits on fog
+  or on a neighbour's part that isn't on `<base>`.
 - **A `Play` or `Numbers` question never blocks the thing its answer has to come from**, such as what the
   user has to try.
 - **List each entry you passed over**, one line each, with what it waits on: the fog, the mock, the check,
@@ -57,15 +61,17 @@ follow its `What counts`, `Ownership`, and `Fog` rules.
   it answers**; when two compliant designs both fit, give both with your recommendation for the
   sign-off to pick.
 - **Cap a build at 600 added lines including tests** — deleted lines don't count — excluding
-  generated files and the lockfile; smaller is better. When the chosen piece is bigger, propose the
-  largest slice of it that ships on its own and name what it leaves.
+  generated files and the lockfile. Split a step that is bigger.
+- **When a step only fits by wrapping, overriding, or working around existing code, propose the change
+  that makes it fit as its own build first**, even when the step is under the cap. That change needs no
+  rule or mock of its own.
 - **Estimate the size by naming the files touched and an added-line count per file**, marked as an
   estimate.
 - **Find the chosen build's rules and gaps** per `Rules and gaps` in `.claude/skills/epic/read.md`. A
   gap never blocks the build: the user settles it at sign-off.
 
-Summarize the build you chose, how it works, its rules, its gaps, and the entries you passed
-over, or what blocks it when you scope no build. How it works is the main system or design idea the build
-rests on, which part owns what, and what it replaces, in plain words that explain each named system. Give
-your proposal for `Next` apart, when you have one.
+Summarize the build you chose, how it works, its rules, its gaps, the steps left, and the entries you
+passed over, or what blocks it when you scope no build. How it works is the main system or design idea
+the build rests on, which part owns what, and what it replaces, in plain words that explain each named
+system. Give your proposal for `Next` apart, when you have one.
 Write nothing to Notion or the repo.

@@ -126,7 +126,7 @@ Before anything else, whatever you were sent for, on the epic above and on every
     that its write isn't finished.
 - **Create a record**: per `Build records` in `epic-authoring.md`, from the lines given. When a record
   in `In Progress` or `Review` already covers the same work, create nothing and return it as a
-  question. When it builds a `Next` entry, mark that entry with its `TARO-<ID>`.
+  question. When it builds toward a `Next` entry, mark that entry with its `TARO-<ID>`.
 - **Update the record**: write each changed part given over the current record's own.
 - **Check Delivers**: compare the current record's `Delivers` with what the build actually delivers.
   - **Drop any rule or step it no longer finishes.**
@@ -150,7 +150,7 @@ In `Next`:
 
 - **Update what each entry waits on**, such as a cleared question, a mock newly `Ready for dev`, or a part
   another build delivered.
-- **Remove an entry whose sections have nothing left to build for its piece.**
+- **Remove an entry only once its outcome is reached**, never because one build toward it merged.
 - **Never add or move an entry the user hasn't agreed to**: report it as a proposal.
 - **Propose an entry for each rule that an edit of yours, a dropped `Delivers` line included, leaves
   [unscheduled](./core.md#unscheduled-rules)**, and name the rule.
