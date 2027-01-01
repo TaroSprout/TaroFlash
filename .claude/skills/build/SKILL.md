@@ -7,7 +7,7 @@ arguments:
   - name: epic
     description: The Epic Board epic, by name or URL, to scope the next build from. Required without `--chat`.
   - name: piece
-    description: The part of the epic to build, in your own words or as a `Next` entry names it. Without it, the skill takes the first entry in `Next` that is ready.
+    description: The part of the epic to build toward, one step per build, in your own words or as a `Next` entry names it. Without it, the skill takes the first entry in `Next` that is ready.
   - name: --chat
     description: Build the change this conversation settled, instead of scoping one from an epic.
 lastUpdated: 2027-01-01T00:00:00Z
@@ -17,7 +17,7 @@ lastUpdated: 2027-01-01T00:00:00Z
 
 - **`<epic>`**: a leading URL, or the longest run of leading words that names an epic, to scope the next
   build from. → [Resolve the epic](../epic/core.md#resolve-the-epic).
-- **`<piece>`**: everything after the epic, the one part of it to build.
+- **`<piece>`**: everything after the epic, the one part of it to build toward.
 - **`--chat`**: the change this conversation discussed and the user agreed to. Nothing settled in
   the conversation is an error, not a guess.
 - **Neither an epic nor `--chat`, or both**: stop and ask which one.
@@ -50,15 +50,17 @@ to [Then](#then) with no `<epic-url>`. Its `<record-lines>` are a title in produ
 
    When it scoped the build on an open PR's branch, that branch is `<base>` from here on.
    [Stop](../job/core.md#stops) with the build it proposes, the rules that build follows, each gap
-   as a question, and any [proposal for `Next`](#proposals-for-next). When it passed over entries
-   ahead of that build in `Next`, name each and what it waits on, in one line. Answer questions about
-   the scope yourself, asking that same subagent for whatever its summary doesn't hold.
+   as a question, and any [proposal for `Next`](#proposals-for-next). Name the outcome the build is a
+   step toward and the steps left, in one line. When it passed over entries ahead of that outcome in
+   `Next`, name each and what it waits on, in one line. Answer questions about the scope yourself,
+   asking that same subagent for whatever its summary doesn't hold.
 
 3. **Record lines.** On approval, name the session, then ask the scope subagent for the build as one
    line in product terms, its product-observable `Done when` criteria, one pass/fail line each, its
    `Delivers` and `Reshapes` lines per `Build records` in `.claude/rules/epic-authoring.md`, and what it
-   leaves for later builds, one line each with why it waits. All but the last are `<record-lines>`, with
-   the `Next` entry it builds, if any; the record itself waits for the plan's approval.
+   leaves for later builds, the steps left included, one line each with why it waits. All but the last
+   are `<record-lines>`, with the `Next` entry it builds toward, if any; the record itself waits for the
+   plan's approval.
 4. **Hand over** the approved scope, with every rule the scoper reported, the user's answer to each
    gap, and its leaves-for-later lines, as `<proposal>`, and the epic's URL as `<epic-url>`.
 

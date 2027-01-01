@@ -12,6 +12,8 @@ The change is one build of the epic at <epic-url>. Before planning, read the epi
   file locations that the epic's later builds extend without rework.
 - **Keep every home `Shape` gives a piece**: which system owns it and what it must not know about. When
   one can't work, say so first in your summary, never move it.
+- **When the proposal can only be built by wrapping, overriding, or working around existing code, say so
+  first in your summary**, with the reshaping that would avoid it, and write no plan.
 - **An answer the user gave to a gap in the proposal is settled**, even when the epic's `Sign-off`
   item for it is unchecked.
 - **Name every place the plan reads an unclear or missing rule one way, or departs from a rule**, in
