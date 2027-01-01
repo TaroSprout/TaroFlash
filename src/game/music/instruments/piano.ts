@@ -1,5 +1,5 @@
 import type { PianoNote } from '../note'
-import { SAMPLE_RATE } from './felt-note'
+import { clipOf, playClip } from './clip'
 import type { PianoSamples } from './piano-worker'
 import PianoWorker from './piano-worker.ts?worker'
 
@@ -28,19 +28,11 @@ export function preparePiano(keys: readonly number[]): Promise<void> {
 }
 
 function keep({ key, samples }: PianoSamples) {
-  const buffer = new AudioBuffer({ length: samples.length, sampleRate: SAMPLE_RATE })
-
-  buffer.copyToChannel(samples, 0)
-  prepared.set(key, buffer)
+  const clip = clipOf(samples)
+  prepared.set(key, clip)
 }
 
-export function playPiano({ key, at, loudness, pan }: PianoNote, to: AudioNode) {
-  const { context } = to
-  const buffer = prepared.get(key)
-  const source = new AudioBufferSourceNode(context, { buffer })
-  const gain = new GainNode(context, { gain: loudness })
-  const panner = new StereoPannerNode(context, { pan })
-
-  source.connect(gain).connect(panner).connect(to)
-  source.start(at)
+export function playPiano(note: PianoNote, to: AudioNode) {
+  const clip = prepared.get(note.key)
+  playClip(clip, note, to)
 }

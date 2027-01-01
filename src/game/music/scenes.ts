@@ -10,6 +10,8 @@ export type SceneSettings = {
   tune_chance: number
 }
 
+export const CRACKLE_LEVEL = 55
+
 export const SCENES: Readonly<Record<MusicScene, SceneSettings>> = {
   table: {
     levels: { strings: 60, piano: 70, tune: 75 },

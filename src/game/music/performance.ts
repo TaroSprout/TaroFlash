@@ -7,8 +7,8 @@ import type { Note } from './note'
 import { PASSAGES } from './passage'
 import { QUIET_KEYS } from './quiet'
 import { SCENES, type MusicScene } from './scenes'
+import { TICK_MS } from './timeline'
 
-const TICK_MS = 200
 const HEAD_START = 0.15
 
 const written = PASSAGES.flatMap(({ chords }) => chords)
@@ -20,8 +20,6 @@ const written_keys = written.flatMap(({ keys, late_keys, tune }) => [
 const PIANO_KEYS = [...written_keys, ...QUIET_KEYS]
 
 const conductor = createConductor(PASSAGES, Math.random)
-
-export type Performance = ReturnType<typeof perform>
 
 export function perform(scene: MusicScene, context: AudioContext) {
   const mixer = createMixer(context, SCENES[scene].levels)

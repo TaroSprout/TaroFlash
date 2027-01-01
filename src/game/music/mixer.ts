@@ -1,7 +1,6 @@
+import { gainAt } from './level'
 import type { Layer } from './note'
 
-const FULL_LEVEL = 80
-const LEVEL_CURVE = 1.6
 const LAYER_TRIM: Readonly<Record<Layer, number>> = { strings: 0.5, piano: 0.8, tune: 0.9 }
 const LIMITER = { threshold: -10, ratio: 8, attack: 0.004, release: 0.25 }
 const ECHO = { seconds: 2.8, loudness: 0.5, attack: 0.012, bright: 0.5, darkens: 0.42, falls: 3 }
@@ -31,7 +30,7 @@ export function createMixer(context: AudioContext, levels: Levels) {
   }
 
   function layerInput(layer: Layer): GainNode {
-    const gain = (levels[layer] / FULL_LEVEL) ** LEVEL_CURVE * LAYER_TRIM[layer]
+    const gain = gainAt(levels[layer], LAYER_TRIM[layer])
     const input = new GainNode(context, { gain })
 
     input.connect(fader)

@@ -2,6 +2,7 @@ import { computed, effectScope, onScopeDispose, shallowRef, type EffectScope, ty
 import type { CountKind } from './components/count/icons'
 import type { Thought } from './components/dealer-bubble/line'
 import type { ActionSet } from './input'
+import { useCrackle } from './music/use-crackle'
 import { usePlaceMusic } from './music/use-place-music'
 import type { Place } from './place'
 import type { Arrangement, Row, Spot } from './stage'
@@ -32,6 +33,7 @@ type OpenPlace = { place: Place; scene: Scene | null; scope: EffectScope }
 const EMPTY_TABLE: Arrangement = []
 
 export function useGame(first: Place, openScene: OpenScene) {
+  const crackle = useCrackle()
   const opened = open(first)
   const current = shallowRef<OpenPlace>(opened)
   let is_drawn = false
@@ -50,6 +52,7 @@ export function useGame(first: Place, openScene: OpenScene) {
     const scope = effectScope(true)
     const scene = scope.run(() => openScene(place, goTo)) ?? null
     scope.run(() => usePlaceMusic(place))
+    crackle.moveTo(place)
 
     return { place, scene, scope }
   }
