@@ -187,6 +187,16 @@ describe('unlock(force) when context is already running', () => {
     expect(contexts.length).toBe(2)
   })
 
+  test('announces the rebuilt context, and lends it out', () => {
+    const lent = []
+    engine.unlock()
+    engine.onUnlock(() => lent.push(engine.context()))
+
+    engine.unlock(true)
+
+    expect(lent).toEqual([contexts[0], contexts[1]])
+  })
+
   test('unlock(false) (default) does not close or rebuild when running', () => {
     engine.unlock(false)
 
