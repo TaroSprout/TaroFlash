@@ -27,6 +27,7 @@ export function useSettling() {
 
   function close() {
     is_closed = true
+
     stop()
   }
 

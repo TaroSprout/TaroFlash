@@ -66,6 +66,7 @@ export function useBoxRow({ ids, space, opens_at }: RowOfBoxes) {
 
   function changeDepth() {
     opens_on_arrival = false
+
     emitSfx(is_opened.value ? 'box.open' : 'box.close')
   }
 
@@ -82,6 +83,7 @@ export function useBoxRow({ ids, space, opens_at }: RowOfBoxes) {
 
   function openBox(stop: number) {
     opens_on_arrival = true
+
     across.settleOn(stop, arrive)
   }
 
