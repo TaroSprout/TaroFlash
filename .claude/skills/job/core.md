@@ -46,7 +46,7 @@ Read the Task Board rows in `In Progress` or `Review` with their `Touches`, the 
 each other unarchived session (`list_sessions`), and `job.sh list`. A session's title and section are
 the only sign of a job that hasn't claimed yet.
 
-- **A session's epic is its `group.name`**, or the ID in front of its title when that names no epic.
+- **A session's epic is the ID in front of its title**, or its `group.name` when the title names none.
 - **A session whose title has `scouted` as its kind**, such as `scouted: box row`, is a finished
   `/scout` and overlaps nothing.
 - **Pick work that no other job touches.**
