@@ -85,6 +85,8 @@ Before anything else, whatever you were sent for, on the epic above and on every
   `Today:`.
 - **An approved rule the app turns out to follow already** → move it to `Built`.
 - **An addition or a move the user agreed to for `Next`** → `Next`, in the place they agreed.
+- **An entry for an [unscheduled rule](./core.md#unscheduled-rules)** → `Next`, in the place the line
+  gives, unless an entry already covers the rule.
 - **A product name or term** → `Naming`.
 - **A limit no build delivers** (`Principles` in `epic-authoring.md`) → `Principles`.
 - **Work ruled past the epic's goal** → `Graveyard`.
@@ -151,9 +153,9 @@ In `Next`:
 - **Update what each entry waits on**, such as a cleared question, a mock newly `Ready for dev`, or a part
   another build delivered.
 - **Remove an entry only once its outcome is reached**, never because one build toward it merged.
-- **Never add or move an entry the user hasn't agreed to**: report it as a proposal.
-- **Propose an entry for each rule that an edit of yours, a dropped `Delivers` line included, leaves
-  [unscheduled](./core.md#unscheduled-rules)**, and name the rule.
+- **Add an entry for each approved rule that an edit of yours, a dropped `Delivers` line included,
+  leaves [unscheduled](./core.md#unscheduled-rules)**, and name the rule in your report.
+- **Never make any other addition or move the user hasn't agreed to**: report it as a proposal.
 
 ## Check the messages
 

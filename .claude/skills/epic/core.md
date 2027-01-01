@@ -68,10 +68,11 @@ delivers it, and no `Next` entry covers it. An entry covers a rule only when rea
 the rule, never just by naming the rule's section.
 
 - **When a job leaves an approved rule it touches or names for later, and the rule is unscheduled, tell
-  the user at the next [stop](../job/core.md#stops)**: say in plain words what won't get built, and ask
-  whether to add the `Next` entry you propose, with its place in the order.
+  the user at the next [stop](../job/core.md#stops)**, in one line: what won't get built yet, and the
+  `Next` entry going in for it.
+- **Send that entry as a settled line without asking**, with the rule it covers and its place in the order.
 - **Do the same when a build or an edit to the epic takes away the entry that covered a rule.**
-- **Ask however many entries in `Next` are ready**, and once per rule in a job.
+- **Do it however many entries in `Next` are ready**, and once per rule in a job.
 - **Never raise any other `Not built` rule this way.**
 
 ## Ready to try

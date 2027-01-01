@@ -38,14 +38,14 @@ lastUpdated: 2027-01-01T00:00:00Z
   in a few words at most.
 - **Ask for a decision only when it is in scope for what you are working on and the work can't move on
   without it.** Make smaller calls yourself and state them. Never end a reply with a list of open
-  decisions. A gap found [before changing code](#changing-code) is the exception to all three.
+  decisions. A question found [before changing code](#changing-code) is the exception to all three.
 - **The conversation has no fixed end** — no sign-off steps, and no PR until the user asks for one.
 
 ## Changing code
 
 **Before the first code change on an epic, find the change's
-[rules and gaps](../epic/read.md#rules-and-gaps)**, and ask about every gap, numbered and with a
-recommended answer. Build nothing a gap bears on until the user answers it.
+[rules and gaps](../epic/read.md#rules-and-gaps)**, and ask about each gap that is a question there,
+numbered and with a recommended answer. Build nothing it bears on until the user answers it.
 
 [Claim](../job/core.md#claim) right before the first code change: a record of kind `Jam`, its title
 what the change does, its lines what the conversation agreed. Talk and mocks need no claim. Have the

@@ -58,7 +58,11 @@ each place calls them:
   unchecked `Sign-off` item or would be replaced by one.
 - **Cover every object**, naming each one the epic has no rule for.
 - **A gap** is behaviour the user would notice that the work needs, and that neither the epic nor a
-  `Ready for dev` mock states. Give each with a recommended answer.
+  `Ready for dev` mock states.
+- **A gap is a question only when its answer changes what this work builds and what the app does today
+  doesn't settle it.** Give each with a recommended answer.
+- **Every other gap is a default you pick.** Say which ones would surprise the user.
+- **A gap a later build will settle is never a question**: its default is what the app does today.
 - **Look for gaps above all where two things on screen meet or there isn't enough room**: what gives
   way, how, and in what order the responses apply.
   - Bad: `Things on the table clear the pouch.` reported as a rule with no gap.

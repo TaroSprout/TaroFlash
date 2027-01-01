@@ -14,10 +14,11 @@ The change is one build of the epic at <epic-url>. Before planning, read the epi
   one can't work, say so first in your summary, never move it.
 - **When the proposal can only be built by wrapping, overriding, or working around existing code, say so
   first in your summary**, with the reshaping that would avoid it, and write no plan.
-- **An answer the user gave to a gap in the proposal is settled**, even when the epic's `Sign-off`
+- **An answer or default the proposal gives for a gap is settled**, even when the epic's `Sign-off`
   item for it is unchecked.
-- **Name every place the plan reads an unclear or missing rule one way, or departs from a rule**, in
-  your summary, as what the user will see. Numbers alone don't count.
+- **Name every place the plan departs from a rule, and every gap it fills** where a rule is unclear or
+  missing, sorted per `Rules and gaps` in `.claude/skills/epic/read.md`, in your summary, as what the
+  user will see. Numbers alone don't count.
   - Bad: `The table scales from 0.98 to 0.70.`
   - Good: `Things on the table shrink to clear the pouch, and never move down.`, then
     `The epic says only that they clear it.`
@@ -36,7 +37,7 @@ The change is one build of the epic at <epic-url>. Before planning, read the epi
   that calls for it, and what this build leaves out of it. Write `None` when no later build bears on
   this one.
 - **Name in your summary each approved rule the plan touches or leaves for later that is unscheduled**, per
-  `Unscheduled rules` in `.claude/skills/epic/core.md`, with the `Next` entry you propose for it and its
+  `Unscheduled rules` in `.claude/skills/epic/core.md`, with the `Next` entry to add for it and its
   place in the order.
 
 Write nothing to Notion.

@@ -30,11 +30,10 @@ again. In `/build`, have the planner split a reshaping that is over the size cap
 
 [Stop](../job/core.md#stops) with your own summary of the plan, asking about every new or changed
 user-facing string it needs as its own question, with options per
-[`CLAUDE.md`](../../../CLAUDE.md). Ask about each place the planner says it read an unclear or missing
-rule one way, or departed from a rule, as its own question too, and about each
-[unscheduled rule](../epic/core.md#unscheduled-rules). The user approves the plan, the copy,
-and those answers together. When an answer changes the plan, have the planner update the plan file,
-and bring `<record-lines>` in line with it, before Step 2.
+[`CLAUDE.md`](../../../CLAUDE.md). Ask about each place the planner says it departed from a rule,
+and each new [gap that is a question](../epic/read.md#rules-and-gaps), as its own question too.
+The user approves the plan, the copy, and those answers together. When an answer changes the plan, have
+the planner update the plan file, and bring `<record-lines>` in line with it, before Step 2.
 
 ## Step 2 — Build
 

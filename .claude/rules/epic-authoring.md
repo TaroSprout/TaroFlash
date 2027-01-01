@@ -83,8 +83,9 @@ system owns a piece included.
   - **An entry is ready when its next build waits on nothing and no record is building toward it.**
   - **The user owns the order and what is in it**: propose an addition or a move, and make one only once
     the user agrees.
-  - **Two edits need no asking**: updating what an entry waits on or the record building toward
-    it, and removing an entry whose outcome is reached, never one with a step left.
+  - **Three edits need no asking**: updating what an entry waits on or the record building toward
+    it, removing an entry whose outcome is reached, never one with a step left, and adding one for an
+    [unscheduled rule](../skills/epic/core.md#unscheduled-rules).
   - **With no entries, it holds one line saying what would fill it.**
 
 - **`Sign-off`**: one to-do per rule waiting on the user's check, its text the rule alone — no question,
