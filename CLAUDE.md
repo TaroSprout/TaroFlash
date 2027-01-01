@@ -27,6 +27,8 @@
 - **Delete every code comment on a line your diff adds — new, moved, or carried over with relocated
   code alike.** Exempt (not comments): a machine directive (`eslint-`, `@ts-`/`@ts-expect-error`,
   `istanbul ignore`, `c8 ignore`) and `COPY-TBD`. A comment on a line the diff doesn't add stays put.
+- **A conversation about one epic, started without a job skill, gets filed too** — put this session in
+  the epic's sidebar section per [`job`](.claude/skills/job/core.md#file-the-session).
 - `.claude/**` and this file **are always in scope, whatever the task.** What triggers the edit decides
   how much you check with me first:
   - I show intent to change a rule or skill: make the change.
