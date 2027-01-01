@@ -29,7 +29,7 @@ lastUpdated: 2027-01-01T00:00:00Z
 4. **When it found no patch**, give the [ready-to-try line](../epic/core.md#ready-to-try), pass on
    its reason and what the user can do about it, have the epic agent move any misfiled bullet it
    reported, then end the run. Otherwise hold misfiled bullets for the next dispatch.
-5. **Name the session** after the patch, per [Claim](../job/core.md#claim), with `scout` as its kind.
+5. **[Name the session](../job/core.md#name-the-session)** after the patch.
 
 ## Open
 
@@ -98,8 +98,8 @@ one line, and [stop](../job/core.md#stops) for a yes. Anything else is more talk
    open.
 2. **Relay the agent's edits**, leaving out what it added to `Fog`, and ask the user to check each new
    item that waits on them, naming its tab. Never check one yourself.
-3. **End the run.** Rename the session with `scouted` in place of `scout` as its kind, such as
-   `scouted: box row`, which tells other jobs the patch is free. There is nothing to
+3. **End the run.** Rename the session with `scouted` in front of the patch, such as
+   `The Run: scouted box row`, which tells other jobs the patch is free. There is nothing to
    [close](../job/core.md#close), and the next patch is a new run.
 
 When the user ends the run before the playback, send only what they agreed to and the questions you
