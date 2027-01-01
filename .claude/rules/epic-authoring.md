@@ -14,8 +14,8 @@ any epic or board work; the board's fields and Notion mechanics live in
 ## Epics
 
 - **An epic is the running description of one feature — the only plan it has.**
-- **Work is never cut into tickets ahead of time:** `Next` only names pieces, and each is scoped when
-  its build starts (`/build <epic>`).
+- **Work is never cut into tickets ahead of time:** `Next` only names outcomes, and each build toward
+  one is scoped when it starts (`/build <epic>`).
 - **Write an epic's sections into its Notion page body as tabs of one tab view**, always all six, in
   this order:
 
@@ -69,8 +69,8 @@ system owns a piece included.
 
 ## Tabs
 
-- **`Next`**: about five builds to do next, in order, one bullet each: the piece's name, its `Shape`
-  sections, then what it waits on or the record building it.
+- **`Next`**: about five outcomes to reach next, in order, one bullet each: the outcome's name, its
+  `Shape` sections, then what its next build waits on or the record building toward it.
 
   ```text
   - **The stall restocks overnight.** Sticker shop. _In progress, TARO-12._
@@ -78,12 +78,13 @@ system owns a piece included.
   - **Stickers go on a box.** Boxes. _Waits on: its mock._
   ```
 
+  - **An entry may take several builds**, so never read one as a single build.
   - **An entry holds no criteria, estimate, or ticket, and never restates a rule.**
-  - **An entry is ready when it waits on nothing and no record is building it.**
+  - **An entry is ready when its next build waits on nothing and no record is building toward it.**
   - **The user owns the order and what is in it**: propose an addition or a move, and make one only once
     the user agrees.
-  - **Two edits need no asking**: updating what an entry waits on or the record building it, and
-    removing an entry whose sections have nothing left to build for its piece.
+  - **Two edits need no asking**: updating what an entry waits on or the record building toward
+    it, and removing an entry whose outcome is reached, never one with a step left.
   - **With no entries, it holds one line saying what would fill it.**
 
 - **`Sign-off`**: one to-do per rule waiting on the user's check, its text the rule alone — no question,
