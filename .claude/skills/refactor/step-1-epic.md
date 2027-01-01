@@ -15,6 +15,7 @@ Read the epic per `.claude/skills/epic/read.md`, with `<base>` as the base, and 
 - **Make each `Done when` criterion product-observable.**
 - **Name each rule whose wording the refactor makes wrong**, one line each, as the new text and the text
   it replaces, and each rule in `Not built` or `Sign-off` it finishes, verbatim.
+- **Name each design in `Next` the refactor makes wrong**, with what is true instead.
 - **Name each approved rule the refactor touches or leaves for later that is unscheduled**, per
   `Unscheduled rules` in `.claude/skills/epic/core.md`, with the `Next` entry to add for it and its
   place in the order.

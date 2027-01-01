@@ -60,8 +60,8 @@ Before anything else, whatever you were sent for, on the epic above and on every
   above.
 - **A line that names the owner of an unowned or doubly owned subject** → add the subject to that
   epic's `Owns` before writing the rest.
-- **A rule** (`The life of a rule` in `epic-authoring.md`), such as a decision, a piece's home, or how the
-  feature hangs together → an unchecked `Sign-off` item, even when the user stated or approved it.
+- **A rule** (`The life of a rule` in `epic-authoring.md`), such as a decision about what the feature
+  does, or a structural limit → an unchecked `Sign-off` item, even when the user stated or approved it.
   - **Before appending, search `Sign-off` and every `Shape` section for rules it conflicts with, and for
     ones it depends on or that depend on it.**
   - **Delete each unchecked item it conflicts with**, never editing one in place, and carry over its
@@ -85,6 +85,9 @@ Before anything else, whatever you were sent for, on the epic above and on every
   `Today:`.
 - **An approved rule the app turns out to follow already** → move it to `Built`.
 - **An addition or a move the user agreed to for `Next`** → `Next`, in the place they agreed.
+- **A design the user agreed to, or a change to one** → inside its `Next` entry, adding the entry in the
+  place the line gives when there is none. A [rule](../../rules/epic-authoring.md#the-life-of-a-rule) in it
+  goes to `Sign-off` instead, unchecked.
 - **An entry for an [unscheduled rule](./core.md#unscheduled-rules)** → `Next`, in the place the line
   gives, unless an entry already covers the rule.
 - **A product name or term** → `Naming`.
@@ -150,6 +153,8 @@ After the last other edit to an epic's page, whatever the edit was for, sort bot
 
 In `Next`:
 
+- **Turn each entry that is still a bullet into a collapsed toggle**, its words unchanged.
+- **Delete each step of a design that a merged build finished.**
 - **Update what each entry waits on**, such as a cleared question, a mock newly `Ready for dev`, or a part
   another build delivered.
 - **Remove an entry only once its outcome is reached**, never because one build toward it merged.

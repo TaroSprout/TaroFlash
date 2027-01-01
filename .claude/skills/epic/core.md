@@ -105,6 +105,11 @@ it.
   - **`/jam` and `/scout`**: after any message that settles something.
 - **No job owns a heading in `Fog`.** Any job that settles a question under any of them, finds it waits
   on something else, or unblocks it sends that as a settled line, naming what it waits on now.
+- **Any job but `/refactor` can settle a design** for a `Next` entry, per `Tabs` in
+  [`epic-authoring`](../../rules/epic-authoring.md): once the user agrees to one, send it as a settled line
+  naming its entry.
+- **Once a plan that departs from a design, or makes one wrong, is approved, send what changed as a settled
+  line**, without asking again. A `/refactor` does this too.
 - **Before a build record's PR opens**, send `Check Delivers`, even when the record has no `Delivers`.
 - **Dispatch without asking**, then relay each edit the agent made, one line each, in your next report. A
   `/scout` says it in a few words instead.

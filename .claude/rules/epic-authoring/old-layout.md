@@ -29,7 +29,7 @@ otherwise.
 | `Built`                                                                  | What `Shape` describes, minus every rule in the two rows above         |
 | A `Today:` bullet                                                        | A `Current state` bullet                                               |
 | `Replaces:`, `Always read.`, and `(built)` on anything but a list's step | Nothing; never write them                                              |
-| `Next`                                                                   | Nothing; never propose or add an entry                                 |
+| `Next`                                                                   | Nothing; never propose or add an entry, and put a design in `Shape`    |
 
 ## Tabs
 

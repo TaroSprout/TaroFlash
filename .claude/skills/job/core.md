@@ -192,8 +192,8 @@ have its record set to `Won't Do`, stop its server, and leave the worktree, nami
 A stop is a message that waits on the user.
 
 - **Give it space**: a short title line, then short bullets, with a blank line between parts.
-- **A `/scout` conversation is exempt from this format**, and the end of a topic is its next stop wherever
-  another rule waits for one.
+- **A `/scout` conversation, or a `/build` one about a design, is exempt from this format**, and its end is
+  the next stop wherever another rule waits for one.
 - **A stop that proposes work has these parts, in this order**:
   1. **What changes**: a few bullets on what the user will see, or for a refactor, what it makes better.
   2. **Rules it follows**, only when proposing an epic's next build: the epic's rules that shape what the

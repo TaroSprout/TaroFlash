@@ -14,8 +14,8 @@ Read by name for any epic or board work; the board's fields and Notion mechanics
 ## Epics
 
 - **An epic is the running description of one feature — the only plan it has.**
-- **Work is never cut into tickets ahead of time:** `Next` only names outcomes, and each build toward
-  one is scoped when it starts (`/build <epic>`).
+- **Work is never cut into tickets ahead of time:** `Next` names outcomes and may sketch the way to one,
+  and each build is scoped when it starts (`/build <epic>`).
 - **Write an epic's sections into its Notion page body as tabs of one tab view**, always all six, in
   this order:
 
@@ -48,13 +48,17 @@ About
   replacing it,** then reads the page back to confirm the template's content survived.
 - **Edit a body with targeted `update_content` operations, never `replace_content`.**
 - **Use bullets, never numbered lists,** for anything ordered.
-- **Only `Sign-off` is a checklist;** every other tab is plain bullets.
+- **Only `Sign-off` is a checklist, and `Next` is one toggle per entry;** every other tab is plain bullets.
 
 ## The life of a rule
 
-A rule is anything settled about how the feature looks, moves, behaves, or is put together, which
-system owns a piece included.
+A rule is anything settled about what the player gets — how the feature looks, moves, or behaves — or a
+structural limit every later build has to respect, such as which system owns a piece.
 
+- **Structure is a rule only when a later, unrelated build could break something by not knowing it.**
+  Any other structure is the way to an outcome, and belongs in that outcome's design in `Next`.
+  - Bad: `The stall reads its stock from a dated list.` in `Shape`, when only the stall's own builds need it.
+  - Good: that line in the entry's design, and `Only the shop changes what a stall holds.` in `Shape`.
 - **Every rule enters through `Sign-off`, unchecked**, even one the user stated or approved in chat.
 - **A rule is approved from the moment the user checks it**, and the next write to the epic moves it to
   `Not built` in its `Shape` section, in place of whatever it replaces.
@@ -62,29 +66,46 @@ system owns a piece included.
 - **A change to an approved rule is a new `Sign-off` item naming the rule it replaces**, which stays in
   `Shape` until the user checks the item.
 - **Each rule is written once**, apart from the text a `Replaces:` or `Today:` bullet quotes.
-- **A question, `About` content, a mock's link, and a `Ready for dev` mock's values aren't rules**: each
-  goes straight to its place, with no check.
+- **A question, a design, `About` content, a mock's link, and a `Ready for dev` mock's values aren't
+  rules**: each goes straight to its place, with no check.
 - **What a build leaves for later isn't a rule**: it stays in `Not built` or `Next`, and never enters
   `Sign-off`.
 
 ## Tabs
 
-- **`Next`**: about five outcomes to reach next, in order, one bullet each: the outcome's name, its
-  `Shape` sections, then what its next build waits on or the record building toward it.
+- **`Next`**: about five outcomes to reach next, in order, one collapsed toggle each. Its title is the
+  outcome's name, its `Shape` sections, then what its next build waits on or the record building toward
+  it; inside is its design, or nothing.
 
   ```text
-  - **The stall restocks overnight.** Sticker shop. _In progress, TARO-12._
-  - **A sheet peels open.** Sticker sheets, Moving things.
-  - **Stickers go on a box.** Boxes. _Waits on: its mock._
+  <toggle>
+  **The stall restocks overnight.** Sticker shop. _In progress, TARO-12._
+
+  - Idea: stock is worked out from the date, so nothing has to run overnight.
+  - Owns: the shop owns the stock. The stall only draws it.
+  - Steps left, in order:
+    - The shop gives each date its stock.
+    - The stall draws that stock.
+  </toggle>
+  <toggle>
+  **Stickers go on a box.** Boxes. _Waits on: its mock._
+  </toggle>
   ```
 
+  - **A design is the intended way to the outcome**: the main idea, which part owns what, and the rough
+    steps left, in order.
+  - **A design is optional**, and only the first one or two entries need one.
+  - **The user approves a design in conversation, never in `Sign-off`**, where only a rule that comes out of
+    it goes.
+  - **A build may depart from a design**, which then changes to match.
   - **An entry may take several builds**, so never read one as a single build.
-  - **An entry holds no criteria, estimate, or ticket, and never restates a rule.**
+  - **An entry holds no criteria, estimate, or ticket, its steps included, and never restates a rule.**
   - **An entry is ready when its next build waits on nothing and no record is building toward it.**
   - **The user owns the order and what is in it**: propose an addition or a move, and make one only once
     the user agrees.
-  - **Three edits need no asking**: updating what an entry waits on or the record building toward
-    it, removing an entry whose outcome is reached, never one with a step left, and adding one for an
+  - **Four edits need no asking**: updating what an entry waits on or the record building toward
+    it, updating a design the user agreed to, removing an entry with its design once the outcome is
+    reached, never one with a step left, and adding one for an
     [unscheduled rule](../skills/epic/core.md#unscheduled-rules).
   - **With no entries, it holds one line saying what would fill it.**
 
@@ -116,7 +137,7 @@ system owns a piece included.
   - **An item whose build merged before its check ends in `(built)`**, and moves straight to `Built` once
     checked.
   - **An item states only what a `Ready for dev` mock can't show** — a rule, a behaviour, scope,
-    or how it's built.
+    or a structural limit.
     - Bad: `The shop's handbill is black ink on paper.`
     - Good: `Stickers are sold only as whole sheets.`
   - **A limit no build delivers goes to `Principles` instead, and a rule that holds beyond the epic goes
@@ -192,8 +213,8 @@ system owns a piece included.
   - **A question the user put off stays under `Later` until the user brings it back.**
   - **The `Mock` heading also lists each piece of a `Ready for dev` mock that isn't ready**, as the mock,
     then the piece: `Table: the shop card`.
-  - **A settled question's bullet is deleted** once it lands in `Sign-off`, `About`, or a scoped
-    build.
+  - **A settled question's bullet is deleted** once it lands in `Sign-off`, `About`, a design, or a
+    scoped build.
   - **A question about how something already being mocked should look stays out** — the mock answers
     it, and an unready piece's bullet names only the piece.
 - **`About`**: these `##` headings in this order, leaving out an empty one:
