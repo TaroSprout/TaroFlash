@@ -7,7 +7,7 @@ arguments:
   - name: epic
     description: The Epic Board epic, by name or URL, whose fog gets cleared. Required.
   - name: topic
-    description: The foggy part to talk about, in your own words. Without it, the skill picks the topic that blocks the most work among those talk can settle.
+    description: The foggy part to talk about, in your own words. Without it, the skill picks among the topics talk can settle, first one the current chapter waits on, then the one that blocks the most work.
 lastUpdated: 2027-01-01T00:00:00Z
 ---
 

@@ -7,8 +7,8 @@ paths:
 
 # Epic authoring
 
-**Owns what an epic page and a build record look like, and how each is written.** Read by name for
-any epic or board work; the board's fields and Notion mechanics live in
+**Owns what an epic page, a build record, and the Chapters page look like, and how each is written.**
+Read by name for any epic or board work; the board's fields and Notion mechanics live in
 [`task-board-schema`](./task-board-schema.md). Shared principles: [`authoring`](./authoring.md).
 
 ## Epics
@@ -253,6 +253,15 @@ system owns a piece included.
 - **Set `Status` to `Done` when the build's PR merges.**
 - **Set `Finished Date` to the build's PR merge date.**
 - **Set `Status` to `Won't Do` when the build is abandoned or its PR closes unmerged.**
+
+## Chapters
+
+- **The Chapters page holds the current chapter under `## Now` and about two later ones under
+  `## After that, roughly`.**
+- **A chapter is one bullet: a bold name, then a line on what the user can do in the game once it's
+  done.**
+- **A chapter holds no dates, tickets, epics, or progress.**
+- **Only the user decides a change to the page.**
 
 ## Spokes
 

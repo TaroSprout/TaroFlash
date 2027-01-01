@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-31T00:00:00Z
+lastUpdated: 2027-01-01T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 paths:
   - '.claude/rules/epic-authoring.md'
@@ -26,6 +26,8 @@ constants; change a field here once and every consumer follows.
 - **Epic Board** data source: `collection://2510953c-224c-80b7-9bb0-000b5384a47d`
 - **Glossary** data source: `collection://3137454a-f81d-45f1-bc3b-b0b12cb9d28a` — one row per app
   term, owned by no epic (see [Glossary](#glossary)).
+- **Chapters** page: `https://app.notion.com/p/4480953c224c81a9a506f01ffc0fb166` — where the game is
+  heading, owned by no epic (→ [`epic-authoring`](./epic-authoring.md#chapters)).
 - **Default page templates** — pass the matching one on every `notion-create-pages`, always, so the
   page inherits that table's default icon + field defaults, never created without it:
   - Task Board: `template_id: 3af0953c224c800d984cf0b443d67d20`

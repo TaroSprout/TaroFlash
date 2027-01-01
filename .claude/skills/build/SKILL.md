@@ -52,8 +52,9 @@ to [Then](#then) with no `<epic-url>`. Its `<record-lines>` are a title in produ
    [Stop](../job/core.md#stops) with the build it proposes, the rules that build follows, its
    [gaps](../epic/read.md#rules-and-gaps), and any [proposal for `Next`](#proposals-for-next). Name the
    outcome the build is a step toward and the steps left, in one line. When it passed over entries ahead of that outcome in
-   `Next`, name each and what it waits on, in one line. Answer questions about the scope yourself,
-   asking that same subagent for whatever its summary doesn't hold.
+   `Next`, name each and what it waits on, in one line. Pass on the scoper's line about the
+   current chapter, when it has one, above the questions and never as one. Answer questions about the
+   scope yourself, asking that same subagent for whatever its summary doesn't hold.
 
 3. **Record lines.** On approval, name the session, then ask the scope subagent for the build as one
    line in product terms, its product-observable `Done when` criteria, one pass/fail line each, its

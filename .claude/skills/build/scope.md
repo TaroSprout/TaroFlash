@@ -23,12 +23,17 @@ follow its `What counts`, `Ownership`, and `Fog` rules.
   progress is building toward it, whatever its line says. Report each line that is out of date.
 - **Propose entries for `Next` when fewer than three are ready**, a first order when it has none:
   - **Read every section's `Not built` and all of `Fog` first.**
-  - **Order them by what has to land before the most other remaining work**, breaking ties toward
-    foundations over polish, and bring the tab to about five.
+  - **Order them by what the current chapter still needs, then by what has to land before the most other
+    remaining work**, breaking ties toward foundations over polish, and bring the tab to about five.
   - **Give each as `.claude/rules/epic-authoring.md` writes one**, with its place in the order, and leave
     every entry already there where it is.
   - **When no piece was asked for and no entry already there is ready, scope the first ready one you
     propose.**
+- **Work out what the current chapter needs when you propose entries or no piece was asked for**, per
+  `The current chapter` in `.claude/skills/epic/read.md`.
+- **The chapter never changes the order of entries already in `Next`, or the piece asked for.**
+- **When no piece was asked for and the build you chose doesn't move the current chapter on, say in one
+  line what would**, in this epic or another.
 - **However many are ready, write an entry for each approved rule the build touches or leaves for later
   that is unscheduled**, per `Unscheduled rules` in `.claude/skills/epic/core.md`, with the rule and its
   place in the order.
