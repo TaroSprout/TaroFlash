@@ -197,7 +197,8 @@ A stop is a message that waits on the user.
   - Bad: `on the card`
   - Good: `on a flashcard in an open box's grid`
 - **Leave out blocked pieces, leftovers for later builds, line counts, and defaults**, unless one would
-  change the user's answer. A gap is never a default: always ask it.
+  change the user's answer. A gap is never a default: always ask it. An
+  [unscheduled rule](../epic/core.md#unscheduled-rules) is never a leftover: always ask about it.
 - **Never paste a subagent's report or the plan.** Give detail when they ask for it.
 - **Between stops, say nothing that needs no answer**, except to answer the user or pass on a
   [`Not recorded`](../epic/core.md#the-epic-agent) entry.

@@ -143,6 +143,10 @@ system owns a piece included.
     </toggle>
     ```
 
+  - **A rule counts as built once the app's own code does all of it**, even on a screen that only dev
+    builds show.
+  - **It doesn't count while sample data or a dev page fakes it, nothing uses its code yet, or only the
+    old app that a rebuild replaces does it.**
   - **Where the app does something other than an approved rule says, the rule sits in `Not built`**, with
     what the app does in a nested `Today:` bullet.
   - **A list only partly built stays whole in `Not built`**, each built step ending in `(built)`, a mark

@@ -25,6 +25,8 @@ follow its `What counts`, `Ownership`, and `Fog` rules.
     every entry already there where it is.
   - **When no piece was asked for and no entry already there is ready, scope the first ready one you
     propose.**
+- **However many are ready, propose an entry for each approved rule the build touches or leaves for later
+  that is unscheduled**, per `Unscheduled rules` in `.claude/skills/epic/core.md`, and name the rule.
 - **Another job is already on each of these**: <taken>. When every ready
   entry touches one, take the one that overlaps least and name the overlap. When the piece asked for
   does, scope it and name the overlap.
