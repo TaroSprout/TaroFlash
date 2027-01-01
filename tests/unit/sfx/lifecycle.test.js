@@ -472,12 +472,44 @@ describe('installAudioLifecycle', () => {
   })
 
   describe('in the app, where sound may start without a tap', () => {
+    const context = { currentTime: 0 }
+
+    function playing(is_playing) {
+      engineMock.unlock.mockImplementation(() => {
+        context.currentTime = 0
+        if (is_playing()) setTimeout(() => (context.currentTime = 0.1), 100)
+      })
+    }
+
+    async function launch() {
+      const install = await loadLifecycle()
+      teardown = install()
+      await vi.advanceTimersByTimeAsync(1000)
+      engineMock.unlock.mockClear()
+    }
+
+    function comeBack() {
+      window.dispatchEvent(new Event('blur'))
+      fireVisibility('hidden')
+      window.dispatchEvent(new Event('focus'))
+      window.dispatchEvent(new Event('focus'))
+      fireVisibility('visible')
+    }
+
     beforeEach(() => {
+      vi.useFakeTimers()
+      fireVisibility('visible')
       canPlayBeforeTap.mockReturnValue(true)
+      engineMock.context = () => context
+      engineMock.state.mockReturnValue('running')
+      playing(() => true)
     })
 
     afterEach(() => {
       canPlayBeforeTap.mockReturnValue(false)
+      engineMock.unlock.mockReset()
+      delete engineMock.context
+      vi.useRealTimers()
     })
 
     test('starts sound at launch', async () => {
@@ -488,36 +520,49 @@ describe('installAudioLifecycle', () => {
     })
 
     test('rebuilds once on the return, and leaves the next tap alone', async () => {
-      const install = await loadLifecycle()
-      teardown = install()
-      engineMock.state.mockReturnValue('running')
-      engineMock.unlock.mockClear()
+      await launch()
 
-      window.dispatchEvent(new Event('blur'))
-      fireVisibility('hidden')
-      window.dispatchEvent(new Event('focus'))
-      window.dispatchEvent(new Event('focus'))
-      fireVisibility('visible')
-      expect(engineMock.unlock).toHaveBeenCalledExactlyOnceWith(true)
-
+      comeBack()
+      await vi.advanceTimersByTimeAsync(10_000)
       window.dispatchEvent(new Event('click'))
-      expect(engineMock.unlock).toHaveBeenCalledTimes(1)
+
+      expect(engineMock.unlock).toHaveBeenCalledExactlyOnceWith(true)
     })
 
-    test('waits for a tap when the return could not start sound', async () => {
-      vi.useFakeTimers()
-      const install = await loadLifecycle()
-      teardown = install()
-      engineMock.isUnlocked.mockReturnValue(false)
-      engineMock.unlock.mockClear()
+    test('rebuilds again while the clock stands still, even though the state says running', async () => {
+      await launch()
+      let tries = 0
+      playing(() => ++tries === 3)
 
+      comeBack()
+      await vi.advanceTimersByTimeAsync(10_000)
+
+      expect(engineMock.unlock).toHaveBeenCalledTimes(3)
+    })
+
+    test('leaves the sound alone when the phone is locking', async () => {
+      await launch()
+      engineMock.resume.mockClear()
+      engineMock.state.mockReturnValue('interrupted')
+
+      stateChangeCb()
       fireVisibility('hidden')
-      fireVisibility('visible')
-      await vi.advanceTimersByTimeAsync(320)
+      await vi.advanceTimersByTimeAsync(10_000)
+
+      expect(engineMock.resume).not.toHaveBeenCalled()
+      expect(engineMock.unlock).not.toHaveBeenCalled()
+    })
+
+    test('hands over to the next tap when sound never starts', async () => {
+      await launch()
+      playing(() => false)
+
+      comeBack()
+      await vi.advanceTimersByTimeAsync(10_000)
+      engineMock.unlock.mockClear()
       window.dispatchEvent(new Event('click'))
 
-      expect(engineMock.unlock.mock.calls).toEqual([[true], [false]])
-      vi.useRealTimers()
+      expect(engineMock.unlock).toHaveBeenCalledExactlyOnceWith(true)
     })
   })
 })

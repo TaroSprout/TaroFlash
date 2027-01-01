@@ -5,6 +5,7 @@
 import { canPlayBeforeTap } from '@/platform/audio'
 import engine from '@/sfx/engine'
 import { trackPointerActivity } from '@/sfx/pointer-activity'
+import { createReviver } from '@/sfx/revive'
 
 let installed = false
 let gesture_armed = false
@@ -48,10 +49,13 @@ export function installAudioLifecycle(): () => void {
   let was_hidden = false
   let was_blurred = false
 
+  const reviver = createReviver(() => armGestureRetry(true))
+
   // Arm before resuming, and never await the resume — a blocked one stays
   // pending forever, so the gesture listener would never get armed at all.
   const recover = () => {
     if (engine.state() === 'running') return
+    if (canPlayBeforeTap()) return reviver.watch()
 
     armGestureRetry(false)
     if (hasUserActivation()) void engine.resume()
@@ -63,7 +67,7 @@ export function installAudioLifecycle(): () => void {
     was_hidden = false
     was_blurred = false
 
-    if (canPlayBeforeTap()) return restart(true)
+    if (canPlayBeforeTap()) return reviver.revive(true)
 
     armGestureRetry(true)
     if (hasUserActivation()) void engine.resume()
@@ -71,13 +75,11 @@ export function installAudioLifecycle(): () => void {
 
   // Keep this synchronous — an await here pushes the rebuild outside the
   // gesture, where it no longer counts.
-  const gestureRecover = () => restart(forced_unlock)
-
-  const restart = (force: boolean) => {
+  const gestureRecover = () => {
     removeGestureListeners()
     gesture_armed = false
+    engine.unlock(forced_unlock)
     forced_unlock = false
-    engine.unlock(force)
 
     // Heavy work on this gesture can starve `statechange`, leaving audio dead for the visit.
     setTimeout(() => {
@@ -146,7 +148,7 @@ export function installAudioLifecycle(): () => void {
   const offPointerActivity = trackPointerActivity()
 
   // Arm now, so the very first tap of the visit unlocks the new context.
-  if (canPlayBeforeTap()) restart(false)
+  if (canPlayBeforeTap()) reviver.revive(false)
   else recover()
 
   return () => {
@@ -156,6 +158,7 @@ export function installAudioLifecycle(): () => void {
     window.removeEventListener('focus', onFocus)
     offStateChange()
     offPointerActivity()
+    reviver.stop()
     removeGestureListeners()
     installed = false
     gesture_armed = false
