@@ -201,7 +201,8 @@ A stop is a message that waits on the user.
      user.
   3. **How it works**: the main system or design idea the work rests on, which part owns what, and what
      it replaces.
-  4. **Questions**, the approval itself included, and each gap in the epic's rules as its own.
+  4. **Questions**, the approval itself included, and each
+     [gap that is a question](../epic/read.md#rules-and-gaps) as its own.
 - **Explain any named system in plain words the first time a stop names it.**
   - Bad: `Boxes ride the track.`
   - Good: `The track is the game's own scrolling: it turns a drag into a position along a row.`
@@ -210,8 +211,10 @@ A stop is a message that waits on the user.
   - Bad: `on the card`
   - Good: `on a flashcard in an open box's grid`
 - **Leave out blocked pieces, leftovers for later builds, line counts, and defaults**, unless one would
-  change the user's answer. A gap is never a default: always ask it. An
-  [unscheduled rule](../epic/core.md#unscheduled-rules) is never a leftover: always ask about it.
+  change the user's answer.
+- **Put two things in one line each above the questions, never as a question**: a default for a
+  [gap](../epic/read.md#rules-and-gaps) that would surprise the user, and the `Next` entry going in for
+  an [unscheduled rule](../epic/core.md#unscheduled-rules).
 - **Never paste a subagent's report or the plan.** Give detail when they ask for it.
 - **Between stops, say nothing that needs no answer**, except to answer the user or pass on a
   [`Not recorded`](../epic/core.md#the-epic-agent) entry.

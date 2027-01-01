@@ -49,9 +49,9 @@ to [Then](#then) with no `<epic-url>`. Its `<record-lines>` are a title in produ
    - **A neighbour's part**: name it, its epic, and any build of it in progress.
 
    When it scoped the build on an open PR's branch, that branch is `<base>` from here on.
-   [Stop](../job/core.md#stops) with the build it proposes, the rules that build follows, each gap
-   as a question, and any [proposal for `Next`](#proposals-for-next). Name the outcome the build is a
-   step toward and the steps left, in one line. When it passed over entries ahead of that outcome in
+   [Stop](../job/core.md#stops) with the build it proposes, the rules that build follows, its
+   [gaps](../epic/read.md#rules-and-gaps), and any [proposal for `Next`](#proposals-for-next). Name the
+   outcome the build is a step toward and the steps left, in one line. When it passed over entries ahead of that outcome in
    `Next`, name each and what it waits on, in one line. Answer questions about the scope yourself,
    asking that same subagent for whatever its summary doesn't hold.
 
@@ -61,14 +61,16 @@ to [Then](#then) with no `<epic-url>`. Its `<record-lines>` are a title in produ
    leaves for later builds, the steps left included, one line each with why it waits. All but the last
    are `<record-lines>`, with the `Next` entry it builds toward, if any; the record itself waits for the
    plan's approval.
-4. **Hand over** the approved scope, with every rule the scoper reported, the user's answer to each
-   gap, and its leaves-for-later lines, as `<proposal>`, and the epic's URL as `<epic-url>`.
+4. **Hand over** the approved scope, with every rule the scoper reported, the answer or default
+   for each gap, and its leaves-for-later lines, as `<proposal>`, and the epic's URL as `<epic-url>`.
 
 ## Proposals for `Next`
 
 - **Ask about the entries the scoper proposes as one question**, each with its place in the order.
-- **Send what the user agrees to as a settled line**, with each `Next` line the scoper reports out of
-  date, and wait for the epic agent when the run ends there.
+- **Entries for [unscheduled rules](../epic/core.md#unscheduled-rules) aren't proposals**: leave them out
+  of that question.
+- **Send what the user agrees to as a settled line**, with each entry for an unscheduled rule
+  and each `Next` line the scoper reports out of date, and wait for the epic agent when the run ends there.
 
 ## Then
 

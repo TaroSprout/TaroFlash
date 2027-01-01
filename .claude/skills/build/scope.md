@@ -29,8 +29,9 @@ follow its `What counts`, `Ownership`, and `Fog` rules.
     every entry already there where it is.
   - **When no piece was asked for and no entry already there is ready, scope the first ready one you
     propose.**
-- **However many are ready, propose an entry for each approved rule the build touches or leaves for later
-  that is unscheduled**, per `Unscheduled rules` in `.claude/skills/epic/core.md`, and name the rule.
+- **However many are ready, write an entry for each approved rule the build touches or leaves for later
+  that is unscheduled**, per `Unscheduled rules` in `.claude/skills/epic/core.md`, with the rule and its
+  place in the order.
 - **Another job is already on each of these**: <taken>. When every ready
   entry touches one, take the one that overlaps least and name the overlap. When the piece asked for
   does, scope it and name the overlap.
@@ -68,10 +69,11 @@ follow its `What counts`, `Ownership`, and `Fog` rules.
 - **Estimate the size by naming the files touched and an added-line count per file**, marked as an
   estimate.
 - **Find the chosen build's rules and gaps** per `Rules and gaps` in `.claude/skills/epic/read.md`. A
-  gap never blocks the build: the user settles it at sign-off.
+  gap never blocks the build.
 
 Summarize the build you chose, how it works, its rules, its gaps, the steps left, and the entries you
 passed over, or what blocks it when you scope no build. How it works is the main system or design idea
 the build rests on, which part owns what, and what it replaces, in plain words that explain each named
-system. Give your proposal for `Next` apart, when you have one.
+system. Give your proposal for `Next` and the entries for unscheduled rules each apart, when you have
+any.
 Write nothing to Notion or the repo.
