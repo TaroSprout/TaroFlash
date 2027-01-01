@@ -12,7 +12,7 @@ export type StudyScene = Studying & {
 }
 
 export function useStudyScene({ session, send, cards, space, is_hand_open }: StudyScene) {
-  const { gestures } = useStudyActions({ session, send, space })
+  const { gestures, action_set } = useStudyActions({ session, send, space })
 
   const arrangement = computed<Arrangement>(() => {
     const table = space.value
@@ -47,5 +47,5 @@ export function useStudyScene({ session, send, cards, space, is_hand_open }: Stu
     return { ...card, props: { ...props, side }, drag: STUDY_DRAG, ...gestures.value }
   }
 
-  return arrangement
+  return { arrangement, action_set }
 }

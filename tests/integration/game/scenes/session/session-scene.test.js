@@ -24,14 +24,20 @@ const PHONE = shallowRef({ width: 400, height: 800, sidebar: 0 })
 const TOP_OF_PILE = { x: 84, y: -10, tilt: 0.8, scale: 1 }
 const SCORE = { x: 84, y: 98, tilt: 0, scale: 1 }
 
-let stage, session, score, target, cover
+let stage, scene, session, send, score, target, cover
 
-async function openTable() {
-  const table = laySessionTable({ moons: ['crescent'] }, { cards: CARDS, space: PHONE })
-  ;({ stage, session } = table)
+function layTable() {
+  ;({ stage, scene, session, send } = laySessionTable(
+    { moons: ['crescent'] },
+    { cards: CARDS, space: PHONE }
+  ))
   ;[score, target] = stage.holding(Tally)
   ;[cover] = stage.holding(FlashcardCover)
-  table.send({ type: 'start' })
+}
+
+async function openTable() {
+  layTable()
+  send({ type: 'start' })
   await nextTick()
 }
 
@@ -109,6 +115,31 @@ describe('session scene', () => {
     await swipe('b', dx)
     expect(score.text()).toBe(`${midway}`)
     expect(await countTo(1)).toBe(total())
+  })
+
+  test('a pass through the actions counts up to the whole total', async () => {
+    scene.action_set.value.run.pass()
+    await nextTick()
+
+    const midway = await countTo(0.5)
+    expect(midway).toBeGreaterThan(0)
+    expect(midway).toBeLessThan(total())
+    expect(await countTo(1)).toBe(total())
+  })
+
+  test('the study actions are offered from the start until the last card is answered', async () => {
+    stage.unmount()
+    layTable()
+    expect(scene.action_set.value).toBeNull()
+
+    send({ type: 'start' })
+    for (const { id } of CARDS) {
+      await nextTick()
+      expect(scene.action_set.value.kind).toBe('studying')
+      await swipe(id, 80)
+    }
+
+    expect(scene.action_set.value).toBeNull()
   })
 
   test('turning reduced motion on mid-count shows the whole total at once, and for later passes', async () => {

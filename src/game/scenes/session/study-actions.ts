@@ -1,4 +1,5 @@
 import { computed, type Ref } from 'vue'
+import type { ActionSet } from '@/game/input'
 import type { CardFace, Session, SessionInput } from '@/game/session/machine'
 import { currentCard } from '@/game/session/round'
 import type { SwipeDirection, TableSpace } from '@/game/stage'
@@ -27,6 +28,10 @@ export function useStudyActions({ session, send, space }: Studying) {
     return card ? gesturesOn(card.card_id, current.face.side) : null
   })
 
+  const action_set = computed<ActionSet | null>(() =>
+    gestures.value ? actionSetOf(gestures.value) : null
+  )
+
   function gesturesOn(card_id: string, side: CardFace['side']): Gestures {
     return {
       onTap: () => flip(side),
@@ -47,5 +52,12 @@ export function useStudyActions({ session, send, space }: Studying) {
     emitSfx(passed ? 'card.grade-good' : 'card.grade-again')
   }
 
-  return { gestures }
+  return { gestures, action_set }
+}
+
+function actionSetOf({ onTap, onSwipe }: Gestures): ActionSet {
+  return {
+    kind: 'studying',
+    run: { flip: onTap, pass: () => onSwipe('right'), fail: () => onSwipe('left') }
+  }
 }

@@ -24,7 +24,7 @@ export function useSessionScene(table: SessionTable): Scene {
 
   const arrangement = computed(() => [
     ...score.arrangement.value,
-    ...studied.value,
+    ...studied.arrangement.value,
     ...pile.value,
     ...hand.arrangement.value,
     ...dealt.arrangement.value
@@ -33,5 +33,5 @@ export function useSessionScene(table: SessionTable): Scene {
   const action = computed(() => dealt.action.value ?? ending.action.value)
   const line = computed(() => dealt.line.value ?? ending.line.value)
 
-  return { arrangement, action, line, onDrawn: dealt.onDrawn }
+  return { arrangement, action, line, action_set: studied.action_set, onDrawn: dealt.onDrawn }
 }
