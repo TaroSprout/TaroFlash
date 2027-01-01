@@ -7,7 +7,8 @@ Read the epic per `.claude/skills/epic/read.md`, with `<base>` as the base branc
 **Count merged work as built, whatever the epic says**: for each of its build records in `Review`, check
 the PR with `gh pr view`, or with `gh pr list --state merged --search "TARO-<ID> in:title"` when the
 record names none. When it merged, read its `Delivers` as built, its `Reshapes` as proposed, and the fog
-it cleared as gone, except under `Play` and `Numbers`.
+it cleared as gone, except under `Play` and `Numbers`. Read a question that waited on any of that as under
+the heading for what it still waits on, or `Talk` when nothing is left, but never one the user put off.
 
 ## Pick
 
