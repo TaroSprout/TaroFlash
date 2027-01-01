@@ -11,8 +11,9 @@ it cleared as gone, except under `Play` and `Numbers`.
 
 ## Pick
 
-- **The topic asked for is `<topic>`.** When it is `none`, pick the topic under `Talk` that blocks the
-  most remaining work.
+- **The topic asked for is `<topic>`.** When it is `none`, pick a topic under `Talk` that the current
+  chapter waits on, per `The current chapter` in `.claude/skills/epic/read.md`, and among those, or when
+  there are none, the one that blocks the most remaining work.
 - **Pick only what talk can really settle**, unless it is the topic asked for, and report each misfiled
   `Talk` bullet with what it waits on.
 - **Another job is already on each of these**: <taken>. Pick a topic that touches none of them; when

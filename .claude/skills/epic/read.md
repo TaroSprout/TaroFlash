@@ -68,6 +68,16 @@ each place calls them:
   - Bad: `Things on the table clear the pouch.` reported as a rule with no gap.
   - Good: the same rule, with the gap `It doesn't say whether they move down, shrink, or both.`
 
+## The current chapter
+
+When your brief asks what the current chapter needs:
+
+- **Read the chapter under `Now` on the Chapters page**, and skip the rest of this when there is none.
+- **Work out what it still needs from the epics themselves**: start from the epics whose scope it
+  touches, read their `Next` and `Fog`, and follow each `Waits on` into the epic that holds it.
+- **It is a pull, never a gate**: never block, refuse, or question work the user asked for because of
+  it.
+
 ## Fog
 
 - **Fog is anything in the epic nobody has settled**:

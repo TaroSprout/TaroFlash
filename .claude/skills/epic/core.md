@@ -81,6 +81,18 @@ the rule, never just by naming the rule's section.
   `Ready to try:`**, with what to try, or say nothing about it when there are none.
 - **That line is only a note**: it never changes which topic `/scout` picks or what a `/jam` works on.
 
+## The current chapter
+
+The [Chapters page](../../rules/epic-authoring.md#chapters) says where the game is heading. No job owns
+it.
+
+- **Read it when the job starts.**
+- **When you notice the current chapter is reached, stuck, or no longer what the user is after, say so in
+  one line at the next [stop](../job/core.md#stops)**, or in passing in a `/scout` or `/jam`.
+- **Never raise the same thing about it twice in a job.**
+- **Edit the page only once the user agrees to the change**, yourself, with a targeted `update_content`,
+  then read it back.
+
 ## Keep the epic in sync
 
 - **Decide what is settled yourself.** An idea the user is still weighing is not settled — never send
