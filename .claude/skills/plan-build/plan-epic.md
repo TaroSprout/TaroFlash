@@ -12,13 +12,20 @@ The change is one build of the epic at <epic-url>. Before planning, read the epi
   file locations that the epic's later builds extend without rework.
 - **Keep every home `Shape` gives a piece**: which system owns it and what it must not know about. When
   one can't work, say so first in your summary, never move it.
+- **An answer the user gave to a gap in the proposal is settled**, even when the epic's `Sign-off`
+  item for it is unchecked.
+- **Name every place the plan reads an unclear or missing rule one way, or departs from a rule**, in
+  your summary, as what the user will see. Numbers alone don't count.
+  - Bad: `The table scales from 0.98 to 0.70.`
+  - Good: `Things on the table shrink to clear the pouch, and never move down.`, then
+    `The epic says only that they clear it.`
 - **When a later build needs the same logic as this one, plan that logic as a shared unit now**, in
   the place both reach it, with only the behaviour this build calls.
   - Bad: the payout maths inline in the one view this build adds, when `Shape` gives two more views
     the same payout.
   - Good: a payout helper this build's view calls, holding no option only the later views need.
-- **Only `Shape`, mocks marked `Ready for dev` (`.claude/rules/mock-authoring.md`), and checked
-  `Decided` items justify a shared unit.** An unchecked `Decided` item, any other mock, or a `Fog`
+- **Only approved rules and mocks marked `Ready for dev` (`.claude/rules/mock-authoring.md`) justify a
+  shared unit.** An unchecked `Sign-off` item, any other mock, or a `Fog`
   bullet, a mock piece it names included, is unsettled: name any choice in the plan that would close it
   off, and never design toward one answer. Nothing in `Graveyard` is coming.
 - **When the change can't be built without changing a neighbour's part, say so first in your

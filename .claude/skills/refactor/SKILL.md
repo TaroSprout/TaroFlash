@@ -8,7 +8,7 @@ arguments:
     description: The Epic Board epic, by name or URL, whose already-built part gets assessed, excluding its planned work. Required without `--feature`.
   - name: --feature
     description: The feature whose full bounds get assessed, with no epic. With an epic, narrows the scope to where the feature overlaps the epic's built part.
-lastUpdated: 2026-12-31T00:00:00Z
+lastUpdated: 2027-01-01T00:00:00Z
 ---
 
 ## Args
@@ -26,9 +26,9 @@ lastUpdated: 2026-12-31T00:00:00Z
 ## Sync — `<epic>` only
 
 [Keep the epic in sync](../epic/core.md#keep-the-epic-in-sync) from the first step through the last
-follow-up. This refactor's own `Shape` edits stay out of `Shape` until its build merges:
+follow-up. A rule whose wording this refactor makes wrong keeps that wording until its build merges:
 
-- **Settled before the record exists** → hold the edit for the record's `Reshapes` lines.
+- **Settled before the record exists** → hold the new wording for the record's `Reshapes` lines.
 - **Settled after** → send it as a settled line marked `Reshape`.
 
 ## Step 1 — Propose
@@ -47,7 +47,8 @@ proposes, giving why it is worth the most under what changes. Send any question 
 to that same subagent.
 
 On approval, name the session. The `<record-lines>` are the proposal's one-line refactor, its
-`Done when` criteria, and, with an `<epic>`, its `Shape` edits as `Reshapes`.
+`Done when` criteria, and, with an `<epic>`, its `Reshapes` lines, and as `Delivers` any rule in
+`Not built` or `Sign-off` it finishes.
 
 ## Then
 

@@ -14,6 +14,7 @@ const RESUME_TIMEOUT_MS = 2000
 
 let ctx: AudioContext | undefined
 let unlocked = false
+let announced: AudioContext | undefined
 
 const state_changed = createEventHook()
 const unlocked_event = createEventHook()
@@ -42,9 +43,10 @@ function notifyState(): void {
 // Call from both paths that can reach 'running': the statechange event, and
 // unlock()'s synchronous check for a fresh context born running.
 function markUnlocked(): void {
-  if (unlocked) return
+  if (unlocked && announced === ctx) return
 
   unlocked = true
+  announced = ctx
   unlocked_event.emit()
 }
 
@@ -205,6 +207,10 @@ function onUnlock(cb: () => void): () => void {
   return unsubscribe
 }
 
+function context(): AudioContext | undefined {
+  return ctx
+}
+
 function state(): AudioContextState | undefined {
   return ctx?.state
 }
@@ -217,5 +223,6 @@ export default {
   onStateChange,
   onUnlock,
   isUnlocked,
+  context,
   state
 }

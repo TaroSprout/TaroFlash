@@ -9,8 +9,8 @@ it except a head. Everything around the work — claiming, the PR, cleanup, how 
 
 - **`<proposal>`**: the approved change, in the conversation's own terms.
 - **`<base>`**: the ref the build starts from (→ [Start](../job/core.md#start)).
-- **`<record-lines>`**: what the build record will hold: its kind, its title, and its `Done when`,
-  `Delivers`, and `Reshapes` lines.
+- **`<record-lines>`**: what the build record will hold: its kind, its title, its `Done when`,
+  `Delivers`, and `Reshapes` lines, and the `Next` entry it builds, if any.
 - **`<epic-url>`** (optional): the epic the change is one build of.
 
 Pass each brief file in this folder to its subagent verbatim, filling only its placeholders. Add no
@@ -24,7 +24,10 @@ instead, filling that too. Read its summary and the plan file.
 
 [Stop](../job/core.md#stops) with your own summary of the plan, asking about every new or changed
 user-facing string it needs as its own question, with options per
-[`CLAUDE.md`](../../../CLAUDE.md). The user approves the plan and the copy together.
+[`CLAUDE.md`](../../../CLAUDE.md). Ask about each place the planner says it read an unclear or missing
+rule one way, or departed from a rule, as its own question too. The user approves the plan, the copy,
+and those answers together. When an answer changes the plan, have the planner update the plan file,
+and bring `<record-lines>` in line with it, before Step 2.
 
 ## Step 2 — Build
 

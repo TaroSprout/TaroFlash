@@ -2,8 +2,10 @@
  * Brings sound back after the tab hides, the device locks, or another app takes
  * over.
  */
+import { canPlayBeforeTap } from '@/platform/audio'
 import engine from '@/sfx/engine'
 import { trackPointerActivity } from '@/sfx/pointer-activity'
+import { createReviver } from '@/sfx/revive'
 
 let installed = false
 let gesture_armed = false
@@ -47,10 +49,13 @@ export function installAudioLifecycle(): () => void {
   let was_hidden = false
   let was_blurred = false
 
+  const reviver = createReviver(() => armGestureRetry(true))
+
   // Arm before resuming, and never await the resume — a blocked one stays
   // pending forever, so the gesture listener would never get armed at all.
   const recover = () => {
     if (engine.state() === 'running') return
+    if (canPlayBeforeTap()) return reviver.watch()
 
     armGestureRetry(false)
     if (hasUserActivation()) void engine.resume()
@@ -59,6 +64,11 @@ export function installAudioLifecycle(): () => void {
   // Force the rebuild here rather than checking state first — coming back from
   // the background, the context lies about being healthy.
   const recoverFromBackground = () => {
+    was_hidden = false
+    was_blurred = false
+
+    if (canPlayBeforeTap()) return reviver.revive(true)
+
     armGestureRetry(true)
     if (hasUserActivation()) void engine.resume()
   }
@@ -103,12 +113,8 @@ export function installAudioLifecycle(): () => void {
   // A window regaining focus after losing it is an interruption — never route
   // it through `recover`, which trusts the context's own account of itself.
   const onFocus = () => {
-    if (was_blurred) {
-      was_blurred = false
-      recoverFromBackground()
-    } else {
-      recover()
-    }
+    if (was_blurred) recoverFromBackground()
+    else recover()
   }
 
   const onVisibility = () => {
@@ -117,23 +123,15 @@ export function installAudioLifecycle(): () => void {
       return
     }
 
-    if (was_hidden) {
-      was_hidden = false
-      recoverFromBackground()
-    } else {
-      recover()
-    }
+    if (was_hidden) recoverFromBackground()
+    else recover()
   }
 
   // Treat a restored page (`persisted`) as a background return — Safari serves
   // one after an app-switch instead of a fresh load.
   const onPageShow = (e: PageTransitionEvent) => {
-    if (e.persisted || was_hidden) {
-      was_hidden = false
-      recoverFromBackground()
-    } else {
-      recover()
-    }
+    if (e.persisted || was_hidden) recoverFromBackground()
+    else recover()
   }
 
   // Catches an interruption the moment it happens, rather than waiting for the
@@ -150,7 +148,8 @@ export function installAudioLifecycle(): () => void {
   const offPointerActivity = trackPointerActivity()
 
   // Arm now, so the very first tap of the visit unlocks the new context.
-  recover()
+  if (canPlayBeforeTap()) reviver.revive(false)
+  else recover()
 
   return () => {
     document.removeEventListener('visibilitychange', onVisibility)
@@ -159,6 +158,7 @@ export function installAudioLifecycle(): () => void {
     window.removeEventListener('focus', onFocus)
     offStateChange()
     offPointerActivity()
+    reviver.stop()
     removeGestureListeners()
     installed = false
     gesture_armed = false

@@ -2,35 +2,75 @@
 
 Notion access and field meanings: `.claude/rules/task-board-schema.md`.
 
+- **An epic with a `Decided` tab has the old layout**: read
+  `.claude/rules/epic-authoring/old-layout.md` before it, for a neighbour too.
+- **When your brief names a base, read the code on it** per `.claude/skills/job/base.md`.
+
+## The whole epic
+
+Read this much unless your brief says to read for one build:
+
 - **Read every tab of the epic's page, then every Task Board row whose `Epic` is this epic.**
 - **Read every toggle in full** — what one holds is as much part of the epic as the rest.
-- **What `Decided`'s `Done` toggle holds is a record of what was built, never a live decision** — every
-  rule about `Decided` items skips it unless it names `Done`, and `Shape` says how things are now.
-- **An item's checkbox says whether it is checked, not its place in `Decided`** — the user may have
-  changed it since the last write.
-- **`Decided` runs oldest to newest: the items in its `Checked` toggle, then the ones outside it.**
-- **When two `Decided` items conflict, the later one wins.**
-- **Read the `Owns` tab of every neighbour** its own `Owns` tab links.
+- **Read the `Owns` of every neighbour** its own `Owns` links.
 - **Read every tab and every Task Board row of a neighbour that owns a part the work touches.**
-- **When your brief names a base, read the code on it** per `.claude/skills/job/base.md`.
+
+## For one build
+
+- **To pick the piece, read `Next`, `About`, `Sign-off`, every Task Board row whose `Epic` is this epic**,
+  and the `Fog` about each piece you weigh.
+- **Then read every `Shape` section marked `Always read.`, and each section the piece belongs to**, every
+  toggle included, with its mocks. `Next` names them; for a piece it doesn't hold, go by every section's
+  heading and description.
+- **Read the `Fog` about the objects the piece touches, and the `Owns` of every neighbour.**
+- **Read what each neighbour says about those same objects, and its Task Board rows when it owns one.**
+- **Reading less never narrows a search**: [Rules and gaps](#rules-and-gaps) still covers every tab.
+
+## What counts
+
+- **A checked `Sign-off` item is approved even before it moves**: read it as already in its `Shape`
+  section, with the rule it replaces gone.
+- **An unchecked `Sign-off` item is only proposed**, and the rule it replaces holds until the user checks
+  it.
+- **`(built)` at the end of an item or a step means the app already does it**, in place of any rule it
+  replaces.
+- **`Sign-off` runs oldest to newest, and when two items conflict, the later one wins.**
 
 ## Ownership
 
-- **A part belongs to the epic whose `Owns` tab names it**, even when another epic's `Shape`, `Mock`,
-  or `Decided` describes it.
-- **An epic with no `Owns` tab owns everything its `Shape` describes.**
+- **A part belongs to the epic whose `Owns` names it**, even when another epic's `Shape` or `Sign-off`
+  describes it.
+- **An epic with no `Owns` owns everything its `Shape` describes.**
 - **Work on an epic never builds or changes a neighbour's part.** Placing it, calling it, and
   updating those calls is using it, not changing it.
 - **A part no epic owns, or two do, is a question for the user** — name it, never assign it.
 
+## Rules and gaps
+
+When your brief or skill asks for the rules and gaps of a piece of work, list every object the work
+touches, then search every tab and toggle of this epic and of each neighbour for all of them, whatever
+each place calls them:
+
+- **A rule** is anything the epic states about how one of those objects looks, moves, or behaves. Give
+  each with the line that states it, a list with all its steps in order, and say when that line is an
+  unchecked `Sign-off` item or would be replaced by one.
+- **Cover every object**, naming each one the epic has no rule for.
+- **A gap** is behaviour the user would notice that the work needs, and that neither the epic nor a
+  `Ready for dev` mock states. Give each with a recommended answer.
+- **Look for gaps above all where two things on screen meet or there isn't enough room**: what gives
+  way, how, and in what order the responses apply.
+  - Bad: `Things on the table clear the pouch.` reported as a rule with no gap.
+  - Good: the same rule, with the gap `It doesn't say whether they move down, shrink, or both.`
+
 ## Fog
 
 - **Fog is anything in the epic nobody has settled**:
-  - an unchecked `Decided` item;
+  - an unchecked `Sign-off` item;
   - a missing mock, or one that isn't `Ready for dev`;
   - a bullet in the `Fog` tab;
-  - a place where `Shape` and the code on the base disagree;
-  - two epic items that contradict each other, except two `Decided` items;
+  - a place where a `Built` rule and the code on the base disagree, unless a `(built)` item replaces it;
+  - two epic items that contradict each other, except two `Sign-off` items, or one and the rule it
+    replaces;
   - a part the work needs that no epic owns, or two do.
 - **Fog that sits under no heading of the `Fog` tab counts as `Talk` only when a conversation can settle
   it.**

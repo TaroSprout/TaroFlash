@@ -54,6 +54,8 @@ export const setAudioMode: (mode: AudioMode) => void = Capacitor.isNativePlatfor
   ? setAudioModeApp
   : setAudioModeWeb
 
+export const canPlayBeforeTap: () => boolean = () => Capacitor.isNativePlatform()
+
 function setHandler(action: MediaSessionAction, handler: MediaSessionActionHandler | null) {
   try {
     navigator.mediaSession.setActionHandler(action, handler)
