@@ -33,5 +33,8 @@ The change is one build of the epic at <epic-url>. Before planning, read the epi
 - **Add a `What's to come` section to the plan**: each choice made for a later build, the epic line
   that calls for it, and what this build leaves out of it. Write `None` when no later build bears on
   this one.
+- **Name in your summary each approved rule the plan touches or leaves for later that is unscheduled**, per
+  `Unscheduled rules` in `.claude/skills/epic/core.md`, with the `Next` entry you propose for it and its
+  place in the order.
 
 Write nothing to Notion.

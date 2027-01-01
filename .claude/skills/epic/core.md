@@ -61,6 +61,19 @@ How to run it:
 - **Put a move or addition it proposes for `Next` to the user** at the next
   [stop](../job/core.md#stops), and send one they agree to as a settled line.
 
+## Unscheduled rules
+
+An approved rule is unscheduled when it isn't built, neither this job nor a build record in progress
+delivers it, and no `Next` entry covers it. An entry covers a rule only when building its piece builds the
+rule, never just by naming the rule's section.
+
+- **When a job leaves an approved rule it touches or names for later, and the rule is unscheduled, tell
+  the user at the next [stop](../job/core.md#stops)**: say in plain words what won't get built, and ask
+  whether to add the `Next` entry you propose, with its place in the order.
+- **Do the same when a build or an edit to the epic takes away the entry that covered a rule.**
+- **Ask however many entries in `Next` are ready**, and once per rule in a job.
+- **Never raise any other `Not built` rule this way.**
+
 ## Ready to try
 
 - **`/scout` and `/jam` each open with one line naming every `Play` question in the epic marked

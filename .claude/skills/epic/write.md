@@ -152,6 +152,8 @@ In `Next`:
   another build delivered.
 - **Remove an entry whose sections have nothing left to build for its piece.**
 - **Never add or move an entry the user hasn't agreed to**: report it as a proposal.
+- **Propose an entry for each rule that an edit of yours, a dropped `Delivers` line included, leaves
+  [unscheduled](./core.md#unscheduled-rules)**, and name the rule.
 
 ## Check the messages
 
