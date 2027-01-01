@@ -51,7 +51,7 @@ export function trailBehind({ track, stop, onMove }: Trailing) {
     const away = Math.abs(stop - track.at())
     const stops_away = Math.min(away, FURTHEST_STOPS)
 
-    return (track.lag?.() ?? 0) * stops_away
+    return track.lag() * stops_away
   }
 
   function isCaughtUp(): boolean {

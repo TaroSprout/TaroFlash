@@ -12,7 +12,6 @@ type Scrolled = { axis: Axis; track: Track; distance: number }
 type Timer = ReturnType<typeof setTimeout>
 
 const SCROLL_REST_MS = 120
-const HELD_STILL_MS = 600
 
 export function useTrackScroll(row: () => Row | null) {
   const swipes = { x: scrollSwipe(), y: scrollSwipe() }
@@ -46,7 +45,7 @@ export function useTrackScroll(row: () => Row | null) {
 
   function move(offered: Row, { axis, track, distance }: Scrolled) {
     const swipe = swipes[axis]
-    const asked = track.step ? swipe.readNotch(distance) : swipe.read(distance)
+    const asked = swipe.read(distance, track.scrolling.notch)
 
     if (asked.does === 'nothing') return
     if (asked.does === 'step') return pull.step(track, asked.by)
@@ -60,7 +59,8 @@ export function useTrackScroll(row: () => Row | null) {
   function waitForRest(track: Track | null) {
     clearTimers()
 
-    const lets_go_after = track?.step ? HELD_STILL_MS : SCROLL_REST_MS
+    const holds_still_ms = track?.scrolling.holds_still_ms ?? 0
+    const lets_go_after = Math.max(SCROLL_REST_MS, holds_still_ms)
 
     scroll_rest = setTimeout(restart, SCROLL_REST_MS)
     held_still = setTimeout(pull.letGo, lets_go_after)

@@ -15,7 +15,6 @@ export function trackPosition(selection: SelectedStop) {
     at,
     isAtRest,
     stopAhead,
-    moveTo,
     choose,
     takeInStops,
     follow,
@@ -45,16 +44,11 @@ export function trackPosition(selection: SelectedStop) {
     return position.from_selected < 0 ? Math.ceil(now) : Math.floor(now)
   }
 
-  function moveTo(next: number) {
-    position.from_selected = next - selected_stop.value
-    report()
-  }
-
   function choose(stop: number) {
     const now = raw()
 
     select(stop)
-    moveTo(now)
+    position.from_selected = now - selected_stop.value
   }
 
   function takeInStops() {

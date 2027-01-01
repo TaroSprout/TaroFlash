@@ -1,50 +1,94 @@
-import type { SelectedStop } from './selected-stop'
-import type { SlotPull } from './slot-pull'
-import type { SlotSlide } from './slot-slide'
-import type { TrackPosition } from './track-position'
+import type { Feel } from './feel'
+import type { Grip, Gripped, GripMoves, Landing } from './grip'
+import { springHome } from './landing-spring'
+import { slotPull } from './slot-pull'
 
-type SlotGripOptions = {
-  position: TrackPosition
-  selection: SelectedStop
-  pull: SlotPull
-  slide: SlotSlide
+const HELD_STILL_MS = 600
+
+export function inSlots(feel: Feel): Grip {
+  return {
+    lag: feel.lag,
+    scrolling: { notch: 'steps', holds_still_ms: HELD_STILL_MS },
+    take: (gripped) => takeInSlots(feel, gripped)
+  }
 }
 
-export function slotGrip({ position, selection, pull, slide }: SlotGripOptions) {
+function takeInSlots(feel: Feel, { position, selection, onMove }: Gripped): GripMoves {
   const { selected_stop, lastStop } = selection
+  const pull = slotPull(feel, isLast)
 
-  function hold(): number {
+  let away = 0
+  let moving_at = 0
+
+  function isLast(way: number): boolean {
+    const next = selected_stop.value + way
+
+    return next < 0 || next > lastStop()
+  }
+
+  function grab(): Landing {
     const raw = position.raw()
     const next = position.stopAhead()
 
     pull.grab(raw)
-    slide.slideInto(next)
 
-    return raw
+    return springInto(next)
   }
 
-  function pullTo(raw: number) {
+  function pullTo(raw: number): Landing | null {
     const way = pull.pullTo(raw)
-    const next = selected_stop.value + way
 
-    if (way === 0 || next < 0 || next > lastStop()) return slide.draw()
+    if (way === 0 || isLast(way)) return lean()
 
     pull.giveWay()
-    slide.slideInto(next)
+
+    return springInto(selected_stop.value + way)
   }
 
-  function letGo() {
+  function letGo(): Landing {
     const speed = pull.speed()
     const stop = selected_stop.value + pull.stopsCarried(speed)
 
     pull.release()
-    slide.slideInto(stop, { speed })
+
+    return springInto(stop, speed)
   }
 
-  function step(by: number) {
+  function settleOn(stop: number): Landing {
     pull.release()
-    slide.slideInto(selected_stop.value + by)
+
+    return springInto(stop)
   }
 
-  return { hold, pullTo, letGo, step }
+  function lean(): null {
+    draw()
+
+    return null
+  }
+
+  function springInto(stop: number, speed?: number): Landing {
+    return { stop, settle: () => spring(speed ?? moving_at) }
+  }
+
+  function spring(speed: number) {
+    away = position.from_selected
+    moving_at = 0
+
+    if (away === 0) return null
+
+    return springHome({ from: away, speed, snap: feel.snap, onMove: moveAway })
+  }
+
+  function moveAway(next: number, speed: number) {
+    away = next
+    moving_at = speed
+    draw()
+  }
+
+  function draw() {
+    position.from_selected = away + pull.offset()
+    onMove()
+  }
+
+  return { grab, pullTo, letGo, settleOn }
 }

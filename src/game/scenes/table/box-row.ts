@@ -2,8 +2,9 @@ import { computed, shallowRef, type Ref } from 'vue'
 import type { TablePlace } from '@/game/place'
 import { awaySpot, openedBoxSpot } from '@/game/scenes/box/opened-spots'
 import {
+  inSlots,
   mixPoses,
-  useSlottedTrack,
+  useTrack,
   type Feel,
   type Row,
   type TableSpace,
@@ -27,24 +28,27 @@ const RESTS_WITHIN = 0.0005
 const BOX_FEEL: Feel = { hold: 0.5, give: 0.12, snap: 22, lag: 0.5 }
 const DOWN_FEEL: Feel = { hold: 0.2, give: 0.09, snap: 22, lag: 0 }
 
+const BOX_GRIP = inSlots(BOX_FEEL)
+const DOWN_GRIP = inSlots(DOWN_FEEL)
+
 export function useBoxRow({ ids, space, opens_at }: RowOfBoxes) {
   const is_near_centre = shallowRef(true)
   let opens_on_arrival = false
 
-  const down = useSlottedTrack({
+  const down = useTrack({
     stops: () => DEPTHS,
     starts_on: opens_at.at,
-    feel: () => DOWN_FEEL,
+    grip: DOWN_GRIP,
     onChoose: changeDepth
   })
 
   const is_opened = computed(() => DEPTHS[down.selected_stop.value] === 'box')
 
-  const across = useSlottedTrack({
+  const across = useTrack({
     stops: ids,
     starts_on: opens_at.box_id,
     keepsGone: () => is_opened.value,
-    feel: () => BOX_FEEL,
+    grip: BOX_GRIP,
     onPass: tickPast
   })
 
