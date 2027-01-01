@@ -13,10 +13,9 @@ Read the epic per `.claude/skills/epic/read.md`, with `<base>` as the base branc
   the patch asked for does, or every patch does, name the overlap.
 - **Cap a patch at one sitting and about one build's worth of work.** When the fog is bigger, pick the
   part the rest depends on.
-- **Never pick a patch whose every question is an unchecked `Decided` item that needs only the user's
-  check**, unless it is the patch asked for.
-- **Fit the rough shape to `Principles`, `Naming`, and everything `Shape` and checked `Decided` items
-  already fix.**
+- **Never pick a patch whose every question is an unchecked `Sign-off` item that needs only the
+  user's check**, unless it is the patch asked for.
+- **Fit the rough shape to `Principles`, `Naming`, and every approved rule.**
 
 ## Gather
 
@@ -27,7 +26,7 @@ of them, whatever each place calls them, never only for the `Fog` bullets you pi
   code on `<base>`.
 - **Report everything you find about them, inside the patch or not.**
 - **Treat an undecided idea as the user's own** wherever it sits: a `Fog` bullet, an unchecked
-  `Decided` item, or a mock that isn't `Ready for dev`.
+  `Sign-off` item, or a mock that isn't `Ready for dev`.
   - Bad: the patch is paging a big box, and the summary leaves out the `Fog` idea of running a finger
     down the same box's cards.
 - **When you are asked about a new idea later, gather for it the same way.**
@@ -41,7 +40,7 @@ Mention no fog that touches none of those objects or gestures:
 - **The user's undecided ideas about the same things**, each quoted, with its mock and where it sits.
 - **What contradicts what**, quoting both sides.
 - **What the app does today** with the same things, and which system does it.
-- **What is murky**, quoting each `Fog` bullet and unchecked `Decided` item the patch holds.
+- **What is murky**, quoting each `Fog` bullet and unchecked `Sign-off` item the patch holds.
 - **What it waits on**, or that the user put it off, when it isn't under `Talk`.
 - **What waits on it.**
 - **One rough shape** that would settle the whole patch, built on the user's undecided ideas or saying
@@ -49,7 +48,7 @@ Mention no fog that touches none of those objects or gestures:
 - **Each mock it needs** that is missing or isn't `Ready for dev`.
 
 When there is no patch to pick, say which: no fog is left, the fog asked for isn't in the epic, a
-neighbour owns it (name the epic), only unchecked `Decided` items are left (quote each), or nothing is
+neighbour owns it (name the epic), only unchecked `Sign-off` items are left (quote each), or nothing is
 left under `Talk`. For the last, name what would open up the most, with what it opens: something to
 mock, build, or try, a model run, or study data to gather. Name each missing mock too.
 

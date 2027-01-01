@@ -24,8 +24,9 @@ An epic of `none` has no page: skip every step about one. Before writing, read
 `.claude/rules/authoring.md`, `.claude/rules/epic-authoring.md`, and
 `.claude/rules/task-board-schema.md`, then the epic per `.claude/skills/epic/read.md`. Read
 `.claude/rules/mock-authoring.md` when a settled line is about a mock, and
-`.claude/rules/dealer-voice.md` when one holds a dealer line. Do the settled lines first, in
-order, then the record work, then [check the messages](#check-the-messages). Skip whichever is `none`.
+`.claude/rules/dealer-voice.md` when one holds a dealer line.
+[Move checked items](#move-checked-items-first) first, then do the settled lines, in order, then the
+record work, then [check the messages](#check-the-messages). Skip whichever is `none`.
 
 ## Never guess
 
@@ -34,17 +35,24 @@ order, then the record work, then [check the messages](#check-the-messages). Ski
   in a repo rule.
 - **Write every clear line anyway.**
 
-## Sort `Decided` first
+## Move checked items first
 
-Before any other edit to an epic's page, whatever the edit is for, sort its `Decided` tab as `Tabs` in
-`epic-authoring.md` lays it out:
+Before anything else, whatever you were sent for, on the epic above and on every other epic you write to:
 
-- **Before moving anything, delete the older of any two items that conflict**, by the order `read.md`
-  gives — moving an item loses its place in that order.
-- **Move each checked item outside the `Checked` toggle to the end of the toggle**, and each unchecked
-  item inside it to the end of the unchecked list.
-- **Never change a moved item's text or its checkbox.**
-- **Leave every item in the `Done` toggle where it is.**
+- **Delete the older of any two `Sign-off` items that conflict**, by the order `read.md` gives, and
+  [carry over](#settled-lines) what it held.
+- **Move each checked `Sign-off` item to `Not built` in the `Shape` section for its subject**, or to
+  `Built` when it, or a list's first line, ends in `(built)`. Drop that mark and its `Replaces:` bullets.
+  - **Add a section when none fits its subject.**
+  - **Never change a moved item's words.**
+  - **Delete a checked `Drop this rule.` item** along with the rule it names.
+- **Delete each rule the item replaces.**
+  - **An item going to `Not built` keeps what the app does now under `Today:`**: its own `Today:` bullet,
+    else the old rule's, else the old rule itself when that was in `Built`.
+  - **In a list going to `Not built`, end each step that was already built in `(built)`**, and put `Today:`
+    under only the steps that changed.
+- **Leave a checked item where it is, and return it as a question**, when it conflicts with an approved
+  rule it doesn't name, or you can't find the rule it replaces.
 
 ## Settled lines
 
@@ -52,28 +60,28 @@ Before any other edit to an epic's page, whatever the edit is for, sort its `Dec
   above.
 - **A line that names the owner of an unowned or doubly owned subject** → add the subject to that
   epic's `Owns` before writing the rest.
-- **A decision** → an unchecked `Decided` item, even when the user stated it.
-  - **`Decided` is append-only: a new item goes at the end of the unchecked list**, never between
-    existing ones.
-  - **Changing a decision deletes the old item and appends the new one** — never edit an item in
-    place. When the old item is in the current build record's `Delivers`, swap it there too.
-  - **Before appending, read every item outside `Done`, `Checked` included, for items the new one conflicts
-    with**, and delete each.
-  - **On every write, merge only items that state the same rule**, into one item that states it once, at
-    the end of the list matching its checkbox, and delete the originals.
-  - **Items that state different rules about one subject stay separate**, each sized per `Tabs` in
-    `epic-authoring.md`.
-  - **A merged item stays checked only when every item it replaces was checked and it adds
-    nothing**; a merge that changes meaning goes in unchecked.
+- **A rule** (`The life of a rule` in `epic-authoring.md`), such as a decision, a piece's home, or how the
+  feature hangs together → an unchecked `Sign-off` item, even when the user stated or approved it.
+  - **Before appending, search `Sign-off` and every `Shape` section for rules it conflicts with, and for
+    ones it depends on or that depend on it.**
+  - **Delete each unchecked item it conflicts with**, never editing one in place, and carry over its
+    `Replaces:` and `Today:` bullets. When that item ended in `(built)`, quote it as `Today:` instead.
+  - **Name each approved rule it conflicts with in a `Replaces:` bullet**, and leave that rule in `Shape`.
+  - **Write it and the rules it depends on as one list**, which replaces each of them.
+  - **When a rule it deletes or replaces is in the current build record's `Delivers`, swap it there
+    too.**
+  - **Write nothing when `Shape` or `Sign-off` already states the rule in full.**
+  - **Merge only items that state the same rule**, into one unchecked item that states it once.
+- **A line marked `Reshape`**, a rule whose wording the current build itself makes wrong → the current
+  build record's `Reshapes`, never the epic; it reaches `Sign-off` when the build merges.
 - **Feedback on how a mock looks** → follow `Tabs` in `epic-authoring.md`.
-- **A new mock, or one newly marked `Ready for dev`** → the `Mock` tab, and each piece the user names as
-  not ready → `Fog`, under `Mock`.
-- **A finished piece of a mock** → delete its `Fog` bullet, and add its values to the `Mock` tab.
-- **A change to how the feature hangs together** → `Shape`.
-  - **An edit that adds something unbuilt to a built section** puts the section back in the plain form.
-- **A line marked `Reshape`**, a `Shape` edit the current build makes → the current build record's
-  `Reshapes`, never `Shape`; it reaches `Shape` when the build merges.
-- **A difference between the app and `Shape` found or closed** → `Current state`.
+- **A new mock, or one newly marked `Ready for dev`** → `Mock` in each `Shape` section it draws, its
+  values in only one, and each piece the user names as not ready → `Fog`, under `Mock`.
+- **A finished piece of a mock** → delete its `Fog` bullet, and add its values to the section's `Mock`.
+- **An approved rule the app turns out not to follow** → move it to `Not built`, with what the app does as
+  `Today:`.
+- **An approved rule the app turns out to follow already** → move it to `Built`.
+- **An addition or a move the user agreed to for `Next`** → `Next`, in the place they agreed.
 - **A product name or term** → `Naming`.
 - **A limit every future idea has to fit** → `Principles`.
 - **Work ruled past the epic's goal** → `Graveyard`.
@@ -89,34 +97,58 @@ Before any other edit to an epic's page, whatever the edit is for, sort its `Dec
 - **Close merged builds**: for each of the epic's build records in `Review`, find its PR from its
   `PR` field, or with `gh pr list --state merged --search "TARO-<ID> in:title"` when that is empty.
   With no epic, do only the current build record. For a merged one:
-  - **First move the `Decided` items its record delivers to `Done` and apply its `Reshapes` to `Shape`**, per
-    `Tabs` in `epic-authoring.md`, and read the epic back.
-  - **Then put each `Shape` section that is now wholly built in the built form**, per `Tabs` in
-    `epic-authoring.md`, judging it against the code on `origin/master` as well as the epic. Run
-    `git fetch origin master` first, so the merged build is in it.
-  - **Next [sort `Fog`](#sort-fog-last)**, counting whatever the build delivered as cleared, except
-    under `Play` and `Numbers`, where the question stays put. Mark each `Play`
-    question it made ready to try, per `Tabs` in `epic-authoring.md`.
+  - **First find each `Delivers` line in the epic**, by its text, or when nothing has that text any more,
+    by the rule it states. Then, by where you find it:
+    - **In `Not built`** → move it to `Built`, dropping its `Today:` bullet. For a list, mark the steps the
+      record names `(built)`, and move the list only once every step is built.
+    - **Unchecked in `Sign-off`** → end it in `(built)`, on a list's first line, or only on the steps the
+      record finishes when it leaves others. Leave the item there.
+    - **Already in `Built`, already marked, or in `About`** → leave it.
+    - **Replaced since by a rule that says something else** → leave that rule unbuilt, and quote the line
+      under it as `Today:`.
+    - **Nowhere, or only as part of a rule the record's lines don't cover in full** → return it as a
+      question, and carry on with the rest.
+  - **Then add each `Reshapes` line to `Sign-off`** as an unchecked item, with the approved rule it
+    replaces under `Replaces:`, found the same way, and ending in `(built)` when that rule was in `Built`.
+    Skip one already there or already in `Shape`.
+  - **Then set each ✅** per `Tabs` in `epic-authoring.md`, judging the section against the code on
+    `origin/master` as well as the epic. Run `git fetch origin master` first, so the merged build is in
+    it.
+  - **Next [sort `Fog` and `Next`](#sort-fog-and-next-last)**, counting whatever the build
+    delivered as cleared, except under `Play` and `Numbers`, where the question stays put. Mark each
+    `Play` question it made ready to try, per `Tabs` in `epic-authoring.md`, and take the record off its
+    `Next` entry.
   - **Only then set `Status` `Done` and `Finished Date` to its merge date**, so a failed move is
-    retried on the next run.
+    retried on the next run. While one of its lines is still a question, leave it in `Review` and report
+    that its write isn't finished.
 - **Create a record**: per `Build records` in `epic-authoring.md`, from the lines given. When a record
   in `In Progress` or `Review` already covers the same work, create nothing and return it as a
-  question.
+  question. When it builds a `Next` entry, mark that entry with its `TARO-<ID>`.
 - **Update the record**: write each changed part given over the current record's own.
 - **Check Delivers**: compare the current record's `Delivers` with what the build actually delivers.
-  - **Drop any item it no longer does in full.**
-  - **Add each `Decided` item it delivers in full that `Delivers` lacks**, checked or not, verbatim.
-- **Set Status**: on the current record, with its `PR` when given one.
+  - **Drop any rule or step it no longer finishes.**
+  - **Add each rule or step it finishes that `Delivers` lacks**, from `Not built` or `Sign-off`, checked or
+    not.
+  - **Give each line the rule's current text.**
+- **Set Status**: on the current record, with its `PR` when given one. For `Won't Do`, take the record off
+  its `Next` entry.
 
-## Sort `Fog` last
+## Sort `Fog` and `Next` last
 
-After the last other edit to an epic's page, whatever the edit was for, sort its `Fog` tab as `Tabs` in
-`epic-authoring.md` lays it out:
+After the last other edit to an epic's page, whatever the edit was for, sort both as `Tabs` in
+`epic-authoring.md` lays them out. In `Fog`:
 
 - **Move each bullet under no heading to the one it belongs under**, adding what it waits on.
 - **Move each bullet whose wait has cleared to where it belongs now**, such as a `Later` question whose
   blocking question is gone, but never one the user put off.
 - **Leave a bullet you can't place confidently where it is, and return it as a question.**
+
+In `Next`:
+
+- **Update what each entry waits on**, such as a cleared question, a mock newly `Ready for dev`, or a part
+  another build delivered.
+- **Remove an entry whose sections have nothing left to build for its piece.**
+- **Never add or move an entry the user hasn't agreed to**: report it as a proposal.
 
 ## Check the messages
 
@@ -140,7 +172,9 @@ settled lines and what the epic now says:
 
 Read back every write per `task-board-schema.md`, and write nothing to the repo. Then report:
 
-- **Each edit in one line**, naming its epic or record, each item moved to `Done` and `Shape` edit included.
+- **Each edit in one line**, naming its epic or record, each rule moved included.
+- **Each new item that waits on the user's check**, with its epic and tab.
+- **Each addition or move you propose for `Next`.**
 - **The `TARO-<ID>` and URL** of a record you created.
 - **Each `Play` question a merged build made ready to try**, with what to try.
 - **Each write that didn't land.**
