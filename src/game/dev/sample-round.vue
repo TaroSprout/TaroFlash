@@ -3,8 +3,6 @@ import { computed, shallowRef } from 'vue'
 import Game from '@/game/game.vue'
 import type { ActionSet } from '@/game/input'
 import type { Place } from '@/game/place'
-import { useBoxRow } from '@/game/scenes/box-row'
-import { useBoxScene } from '@/game/scenes/box/box-scene'
 import { pileRight } from '@/game/scenes/session/pile'
 import { useSessionScene } from '@/game/scenes/session/session-scene'
 import { useTableScene } from '@/game/scenes/table/table-scene'
@@ -37,12 +35,10 @@ const SAMPLE_MOONS = { at: 'session', box_id: 'sample-moons' } as const satisfie
 
 const boxes = shallowRef(SAMPLE_BOXES)
 const space = useTableSpace()
-const box_row = useBoxRow({ boxes, space })
 
 function openScene(place: Place, goTo: GoTo): Scene | null {
-  if (place.at === 'table') return useTableScene({ box_row, starts_on: place.box_id, goTo })
-  if (place.at === 'box') return useBoxScene({ box_row, box_id: place.box_id, goTo })
-  if (place.at !== 'session') return null
+  if (place.at === 'start') return null
+  if (place.at !== 'session') return useTableScene({ boxes, space, opens_at: place, goTo })
 
   return place.box_id === SAMPLE_MOONS.box_id ? openSampleMoons() : openSampleSession(goTo)
 }

@@ -1,70 +1,84 @@
-import { computed, onScopeDispose } from 'vue'
+import { computed, type Ref } from 'vue'
 import GameBox from '@/game/components/box/index.vue'
-import type { BoxRow, TableBox } from '@/game/scenes/box-row'
-import type { Arrangement, Row, StageObject } from '@/game/stage'
+import type { BoxGroup } from '@/game/components/box/size'
+import type { BoxWood } from '@/game/components/box/woods'
+import type { TablePlace } from '@/game/place'
+import { backOrnament } from '@/game/scenes/box/back-ornament'
+import type { Arrangement, Ride, StageObject, TableSpace } from '@/game/stage'
 import type { GoTo, Scene, SceneAction } from '@/game/use-game'
 import { t } from '@/i18n'
-import { emitSfx } from '@/sfx/bus'
+import { useBoxRow } from './box-row'
 import { studySpot } from './box-spots'
 
-type Table = { box_row: BoxRow; starts_on?: string; goTo: GoTo }
+export type TableBox = {
+  id: string
+  name: string
+  wood: BoxWood
+  groups: readonly BoxGroup[]
+  loose: boolean
+}
 
-export function useTableScene({ box_row, starts_on, goTo }: Table): Scene {
-  const { boxes, space, across, down, row, is_near_centre } = box_row
+type Table = {
+  boxes: Readonly<Ref<readonly TableBox[]>>
+  space: Readonly<Ref<TableSpace | null>>
+  opens_at: TablePlace
+  goTo: GoTo
+}
 
-  let is_left = false
+export function useTableScene({ boxes, space, opens_at, goTo }: Table): Scene {
+  const box_row = useBoxRow({ ids: () => boxes.value.map(({ id }) => id), space, opens_at })
+  const { row, selected_id, is_opened, is_near_centre, openBox, goBack } = box_row
 
-  box_row.standAt({ depth: 'table', box_id: starts_on, onLeave: openBox })
+  const place = computed<TablePlace>(() => {
+    const box_id = selected_id.value
+
+    return is_opened.value && box_id ? { at: 'box', box_id } : { at: 'table', box_id }
+  })
+
+  const selected_box = computed(() => boxes.value.find(({ id }) => id === selected_id.value))
 
   const arrangement = computed<Arrangement>(() => {
-    const laid = row.value
+    if (!space.value) return []
 
-    return laid ? boxes.value.map((box, stop) => boxInRow(box, stop, laid)) : []
+    const laid = boxesInRow()
+
+    return is_opened.value ? [...laid, backOrnament(space.value, goBack)] : laid
   })
 
   const action = computed<SceneAction | null>(() => {
-    const box = boxes.value[across.selected_stop.value]
+    if (!space.value || !selected_box.value) return null
 
-    if (!space.value || !box) return null
+    const { id: box_id } = selected_box.value
 
     return {
       label: t('table-scene.study-button'),
       spot: studySpot(space.value),
-      onPress: () => goTo({ at: 'session', box_id: box.id })
+      onPress: () => goTo({ at: 'session', box_id })
     }
   })
 
-  onScopeDispose(() => {
-    is_left = true
-  })
+  function boxesInRow(): StageObject[] {
+    const laid = row.value
 
-  function boxInRow(box: TableBox, stop: number, laid: Row): StageObject {
-    const { id, name, wood, groups, loose } = box
-    const is_selected = stop === across.selected_stop.value
-    const is_off_centre = is_selected && !is_near_centre.value
+    if (!laid || !selected_box.value) return []
+
+    return boxes.value.map((box, stop) => boxInRow(box, { row: laid, stop }))
+  }
+
+  function boxInRow({ id, name, wood, groups, loose }: TableBox, ride: Ride): StageObject {
+    const is_selected = id === selected_id.value
+    const lid = is_opened.value && is_selected ? 'up' : 'shut'
+    const is_off_centre = is_selected && !is_opened.value && !is_near_centre.value
 
     return {
       id,
       component: GameBox,
-      props: { name, wood, groups, loose, lid: 'shut', is_off_centre },
-      ride: { row: laid, stop },
+      props: { name, wood, groups, loose, lid, is_off_centre },
+      ride,
       depth: 0,
-      onTap: () => tapBox(stop)
+      onTap: is_opened.value ? undefined : () => openBox(ride.stop)
     }
   }
 
-  function tapBox(stop: number) {
-    across.settleOn(stop, () => {
-      if (!is_left) down.settleOn(1)
-    })
-  }
-
-  function openBox() {
-    const { id: box_id } = boxes.value[across.selected_stop.value]
-
-    emitSfx('box.open')
-    goTo({ at: 'box', box_id })
-  }
-
-  return { arrangement, row, action }
+  return { place, arrangement, row, action }
 }

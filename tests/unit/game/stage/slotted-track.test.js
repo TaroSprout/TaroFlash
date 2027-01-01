@@ -1,5 +1,6 @@
 import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { gsap } from 'gsap'
+import { shallowRef } from 'vue'
 import { useSlottedTrack } from '@/game/stage'
 import { trailBehind } from '@/game/stage/trail'
 import { registerMotionEases } from '@/utils/motion/eases'
@@ -16,17 +17,18 @@ const FEEL = { hold: 0.6, give: 0.12, snap: 22, lag: 0.5 }
 const FRAME_MS = 10
 const SLOW = 0.5
 
-let track, onPass, unmount
+let track, stops, onPass, onChoose, unmount
 
-function layTrack(first) {
+function layTrack(starts_on, keepsGone) {
   unmount?.()
+  stops = shallowRef(STOPS)
   onPass = vi.fn()
+  onChoose = vi.fn()
 
-  const mounted = withSetup(() => useSlottedTrack({ stops: () => STOPS, onPass, feel: () => FEEL }))
+  const options = { stops: () => stops.value, starts_on, keepsGone, onPass, onChoose }
+  const mounted = withSetup(() => useSlottedTrack({ ...options, feel: () => FEEL }))
   track = mounted.result
   unmount = mounted.unmount
-
-  if (first) track.startOn(first)
 }
 
 function pull(by, { per_second }) {
@@ -225,4 +227,79 @@ describe('trailing behind the track', () => {
 
     expect(fallBehind(3)).toBe(0)
   })
+})
+
+describe('starting on a stop', () => {
+  test('is settled there from the start, in silence', () => {
+    layTrack('c')
+
+    expect([track.selected_stop.value, track.selected_id.value, track.at()]).toEqual([2, 'c', 2])
+    expect(moves()).toEqual([])
+    expect(onChoose).not.toHaveBeenCalled()
+    expect(onPass).not.toHaveBeenCalled()
+
+    track.settleOn(3)
+    placesUntilRest()
+    expect(onPass).toHaveBeenCalledTimes(1)
+  })
+
+  test('falls back to the first stop when that one is unknown', () => {
+    layTrack('z')
+
+    expect([track.selected_stop.value, track.selected_id.value, track.at()]).toEqual([0, 'a', 0])
+  })
+})
+
+describe('a selected stop that is removed', () => {
+  let keeps
+
+  beforeEach(() => {
+    keeps = shallowRef(true)
+    layTrack('c', () => keeps.value)
+    stops.value = STOPS.filter((id) => id !== 'c')
+  })
+
+  test.each([
+    ['the new stops are taken in again', () => track.takeInStops()],
+    ['the track is held', () => track.hold()],
+    ['the track goes back', () => track.goBack()]
+  ])('stays selected, when asked to, as %s', (_, act) => {
+    track.takeInStops()
+    act()
+
+    expect(track.selected_id.value).toBe('c')
+    expect(onChoose).not.toHaveBeenCalled()
+    expect(onPass).not.toHaveBeenCalled()
+  })
+
+  test('gives way to the first once it is no longer kept', () => {
+    track.takeInStops()
+
+    keeps.value = false
+    expect(track.selected_id.value).toBe('a')
+
+    track.takeInStops()
+    keeps.value = true
+    expect(track.selected_id.value).toBe('a')
+  })
+
+  test('is selected where it was, in silence, when it returns', () => {
+    track.takeInStops()
+
+    stops.value = STOPS
+    track.takeInStops()
+
+    expect([track.selected_id.value, track.at()]).toEqual(['c', 2])
+    expect(onPass).not.toHaveBeenCalled()
+  })
+})
+
+test('nothing plays once its owner is gone', () => {
+  pull(0.55, { per_second: SLOW })
+  unmount()
+  expect(moves()).toEqual([])
+
+  track.goBack()
+
+  expect(moves()).toEqual([])
 })

@@ -15,10 +15,10 @@ export type Track = ReturnType<typeof useTrack> & {
 
 export function useTrack({ stops, onChoose, swipeAfter }: TrackOptions) {
   const settling = useSettling()
-  const selection = useSelectedStop(stops)
+  const selection = useSelectedStop({ stops })
   const position = trackPosition(selection)
   const grip = trackGrip(position, selection)
-  const { selected_stop, select, stopOf, lastStop } = selection
+  const { selected_stop, lastStop } = selection
 
   function hold(): number {
     settling.stop()
@@ -51,15 +51,6 @@ export function useTrack({ stops, onChoose, swipeAfter }: TrackOptions) {
     settling.play(tween)
   }
 
-  function startOn(id: string) {
-    const stop = stopOf(id)
-
-    if (stop < 0 || stop === selected_stop.value) return
-
-    select(stop)
-    sitOn(stop)
-  }
-
   function goBack() {
     settleOn(selected_stop.value)
   }
@@ -87,7 +78,6 @@ export function useTrack({ stops, onChoose, swipeAfter }: TrackOptions) {
     pullTo: grip.pullTo,
     letGo,
     settleOn,
-    startOn,
     goBack,
     takeInStops
   }

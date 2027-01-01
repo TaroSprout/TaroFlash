@@ -9,14 +9,17 @@ import { trackPosition } from './track-position'
 
 type SlottedTrackOptions = {
   stops: Stops
+  starts_on?: string
+  keepsGone?: () => boolean
   feel: () => Feel
   onChoose?: () => void
   onPass?: () => void
 }
 
-export function useSlottedTrack({ stops, feel, onChoose, onPass }: SlottedTrackOptions) {
+export function useSlottedTrack(options: SlottedTrackOptions) {
+  const { stops, starts_on, keepsGone, feel, onChoose, onPass } = options
   const motion = useMotionStore()
-  const selection = useSelectedStop(stops)
+  const selection = useSelectedStop({ stops, starts_on, keepsGone })
   const position = trackPosition(selection)
   const passing = passingStops({ position, stops, onPass })
   const pull = slotPull(feel, isLast)
@@ -29,7 +32,7 @@ export function useSlottedTrack({ stops, feel, onChoose, onPass }: SlottedTrackO
     onMove: passing.check
   })
   const grip = slotGrip({ position, selection, pull, slide })
-  const { selected_stop, stopOf, lastStop } = selection
+  const { selected_stop, selected_id, lastStop } = selection
 
   function isLast(way: number): boolean {
     const next = selected_stop.value + way
@@ -40,16 +43,6 @@ export function useSlottedTrack({ stops, feel, onChoose, onPass }: SlottedTrackO
   function settleOn(stop: number, onArrive?: () => void) {
     pull.release()
     slide.slideInto(stop, { onArrive })
-  }
-
-  function startOn(id: string) {
-    const stop = stopOf(id)
-
-    if (stop < 0 || stop === selected_stop.value) return
-
-    pull.release()
-    slide.sitOn(stop)
-    passing.restart()
   }
 
   function goBack() {
@@ -70,6 +63,7 @@ export function useSlottedTrack({ stops, feel, onChoose, onPass }: SlottedTrackO
 
   return {
     selected_stop,
+    selected_id,
     at,
     follow,
     lag,
@@ -79,7 +73,6 @@ export function useSlottedTrack({ stops, feel, onChoose, onPass }: SlottedTrackO
     letGo,
     settleOn,
     step,
-    startOn,
     goBack,
     takeInStops
   }

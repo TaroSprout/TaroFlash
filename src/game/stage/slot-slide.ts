@@ -35,7 +35,8 @@ export function useSlotSlide(options: SlotSlideOptions) {
     const is_new = stop !== selection.selected_stop.value
 
     onArrive = entry.onArrive
-    selection.select(stop)
+    if (is_new) selection.select(stop)
+
     settling.stop()
     const speed = entry.speed ?? moving_at
     moveAway(from)
@@ -49,13 +50,6 @@ export function useSlotSlide(options: SlotSlideOptions) {
     const tween = springHome({ from, speed, snap: tension, onMove: moveAway })
 
     settling.play(tween)
-  }
-
-  function sitOn(stop: number) {
-    settling.stop()
-    selection.select(stop)
-    away = 0
-    position.moveTo(stop)
   }
 
   function moveAway(next: number, speed = 0) {
@@ -79,5 +73,5 @@ export function useSlotSlide(options: SlotSlideOptions) {
     arrived?.()
   }
 
-  return { slideInto, sitOn, draw }
+  return { slideInto, draw }
 }

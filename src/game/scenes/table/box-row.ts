@@ -1,74 +1,73 @@
 import { computed, shallowRef, type Ref } from 'vue'
-import type { BoxGroup } from '@/game/components/box/size'
-import type { BoxWood } from '@/game/components/box/woods'
-import { mixPoses, useSlottedTrack, type Feel, type Row, type TableSpace } from '@/game/stage'
+import type { TablePlace } from '@/game/place'
+import { awaySpot, openedBoxSpot } from '@/game/scenes/box/opened-spots'
+import {
+  mixPoses,
+  useSlottedTrack,
+  type Feel,
+  type Row,
+  type TableSpace,
+  type Track
+} from '@/game/stage'
 import { tap } from '@/platform/haptics'
 import { emitSfx } from '@/sfx/bus'
 import { clamp } from '@/utils/clamp'
-import { awaySpot, openedBoxSpot } from './box/opened-spots'
-import { isNearlySettled, rowSpots } from './table/box-spots'
-
-export type TableBox = {
-  id: string
-  name: string
-  wood: BoxWood
-  groups: readonly BoxGroup[]
-  loose: boolean
-}
+import { isNearlySettled, rowSpots } from './box-spots'
 
 type RowOfBoxes = {
-  boxes: Readonly<Ref<readonly TableBox[]>>
+  ids: () => readonly string[]
   space: Readonly<Ref<TableSpace | null>>
+  opens_at: TablePlace
 }
 
-type Depth = 'table' | 'box'
-
-type Stand = { depth: Depth; box_id?: string; onLeave: () => void }
-
-export type BoxRow = ReturnType<typeof useBoxRow>
-
-const DEPTHS: readonly Depth[] = ['table', 'box']
+const DEPTHS: readonly TablePlace['at'][] = ['table', 'box']
 
 const RESTS_WITHIN = 0.0005
 
 const BOX_FEEL: Feel = { hold: 0.5, give: 0.12, snap: 22, lag: 0.5 }
 const DOWN_FEEL: Feel = { hold: 0.2, give: 0.09, snap: 22, lag: 0 }
 
-export function useBoxRow({ boxes, space }: RowOfBoxes) {
+export function useBoxRow({ ids, space, opens_at }: RowOfBoxes) {
   const is_near_centre = shallowRef(true)
-  let leave: (() => void) | undefined
-
-  const across = useSlottedTrack({
-    stops: () => boxes.value.map(({ id }) => id),
-    onPass: tickPast,
-    feel: () => BOX_FEEL
-  })
+  let opens_on_arrival = false
 
   const down = useSlottedTrack({
     stops: () => DEPTHS,
+    starts_on: opens_at.at,
     feel: () => DOWN_FEEL,
-    onChoose: () => leave?.()
+    onChoose: changeDepth
   })
 
-  let rested_at = down.at()
+  const is_opened = computed(() => DEPTHS[down.selected_stop.value] === 'box')
+
+  const across = useSlottedTrack({
+    stops: ids,
+    starts_on: opens_at.box_id,
+    keepsGone: () => is_opened.value,
+    feel: () => BOX_FEEL,
+    onPass: tickPast
+  })
+
+  const restedAt = lastRest(down)
 
   across.follow(checkNearCentre)
-  down.follow(noteRest)
 
   const laid_row = computed(() => space.value && rowOn(space.value))
-  const row = computed(() => (boxes.value.length > 0 ? laid_row.value : null))
+  const row = computed(() => (ids().length > 0 ? laid_row.value : null))
 
   function rowOn(on: TableSpace): Row {
     return {
       x: across,
       y: { track: down, span: on.height },
-      isLocked: (axis) => axis === 'x' && isOpened(),
-      lookAt: boxLooks(on, () => rested_at)
+      isLocked: (axis) => axis === 'x' && is_opened.value,
+      lookAt: boxLooks(on, restedAt)
     }
   }
 
-  function isOpened(): boolean {
-    return DEPTHS[down.selected_stop.value] === 'box'
+  function changeDepth() {
+    opens_on_arrival = false
+
+    emitSfx(is_opened.value ? 'box.open' : 'box.close')
   }
 
   function tickPast() {
@@ -82,22 +81,38 @@ export function useBoxRow({ boxes, space }: RowOfBoxes) {
     is_near_centre.value = isNearlySettled(steps)
   }
 
+  function openBox(stop: number) {
+    opens_on_arrival = true
+
+    across.settleOn(stop, arrive)
+  }
+
+  function arrive() {
+    if (opens_on_arrival) down.settleOn(1)
+  }
+
+  function goBack() {
+    down.settleOn(0)
+  }
+
+  const { selected_id } = across
+
+  return { row, selected_id, is_opened, is_near_centre, openBox, goBack }
+}
+
+function lastRest(track: Track): () => number {
+  let rested_at = track.at()
+
+  track.follow(noteRest)
+
   function noteRest() {
-    const depth = down.at()
-    const nearest = Math.round(depth)
+    const at = track.at()
+    const nearest = Math.round(at)
 
-    if (Math.abs(depth - nearest) < RESTS_WITHIN) rested_at = nearest
+    if (Math.abs(at - nearest) < RESTS_WITHIN) rested_at = nearest
   }
 
-  function standAt({ depth, box_id, onLeave }: Stand) {
-    leave = onLeave
-
-    if (box_id) across.startOn(box_id)
-
-    down.startOn(depth)
-  }
-
-  return { boxes, space, across, down, row, is_near_centre, standAt }
+  return () => rested_at
 }
 
 function leanFrom(rested: number, depth: number): number {

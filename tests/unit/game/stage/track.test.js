@@ -178,45 +178,15 @@ describe('letting go of a track with its own swipe distance', () => {
   })
 
   test('caught mid-move, a short drag either way keeps the stop it was heading for', () => {
-    layTrack(0, () => 50 * PX)
-
     for (const by of [40 * PX, -40 * PX]) {
+      layTrack(0, () => 50 * PX)
       track.settleOn(1)
       advanceTo(0.2)
       pull(by, { per_second: SLOW })
       track.letGo()
 
       expect(track.selected_stop.value).toBe(1)
-      track.startOn('a')
     }
-  })
-})
-
-describe('starting on a stop', () => {
-  test('sits on it at once, silently', () => {
-    track.settleOn(4)
-    onChoose.mockClear()
-
-    track.startOn('c')
-
-    expect(moves()).toEqual([])
-    expect([track.selected_stop.value, track.at()]).toEqual([2, 2])
-    expect(onChoose).not.toHaveBeenCalled()
-  })
-
-  test.each([
-    ['already selected', 'e'],
-    ['gone', 'z']
-  ])('leaves a running move alone when the stop is %s', (_, id) => {
-    track.settleOn(4)
-    advanceTo(0.2)
-    const midway = track.at()
-
-    track.startOn(id)
-
-    expect(track.at()).toBe(midway)
-    advanceTo(1)
-    expect(track.at()).toBe(4)
   })
 })
 
@@ -336,6 +306,16 @@ describe('moving', () => {
     track.settleOn(4)
 
     unmount()
+
+    expect(moves()).toEqual([])
+  })
+
+  test('nothing starts once its owner is gone', () => {
+    track.hold()
+    track.pullTo(0.3)
+    unmount()
+
+    track.goBack()
 
     expect(moves()).toEqual([])
   })

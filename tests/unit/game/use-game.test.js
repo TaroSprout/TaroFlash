@@ -6,6 +6,7 @@ import { spies } from '@tests/helpers/spies'
 
 const TABLE = { at: 'table' }
 const BOX = { at: 'box', box_id: 'spanish' }
+const SESSION = { at: 'session', box_id: 'spanish' }
 
 function studying() {
   return { kind: 'studying', run: spies('flip', 'pass', 'fail') }
@@ -17,6 +18,10 @@ function sceneOffering(action_set) {
 
 function sceneWithRow(row) {
   return { arrangement: shallowRef([]), row }
+}
+
+function sceneAt(place) {
+  return { arrangement: shallowRef([]), place }
 }
 
 function rowOf() {
@@ -45,6 +50,27 @@ describe('useGame', () => {
     goTo(BOX)
 
     expect(place.value).toEqual(BOX)
+  })
+
+  test('follows the place a scene says it is at, without opening it again', () => {
+    const at = shallowRef(TABLE)
+    const { place, onClose } = openGame({ table: sceneAt(at) })
+    expect(place.value).toEqual(TABLE)
+
+    at.value = BOX
+
+    expect(place.value).toEqual(BOX)
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  test('ignores the place of a scene the user has left', () => {
+    const at = shallowRef(TABLE)
+    const { place, goTo } = openGame({ table: sceneAt(at) })
+    goTo(SESSION)
+
+    at.value = BOX
+
+    expect(place.value).toEqual(SESSION)
   })
 
   test('closes a place when the user leaves it, and the last one with the game', () => {

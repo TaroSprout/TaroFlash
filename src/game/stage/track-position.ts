@@ -6,7 +6,8 @@ const AT_REST_WITHIN = 1e-6
 
 export type TrackPosition = ReturnType<typeof trackPosition>
 
-export function trackPosition({ selected_stop, select, lastStop }: SelectedStop) {
+export function trackPosition(selection: SelectedStop) {
+  const { selected_stop, select, lastStop } = selection
   const followers = new Set<() => void>()
   const position = {
     from_selected: 0,
@@ -57,7 +58,7 @@ export function trackPosition({ selected_stop, select, lastStop }: SelectedStop)
   }
 
   function takeInStops() {
-    select(selected_stop.value)
+    selection.takeInStops()
     report()
   }
 
