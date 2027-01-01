@@ -1,19 +1,19 @@
 ---
 name: scout
-description: Find the topic in a Notion epic's fog most worth clearing, then talk it through until `/build` could pick it up. A topic is the related undecided questions that one idea would settle. It opens with a real opinion, records each decision in the epic as it lands, and carries on to the next topic if you want. No code. Trigger on `/scout <epic>`, `/scout <epic> <topic>`, "clear the fog on <epic>", "what's still foggy in <epic>". `/scout` picks what to talk about where `/jam <epic>` starts from your prompt and can change code; `/build <epic>` wins when the epic already has something buildable, and `/architect` for an ideal-shape audit or greenfield design. User-invoked only.
+description: Get the top of a Notion epic's `Next` ready to build, by talking through the undecided questions in an entry's way, or any foggy part you name. Open-ended: it starts with a real opinion, suggests outcomes when `Next` runs thin, and records each decision as it lands. No code. Trigger on `/scout <epic>`, `/scout <epic> <topic>`, "clear the fog on <epic>", "what's still foggy in <epic>". `/scout` picks what to talk about where `/jam <epic>` starts from your prompt and can change code; `/build <epic>` wins when the epic already has something buildable, and `/architect` for an ideal-shape audit or greenfield design. User-invoked only.
 disable-model-invocation: true
 argument-hint: '<epic> [<topic>]'
 arguments:
   - name: epic
-    description: The Epic Board epic, by name or URL, whose fog gets cleared. Required.
+    description: The Epic Board epic, by name or URL, whose `Next` gets ready to build. Required.
   - name: topic
-    description: The foggy part to talk about, in your own words. Without it, the skill picks among the topics talk can settle, first one the current chapter waits on, then the one that blocks the most work.
+    description: The foggy part to talk about, in your own words. Without it, the skill starts from the first `Next` entry that talk can move closer to ready.
 lastUpdated: 2027-01-01T00:00:00Z
 ---
 
-Find the [topic](../epic/read.md#fog) of fog most worth clearing, then talk it through with the user
-until it's settled: `/build` could pick it up without asking anything the two of you covered. How the
-conversation gets there is up to you.
+Get the top of the epic's `Next` ready to build, by talking through the [topic](../epic/read.md#fog) of fog
+in an entry's way, until `/build` could pick it up or what's left needs more than talk. How the
+conversation gets there is up to you, and the user can wander off the entry.
 
 ## Args
 
@@ -30,7 +30,8 @@ conversation gets there is up to you.
   `<topic>` — as the user gave it, or `none` — and `<taken>` — one line per area another job touches, or
   `none`.
 - **[Name the session](../job/core.md#name-the-session)** after the topic it picks.
-- **When it finds none**, tell the user why and what they can do about it.
+- **When it suggests outcomes instead**, talk them over, and the user chooses what goes in `Next`.
+- **When it finds neither**, tell the user why and what they can do about it.
 
 ## Talk
 
@@ -41,16 +42,14 @@ conversation gets there is up to you.
 - **Ask at most one question a message, and never list or count the open decisions.**
 - **Go back to the same subagent** for anything its summary doesn't hold, and to gather for a new idea
   before you answer on it.
-- **Raise which system owns a piece only when it's unclear or would change what the user gets**, in plain
-  product terms.
-- **Send a question about how something looks or moves to a mock**: name the mock, and settle the rest.
-- **Never hold a topic open to settle a design for its `Next` entry.**
+- **Raise which system owns a piece only when it's unclear or would change what the user gets.**
+- **Sketch a rough design for one of the top two entries when the talk gets there**, never a perfect one.
 - **Leave a neighbour's part to its own epic** per [Ownership](../epic/read.md#ownership).
-- **Park what can't be settled yet** in `Fog` with what it waits on, and move on.
+- **Park what talk can't settle**, such as how something looks, in `Fog` with what it waits on, and move on.
 
 ## Record
 
-- **Record each thing as it settles**, in the background, per
+- **Record each thing as it settles**, on the entry or not, in the background, per
   [Keep the epic in sync](../epic/core.md#keep-the-epic-in-sync), along with each question you parked and
   each misfiled bullet the subagent reported.
 - **Say what you recorded in a few words, and never ask whether to record it.**
