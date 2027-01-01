@@ -30,7 +30,7 @@ export function readScore(score: string): Chord[] {
 }
 
 function readChord(line: string): Chord {
-  const [chord, tune] = line.split('|').map((half) => half.trim().split(/\s+/))
+  const [chord, tune = []] = line.split('|').map((half) => half.trim().split(/\s+/))
   const held = chord.map((name) => name.split('>').map(keyOf))
 
   return {
