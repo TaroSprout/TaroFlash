@@ -99,7 +99,7 @@ one line, and [stop](../job/core.md#stops) for a yes. Anything else is more talk
 2. **Relay the agent's edits**, leaving out what it added to `Fog`, and ask the user to check each new
    item that waits on them, naming its tab. Never check one yourself.
 3. **End the run.** Rename the session with `scouted` in place of `scout` as its kind, such as
-   `EPIC-88 scouted: box row`, which tells other jobs the patch is free. There is nothing to
+   `scouted: box row`, which tells other jobs the patch is free. There is nothing to
    [close](../job/core.md#close), and the next patch is a new run.
 
 When the user ends the run before the playback, send only what they agreed to and the questions you

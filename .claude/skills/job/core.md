@@ -11,11 +11,23 @@ what it printed, and never do by hand what it refused.
 
 ## Start
 
-1. **Sweep**, below. It also fetches `origin` and brings local `master` up to date.
-2. **[Check for overlap](#overlap).**
-3. **Take `<base>`**: `origin/master`. When the work needs code that only an open PR holds, it is
+1. **[File the session](#file-the-session)** when the job has an epic.
+2. **Sweep**, below. It also fetches `origin` and brings local `master` up to date.
+3. **[Check for overlap](#overlap).**
+4. **Take `<base>`**: `origin/master`. When the work needs code that only an open PR holds, it is
    `origin/<that PR's branch>` instead, and the job's PR stacks on that branch. Say so in one line.
-4. **Stay read-only**, on [`<base>`](./base.md), until [Claim](#claim).
+5. **Stay read-only**, on [`<base>`](./base.md), until [Claim](#claim).
+
+## File the session
+
+Put the session in the app sidebar's section for its epic, as soon as the epic is resolved:
+
+1. **`create_section`** with the epic's ID as the name, such as `EPIC-88`. It returns the section that
+   already has that name, when there is one.
+2. **`move_sessions`** with that `section_id` and `session_ids: ["self"]`.
+
+- **When those `mcp__ccd_sidebar__*` tools are missing or fail, carry on** without filing.
+- **Never move another session, and never delete a section.**
 
 ## Sweep
 
@@ -30,12 +42,13 @@ Finish what closed while the app was off:
 
 ## Overlap
 
-Read the Task Board rows in `In Progress` or `Review` with their `Touches`, the titles of the other
-unarchived sessions (`list_sessions`), and `job.sh list`. A session's title is the only sign of a job
-that hasn't claimed yet.
+Read the Task Board rows in `In Progress` or `Review` with their `Touches`, the title and section of
+each other unarchived session (`list_sessions`), and `job.sh list`. A session's title and section are
+the only sign of a job that hasn't claimed yet.
 
-- **A session whose title has `scouted` as its kind**, such as `EPIC-88 scouted: box row`, is a
-  finished `/scout` and overlaps nothing.
+- **A session's epic is its `group.name`**, or the ID in front of its title when that names no epic.
+- **A session whose title has `scouted` as its kind**, such as `scouted: box row`, is a finished
+  `/scout` and overlaps nothing.
 - **Pick work that no other job touches.**
 - **When the overlap can't be avoided, say so in one line** naming the other job, and carry on.
 
@@ -57,7 +70,8 @@ change, and a `/scout` never:
 
 **Name the session** with `set_session_title` as soon as the work is known — on proposal approval, or
 at the start for `--chat` and `/jam`, or once the patch is picked for `/scout`:
-`<epic, when there is one> <kind>: <the work in 2–4 words>`, such as `EPIC-88 build: box row`.
+`<kind>: <the work in 2–4 words>`, such as `build: box row`. When the job has an epic but
+[filing](#file-the-session) didn't work, put the epic's ID in front, such as `EPIC-88 build: box row`.
 
 ## A build inside another job
 
