@@ -6,6 +6,7 @@ const LAYER_TRIM: Readonly<Record<Layer, number>> = { strings: 0.5, piano: 0.8, 
 const LIMITER = { threshold: -10, ratio: 8, attack: 0.004, release: 0.25 }
 const ECHO = { seconds: 2.8, loudness: 0.5, attack: 0.012, bright: 0.5, darkens: 0.42, falls: 3 }
 const FADE_OUT = 0.5
+const SILENT_AFTER_MS = 6000
 
 type Levels = Readonly<Record<Layer, number>>
 let echo_made: AudioBuffer | undefined
@@ -32,6 +33,7 @@ export function createMixer(context: AudioContext, levels: Levels) {
   function layerInput(layer: Layer): GainNode {
     const gain = (levels[layer] / FULL_LEVEL) ** LEVEL_CURVE * LAYER_TRIM[layer]
     const input = new GainNode(context, { gain })
+
     input.connect(fader)
 
     return input
@@ -39,6 +41,11 @@ export function createMixer(context: AudioContext, levels: Levels) {
 
   function fadeOut() {
     fader.gain.setTargetAtTime(0, context.currentTime, FADE_OUT)
+    setTimeout(disconnect, SILENT_AFTER_MS)
+  }
+
+  function disconnect() {
+    for (const node of [fader, echo, echo_gain, limiter]) node.disconnect()
   }
 
   return { context, layers, fadeOut }
