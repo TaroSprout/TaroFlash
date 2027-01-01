@@ -2,6 +2,7 @@
  * Brings sound back after the tab hides, the device locks, or another app takes
  * over.
  */
+import { canPlayBeforeTap } from '@/platform/audio'
 import engine from '@/sfx/engine'
 import { trackPointerActivity } from '@/sfx/pointer-activity'
 
@@ -59,17 +60,24 @@ export function installAudioLifecycle(): () => void {
   // Force the rebuild here rather than checking state first — coming back from
   // the background, the context lies about being healthy.
   const recoverFromBackground = () => {
+    was_hidden = false
+    was_blurred = false
+
+    if (canPlayBeforeTap()) return restart(true)
+
     armGestureRetry(true)
     if (hasUserActivation()) void engine.resume()
   }
 
   // Keep this synchronous — an await here pushes the rebuild outside the
   // gesture, where it no longer counts.
-  const gestureRecover = () => {
+  const gestureRecover = () => restart(forced_unlock)
+
+  const restart = (force: boolean) => {
     removeGestureListeners()
     gesture_armed = false
-    engine.unlock(forced_unlock)
     forced_unlock = false
+    engine.unlock(force)
 
     // Heavy work on this gesture can starve `statechange`, leaving audio dead for the visit.
     setTimeout(() => {
@@ -103,12 +111,8 @@ export function installAudioLifecycle(): () => void {
   // A window regaining focus after losing it is an interruption — never route
   // it through `recover`, which trusts the context's own account of itself.
   const onFocus = () => {
-    if (was_blurred) {
-      was_blurred = false
-      recoverFromBackground()
-    } else {
-      recover()
-    }
+    if (was_blurred) recoverFromBackground()
+    else recover()
   }
 
   const onVisibility = () => {
@@ -117,23 +121,15 @@ export function installAudioLifecycle(): () => void {
       return
     }
 
-    if (was_hidden) {
-      was_hidden = false
-      recoverFromBackground()
-    } else {
-      recover()
-    }
+    if (was_hidden) recoverFromBackground()
+    else recover()
   }
 
   // Treat a restored page (`persisted`) as a background return — Safari serves
   // one after an app-switch instead of a fresh load.
   const onPageShow = (e: PageTransitionEvent) => {
-    if (e.persisted || was_hidden) {
-      was_hidden = false
-      recoverFromBackground()
-    } else {
-      recover()
-    }
+    if (e.persisted || was_hidden) recoverFromBackground()
+    else recover()
   }
 
   // Catches an interruption the moment it happens, rather than waiting for the
@@ -150,7 +146,8 @@ export function installAudioLifecycle(): () => void {
   const offPointerActivity = trackPointerActivity()
 
   // Arm now, so the very first tap of the visit unlocks the new context.
-  recover()
+  if (canPlayBeforeTap()) restart(false)
+  else recover()
 
   return () => {
     document.removeEventListener('visibilitychange', onVisibility)

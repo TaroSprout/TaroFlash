@@ -17,7 +17,10 @@ const engineMock = {
   isUnlocked: vi.fn(() => true)
 }
 
+const canPlayBeforeTap = vi.fn(() => false)
+
 vi.mock('@/sfx/engine', () => ({ default: engineMock }))
+vi.mock('@/platform/audio', () => ({ canPlayBeforeTap }))
 
 async function loadLifecycle() {
   const mod = await import('@/sfx/lifecycle')
@@ -464,6 +467,56 @@ describe('installAudioLifecycle', () => {
 
       // No re-arm happened, so this second click has no listener to fire it again.
       expect(engineMock.unlock).toHaveBeenCalledTimes(1)
+      vi.useRealTimers()
+    })
+  })
+
+  describe('in the app, where sound may start without a tap', () => {
+    beforeEach(() => {
+      canPlayBeforeTap.mockReturnValue(true)
+    })
+
+    afterEach(() => {
+      canPlayBeforeTap.mockReturnValue(false)
+    })
+
+    test('starts sound at launch', async () => {
+      const install = await loadLifecycle()
+      teardown = install()
+
+      expect(engineMock.unlock).toHaveBeenCalledExactlyOnceWith(false)
+    })
+
+    test('rebuilds once on the return, and leaves the next tap alone', async () => {
+      const install = await loadLifecycle()
+      teardown = install()
+      engineMock.state.mockReturnValue('running')
+      engineMock.unlock.mockClear()
+
+      window.dispatchEvent(new Event('blur'))
+      fireVisibility('hidden')
+      window.dispatchEvent(new Event('focus'))
+      window.dispatchEvent(new Event('focus'))
+      fireVisibility('visible')
+      expect(engineMock.unlock).toHaveBeenCalledExactlyOnceWith(true)
+
+      window.dispatchEvent(new Event('click'))
+      expect(engineMock.unlock).toHaveBeenCalledTimes(1)
+    })
+
+    test('waits for a tap when the return could not start sound', async () => {
+      vi.useFakeTimers()
+      const install = await loadLifecycle()
+      teardown = install()
+      engineMock.isUnlocked.mockReturnValue(false)
+      engineMock.unlock.mockClear()
+
+      fireVisibility('hidden')
+      fireVisibility('visible')
+      await vi.advanceTimersByTimeAsync(320)
+      window.dispatchEvent(new Event('click'))
+
+      expect(engineMock.unlock.mock.calls).toEqual([[true], [false]])
       vi.useRealTimers()
     })
   })
