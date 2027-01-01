@@ -35,7 +35,8 @@ export function useSlotSlide(options: SlotSlideOptions) {
     const is_new = stop !== selection.selected_stop.value
 
     onArrive = entry.onArrive
-    selection.select(stop)
+    if (is_new) selection.select(stop)
+
     settling.stop()
     const speed = entry.speed ?? moving_at
     moveAway(from)

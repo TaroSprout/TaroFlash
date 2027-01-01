@@ -6,13 +6,16 @@ export function useSettling() {
   const motion = useMotionStore()
 
   let playing: gsap.core.Tween | null = null
+  let is_closed = false
 
-  onScopeDispose(stop)
+  onScopeDispose(close)
 
   function play(tween: gsap.core.Tween) {
     stop()
 
     playing = tween
+
+    if (is_closed) return stop()
 
     if (motion.prefers_reduced_motion) tween.progress(1)
   }
@@ -20,6 +23,11 @@ export function useSettling() {
   function stop() {
     playing?.kill()
     playing = null
+  }
+
+  function close() {
+    is_closed = true
+    stop()
   }
 
   return { play, stop }
