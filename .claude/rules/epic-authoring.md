@@ -64,6 +64,8 @@ system owns a piece included.
 - **Each rule is written once**, apart from the text a `Replaces:` or `Today:` bullet quotes.
 - **A question, `About` content, a mock's link, and a `Ready for dev` mock's values aren't rules**: each
   goes straight to its place, with no check.
+- **What a build leaves for later isn't a rule**: it stays in `Not built` or `Next`, and never enters
+  `Sign-off`.
 
 ## Tabs
 
