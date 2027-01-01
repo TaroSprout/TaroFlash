@@ -1,7 +1,7 @@
 import { test, expect, beforeAll, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { gsap } from 'gsap'
 import { effectScope, h, nextTick, shallowRef } from 'vue'
-import { useTrack } from '@/game/stage'
+import { freely, useTrack } from '@/game/stage'
 import { registerMotionEases } from '@/utils/motion/eases'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { moves } from '@tests/helpers/unfinished-moves'
@@ -33,7 +33,7 @@ function riding(row, names = ['box', 'book', 'cup']) {
 }
 
 function makeTrack(ids = () => stops.value) {
-  return scope.run(() => useTrack({ stops: ids }))
+  return scope.run(() => useTrack({ stops: ids, grip: freely() }))
 }
 
 const SPOT = { x: 500, y: 40, tilt: 5, scale: 0.5 }
