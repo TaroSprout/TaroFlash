@@ -8,4 +8,7 @@ export type StringSwell = Sounding & { instrument: 'low-strings'; lasts: number 
 
 export type Note = PianoNote | StringSwell
 
-export type Step = { notes: readonly Note[]; lasts: number }
+export type Step<Sound extends { at: number } = Note> = {
+  notes: readonly Sound[]
+  lasts: number
+}

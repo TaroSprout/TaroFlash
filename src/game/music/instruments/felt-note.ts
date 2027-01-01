@@ -1,6 +1,5 @@
 import { hertzOf } from './pitch'
-
-export const SAMPLE_RATE = 44100
+import { raiseToPeak, SAMPLE_RATE } from './samples'
 
 const SECONDS = 4.5
 const ATTACK_SECONDS = 0.007
@@ -20,7 +19,8 @@ export function feltNote(key: number): Float32Array<ArrayBuffer> {
 
   for (const tone of tonesOf(key)) addTone(samples, tone)
   addHammer(samples)
-  finish(samples)
+  fadeEnd(samples)
+  raiseToPeak(samples, PEAK)
 
   return samples
 }
@@ -71,13 +71,8 @@ function addHammer(samples: Float32Array) {
   }
 }
 
-function finish(samples: Float32Array) {
+function fadeEnd(samples: Float32Array) {
   const fade = FADE_SECONDS * SAMPLE_RATE
-  let peak = 0
 
-  for (let i = 0; i < samples.length; i++) {
-    samples[i] *= Math.min(1, (samples.length - i) / fade)
-    peak = Math.max(peak, samples[i], -samples[i])
-  }
-  for (let i = 0; i < samples.length; i++) samples[i] *= PEAK / peak
+  for (let i = 0; i < samples.length; i++) samples[i] *= Math.min(1, (samples.length - i) / fade)
 }

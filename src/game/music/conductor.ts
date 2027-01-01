@@ -5,12 +5,10 @@ import type { Passage } from './passage'
 import { playQuiet } from './quiet'
 import { SCENES, type MusicScene } from './scenes'
 import { playPassage } from './spell'
-
-const LOOKAHEAD = 1.3
+import { createTimeline } from './timeline'
 
 export function createConductor(passages: readonly Passage[], random: Random) {
-  let steps: Iterator<Step> = [][Symbol.iterator]()
-  let next_at = 0
+  const timeline = createTimeline<Note>()
   let last: Passage | undefined
 
   function* playScene(scene: MusicScene): Generator<Step> {
@@ -34,26 +32,9 @@ export function createConductor(passages: readonly Passage[], random: Random) {
   }
 
   function begin(scene: MusicScene, at: number) {
-    steps = playScene(scene)
-    next_at = at
+    const steps = playScene(scene)
+    timeline.begin(steps, at)
   }
 
-  function notesDue(now: number): Note[] {
-    const due: Note[] = []
-    next_at = Math.max(next_at, now)
-
-    for (let step = nextStep(now); step; step = nextStep(now)) {
-      const { notes, lasts } = step
-      for (const note of notes) due.push({ ...note, at: next_at + note.at })
-      next_at += lasts
-    }
-
-    return due
-  }
-
-  function nextStep(now: number): Step | undefined {
-    return next_at < now + LOOKAHEAD ? steps.next().value : undefined
-  }
-
-  return { begin, notesDue }
+  return { begin, notesDue: timeline.due }
 }

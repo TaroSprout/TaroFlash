@@ -1,7 +1,7 @@
 import { onScopeDispose } from 'vue'
-import engine from '@/sfx/engine'
 import type { Place } from '../place'
-import { perform, type Performance } from './performance'
+import { followAudio } from './follow-audio'
+import { perform } from './performance'
 import type { MusicScene } from './scenes'
 
 const SCENE_AT: Readonly<Record<Place['at'], MusicScene | null>> = {
@@ -16,19 +16,7 @@ export function usePlaceMusic({ at }: Place) {
 
   if (!scene) return
 
-  let performance: Performance | undefined
+  const stop = followAudio((context) => perform(scene, context))
 
-  const offUnlock = engine.onUnlock(() => {
-    const context = engine.context()
-
-    if (!context || context === performance?.context) return
-
-    performance?.stop()
-    performance = perform(scene, context)
-  })
-
-  onScopeDispose(() => {
-    offUnlock()
-    performance?.stop()
-  })
+  onScopeDispose(stop)
 }
