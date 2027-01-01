@@ -26,8 +26,8 @@ instead, filling that too. Read its summary and the plan file.
 user-facing string it needs as its own question, with options per
 [`CLAUDE.md`](../../../CLAUDE.md). Ask about each place the planner says it read an unclear or missing
 rule one way, or departed from a rule, as its own question too. The user approves the plan, the copy,
-and those answers together. When an answer changes the plan, have the planner update the plan file
-before Step 2.
+and those answers together. When an answer changes the plan, have the planner update the plan file,
+and bring `<record-lines>` in line with it, before Step 2.
 
 ## Step 2 — Build
 
