@@ -1,8 +1,9 @@
 # Job
 
 What the **job skills** — `/build`, `/refactor`, `/jam`, and `/scout` — do the same way around their own
-work: start, stay out of each other's way, open PRs, and clean up. One session is one job. This folder
-holds no `SKILL.md` on purpose — nothing invokes it except those four.
+work: start, stay out of each other's way, open PRs, and clean up. One session is one job, except when
+[a build comes up inside another](#a-build-inside-another-job). This folder holds no `SKILL.md` on
+purpose — nothing invokes it except those four.
 
 **Every git step below that `job.sh` covers goes through [`job.sh`](./job.sh)**, run by its absolute
 path; run it bare for its commands. It refuses rather than forces: when it exits non-zero, report
@@ -57,6 +58,15 @@ change, and a `/scout` never:
 **Name the session** with `set_session_title` as soon as the work is known — on proposal approval, or
 at the start for `--chat` and `/jam`, or once the patch is picked for `/scout`:
 `<epic, when there is one> <kind>: <the work in 2–4 words>`, such as `EPIC-88 build: box row`.
+
+## A build inside another job
+
+- **A build of an epic that comes up inside or at the end of another job starts at
+  [`/build`'s `First`](../build/SKILL.md#first)** and runs its epic path from there, scope stop
+  included. Read that file and follow it, with what the user asked for as `<piece>`.
+- **Never start one from a plan brief you wrote by hand.**
+- **Code a `/jam` conversation changes stays that jam's**, and a `/build --chat` the user types runs as
+  its own file says.
 
 ## Helper agents
 
@@ -131,12 +141,25 @@ When the watch prints a merged or closed PR:
 4. **`job.sh close <worktree>`.** It stops the server, checks for uncommitted and unpushed work,
    updates local `master`, then removes the worktree and its branches. When it refuses, report why
    and stop: don't archive.
-5. **Archive**: `archive_session` with `self`. Leave the app's own auto-archive off, since it would
-   skip these steps.
+5. **Archive**: `archive_session` with `self`, unless the session has another job under way. Leave
+   the app's own auto-archive off, since it would skip these steps.
 
 When the user drops a job that has no PR, take its migrations back out and unlock the slot when it
 holds it, exactly as [Database changes](#database-changes) says for a PR that closes unmerged. Then
 have its record set to `Won't Do`, stop its server, and leave the worktree, naming its path.
+
+## What the user says
+
+- **When you restate or answer something the user said, name each part you change, leave out, or read
+  as meaning something specific.**
+  - Bad: `So everything on the table clears the pouch.`, after the user said things "start centered and
+    move down independently".
+  - Good: `So things start centered, and each moves down on its own, never pushing another.`, then
+    `That last part is how I read "independently".`
+- **Answer every question the user asks in your very next message.**
+- **Never start or continue work an answer could change until the question is answered.**
+- **When a subagent is already on that work, tell it to hold**, and to carry on once the question is
+  answered.
 
 ## Stops
 
@@ -144,11 +167,14 @@ A stop is a message that waits on the user.
 
 - **Give it space**: a short title line, then short bullets, with a blank line between parts. A
   `/scout` conversation is exempt.
-- **A stop that proposes work has three parts, in this order**:
+- **A stop that proposes work has these parts, in this order**:
   1. **What changes**: a few bullets on what the user will see, or for a refactor, what it makes better.
-  2. **How it works**: the main system or design idea the work rests on, which part owns what, and what
+  2. **Rules it follows**, only when proposing an epic's next build: the epic's rules that shape what the
+     user will see, in plain words. Group related ones, and leave out any that couldn't surprise the
+     user.
+  3. **How it works**: the main system or design idea the work rests on, which part owns what, and what
      it replaces.
-  3. **Questions**, the approval itself included.
+  4. **Questions**, the approval itself included, and each gap in the epic's rules as its own.
 - **Explain any named system in plain words the first time a stop names it.**
   - Bad: `Boxes ride the track.`
   - Good: `The track is the game's own scrolling: it turns a drag into a position along a row.`
@@ -157,9 +183,10 @@ A stop is a message that waits on the user.
   - Bad: `on the card`
   - Good: `on a flashcard in an open box's grid`
 - **Leave out blocked pieces, leftovers for later builds, line counts, and defaults**, unless one would
-  change the user's answer.
+  change the user's answer. A gap is never a default: always ask it.
 - **Never paste a subagent's report or the plan.** Give detail when they ask for it.
-- **Between stops, say nothing that needs no answer.**
+- **Between stops, say nothing that needs no answer**, except to answer the user or pass on a
+  [`Not recorded`](../epic/core.md#the-epic-agent) entry.
 - **Repeat the running link and the PR link at every stop once they exist.**
 
 A stop that proposes work:
@@ -171,6 +198,10 @@ What changes
 - Drag an open box's grid of flashcards up or down, and it glides to a stop.
 - The row of boxes on the table feels the same as today.
 
+Rules it follows
+- The box stays where it is on the table while its flashcards move.
+- A drag moves one thing: the grid or the row of boxes, never both.
+
 How it works
 - It rests on the track: the game's own scrolling, used in place of the browser's. It turns a drag
   into a position along a line, and everything on that line moves together.
@@ -179,7 +210,11 @@ How it works
 
 Questions
 1. Build this? Recommended: yes.
-2. Should the grid open at the top every time, or where you left it? Recommended: the top.
+2. The epic doesn't say where the grid opens. At the top every time, or where you left it?
+   Recommended: the top.
+3. The epic doesn't say what gives way when the box and the pouch don't both fit. Does the box move
+   down first and shrink only if there's still no room, or shrink right away? Recommended: move down
+   first.
 ```
 
 A stop that shows the build:

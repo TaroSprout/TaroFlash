@@ -23,6 +23,22 @@ Notion access and field meanings: `.claude/rules/task-board-schema.md`.
   updating those calls is using it, not changing it.
 - **A part no epic owns, or two do, is a question for the user** — name it, never assign it.
 
+## Rules and gaps
+
+When your brief or skill asks for the rules and gaps of a piece of work, list every object the work
+touches, then search every tab of this epic and of each neighbour for all of them, whatever each place
+calls them:
+
+- **A rule** is anything the epic states about how one of those objects looks, moves, or behaves. Give
+  each with the line that states it, and say when that line is an unchecked `Decided` item.
+- **Cover every object**, naming each one the epic has no rule for.
+- **A gap** is behaviour the user would notice that the work needs, and that neither the epic nor a
+  `Ready for dev` mock states. Give each with a recommended answer.
+- **Look for gaps above all where two things on screen meet or there isn't enough room**: what gives
+  way, how, and in what order the responses apply.
+  - Bad: `Things on the table clear the pouch.` reported as a rule with no gap.
+  - Good: the same rule, with the gap `It doesn't say whether they move down, shrink, or both.`
+
 ## Fog
 
 - **Fog is anything in the epic nobody has settled**:
