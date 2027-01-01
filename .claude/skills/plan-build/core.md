@@ -9,8 +9,8 @@ it except a head. Everything around the work — claiming, the PR, cleanup, how 
 
 - **`<proposal>`**: the approved change, in the conversation's own terms.
 - **`<base>`**: the ref the build starts from (→ [Start](../job/core.md#start)).
-- **`<record-lines>`**: what the build record will hold: its kind, its title, and its `Done when`,
-  `Delivers`, and `Reshapes` lines.
+- **`<record-lines>`**: what the build record will hold: its kind, its title, its `Done when`,
+  `Delivers`, and `Reshapes` lines, and the `Next` entry it builds, if any.
 - **`<epic-url>`** (optional): the epic the change is one build of.
 
 Pass each brief file in this folder to its subagent verbatim, filling only its placeholders. Add no

@@ -94,10 +94,10 @@ one line, and [stop](../job/core.md#stops) for a yes. Anything else is more talk
 
 1. **Send the approved patch to the epic** per
    [Keep the epic in sync](../epic/core.md#keep-the-epic-in-sync): how it hangs together, each
-   piece's home, marked for `Shape`, each decision, each `Fog` question it clears, and each question
-   you held, marked as open.
-2. **Relay the agent's edits**, leaving out what it added to `Fog`, and ask the user to check the new
-   `Decided` items. Never check one yourself.
+   piece's home, each decision, each `Fog` question it clears, and each question you held, marked as
+   open.
+2. **Relay the agent's edits**, leaving out what it added to `Fog`, and ask the user to check each new
+   item that waits on them, naming its tab. Never check one yourself.
 3. **End the run.** Rename the session with `scouted` in place of `scout` as its kind, such as
    `EPIC-88 scouted: box row`, which tells other jobs the patch is free. There is nothing to
    [close](../job/core.md#close), and the next patch is a new run.

@@ -1,11 +1,13 @@
 ---
 name: build
-description: Plan, build, and open a PR for the next bite of a Notion epic, which this skill scopes first to one reviewable PR (≤600 added lines with tests) and keeps in sync through the build — or, with `--chat`, for a change already settled in this conversation. When only fog is left in the epic, it names the patch blocking the most work and ends. Runs beside other jobs in its own worktree and cleans up once the PR closes. Stops for sign-off on the scope (epic only) and the plan, then opens the PR and shows the running build. Trigger on `/build <epic>`, "next bite of <epic>", "what's next on <epic>", and on `/build --chat`, "build what we discussed", "build that". `/refactor` wins when the refactor itself still has to be found, and `/refactor <epic>` reshapes what an epic has already built where `/build <epic>` builds its next planned bite; `/scout` wins for settling what an epic leaves undecided; `/jam` wins for open-ended work on an epic; `/architect` wins for an ideal-shape audit or greenfield design. User-invoked only.
+description: Plan, build, and open a PR for the next bite of a Notion epic, which this skill scopes first to one reviewable PR (≤600 added lines with tests) and keeps in sync through the build — or, with `--chat`, for a change already settled in this conversation. When only fog is left in the epic, it names the patch blocking the most work and ends. Runs beside other jobs in its own worktree and cleans up once the PR closes. Stops for sign-off on the scope (epic only) and the plan, then opens the PR and shows the running build. Trigger on `/build <epic>`, `/build <epic> <piece>`, "next bite of <epic>", "build <piece> from <epic>", "what's next on <epic>", and on `/build --chat`, "build what we discussed", "build that". `/refactor` wins when the refactor itself still has to be found, and `/refactor <epic>` reshapes what an epic has already built where `/build <epic>` builds its next planned bite; `/scout` wins for settling what an epic leaves undecided; `/jam` wins for open-ended work on an epic; `/architect` wins for an ideal-shape audit or greenfield design. User-invoked only.
 disable-model-invocation: true
-argument-hint: '<epic> | --chat'
+argument-hint: '<epic> [<piece>] | --chat'
 arguments:
   - name: epic
     description: The Epic Board epic, by name or URL, to scope the next build from. Required without `--chat`.
+  - name: piece
+    description: The part of the epic to build, in your own words or as a `Next` entry names it. Without it, the skill takes the first entry in `Next` that is ready.
   - name: --chat
     description: Build the change this conversation settled, instead of scoping one from an epic.
 lastUpdated: 2027-01-01T00:00:00Z
@@ -13,10 +15,12 @@ lastUpdated: 2027-01-01T00:00:00Z
 
 ## Args
 
-- **`<epic>`**: scope the next build from this epic → [Resolve the epic](../epic/core.md#resolve-the-epic).
+- **`<epic>`**: a leading URL, or the longest run of leading words that names an epic, to scope the next
+  build from. → [Resolve the epic](../epic/core.md#resolve-the-epic).
+- **`<piece>`**: everything after the epic, the one part of it to build.
 - **`--chat`**: the change this conversation discussed and the user agreed to. Nothing settled in
   the conversation is an error, not a guess.
-- **Neither, or both**: stop and ask which one.
+- **Neither an epic nor `--chat`, or both**: stop and ask which one.
 
 ## First
 
@@ -40,19 +44,21 @@ to [Then](#then) with no `<epic-url>`. Its `<record-lines>` are a title in produ
      it waits on, or say the user put it off.
    - **A mock**, or a piece of one, that is missing or isn't `Ready for dev`: name it and what
      waits on it.
-   - **Unchecked `Decided` items that need only a check**: ask the user to check them.
+   - **Items that need only the user's check**: ask the user to check them, naming the tab they are in.
    - **A neighbour's part**: name it, its epic, and any build of it in progress.
 
    When it scoped the build on an open PR's branch, that branch is `<base>` from here on.
    [Stop](../job/core.md#stops) with the build it proposes, the rules that build follows, and each gap
-   as a question. Answer questions about the scope yourself, asking that same subagent for whatever its
-   summary doesn't hold.
+   as a question. When it proposes entries for `Next`, ask about them as one more question, even
+   when it scoped no build, and send what the user agrees to as a settled line, with each `Next`
+   line it reports out of date. Answer questions about the scope yourself, asking that same subagent
+   for whatever its summary doesn't hold.
 
 3. **Record lines.** On approval, name the session, then ask the scope subagent for the build as one
-   line in product terms, its product-observable `Done when` criteria, one pass/fail line each, the
-   `Decided` items the build delivers in full, checked or not, each verbatim, and what it leaves for later builds, one
-   line each with why it waits. The first three are `<record-lines>`; the record itself waits for the
-   plan's approval.
+   line in product terms, its product-observable `Done when` criteria, one pass/fail line each, its
+   `Delivers` and `Reshapes` lines per `Build records` in `.claude/rules/epic-authoring.md`, and what it
+   leaves for later builds, one line each with why it waits. All but the last are `<record-lines>`, with
+   the `Next` entry it builds, if any; the record itself waits for the plan's approval.
 4. **Hand over** the approved scope, with every rule the scoper reported, the user's answer to each
    gap, and its leaves-for-later lines, as `<proposal>`, and the epic's URL as `<epic-url>`.
 

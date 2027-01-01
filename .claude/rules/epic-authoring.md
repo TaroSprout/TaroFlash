@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-31T00:00:00Z
+lastUpdated: 2027-01-01T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 paths:
   - '.claude/rules/task-board-schema.md'
@@ -14,43 +14,29 @@ any epic or board work; the board's fields and Notion mechanics live in
 ## Epics
 
 - **An epic is the running description of one feature — the only plan it has.**
-- **Work is never cut into tickets ahead of time;** each build is scoped from the epic when it
-  starts (`/build <epic>`).
-- **Write an epic's sections into its Notion page body as tabs of one tab view**, in this order:
+- **Work is never cut into tickets ahead of time:** `Next` only names pieces, and each is scoped when
+  its build starts (`/build <epic>`).
+- **Write an epic's sections into its Notion page body as tabs of one tab view**, always all five, in
+  this order:
 
 ```markdown
 <one-line scope>
 
 <tabs>
 <tab>
-Overview
+Next
 </tab>
 <tab>
-Owns
+Sign-off
 </tab>
 <tab>
 Shape
 </tab>
 <tab>
-Current state
-</tab>
-<tab>
-Naming
-</tab>
-<tab>
-Principles
-</tab>
-<tab>
-Mock
-</tab>
-<tab>
-Decided
-</tab>
-<tab>
 Fog
 </tab>
 <tab>
-Graveyard
+About
 </tab>
 </tabs>
 ```
@@ -59,81 +45,121 @@ Graveyard
   replacing it,** then reads the page back to confirm the template's content survived.
 - **Edit a body with targeted `update_content` operations, never `replace_content`.**
 - **Use bullets, never numbered lists,** for anything ordered.
-- **Only `Decided` is a checklist;** every other tab is plain bullets, except a built `Shape` section.
+- **Only `Sign-off` is a checklist;** every other tab is plain bullets.
+
+## The life of a rule
+
+A rule is anything settled about how the feature looks, moves, behaves, or is put together, which
+system owns a piece included.
+
+- **Every rule enters through `Sign-off`, unchecked**, even one the user stated or approved in chat.
+- **A rule is approved from the moment the user checks it**, and the next write to the epic moves it to
+  `Not built` in its `Shape` section, in place of whatever it replaces.
+- **A rule moves to `Built` in the same section when the build that finishes it merges.**
+- **A change to an approved rule is a new `Sign-off` item naming the rule it replaces**, which stays in
+  `Shape` until the user checks the item.
+- **Each rule is written once**, apart from the text a `Replaces:` or `Today:` bullet quotes.
+- **A question, `About` content, a mock's link, and a `Ready for dev` mock's values aren't rules**: each
+  goes straight to its place, with no check.
 
 ## Tabs
 
-- **`Overview`**: why the feature exists, and the whole of it in a few lines.
-- **`Owns`**: one bullet per part only this epic builds and changes, then a `### Neighbours` heading
-  with one bare page mention per epic it shares a boundary with.
-  - **A part is named in exactly one epic's `Owns`.**
-  - **Never state what a neighbour owns** — its own `Owns` tab does.
-  - **A neighbour link goes both ways**, added to both epics in the same edit.
-  - **Every other tab states only how this epic uses a neighbour's part**, never how the part looks,
-    moves, or works.
-    - Bad: Session Game says how far the dealer's bubble slides, when Game Rebuild owns the bubble.
-    - Good: Session Game says when the dealer speaks and what they say.
-  - **An epic with no neighbours leaves the tab out.**
-- **`Shape`**: how the whole feature hangs together, in product terms.
-  - **Group `Shape` under headings, never in tabs of its own.**
-  - **Collapsing a section drops nothing from it.**
-  - **A partly built section keeps the plain form**: its heading, then its bullets.
-  - **A built section that gains something unbuilt goes back to the plain form.**
-  - **A section whose whole content is built takes the built form**: a heading of ✅ and the section's
-    name, a one-line description, then a collapsed toggle labelled `more` holding every other detail.
+- **`Next`**: about five builds to do next, in order, one bullet each: the piece's name, its `Shape`
+  sections, then what it waits on or the record building it.
 
-    ```text
-    ### ✅ Sticker shop
+  ```text
+  - **The stall restocks overnight.** Sticker shop. _In progress, TARO-12._
+  - **A sheet peels open.** Sticker sheets, Moving things.
+  - **Stickers go on a box.** Boxes. _Waits on: its mock._
+  ```
 
-    A stall that sells sticker sheets for fortune.
+  - **An entry holds no criteria, estimate, or ticket, and never restates a rule.**
+  - **An entry is ready when it waits on nothing and no record is building it.**
+  - **The user owns the order and what is in it**: propose an addition or a move, and make one only once
+    the user agrees.
+  - **Two edits need no asking**: updating what an entry waits on or the record building it, and
+    removing an entry whose sections have nothing left to build for its piece.
+  - **With no entries, it holds one line saying what would fill it.**
 
-    <toggle>
-    more
-
-    - The stall opens between sessions.
-    - A bought sheet stays on the stall, marked as owned.
-    </toggle>
-    ```
-
-  - **When a build merges, each `Reshapes` line its record holds is applied to `Shape`.**
-
-- **`Current state`**: where the feature is built, and where the app still differs from `Shape`.
-  - **When a build closes a difference, its bullet is deleted.**
-- **`Naming`**: one bullet per product name or term the epic settles.
-- **`Principles`**: one bullet per limit every future idea has to fit, stated here and nowhere else.
-- **An epic with nothing for `Overview`, `Current state`, `Naming`, or `Principles` leaves that tab
-  out.**
-- **`Mock`**: the mock's link and files, then a `### Values` heading holding every pixel size, ink,
-  and duration, grouped by surface — no other page restates a value.
-  - **Never write a mock's status on the epic** — Figma holds it
-    (→ [Ready for dev](./mock-authoring.md#ready-for-dev)).
-  - **List a marked mock's unready pieces in `Fog`**, never here.
-  - **Add a mock's values only once it's `Ready for dev`.**
-- **`Decided`**: one to-do per decision, its text the decision alone — no question, options, or
-  rationale.
-  - **Unchecked items sit directly in the tab**, with every checked item below them in one collapsed
-    toggle labelled `Checked`, written like `Shape`'s `more`.
-  - **Built items sit in a second collapsed toggle labelled `Done`**, below `Checked` and written the
-    same way, whether checked or not.
-  - **Leave out a toggle that would be empty.**
+- **`Sign-off`**: one to-do per rule waiting on the user's check, its text the rule alone — no question,
+  options, or rationale.
+  - **A new item goes at the end.**
+  - **Only the user checks an item.**
+  - **It holds only to-dos**, never a toggle of checked or finished ones.
   - **An item is one sentence of at most 20 words.**
-  - **An item that needs a second sentence or a second rule is split into separate items.**
+  - **An item that needs a second sentence or a second rule is split into separate items**, unless the
+    rules depend on each other.
     - Bad: `A sticker sheet can be bought once, and once bought it stays in the shop as owned.`
     - Good: `A sticker sheet can be bought once.` and `A bought sheet stays in the shop as owned.`
+  - **Rules that depend on each other, above all ones that apply in an order, are one list under one
+    to-do**, its steps in order, and are never split, there or in `Shape`.
+
+    ```text
+    - [ ] When the stall doesn't fit, these apply in order:
+      - The sheets move closer together, down to 8px apart.
+      - If they still don't fit, the last sheets go to a second shelf. The first shelf never shrinks.
+    ```
+
+  - **A step keeps every condition it depends on**, whatever its length.
+  - **Adding, changing, or moving a step replaces the whole list.**
+  - **An item that replaces approved rules quotes each in a nested bullet**, a list by its first line:
+    `Replaces: <its text>`.
+  - **Dropping a rule that isn't built, with nothing in its place, is the item `Drop this rule.`** over
+    its `Replaces:` bullet; dropping a built one is an item saying what the app does instead.
+  - **An item whose build merged before its check ends in `(built)`**, and moves straight to `Built` once
+    checked.
   - **An item states only what a `Ready for dev` mock can't show** — a rule, a behaviour, scope,
     or how it's built.
     - Bad: `The shop's handbill is black ink on paper.`
     - Good: `Stickers are sold only as whole sheets.`
-  - **A checked item is approved; an unchecked one is proposed and waits on the user.**
-  - **Only the user checks an item.**
-  - **A checked item no single build could finish moves out of `Decided`** — to `Shape`,
-    `Current state`, `Naming`, or `Principles`, or to a repo rule when it holds beyond the epic.
-    - Bad: `The dealer never says "I"` stays in `Decided`, where no build ever delivers it.
-    - Good: it moves to [`dealer-voice`](./dealer-voice.md).
-  - **Outside its `Done` toggle, `Decided` holds only what is not yet built.**
-  - **When a build merges, each item its record delivers moves to the end of `Done`**, its text and
-    checkbox unchanged — after folding it into `Shape` first, if `Shape` doesn't already state it.
-  - **Only a delivered item goes to `Done`**, never one replaced, merged, or moved out of `Decided`.
+  - **A limit every future idea has to fit goes to `Principles` instead, and a rule that holds beyond
+    the epic goes to a repo rule.**
+    - Bad: `The dealer never says "I"` waits in `Sign-off`, where no build ever delivers it.
+    - Good: it goes to [`dealer-voice`](./dealer-voice.md).
+
+- **`Shape`**: one section per part of the feature, the only place an approved rule lives.
+  - **A section is a heading, a one-line description, its `Not built` bullets in view, then a collapsed
+    toggle each for `Built` and `Mock`**, leaving out any of the three that is empty:
+
+    ```text
+    ### Sticker shop
+
+    A stall that sells sticker sheets for fortune.
+
+    **Not built**
+
+    - The stall closes while a session is open.
+      - Today: it stays open.
+
+    <toggle>
+    Built
+
+    - A bought sheet stays in the shop as owned.
+    </toggle>
+
+    <toggle>
+    Mock
+
+    - [Stall, at all five sizes](https://figma.com/…)
+    - Sheets sit 24px apart.
+    </toggle>
+    ```
+
+  - **Where the app does something other than an approved rule says, the rule sits in `Not built`**, with
+    what the app does in a nested `Today:` bullet.
+  - **A list only partly built stays whole in `Not built`**, each built step ending in `(built)`, a mark
+    it drops once the whole list is built.
+  - **A section's heading starts with ✅ when it has `Built` rules and nothing in `Not built`**; other
+    places name it without the ✅.
+  - **A section whose rules bind nearly every build starts its description with `Always read.`**
+  - **`Mock` holds the section's mock links, then every pixel size, ink, and duration** — no other page
+    restates a value.
+  - **A value several sections use goes in a section of its own.**
+  - **Never write a mock's status on the epic** — Figma holds it
+    (→ [Ready for dev](./mock-authoring.md#ready-for-dev)).
+  - **List a marked mock's unready pieces in `Fog`**, never here.
+  - **Add a mock's values only once it's `Ready for dev`.**
+
 - **`Fog`**: one question-shaped bullet per open question in scope, saying why it's still open where
   you know.
   - **Group the bullets under `###` headings by what would clear them**, in this order, leaving out an
@@ -156,14 +182,27 @@ Graveyard
   - **A question the user put off stays under `Later` until the user brings it back.**
   - **`Mock` also lists each piece of a `Ready for dev` mock that isn't ready**, as the mock, then the
     piece: `Table: the shop card`.
-  - **A settled question's bullet is deleted** once it lands in `Shape`, as a `Decided` item, or in a
-    scoped build.
+  - **A settled question's bullet is deleted** once it lands in `Sign-off`, `About`, or a scoped
+    build.
   - **A question about how something already being mocked should look stays out** — the mock answers
     it, and an unready piece's bullet names only the piece.
-- **`Graveyard`**: one line plus why per piece of work ruled past the epic's goal; it never returns.
-  - **A rejected version of a mock stays out.**
+- **`About`**: these `##` headings in this order, leaving out an empty one:
+  - **`Overview`**: why the feature exists, and the whole of it in a few lines.
+  - **`Owns`**: one bullet per part only this epic builds and changes, then a `### Neighbours` heading
+    with one bare page mention per epic it shares a boundary with.
+    - **A part is named in exactly one epic's `Owns`.**
+    - **Never state what a neighbour owns** — its own `Owns` does.
+    - **A neighbour link goes both ways**, added to both epics in the same edit.
+    - **Everything else in the epic states only how it uses a neighbour's part**, never how the part
+      looks, moves, or works.
+      - Bad: Session Game says how far the dealer's bubble slides, when Game Rebuild owns the bubble.
+      - Good: Session Game says when the dealer speaks and what they say.
+  - **`Naming`**: one bullet per product name or term the epic settles.
+  - **`Principles`**: one bullet per limit every future idea has to fit, stated here and nowhere else.
+  - **`Graveyard`**: one line plus why per piece of work ruled past the epic's goal; it never returns.
+    - **A rejected version of a mock stays out.**
 - **Never resolve a taste decision on the user's behalf** — one about something being mocked is
-  settled in the mock, and any other goes to `Decided` unchecked or `Fog`.
+  settled in the mock, and any other goes to `Sign-off` unchecked or `Fog`.
 
 ## New epics
 
@@ -183,13 +222,23 @@ Graveyard
 - **A job with no epic leaves `Epic` blank.**
 - **Its title is the build in one line, in product terms** — the approved scope's or proposal's, or
   what the jam changes.
-- **Its body is the `Done when` lines — approved, or for a jam, what the conversation agreed — as a bulleted list, then a `### Delivers`
-  heading listing each `Decided` item the build delivers in full, checked or not, verbatim, then a
-  `### Reshapes` heading listing each `Shape` edit the build makes, as the new text and the text it
-  replaces,** and nothing else.
-- **A build that delivers no whole `Decided` item has no `Delivers` heading;** one that leaves
-  `Shape` accurate has no `Reshapes` heading.
+- **Its body is the `Done when` lines — approved, or for a jam, what the conversation agreed — as a
+  bulleted list, then its `### Delivers` and `### Reshapes` headings,** leaving out an empty one, and
+  nothing else.
+- **`Delivers` lists each rule the build finishes, verbatim**, whether it is in `Not built` or still
+  unchecked in `Sign-off`.
+  - **For a list it finishes only part of, it gives the list's first line with just the steps it
+    finishes.**
+- **`Reshapes` lists each approved rule whose wording the build itself makes wrong**, as the new text and
+  the text it replaces, such as a refactor that moves a piece to another system.
+  - **A rule the user changed is never a `Reshapes` line**: it is a `Sign-off` item, in `Delivers`.
+  - **The new text stays out of the epic until the build merges**, then enters `Sign-off` like any other
+    rule.
 - **Set `Status` to `Review` and `PR` to its URL when the build's PR opens.**
 - **Set `Status` to `Done` when the build's PR merges.**
 - **Set `Finished Date` to the build's PR merge date.**
 - **Set `Status` to `Won't Do` when the build is abandoned or its PR closes unmerged.**
+
+## Spokes
+
+- [`old-layout`](./epic-authoring/old-layout.md) — an epic with a `Decided` tab

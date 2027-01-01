@@ -1,21 +1,32 @@
 Choose the next build from the epic at <epic-url>.
 
-Read the epic per `.claude/skills/epic/read.md`, with `<base>` as the base branch, and follow its
-`Ownership` and `Fog` rules.
+Read the epic per `For one build` in `.claude/skills/epic/read.md`, with `<base>` as the base branch, and
+follow its `What counts`, `Ownership`, and `Fog` rules.
 
-- **Read every linked mock's status from Figma**, per `Ready for dev` in
+- **Read the status of every mock of each piece you weigh from Figma**, per `Ready for dev` in
   `.claude/rules/mock-authoring.md`.
-- **Buildable** means owned by this epic, not yet on `<base>`, and described by `Shape`, a
-  `Ready for dev` mock, or a checked `Decided` item. An unchecked `Decided` item, a mock that isn't `Ready for dev`, and anything in
-  `Fog` or `Graveyard` are not buildable.
+- **Buildable** means owned by this epic, not yet on `<base>`, and described by an approved rule or a
+  `Ready for dev` mock. An unchecked `Sign-off` item, a rule one would replace, a mock that isn't
+  `Ready for dev`, and anything in `Fog` or `Graveyard` are not buildable.
 - **A `Ready for dev` mock with a piece named in `Fog` is buildable except for that piece.**
 - **Work that puts something on screen is buildable only from a `Ready for dev` mock of it**, even
-  when `Shape`, `Values`, or a checked `Decided` item describes it.
+  when a rule or a listed value describes it.
 - **Scope nothing that breaks `Principles`**, and name things as `Naming` does.
-- **The piece asked for is `<piece>`.** When it names one, scope that piece and no other; when it is
-  `none`, pick one.
-- **Another job is already on each of these**: <taken>. Pick a piece that touches none of them; when
-  every piece does, pick the one that overlaps least and name the overlap. When the piece asked for
+- **The piece asked for is `<piece>`.** When it names one, by a `Next` entry's name or in the user's own
+  words, scope that piece and no other; when it is `none`, take the first ready entry in `Next` that no
+  other job touches.
+- **Check what an entry waits on yourself**: one is ready when nothing blocks it and no build record in
+  progress is building it, whatever its line says. Report each line that is out of date.
+- **Propose entries for `Next` when fewer than three are ready**, a first order when it has none:
+  - **Read every section's `Not built` and all of `Fog` first.**
+  - **Order them by what has to land before the most other remaining work**, breaking ties toward
+    foundations over polish, and bring the tab to about five.
+  - **Give each as `.claude/rules/epic-authoring.md` writes one**, with its place in the order, and leave
+    every entry already there where it is.
+  - **When no piece was asked for and no entry already there is ready, scope the first ready one you
+    propose.**
+- **Another job is already on each of these**: <taken>. When every ready
+  entry touches one, take the one that overlaps least and name the overlap. When the piece asked for
   does, scope it and name the overlap.
 - **A piece that waits only on code in an open PR isn't blocked** — scope it on that PR's branch and
   name the PR.
@@ -23,11 +34,9 @@ Read the epic per `.claude/skills/epic/read.md`, with `<base>` as the base branc
   that isn't on `<base>`.
 - **A `Play` or `Numbers` question never blocks the thing its answer has to come from**, such as what the
   user has to try.
-- **When no piece was asked for, pick the one that has to land before the most other remaining work
-  from the buildable pieces that aren't blocked**, breaking ties toward foundations over polish.
-- **List each blocked piece that would have come ahead of it**, one line each, with what it waits on:
-  the fog, the mock, or the neighbour's part and the epic that owns it. Skip this when a piece was
-  asked for.
+- **List each entry you passed over**, one line each, with what it waits on: the fog, the mock, the check,
+  the neighbour's part and the epic that owns it, or the job on it. Skip this when a piece was asked
+  for.
 - **Scope no build only when the piece asked for is blocked or not buildable, or, with none asked for,
   when every remaining piece is blocked.** Say which, and why.
 - **When you scope no build, name the patch of fog that blocks the piece asked for**, or with none asked
@@ -35,7 +44,7 @@ Read the epic per `.claude/skills/epic/read.md`, with `<base>` as the base branc
   and what waits on it.
 - **When you scope no build, list apart from that patch**, for the piece asked for or else for the whole
   epic, each mock that is missing or isn't `Ready for dev`, with what waits on it, and each unchecked
-  `Decided` item that needs only the user's check.
+  `Sign-off` item that needs only the user's check.
 - **When you scope no build, list each neighbour's part a piece waits on**: the part, the epic that
   owns it, and that epic's build record for it when one is `In Progress` or `Review`.
 - **Scope a design the app's guards already pass.** For every file the build touches, read each
@@ -53,7 +62,8 @@ Read the epic per `.claude/skills/epic/read.md`, with `<base>` as the base branc
 - **Find the chosen build's rules and gaps** per `Rules and gaps` in `.claude/skills/epic/read.md`. A
   gap never blocks the build: the user settles it at sign-off.
 
-Summarize the build you chose, how it works, its rules, its gaps, and the blocked pieces ahead of it,
-or what blocks it when you scope no build. How it works is the main system or design idea the build
-rests on, which part owns what, and what it replaces, in plain words that explain each named system.
+Summarize the build you chose, how it works, its rules, its gaps, and the entries you passed
+over, or what blocks it when you scope no build. How it works is the main system or design idea the build
+rests on, which part owns what, and what it replaces, in plain words that explain each named system. Give
+your proposal for `Next` apart, when you have one.
 Write nothing to Notion or the repo.
