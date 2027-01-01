@@ -1,8 +1,12 @@
+import type { Stops } from './selected-stop'
 import type { TrackPosition } from './track-position'
+
+type PassingOptions = { position: TrackPosition; stops: Stops; onPass?: () => void }
 
 const REACHED_WITHIN = 0.05
 
-export function passingStops(position: TrackPosition, onPass?: () => void) {
+export function passingStops({ position, stops, onPass }: PassingOptions) {
+  let laid = stops()
   let passed = nearest()
 
   function nearest(): number {
@@ -15,6 +19,13 @@ export function passingStops(position: TrackPosition, onPass?: () => void) {
     passed = nearest()
   }
 
+  function takeInStops() {
+    const before = laid
+    laid = stops()
+
+    if (!isSameRow(before, laid)) restart()
+  }
+
   function check() {
     const at = position.at()
     const reached = stopReached(at, passed)
@@ -25,7 +36,7 @@ export function passingStops(position: TrackPosition, onPass?: () => void) {
     onPass?.()
   }
 
-  return { restart, check }
+  return { restart, takeInStops, check }
 }
 
 export function stopReached(at: number, passed: number): number {
@@ -36,4 +47,8 @@ export function stopReached(at: number, passed: number): number {
   if (going_down < passed) return going_down
 
   return passed
+}
+
+function isSameRow(before: readonly string[], now: readonly string[]): boolean {
+  return before.length === now.length && before.every((id, stop) => id === now[stop])
 }

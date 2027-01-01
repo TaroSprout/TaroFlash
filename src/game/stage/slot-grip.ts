@@ -41,5 +41,10 @@ export function slotGrip({ position, selection, pull, slide }: SlotGripOptions) 
     slide.slideInto(stop, { speed })
   }
 
-  return { hold, pullTo, letGo }
+  function step(by: number) {
+    pull.release()
+    slide.slideInto(selected_stop.value + by)
+  }
+
+  return { hold, pullTo, letGo, step }
 }

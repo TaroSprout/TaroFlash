@@ -4,7 +4,7 @@ import { onWallClock } from '@/utils/motion/wall-clock'
 
 type Start = { from: number; speed: number; snap: number }
 
-type Launch = Start & { onMove: (away: number) => void }
+type Launch = Start & { onMove: (away: number, speed: number) => void }
 
 const STEPS_PER_SECOND = 240
 const LONGEST_SECONDS = 3
@@ -24,7 +24,9 @@ export function springHome({ onMove, ...start }: Launch) {
     onUpdate: () => {
       const away = pointOn(path, played.step)
 
-      onMove(away)
+      const speed = speedOn(path, played.step)
+
+      onMove(away, speed)
     }
   })
 
@@ -52,6 +54,13 @@ export function springPath({ from, speed, snap }: Start): number[] {
 
 function isAtRest(away: number, velocity: number): boolean {
   return Math.abs(away) < AT_REST.away && Math.abs(velocity) < AT_REST.speed
+}
+
+function speedOn(path: number[], step: number): number {
+  const last_step = path.length - 1
+  const after = Math.min(Math.floor(step) + 1, last_step)
+
+  return (path[after] - path[after - 1]) * STEPS_PER_SECOND
 }
 
 function pointOn(path: number[], step: number): number {
