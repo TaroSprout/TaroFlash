@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-12-29T00:00:00Z
+lastUpdated: 2027-01-01T00:00:00Z
 paths:
   - 'src/game/**'
   - 'src/locales/*.json'
@@ -8,8 +8,8 @@ paths:
 # Dealer voice
 
 **Owns how the dealer's lines are drafted.** Reaches you in game code and locale strings; read it by
-name before drafting a dealer line in a mock or an epic. When the dealer speaks, and about what,
-lives in The Run epic. Shared principles: [`authoring`](./authoring.md).
+name before drafting a dealer line in a mock or an epic. Who the dealer is, when they speak, and
+what they say live in The Dealer epic (EPIC-96). Shared principles: [`authoring`](./authoring.md).
 
 - **These rules shape the options you offer, never settle a line** — who signs off copy is in
   [`CLAUDE.md`](../../CLAUDE.md).
