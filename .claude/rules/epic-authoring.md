@@ -203,8 +203,8 @@ system owns a piece included.
     - **A neighbour link goes both ways**, added to both epics in the same edit.
     - **Everything else in the epic states only how it uses a neighbour's part**, never how the part
       looks, moves, or works.
-      - Bad: Session Game says how far the dealer's bubble slides, when Game Rebuild owns the bubble.
-      - Good: Session Game says when the dealer speaks and what they say.
+      - Bad: The Run says how far the dealer's bubble slides, when Game Rebuild owns the bubble.
+      - Good: The Run says when the dealer speaks and what they say.
   - **`Naming`**: one bullet per product name or term the epic settles.
   - **`Principles`**: one bullet per limit every future idea has to fit that no build delivers, stated
     here and nowhere else.
