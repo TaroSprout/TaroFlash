@@ -75,9 +75,12 @@ Before anything else, whatever you were sent for, on the epic above and on every
 - **A line marked `Reshape`**, a rule whose wording the current build itself makes wrong → the current
   build record's `Reshapes`, never the epic; it reaches `Sign-off` when the build merges.
 - **Feedback on how a mock looks** → follow `Tabs` in `epic-authoring.md`.
-- **A new mock, or one newly marked `Ready for dev`** → `Mock` in each `Shape` section it draws, its
-  values in only one, and each piece the user names as not ready → `Fog`, under `Mock`.
-- **A finished piece of a mock** → delete its `Fog` bullet, and add its values to the section's `Mock`.
+- **A new mock, or one newly marked `Ready for dev`** → its link in the `Mock` tab, its values there too
+  once it's marked, and each piece the user names as not ready → `Fog`, under its `Mock` heading.
+  - **Add a `Shape` section for it to name when none fits.**
+- **A finished piece of a mock** → delete its `Fog` bullet, and add its values to the `Mock` tab.
+- **A changed value of a `Ready for dev` mock** → edit it in place in the `Mock` tab.
+  - **Add to its group's label any `Shape` section that newly uses it.**
 - **An approved rule the app turns out not to follow** → move it to `Not built`, with what the app does as
   `Today:`.
 - **An approved rule the app turns out to follow already** → move it to `Built`.

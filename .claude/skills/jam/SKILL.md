@@ -72,4 +72,5 @@ Follow [Keep the epic in sync](../epic/core.md#keep-the-epic-in-sync) for the wh
 conversation. Send these as settled lines too:
 
 - **A new mock, or one newly marked `Ready for dev`**, with each piece the user says isn't ready.
+- **A changed value of a `Ready for dev` mock.**
 - **An in-scope question the conversation raises and leaves open**, marked as open.
