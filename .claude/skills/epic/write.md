@@ -6,6 +6,11 @@ Settled since the last write:
 
 <settled>
 
+What the user said since the last check, in their own words. Text in front of a message is what it
+answers, and `[still weighing]` marks an idea that isn't settled:
+
+<messages>
+
 Record work:
 
 <record-work>
@@ -20,7 +25,7 @@ An epic of `none` has no page: skip every step about one. Before writing, read
 `.claude/rules/task-board-schema.md`, then the epic per `.claude/skills/epic/read.md`. Read
 `.claude/rules/mock-authoring.md` when a settled line is about a mock, and
 `.claude/rules/dealer-voice.md` when one holds a dealer line. Do the settled lines first, in
-order, then the record work. Where either is `none`, skip it.
+order, then the record work, then [check the messages](#check-the-messages). Skip whichever is `none`.
 
 ## Never guess
 
@@ -113,6 +118,24 @@ After the last other edit to an epic's page, whatever the edit was for, sort its
   blocking question is gone, but never one the user put off.
 - **Leave a bullet you can't place confidently where it is, and return it as a question.**
 
+## Check the messages
+
+After every other write, compare each rule, decision, and question in the user's messages with the
+settled lines and what the epic now says:
+
+- **List each one they don't cover under `Not recorded`**, quoting the user, with what is missing.
+- **A line that says less than the user did doesn't cover it**: what happens, to which things, how,
+  and in what order all have to be there.
+  - Bad: `Things on the table clear the pouch.` counted as covering "start centered and move down
+    independently".
+  - Good: that message listed under `Not recorded`, since no line says things start centered or move
+    down, each on its own.
+- **A question is covered when a line answers it or `Fog` holds it.**
+- **Never write an entry to Notion yourself**, however clear it is.
+- **Leave out** anything a later message changed, an idea marked `[still weighing]`, a one-off request
+  such as opening a PR or explaining the code, feedback a mock already holds, and anything you already
+  return as a question.
+
 ## Report
 
 Read back every write per `task-board-schema.md`, and write nothing to the repo. Then report:
@@ -122,3 +145,4 @@ Read back every write per `task-board-schema.md`, and write nothing to the repo.
 - **Each `Play` question a merged build made ready to try**, with what to try.
 - **Each write that didn't land.**
 - **Each question for the user**, with the line it came from.
+- **`Not recorded`**, as its own heading, or that every message is covered.

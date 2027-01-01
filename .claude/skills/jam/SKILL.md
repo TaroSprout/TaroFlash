@@ -8,7 +8,7 @@ arguments:
     description: The Epic Board epic, by name or URL, to work on and keep up to date. Required.
   - name: prompt
     description: What to work on — anything. Without it, the skill reads the epic and asks.
-lastUpdated: 2026-12-31T00:00:00Z
+lastUpdated: 2027-01-01T00:00:00Z
 ---
 
 ## Args
@@ -37,10 +37,15 @@ lastUpdated: 2026-12-31T00:00:00Z
 - **Never ask whether to record something in the epic** — record what is settled and relevant, and say so
   in a few words at most.
 - **Ask for a decision only when it is in scope for the current topic and the work can't move on without
-  it.** Make smaller calls yourself and state them. Never end a reply with a list of open decisions.
+  it.** Make smaller calls yourself and state them. Never end a reply with a list of open decisions. A
+  gap found [before changing code](#changing-code) is the exception to all three.
 - **The conversation has no fixed end** — no sign-off steps, and no PR until the user asks for one.
 
 ## Changing code
+
+**Before the first code change on an epic, find the change's
+[rules and gaps](../epic/read.md#rules-and-gaps)**, and ask about every gap, numbered and with a
+recommended answer. Build nothing a gap bears on until the user answers it.
 
 [Claim](../job/core.md#claim) right before the first code change: a record of kind `Jam`, its title
 what the change does, its lines what the conversation agreed. Talk and mocks need no claim. Have the
