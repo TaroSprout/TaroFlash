@@ -62,7 +62,7 @@ export function useTableScene({ box_row, starts_on, goTo }: Table): Scene {
   function openBox() {
     const { id: box_id } = boxes.value[across.selected_stop.value]
 
-    emitSfx('ui.select')
+    emitSfx('box.open')
     goTo({ at: 'box', box_id })
   }
 

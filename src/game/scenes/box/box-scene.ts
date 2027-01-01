@@ -7,6 +7,7 @@ import { studySpot } from '@/game/scenes/table/box-spots'
 import type { Arrangement, Ride, StageObject, TableSpace } from '@/game/stage'
 import type { GoTo, Scene, SceneAction } from '@/game/use-game'
 import { t } from '@/i18n'
+import { emitSfx } from '@/sfx/bus'
 import { boxesIconPlacement } from './opened-spots'
 
 type OpenedBox = { box_row: BoxRow; box_id: string; goTo: GoTo }
@@ -14,7 +15,7 @@ type OpenedBox = { box_row: BoxRow; box_id: string; goTo: GoTo }
 export function useBoxScene({ box_row, box_id, goTo }: OpenedBox): Scene {
   const { boxes, space, down, row } = box_row
 
-  box_row.standAt({ depth: 'box', box_id, onLeave: () => goTo({ at: 'table', box_id }) })
+  box_row.standAt({ depth: 'box', box_id, onLeave: closeBox })
 
   const opened_stop = computed(() => boxes.value.findIndex(({ id }) => id === box_id))
 
@@ -35,6 +36,11 @@ export function useBoxScene({ box_row, box_id, goTo }: OpenedBox): Scene {
       onPress: () => goTo({ at: 'session', box_id })
     }
   })
+
+  function closeBox() {
+    emitSfx('box.close')
+    goTo({ at: 'table', box_id })
+  }
 
   function boxObjects(): StageObject[] {
     const laid = row.value

@@ -154,10 +154,10 @@ describe('box scene', () => {
 
     await finishMoves()
     expectOpened('Biology')
-    expect(firstArgs(emitSfx)).toEqual(['ui.select'])
+    expect(firstArgs(emitSfx)).toEqual(['box.open'])
   })
 
-  test('the ornament leads back to the row, settled on the same box, in silence', async () => {
+  test('the ornament leads back to the row, settled on the same box, with its own sound', async () => {
     const before = row()
     await openBiology()
 
@@ -168,7 +168,7 @@ describe('box scene', () => {
     await finishMoves()
     expect(row()).toEqual(before)
     expect(game.place.value).toEqual({ at: 'table', box_id: 'biology' })
-    expect(emitSfx).not.toHaveBeenCalled()
+    expect(firstArgs(emitSfx)).toEqual(['box.close'])
   })
 
   test.each([
@@ -203,14 +203,14 @@ describe('box scene', () => {
     await finishMoves()
 
     expectOpened('Biology')
-    expect(firstArgs(emitSfx)).toEqual(['ui.select'])
+    expect(firstArgs(emitSfx)).toEqual(['box.open'])
   })
 
   test.each([
     ['the opened box', () => objectOf('Biology').element],
     ['the ornament', () => icon().element],
     ['the cloth', () => stage.root.element]
-  ])('a swipe down from %s goes back to the same box, in silence', async (_, start) => {
+  ])('a swipe down from %s goes back to the same box, with one sound', async (_, start) => {
     const before = row()
     await openBiology()
 
@@ -219,7 +219,7 @@ describe('box scene', () => {
 
     await finishMoves()
     expect(row()).toEqual(before)
-    expect(emitSfx).not.toHaveBeenCalled()
+    expect(firstArgs(emitSfx)).toEqual(['box.close'])
   })
 
   test('the boxes carry on from where they were let go, on the same move', async () => {

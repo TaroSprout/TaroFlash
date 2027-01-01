@@ -32,6 +32,13 @@ describe('roleDef', () => {
     })
   })
 
+  test('box.pass plays its own set of piece moves, undebounced', () => {
+    const { sound, debounce } = roleDef('box.pass')
+
+    expect(sound).toEqual([1, 2, 3, 4, 5].map((n) => `piece_move_${n}`))
+    expect(debounce).toBe(0)
+  })
+
   test.each(['ui.hover', 'ui.focus'])('%s keeps its sound file volume', (role) => {
     expect(roleDef(role).volume).toBeUndefined()
   })
