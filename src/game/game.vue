@@ -46,8 +46,8 @@ const obstacle = computed(() =>
   space.value && has_pouch.value ? pouchObstacle(space.value, pouch_slide.value) : NO_OBSTACLE
 )
 
-function isCovered(spot: Spot): boolean {
-  return space.value !== null && isOnPouch(spot, space.value, pouch_slide.value.down)
+function isCovered(spot: Spot, slid: number): boolean {
+  return space.value !== null && isOnPouch(spot, space.value, slid)
 }
 </script>
 

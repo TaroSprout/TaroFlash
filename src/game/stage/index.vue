@@ -10,7 +10,7 @@ type GameStageProps = {
   arrangement: Arrangement
   row?: Row | null
   obstacle?: Obstacle
-  isCovered?: (spot: Spot) => boolean
+  isCovered?: (spot: Spot, slid: number) => boolean
 }
 
 const {
@@ -67,7 +67,9 @@ function scroll(event: WheelEvent) {
 }
 
 function isUnderCover({ clientX, clientY }: MouseEvent): boolean {
-  return isCovered({ x: clientX, y: clientY })
+  const { slid } = slide.now()
+
+  return isCovered({ x: clientX, y: clientY }, slid)
 }
 </script>
 
