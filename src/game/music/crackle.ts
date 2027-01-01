@@ -22,19 +22,17 @@ export function* playCrackle(random: Random): Generator<Step<Spark>> {
 }
 
 function burst(random: Random): Spark[] {
-  const length = 1 + Math.floor(random() ** 2 * MOST_SPARKS)
+  const more_sparks = random() ** 2 * MOST_SPARKS
+  const length = 1 + Math.floor(more_sparks)
   const pan = between(PAN, random)
   let next_at = random() * SLOT
 
   return Array.from({ length }, () => {
     const at = next_at
     next_at += between(GAP, random)
+    const pick = random() * SPARK_CLIPS
+    const loudness = between(LOUDNESS, random)
 
-    return {
-      at,
-      clip: Math.floor(random() * SPARK_CLIPS),
-      loudness: between(LOUDNESS, random),
-      pan
-    }
+    return { at, clip: Math.floor(pick), loudness, pan }
   })
 }
