@@ -25,7 +25,10 @@ const placed_counts = computed(() => {
 </script>
 
 <template>
-  <div data-testid="game-fixtures" class="pointer-events-none absolute inset-0">
+  <div
+    data-testid="game-fixtures"
+    class="pointer-events-none absolute inset-0 translate-y-(--obstacle-slide,0px)"
+  >
     <div v-if="has_pouch" data-testid="game-fixtures__pouch" class="absolute" :style="pouch_style">
       <pouch />
     </div>

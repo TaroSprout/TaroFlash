@@ -1,14 +1,17 @@
 import { useMotionStore } from '@/stores/motion'
 import type { Arrangement, RestingObject, StageObject } from './arrangement'
 import { moverOf, type Mover } from './mover'
+import type { ObstacleSlide } from './obstacle'
+import { ridersPast } from './riders'
 import { tracksOf } from './row-geometry'
 import type { Track } from './track'
 
 export type Director = ReturnType<typeof useDirector>
 
-export function useDirector() {
+export function useDirector(obstacle: ObstacleSlide) {
   const motion = useMotionStore()
   const movers = new Map<string, Mover>()
+  const riders = ridersPast(obstacle)
 
   let ridden: readonly Track[] = []
 
@@ -23,7 +26,7 @@ export function useDirector() {
 
     if (!(el instanceof HTMLElement)) return
 
-    const mover = moverOf(el, motion)
+    const mover = moverOf(el, motion, riders)
     movers.set(id, mover)
   }
 

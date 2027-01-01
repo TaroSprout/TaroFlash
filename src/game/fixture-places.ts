@@ -12,10 +12,11 @@ import {
   POUCH_SIZE
 } from './components/pouch/size'
 import type { Box } from './overlap'
-import type { Spot, TableSpace } from './stage'
+import type { PouchSlide } from './pouch-slide'
+import type { Obstacle, Spot, TableSpace } from './stage'
 import type { SceneCounts, SceneLine } from './use-game'
 
-type DrawnFixtures = { has_pouch: boolean; counts: SceneCounts | null }
+type DrawnFixtures = { has_pouch: boolean; counts: SceneCounts | null; slid_down: number }
 
 const POUCH_RIGHT = -65
 const POUCH_TOP = -28
@@ -57,6 +58,16 @@ export function pouchCorner(space: TableSpace): Spot {
   }
 }
 
+export function pouchObstacle(space: TableSpace, slide: PouchSlide): Obstacle {
+  const { x, y } = pouchCorner(space)
+
+  return { left: x - POUCH_GAP, bottom: y + POUCH_GAP, ...slide }
+}
+
+function slidDown(box: Box, by: number): Box {
+  return { ...box, top: box.top + by, bottom: box.bottom + by }
+}
+
 function pouchBox(space: TableSpace): Box {
   const top = pouchTop(space)
   const bottom = top + COUNT_BELOW_POUCH_TOP.fortune + FORTUNE_ICON_HEIGHT / 2
@@ -73,17 +84,18 @@ function numberBox(kind: CountKind, count: number, space: TableSpace): Box {
   return { left, right: space.width, top, bottom: top + COUNT_NUMBER_HEIGHT }
 }
 
-export function fixtureBoxes(space: TableSpace, { has_pouch, counts }: DrawnFixtures): Box[] {
+export function fixtureBoxes(space: TableSpace, drawn: DrawnFixtures): Box[] {
+  const { has_pouch, counts, slid_down } = drawn
   const pouch_boxes = has_pouch ? [pouchBox(space)] : []
   const number_boxes = counts ? COUNT_KINDS.map((kind) => numberBox(kind, counts[kind], space)) : []
 
-  return [...pouch_boxes, ...number_boxes]
+  return [...pouch_boxes, ...number_boxes].map((box) => slidDown(box, slid_down))
 }
 
-export function isOnPouch({ x, y }: Spot, space: TableSpace): boolean {
+export function isOnPouch({ x, y }: Spot, space: TableSpace, slid_down: number): boolean {
   const { left, bottom } = pouchBox(space)
 
-  return x >= left && y <= bottom
+  return x >= left && y <= bottom + slid_down
 }
 
 function lineRight(space: TableSpace) {
