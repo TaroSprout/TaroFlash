@@ -32,7 +32,7 @@ export function useSlottedTrack(options: SlottedTrackOptions) {
     onMove: passing.check
   })
   const grip = slotGrip({ position, selection, pull, slide })
-  const { selected_stop, selected_id, stopOf, lastStop } = selection
+  const { selected_stop, selected_id, lastStop } = selection
 
   function isLast(way: number): boolean {
     const next = selected_stop.value + way
@@ -43,16 +43,6 @@ export function useSlottedTrack(options: SlottedTrackOptions) {
   function settleOn(stop: number, onArrive?: () => void) {
     pull.release()
     slide.slideInto(stop, { onArrive })
-  }
-
-  function startOn(id: string) {
-    const stop = stopOf(id)
-
-    if (stop < 0 || stop === selected_stop.value) return
-
-    pull.release()
-    slide.sitOn(stop)
-    passing.restart()
   }
 
   function goBack() {
@@ -83,7 +73,6 @@ export function useSlottedTrack(options: SlottedTrackOptions) {
     letGo,
     settleOn,
     step,
-    startOn,
     goBack,
     takeInStops
   }

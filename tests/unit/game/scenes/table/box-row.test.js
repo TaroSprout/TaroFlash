@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { boxLooks } from '@/game/scenes/box-row'
+import { boxLooks } from '@/game/scenes/table/box-row'
 import { awaySpot, openedBoxSpot } from '@/game/scenes/box/opened-spots'
 import { rowSpots } from '@/game/scenes/table/box-spots'
 

@@ -36,7 +36,7 @@ export function passingStops({ position, stops, onPass }: PassingOptions) {
     onPass?.()
   }
 
-  return { restart, takeInStops, check }
+  return { takeInStops, check }
 }
 
 export function stopReached(at: number, passed: number): number {

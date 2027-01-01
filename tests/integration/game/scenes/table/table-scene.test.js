@@ -3,7 +3,6 @@ import { gsap } from 'gsap'
 import { nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
 import { LID_RISE } from '@/game/components/box/size'
-import { useBoxRow } from '@/game/scenes/box-row'
 import { useTableScene } from '@/game/scenes/table/table-scene'
 import { emitSfx } from '@/sfx/bus'
 import { registerMotionEases } from '@/utils/motion/eases'
@@ -100,11 +99,8 @@ async function tap(name) {
 }
 
 function layTable(starts_on) {
-  const laid = GameStage.mount_scene(() => {
-    const box_row = useBoxRow({ boxes, space })
-
-    return useTableScene({ box_row, starts_on, goTo })
-  })
+  const opens_at = { at: 'table', box_id: starts_on }
+  const laid = GameStage.mount_scene(() => useTableScene({ boxes, space, opens_at, goTo }))
 
   stage = laid.stage
   scene = laid.scene
@@ -136,17 +132,17 @@ describe('table scene', () => {
 
     await tap('Chinese')
 
-    expect(goTo.mock.calls).toEqual([[{ at: 'box', box_id: 'chinese' }]])
+    expect(scene.place.value).toEqual({ at: 'box', box_id: 'chinese' })
     expect(firstArgs(emitSfx)).toEqual(['box.open'])
   })
 
   test('a tap on another box slides it to the centre, then opens it', async () => {
     await tap('Guitar')
-    expect(goTo).not.toHaveBeenCalled()
+    expect(scene.place.value).toEqual({ at: 'table', box_id: 'guitar' })
 
     await finishMoves()
 
-    expect(goTo.mock.calls).toEqual([[{ at: 'box', box_id: 'guitar' }]])
+    expect(scene.place.value).toEqual({ at: 'box', box_id: 'guitar' })
     expect(firstArgs(emitSfx)).toEqual(['box.pass', 'box.open'])
   })
 
@@ -157,7 +153,7 @@ describe('table scene', () => {
     grabCloth(CENTRE)
     await finishMoves()
 
-    expect(goTo).not.toHaveBeenCalled()
+    expect(scene.place.value.at).toBe('table')
   })
 
   test('starting on a box, opens settled there in silence', () => {
@@ -184,7 +180,7 @@ describe('table scene', () => {
     await finishMoves()
 
     expect(Math.abs(lookOf('Biology').x - CENTRE)).toBeLessThan(30)
-    expect(goTo).not.toHaveBeenCalled()
+    expect(scene.place.value).toEqual({ at: 'table', box_id: 'biology' })
   })
 
   test.each([
@@ -196,6 +192,23 @@ describe('table scene', () => {
     await expectSettlesOn(name)
     expect(firstArgs(emitSfx)).toEqual(['box.pass'])
   })
+
+  test.each([
+    ['a normal swipe', 50, 'biology'],
+    ['a hard flick', 20, 'guitar']
+  ])(
+    '%s names the box it lands on as it is let go, still on the table',
+    async (_, takes, box_id) => {
+      dragTo('Chinese', CENTRE - 100, { takes }).up()
+      expect(moves()).not.toEqual([])
+      expect(scene.place.value).toEqual({ at: 'table', box_id })
+
+      await finishMoves()
+
+      expect(scene.place.value).toEqual({ at: 'table', box_id })
+      expect(goTo).not.toHaveBeenCalled()
+    }
+  )
 
   test('a hard flick past a box plays one tick for each box as it crosses the centre', async () => {
     dragTo('Chinese', CENTRE - 100, { takes: 20 }).up()

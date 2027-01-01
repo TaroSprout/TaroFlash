@@ -52,13 +52,6 @@ export function useSlotSlide(options: SlotSlideOptions) {
     settling.play(tween)
   }
 
-  function sitOn(stop: number) {
-    settling.stop()
-    selection.select(stop)
-    away = 0
-    position.moveTo(stop)
-  }
-
   function moveAway(next: number, speed = 0) {
     away = next
     moving_at = speed
@@ -80,5 +73,5 @@ export function useSlotSlide(options: SlotSlideOptions) {
     arrived?.()
   }
 
-  return { slideInto, sitOn, draw }
+  return { slideInto, draw }
 }

@@ -30,13 +30,9 @@ export function useSelectedStop({ stops, starts_on, keepsGone = () => false }: S
     if (!keepsGone()) chosen_id.value = ids.value[selected_stop.value]
   }
 
-  function stopOf(id: string): number {
-    return ids.value.indexOf(id)
-  }
-
   function lastStop(): number {
     return ids.value.length - 1
   }
 
-  return { selected_stop, selected_id, select, takeInStops, stopOf, lastStop }
+  return { selected_stop, selected_id, select, takeInStops, lastStop }
 }
