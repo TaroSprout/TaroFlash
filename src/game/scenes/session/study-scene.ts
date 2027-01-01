@@ -1,21 +1,19 @@
 import { computed, type Ref } from 'vue'
 import Flashcard from '@/game/components/flashcard.vue'
-import type { CardFace, Session, SessionInput } from '@/game/session/machine'
-import type { Arrangement, Placement, StageObject, SwipeDirection, TableSpace } from '@/game/stage'
-import { emitSfx } from '@/sfx/bus'
+import type { Arrangement, Placement, StageObject } from '@/game/stage'
 import { loadoutCards } from './loadout'
+import { useStudyActions, type Studying } from './study-actions'
 import { journeyTo, STUDY_DRAG } from './study-moves'
 import { placementOf, spotOf, type StudySpot } from './study-spots'
 
-export type StudyScene = {
-  session: Readonly<Ref<Session>>
-  send: (input: SessionInput) => void
+export type StudyScene = Studying & {
   cards: readonly Card[]
-  space: Readonly<Ref<TableSpace | null>>
   is_hand_open: Readonly<Ref<boolean>>
 }
 
 export function useStudyScene({ session, send, cards, space, is_hand_open }: StudyScene) {
+  const { gestures } = useStudyActions({ session, send, space })
+
   const arrangement = computed<Arrangement>(() => {
     const table = space.value
 
@@ -46,28 +44,7 @@ export function useStudyScene({ session, send, cards, space, is_hand_open }: Stu
 
     const { side } = session.value.face
 
-    return { ...card, props: { ...props, side }, ...actionsOn(id, side) }
-  }
-
-  function actionsOn(card_id: string, side: CardFace['side']) {
-    return {
-      drag: STUDY_DRAG,
-      onTap: () => flip(side),
-      onSwipe: (direction: SwipeDirection) => answer(card_id, direction),
-      onAim: () => emitSfx('gesture.zone-cross')
-    }
-  }
-
-  function flip(side: CardFace['side']) {
-    emitSfx(side === 'prompt' ? 'card.flip-away' : 'card.flip-back')
-    send({ type: 'flip' })
-  }
-
-  function answer(card_id: string, direction: SwipeDirection) {
-    const passed = direction === 'right'
-
-    send({ type: 'answer', card_id, passed })
-    emitSfx(passed ? 'card.grade-good' : 'card.grade-again')
+    return { ...card, props: { ...props, side }, drag: STUDY_DRAG, ...gestures.value }
   }
 
   return arrangement
