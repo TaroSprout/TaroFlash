@@ -83,7 +83,7 @@ Before anything else, whatever you were sent for, on the epic above and on every
 - **An approved rule the app turns out to follow already** → move it to `Built`.
 - **An addition or a move the user agreed to for `Next`** → `Next`, in the place they agreed.
 - **A product name or term** → `Naming`.
-- **A limit every future idea has to fit** → `Principles`.
+- **A limit no build delivers** (`Principles` in `epic-authoring.md`) → `Principles`.
 - **Work ruled past the epic's goal** → `Graveyard`.
 - **A change to who owns a part** → `Owns`, in both epics.
 - **An in-scope question left open** → `Fog`, under the heading for what it waits on.

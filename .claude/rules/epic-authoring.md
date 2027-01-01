@@ -112,8 +112,8 @@ system owns a piece included.
     or how it's built.
     - Bad: `The shop's handbill is black ink on paper.`
     - Good: `Stickers are sold only as whole sheets.`
-  - **A limit every future idea has to fit goes to `Principles` instead, and a rule that holds beyond
-    the epic goes to a repo rule.**
+  - **A limit no build delivers goes to `Principles` instead, and a rule that holds beyond the epic goes
+    to a repo rule.**
     - Bad: `The dealer never says "I"` waits in `Sign-off`, where no build ever delivers it.
     - Good: it goes to [`dealer-voice`](./dealer-voice.md).
 
@@ -191,7 +191,12 @@ system owns a piece included.
       - Bad: Session Game says how far the dealer's bubble slides, when Game Rebuild owns the bubble.
       - Good: Session Game says when the dealer speaks and what they say.
   - **`Naming`**: one bullet per product name or term the epic settles.
-  - **`Principles`**: one bullet per limit every future idea has to fit, stated here and nowhere else.
+  - **`Principles`**: one bullet per limit every future idea has to fit that no build delivers, stated
+    here and nowhere else.
+    - **A limit a build has to deliver is a rule**, so it enters through `Sign-off` and lives in `Shape`.
+      - Bad: `Connections are only ever between cards in the same box.` in `Principles`, when a build has
+        to make it true.
+      - Good: that limit in `Shape`, and `There's no chat.` in `Principles`.
   - **`Graveyard`**: one line plus why per piece of work ruled past the epic's goal; it never returns.
     - **A rejected version of a mock stays out.**
 - **Never resolve a taste decision on the user's behalf** — one about something being mocked is
