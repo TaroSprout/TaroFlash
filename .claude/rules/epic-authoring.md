@@ -150,25 +150,11 @@ system owns a piece included.
   - **A section whose rules bind nearly every build starts its description with `Always read.`**
 
 - **`Mock`**: every mock link, then every pixel size, ink, and duration under `### Values` — no
-  other tab or page repeats one:
-
-  ```text
-  - [The stall, open and closed](<Figma link>) — Sticker shop
-  - [Peeling a sheet](<Figma link>) — Sticker sheets, Moving things
-
-  ### Values
-
-  <toggle>
-  The stall — Sticker shop, Sticker sheets
-
-  - Shelf: 480px wide, 24px from the stall's edge.
-  </toggle>
-  ```
-
+  other tab or page repeats one.
   - **Each mock is one bullet in view**: its link, named by what it draws, then every `Shape` section it
-    draws.
+    draws: `[Peeling a sheet](<Figma link>) — Sticker sheets, Moving things`.
   - **Values are grouped by surface, one collapsed toggle each**, labelled with the surface, then every
-    `Shape` section that uses one of its values.
+    `Shape` section that uses one of its values: `The stall — Sticker shop, Sticker sheets`.
   - **A value several surfaces use goes in a group of its own.**
   - **A mock or group that belongs to the whole feature names `Every section`** in place of a list.
   - **Never write a mock's status on the epic** — Figma holds it
