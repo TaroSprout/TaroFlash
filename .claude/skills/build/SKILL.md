@@ -50,8 +50,9 @@ to [Then](#then) with no `<epic-url>`. Its `<record-lines>` are a title in produ
 
    When it scoped the build on an open PR's branch, that branch is `<base>` from here on.
    [Stop](../job/core.md#stops) with the build it proposes, the rules that build follows, each gap
-   as a question, and any [proposal for `Next`](#proposals-for-next). Answer questions about the
-   scope yourself, asking that same subagent for whatever its summary doesn't hold.
+   as a question, and any [proposal for `Next`](#proposals-for-next). When it passed over entries
+   ahead of that build in `Next`, name each and what it waits on, in one line. Answer questions about
+   the scope yourself, asking that same subagent for whatever its summary doesn't hold.
 
 3. **Record lines.** On approval, name the session, then ask the scope subagent for the build as one
    line in product terms, its product-observable `Done when` criteria, one pass/fail line each, its
