@@ -3,10 +3,10 @@ import { createConductor } from './conductor'
 import { playSwell } from './instruments/low-strings'
 import { playPiano, preparePiano } from './instruments/piano'
 import { createMixer, type Mixer } from './mixer'
+import { MOODS, type Mood } from './moods'
 import type { Note } from './note'
 import { PASSAGES } from './passage'
 import { QUIET_KEYS } from './quiet'
-import { SCENES, type MusicScene } from './scenes'
 import { TICK_MS } from './timeline'
 
 const HEAD_START = 0.15
@@ -21,8 +21,8 @@ const PIANO_KEYS = [...written_keys, ...QUIET_KEYS]
 
 const conductor = createConductor(PASSAGES, Math.random)
 
-export function perform(scene: MusicScene, context: AudioContext) {
-  const mixer = createMixer(context, SCENES[scene].levels)
+export function perform(mood: Mood, context: AudioContext) {
+  const mixer = createMixer(context, MOODS[mood].levels)
   let is_over = false
   let ticking: ReturnType<typeof setInterval> | undefined
 
@@ -33,7 +33,7 @@ export function perform(scene: MusicScene, context: AudioContext) {
   function start() {
     if (is_over) return
 
-    conductor.begin(scene, context.currentTime + HEAD_START)
+    conductor.begin(mood, context.currentTime + HEAD_START)
     ticking = setInterval(playDue, TICK_MS)
   }
 

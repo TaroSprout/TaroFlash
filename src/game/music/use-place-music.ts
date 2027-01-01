@@ -1,10 +1,10 @@
 import { onScopeDispose } from 'vue'
 import type { Place } from '../place'
 import { followAudio } from './follow-audio'
+import type { Mood } from './moods'
 import { perform } from './performance'
-import type { MusicScene } from './scenes'
 
-const SCENE_AT: Readonly<Record<Place['at'], MusicScene | null>> = {
+const MOOD_AT: Readonly<Record<Place['at'], Mood | null>> = {
   start: null,
   table: 'table',
   box: 'table',
@@ -12,11 +12,11 @@ const SCENE_AT: Readonly<Record<Place['at'], MusicScene | null>> = {
 }
 
 export function usePlaceMusic({ at }: Place) {
-  const scene = SCENE_AT[at]
+  const mood = MOOD_AT[at]
 
-  if (!scene) return
+  if (!mood) return
 
-  const stop = followAudio((context) => perform(scene, context))
+  const stop = followAudio((context) => perform(mood, context))
 
   onScopeDispose(stop)
 }

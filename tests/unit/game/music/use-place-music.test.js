@@ -3,7 +3,7 @@ import { withSetup } from '@tests/helpers/mount-composable'
 import { usePlaceMusic } from '@/game/music/use-place-music'
 
 const { perform, sound } = vi.hoisted(() => ({
-  perform: vi.fn((scene, context) => ({ context, stop: vi.fn() })),
+  perform: vi.fn((mood, context) => ({ context, stop: vi.fn() })),
   sound: { context: undefined, unlock: undefined }
 }))
 

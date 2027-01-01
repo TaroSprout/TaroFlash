@@ -1,9 +1,9 @@
 import type { Range } from './chance'
 import type { Layer } from './note'
 
-export type MusicScene = 'table'
+export type Mood = 'table'
 
-export type SceneSettings = {
+export type MoodSettings = {
   levels: Readonly<Record<Layer, number>>
   spell: Range
   quiet: Range
@@ -12,7 +12,7 @@ export type SceneSettings = {
 
 export const CRACKLE_LEVEL = 55
 
-export const SCENES: Readonly<Record<MusicScene, SceneSettings>> = {
+export const MOODS: Readonly<Record<Mood, MoodSettings>> = {
   table: {
     levels: { strings: 60, piano: 70, tune: 75 },
     spell: { least: 2, most: 3 },
