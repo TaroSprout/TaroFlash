@@ -1,23 +1,23 @@
 import { computed } from 'vue'
 import type { Scene } from '@/game/use-game'
-import { useDealScene, type DealScene } from './deal-scene'
+import { useDeal, type Deal } from './deal'
 import { useEnding, type Ending } from './ending'
 import { pileCovers, type CoveredCard } from './pile'
-import { useScoreScene, type ScoreScene } from './score-scene'
-import { useStudyScene } from './study-scene'
-import { useYourHandScene } from './your-hand-scene'
+import { useScore, type Score } from './score'
+import { useStudy } from './study'
+import { useYourHand } from './your-hand'
 
-type SessionTable = Omit<DealScene, 'hand'> &
-  ScoreScene &
+type SessionTable = Omit<Deal, 'hand'> &
+  Score &
   Pick<Ending, 'onFinish'> & { cards: readonly CoveredCard[] }
 
 export function useSessionScene(table: SessionTable): Scene {
   const { session, cards, space } = table
 
-  const hand = useYourHandScene(table)
-  const score = useScoreScene(table)
-  const studied = useStudyScene({ ...table, send: score.send, is_hand_open: hand.is_open })
-  const dealt = useDealScene({ ...table, hand })
+  const hand = useYourHand(table)
+  const score = useScore(table)
+  const studied = useStudy({ ...table, send: score.send, is_hand_open: hand.is_open })
+  const dealt = useDeal({ ...table, hand })
   const ending = useEnding(table)
 
   const pile = computed(() => (space.value ? pileCovers(session.value, cards, space.value) : []))

@@ -80,7 +80,7 @@ afterEach(() => {
   _resetGestureState()
 })
 
-describe('your hand scene', () => {
+describe('Your Hand', () => {
   test('a tap on the icon opens the hand with one sound, moving everything together', async () => {
     const { y: tucked } = stage.pose_of('Lotus')
     expect(belowScreen([divider, ...handCards()])).toBe(true)

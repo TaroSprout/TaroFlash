@@ -9,9 +9,9 @@ import { DURATIONS } from '@/utils/motion/vocabulary'
 import { wallSeconds } from '@/utils/motion/wall-clock'
 import { cornerOf } from './corner-spots'
 import { FLY_OFF } from './study-moves'
-import type { StudyScene } from './study-scene'
+import type { Study } from './study'
 
-export type ScoreScene = Omit<StudyScene, 'cards' | 'is_hand_open'>
+export type Score = Omit<Study, 'cards' | 'is_hand_open'>
 
 type TallyProps = { count: number; kind: 'score' | 'target' }
 
@@ -20,7 +20,7 @@ type TallyPlace = { x: number; y: number; scale: number }
 const AWAY_RISE = 150
 const LEAVE: Journey = { to: 'away', duration: DURATIONS[300].s, ease: 'out' }
 
-export function useScoreScene({ session, send, space }: ScoreScene) {
+export function useScore({ session, send, space }: Score) {
   const motion = useMotionStore()
   const counting = ref<number | null>(null)
   let count: gsap.core.Tween | undefined

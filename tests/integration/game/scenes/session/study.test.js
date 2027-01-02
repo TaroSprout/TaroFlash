@@ -2,7 +2,7 @@ import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from 'vi
 import { gsap } from 'gsap'
 import { h, nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
-import { useStudyScene } from '@/game/scenes/session/study-scene'
+import { useStudy } from '@/game/scenes/session/study'
 import { openRun } from '@/game/session/run'
 import { useRun } from '@/game/session/use-run'
 import { emitSfx } from '@/sfx/bus'
@@ -43,7 +43,7 @@ function layTable({ screen = PHONE, loadout } = {}) {
   send = sendInput
   if (loadout) send({ type: 'slot', loadout })
   const is_hand_open = shallowRef(false)
-  study = useStudyScene({ session, send, cards: CARDS, space, is_hand_open })
+  study = useStudy({ session, send, cards: CARDS, space, is_hand_open })
   const Table = () => h(GameStage.component, { arrangement: study.arrangement.value })
 
   stage = GameStage.mount_within(Table, {
@@ -117,7 +117,7 @@ afterEach(() => {
   _resetGestureState()
 })
 
-describe('study scene', () => {
+describe('studying', () => {
   test('the first card comes down from above to the centre, once the animal has left', () => {
     const [move] = stage.moves_of('a front')
     expect(stage.pose_of('a front')).toEqual(ABOVE)
@@ -290,7 +290,7 @@ describe('study scene', () => {
   })
 })
 
-describe('study scene with power-ups slotted', () => {
+describe('studying with power-ups slotted', () => {
   const TUCKED = [
     [73, 816],
     [153, 814],

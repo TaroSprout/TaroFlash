@@ -6,12 +6,12 @@ import { useStudyActions, type Studying } from './study-actions'
 import { journeyTo, STUDY_DRAG } from './study-moves'
 import { placementOf, spotOf, type StudySpot } from './study-spots'
 
-export type StudyScene = Studying & {
+export type Study = Studying & {
   cards: readonly Card[]
   is_hand_open: Readonly<Ref<boolean>>
 }
 
-export function useStudyScene({ session, send, cards, space, is_hand_open }: StudyScene) {
+export function useStudy({ session, send, cards, space, is_hand_open }: Study) {
   const { gestures, action_set } = useStudyActions({ session, send, space })
 
   const arrangement = computed<Arrangement>(() => {
