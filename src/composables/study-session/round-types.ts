@@ -1,9 +1,10 @@
 import type { CardTrait } from '@shared/card-traits'
 import type { MoonKey } from '@shared/moons'
-import type { HandCharges, PowerUpState, ScoredAnswerFacts, SlottedKey } from '@shared/powerups'
+import type { HandCharges, PowerUpState, SlottedKey } from '@shared/powerups'
 import type { PayoutStep, RoundScore } from '@type/study-session'
+import type { CardForecast } from '@/utils/review-pacing/forecast'
 
-export type DealtCard = Omit<ScoredAnswerFacts, 'card_id' | 'passed'>
+export type DealtCard = CardForecast
 
 export type CardTraits = Readonly<Record<string, readonly CardTrait[]>>
 

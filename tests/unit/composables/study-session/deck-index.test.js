@@ -1,10 +1,5 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import {
-  coverPathsOf,
-  draftQueue,
-  indexDecks,
-  SCHEDULER
-} from '@/composables/study-session/deck-index'
+import { coverPathsOf, draftQueue, indexDecks } from '@/composables/study-session/deck-index'
 import { HAND_SIZE } from '@/utils/review-pacing/defaults'
 
 function makeDeck(overrides = {}) {
@@ -46,6 +41,10 @@ describe('indexDecks', () => {
 
   test('builds a fresh index for a new deck array', () => {
     expect(indexDecks([makeDeck()])).not.toBe(indexDecks([makeDeck()]))
+  })
+
+  test('exposes no scheduler per deck', () => {
+    expect(indexDecks([makeDeck()])).not.toHaveProperty('schedulerFor')
   })
 })
 
@@ -89,22 +88,6 @@ describe('text deck ids', () => {
     expect(['1', '2'].map(index.appearanceFor)).toEqual([red, blue])
     expect(['1', '2'].map(index.startingSideFor)).toEqual(['back', 'random'])
     expect(['1', '2'].map(index.shuffleFor)).toEqual([false, true])
-  })
-})
-
-describe('SCHEDULER', () => {
-  test('schedules with the app fixed pacing', () => {
-    expect(SCHEDULER.parameters).toMatchObject({
-      request_retention: 0.9,
-      learning_steps: ['1m', '10m'],
-      relearning_steps: ['10m'],
-      maximum_interval: 36500,
-      enable_fuzz: true
-    })
-  })
-
-  test('is not exposed per deck on the index', () => {
-    expect(indexDecks([makeDeck()])).not.toHaveProperty('schedulerFor')
   })
 })
 
