@@ -1,4 +1,5 @@
-import { forecastOf, SCHEDULER, stageFactor } from '@/composables/study-session'
+import { forecastOf, SCHEDULER } from '@/composables/study-session'
+import { stageFactor } from '@shared/run-climb'
 import { basePoints } from './points'
 import type { Deal, DealtCard, Round } from './types'
 
