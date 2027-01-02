@@ -7,8 +7,8 @@ paths:
 
 # Old epic layout
 
-**Owns how an epic that hasn't moved to the six tabs is laid out, read, and written.** Read by name
-for any epic with a `Decided` tab and no `Sign-off` tab. Every rule in
+**Owns how an epic that hasn't moved to the five tabs is laid out, read, and written.** Read by name
+for any epic with a `Decided` tab. Every rule in
 [`epic-authoring`](../epic-authoring.md) and every skill holds for it too, except where this file says
 otherwise.
 
@@ -17,19 +17,18 @@ otherwise.
 - **Go by the page, never by the job**: one job can write a new epic and an old neighbour, each in the
   layout it has.
 - **Never move an old epic to the new layout unless the user asks for that epic to move.**
-- **Never add `Next`, `Sign-off`, or `About` to one.**
+- **Never add `Next` or `About` to one.**
 
 ## What the new names mean here
 
-| New name                                                                 | In an old epic                                                         |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| `About`'s headings                                                       | The tab of the same name                                               |
-| An unchecked `Sign-off` item                                             | An unchecked `Decided` item outside `Done`                             |
-| A checked `Sign-off` item, or a rule in `Not built`                      | A checked `Decided` item outside `Done`, or unbuilt content in `Shape` |
-| `Built`                                                                  | What `Shape` describes, minus every rule in the two rows above         |
-| A `Today:` bullet                                                        | A `Current state` bullet                                               |
-| `Replaces:`, `Always read.`, and `(built)` on anything but a list's step | Nothing; never write them                                              |
-| `Next`                                                                   | Nothing; never propose or add an entry, and put a design in `Shape`    |
+| New name              | In an old epic                                                                 |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `About`'s headings    | The tab of the same name                                                       |
+| A rule in `Not built` | A checked `Decided` item outside `Done`, or unbuilt content in `Shape`         |
+| `Built`               | What `Shape` describes, minus the row above and every unchecked `Decided` item |
+| A `Today:` bullet     | A `Current state` bullet                                                       |
+| `Always read.`        | Nothing; never write it                                                        |
+| `Next`                | Nothing; never propose or add an entry, and put a design in `Shape`            |
 
 ## Tabs
 
@@ -44,7 +43,8 @@ otherwise.
 - **`Current state`**: where the feature is built, and where the app still differs from `Shape`.
   - **When a build closes a difference, its bullet is deleted.**
 - **`Mock`**: a mock or a group of values names no `Shape` section, and none is added for it.
-- **`Decided`**: one to-do per decision, worded like a `Sign-off` item.
+- **`Decided`**: one to-do per decision, worded like a `Shape` rule, and checked when it is added, since the
+  user settled it in chat.
   - **Unchecked items sit directly in the tab**, then checked ones in a collapsed toggle labelled
     `Checked`, then built ones, checked or not, in a second labelled `Done`, leaving out an empty toggle.
   - **A checked item no single build could finish moves out** — to `Shape`, `Current state`, `Naming`, or
@@ -56,8 +56,9 @@ otherwise.
 - **Read the whole epic**, even when told to read for one build.
 - **`Done` is a record of what was built, never a live decision** — `Shape` says how things are now.
 - **An item's checkbox says whether it is checked, not its place in `Decided`.**
+- **An item left unchecked is only proposed, and counts as fog**, until the user settles it in chat.
 - **`Decided` runs oldest to newest: the items in its `Checked` toggle, then the ones outside it.**
-- **When two `Decided` items conflict, the later one wins.**
+- **When two checked `Decided` items conflict, the later one wins.**
 
 ## Scoping
 
@@ -66,13 +67,14 @@ otherwise.
 
 ## Writing
 
-- **In place of moving checked items to `Shape`, sort `Decided` before any other edit**:
-  - **Delete the older of any two items that conflict**, before moving anything.
+- **Sort `Decided` before any other edit**:
+  - **Delete the older of any two checked items that conflict**, before moving anything.
   - **Move each checked item to the end of `Checked`**, and each unchecked item inside it to the end of
     the unchecked list, its text and checkbox unchanged.
   - **Leave every item in `Done` where it is.**
-- **A decision goes at the end of the unchecked list**, after deleting each item outside `Done` that it
+- **A decision goes at the end of `Checked`**, after deleting each item outside `Done` that it settles or
   conflicts with.
+  - **A change to a step of a list outside `Done` edits that step in place instead.**
   - **When a deleted item is in the current build record's `Delivers`, swap the new one in there too.**
   - **Merge only items that state the same rule**, and keep the result checked only when every one was
     checked and it adds nothing.

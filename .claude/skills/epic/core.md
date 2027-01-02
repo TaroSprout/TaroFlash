@@ -22,7 +22,8 @@ verbatim, filling only its placeholders:
 - **`<writer>`**: a name for this dispatch no other uses, such as the session's ID and the time.
 - **`<record>`**: the current build record's `TARO-<ID>` and Notion URL, or `none`.
 - **`<settled>`**: one bullet per thing settled since the last dispatch, in the order it was settled,
-  quoting the user's words wherever wording matters, or `none`.
+  quoting the user's words wherever wording matters, or `none`. A line for a rule quotes what the user
+  said, or the proposal they agreed to.
   - **Rules that depend on each other go in one bullet**, in the order they apply.
   - **A question left open says what it waits on**, that talk can settle it, or that the user put it off.
 - **`<messages>`**: every message the user typed that no earlier epic agent has checked, verbatim and
@@ -50,7 +51,6 @@ How to run it:
   in the background. Always wait for:
   - a `Close merged builds` you dispatched, before scoping or proposing, though `/scout` picks its topic
     while it runs;
-  - `/scout`'s last write on a topic, before naming the items that wait on the user's check;
   - a new record, before its ID is used;
   - the `Delivers` check, before the PR opens;
   - a finished PR's write, before the job closes.
@@ -112,8 +112,8 @@ it.
 
 ## Keep the epic in sync
 
-- **Decide what is settled yourself.** An idea the user is still weighing is not settled — never send
-  it as a decision.
+- **Send as settled only what the user said or plainly agreed to in chat**, judging that yourself. Ask
+  about anything you inferred, and never send an idea the user is still weighing as a decision.
 - **Dispatch the epic agent at each checkpoint**, with everything settled since the last one — never
   one agent per decision, and none when there is nothing to write and no unchecked message states a
   rule, a decision, or a question about the feature:
@@ -128,5 +128,5 @@ it.
 - **Once a plan that departs from a design, or makes one wrong, is approved, send what changed as a settled
   line**, without asking again. A `/refactor` does this too.
 - **Before a build record's PR opens**, send `Check Delivers`, even when the record has no `Delivers`.
-- **Dispatch without asking**, then relay each edit the agent made, one line each, in your next report. A
-  `/scout` says it in a few words instead.
+- **Dispatch without asking, then name each rule the agent recorded, changed, or dropped in your next
+  report**, one short line each, so the user can object. Give any other edit a few words at most.

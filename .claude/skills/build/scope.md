@@ -18,8 +18,7 @@ per `Ready for dev` in `.claude/rules/mock-authoring.md`. Write nothing to Notio
 ## What can be built
 
 - **Buildable** means owned by this epic, not yet on `<base>`, and described by an approved rule or a
-  `Ready for dev` mock, never by an unchecked `Sign-off` item, a rule one would replace, `Fog`, or
-  `Graveyard`.
+  `Ready for dev` mock, never by `Fog` or `Graveyard`.
 - **Work that puts something on screen needs a `Ready for dev` mock of it**, even when a rule or a listed
   value describes it, and leaves out the pieces of that mock `Fog` names.
 - **Scope nothing that breaks `Principles`**, and name things as `Naming` does.
@@ -62,6 +61,5 @@ per `Ready for dev` in `.claude/rules/mock-authoring.md`. Write nothing to Notio
 - **Or a design**, in the same plain words.
 - **Or no build, only when the piece asked for, or else every piece, is blocked or not buildable**: the
   topic of fog that blocks the most, with its heading and what it waits on; then each mock that is missing or isn't
-  `Ready for dev`, each `Sign-off` item that needs only the user's check, and each neighbour's part, with
-  its epic and any build of it in progress.
+  `Ready for dev`, and each neighbour's part, with its epic and any build of it in progress.
 - **Apart from those**, your proposal for `Next` and the entry each unscheduled rule joins.

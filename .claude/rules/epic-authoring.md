@@ -16,7 +16,7 @@ Read by name for any epic or board work; the board's fields and Notion mechanics
 - **An epic is the running description of one feature — the only plan it has.**
 - **Work is never cut into tickets ahead of time:** `Next` names concepts and holds the agreed way to
   each, and every build is scoped when it starts (`/build <epic>`).
-- **Write an epic's sections into its Notion page body as tabs of one tab view**, always all six, in
+- **Write an epic's sections into its Notion page body as tabs of one tab view**, always all five, in
   this order:
 
 ```markdown
@@ -25,9 +25,6 @@ Read by name for any epic or board work; the board's fields and Notion mechanics
 <tabs>
 <tab>
 Next
-</tab>
-<tab>
-Sign-off
 </tab>
 <tab>
 Shape
@@ -48,7 +45,7 @@ About
   replacing it,** then reads the page back to confirm the template's content survived.
 - **Edit a body with targeted `update_content` operations, never `replace_content`.**
 - **Use bullets, never numbered lists,** for anything ordered.
-- **Only `Sign-off` is a checklist, and `Next` is one toggle per entry;** every other tab is plain bullets.
+- **No tab holds a checklist:** `Next` is one toggle per entry, and every other tab is plain bullets.
 
 ## The life of a rule
 
@@ -59,17 +56,26 @@ structural limit every later build has to respect, such as which system owns a p
   Any other structure is the way to a concept, and belongs in that concept's design in `Next`.
   - Bad: `The stall reads its stock from a dated list.` in `Shape`, when only the stall's own builds need it.
   - Good: that line in the entry's design, and `Only the shop changes what a stall holds.` in `Shape`.
-- **Every rule enters through `Sign-off`, unchecked**, even one the user stated or approved in chat.
-- **A rule is approved from the moment the user checks it**, and the next write to the epic moves it to
-  `Not built` in its `Shape` section, in place of whatever it replaces.
+- **A rule is approved once the user has settled it in conversation**: they said it, or plainly agreed to a
+  message that states it.
+- **Chat is the only gate, so never write a rule the user hasn't settled.** Anything an agent inferred, a
+  default it picked, or wording that adds meaning goes back to the user as a question in chat, and into
+  `Fog` when they leave it open.
+  - Bad: `A sticker sheet can be bought once.` in `Shape`, when the user said only that sheets should feel rare.
+  - Good: `Can a sheet be bought only once?` asked in chat, and the rule written on a yes.
+- **An approved rule goes straight to `Not built` in its `Shape` section**, or to `Built` when the app
+  already does all of it.
 - **A rule moves to `Built` in the same section when the build that finishes it merges.**
-- **A change to an approved rule is a new `Sign-off` item naming the rule it replaces**, which stays in
-  `Shape` until the user checks the item.
-- **Each rule is written once**, apart from the text a `Replaces:` or `Today:` bullet quotes.
+- **A change to an approved rule edits that rule or step in place**, leaving every other step of its list
+  alone.
+- **A built rule or step changed to something the app doesn't do yet goes to `Not built`**, its whole list
+  with it, and holds what the app does now under `Today:`.
+- **Dropping a rule that isn't built deletes it**; dropping a built one turns it into a `Not built` rule
+  saying what the app does instead, with what it does now under `Today:`.
+- **Each rule is written once**, apart from the text a `Today:` bullet quotes.
 - **A question, a design, `About` content, a mock's link, and a `Ready for dev` mock's values aren't
-  rules**: each goes straight to its place, with no check.
-- **What a build leaves for later isn't a rule**: it stays in `Not built` or `Next`, and never enters
-  `Sign-off`.
+  rules**: each goes straight to its own place.
+- **What a build leaves for later isn't a new rule**: it stays in `Not built` or `Next`.
 
 ## Tabs
 
@@ -112,8 +118,7 @@ structural limit every later build has to respect, such as which system owns a p
   - **Every entry gets a design before its first build, whatever its size**, unless the user says to just
     build it.
   - **An entry can sit in `Next` without a design until then**, and a missing one never makes it unready.
-  - **The user approves a design in conversation, never in `Sign-off`**, where only a rule that comes out of
-    it goes.
+  - **The user approves a design in conversation**, and only a rule that comes out of it goes to `Shape`.
   - **A build may depart from a design**, which then changes to match.
   - **An entry holds no criteria, estimate, or ticket, its steps included, and never restates a rule.**
   - **An entry is ready when its next build waits on nothing and no record is building toward it.**
@@ -124,42 +129,6 @@ structural limit every later build has to respect, such as which system owns a p
     built, never one with a step or line left, and adding a step or a line to an entry for an
     [unscheduled rule](../skills/epic/core.md#unscheduled-rules).
   - **With no entries, it holds one line saying what would fill it.**
-
-- **`Sign-off`**: one to-do per rule waiting on the user's check, its text the rule alone — no question,
-  options, or rationale.
-  - **A new item goes at the end.**
-  - **Only the user checks an item.**
-  - **It holds only to-dos**, never a toggle of checked or finished ones.
-  - **An item is one sentence of at most 20 words.**
-  - **An item that needs a second sentence or a second rule is split into separate items**, unless the
-    rules depend on each other.
-    - Bad: `A sticker sheet can be bought once, and once bought it stays in the shop as owned.`
-    - Good: `A sticker sheet can be bought once.` and `A bought sheet stays in the shop as owned.`
-  - **Rules that depend on each other, above all ones that apply in an order, are one list under one
-    to-do**, its steps in order, and are never split, there or in `Shape`.
-
-    ```text
-    - [ ] When the stall doesn't fit, these apply in order:
-      - The sheets move closer together, down to 8px apart.
-      - If they still don't fit, the last sheets go to a second shelf. The first shelf never shrinks.
-    ```
-
-  - **A step keeps every condition it depends on**, whatever its length.
-  - **Adding, changing, or moving a step replaces the whole list.**
-  - **An item that replaces approved rules quotes each in a nested bullet**, a list by its first line:
-    `Replaces: <its text>`.
-  - **Dropping a rule that isn't built, with nothing in its place, is the item `Drop this rule.`** over
-    its `Replaces:` bullet; dropping a built one is an item saying what the app does instead.
-  - **An item whose build merged before its check ends in `(built)`**, and moves straight to `Built` once
-    checked.
-  - **An item states only what a `Ready for dev` mock can't show** — a rule, a behaviour, scope,
-    or a structural limit.
-    - Bad: `The shop's handbill is black ink on paper.`
-    - Good: `Stickers are sold only as whole sheets.`
-  - **A limit no build delivers goes to `Principles` instead, and a rule that holds beyond the epic goes
-    to a repo rule.**
-    - Bad: `The dealer never says "I"` waits in `Sign-off`, where no build ever delivers it.
-    - Good: it goes to [`dealer-voice`](./dealer-voice.md).
 
 - **`Shape`**: one section per part of the feature, the only place an approved rule lives.
   - **A section is a heading, a one-line description, its `Not built` bullets in view, then its `Built`
@@ -182,14 +151,37 @@ structural limit every later build has to respect, such as which system owns a p
     </toggle>
     ```
 
+  - **A rule is one sentence of at most 20 words, and the rule alone**: no question, options, or rationale.
+  - **A rule that needs a second sentence or holds a second rule is split into separate ones**, unless they
+    depend on each other.
+    - Bad: `A sticker sheet can be bought once, and once bought it stays in the shop as owned.`
+    - Good: `A sticker sheet can be bought once.` and `A bought sheet stays in the shop as owned.`
+  - **Rules that depend on each other, above all ones that apply in an order, are one list**, its steps in
+    order, and are never split:
+
+    ```text
+    - When the stall doesn't fit, these apply in order:
+      - The sheets move closer together, down to 8px apart.
+      - If they still don't fit, the last sheets go to a second shelf. The first shelf never shrinks.
+    ```
+
+  - **A step keeps every condition it depends on**, whatever its length.
+  - **A rule states only what a `Ready for dev` mock can't show**: a behaviour, scope, or a
+    structural limit.
+    - Bad: `The shop's handbill is black ink on paper.`
+    - Good: `Stickers are sold only as whole sheets.`
+  - **A limit no build delivers goes to `Principles` instead, and a rule that holds beyond the epic goes
+    to a repo rule.**
+    - Bad: `The dealer never says "I"` in `Shape`, where no build ever delivers it.
+    - Good: it goes to [`dealer-voice`](./dealer-voice.md).
   - **A rule counts as built once the app's own code does all of it**, even on a screen that only dev
     builds show.
   - **It doesn't count while sample data or a dev page fakes it, nothing uses its code yet, or only the
     old app that a rebuild replaces does it.**
   - **Where the app does something other than an approved rule says, the rule sits in `Not built`**, with
     what the app does in a nested `Today:` bullet.
-  - **A list only partly built stays whole in `Not built`**, each built step ending in `(built)`, a mark
-    it drops once the whole list is built.
+  - **A list only partly built sits whole in `Not built`**, a built one that gains or changes a step
+    included, with each built step ending in `(built)`, a mark it drops once the whole list is built.
   - **A section's heading starts with ✅ when it has `Built` rules and nothing in `Not built`**; other
     places name it without the ✅.
   - **A section whose rules bind nearly every build starts its description with `Always read.`**
@@ -229,7 +221,7 @@ structural limit every later build has to respect, such as which system owns a p
   - **A question the user put off stays under `Later` until the user brings it back.**
   - **The `Mock` heading also lists each piece of a `Ready for dev` mock that isn't ready**, as the mock,
     then the piece: `Table: the shop card`.
-  - **A settled question's bullet is deleted** once it lands in `Sign-off`, `About`, a design, or a
+  - **A settled question's bullet is deleted** once it lands in `Shape`, `About`, a design, or a
     scoped build.
   - **A question about how something already being mocked should look stays out** — the mock answers
     it, and an unready piece's bullet names only the piece.
@@ -247,14 +239,14 @@ structural limit every later build has to respect, such as which system owns a p
   - **`Naming`**: one bullet per product name or term the epic settles.
   - **`Principles`**: one bullet per limit every future idea has to fit that no build delivers, stated
     here and nowhere else.
-    - **A limit a build has to deliver is a rule**, so it enters through `Sign-off` and lives in `Shape`.
+    - **A limit a build has to deliver is a rule**, so it lives in `Shape`.
       - Bad: `Connections are only ever between cards in the same box.` in `Principles`, when a build has
         to make it true.
       - Good: that limit in `Shape`, and `There's no chat.` in `Principles`.
   - **`Graveyard`**: one line plus why per piece of work ruled past the epic's goal; it never returns.
     - **A rejected version of a mock stays out.**
 - **Never resolve a taste decision on the user's behalf** — one about something being mocked is
-  settled in the mock, and any other goes to `Sign-off` unchecked or `Fog`.
+  settled in the mock, and any other goes to the user in chat, or to `Fog`.
 
 ## New epics
 
@@ -277,15 +269,14 @@ structural limit every later build has to respect, such as which system owns a p
 - **Its body is the `Done when` lines — approved, or for a jam, what the conversation agreed — as a
   bulleted list, then its `### Delivers` and `### Reshapes` headings,** leaving out an empty one, and
   nothing else.
-- **`Delivers` lists each rule the build finishes, verbatim**, whether it is in `Not built` or still
-  unchecked in `Sign-off`.
+- **`Delivers` lists each rule the build finishes, verbatim** from `Shape`.
   - **For a list it finishes only part of, it gives the list's first line with just the steps it
     finishes.**
 - **`Reshapes` lists each approved rule whose wording the build itself makes wrong**, as the new text and
   the text it replaces, such as a refactor that moves a piece to another system.
-  - **A rule the user changed is never a `Reshapes` line**: it is a `Sign-off` item, in `Delivers`.
-  - **The new text stays out of the epic until the build merges**, then enters `Sign-off` like any other
-    rule.
+  - **A rule the user changed is never a `Reshapes` line**: it goes to `Shape` at once, and in `Delivers`.
+  - **The user settles each line in chat as part of the build**, like any other rule.
+  - **The new text stays out of the epic until the build merges**, then replaces the old text in `Shape`.
 - **Set `Status` to `Review` and `PR` to its URL when the build's PR opens.**
 - **Set `Status` to `Done` when the build's PR merges.**
 - **Set `Finished Date` to the build's PR merge date.**

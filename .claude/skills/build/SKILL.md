@@ -45,7 +45,6 @@ to [Then](#then) with no `<epic-url>`. Its `<record-lines>` are a title in produ
      it waits on, or say the user put it off.
    - **A mock**, or a piece of one, that is missing or isn't `Ready for dev`: name it and what
      waits on it.
-   - **Items that need only the user's check**: ask the user to check them, naming the tab they are in.
    - **A neighbour's part**: name it, its epic, and any build of it in progress.
 
    When it proposes a design in place of a build, [talk it through](#talk-the-design-through) first.

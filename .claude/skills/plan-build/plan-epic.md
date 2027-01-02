@@ -16,8 +16,7 @@ The change is one build of the epic at <epic-url>. Before planning, read the epi
   one can't work, say so first in your summary, never move it.
 - **When the proposal can only be built by wrapping, overriding, or working around existing code, say so
   first in your summary**, with the reshaping that would avoid it, and write no plan.
-- **An answer or default the proposal gives for a gap is settled**, even when the epic's `Sign-off`
-  item for it is unchecked.
+- **Plan from the answer or default the proposal gives for a gap**, and never raise that gap again.
 - **Name every place the plan departs from a rule, and every gap it fills** where a rule is unclear or
   missing, sorted per `Rules and gaps` in `.claude/skills/epic/read.md`, in your summary, as what the
   user will see. Numbers alone don't count.
@@ -30,7 +29,7 @@ The change is one build of the epic at <epic-url>. Before planning, read the epi
     the same payout.
   - Good: a payout helper this build's view calls, holding no option only the later views need.
 - **Only approved rules, the entry's design, and mocks marked `Ready for dev`
-  (`.claude/rules/mock-authoring.md`) justify a shared unit.** An unchecked `Sign-off` item, any other mock, or a `Fog`
+  (`.claude/rules/mock-authoring.md`) justify a shared unit.** Any other mock, or a `Fog`
   bullet, a mock piece it names included, is unsettled: name any choice in the plan that would close it
   off, and never design toward one answer. Nothing in `Graveyard` is coming.
 - **When the change can't be built without changing a neighbour's part, say so first in your

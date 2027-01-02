@@ -47,7 +47,7 @@ to that same subagent.
 
 On approval, name the session. The `<record-lines>` are the proposal's one-line refactor, its
 `Done when` criteria, and, with an `<epic>`, its `Reshapes` lines, and as `Delivers` any rule in
-`Not built` or `Sign-off` it finishes.
+`Not built` it finishes.
 
 ## Then
 
