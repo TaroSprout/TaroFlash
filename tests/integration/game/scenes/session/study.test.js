@@ -2,6 +2,7 @@ import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from 'vi
 import { gsap } from 'gsap'
 import { h, nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
+import { useHandTrack } from '@/game/scenes/session/hand-track'
 import { useStudy } from '@/game/scenes/session/study'
 import { openRun } from '@/game/session/run'
 import { useRun } from '@/game/session/use-run'
@@ -10,6 +11,7 @@ import { registerMotionEases } from '@/utils/motion/eases'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { dragBy, pointerDown } from '@tests/helpers/pointer'
 import { firstArgs } from '@tests/helpers/spies'
+import { finishMoves } from '@tests/helpers/unfinished-moves'
 import { Flashcard } from '@tests/support/game/components/flashcard/flashcard'
 import { GameStage } from '@tests/support/game/stage/stage'
 
@@ -39,12 +41,17 @@ function layTable({ screen = PHONE, loadout } = {}) {
   const now = new Date(2026, 0, 10)
   runEffect = vi.fn()
   space = shallowRef(screen)
-  const { session, send: sendInput } = useRun(openRun(), { cards: CARDS, now }, runEffect)
+  const { live, session, send: sendInput } = useRun(openRun(), { cards: CARDS, now }, runEffect)
   send = sendInput
   if (loadout) send({ type: 'slot', loadout })
-  const is_hand_open = shallowRef(false)
-  study = useStudy({ session, send, cards: CARDS, space, is_hand_open })
-  const Table = () => h(GameStage.component, { arrangement: study.arrangement.value })
+  const Table = {
+    setup() {
+      const hand = useHandTrack({ live })
+      study = useStudy({ session, send, cards: CARDS, space, hand })
+
+      return () => h(GameStage.component, { arrangement: study.arrangement.value })
+    }
+  }
 
   stage = GameStage.mount_within(Table, {
     attachTo: document.body,
@@ -360,7 +367,7 @@ describe('studying with power-ups slotted', () => {
 
     space.value = DUO_CLOSED
     await nextTick()
-    SLOTTED.forEach((name) => stage.finish(name))
+    finishMoves()
 
     expect(spotsOf(SLOTTED)).toEqual([
       [73, 650],

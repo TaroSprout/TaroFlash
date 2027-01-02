@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { loadoutCards } from '@/game/scenes/session/loadout'
+import { shallowRef } from 'vue'
+import { useLoadout } from '@/game/scenes/session/loadout'
 
 const DESKTOP = { width: 1440, height: 900, sidebar: 0 }
 const DUO_LANDSCAPE = { width: 951, height: 669, sidebar: 0 }
@@ -12,10 +13,17 @@ const HAND_ICON_START = 302.8
 
 const THREE = ['the_fool', 'old_willow', 'lotus']
 
-function lay({ keys = THREE, phase = 'studying', space = DESKTOP, is_hand_open = false } = {}) {
+function lay({ keys = THREE, phase = 'studying', space = DESKTOP, opened = 0 } = {}) {
   const loadout = keys.map((key, index) => ({ id: index + 1, key, level: 1 }))
 
-  return loadoutCards({ phase, round: { loadout } }, space, { is_hand_open })
+  const session = shallowRef({ phase, round: { loadout } })
+  const hand = { rideOf: (look) => ({ look }) }
+  const { arrangement } = useLoadout({ session, space: shallowRef(space), hand })
+
+  return arrangement.value.map(({ ride, depth, placement, ...card }) => ({
+    ...card,
+    placement: placement ?? { ...ride.look({ x: 0, y: opened }), depth }
+  }))
 }
 
 function placed(options, key) {
@@ -28,7 +36,7 @@ function rightEdge({ x, tilt }) {
   return x + (134 * Math.cos(angle) + 153 * Math.sin(angle)) / 2
 }
 
-describe('loadoutCards', () => {
+describe('useLoadout', () => {
   test.each([
     ['desktop', DESKTOP, [567, 720, 873]],
     ['Duo landscape', DUO_LANDSCAPE, [321.5, 475.5, 629.5]],
@@ -84,10 +92,14 @@ describe('loadoutCards', () => {
     expect(placed({ phase }, 'y')).toEqual([1053, 1053, 1053])
   })
 
-  test('cards are 271 higher, and nowhere else, while the hand is open', () => {
-    const options = { phase: 'dealt', is_hand_open: true }
+  test.each([
+    ['half-way open', 0.5, [736.5, 734.5, 736.5]],
+    ['open', 1, [601, 599, 601]],
+    ['past open', 1.1, [573.9, 571.9, 573.9]]
+  ])('cards rise with the hand, and go nowhere else, when it is %s', (_, opened, ys) => {
+    const options = { phase: 'dealt', opened }
 
-    expect(placed(options, 'y')).toEqual([601, 599, 601])
+    expect(placed(options, 'y')).toEqual(ys)
     expect(placed(options, 'x')).toEqual(placed({}, 'x'))
   })
 
