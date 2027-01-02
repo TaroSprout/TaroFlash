@@ -38,11 +38,13 @@ export function useDealState({ live, hand }: DealState) {
 
   function select() {
     emitSfx('ui.select')
+
     rise.settleOn(1)
   }
 
   function onDrawn() {
     is_drawn.value = true
+
     emitSfx('nav.page-forward')
   }
 
