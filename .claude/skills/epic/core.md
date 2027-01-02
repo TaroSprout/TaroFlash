@@ -32,7 +32,7 @@ verbatim, filling only its placeholders:
   - **Mark each idea the user is still weighing** with `[still weighing]` after it, and add no other
     note.
 - **`<record-work>`**: `none`, or one bullet per job:
-  - `Close merged builds`
+  - `Close merged builds`, with each merged record's `TARO-<ID>`, Notion URL, and PR URL
   - `Create a record`, with its epic or `none`, its kind, its title, what it touches, the `Next` entry it
     builds toward or `none`, and its `Done when`, `Delivers`, and `Reshapes` lines
   - `Update the record`, with the title, body lines, or `Touches` that changed
@@ -48,7 +48,8 @@ How to run it:
   `.claude/skills/job/job.sh unlock epic <writer>`.
 - **Wait for the agent only when the next step reads the epic or needs its result**; otherwise run it
   in the background. Always wait for:
-  - merged builds closed, before scoping or proposing, though `/scout` picks its topic while they close;
+  - a `Close merged builds` you dispatched, before scoping or proposing, though `/scout` picks its topic
+    while it runs;
   - `/scout`'s last write on a topic, before naming the items that wait on the user's check;
   - a new record, before its ID is used;
   - the `Delivers` check, before the PR opens;
@@ -60,6 +61,17 @@ How to run it:
 - **Tell the user each `Play` question it reports as ready to try.**
 - **Put a move or addition it proposes for `Next` to the user** at the next
   [stop](../job/core.md#stops), and send one they agree to as a settled line.
+
+## Merged builds
+
+Check for merged builds yourself, never through a subagent:
+
+1. **Query the Task Board once** for rows whose `Epic` is this epic and whose `Status` is `Review`. None:
+   move on at once. Never search pull requests, other statuses, or anywhere else for closed builds.
+2. **Check each row's `PR`** with `gh pr view <url> --json state,url`. Only when that field is empty, use
+   `gh pr list --state merged --search "TARO-<ID> in:title" --json url`. None merged: move on.
+3. **Only when one is merged, dispatch [the epic agent](#the-epic-agent)** with `Close merged builds`,
+   naming each merged record.
 
 ## Unscheduled rules
 

@@ -34,8 +34,8 @@ to [Then](#then) with no `<epic-url>`. Its `<record-lines>` are a title in produ
 
 ## From an epic
 
-1. **Close merged builds** by dispatching [the epic agent](../epic/core.md#the-epic-agent), and wait
-   for it.
+1. **[Check for merged builds](../epic/core.md#merged-builds)**, and wait for the epic agent only if you
+   dispatched it.
 2. **Scope.** Dispatch one subagent with `scope.md` verbatim, filling only `<epic-url>`, `<base>`,
    `<piece>` — the piece the user asked for, in their words, or `none` — and `<taken>` — one line per
    area another job touches, or `none` — and never mention a later step to it. When it reports no

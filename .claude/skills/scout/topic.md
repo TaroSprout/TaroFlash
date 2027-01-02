@@ -4,10 +4,9 @@ Read the epic per `.claude/skills/epic/read.md`, with `<base>` as the base branc
 `Ownership` and `Fog` rules. Read every linked mock's status from Figma, per `Ready for dev` in
 `.claude/rules/mock-authoring.md`. Write nothing to Notion or the repo.
 
-**Count merged work as built, whatever the epic says**: for each of its build records in `Review`, check
-the PR with `gh pr view`, or with `gh pr list --state merged --search "TARO-<ID> in:title"` when the
-record names none. When it merged, read its `Delivers` as built, its `Reshapes` as proposed, and the fog
-it cleared as gone, except under `Play` and `Numbers`.
+**Count merged work as built, whatever the epic says**: its merged build records still to be
+closed are: <merged>. Look for no others. Read the `Delivers` of each as built, its `Reshapes` as
+proposed, and the fog it cleared as gone, except under `Play` and `Numbers`.
 
 ## Pick
 
