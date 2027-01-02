@@ -1,7 +1,13 @@
-import { describe, test, expect } from 'vite-plus/test'
-import { boxLooks } from '@/game/scenes/table/box-row'
+import { describe, test, expect, vi } from 'vite-plus/test'
+import { effectScope, shallowRef } from 'vue'
+import { boxLooks, useBoxRow } from '@/game/scenes/table/box-row'
 import { awaySpot, openedBoxSpot } from '@/game/scenes/box/opened-spots'
 import { rowSpots } from '@/game/scenes/table/box-spots'
+import { motionStoreStub } from '@tests/fixtures/motion'
+
+vi.mock('@/stores/motion', () => ({
+  useMotionStore: () => motionStoreStub({ prefers_reduced_motion: false })
+}))
 
 const SCREENS = [
   ['desktop', { width: 1440, height: 900, sidebar: 0 }],
@@ -52,5 +58,60 @@ describe.each(SCREENS)('the row of boxes on %s', (_, space) => {
         expectSpot(look, { ...resting[stop], y: resting[stop].y + by })
       })
     }
+  })
+})
+
+describe('the row handed to the stage', () => {
+  const [[, desktop]] = SCREENS
+  const BODY = { left: -115, right: 115, top: -222.935, bottom: 222.935 }
+  const LID = { left: -106.29, right: 106.38, height: 361.98, rise: 328.27 }
+
+  function openRow() {
+    const scope = effectScope()
+    const ids = () => ['spanish', 'french', 'biology']
+    const options = { ids, space: shallowRef(desktop), opens_at: { at: 'table' } }
+    const { row } = scope.run(() => useBoxRow(options))
+    scope.stop()
+
+    return row.value
+  }
+
+  function expectReach([body, lid], raised) {
+    const top = BODY.top - LID.rise * raised
+    const expected = { left: LID.left, right: LID.right, top, bottom: top + LID.height }
+
+    for (const side of ['left', 'right', 'top', 'bottom']) {
+      expect(body[side]).toBeCloseTo(BODY[side])
+      expect(lid[side]).toBeCloseTo(expected[side])
+    }
+  }
+
+  test('is locked sideways at the opened box only, whichever is showing', () => {
+    const { isLocked } = openRow()
+
+    expect([0, 1].map((down) => isLocked('x', down))).toEqual([false, true])
+    expect([0, 1].map((down) => isLocked('y', down))).toEqual([false, false])
+  })
+
+  test('on the table, reaches no further than the body, near the centre or not', () => {
+    const { reachAt } = openRow()
+
+    for (const x of [0, 0.5, 1]) expectReach(reachAt(1, { x, y: 0 }), 0)
+  })
+
+  test('opened, reaches up by the raised lid, on the selected box alone', () => {
+    const { reachAt } = openRow()
+
+    expectReach(reachAt(1, { x: 1, y: 1 }), 1)
+    expectReach(reachAt(0, { x: 1, y: 1 }), 0)
+    expectReach(reachAt(2, { x: 1, y: 1 }), 0)
+  })
+
+  test('raises the lid’s reach evenly as it opens, and no further past the end', () => {
+    const { reachAt } = openRow()
+
+    expectReach(reachAt(1, { x: 1, y: 0.5 }), 0.5)
+    expectReach(reachAt(1, { x: 1, y: 1.1 }), 1)
+    expectReach(reachAt(1, { x: 1, y: -0.1 }), 0)
   })
 })

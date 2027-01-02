@@ -2,8 +2,6 @@ import { describe, test, expect } from 'vite-plus/test'
 import { isNearlySettled, rowSpots, studySpot } from '@/game/scenes/table/box-spots'
 
 const BODY = { width: 230, height: 445.87 }
-const LID_RISE = 79.78
-const POUCH_GAP = 8
 
 const DUO_CLOSED = { width: 466, height: 678, sidebar: 84 }
 
@@ -18,22 +16,13 @@ const MOCKS = [
 function drawnBox(spots, steps) {
   const { x, y, scale } = spots(steps)
   const half = { width: (BODY.width * scale) / 2, height: (BODY.height * scale) / 2 }
-  const lid = isNearlySettled(steps) ? LID_RISE * scale : 0
 
   return {
     left: x - half.width,
     right: x + half.width,
-    top: y - half.height - lid,
+    top: y - half.height,
     bottom: y + half.height
   }
-}
-
-function clearsPouch(space, spots, steps) {
-  const { right, top } = drawnBox(spots, steps)
-  const pouch = { left: space.width - 81, bottom: space.sidebar > 0 ? 209 : 123 }
-  const clear = POUCH_GAP - 0.001
-
-  return pouch.left - right >= clear || top - pouch.bottom >= clear
 }
 
 describe('rowSpots', () => {
@@ -78,24 +67,6 @@ describe('rowSpots', () => {
     expect(right.right - right.left).toBeCloseTo((230 + 168) / 2)
     expect(right.left - left.right).toBeCloseTo(40)
     expect(next.left - right.right).toBeCloseTo((40 + 24) / 2)
-  })
-
-  test('keeps every box 8px from the pouch wherever the row is', () => {
-    const everywhere = Array.from({ length: 101 }, (_, index) => index / 20 - 2)
-    const screens = [DUO_CLOSED]
-
-    for (let width = 320; width <= 1920; width += 40) {
-      for (let height = 320; height <= 1360; height += 40)
-        screens.push({ width, height, sidebar: 0 })
-    }
-
-    const too_close = screens.filter((space) => {
-      const spots = rowSpots(space)
-
-      return everywhere.some((steps) => !clearsPouch(space, spots, steps))
-    })
-
-    expect(too_close).toEqual([])
   })
 })
 

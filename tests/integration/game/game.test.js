@@ -2,7 +2,6 @@ import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from 'vi
 import { gsap } from 'gsap'
 import { h, nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
-import { BODY } from '@/game/components/box/size'
 import { SAMPLE_CARDS } from '@/game/dev/sample-cards'
 import SampleRound from '@/game/dev/sample-round.vue'
 import { sampleRun } from '@/game/dev/sample-run'
@@ -622,8 +621,6 @@ describe('the camera area growing on the closed Duo', () => {
   const ABOVE_SLID_POUCH_END = 300
 
   async function openTable() {
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(BODY.width)
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(BODY.height)
     mountStage(() => h(SampleRound, { opens_at: TABLE }))
     measureScreen(...DUO_CLOSED)
     await nextTick()

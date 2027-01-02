@@ -1,7 +1,7 @@
 import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { effectScope, h, nextTick, shallowRef } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
-import { freely, inSlots, useTrack } from '@/game/stage'
+import { freely, inSlots, NO_OBSTACLE, useTrack } from '@/game/stage'
 import { registerMotionEases } from '@/utils/motion/eases'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { pointerDown } from '@tests/helpers/pointer'
@@ -14,6 +14,7 @@ import {
   from,
   objectAt
 } from '@tests/support/game/stage/labelled-object'
+import { reachOf } from '@tests/support/game/stage/reach'
 import { GameStage } from '@tests/support/game/stage/stage'
 
 const motion = vi.hoisted(() => ({ prefers_reduced_motion: false }))
@@ -68,7 +69,11 @@ function makeTrack(grip = inSlots(FEEL)) {
 }
 
 function rowOn(row_track, gap) {
-  return { x: row_track, lookAt: (stop, { x }) => rowLook(stop - x, gap) }
+  return {
+    x: row_track,
+    lookAt: (stop, { x }) => rowLook(stop - x, gap),
+    reachAt: () => reachOf(100, 200)
+  }
 }
 
 function boxes(names = NAMES, on = row) {
@@ -99,14 +104,14 @@ function finishMoves() {
   for (const move of moves()) move.progress(1)
 }
 
-function layRow(grip) {
+function layRow(grip, obstacle = NO_OBSTACLE) {
   track = makeTrack(grip)
   row = rowOn(track)
   onTap = vi.fn(track.settleOn)
   arrangement = shallowRef(boxes())
   offered = shallowRef(row)
   isCovered = () => false
-  const props = () => ({ arrangement: arrangement.value, row: offered.value })
+  const props = () => ({ arrangement: arrangement.value, row: offered.value, obstacle })
   stage = GameStage.mount_within(
     () => h(GameStage.component, { ...props(), isCovered: (spot) => isCovered(spot) }),
     { attachTo: document.body }
@@ -630,5 +635,50 @@ describe('on a track that moves freely', () => {
     finger.up()
     finishMoves()
     expect(track.at()).toBe(1)
+  })
+})
+
+describe('on a row shrunk to clear an obstacle', () => {
+  const CORNER = { left: 300, bottom: 150, down: 0, seconds: 0 }
+
+  function layAgain(grip, obstacle) {
+    stage.unmount()
+    layRow(grip, obstacle)
+  }
+
+  function dragCloth(distance) {
+    const finger = grabCloth(1200)
+    finger.move({ x: 1200 - distance, y: 0 })
+    vi.advanceTimersByTime(200)
+    finger.up()
+  }
+
+  test('the gripped point stays under the pointer', () => {
+    layAgain(freely(), CORNER)
+    expect(stage.pose_of('box').scale).toBeLessThan(0.8)
+    const finger = grab('book')
+
+    for (const x of [300, 270, 240, 210]) {
+      finger.move({ x, y: 0 })
+      expect(gripAt('book', x)).toBeCloseTo(GRIP, 1)
+    }
+
+    expect(track.at()).toBeGreaterThan(0.5)
+  })
+
+  test.each([
+    ['cloth drag', () => dragCloth(120), 1],
+    ['trackpad swipe', () => swipeTrackpad(20), 1],
+    ['hard trackpad swipe', () => swipeTrackpad(130), 2]
+  ])('a %s selects the same box as on a row at full size', (_, pull, stop) => {
+    useFakeRest()
+
+    for (const obstacle of [NO_OBSTACLE, CORNER]) {
+      layAgain(inSlots(FEEL), obstacle)
+      pull()
+      finishMoves()
+
+      expect(track.selected_stop.value).toBe(stop)
+    }
   })
 })
