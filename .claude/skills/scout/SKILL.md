@@ -1,6 +1,6 @@
 ---
 name: scout
-description: Get the top of a Notion epic's `Next` ready to build, by talking through the undecided questions in an entry's way, or any foggy part you name. Open-ended: it starts with a real opinion, suggests outcomes when `Next` runs thin, and records each decision as it lands. No code. Trigger on `/scout <epic>`, `/scout <epic> <topic>`, "clear the fog on <epic>", "what's still foggy in <epic>". `/scout` picks what to talk about where `/jam <epic>` starts from your prompt and can change code; `/build <epic>` wins when the epic already has something buildable, and `/architect` for an ideal-shape audit or greenfield design. User-invoked only.
+description: Get the top of a Notion epic's `Next` ready to build, by talking through the undecided questions in an entry's way, or any foggy part you name. Open-ended: it starts with a real opinion, suggests entries when `Next` runs thin, and records each decision as it lands. No code. Trigger on `/scout <epic>`, `/scout <epic> <topic>`, "clear the fog on <epic>", "what's still foggy in <epic>". `/scout` picks what to talk about where `/jam <epic>` starts from your prompt and can change code; `/build <epic>` wins when the epic already has something buildable, and `/architect` for an ideal-shape audit or greenfield design. User-invoked only.
 disable-model-invocation: true
 argument-hint: '<epic> [<topic>]'
 arguments:
@@ -30,7 +30,7 @@ conversation gets there is up to you, and the user can wander off the entry.
   `<topic>` — as the user gave it, or `none` — and `<taken>` — one line per area another job touches, or
   `none`.
 - **[Name the session](../job/core.md#name-the-session)** after the topic it picks.
-- **When it suggests outcomes instead**, talk them over, and the user chooses what goes in `Next`.
+- **When it suggests entries instead**, talk them over, and the user chooses what goes in `Next`.
 - **When it finds neither**, tell the user why and what they can do about it.
 
 ## Talk
@@ -43,7 +43,7 @@ conversation gets there is up to you, and the user can wander off the entry.
 - **Go back to the same subagent** for anything its summary doesn't hold, and to gather for a new idea
   before you answer on it.
 - **Raise which system owns a piece only when it's unclear or would change what the user gets.**
-- **Sketch a rough design for one of the top two entries when the talk gets there**, never a perfect one.
+- **Sketch a rough design for an entry that has none when the talk gets there**, never a perfect one.
 - **Leave a neighbour's part to its own epic** per [Ownership](../epic/read.md#ownership).
 - **Park what talk can't settle**, such as how something looks, in `Fog` with what it waits on, and move on.
 

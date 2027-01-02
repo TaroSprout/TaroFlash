@@ -14,8 +14,8 @@ Read by name for any epic or board work; the board's fields and Notion mechanics
 ## Epics
 
 - **An epic is the running description of one feature — the only plan it has.**
-- **Work is never cut into tickets ahead of time:** `Next` names outcomes and may sketch the way to one,
-  and each build is scoped when it starts (`/build <epic>`).
+- **Work is never cut into tickets ahead of time:** `Next` names concepts and holds the agreed way to
+  each, and every build is scoped when it starts (`/build <epic>`).
 - **Write an epic's sections into its Notion page body as tabs of one tab view**, always all six, in
   this order:
 
@@ -56,7 +56,7 @@ A rule is anything settled about what the player gets — how the feature looks,
 structural limit every later build has to respect, such as which system owns a piece.
 
 - **Structure is a rule only when a later, unrelated build could break something by not knowing it.**
-  Any other structure is the way to an outcome, and belongs in that outcome's design in `Next`.
+  Any other structure is the way to a concept, and belongs in that concept's design in `Next`.
   - Bad: `The stall reads its stock from a dated list.` in `Shape`, when only the stall's own builds need it.
   - Good: that line in the entry's design, and `Only the shop changes what a stall holds.` in `Shape`.
 - **Every rule enters through `Sign-off`, unchecked**, even one the user stated or approved in chat.
@@ -73,39 +73,55 @@ structural limit every later build has to respect, such as which system owns a p
 
 ## Tabs
 
-- **`Next`**: about five outcomes to reach next, in order, one collapsed toggle each. Its title is the
-  outcome's name, its `Shape` sections, then what its next build waits on or the record building toward
-  it; inside is its design, or nothing.
+- **`Next`**: about three concepts to build next, in order, one collapsed toggle each. Its title is the
+  concept's bold name and nothing else; inside are its `Shape` sections, then what its next build waits on
+  or the record building toward it, then its design.
 
   ```text
   <toggle>
-  **The stall restocks overnight.** Sticker shop. _In progress, TARO-12._
+  **The sticker shop runs by itself**
+
+  Sections: Sticker shop, Sticker sheets
+
+  In progress: TARO-12
 
   - Idea: stock is worked out from the date, so nothing has to run overnight.
   - Owns: the shop owns the stock. The stall only draws it.
   - Steps left, in order:
     - The shop gives each date its stock.
     - The stall draws that stock.
+    - The stall hears when a session starts and ends.
   </toggle>
   <toggle>
-  **Stickers go on a box.** Boxes. _Waits on: its mock._
+  **Boxes can be decorated**
+
+  Sections: Boxes
+
+  Waits on: its mock
+
+  - To fit in the design: peeling a sticker back off.
   </toggle>
   ```
 
-  - **A design is the intended way to the outcome**: the main idea, which part owns what, and the rough
+  - **An entry is a concept: a part of the feature that takes several builds, named in a few words**, never
+    a single rule or a single build's outcome.
+    - Bad: `The stall restocks overnight`
+    - Good: `The sticker shop runs by itself`
+  - **A design is the intended way to the whole concept**: the main idea, which part owns what, and the rough
     steps left, in order.
-  - **A design is optional**, and only the first one or two entries need one.
+  - **Every entry gets a design before its first build, whatever its size**, unless the user says to just
+    build it.
+  - **An entry can sit in `Next` without a design until then**, and a missing one never makes it unready.
   - **The user approves a design in conversation, never in `Sign-off`**, where only a rule that comes out of
     it goes.
   - **A build may depart from a design**, which then changes to match.
-  - **An entry may take several builds**, so never read one as a single build.
   - **An entry holds no criteria, estimate, or ticket, its steps included, and never restates a rule.**
   - **An entry is ready when its next build waits on nothing and no record is building toward it.**
-  - **The user owns the order and what is in it**: propose an addition or a move, and make one only once
-    the user agrees.
+  - **The user owns the order and what is in it**: propose an addition, a move, or a regrouping, and make
+    one only once the user agrees.
   - **Four edits need no asking**: updating what an entry waits on or the record building toward
-    it, updating a design the user agreed to, removing an entry with its design once the outcome is
-    reached, never one with a step left, and adding one for an
+    it, updating a design the user agreed to, removing an entry once its whole concept is
+    built, never one with a step or line left, and adding a step or a line to an entry for an
     [unscheduled rule](../skills/epic/core.md#unscheduled-rules).
   - **With no entries, it holds one line saying what would fill it.**
 

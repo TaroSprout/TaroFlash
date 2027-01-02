@@ -1,6 +1,6 @@
 ---
 name: build
-description: Plan, build, and open a PR for the next bite of a Notion epic, which this skill scopes first to one reviewable PR (≤600 added lines with tests) and keeps in sync through the build — or, with `--chat`, for a change already settled in this conversation. A piece too big for one PR, with no clear way to get there, gets a design talked through first. When only fog is left in the epic, it names the topic blocking the most work and ends. Runs beside other jobs in its own worktree and cleans up once the PR closes. Stops for sign-off on the scope (epic only) and the plan, then opens the PR and shows the running build. Trigger on `/build <epic>`, `/build <epic> <piece>`, "next bite of <epic>", "build <piece> from <epic>", "what's next on <epic>", and on `/build --chat`, "build what we discussed", "build that". `/refactor` wins when the refactor itself still has to be found, and `/refactor <epic>` reshapes what an epic has already built where `/build <epic>` builds its next planned bite; `/scout` wins for settling what an epic leaves undecided; `/jam` wins for open-ended work on an epic; `/architect` wins for an ideal-shape audit or greenfield design. User-invoked only.
+description: Plan, build, and open a PR for the next bite of a Notion epic, which this skill scopes first to one reviewable PR (≤600 added lines with tests) and keeps in sync through the build — or, with `--chat`, for a change already settled in this conversation. A `Next` entry with no design yet gets one talked through first, as does any other piece too big for one PR. When only fog is left in the epic, it names the topic blocking the most work and ends. Runs beside other jobs in its own worktree and cleans up once the PR closes. Stops for sign-off on the scope (epic only) and the plan, then opens the PR and shows the running build. Trigger on `/build <epic>`, `/build <epic> <piece>`, "next bite of <epic>", "build <piece> from <epic>", "what's next on <epic>", and on `/build --chat`, "build what we discussed", "build that". `/refactor` wins when the refactor itself still has to be found, and `/refactor <epic>` reshapes what an epic has already built where `/build <epic>` builds its next planned bite; `/scout` wins for settling what an epic leaves undecided; `/jam` wins for open-ended work on an epic; `/architect` wins for an ideal-shape audit or greenfield design. User-invoked only.
 disable-model-invocation: true
 argument-hint: '<epic> [<piece>] | --chat'
 arguments:
@@ -53,8 +53,8 @@ to [Then](#then) with no `<epic-url>`. Its `<record-lines>` are a title in produ
    When it scoped the build on an open PR's branch, that branch is `<base>` from here on.
    [Stop](../job/core.md#stops) with the build it proposes, the rules that build follows, its
    [gaps](../epic/read.md#rules-and-gaps), and any [proposal for `Next`](#proposals-for-next). Name the
-   outcome the build is a step toward and the steps left, in one line. When it passed over entries ahead of that outcome in
-   `Next`, name each and what it waits on, in one line. Pass on the scoper's line about the
+   `Next` entry the build is a step toward, if any, and the steps left, in one line. When it passed over
+   entries ahead of that one, name each and what it waits on, in one line. Pass on the scoper's line about the
    current chapter, when it has one, above the questions and never as one. Answer questions about the
    scope yourself, asking that same subagent for whatever its summary doesn't hold.
 
@@ -69,7 +69,7 @@ to [Then](#then) with no `<epic-url>`. Its `<record-lines>` are a title in produ
 
 ## Talk the design through
 
-Settle with the user how to get to the outcome, well enough that each build toward it can pick up a step.
+Settle with the user how to build the whole concept, well enough that each build toward it can pick up a step.
 How the conversation gets there is up to you.
 
 - **Open with your real opinion**: the scoper's design in plain words, and the choice it hinges on most.
@@ -83,9 +83,9 @@ How the conversation gets there is up to you.
 ## Proposals for `Next`
 
 - **Ask about the entries the scoper proposes as one question**, each with its place in the order.
-- **Entries for [unscheduled rules](../epic/core.md#unscheduled-rules) aren't proposals**: leave them out
-  of that question.
-- **Send what the user agrees to as a settled line**, with each entry for an unscheduled rule
+- **An [unscheduled rule](../epic/core.md#unscheduled-rules) that joins an entry already there isn't a
+  proposal**: leave it out of that question.
+- **Send what the user agrees to as a settled line**, with each unscheduled rule that joins an entry
   and each `Next` line the scoper reports out of date, and wait for the epic agent when the run ends there.
 
 ## Then

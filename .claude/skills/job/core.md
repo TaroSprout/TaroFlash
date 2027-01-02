@@ -213,8 +213,8 @@ A stop is a message that waits on the user.
 - **Leave out blocked pieces, leftovers for later builds, line counts, and defaults**, unless one would
   change the user's answer.
 - **Put two things in one line each above the questions, never as a question**: a default for a
-  [gap](../epic/read.md#rules-and-gaps) that would surprise the user, and the `Next` entry going in for
-  an [unscheduled rule](../epic/core.md#unscheduled-rules).
+  [gap](../epic/read.md#rules-and-gaps) that would surprise the user, and the `Next` entry an
+  [unscheduled rule](../epic/core.md#unscheduled-rules) joins.
 - **Never paste a subagent's report or the plan.** Give detail when they ask for it.
 - **Between stops, say nothing that needs no answer**, except to answer the user or pass on a
   [`Not recorded`](../epic/core.md#the-epic-agent) entry.

@@ -32,7 +32,7 @@ Read this much unless your brief says to read for one build:
 
 - **A checked `Sign-off` item is approved even before it moves**: read it as already in its `Shape`
   section, with the rule it replaces gone.
-- **A design in `Next` is the intended way to its outcome, never a rule**: follow it unless the code calls
+- **A design in `Next` is the intended way to its concept, never a rule**: follow it unless the code calls
   for something else.
 - **An unchecked `Sign-off` item is only proposed**, and the rule it replaces holds until the user checks
   it.

@@ -84,12 +84,12 @@ Before anything else, whatever you were sent for, on the epic above and on every
 - **An approved rule the app turns out not to follow** → move it to `Not built`, with what the app does as
   `Today:`.
 - **An approved rule the app turns out to follow already** → move it to `Built`.
-- **An addition or a move the user agreed to for `Next`** → `Next`, in the place they agreed.
+- **An addition, a move, or a regrouping the user agreed to for `Next`** → `Next`, as they agreed.
 - **A design the user agreed to, or a change to one** → inside its `Next` entry, adding the entry in the
-  place the line gives when there is none. A [rule](../../rules/epic-authoring.md#the-life-of-a-rule) in it
-  goes to `Sign-off` instead, unchecked.
-- **An entry for an [unscheduled rule](./core.md#unscheduled-rules)** → `Next`, in the place the line
-  gives, unless an entry already covers the rule.
+  place the line gives when there is none, and turning each line the entry holds for a leftover rule into a
+  step. A [rule](../../rules/epic-authoring.md#the-life-of-a-rule) in it goes to `Sign-off` instead, unchecked.
+- **An [unscheduled rule](./core.md#unscheduled-rules) that joins an entry** → a step of that entry's
+  design, or a line inside the entry when it has no design, unless an entry already covers the rule.
 - **A product name or term** → `Naming`.
 - **A limit no build delivers** (`Principles` in `epic-authoring.md`) → `Principles`.
 - **Work ruled past the epic's goal** → `Graveyard`.
@@ -131,7 +131,7 @@ Before anything else, whatever you were sent for, on the epic above and on every
     that its write isn't finished.
 - **Create a record**: per `Build records` in `epic-authoring.md`, from the lines given. When a record
   in `In Progress` or `Review` already covers the same work, create nothing and return it as a
-  question. When it builds toward a `Next` entry, mark that entry with its `TARO-<ID>`.
+  question. When it builds toward a `Next` entry, put its `TARO-<ID>` inside that entry.
 - **Update the record**: write each changed part given over the current record's own.
 - **Check Delivers**: compare the current record's `Delivers` with what the build actually delivers.
   - **Drop any rule or step it no longer finishes.**
@@ -153,13 +153,16 @@ After the last other edit to an epic's page, whatever the edit was for, sort bot
 
 In `Next`:
 
-- **Turn each entry that is still a bullet into a collapsed toggle**, its words unchanged.
-- **Delete each step of a design that a merged build finished.**
+- **Put each old-style entry in the form `Tabs` gives**: a collapsed toggle titled with its bold name alone,
+  the rest of its title moved inside. Never rename, merge, or split one, since regrouping is the user's call.
+- **Delete each step or line that a merged build finished.**
 - **Update what each entry waits on**, such as a cleared question, a mock newly `Ready for dev`, or a part
   another build delivered.
-- **Remove an entry only once its outcome is reached**, never because one build toward it merged.
-- **Add an entry for each approved rule that an edit of yours, a dropped `Delivers` line included,
-  leaves [unscheduled](./core.md#unscheduled-rules)**, and name the rule in your report.
+- **Remove an entry only once its whole concept is built, with no step or line left**, never because one
+  build toward it merged.
+- **Add each approved rule that an edit of yours, a dropped `Delivers` line included, leaves
+  [unscheduled](./core.md#unscheduled-rules) to the entry it joins**, and name both in your report. When no
+  entry fits, report a new one as a proposal.
 - **Never make any other addition or move the user hasn't agreed to**: report it as a proposal.
 
 ## Check the messages
