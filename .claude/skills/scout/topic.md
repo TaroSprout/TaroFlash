@@ -13,8 +13,9 @@ it cleared as gone, except under `Play` and `Numbers`.
 
 - **The topic asked for is `<topic>`**, whether or not a `Next` entry needs it. When it is `none`, take the
   first `Next` entry, in order, that talk can move closer to ready, and pick the topic in its way.
-- **When no entry fits and `Next` holds fewer than five**, suggest two or three outcomes to add, from the
-  fog and the current chapter, per `The current chapter` in `.claude/skills/epic/read.md`.
+- **When no entry fits and `Next` holds fewer than three**, suggest entries to add, up to about three in
+  all, each a concept per `Tabs` in `.claude/rules/epic-authoring.md`, from the fog and the
+  current chapter, per `The current chapter` in `.claude/skills/epic/read.md`.
 - **Pick only what talk can really settle**, unless it is the topic asked for, and report each misfiled
   `Talk` bullet with what it waits on.
 - **Another job is already on each of these**: <taken>. Pick a topic that touches none of them; when

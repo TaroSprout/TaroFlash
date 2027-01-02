@@ -17,7 +17,7 @@ Read the epic per `.claude/skills/epic/read.md`, with `<base>` as the base, and 
   it replaces, and each rule in `Not built` or `Sign-off` it finishes, verbatim.
 - **Name each design in `Next` the refactor makes wrong**, with what is true instead.
 - **Name each approved rule the refactor touches or leaves for later that is unscheduled**, per
-  `Unscheduled rules` in `.claude/skills/epic/core.md`, with the `Next` entry to add for it and its
-  place in the order.
+  `Unscheduled rules` in `.claude/skills/epic/core.md`, with the `Next` entry it joins and its place among
+  the steps, or a new one to propose when none fits.
 
 Summarize the refactor you chose. Write nothing to Notion or the repo.

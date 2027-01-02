@@ -64,14 +64,19 @@ How to run it:
 ## Unscheduled rules
 
 An approved rule is unscheduled when it isn't built, neither this job nor a build record in progress
-delivers it, and no `Next` entry covers it. An entry covers a rule only when reaching its outcome builds
-the rule, never just by naming the rule's section.
+delivers it, and no `Next` entry covers it. An entry covers a rule only when one of its steps or
+lines builds the rule, never just by naming the rule's section.
 
+- **An unscheduled rule joins the entry whose concept it is part of**, as a step of that entry's design, or
+  as a line inside the entry when it has no design yet, naming what to build without restating the rule.
 - **When a job leaves an approved rule it touches or names for later, and the rule is unscheduled, tell
   the user at the next [stop](../job/core.md#stops)**, in one line: what won't get built yet, and the
-  `Next` entry going in for it.
-- **Send that entry as a settled line without asking**, with the rule it covers and its place in the order.
-- **Do the same when a build or an edit to the epic takes away the entry that covered a rule.**
+  `Next` entry it joins.
+- **Send that as a settled line without asking**, with the rule, its entry, and its place among the steps.
+- **Only when no entry fits, propose a new one**, a concept and never the rule alone, as a question at that
+  stop, and send it only once the user agrees.
+- **Do the same when a build or an edit to the epic takes away the entry, step, or line that covered a
+  rule.**
 - **Do it however many entries in `Next` are ready**, and once per rule in a job.
 - **Never raise any other `Not built` rule this way.**
 
@@ -107,7 +112,7 @@ it.
   on something else, or unblocks it sends that as a settled line, naming what it waits on now.
 - **Any job but `/refactor` can settle a design** for a `Next` entry, per `Tabs` in
   [`epic-authoring`](../../rules/epic-authoring.md): once the user agrees to one, send it as a settled line
-  naming its entry.
+  naming its entry, or the new entry and its place in the order when it has none.
 - **Once a plan that departs from a design, or makes one wrong, is approved, send what changed as a settled
   line**, without asking again. A `/refactor` does this too.
 - **Before a build record's PR opens**, send `Check Delivers`, even when the record has no `Delivers`.

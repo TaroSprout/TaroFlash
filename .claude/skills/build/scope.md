@@ -8,6 +8,7 @@ per `Ready for dev` in `.claude/rules/mock-authoring.md`. Write nothing to Notio
 
 - **The piece asked for is `<piece>`.** When it names one, work toward it and no other; when it is `none`,
   take the first ready entry in `Next`, and list each one you passed over with what it waits on.
+- **A piece that is part of a `Next` entry's concept belongs to that entry**, whatever words the user gave it.
 - **Another job is already on each of these**: <taken>. Avoid them, or when you can't, take the least
   overlap and name it.
 - **Check yourself whether an entry is ready**, and report each line that is out of date.
@@ -30,13 +31,13 @@ per `Ready for dev` in `.claude/rules/mock-authoring.md`. Write nothing to Notio
 
 - **Cap a build at 600 added lines including tests**, leaving out generated files and the lockfile. Estimate
   it per file touched, marked as an estimate.
-- **When the entry has a design, take the next step that makes sense**, and say where the code calls for
-  departing from it.
-- **When it has none, scope the whole outcome if it fits the cap**, or the first step when it doesn't but
-  the way there is clear.
-- **When it doesn't fit and the way there isn't clear, propose a design in place of a build**: the main
-  idea, which part owns what, rough steps, the choice it hinges on most, and what is already fixed around
-  it. This is your judgment, never a gate: asked to just build it, scope the first step.
+- **When the entry has a design, take the next step that makes sense**, toward the piece asked for if there is
+  one, and say where the code calls for departing from it.
+- **When the entry has no design, propose one in place of a build, whatever its size**: the main idea, which
+  part owns what, rough steps that take in every line the entry holds, the choice it hinges on most, and
+  what is already fixed around it. Asked to just build it, scope the first step.
+- **Scope a piece that belongs to no entry directly when it fits the cap**, with no entry and no design. When
+  it doesn't fit, propose a design the same way, with the `Next` entry to hold it.
 - **A step ships on its own and leaves the code in a shape you'd choose.** When it only fits by working
   around existing code, propose the change that makes it fit as its own build first, which needs no rule or
   mock.
@@ -45,12 +46,13 @@ per `Ready for dev` in `.claude/rules/mock-authoring.md`. Write nothing to Notio
 
 ## Entries for `Next`
 
-- **When fewer than three entries are ready, propose more**, up to about five in all, from every `Not built`
-  rule and all of `Fog`. Order them by what the current chapter still needs, then by what the most other
-  work waits on, and leave every entry already there where it is.
-- **When no piece was asked for and no entry is ready, scope the first ready one you propose.**
-- **Always write an entry for each approved rule the build touches or leaves for later that is
-  unscheduled**, per `Unscheduled rules` in `.claude/skills/epic/core.md`.
+- **When fewer than two entries are ready, propose more**, up to about three in all, each a concept per `Tabs`
+  in `.claude/rules/epic-authoring.md`, from every `Not built` rule and all of `Fog`. Order them by
+  what the current chapter still needs, then by what the most other work waits on, and leave every entry already there where it is.
+- **When no piece was asked for and no entry is ready, propose a design for the first ready one you
+  propose.**
+- **Name the entry that each unscheduled rule the build touches or leaves for later joins**, or a new one to
+  propose when none fits, per `Unscheduled rules` in `.claude/skills/epic/core.md`.
 
 ## Report
 
@@ -62,4 +64,4 @@ per `Ready for dev` in `.claude/rules/mock-authoring.md`. Write nothing to Notio
   topic of fog that blocks the most, with its heading and what it waits on; then each mock that is missing or isn't
   `Ready for dev`, each `Sign-off` item that needs only the user's check, and each neighbour's part, with
   its epic and any build of it in progress.
-- **Apart from those**, your proposal for `Next` and the entries for unscheduled rules.
+- **Apart from those**, your proposal for `Next` and the entry each unscheduled rule joins.
