@@ -12,7 +12,6 @@ import { editFaceStep } from './card-edit'
 import { answerRequests, isPromptAnswer, promptStep } from './session-prompts'
 import {
   scheduleGrade,
-  SCHEDULER,
   activeCardOf,
   hasPendingChoice,
   lifecycleOf,
@@ -20,6 +19,7 @@ import {
   type StudySession,
   type RoundLoadout
 } from '@/composables/study-session'
+import { SCHEDULER } from '@/utils/review-pacing/scheduler'
 import { returnOf } from './round-return'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
 import type { LoadoutWaitEffect } from './machine-types'

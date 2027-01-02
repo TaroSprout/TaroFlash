@@ -1,5 +1,4 @@
-import { FSRS, generatorParameters, type Steps } from 'ts-fsrs'
-import { FSRS_MAX_INTERVAL, HAND_SIZE, NEW_CARD_SLOTS } from '@/utils/review-pacing/defaults'
+import { HAND_SIZE, NEW_CARD_SLOTS } from '@/utils/review-pacing/defaults'
 import { shuffle, type Random } from '@/utils/shuffle'
 import type { FaceSide, RolledSides } from './session-record-types'
 
@@ -27,20 +26,6 @@ type ResolvedDeck = {
 }
 
 const DAY_MS = 86_400_000
-
-const DESIRED_RETENTION = 0.9
-const LEARNING_STEPS: Steps = ['1m', '10m']
-const RELEARNING_STEPS: Steps = ['10m']
-
-const SCHEDULER_PARAMETERS = generatorParameters({
-  enable_fuzz: true,
-  request_retention: DESIRED_RETENTION,
-  learning_steps: LEARNING_STEPS,
-  relearning_steps: RELEARNING_STEPS,
-  maximum_interval: FSRS_MAX_INTERVAL
-})
-
-export const SCHEDULER = new FSRS(SCHEDULER_PARAMETERS)
 
 const indexes = new WeakMap<readonly SessionDeck[], DeckIndex>()
 
