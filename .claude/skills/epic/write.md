@@ -102,9 +102,8 @@ Before anything else, whatever you were sent for, on the epic above and on every
 
 ## Record work
 
-- **Close merged builds**: for each of the epic's build records in `Review`, find its PR from its
-  `PR` field, or with `gh pr list --state merged --search "TARO-<ID> in:title"` when that is empty.
-  With no epic, do only the current build record. For a merged one:
+- **Close merged builds**: work on exactly the records given, and look for no others. Leave one that is
+  already `Done`, and report that. For each other one:
   - **First find each `Delivers` line in the epic**, by its text, or when nothing has that text any more,
     by the rule it states. Then, by where you find it:
     - **In `Not built`** → move it to `Built`, dropping its `Today:` bullet. For a list, mark the steps the

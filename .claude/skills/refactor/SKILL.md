@@ -36,10 +36,9 @@ follow-up. A rule whose wording this refactor makes wrong keeps that wording unt
 Without an `<epic>`, dispatch one subagent with `step-1.md` verbatim, filling only `<feature>`
 and `<base>`.
 
-With an `<epic>`, first have [the epic agent](../epic/core.md#the-epic-agent) close its merged
-builds, and wait for it. Then dispatch
-one subagent with `step-1-epic.md` verbatim, filling only `<epic-url>`, `<feature>` — the feature as
-given, or `none` — and `<base>`.
+With an `<epic>`, first [check for merged builds](../epic/core.md#merged-builds), and wait for the epic
+agent only if you dispatched it. Then dispatch one subagent with `step-1-epic.md` verbatim, filling only
+`<epic-url>`, `<feature>` — the feature as given, or `none` — and `<base>`.
 
 Never mention a later step to the subagent. When its refactor touches what another job is changing,
 ask it for the next-best one that doesn't. [Stop](../job/core.md#stops) with the refactor it
