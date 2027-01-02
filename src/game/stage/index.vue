@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUpdated, useTemplateRef } from 'vue'
 import { backToFront, type Arrangement, type Row, type StageObject } from './arrangement'
+import { clearRows } from './clear-rows'
 import { useDirector } from './director'
 import { useStageInput } from './input'
 import { NO_OBSTACLE, useObstacle, type Obstacle } from './obstacle'
@@ -27,13 +28,20 @@ const BETWEEN = Symbol('between')
 const stage = useTemplateRef<HTMLElement>('stage')
 const slide = useObstacle(stage)
 const director = useDirector(slide)
-const input = useStageInput(stage, director, { arrangement: () => arrangement, row: () => row })
+const rows = clearRows(slide)
+const input = useStageInput(stage, director, {
+  arrangement: () => laid.value,
+  row: () => cleared_row.value
+})
 
-const is_dimmed = computed(() => arrangement.some((object) => object.is_floating))
+const laid = computed(() => rows.clearAll(arrangement))
+const cleared_row = computed(() => row && rows.clear(row))
+
+const is_dimmed = computed(() => laid.value.some((object) => object.is_floating))
 
 const entries = computed(() => {
-  const resting = arrangement.filter((object) => !object.is_floating)
-  const floating = arrangement.filter((object) => object.is_floating)
+  const resting = laid.value.filter((object) => !object.is_floating)
+  const floating = laid.value.filter((object) => object.is_floating)
 
   return [...entriesOf(resting), { key: BETWEEN, object: null }, ...entriesOf(floating)]
 })
@@ -46,8 +54,8 @@ onUpdated(() => {
 })
 
 function arrange() {
+  director.direct(laid.value)
   slide.meet(obstacle)
-  director.direct(arrangement)
 }
 
 function entriesOf(objects: Arrangement) {

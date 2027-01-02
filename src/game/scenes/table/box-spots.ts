@@ -1,9 +1,6 @@
-import { BODY, LID_RISE } from '@/game/components/box/size'
-import { POUCH_GAP, pouchCorner } from '@/game/fixture-places'
+import { BODY } from '@/game/components/box/size'
 import { mockedSize, type MockedSizes } from '@/game/mocked-size'
 import type { Placement, Spot, TableSpace } from '@/game/stage'
-import { clamp } from '@/utils/clamp'
-import { findCrossing, type Range } from '@/utils/find-crossing'
 
 type RowSize = { selected: number; closed: number; between: number; beside: number }
 
@@ -36,13 +33,11 @@ const BESIDE: MockedSizes = {
   duo_landscape: 28
 }
 
-const SMALLEST_FIT = 0.25
 const NEARLY_SETTLED = 0.1
 const STUDY_FROM_BOTTOM = 60.5
 
 export function rowSpots(space: TableSpace): (steps: number) => Omit<Placement, 'depth'> {
   const size = rowSize(space)
-  const fit = fitBesidePouch(size, space)
   const middle = { x: space.width / 2, y: space.height / 2, tilt: 0 }
 
   return (steps) => {
@@ -51,8 +46,8 @@ export function rowSpots(space: TableSpace): (steps: number) => Omit<Placement, 
 
     return {
       ...middle,
-      x: middle.x + Math.sign(steps) * away * fit,
-      scale: (width / BODY.width) * fit
+      x: middle.x + Math.sign(steps) * away,
+      scale: width / BODY.width
     }
   }
 }
@@ -82,41 +77,4 @@ function boxOut({ selected, closed, between, beside }: RowSize, distance: number
     width: selected + (closed - selected) * first_step,
     away: first_step * nearest + (distance - first_step) * (closed + between)
   }
-}
-
-function fitBesidePouch(size: RowSize, space: TableSpace): number {
-  const pouch = pouchCorner(space)
-  const room_across = pouch.x - POUCH_GAP - space.width / 2
-  const room_up = space.height / 2 - pouch.y - POUCH_GAP
-
-  function fitsAt(distance: number, lid: number) {
-    const { width, away } = boxOut(size, distance)
-
-    return {
-      below: room_up / heightOf(width, BODY.height / 2 + lid),
-      beside: room_across / (away + width / 2)
-    }
-  }
-
-  function tightestFit(lid: number, range: Range): number {
-    const tightest = findCrossing((distance) => {
-      const { below, beside } = fitsAt(distance, lid)
-
-      return below - beside
-    }, range)
-    const { below, beside } = fitsAt(tightest, lid)
-
-    return Math.max(below, beside)
-  }
-
-  const open_fit = tightestFit(LID_RISE.ajar, { from: 0, to: NEARLY_SETTLED })
-  const shut_fit = tightestFit(0, { from: NEARLY_SETTLED, to: 1 })
-  const closed_fit = fitsAt(1, 0).below
-  const fit = Math.min(closed_fit, open_fit, shut_fit)
-
-  return clamp(fit, SMALLEST_FIT, 1)
-}
-
-function heightOf(width: number, drawn_height: number): number {
-  return (width / BODY.width) * drawn_height
 }

@@ -1,5 +1,6 @@
 import type { Component } from 'vue'
 import type { CardSize } from '../components/card-size'
+import type { Box } from '../overlap'
 import type { Pose } from './pose'
 import type { SwipeDirection } from './swipe'
 import type { Track } from './track'
@@ -30,8 +31,9 @@ export type RowPosition = Readonly<Record<Axis, number>>
 export type Row = {
   x: Track
   y?: { track: Track; span: number }
-  isLocked?: (axis: Axis) => boolean
+  isLocked?: (axis: Axis, down: number) => boolean
   lookAt: (stop: number, at: RowPosition) => Pose
+  reachAt: (stop: number, at: RowPosition) => readonly Box[]
 }
 
 export type Ride = { row: Row; stop: number }

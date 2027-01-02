@@ -18,7 +18,9 @@ export function tracksOf({ x, y }: Row): Track[] {
 }
 
 export function trackAlong(row: Row, axis: Axis): Track | null {
-  if (row.isLocked?.(axis)) return null
+  const down = row.y?.track.selected_stop.value ?? 0
+
+  if (row.isLocked?.(axis, down)) return null
 
   return axis === 'x' ? row.x : (row.y?.track ?? null)
 }

@@ -1,8 +1,10 @@
 import { clamp } from '@/utils/clamp'
+import type { Box } from '../overlap'
 import type { Ride, RowPosition } from './arrangement'
 import type { SlidObstacle } from './obstacle'
+import type { Pose } from './pose'
 
-export type Rider = { ride: Ride; width: number; height: number }
+export type Rider = { ride: Ride }
 
 type Passing = {
   rider: Rider
@@ -10,6 +12,8 @@ type Passing = {
   at: RowPosition
   obstacle: SlidObstacle
 }
+
+const BESIDE_WITHIN = 0.001
 
 export function dropClear({ rider, riders, at, obstacle }: Passing): number {
   if (obstacle.slid === 0) return 0
@@ -36,12 +40,20 @@ export function dropClear({ rider, riders, at, obstacle }: Passing): number {
   return drop_before + (drop_after - drop_before) * (x - before)
 }
 
-function needOf({ ride, width, height }: Rider, at: RowPosition, obstacle: SlidObstacle): number {
-  const look = ride.row.lookAt(ride.stop, at)
-  const right = look.x + (width * look.scale) / 2
-  const top = look.y - (height * look.scale) / 2
+function needOf({ ride }: Rider, at: RowPosition, obstacle: SlidObstacle): number {
+  const { row, stop } = ride
+  const look = row.lookAt(stop, at)
+  const parts = row.reachAt(stop, at)
+  const needs = parts.map((part) => needOfPart(part, look, obstacle))
 
-  if (right <= obstacle.left) return 0
+  return Math.max(0, ...needs)
+}
+
+function needOfPart(part: Box, look: Pose, obstacle: SlidObstacle): number {
+  const right = look.x + part.right * look.scale
+  const top = look.y + part.top * look.scale
+
+  if (right <= obstacle.left + BESIDE_WITHIN) return 0
 
   const need_at_rest = Math.max(0, obstacle.bottom - top)
   const need_slid = Math.max(0, obstacle.bottom + obstacle.slid - top)
