@@ -1,39 +1,50 @@
-import { computed, ref, shallowRef, type Ref } from 'vue'
-import type { LiveRun, RoundCard } from '@/game/session/run'
+import { computed, ref, type Ref } from 'vue'
+import type { LiveRun } from '@/game/session/run'
+import { useTrack } from '@/game/stage'
 import { emitSfx } from '@/sfx/bus'
-import type { DealSpot } from './deal-spots'
-import type { YourHand } from './your-hand'
+import { RISE_GRIP } from './deal-moves'
+import type { HandTrack } from './hand-track'
 
-type DealState = {
-  live: Readonly<Ref<LiveRun>>
-  hand: Pick<YourHand, 'is_open' | 'openings'>
-}
+type DealState = { live: Readonly<Ref<LiveRun>>; hand: HandTrack }
+
+type DealSpot = 'above' | 'table' | 'played'
+
+const RISE_STOPS = ['centre', 'raised']
 
 export function useDealState({ live, hand }: DealState) {
   const is_drawn = ref(false)
-  const selected = shallowRef<RoundCard | null>(null)
-  const openings_at_last_move = ref(0)
+
+  const rise = useTrack({
+    stops: () => RISE_STOPS.map((stop) => `${stop}-${live.value.run.stage}`),
+    grip: RISE_GRIP
+  })
 
   const dealt = computed(() => live.value.run.dealt[0])
-  const is_after_hand = computed(() => hand.openings.value > openings_at_last_move.value)
+  const is_selected = computed(() => rise.selected_stop.value === 1)
 
-  const spot = computed<DealSpot | 'played'>(() => {
+  const spot = computed<DealSpot>(() => {
     if (live.value.session.phase !== 'dealt') return 'played'
-    if (!is_drawn.value) return 'above'
-    if (hand.is_open.value) return 'hand'
 
-    return selected.value === dealt.value ? 'raised' : 'centre'
+    return is_drawn.value ? 'table' : 'above'
+  })
+
+  const can_play = computed(() => spot.value === 'table' && is_selected.value && hand.is_shut.value)
+
+  const onTap = computed(() => {
+    if (hand.is_open.value) return hand.close
+
+    return is_selected.value ? undefined : select
   })
 
   function select() {
     emitSfx('ui.select')
-    selected.value = dealt.value
-    openings_at_last_move.value = hand.openings.value
+    rise.settleOn(1)
   }
 
   function onDrawn() {
     is_drawn.value = true
+    emitSfx('nav.page-forward')
   }
 
-  return { dealt, spot, is_after_hand, select, onDrawn }
+  return { dealt, spot, rise, is_selected, can_play, onTap, onDrawn }
 }

@@ -1,12 +1,19 @@
+import { computed, type Ref } from 'vue'
 import { MEDIUM_CARD } from '@/game/components/card-size'
 import MinorArcanaCard from '@/game/components/minor-arcana-card/index.vue'
 import type { Session } from '@/game/session/machine'
-import { centreSpot, type Placement, type StageObject, type TableSpace } from '@/game/stage'
-import { HAND_RISE } from './hand-spots'
+import type { SlottedPowerUp } from '@/game/session/round'
+import { centreSpot, type Arrangement, type StageObject, type TableSpace } from '@/game/stage'
+import { HAND_RISE, type Look } from './hand-spots'
+import type { HandTrack } from './hand-track'
 
-type Row = { first: number; spacing: number }
+type LoadoutRow = { first: number; spacing: number }
 
-type LoadoutOptions = { is_hand_open: boolean }
+type LoadoutTable = {
+  session: Readonly<Ref<Session>>
+  space: Readonly<Ref<TableSpace | null>>
+  hand: HandTrack
+}
 
 const SPACING = 154
 const EDGE_GAP = 6
@@ -19,28 +26,49 @@ const SLOT_POSES = [
   { tilt: -0.9, lift: 0 }
 ]
 
-export function loadoutCards(
-  { phase, round }: Session,
-  space: TableSpace,
-  { is_hand_open }: LoadoutOptions
-): StageObject[] {
-  const { loadout } = round
+export function useLoadout({ session, space, hand }: LoadoutTable) {
+  const count = computed(() => session.value.round.loadout.length)
+  const looks = computed(() => (space.value ? slotLooks(count.value, space.value) : []))
+  const rides = computed(() => looks.value.map((look) => hand.rideOf(look)))
 
-  if (!loadout.length) return []
+  const arrangement = computed<Arrangement>(() => {
+    if (!space.value) return []
 
-  const row = rowOf(loadout.length, space)
-  const is_tucked = phase === 'dealt' || phase === 'studying'
-  const rise = is_hand_open ? HAND_RISE : 0
+    const { height } = space.value
 
-  return loadout.map(({ id, key }, slot) => ({
-    id: `power-up-${id}`,
-    component: MinorArcanaCard,
-    props: { power_up: key },
-    placement: placementIn(row, slot, { height: space.height - rise, is_tucked })
-  }))
+    return session.value.round.loadout.map((power_up, slot) => slottedCard(power_up, slot, height))
+  })
+
+  function slottedCard({ id, key }: SlottedPowerUp, slot: number, height: number): StageObject {
+    const { phase } = session.value
+    const depth = slot + 1
+    const card = { id: `power-up-${id}`, component: MinorArcanaCard, props: { power_up: key } }
+
+    if (phase === 'dealt' || phase === 'studying') {
+      return { ...card, ride: rides.value[slot], depth }
+    }
+
+    const tucked = looks.value[slot]({ x: 0, y: 0 })
+
+    return { ...card, placement: { ...tucked, y: height + MEDIUM_CARD.height, depth } }
+  }
+
+  return { arrangement }
 }
 
-function rowOf(count: number, space: TableSpace): Row {
+function slotLooks(count: number, space: TableSpace): Look[] {
+  const { first, spacing } = rowOf(count, space)
+
+  return Array.from({ length: count }, (_, slot) => {
+    const { tilt, lift } = SLOT_POSES[slot % SLOT_POSES.length]
+    const x = first + spacing * slot
+    const tucked_y = space.height - MIDDLE_FROM_FOOT - lift
+
+    return ({ y }) => ({ x, y: tucked_y - HAND_RISE * y, tilt, scale: 1 })
+  })
+}
+
+function rowOf(count: number, space: TableSpace): LoadoutRow {
   const limit = rightLimitOf(space)
   const gaps = count - 1
   const spacing = Math.min(SPACING, (limit - EDGE_GAP - MEDIUM_CARD.width) / gaps)
@@ -53,15 +81,4 @@ function rowOf(count: number, space: TableSpace): Row {
 
 function rightLimitOf({ width, sidebar }: TableSpace): number {
   return sidebar > 0 ? width - sidebar - EDGE_GAP : width - HAND_ICON_LANE
-}
-
-function placementIn(
-  { first, spacing }: Row,
-  slot: number,
-  { height, is_tucked }: { height: number; is_tucked: boolean }
-): Placement {
-  const { tilt, lift } = SLOT_POSES[slot % SLOT_POSES.length]
-  const y = is_tucked ? height - MIDDLE_FROM_FOOT - lift : height + MEDIUM_CARD.height
-
-  return { x: first + spacing * slot, y, tilt, scale: 1, depth: slot + 1 }
 }
