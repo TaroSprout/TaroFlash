@@ -25,10 +25,11 @@ conversation gets there is up to you, and the user can wander off the entry.
 
 - **[Start the job](../job/core.md#start).** It never [claims](../job/core.md#claim), so it makes no
   code change, worktree, build record, or PR.
-- **Have [the epic agent](../epic/core.md#the-epic-agent) close merged builds in the background.**
+- **[Check for merged builds](../epic/core.md#merged-builds) first, once a session**, leaving any close you
+  dispatch in the background.
 - **Dispatch one subagent** with [`topic.md`](./topic.md) verbatim, filling only `<epic-url>`, `<base>`,
-  `<topic>` — as the user gave it, or `none` — and `<taken>` — one line per area another job touches, or
-  `none`.
+  `<topic>` — as the user gave it, or `none` — `<taken>` — one line per area another job touches, or
+  `none` — and `<merged>` — the `TARO-<ID>` and URL of each merged record that check found, or `none`.
 - **[Name the session](../job/core.md#name-the-session)** after the topic it picks.
 - **When it suggests entries instead**, talk them over, and the user chooses what goes in `Next`.
 - **When it finds neither**, tell the user why and what they can do about it.

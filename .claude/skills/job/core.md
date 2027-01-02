@@ -159,8 +159,9 @@ After it opens:
 
 When the watch prints a merged or closed PR:
 
-1. **Write it to Notion.** Merged: have the epic agent close merged builds. Closed: have it set the
-   record's `Status` to `Won't Do`. Once it reports the write landed, or was already there, run
+1. **Write it to Notion.** Merged: dispatch the epic agent with `Close merged builds`, naming only
+   this job's own record, with its PR, and search for nothing. Closed: have it set the record's `Status`
+   to `Won't Do`. Once it reports the write landed, or was already there, run
    `job.sh recorded <worktree> <url>`.
 2. **When the job has another open PR, start the watch again and stop here.**
 3. **Leave the worktree**: `ExitWorktree` with `action: "keep"`.
