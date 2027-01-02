@@ -1,10 +1,11 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vite-plus/test'
-import { effectScope } from 'vue'
+import { effectScope, h, nextTick, shallowRef } from 'vue'
 import { inSlots, NO_OBSTACLE, useTrack } from '@/game/stage'
 import { registerMotionEases } from '@/utils/motion/eases'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { moves } from '@tests/helpers/unfinished-moves'
 import { Label, objectAt } from '@tests/support/game/stage/labelled-object'
+import { clearsCorner, reachOf } from '@tests/support/game/stage/reach'
 import { GameStage } from '@tests/support/game/stage/stage'
 
 const motion = vi.hoisted(() => ({ prefers_reduced_motion: false }))
@@ -14,57 +15,79 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub(motion
 const NAMES = ['left', 'middle', 'right']
 const FEEL = { hold: 0.5, give: 0.12, snap: 22, lag: 0 }
 const CORNER = { left: 260, bottom: 150, seconds: 0.4 }
+const FITTING = reachOf(100, 200)
+const TOO_TALL = reachOf(100, 400)
 
-let scope, stage, track, arrangement
+let scope, stage, shown, track, arrangement
 
-function lookAt(stop, { x }) {
-  return { x: 200 + 120 * (stop - x), y: 300, tilt: 0, scale: 1 }
+function rowOf({ parts = FITTING, middle = 200 } = {}) {
+  return {
+    x: track,
+    lookAt: (stop, { x }) => ({ x: middle + 120 * (stop - x), y: 300, tilt: 0, scale: 1 }),
+    reachAt: () => parts
+  }
 }
 
-function heights() {
-  return NAMES.map((name) => stage.pose_of(name).y)
-}
-
-function slideShown() {
-  return stage.root.element.style.getPropertyValue('--obstacle-slide')
-}
-
-function meet(obstacle) {
-  return stage.setProps({ obstacle: { ...CORNER, ...obstacle } })
-}
-
-function mountRow(obstacle) {
-  stage = GameStage.mount({ props: { arrangement, obstacle } })
-}
-
-beforeAll(registerMotionEases)
-
-beforeEach(() => {
-  motion.prefers_reduced_motion = false
-  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100)
-  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(200)
-
-  scope = effectScope()
-  track = scope.run(() =>
-    useTrack({ stops: () => NAMES, starts_on: 'middle', grip: inSlots(FEEL) })
-  )
-
-  const row = { x: track, lookAt }
-  const riding = NAMES.map((id, stop) => ({
+function riding(row) {
+  return NAMES.map((id, stop) => ({
     id,
     component: Label,
     props: { name: id },
     depth: 0,
     ride: { row, stop }
   }))
-  arrangement = [...riding, objectAt('resting', { x: 320, y: 100 })]
+}
+
+function poses() {
+  return NAMES.map((name) => stage.pose_of(name))
+}
+
+function expectClear(parts, down) {
+  const slid_corner = { left: CORNER.left, bottom: CORNER.bottom + down }
+
+  for (const pose of poses()) expect(clearsCorner(slid_corner, pose, parts)).toBe(true)
+}
+
+function heights() {
+  return poses().map(({ y }) => y)
+}
+
+function slideShown() {
+  return stage.root.element.style.getPropertyValue('--obstacle-slide')
+}
+
+function show(props) {
+  shown.value = { ...shown.value, ...props }
+
+  return nextTick()
+}
+
+function meet(obstacle) {
+  return show({ obstacle: { ...CORNER, ...obstacle } })
+}
+
+function mountRow(obstacle) {
+  shown = shallowRef({ arrangement, obstacle })
+  stage = GameStage.mount_within(() => h(GameStage.component, shown.value))
+}
+
+beforeAll(registerMotionEases)
+
+beforeEach(() => {
+  motion.prefers_reduced_motion = false
+
+  scope = effectScope()
+  track = scope.run(() =>
+    useTrack({ stops: () => NAMES, starts_on: 'middle', grip: inSlots(FEEL) })
+  )
+
+  arrangement = [...riding(rowOf()), objectAt('resting', { x: 320, y: 100 })]
 })
 
 afterEach(() => {
   stage.unmount()
   scope.stop()
   for (const move of moves()) move.kill()
-  vi.restoreAllMocks()
 })
 
 describe('an obstacle in the corner', () => {
@@ -139,5 +162,50 @@ describe('an obstacle in the corner', () => {
     for (const move of moves()) move.progress(1)
 
     expect(heights()).toEqual([300, 340, 340])
+  })
+
+  test('shrinks a row too big for the corner clear of it, at rest and slid, at one size', async () => {
+    arrangement = riding(rowOf({ parts: TOO_TALL }))
+    mountRow({ ...CORNER, down: 0 })
+    const at_rest = poses()
+
+    expectClear(TOO_TALL, 0)
+    for (const { scale, y } of at_rest) expect([scale, y]).toEqual([expect.closeTo(0.75), 300])
+
+    await meet({ down: 90 })
+    moves()[0].progress(1)
+
+    expectClear(TOO_TALL, 90)
+    expect(poses().map(({ scale }) => scale)).toEqual(at_rest.map(({ scale }) => scale))
+  })
+
+  test('with reduced motion, a row too big for the corner is clear at once', async () => {
+    motion.prefers_reduced_motion = true
+    mountRow({ ...CORNER, down: 0 })
+
+    await show({ arrangement: riding(rowOf({ parts: TOO_TALL })) })
+    expect(moves()).toEqual([])
+    expectClear(TOO_TALL, 0)
+
+    await meet({ down: 90 })
+    expect(moves()).toEqual([])
+    expectClear(TOO_TALL, 90)
+  })
+
+  test('a new row and a new corner together start the move from the pose on screen', async () => {
+    const corner = { ...CORNER, left: 230, bottom: 250, down: 0 }
+    arrangement = riding(rowOf({ parts: TOO_TALL }))
+    mountRow({ ...CORNER, down: 0 })
+    const on_screen = poses()
+
+    await show({
+      arrangement: riding(rowOf({ parts: TOO_TALL, middle: 150 })),
+      obstacle: corner
+    })
+    expect(poses()).toEqual(on_screen)
+
+    for (const move of moves()) move.progress(1)
+    expect(stage.pose_of('middle').x).toBe(150)
+    for (const pose of poses()) expect(clearsCorner(corner, pose, TOO_TALL)).toBe(true)
   })
 })

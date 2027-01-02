@@ -7,8 +7,8 @@ export type Riders = ReturnType<typeof ridersPast>
 export function ridersPast(obstacle: ObstacleSlide) {
   const riders = new Set<Rider>()
 
-  function join(el: HTMLElement, ride: Ride, onSlide: () => void) {
-    const rider = { ride, width: el.offsetWidth, height: el.offsetHeight }
+  function join(ride: Ride, onSlide: () => void) {
+    const rider = { ride }
     const unfollow = obstacle.follow(onSlide)
 
     riders.add(rider)

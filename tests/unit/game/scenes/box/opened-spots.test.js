@@ -3,8 +3,7 @@ import { awaySpot, boxesIconPlacement, openedBoxSpot } from '@/game/scenes/box/o
 import { rowSpots } from '@/game/scenes/table/box-spots'
 
 const BODY = { width: 230, height: 445.87 }
-const LID = { right: 106.38, top: 328.27 }
-const POUCH_GAP = 8
+const LID_RISE = 328.27
 
 const DUO_CLOSED = { width: 466, height: 678, sidebar: 84 }
 
@@ -20,17 +19,6 @@ const SCREENS = [DUO_CLOSED]
 
 for (let width = 320; width <= 1920; width += 40) {
   for (let height = 320; height <= 1360; height += 40) SCREENS.push({ width, height, sidebar: 0 })
-}
-
-function clearsPouch(space) {
-  const { x, y, scale } = openedBoxSpot(space)
-  const pouch = { left: space.width - 81, bottom: space.sidebar > 0 ? 209 : 123 }
-  const clear = POUCH_GAP - 0.001
-  const lid_beside = pouch.left - (x + LID.right * scale) >= clear
-  const body_beside = pouch.left - (x + (BODY.width / 2) * scale) >= clear
-  const body_below = y - (BODY.height / 2) * scale - pouch.bottom >= clear
-
-  return lid_beside && (body_beside || body_below)
 }
 
 function isOffScreen(space) {
@@ -53,12 +41,11 @@ describe('the opened box', () => {
 
     expect([x, y]).toEqual([space.width / 2, space.height / 2])
     expect(scale * BODY.width).toBeCloseTo(body_width)
-    expect(y - (BODY.height / 2 + LID.top) * scale).toBeLessThan(0)
+    expect(y - (BODY.height / 2 + LID_RISE) * scale).toBeLessThan(0)
     drawn.forEach((size, index) => expect(size).toBeCloseTo(ornament[index]))
   })
 
-  test('keeps 8px from the pouch, with every other box off the top, on every screen', () => {
-    expect(SCREENS.filter((space) => !clearsPouch(space))).toEqual([])
+  test('has every other box off the top, on every screen', () => {
     expect(SCREENS.filter((space) => !isOffScreen(space))).toEqual([])
   })
 })

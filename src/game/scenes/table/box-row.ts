@@ -13,6 +13,7 @@ import {
 import { tap } from '@/platform/haptics'
 import { emitSfx } from '@/sfx/bus'
 import { clamp } from '@/utils/clamp'
+import { boxReach } from './box-reach'
 import { isNearlySettled, rowSpots } from './box-spots'
 
 type RowOfBoxes = {
@@ -63,8 +64,9 @@ export function useBoxRow({ ids, space, opens_at }: RowOfBoxes) {
     return {
       x: across,
       y: { track: down, span: on.height },
-      isLocked: (axis) => axis === 'x' && is_opened.value,
-      lookAt: boxLooks(on, restedAt)
+      isLocked: (axis, stop_down) => axis === 'x' && DEPTHS[stop_down] === 'box',
+      lookAt: boxLooks(on, restedAt),
+      reachAt: (stop, { x, y }) => boxReach(stop - x, y)
     }
   }
 

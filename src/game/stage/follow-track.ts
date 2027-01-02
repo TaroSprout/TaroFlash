@@ -10,7 +10,7 @@ export function followTrack(el: HTMLElement, { ride, riders, from }: Following):
   const { row, stop } = ride
   const blend = { share: from ? 0 : 1 }
   const across = trailBehind({ track: row.x, stop, onMove: draw })
-  const rider = riders.join(el, ride, draw)
+  const rider = riders.join(ride, draw)
   const unfollow = row.y?.track.follow(draw)
   const blending = from && gsap.to(blend, { share: 1, ...DEFAULT_MOVE, onUpdate: draw })
 
