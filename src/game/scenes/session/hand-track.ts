@@ -1,6 +1,7 @@
 import { computed, shallowRef, type Ref } from 'vue'
 import type { LiveRun } from '@/game/session/run'
-import { freely, useTrack, type Ride, type Row, type Track } from '@/game/stage'
+import { inSlots, useTrack, type Ride, type Row, type Track } from '@/game/stage'
+import { OPENING_FEEL } from '@/game/swipe-feel'
 import { emitSfx } from '@/sfx/bus'
 import { HAND_RISE, type Look } from './hand-spots'
 
@@ -13,7 +14,7 @@ export type HandTrack = ReturnType<typeof useHandTrack>
 const STOPS = ['closed', 'open']
 const STILL = ['still']
 const SHUT_WITHIN_PX = 10
-const HAND_GRIP = freely()
+const HAND_GRIP = inSlots(OPENING_FEEL)
 
 export function useHandTrack({ live }: HandTable) {
   const is_shut = shallowRef(true)

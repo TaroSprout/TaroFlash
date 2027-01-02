@@ -137,7 +137,7 @@ describe('Your Hand', () => {
 
     await tap(icon)
 
-    expect(moves().map((move) => move.duration())).toEqual([0.3])
+    expect(moves()).toHaveLength(1)
     expect(firstArgs(emitSfx)).toEqual(['ui.select'])
 
     finishAll()
@@ -163,9 +163,7 @@ describe('Your Hand', () => {
     await tapAndFinish(icon)
     emitSfx.mockClear()
 
-    await tap(PIKE)
-    expect(moves()[0].duration()).toBe(0.3)
-    finishAll()
+    await tapAndFinish(PIKE)
 
     expect(stage.pose_of(PIKE)).toEqual(RESTING)
     expect(firstArgs(emitSfx)).toEqual([])
@@ -186,9 +184,7 @@ describe('Your Hand', () => {
     expect(stage.pose_of(PIKE)).toEqual(OPEN)
     expect(offered()).toEqual([undefined, false])
 
-    await tap(PIKE)
-    expect(moves()[0].duration()).toBe(0.3)
-    finishAll()
+    await tapAndFinish(PIKE)
     expect(stage.pose_of(PIKE)).toEqual(RAISED)
     expect(offered()).toEqual(['Play', true])
   })
@@ -205,21 +201,22 @@ describe('Your Hand', () => {
 
 describe('swiping and scrolling Your Hand', () => {
   test.each(['the cloth', 'Lotus', PIKE, 'icon'])('a swipe on %s moves all', async (name) => {
-    const finger = pull(name, -150)
-    expect(sharedShift()).toBe(-150)
+    const finger = pull(name, -60)
+    finishAll()
+    expect(sharedShift()).toBe(-271)
     finger.up()
     finishAll()
     expect(sharedShift()).toBe(-271)
 
-    await swipe(name, 150)
+    await swipe(name, 60)
     expect(sharedShift()).toBe(0)
     expect(firstArgs(emitSfx)).toEqual(['ui.select'])
   })
 
   test.each([
-    ['a slow pull short of halfway goes back', { from: -130, to: -130 }, 0, []],
+    ['a slow pull under a fifth of the way goes back', { from: -50, to: -50 }, 0, []],
     ['a fast flick under 50px goes on', { from: -10, to: -45 }, -271, ['ui.select']],
-    ['a flick back towards the start goes back', { from: -200, to: -150 }, 0, []]
+    ['a flick back towards the start goes back', { from: -50, to: -10 }, 0, []]
   ])('%s', (_, { from, to }, shift, sounds) => {
     const finger = pull('the cloth', from)
     vi.advanceTimersByTime(20)
@@ -240,21 +237,27 @@ describe('swiping and scrolling Your Hand', () => {
     expect(sharedShift()).toBe(-271)
   })
 
-  test('caught on its way it stays under the finger', async () => {
-    await tap(icon)
-    moves()[0].progress(0.2)
-    const caught = sharedShift()
-    expect(caught).toBeLessThan(-20)
+  test('a short pull leans everything a little', () => {
+    pull('the cloth', -27)
 
-    pull('the cloth', 20)
-
-    expect(sharedShift()).toBe(caught + 20)
+    expect(sharedShift()).toBe(-18)
   })
 
-  test('pulled past open it stretches together, then returns', () => {
-    const finger = pull('the cloth', -371)
+  test('a pull back down catches it on its way open', async () => {
+    await tap(icon)
+    moves()[0].progress(0.2)
+    expect(sharedShift()).toBeLessThan(-20)
+
+    await swipe('the cloth', 60)
+
+    expect(sharedShift()).toBe(0)
+  })
+
+  test('pulled past open it stretches together, then returns', async () => {
+    await tapAndFinish(icon)
+    const finger = pull('the cloth', -100)
     const stretched = sharedShift()
-    expect(stretched).toBeLessThan(-291)
+    expect(stretched).toBeLessThan(-281)
     expect(stretched).toBeGreaterThan(-371)
 
     finger.up()
@@ -267,7 +270,7 @@ describe('swiping and scrolling Your Hand', () => {
 
     const finger = pull('the cloth', -9)
     expect(offered()).toEqual(['Play', true])
-    finger.move({ x: 0, y: -12 })
+    finger.move({ x: 0, y: -20 })
     expect(offered()).toEqual([undefined, false])
 
     finger.up()
@@ -275,10 +278,10 @@ describe('swiping and scrolling Your Hand', () => {
     expect(offered()).toEqual(['Play', true])
   })
 
-  test('under reduced motion it is in place as soon as the finger lifts', () => {
+  test('under reduced motion it is in place as soon as the pull gives way', () => {
     motion.prefers_reduced_motion = true
 
-    pull('the cloth', -150).up()
+    pull('the cloth', -60)
 
     expect(sharedShift()).toBe(-271)
   })
@@ -292,13 +295,15 @@ describe('swiping and scrolling Your Hand', () => {
     expect(firstArgs(emitSfx)).toEqual(['ui.select'])
   })
 
-  test('one notch of a mouse wheel lifts it 100px, then it falls back in silence', () => {
+  test('one notch of a mouse wheel opens it, and one back closes it', () => {
     wheel('the cloth', 100)
-    expect(sharedShift()).toBe(-100)
+    rest()
+    expect(sharedShift()).toBe(-271)
+    expect(firstArgs(emitSfx)).toEqual(['ui.select'])
 
+    wheel('the cloth', -100)
     rest()
     expect(sharedShift()).toBe(0)
-    expect(firstArgs(emitSfx)).toEqual([])
   })
 
   test('nothing moves it while studying', async () => {
