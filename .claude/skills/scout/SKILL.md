@@ -52,14 +52,13 @@ conversation gets there is up to you, and the user can wander off the entry.
 - **Record each thing as it settles**, on the entry or not, in the background, per
   [Keep the epic in sync](../epic/core.md#keep-the-epic-in-sync), along with each question you parked and
   each misfiled bullet the subagent reported.
-- **Say what you recorded in a few words, and never ask whether to record it.**
+- **Name each rule you recorded in a few words, and never ask whether to record it.**
 
 ## Move on
 
 - **When the topic is settled or parked, put `scouted` in front of it in the session's title**, such as
   `The Run: scouted box row`, which tells other jobs it is free. Do the same whenever the user ends the
   session.
-- **Name the new `Sign-off` items that wait on the user's check, then offer the next topic.** Never
-  check one yourself.
+- **Then offer the next topic.**
 - **On a yes, [check for overlap](../job/core.md#overlap) again**, then have the same subagent pick again,
   telling it what moved and what is taken now, and rename the session after the new topic.
