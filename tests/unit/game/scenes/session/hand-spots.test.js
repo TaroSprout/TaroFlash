@@ -1,9 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import {
-  dividerPlacement,
-  handCardPlacement,
-  handIconPlacement
-} from '@/game/scenes/session/hand-spots'
+import { dividerLook, handCardLook, handIconLook } from '@/game/scenes/session/hand-spots'
 
 const DESKTOP = { width: 1440, height: 900, sidebar: 0 }
 const DUO_LANDSCAPE = { width: 951, height: 669, sidebar: 0 }
@@ -16,10 +12,8 @@ const LOADOUT_MIDDLE = 299
 const INK_TOP = 9.6
 const INK_BOTTOM = 5.6
 
-function fan(count, { space = DESKTOP, is_open = true } = {}) {
-  return Array.from({ length: count }, (_, index) =>
-    handCardPlacement({ index, count, is_open }, space)
-  )
+function fan(count, { space = DESKTOP, y = 1 } = {}) {
+  return Array.from({ length: count }, (_, index) => handCardLook({ index, count }, space)({ y }))
 }
 
 describe.each([
@@ -30,7 +24,7 @@ describe.each([
   ['mobile', MOBILE, { middle: 195, spacing: 99, icon_gap: 8 }]
 ])('the hand on %s', (_, space, { middle, spacing, icon_gap }) => {
   test('the icon is 19px from the bottom and its own gap from the right', () => {
-    const { x, y } = handIconPlacement(space, { is_shown: true })
+    const { x, y } = handIconLook(space)({ y: 0 })
 
     expect(space.width - (x + 79.2 / 2)).toBeCloseTo(icon_gap)
     expect(space.height - (y + 88.44 / 2)).toBeCloseTo(19)
@@ -45,7 +39,7 @@ describe.each([
   })
 
   test('the divider is centred, 26px from the loadout above and the hand below', () => {
-    const { x, y } = dividerPlacement(space, { is_open: true })
+    const { x, y } = dividerLook(space)({ y: 1 })
     const [card] = fan(1, { space })
     const loadout_bottom = space.height - LOADOUT_MIDDLE + HALF_CARD
 
@@ -55,21 +49,27 @@ describe.each([
   })
 
   test('everything is below the screen while closed', () => {
-    const closed = { is_open: false }
-    const tops = fan(5, { space, ...closed }).map(({ y }) => y - HALF_CARD)
+    const tops = fan(5, { space, y: 0 }).map(({ y }) => y - HALF_CARD)
 
     expect(Math.min(...tops)).toBeGreaterThan(space.height)
-    expect(dividerPlacement(space, closed).y - 20).toBeGreaterThan(space.height)
-    expect(handIconPlacement(space, { is_shown: false }).y - 45).toBeGreaterThan(space.height)
+    expect(dividerLook(space)({ y: 0 }).y - 20).toBeGreaterThan(space.height)
+    expect(handIconLook(space)({ y: 1 }).y - 45).toBeGreaterThan(space.height)
   })
 })
 
-describe('handCardPlacement', () => {
-  test('cards lean and drop further from the middle, each over the one before', () => {
+describe('handCardLook', () => {
+  test.each([0.5, -0.1, 1.1])('at %d of the way, a card and the divider have moved alike', (y) => {
+    const moved = [handCardLook({ index: 0, count: 1 }, DESKTOP), dividerLook(DESKTOP)].map(
+      (look) => look({ y: 0 }).y - look({ y }).y
+    )
+
+    for (const distance of moved) expect(distance).toBeCloseTo(271 * y)
+  })
+
+  test('cards lean and drop further from the middle', () => {
     const cards = fan(3)
 
     expect(cards.map(({ tilt }) => tilt)).toEqual([-1.75, 0, 1.75])
-    expect(cards.map(({ depth }) => depth)).toEqual([1, 2, 3])
     expect(cards[0].y - cards[1].y).toBeCloseTo(1.5)
     expect(cards[2].y).toBe(cards[0].y)
   })

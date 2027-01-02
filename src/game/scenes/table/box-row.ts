@@ -10,6 +10,7 @@ import {
   type TableSpace,
   type Track
 } from '@/game/stage'
+import { OPENING_FEEL } from '@/game/swipe-feel'
 import { tap } from '@/platform/haptics'
 import { emitSfx } from '@/sfx/bus'
 import { clamp } from '@/utils/clamp'
@@ -27,10 +28,9 @@ const DEPTHS: readonly TablePlace['at'][] = ['table', 'box']
 const RESTS_WITHIN = 0.0005
 
 const BOX_FEEL: Feel = { hold: 0.5, give: 0.12, snap: 22, lag: 0.5 }
-const DOWN_FEEL: Feel = { hold: 0.2, give: 0.09, snap: 22, lag: 0 }
 
 const BOX_GRIP = inSlots(BOX_FEEL)
-const DOWN_GRIP = inSlots(DOWN_FEEL)
+const DOWN_GRIP = inSlots(OPENING_FEEL)
 
 export function useBoxRow({ ids, space, opens_at }: RowOfBoxes) {
   const is_near_centre = shallowRef(true)
@@ -123,7 +123,7 @@ function lastRest(track: Track): () => number {
 
 function leanFrom(rested: number, depth: number): number {
   const from_end = depth - rested
-  const fades_by = DOWN_FEEL.give * Math.SQRT2
+  const fades_by = OPENING_FEEL.give * Math.SQRT2
 
   return from_end * Math.exp(-((from_end / fades_by) ** 2))
 }

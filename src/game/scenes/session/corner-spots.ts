@@ -16,9 +16,13 @@ export function isNarrow({ width, sidebar }: TableSpace): boolean {
   return width - sidebar < NARROW_BELOW
 }
 
+export function isMobile(space: TableSpace): boolean {
+  return space.sidebar === 0 && isNarrow(space)
+}
+
 export function cornerOf(space: TableSpace): Corner {
   if (space.sidebar > 0) return CLOSED_DUO
-  if (isNarrow(space)) return MOBILE
+  if (isMobile(space)) return MOBILE
 
   return wideCornerAt(space.width)
 }

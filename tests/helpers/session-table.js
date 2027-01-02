@@ -14,7 +14,9 @@ export function laySessionTable(started, { cards, space, onFinish = vi.fn() }) {
     setup() {
       scene = useSessionScene({ ...opened, cards, space, onFinish })
 
-      return () => h(GameStage.component, { arrangement: scene.arrangement.value })
+      const { arrangement, row } = scene
+
+      return () => h(GameStage.component, { arrangement: arrangement.value, row: row.value })
     }
   }
 

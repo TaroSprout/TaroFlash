@@ -11,7 +11,7 @@ import { cornerOf } from './corner-spots'
 import { FLY_OFF } from './study-moves'
 import type { Study } from './study'
 
-export type Score = Omit<Study, 'cards' | 'is_hand_open'>
+export type Score = Omit<Study, 'cards' | 'hand'>
 
 type TallyProps = { count: number; kind: 'score' | 'target' }
 

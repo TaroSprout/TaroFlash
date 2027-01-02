@@ -9,6 +9,7 @@ import { motionStoreStub } from '@tests/fixtures/motion'
 import { pointerDown } from '@tests/helpers/pointer'
 import { laySessionTable } from '@tests/helpers/session-table'
 import { firstArgs } from '@tests/helpers/spies'
+import { finishMoves, moves } from '@tests/helpers/unfinished-moves'
 
 const motion = vi.hoisted(() => ({ prefers_reduced_motion: false }))
 
@@ -64,19 +65,21 @@ describe('the deal', () => {
   test('the animal comes down from above with its sound, tilted, offering nothing yet', () => {
     expect(stage.pose_of(PIKE)).toEqual({ ...RESTING, y: -359 })
 
-    stage.finish(PIKE)
+    finishMoves()
 
     expect(stage.pose_of(PIKE)).toEqual(RESTING)
     expect(firstArgs(emitSfx)).toEqual(['nav.page-forward'])
     expect(offered()).toEqual([null, null])
+    expect(scene.row.value.reachAt()).toEqual([])
   })
 
   test('a tap raises and straightens it, with its line and Play', async () => {
-    stage.finish(PIKE)
+    finishMoves()
     emitSfx.mockClear()
 
     await tapPike()
-    stage.finish(PIKE)
+    expect(moves().map((move) => move.duration())).toEqual([0.15])
+    finishMoves()
 
     const target = formatCount(live.value.session.round.target)
     expect(stage.pose_of(PIKE)).toEqual(RAISED)
@@ -91,20 +94,20 @@ describe('the deal', () => {
 
   test('a second tap changes nothing, in silence', async () => {
     await tapPike()
-    stage.finish(PIKE)
+    finishMoves()
     emitSfx.mockClear()
 
     await tapPike()
 
     expect(stage.pose_of(PIKE)).toEqual(RAISED)
-    expect(stage.moves_of(PIKE)).toEqual([])
+    expect(moves()).toEqual([])
     expect(scene.action.value.label).toBe('Play')
     expect(firstArgs(emitSfx)).toEqual([])
   })
 
   test('Play sends it straight to the pile at medium size, then brings the first card down', async () => {
     await tapPike()
-    stage.finish(PIKE)
+    finishMoves()
 
     await play()
 
@@ -113,21 +116,21 @@ describe('the deal', () => {
     expect(offered()).toEqual([null, null])
     expect(arriving.delay()).toBe(leaving.duration())
 
-    stage.finish(PIKE)
-    stage.finish('a front')
+    finishMoves()
     expect(stage.pose_of(PIKE)).toEqual(PLAYED)
     expect(stage.pose_of('a front')).toEqual({ ...RESTING, y: 423.2, tilt: 0 })
   })
 
-  test('a resize puts it in its new place at once', async () => {
+  test('a resize glides it to its new place', async () => {
     await tapPike()
-    stage.finish(PIKE)
+    finishMoves()
 
     space.value = ROTATED
     await nextTick()
+    expect(stage.pose_of(PIKE)).toEqual(RAISED)
+    finishMoves()
 
     expect(stage.pose_of(PIKE)).toEqual({ ...RAISED, x: 400, y: 176, scale: 1 })
-    expect(stage.moves_of(PIKE)).toEqual([])
     expect(scene.action.value.spot).toEqual({ x: 400, y: 336 })
   })
 
@@ -144,7 +147,7 @@ describe('the deal', () => {
 
     await play()
     expect(stage.pose_of(PIKE)).toEqual(PLAYED)
-    expect(stage.moves_of(PIKE)).toEqual([])
+    expect(moves()).toEqual([])
     expect(firstArgs(emitSfx)).toEqual(['nav.page-forward', 'ui.select', 'nav.page-forward'])
   })
 })

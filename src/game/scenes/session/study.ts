@@ -1,18 +1,20 @@
-import { computed, type Ref } from 'vue'
+import { computed } from 'vue'
 import Flashcard from '@/game/components/flashcard.vue'
 import type { Arrangement, Placement, StageObject } from '@/game/stage'
-import { loadoutCards } from './loadout'
+import type { HandTrack } from './hand-track'
+import { useLoadout } from './loadout'
 import { useStudyActions, type Studying } from './study-actions'
 import { journeyTo, STUDY_DRAG } from './study-moves'
 import { placementOf, spotOf, type StudySpot } from './study-spots'
 
 export type Study = Studying & {
   cards: readonly Card[]
-  is_hand_open: Readonly<Ref<boolean>>
+  hand: HandTrack
 }
 
-export function useStudy({ session, send, cards, space, is_hand_open }: Study) {
+export function useStudy({ session, send, cards, space, hand }: Study) {
   const { gestures, action_set } = useStudyActions({ session, send, space })
+  const slotted = useLoadout({ session, space, hand })
 
   const arrangement = computed<Arrangement>(() => {
     const table = space.value
@@ -29,9 +31,7 @@ export function useStudy({ session, send, cards, space, is_hand_open }: Study) {
       return studyCard(card_id, spot, placement)
     })
 
-    const slotted = loadoutCards(session.value, table, { is_hand_open: is_hand_open.value })
-
-    return [...studied, ...slotted]
+    return [...studied, ...slotted.arrangement.value]
   })
 
   function studyCard(id: string, spot: StudySpot, placement: Placement): StageObject {
