@@ -9,14 +9,14 @@ import type { Arrangement, StageObject, TableSpace } from '@/game/stage'
 import { emitSfx } from '@/sfx/bus'
 import { dividerPlacement, handCardPlacement, handIconPlacement } from './hand-spots'
 
-type YourHandScene = {
+type YourHandTable = {
   live: Readonly<Ref<LiveRun>>
   space: Readonly<Ref<TableSpace | null>>
 }
 
-export type YourHand = ReturnType<typeof useYourHandScene>
+export type YourHand = ReturnType<typeof useYourHand>
 
-export function useYourHandScene({ live, space }: YourHandScene) {
+export function useYourHand({ live, space }: YourHandTable) {
   const is_raised = ref(false)
   const openings = ref(0)
 

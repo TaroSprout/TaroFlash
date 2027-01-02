@@ -2,7 +2,7 @@ import { computed, ref, shallowRef, type Ref } from 'vue'
 import type { LiveRun, RoundCard } from '@/game/session/run'
 import { emitSfx } from '@/sfx/bus'
 import type { DealSpot } from './deal-spots'
-import type { YourHand } from './your-hand-scene'
+import type { YourHand } from './your-hand'
 
 type DealState = {
   live: Readonly<Ref<LiveRun>>

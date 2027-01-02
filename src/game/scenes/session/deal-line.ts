@@ -5,7 +5,7 @@ import { t } from '@/i18n'
 import { formatCount } from '@/utils/number'
 
 export function dealLine(animal: AnimalKey, target: number, over: number): SceneLine {
-  const line = t(`deal-scene.${animal}.dealer-line`, { target: TARGET_SLOT })
+  const line = t(`session-deal.${animal}.dealer-line`, { target: TARGET_SLOT })
   const asked = formatCount(target)
 
   return { thoughts: thoughtsWith(line, asked), over }

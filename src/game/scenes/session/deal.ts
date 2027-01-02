@@ -12,9 +12,9 @@ import { dealJourneyTo, pileJourneyTo } from './deal-moves'
 import { dealPlacementOf, playSpot, type DealSpot } from './deal-spots'
 import { useDealState } from './deal-state'
 import { PILE_SIZE, pilePlacement } from './pile'
-import type { YourHand } from './your-hand-scene'
+import type { YourHand } from './your-hand'
 
-export type DealScene = {
+export type Deal = {
   live: Readonly<Ref<LiveRun>>
   send: (input: SessionInput) => void
   space: Readonly<Ref<TableSpace | null>>
@@ -23,7 +23,7 @@ export type DealScene = {
 
 const ABOVE_FLASHCARDS = 1
 
-export function useDealScene({ live, send, space, hand }: DealScene) {
+export function useDeal({ live, send, space, hand }: Deal) {
   const { dealt, spot, is_after_hand, select, onDrawn } = useDealState({ live, hand })
   const taps: Partial<Record<DealSpot, () => void>> = { centre: select, hand: hand.close }
 
@@ -40,7 +40,7 @@ export function useDealScene({ live, send, space, hand }: DealScene) {
     if (!space.value || spot.value !== 'raised') return null
 
     return {
-      label: t('deal-scene.play-button'),
+      label: t('session-deal.play-button'),
       spot: playSpot(space.value, options.value),
       onPress: () => send({ type: 'start' })
     }

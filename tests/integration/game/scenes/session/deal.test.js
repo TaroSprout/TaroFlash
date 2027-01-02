@@ -60,7 +60,7 @@ afterEach(() => {
   _resetGestureState()
 })
 
-describe('deal scene', () => {
+describe('the deal', () => {
   test('the animal comes down from above with its sound, tilted, offering nothing yet', () => {
     expect(stage.pose_of(PIKE)).toEqual({ ...RESTING, y: -359 })
 
